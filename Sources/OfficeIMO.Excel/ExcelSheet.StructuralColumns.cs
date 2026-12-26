@@ -336,7 +336,7 @@ namespace OfficeIMO.Excel {
                 if (!deleting && firstColumn > c1 && firstColumn <= c2) {
                     schemaChanged = true;
                     int offset = firstColumn - c1;
-                    uint nextId = existing.Select(item => ReadLayoutUInt32(item, "id") ?? 0U).DefaultIfEmpty().Max() + 1U;
+                    uint nextId = _excelDocument.NextTableColumnId(table, existing);
                     var used = new HashSet<string>(existing.Select(item => Utilities.ExcelSanitizer.DecodeXString(item.Attribute("name") ?? string.Empty)), StringComparer.OrdinalIgnoreCase);
                     OfficeXmlNode before = offset < existing.Count ? existing[offset] : columns.LastChild;
                     if (offset >= existing.Count && !before.Is(spreadsheet, "extLst")) before = default;

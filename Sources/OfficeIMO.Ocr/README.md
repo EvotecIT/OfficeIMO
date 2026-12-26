@@ -145,7 +145,7 @@ All integrations accept the same `IOcrEngine`; providers do not reference Reader
 ## Targets and license
 
 - Targets: `netstandard2.0`, `net10.0` (`net472` is also included on Windows builds).
-- Dependencies: none.
+- Dependencies: `OfficeIMO.Core`; no external packages.
 - License: MIT.
 
 See the [complete OfficeIMO package map](https://github.com/EvotecIT/OfficeIMO/blob/master/README.md) for related formats and conversion paths.

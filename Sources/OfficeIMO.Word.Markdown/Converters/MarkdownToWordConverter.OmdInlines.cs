@@ -270,7 +270,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             protected override void VisitHtmlRawInline(Omd.HtmlRawInline inline) {
-                if (!string.IsNullOrEmpty(inline.Html)) {
+                if (!string.IsNullOrEmpty(inline.Html) && !inline.Html.StartsWith("<!--", StringComparison.Ordinal)) {
                     _runs.Add(CreateDetachedRun(_document, inline.Html, _fmt, _defaultFont));
                 }
             }
@@ -578,7 +578,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             protected override void VisitHtmlRawInline(Omd.HtmlRawInline inline) {
-                if (!string.IsNullOrEmpty(inline.Html)) {
+                if (!string.IsNullOrEmpty(inline.Html) && !inline.Html.StartsWith("<!--", StringComparison.Ordinal)) {
                     AddRun(_paragraph, inline.Html, _fmt, _defaultFont, _defaultTextColorHex);
                 }
             }

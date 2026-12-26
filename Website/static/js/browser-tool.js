@@ -139,6 +139,8 @@
   }
 
   // ---------------------------------------------------------------- engine
+  var LOAD_FAILED = 'The tool couldn’t load. Check your connection and try again.';
+  var UNSUPPORTED = 'This browser can’t run the tool. Try a current version of Edge, Chrome, Firefox or Safari.';
   var engine = (function () {
     var worker = null, seq = 0, waiting = {}, progress = [], broken = null;
     function fail(message) {
@@ -149,6 +151,7 @@
       ready = null;
       engineReady = false;
       state.inputReady = false;
+      showEngineFailure(message);
     }
     function start() {
       if (worker) return worker;
@@ -156,7 +159,7 @@
       try {
         worker = new Worker(cfg.base + 'engine-worker.js', { type: 'module' });
       } catch (error) {
-        fail('This browser can’t run the tool. Try a current version of Edge, Chrome, Firefox or Safari.');
+        fail(UNSUPPORTED);
         return null;
       }
       worker.onmessage = function (event) {
@@ -169,7 +172,7 @@
       };
       worker.onerror = function (event) {
         if (event && event.preventDefault) event.preventDefault();
-        fail('The tool couldn’t start. Check your connection, then reload the page.');
+        fail(LOAD_FAILED);
       };
       return worker;
     }
@@ -186,7 +189,7 @@
         catch (error) { delete waiting[id]; reject(error); fail(error.message); }
       });
     }
-    return { call: call, onProgress: function (fn) { progress.push(fn); } };
+    return { call: call, fail: fail, onProgress: function (fn) { progress.push(fn); } };
   })();
 
   var ready = null;
@@ -198,18 +201,54 @@
   });
   function ensureReady() {
     if (ready) return ready;
+    showRetry(false);
     ready = engine.call('prepare', { kind: cfg.kind, assemblies: cfg.assemblies }).then(function () {
-    engineReady = true;
-    if (ui.status) ui.status.textContent = 'Ready · runs in this tab, nothing is uploaded';
-    if (ui.statusBox) ui.statusBox.setAttribute('data-state', 'ready');
-    return true;
-  }, function (error) {
-    ready = null;
-    if (ui.status) ui.status.textContent = error.message;
-    if (ui.statusBox) ui.statusBox.setAttribute('data-state', 'error');
-    throw error;
-  });
+      engineReady = true;
+      if (ui.status) ui.status.textContent = 'Ready · runs in this tab, nothing is uploaded';
+      if (ui.statusBox) ui.statusBox.setAttribute('data-state', 'ready');
+      return true;
+    }, function (error) {
+      if (error.message === UNSUPPORTED) throw error;
+      // .NET can't start twice in one worker, so a failed load drops the worker and the next try gets a new one.
+      if (error.message !== LOAD_FAILED) { console.warn(error); engine.fail(LOAD_FAILED); }
+      throw new Error(LOAD_FAILED);
+    });
     return ready;
+  }
+
+  var retryButtons = [];
+  function showRetry(visible) {
+    if (visible && !retryButtons.length) {
+      [ui.status, ui.hint].forEach(function (text) {
+        if (!text) return;
+        var button = el('button', 'bt-link bt-retry', 'Try again');
+        button.type = 'button';
+        button.addEventListener('click', retryLoad);
+        text.parentNode.insertBefore(button, text.nextSibling);
+        retryButtons.push(button);
+      });
+    }
+    retryButtons.forEach(function (button) { button.hidden = !visible; });
+  }
+  function showEngineFailure(message) {
+    if (ui.status) ui.status.textContent = message;
+    if (ui.statusBox) ui.statusBox.setAttribute('data-state', 'error');
+    showRetry(message !== UNSUPPORTED);
+  }
+  // Keeps the chosen files and settings, so the visitor carries on where the load failed.
+  function retryLoad() {
+    var inputGeneration = state.inputGeneration;
+    if (state.result && !state.result.ok) clearResult();
+    if (ui.status) ui.status.textContent = 'Getting the tool ready';
+    if (ui.statusBox) ui.statusBox.setAttribute('data-state', 'loading');
+    state.probe = null;
+    state.staging = state.files.length ? stageFiles() : ensureReady().catch(function () {});
+    updateRunButton();
+    state.staging.then(function () {
+      if (!engineReady || inputGeneration !== state.inputGeneration) return;
+      afterInputChanged();
+      if (cfg.live) liveRun();
+    });
   }
   ensureReady().catch(function () {});
 

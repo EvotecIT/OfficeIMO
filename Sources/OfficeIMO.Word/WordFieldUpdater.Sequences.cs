@@ -37,6 +37,8 @@ namespace OfficeIMO.Word {
             if (switches.ResetValue.HasValue) {
                 currentValue = switches.ResetValue.Value;
                 state.Sequences[sequenceName] = currentValue;
+                if (state.EstimatedFields.Contains(candidate.Sequence)) state.EstimatedSequences.Add(sequenceName);
+                else state.EstimatedSequences.Remove(sequenceName);
             } else if (switches.RepeatCurrent) {
                 if (!state.Sequences.TryGetValue(sequenceName, out currentValue)) {
                     message = $"SEQ field sequence {sequenceName} has no previous value to repeat.";
@@ -47,6 +49,9 @@ namespace OfficeIMO.Word {
                 currentValue++;
                 state.Sequences[sequenceName] = currentValue;
             }
+
+            // A number counted on from an estimated reset value is an estimate too.
+            if (state.EstimatedSequences.Contains(sequenceName)) state.EstimatedFields.Add(candidate.Sequence);
 
             value = switches.HiddenResult ? string.Empty : FormatSequenceValue(currentValue, parsed.FormatSwitches);
             status = WordFieldUpdateStatus.Updated;
@@ -155,6 +160,7 @@ namespace OfficeIMO.Word {
             if (!state.SequenceHeadingResetKeys.TryGetValue(resetKey, out OfficeXmlNode prior) || prior != heading) {
                 state.SequenceHeadingResetKeys[resetKey] = heading;
                 state.Sequences[sequenceName] = 0;
+                state.EstimatedSequences.Remove(sequenceName);
             }
             return true;
         }

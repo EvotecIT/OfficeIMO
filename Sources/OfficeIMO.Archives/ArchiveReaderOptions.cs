@@ -22,46 +22,36 @@ public class ArchiveReaderOptions {
     /// Null means no password was supplied and encrypted members raise <see cref="OfficePasswordException"/> when read;
     /// an empty string is a supplied password.</summary>
     public string? Password { get; set; }
-    /// <summary>Apply ZIP expansion limits to selected reads. By default the inventory also checks all declared
-    /// member sizes against <see cref="MaxEntryBytes"/> and their sum against <see cref="MaxExpandedBytes"/>.
-    /// Input size and entry count limits apply at inventory time in either mode.</summary>
-    public bool DeferZipExpansionLimitsUntilRead { get; set; }
-    /// <summary>Apply <see cref="MaxEntryBytes"/> to selected 7z members instead of all inventory entries.
-    /// The complete containing folder still counts towards expansion and decompression work limits.</summary>
-    public bool DeferSevenZipEntrySizeLimitUntilRead { get; set; }
-    /// <summary>Apply <see cref="MaxEntryBytes"/> to selected TAR members instead of all inventory entries.
-    /// The aggregate declared size and compressed-wrapper expansion still count towards their limits.</summary>
-    public bool DeferTarEntrySizeLimitUntilRead { get; set; }
-    /// <summary>Apply <see cref="MaxEntryBytes"/> to selected RAR5 members instead of all inventory entries.
-    /// The aggregate declared size and the work and expansion of required solid predecessors still count towards their limits.</summary>
-    public bool DeferRar5EntrySizeLimitUntilRead { get; set; }
-    internal bool DeferRarLegacyEntrySizeLimitUntilRead { get; set; }
-    /// <summary>Open a Debian binary package (.deb) as <see cref="ArchiveFormat.Deb"/>, listing the files it installs and checking
-    /// them against the package's MD5 digests. By default a .deb opens as the ar archive it is, with its debian-binary, control
-    /// and data members. Other ar archives are not affected.</summary>
-    public bool OpenDebAsPackage { get; set; }
-    /// <summary>Open a flat macOS installer package (.pkg) as <see cref="ArchiveFormat.Pkg"/>, listing the files its payloads
-    /// install. The files of a product package are below the folder of the component they belong to. By default a .pkg opens as
-    /// the XAR archive it is, with its PackageInfo or Distribution, Bom, Scripts and Payload members. Other XAR archives are not
-    /// affected.</summary>
-    public bool OpenPkgAsPackage { get; set; }
-    /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
-    public int MaxSevenZipPrefixBytes { get; set; }
-    /// <summary>Maximum passive prefix length before the first ZIP record. Zero keeps standard ZIP admission.</summary>
-    public int MaxZipPrefixBytes { get; set; }
+    /// <summary>Apply size limits to the members you read instead of to every member when the archive is opened. By default an
+    /// archive with one member over <see cref="MaxEntryBytes"/>, or a ZIP whose declared sizes together exceed
+    /// <see cref="MaxExpandedBytes"/>, is refused. Input size and entry count limits always apply on opening, and so does the
+    /// declared total, except for ZIP, 7z and legacy RAR, which check it when members are read. A shared 7z folder or RAR solid group counts in full towards the expansion and work limits.</summary>
+    public bool DeferSizeLimitsUntilRead { get; set; }
+    /// <summary>Open a Debian binary package (.deb) as <see cref="ArchiveFormat.Deb"/> and a flat macOS installer package (.pkg) as
+    /// <see cref="ArchiveFormat.Pkg"/>, listing the files they install. By default they open as the ar and XAR archives they are, with
+    /// their control data and payloads as members. The files of a .deb are checked against its MD5 digests. The files of a macOS product
+    /// package are below the folder of the component they belong to. Other ar and XAR archives are not affected, and an RPM always
+    /// opens as the files it installs.</summary>
+    public bool OpenPackagesAsInstalledFiles { get; set; }
+    /// <summary>Maximum number of bytes before the archive itself, such as the program of a self-extracting ZIP or 7z file. Zero, the
+    /// default, expects the archive at the start. The prefix is skipped and never run. A 7z archive is looked for in the first 8 MiB at
+    /// most.</summary>
+    public int MaxPrefixBytes { get; set; }
+    /// <summary>Let <see cref="ArchiveReader.Enumerate"/> read a ZIP as it arrives instead of storing all of it first. Off by default,
+    /// because the directory that decides which members a ZIP has is at its end. Members then come from the headers in front of
+    /// them, each file is still checked before you get its content, and <see cref="ArchiveStreamEntry.IsProvisional"/> stays true until the
+    /// directory has been compared with what was read. Finish the enumeration before you rely on the files: it throws when they
+    /// disagree. A ZIP whose members can't be told apart this way, such as one with stored members of unknown size, is
+    /// refused with <see cref="NotSupportedException"/>. Other operations ignore this setting.</summary>
+    public bool ReadZipForward { get; set; }
 
     /// <summary>Maximum decoder history, block capacity or dictionary workspace. Defaults to 64 MiB.
     /// Unix compress bounds its dictionary and phrase workspace at eight bytes per code slot.
-    /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.
-    /// RAR5 also enforces MaxRar5DictionaryBytes. For BCJ2 inputs, LZMA dictionaries are raised to at least
+    /// RAR5 dictionaries are supported up to 1 GiB, and their history grows with the decoded data.
+    /// For BCJ2 inputs, LZMA dictionaries are raised to at least
     /// 4 KiB. LZMA and LZMA2 then cap history at the decoded input size. Listing and planning read metadata only.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveDecompressionOptions.DefaultMaxWindowBytes;
 
-    /// <summary>Maximum declared RAR5 dictionary in bytes. Defaults to 64 MiB and remains unchanged by
-    /// <see cref="UseTrustedInputLimits"/>. Larger declarations appear as unsupported in inventory.
-    /// Decoding also requires <see cref="MaxWindowBytes"/> to cover the declaration. Algorithm version 0
-    /// supports up to 1 GiB. History grows with decoded data.</summary>
-    public long MaxRar5DictionaryBytes { get; set; } = ArchiveDecompressionOptions.DefaultMaxWindowBytes;
     /// <summary>Maximum ratio of decoded bytes to input bytes for the whole operation, checked as content is decoded.
     /// Null, the default, disables the check; the expanded-size limits still apply.</summary>
     public double? MaxCompressionRatio { get; set; }

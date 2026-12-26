@@ -6,4 +6,5 @@ internal sealed class TableOfContentsBlock : IPdfBlock {
     }
 
     public PdfTableOfContentsOptions Options { get; }
+    internal bool IsRightToLeft { get; set; }
 }

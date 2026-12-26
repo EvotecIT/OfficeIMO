@@ -75,6 +75,7 @@ internal static class WordListNumberingResolver {
                     instance.Child(W, "abstractNumId").WInt32("val") is not int abstractId ||
                     !abstracts.TryGetValue(abstractId, out OfficeXmlNode abstractNum)) continue;
 
+                if (abstractNum.ChildVal("multiLevelType") == "singleLevel") SingleLevelNumbers.Add(numberId);
                 var overrides = new Dictionary<int, OfficeXmlNode>();
                 foreach (OfficeXmlNode levelOverride in instance.Children(W, "lvlOverride")) {
                     OfficeXmlNode level = levelOverride.Child(W, "lvl");
@@ -112,6 +113,8 @@ internal static class WordListNumberingResolver {
         internal Dictionary<string, ParagraphStyleEntry> ById { get; } = new(StringComparer.Ordinal);
         internal string? DefaultStyleId { get; private set; }
         internal Dictionary<(int NumberId, string StyleId), int> LinkedLevels { get; } = new();
+        /// <summary>The numbers whose list has only its first level.</summary>
+        internal HashSet<int> SingleLevelNumbers { get; } = new();
         internal Dictionary<string, ResolvedNumbering> LinkedStyles { get; } = new(StringComparer.Ordinal);
         internal IReadOnlyDictionary<int, WordDocumentTraversal.ListNumberingDefinition> ListDefinitions { get; }
         internal Dictionary<string, StyleNumbering>? NumberingByStyle { get; }
@@ -231,18 +234,25 @@ internal static class WordListNumberingResolver {
     /// </summary>
     internal static bool TryResolve(OfficeXmlNode paragraph, WordDocument document, out ResolvedNumbering numbering, StyleCatalog? styleCatalog = null,
         CancellationToken cancellationToken = default) =>
-        TryResolve(paragraph, document, styleCatalog, out numbering, cancellationToken);
+        TryResolve(paragraph.Child(W, "pPr"), document, styleCatalog, out numbering, cancellationToken);
+
+    /// <summary>The list a paragraph belonged to before a tracked change of its paragraph properties.</summary>
+    internal static bool TryResolveBeforeRevision(OfficeXmlNode paragraph, WordDocument document, StyleCatalog styleCatalog,
+        out ResolvedNumbering numbering, CancellationToken cancellationToken) {
+        numbering = default;
+        OfficeXmlNode change = paragraph.Child(W, "pPr").Child(W, "pPrChange");
+        return change.Exists && TryResolve(change.Child(W, "pPr"), document, styleCatalog, out numbering, cancellationToken);
+    }
 
     /// <summary>The list a paragraph belongs to under the styles and lists of <paramref name="styleCatalog"/>.</summary>
     internal static bool TryResolve(OfficeXmlNode paragraph, StyleCatalog styleCatalog, out ResolvedNumbering numbering) =>
-        TryResolve(paragraph, null, styleCatalog, out numbering, default);
+        TryResolve(paragraph.Child(W, "pPr"), null, styleCatalog, out numbering, default);
 
-    private static bool TryResolve(OfficeXmlNode paragraph, WordDocument? document, StyleCatalog? styleCatalog, out ResolvedNumbering numbering,
+    private static bool TryResolve(OfficeXmlNode properties, WordDocument? document, StyleCatalog? styleCatalog, out ResolvedNumbering numbering,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         numbering = default;
 
-        OfficeXmlNode properties = paragraph.Child(W, "pPr");
         OfficeXmlNode direct = properties.Child(W, "numPr");
         int? numberId = direct.Child(W, "numId").WInt32("val");
         int? level = direct.Child(W, "ilvl").WInt32("val");
@@ -254,7 +264,7 @@ internal static class WordListNumberingResolver {
 
         // The common direct-numbering path needs no style catalog lookup.
         if (numberId > 0 && level.HasValue) {
-            numbering = new ResolvedNumbering(numberId.Value, Math.Max(0, level.Value));
+            numbering = Resolved(numberId.Value, level.Value);
             return true;
         }
 
@@ -281,8 +291,12 @@ internal static class WordListNumberingResolver {
             return false;
         }
 
-        numbering = new ResolvedNumbering(numberId.Value, Math.Max(0, level ?? 0));
+        numbering = Resolved(numberId.Value, level ?? 0);
         return true;
+
+        // Word numbers every paragraph of a single-level list at its first level, whatever level the paragraph asks for.
+        ResolvedNumbering Resolved(int number, int requested) => new(number, requested > 0 &&
+            !(styleCatalog ??= GetCachedStyleCatalog(document!)).SingleLevelNumbers.Contains(number) ? requested : 0);
     }
 
     private static StyleNumbering ResolveStyleNumbering(StyleCatalog catalog, string? styleId, CancellationToken cancellationToken) {

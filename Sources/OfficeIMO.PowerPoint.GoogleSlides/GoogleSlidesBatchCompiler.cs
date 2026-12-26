@@ -39,7 +39,13 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                 }
                 if (source.Notes.TryGetExistingText(out string notes)) { target.SpeakerNotes = notes; plan.SpeakerNotesCount++; }
 
-                PowerPointShape[] visibleShapes = source.Shapes.Where(shape => !shape.Hidden).ToArray();
+                int comments = source.CommentCount;
+                if (comments > 0) {
+                    report.Add(OfficeDiagnosticSeverity.Warning, "Comments", $"Slide {slideIndex + 1} has {comments} review comment(s), which are not exported.",
+                        path: $"slide/{slideIndex + 1}/comments", code: "SLIDES.COMMENTS.SKIPPED", action: TranslationAction.Skip, count: comments);
+                }
+
+                PowerPointShape[] visibleShapes = source.ShownTopLevelShapes.Where(shape => !shape.Hidden).ToArray();
                 PowerPointShape[] unsupported = visibleShapes.Where(IsUnsupported).ToArray();
                 bool unsupportedBackground = IsUnsupportedBackground(background);
                 int unsupportedFeatureCount = unsupported.Length + (unsupportedBackground ? 1 : 0);
@@ -73,8 +79,18 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                         action: TranslationAction.Skip);
                 }
 
+                int inheritedText = source.EnumerateShownInheritedShapes()
+                    .Count(shape => (shape is PowerPointTextBox box ? box.Paragraphs
+                            : shape is PowerPointTable table ? table.Rows.SelectMany(row => row.Cells).SelectMany(cell => cell.Paragraphs)
+                            : Enumerable.Empty<PowerPointParagraph>())
+                        .Any(paragraph => paragraph.ShownInlineNodes.Any(node => !string.IsNullOrWhiteSpace(node.Text))));
+                if (inheritedText > 0) {
+                    report.Add(OfficeDiagnosticSeverity.Warning, "Layouts", $"Slide {slideIndex + 1} shows {inheritedText} text box(es) or table(s) of its layout or master, which are not exported.",
+                        path: $"slide/{slideIndex + 1}/layout", code: "SLIDES.LAYOUT_TEXT.SKIPPED", action: TranslationAction.Skip, count: inheritedText);
+                }
+
                 int elementIndex = 0;
-                foreach (PowerPointShape shape in visibleShapes.OrderBy(shape => shape.DrawingOrder)) {
+                foreach (PowerPointShape shape in visibleShapes) {
                     string id = ObjectId("element", slideIndex, elementIndex++);
                     switch (shape) {
                         case PowerPointTextBox textBox:
@@ -154,7 +170,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             OfficeXmlNode masterTextStyle,
             IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) => string.Join(
                 "\n",
-                paragraphs.Select(paragraph => string.Concat(paragraph.InlineNodes.Select(node =>
+                paragraphs.Select(paragraph => string.Concat(paragraph.ShownInlineNodes.Select(node =>
                     GetGoogleInlineText(node, paragraph, listStyle, masterTextStyle, tableTextStyles)))));
 
         private static void PopulateTextRuns(GoogleSlidesTextBox target, PowerPointTextBox source) {
@@ -183,15 +199,17 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             int offset = 0;
             for (int paragraphIndex = 0; paragraphIndex < paragraphs.Count; paragraphIndex++) {
                 PowerPointParagraph paragraph = paragraphs[paragraphIndex];
-                foreach (PowerPointParagraphInline node in paragraph.InlineNodes) {
+                foreach (PowerPointParagraphInline node in paragraph.ShownInlineNodes) {
                     if (node.Kind == PowerPointParagraphInlineKind.LineBreak) {
                         offset++;
                         continue;
                     }
                     PowerPointTextRun? run = node.Run;
-                    if (run == null) continue;
-                    foreach (PowerPointEffectiveTextSegment segment in PowerPointEffectiveRunStyleResolver.ResolveSegments(
-                                 run, paragraph, listStyle, masterTextStyle, tableTextStyles)) {
+                    IReadOnlyList<PowerPointEffectiveTextSegment> segments = run == null
+                        ? new[] { new PowerPointEffectiveTextSegment(node.Text, PowerPointEffectiveRunStyleResolver.ResolveEquation(
+                            paragraph, listStyle, masterTextStyle, tableTextStyles)) }
+                        : PowerPointEffectiveRunStyleResolver.ResolveSegments(run, paragraph, listStyle, masterTextStyle, tableTextStyles);
+                    foreach (PowerPointEffectiveTextSegment segment in segments) {
                         EffectiveGoogleRunStyle effective = ToGoogleRunStyle(segment.Style);
                         string text = GetGoogleText(segment.Text, effective);
                         int endIndex = offset + text.Length;
@@ -210,7 +228,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                                 : null,
                             FontFamily = effective.FontName,
                             ForegroundColorHex = NormalizeColorHex(effective.Color),
-                            Hyperlink = ToGoogleHyperlink(run.Hyperlink),
+                            Hyperlink = ToGoogleHyperlink(run?.Hyperlink),
                         });
                         offset = endIndex;
                     }
@@ -292,7 +310,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             return ToGoogleRunStyle(effective);
         }
 
-        private static EffectiveGoogleRunStyle ToGoogleRunStyle(PowerPointEffectiveRunStyle effective) {
+        internal static EffectiveGoogleRunStyle ToGoogleRunStyle(PowerPointEffectiveRunStyle effective) {
             return new EffectiveGoogleRunStyle(
                 effective.Capitalization,
                 effective.BaselinePercent,

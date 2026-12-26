@@ -25,5 +25,8 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
 
         /// <summary>Gets whether the defined name came from a BIFF built-in name.</summary>
         public bool BuiltIn { get; }
+
+        /// <summary>Gets whether the name stands for a function.</summary>
+        public bool IsFunction { get; init; }
     }
 }

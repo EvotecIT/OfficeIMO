@@ -260,7 +260,7 @@ internal sealed class JupyterStructureValidation(List<OfficeDiagnostic> diagnost
             "The notebook field must contain " + expected + ".", path, "Jupyter Notebook", OfficeConversionLossKind.Unassessed));
 
     private static bool IsString(JsonElement value) => value.ValueKind == JsonValueKind.String;
-    private static bool IsNonemptyString(JsonElement value) => IsString(value) && !string.IsNullOrEmpty(value.GetString());
+    private static bool IsNonemptyString(JsonElement value) => IsString(value) && !string.IsNullOrEmpty(JupyterJson.Text(value));
     private static bool IsArray(JsonElement value) => value.ValueKind == JsonValueKind.Array;
     private static bool IsMultilineText(JsonElement value) => IsString(value) || IsTextArray(value);
     private static bool IsTextArray(JsonElement value) => IsArray(value) && value.EnumerateArray().All(IsString);

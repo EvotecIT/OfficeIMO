@@ -199,7 +199,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData(true)]
     public void HtmlPagedMedia_FootnoteSvgMarkersUsePdfNamedDestinations(bool rasterizedEffect) {
         string effect = rasterizedEffect
-            ? "<defs><mask id='m' maskUnits='userSpaceOnUse'><rect width='12' height='28' fill='white'/></mask></defs>"
+            ? "<defs><mask id='m' maskUnits='userSpaceOnUse'><rect width='12' height='28' fill='yellow'/></mask></defs>"
                 + "<g mask='url(#m)' style='mix-blend-mode:multiply'><rect width='12' height='28' fill='blue'/></g>"
             : "<rect width='12' height='28' fill='blue'/>";
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 28'>" + effect + "</svg>";

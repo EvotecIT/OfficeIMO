@@ -25,6 +25,8 @@ internal sealed partial class HtmlRenderStyleResolver {
                 || !entry.LocalName.Equals(element.LocalName, StringComparison.OrdinalIgnoreCase)
                 || !SameFontSize(entry.FontSizeContext, computed.FontSizeContext)
                 || !TryRestoreResolution(entry.Resolution)) continue;
+            // Declarations without an effect aren't part of the shared ones.
+            ReportUnimplementedProperties(element, computed);
             widthIndependent = entry.WidthIndependent ? entry.Resolution : null;
             return repeated.Reuse(entry.Style);
         }

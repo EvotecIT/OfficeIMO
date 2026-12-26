@@ -1,11 +1,18 @@
 namespace OfficeIMO.Rtf.Writing;
 
 internal static partial class RtfDocumentWriter {
-    private static void WriteListTables(StringBuilder builder, RtfDocument document, int unicodeSkipCount) {
+    private static void WriteListTables(StringBuilder builder, RtfDocument document, int unicodeSkipCount, RtfWriteContext context) {
         EffectiveListTables lists = BuildEffectiveListTables(document);
         if (lists.Definitions.Count == 0 && lists.Overrides.Count == 0) return;
 
+        var pictures = new RtfListPictures(lists.Definitions.OrderBy(definition => definition.Id).SelectMany(definition => definition.Levels)
+            .Concat(lists.Overrides.SelectMany(item => item.LevelOverrides).Select(item => item.Formatting).OfType<RtfListLevel>()));
         builder.Append(@"{\*\listtable");
+        if (pictures.Pictures.Count > 0) {
+            builder.Append(@"{\*\listpicture");
+            foreach (RtfImage picture in pictures.Pictures) WriteImage(builder, picture, context);
+            builder.Append('}');
+        }
         foreach (RtfListDefinition definition in lists.Definitions.OrderBy(definition => definition.Id)) {
             builder.Append(@"{\list");
             if (definition.TemplateId.HasValue) {
@@ -14,7 +21,7 @@ internal static partial class RtfDocumentWriter {
             }
 
             foreach (RtfListLevel level in definition.Levels.OrderBy(level => level.LevelIndex)) {
-                WriteListLevel(builder, level, unicodeSkipCount);
+                WriteListLevel(builder, level, unicodeSkipCount, pictures);
             }
 
             builder.Append(@"{\listname ");
@@ -37,7 +44,7 @@ internal static partial class RtfDocumentWriter {
             int count = levels.Length == 0 ? 0 : levels.Max(item => item.Index) == 0 ? 1 : 9;
             builder.Append(count.ToString(CultureInfo.InvariantCulture));
             for (int index = 0; index < count; index++) {
-                WriteListLevelOverride(builder, levels.LastOrDefault(item => item.Index == index)?.Item ?? new RtfListLevelOverride(), unicodeSkipCount);
+                WriteListLevelOverride(builder, levels.LastOrDefault(item => item.Index == index)?.Item ?? new RtfListLevelOverride(), unicodeSkipCount, pictures);
             }
 
             builder.Append(@"\ls");
@@ -48,22 +55,22 @@ internal static partial class RtfDocumentWriter {
         builder.Append('}');
     }
 
-    private static void WriteListLevelOverride(StringBuilder builder, RtfListLevelOverride levelOverride, int unicodeSkipCount) {
+    private static void WriteListLevelOverride(StringBuilder builder, RtfListLevelOverride levelOverride, int unicodeSkipCount, RtfListPictures pictures) {
         builder.Append(@"{\lfolevel");
         AppendOptionalBinary(builder, @"\listoverrideformat", levelOverride.OverrideFormat);
         AppendOptionalBinary(builder, @"\listoverridestartat", levelOverride.OverrideStartAt);
         if (levelOverride.OverrideFormat == true && levelOverride.Formatting != null) {
             RtfListLevel formatting = new RtfCloneContext().Clone(levelOverride.Formatting)!;
             if (levelOverride.OverrideStartAt == true && levelOverride.StartAt.HasValue) formatting.StartAt = levelOverride.StartAt;
-            WriteListLevel(builder, formatting, unicodeSkipCount);
+            WriteListLevel(builder, formatting, unicodeSkipCount, pictures);
         } else {
             AppendOptionalTwips(builder, @"\levelstartat", levelOverride.StartAt);
-            if (levelOverride.Formatting != null) WriteListLevel(builder, levelOverride.Formatting, unicodeSkipCount);
+            if (levelOverride.Formatting != null) WriteListLevel(builder, levelOverride.Formatting, unicodeSkipCount, pictures);
         }
         builder.Append('}');
     }
 
-    private static void WriteListLevel(StringBuilder builder, RtfListLevel level, int unicodeSkipCount) {
+    private static void WriteListLevel(StringBuilder builder, RtfListLevel level, int unicodeSkipCount, RtfListPictures pictures) {
         int numberFormat = level.NumberFormat ?? level.NumberFormatN ?? (level.Kind == RtfListKind.Bullet ? 23 : 0);
         int numberFormatN = level.NumberFormatN ?? numberFormat;
         builder.Append(@"{\listlevel\levelnfc");
@@ -84,7 +91,8 @@ internal static partial class RtfDocumentWriter {
         builder.Append(level.IndentTwips.GetValueOrDefault().ToString(CultureInfo.InvariantCulture));
         AppendOptionalBinary(builder, @"\levellegal", level.LegalNumbering);
         AppendOptionalBinary(builder, @"\levelnorestart", level.NoRestart);
-        AppendOptionalTwips(builder, @"\levelpicture", level.PictureIndex);
+        // Without the pictures themselves an index is only kept; beside them it would name the wrong one.
+        AppendOptionalTwips(builder, @"\levelpicture", level.Picture != null ? pictures.IndexOf(level.Picture) : pictures.Pictures.Count == 0 ? level.PictureIndex : null);
         if (level.PictureNoSize) {
             builder.Append(@"\levelpicturenosize");
         }
@@ -96,9 +104,22 @@ internal static partial class RtfDocumentWriter {
         builder.Append(@"{\levelnumbers");
         WriteListText(builder, level.Numbers ?? numberOffsets, unicodeSkipCount, includeLength: false);
         builder.Append(";}");
+        WriteListMarkerFormat(builder, level.MarkerFormat);
         AppendOptionalTwips(builder, @"\fi", level.FirstLineIndentTwips);
         AppendOptionalTwips(builder, @"\li", level.LeftIndentTwips);
         builder.Append('}');
+    }
+
+    private static void WriteListMarkerFormat(StringBuilder builder, RtfRun format) {
+        AppendOptionalBinary(builder, @"\b", format.DirectBold);
+        AppendOptionalBinary(builder, @"\i", format.DirectItalic);
+        if (format.DirectUnderlineStyle.HasValue) builder.Append(GetUnderlineControl(format.UnderlineStyle));
+        if (format.Strikethrough) builder.Append(@"\strike");
+        if (format.CapsStyle != RtfCapsStyle.None) builder.Append(format.CapsStyle == RtfCapsStyle.Caps ? @"\caps" : @"\scaps");
+        if (format.FontSizePoints is double size) AppendOptionalTwips(builder, @"\fs", (int)Math.Round(size * 2d, MidpointRounding.AwayFromZero));
+        AppendOptionalTwips(builder, @"\f", format.FontId);
+        AppendOptionalTwips(builder, @"\cf", format.ForegroundColorIndex);
+        AppendOptionalTwips(builder, @"\highlight", format.HighlightColorIndex);
     }
 
     private static void WriteListText(StringBuilder builder, string text, int unicodeSkipCount, bool includeLength) {
@@ -151,24 +172,7 @@ internal static partial class RtfDocumentWriter {
             Name = source.Name
         };
         foreach (RtfListLevel level in source.Levels) {
-            definition.AddParsedLevel(new RtfListLevel(level.LevelIndex, level.Kind) {
-                NumberFormat = level.NumberFormat,
-                NumberFormatN = level.NumberFormatN,
-                Alignment = level.Alignment,
-                AlignmentN = level.AlignmentN,
-                FollowCharacter = level.FollowCharacter,
-                StartAt = level.StartAt,
-                SpaceTwips = level.SpaceTwips,
-                IndentTwips = level.IndentTwips,
-                LegalNumbering = level.LegalNumbering,
-                NoRestart = level.NoRestart,
-                PictureIndex = level.PictureIndex,
-                PictureNoSize = level.PictureNoSize,
-                Text = level.Text,
-                Numbers = level.Numbers,
-                LeftIndentTwips = level.LeftIndentTwips,
-                FirstLineIndentTwips = level.FirstLineIndentTwips
-            });
+            definition.AddParsedLevel(new RtfCloneContext().Clone(level)!);
         }
 
         return definition;

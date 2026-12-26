@@ -19,7 +19,7 @@ public sealed class PstString8CodePageTests {
         byte[] fileName = { 0x93, 0xFA, 0x96, 0x7B, (byte)'.', (byte)'t', (byte)'x', (byte)'t' };
         using var stream = new MemoryStream(PstTestFileBuilder.Create(ansi: true, attachmentContent: new byte[] { 1, 2, 3 },
             ansiSubject: (Encoding.ASCII.GetBytes("Subject\0"), 65001, 932), string8AttachmentFileName: fileName));
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst");
+        using EmailStore session = EmailStore.Open(stream, "mailbox.pst");
 
         EmailDocument document = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
 

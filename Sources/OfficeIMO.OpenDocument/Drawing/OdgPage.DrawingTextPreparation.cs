@@ -19,6 +19,10 @@ public sealed partial class OdgPage {
                     PrepareTextFrames(shape.Children, drawing, report, layers, forPrint, cancellationToken, fields, layoutMetrics);
                     continue;
                 }
+                if (shape.ElementName == "a") {
+                    PrepareTextFrames(new OdgShapes(fields.Document, shape.Element), drawing, report, layers, forPrint, cancellationToken, fields, layoutMetrics);
+                    continue;
+                }
                 if (!PrepareTextBoxLayout(shape)) continue;
                 OdfPointBounds bounds = shape.ReadPointBounds();
                 double width = bounds.Width, height = bounds.Height;

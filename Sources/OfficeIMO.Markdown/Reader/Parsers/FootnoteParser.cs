@@ -29,6 +29,7 @@ internal static partial class MarkdownReader {
                     leading0 + firstContentIndex + 1)
             };
 
+            int contentIndent = GetFootnoteContentIndent(lines, i + 1, options);
             int j = i + 1;
             while (j < lines.Length) {
                 var ln = lines[j] ?? string.Empty;
@@ -47,9 +48,9 @@ internal static partial class MarkdownReader {
 
                 if (CountLeadingIndentColumns(ln) >= 2) {
                     contentSourceLines.Add(new MarkdownSourceLineSlice(
-                        StripLeadingIndentColumns(ln, 2),
+                        StripLeadingIndentColumns(ln, contentIndent),
                         state.SourceLineOffset + j + 1,
-                        GetStartColumnAfterStrippingIndent(ln, 2)));
+                        GetStartColumnAfterStrippingIndent(ln, contentIndent)));
                     j++;
                     continue;
                 }
@@ -83,6 +84,26 @@ internal static partial class MarkdownReader {
             doc.Add(footnote);
             i = j; return true;
         }
+    }
+
+    // The body of a note is indented by four columns, as GitHub writes it, or by two, as this library writes it.
+    // A body whose least indented line has six or seven columns is code in a two-column note.
+    private static int GetFootnoteContentIndent(MarkdownSourceLines lines, int start, MarkdownLoadOptions options) {
+        int least = int.MaxValue;
+        for (int i = start; i < lines.Length; i++) {
+            if (lines.GetSpan(i).Length == 0) {
+                if (i + 1 >= lines.Length || lines.GetIndentColumns(i + 1) < 2) break;
+                continue;
+            }
+
+            int indent = lines.GetIndentColumns(i);
+            if (indent < 2) break;
+            if (lines.IsBlank(i)) continue;
+            least = Math.Min(least, indent);
+            if (least < 4) return 2;
+        }
+
+        return least is 4 or 5 || (options.StrictListIndentation && least is >= 8 and < int.MaxValue) ? 4 : 2;
     }
 
     private static (IReadOnlyList<IMarkdownBlock> Blocks, IReadOnlyList<MarkdownSyntaxNode> SyntaxChildren) ParseFootnoteBody(

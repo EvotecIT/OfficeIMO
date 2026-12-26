@@ -1,10 +1,13 @@
 """Reachable selection contracts: transitive consumers, shared inputs and full CI."""
 import importlib.util
+import fnmatch
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 spec = importlib.util.spec_from_file_location("ci_selection", Path(__file__).with_name("select.py"))
 selection = importlib.util.module_from_spec(spec)
@@ -23,7 +26,7 @@ class SelectionTests(unittest.TestCase):
         self.project("OfficeIMO.Csv")
         self.project("OfficeIMO.Csv.Tests", "OfficeIMO.Csv")
         config = {
-            "website_inputs": ["Website/**", "Sources/OfficeIMO.JavaScript/**", "PowerShell/PSWriteOffice/**", "Docs/ROADMAP.md"],
+            "website_inputs": ["Website/**", "Sources/OfficeIMO.JavaScript/**", "PowerShell/PSWriteOffice/**", "Docs/**"],
             "suites": {"word": ["OfficeIMO.Word.Tests"], "csv": ["OfficeIMO.Csv.Tests"],
                        "browser-exports": [], "website": [], "powershell": []},
             "partitions": {"word-rtf-html": ["OfficeIMO.Word.Tests"], "other-projects": ["OfficeIMO.Csv.Tests"]},
@@ -170,7 +173,7 @@ class SelectionTests(unittest.TestCase):
         self.assertFalse(result["managed"])
 
     def test_website_metadata_keeps_roadmap_and_powershell_inputs(self):
-        for path in ["Docs/ROADMAP.md", "PowerShell/PSWriteOffice/Docs/command.md"]:
+        for path in ["Docs/ROADMAP.md", "Docs/Roadmap/word.md", "PowerShell/PSWriteOffice/Docs/command.md"]:
             with self.subTest(path=path):
                 self.assertTrue(self.choose(path)["suites"]["website"])
 
@@ -224,6 +227,35 @@ class SelectionTests(unittest.TestCase):
                 self.assertFalse(selection.select(repository, [path])["suites"]["powershell-macos"])
         self.assertTrue(selection.select(repository, [], full=True)["suites"]["powershell-macos"])
 
+    def test_native_aot_runs_for_its_own_inputs_only(self):
+        repository = Path(__file__).resolve().parents[2]
+        config = json.loads((repository / "Build/Ci/pr-suites.json").read_text())
+        for pattern in config["native_aot_inputs"]:
+            with self.subTest(pattern=pattern):
+                self.assertTrue(list(repository.glob(pattern)), "A native_aot_inputs entry no longer matches a file.")
+        for path, expected in {"Build/Test-AotScenarios.ps1": True, "Directory.Build.targets": True,
+                               "Sources/OfficeIMO.Word/WordDocument.cs": False, "Build/Ci/pr-suites.json": False}.items():
+            with self.subTest(path=path):
+                self.assertEqual(expected, selection.select(repository, [path])["suites"]["native-aot"])
+        self.assertTrue(selection.select(repository, [], full=True)["suites"]["native-aot"])
+
+    def test_workflow_edit_runs_native_aot_only_when_its_jobs_change(self):
+        workflow = self.root / selection.NATIVE_AOT_WORKFLOW
+        workflow.parent.mkdir(parents=True)
+        original = "env:\n  MODE: Release\n\njobs:\n  word:\n    steps: []\n\n  aot-linux: # Native\n    timeout-minutes: 90\n\n  csv: # Managed\n    steps: []\n"
+        workflow.write_text(original)
+        self.stage()
+        subprocess.run(["git", "-c", "user.name=CI", "-c", "user.email=ci@example.com", "commit", "--quiet", "-m", "Base"],
+                       cwd=self.root, check=True)
+        for before, after, expected in [("  word:\n    steps: []", "  word:\n    steps: [1]", False),
+                                        ("  csv: # Managed\n    steps: []", "  csv: # Managed\n    steps: [1]", False),
+                                        ("timeout-minutes: 90", "timeout-minutes: 60", True),
+                                        ("MODE: Release", "MODE: Debug", True)]:
+            with self.subTest(after=after):
+                workflow.write_text(original.replace(before, after))
+                result = selection.select(self.root, [selection.NATIVE_AOT_WORKFLOW], base="HEAD")
+                self.assertEqual(expected, result["suites"]["native-aot"])
+
     def test_conditional_references_are_not_lost_on_another_os(self):
         path = self.root / "Sources/OfficeIMO.Word/OfficeIMO.Word.csproj"
         path.write_text('<Project><ItemGroup Condition="false"><ProjectReference Include="../OfficeIMO.Csv/OfficeIMO.Csv.csproj" /></ItemGroup></Project>')
@@ -238,6 +270,17 @@ class SelectionTests(unittest.TestCase):
         self.stage()
         result = self.choose("Sources/OfficeIMO.Word/Save.cs")
         self.assertIn(path.relative_to(self.root).as_posix(), result["projects"])
+
+    def test_other_jobs_skip_analyzers_only_for_libraries_the_pr_build_analyzes(self):
+        root = Path(__file__).resolve().parents[2]
+        build = (root / "Build/Ci/Invoke-PrBuild.ps1").read_text()
+        included, excluded = re.search(r"-like '([^']+)' -and \$_ -notmatch '([^']+)'", build).groups()
+        targets = (root / "Directory.Build.targets").read_text()
+        skipped, kept = re.findall(r"IsMatch\('\$\(_OfficeIMOProjectPath\)', '([^']+)'\)", targets)
+        projects = [p.get("Path") for p in ET.parse(root / "OfficeIMO.slnx").iter("Project") if p.get("Path").endswith(".csproj")]
+        analyzed = {p for p in projects if fnmatch.fnmatchcase(p, included) and not re.search(excluded, p, re.I)}
+        self.assertTrue(analyzed)
+        self.assertEqual(analyzed, {p for p in projects if re.search(skipped, p) and not re.search(kept, p)})
 
 
 if __name__ == "__main__":

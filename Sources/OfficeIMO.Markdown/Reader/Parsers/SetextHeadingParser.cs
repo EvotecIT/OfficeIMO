@@ -16,6 +16,7 @@ internal static partial class MarkdownReader {
             var line = lines[i];
             var next = lines[i + 1];
             if (string.IsNullOrWhiteSpace(line) || string.IsNullOrWhiteSpace(next)) return false;
+            if (IsAtxHeading(line, out _, out _)) return false;
             if (IsSetextHeadingUnderlineSuppressed(state, i + 1)) return false;
             if (!TryGetSetextHeadingUnderlineLevel(next, out int level)) return false;
             var t = next.Trim();

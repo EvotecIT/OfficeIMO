@@ -3,11 +3,12 @@ namespace OfficeIMO.Drawing;
 /// <summary>One bounded still-item decode, preserving color/alpha ownership through final RGBA publication.</summary>
 internal static class OfficeAvifCodec {
     internal static bool TryDecode(byte[] bytes, OfficeRasterDecodeOptions options, out OfficeRasterImage? image) =>
-        TryDecode(bytes, options, out image, out _);
+        TryDecode(bytes, options, out image, out _, out _);
 
     internal static bool TryDecode(byte[] bytes, OfficeRasterDecodeOptions options, out OfficeRasterImage? image,
-        out bool callerCodecEligible) {
+        out bool callerCodecEligible, out bool toneMapped) {
         image = null;
+        toneMapped = false;
         callerCodecEligible = false;
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
         if (options.FrameIndex != 0 || !OfficeAvifContainerReader.TryRead(bytes, options, out var container)) return false;
@@ -19,7 +20,9 @@ internal static class OfficeAvifCodec {
             if (container.Alpha != null)
                 alpha = DecodeItem(bytes, container.Alpha, options.WithAdditionalRetainedManagedBytes(color.StorageBytes), out _);
             try {
-                image = OfficeAvifColorConverter.Compose(color, colorItem.ColorDescription ?? sequence.Color, alpha, retained, sequence.ChromaSamplePosition);
+                OfficeAvifColorDescription description = colorItem.ColorDescription ?? sequence.Color;
+                image = OfficeAvifColorConverter.Compose(color, description, alpha, retained, sequence.ChromaSamplePosition);
+                toneMapped = OfficeCodedColorConverter.IsHdr(description.Transfer);
             } catch (NotSupportedException) {
                 // Both selected items are validated and all composition bounds passed.
                 // Only an unsupported color conversion may reach the trusted codec.

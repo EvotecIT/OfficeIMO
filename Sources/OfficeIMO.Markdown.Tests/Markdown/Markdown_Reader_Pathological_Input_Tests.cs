@@ -58,6 +58,31 @@ public sealed class Markdown_Reader_Pathological_Input_Tests {
         RunOnWorkerStack(() => Assert.Throws<InsufficientExecutionStackException>(() => document.ToMarkdown()));
     }
 
+    [Fact]
+    public void ManyDetailsElementsWithHtmlDirectlyInsideAreRead() {
+        string markdown = "[x]\n\n" + Repeat("<details>\n<div></div>\n</details>\n", 100_000) + "\n[x]: /target\n";
+
+        string html = RunOnWorkerStack(() => MarkdownDocument.Parse(markdown).ToHtml());
+
+        Assert.Contains("<a href=\"/target\">x</a>", html, StringComparison.Ordinal);
+    }
+
+    // The time to write marks and code spans must follow their number, not its square.
+    [Fact]
+    public void LongRunsOfMarksAndManyCodeSpansAreWritten() {
+        const int count = 400_000;
+        var spans = new InlineSequence();
+        for (int index = 0; index < count; index++) spans.Code("a");
+        var document = MarkdownDocument.Create();
+        document.Add(new ParagraphBlock(new InlineSequence().AddRaw(MarkdownTextRun.CreateLiteral("a" + new string('=', count) + "b"))));
+        document.Add(new ParagraphBlock(new InlineSequence().Text("https://example.com/" + Repeat("/_a", count))));
+        document.Add(new ParagraphBlock(spans));
+
+        string written = RunOnWorkerStack(() => document.ToMarkdown());
+
+        Assert.True(written.Length > 8 * count);
+    }
+
     // Ported from cmark-gfm test/pathological_tests.py at the commit recorded in
     // Fixtures/GitHubFlavoredMarkdown/cmark-gfm-provenance.json (sha256 b200aa0f...af69).
     // Expected patterns are upstream's with line breaks dropped, because both sides are compared
@@ -110,6 +135,8 @@ public sealed class Markdown_Reader_Pathological_Input_Tests {
             string.Concat(Enumerable.Range(0, 40000).Select(index => "> quote [ref" + index + "]\n> - item\n\n")),
             "<blockquote><p>quote <a href=\"/u39999\">ref39999</a></p><ul><li>item</li></ul></blockquote>$"));
         // The default profile checks each bare autolink candidate against its line.
+        Add("blank lines after code in a list item", () => Case("-     a\n" + Repeat("  \n", 65000) + "  b\n", "<p>b</p>"));
+        Add("tag lines in a nested quote", () => Case("> > a\n" + Repeat("> > <span>\n> <span>\n", 30000) + "b\n", "^<blockquote><blockquote><p>a\\s*(<span>\\s*){60000}b</p>"));
         Add("bare autolink candidates on one line", () => Case(Repeat("www.a ", 65000), "^<p>", profile: MarkdownProfile.OfficeIMO));
         return cases;
     }

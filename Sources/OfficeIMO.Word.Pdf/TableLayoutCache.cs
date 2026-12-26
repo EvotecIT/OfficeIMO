@@ -42,6 +42,12 @@ namespace OfficeIMO.Word.Pdf {
                     };
             }
 
+            // Until a tracked change of the columns is accepted or rejected, Word keeps the grid it saved.
+            if (HasTrackedGrid(table) && gridColumnWidths.Count == columnCount && columnCount > 0 && gridWidths.All(width => width > 0F))
+                return new TableLayout(rows, gridWidths, rowStartColumns, rowTrailingColumns) {
+                    StoredGridWidths = gridWidths, StoredWidthsAreFinal = true
+                };
+
             float[]? storedGridWidths = gridColumnWidths.Count == columnCount && columnCount > 0 && gridWidths.All(width => width > 0F) &&
                 GridRecordsCellWidths(table, rows, rowStartColumns, gridWidths) ? gridWidths : null;
             // A fixed table has exactly its own width, so the grid says how Word shared it.
@@ -148,6 +154,10 @@ namespace OfficeIMO.Word.Pdf {
 
             return new TableLayout(rows, widths, rowStartColumns, rowTrailingColumns) { StoredGridWidths = storedGridWidths };
         }
+
+        private static bool HasTrackedGrid(WordTable table) =>
+            table.PropertiesNode().WChild("tblLayout").WAttr("type") != "fixed" &&
+            table.Node().WChild("tblGrid").WChild("tblGridChange").Exists;
 
         private static bool HasTrackedTableWidth(WordTable table) {
             OfficeXmlNode properties = table.PropertiesNode();

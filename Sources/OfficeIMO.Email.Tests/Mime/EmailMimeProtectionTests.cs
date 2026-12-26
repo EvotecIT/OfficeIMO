@@ -40,7 +40,7 @@ public sealed class EmailMimeProtectionTests {
         Assert.True(result.HasErrors);
         Assert.Equal(EmailArtifactSourceSelection.None, result.SourceSelection);
         Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
-        Assert.Contains(EmailArtifactDiagnosticCodes.ProtectedContentRewrite, result.DiagnosticCodes);
+        Assert.Contains(EmailDiagnosticCodes.ProtectedContentRewrite, result.NativeDiagnostics.Select(diagnostic => diagnostic.Code));
         Assert.Throws<OfficeConversionException>(() => result.ThrowIfLoss());
         Assert.Equal(0, destination.Length);
         Assert.Throws<OfficeConversionException>(() => writer.ToBytes(document, EmailFileFormat.Eml));

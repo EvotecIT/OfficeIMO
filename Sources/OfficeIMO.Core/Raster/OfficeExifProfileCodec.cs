@@ -237,7 +237,7 @@ internal static class OfficeExifProfileCodec {
     }
 
     /// <summary>Baseline and extension TIFF tags that describe how pixels are stored, not metadata about the image.</summary>
-    private static bool IsTiffLayoutTag(ushort id) => id is >= 254 and <= 259 or >= 262 and <= 266 or 273 or >= 277 and <= 281 or 284 or >= 288 and <= 293 or 297 or 301
+    internal static bool IsTiffLayoutTag(ushort id) => id is >= 254 and <= 259 or >= 262 and <= 266 or 273 or >= 277 and <= 281 or 284 or >= 288 and <= 293 or 297 or 301
         or >= 317 and <= 325 or 332 or 333 or 334 or >= 336 and <= 342 or 347 or >= 512 and <= 521 or >= 529 and <= 532;
     internal static bool IsTiffMetadataTag(ushort id) => id == 270 || id == 271 || id == 272 || id == 274 || id == 282 || id == 283 || id == 296 || id == 305 || id == 306 || id == 315 || id == 33432 || id == 34665 || id == 34853 || id == 700 || id == 34675 || id == 33723;
 

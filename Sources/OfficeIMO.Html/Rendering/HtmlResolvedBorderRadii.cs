@@ -2,7 +2,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Html;
 
-internal readonly struct HtmlResolvedBorderRadii {
+internal readonly partial struct HtmlResolvedBorderRadii {
     internal HtmlResolvedBorderRadii(
         double topLeftX,
         double topLeftY,
@@ -11,7 +11,9 @@ internal readonly struct HtmlResolvedBorderRadii {
         double bottomRightX,
         double bottomRightY,
         double bottomLeftX,
-        double bottomLeftY) {
+        double bottomLeftY,
+        double[]? curvatures = null) {
+        _curvatures = curvatures;
         TopLeftX = Math.Max(0D, topLeftX);
         TopLeftY = Math.Max(0D, topLeftY);
         TopRightX = Math.Max(0D, topRightX);
@@ -21,6 +23,9 @@ internal readonly struct HtmlResolvedBorderRadii {
         BottomLeftX = Math.Max(0D, bottomLeftX);
         BottomLeftY = Math.Max(0D, bottomLeftY);
     }
+
+    // Corner curvatures in the order of border-radius; null when every corner is round.
+    private readonly double[]? _curvatures;
 
     internal double TopLeftX { get; }
     internal double TopLeftY { get; }
@@ -33,8 +38,8 @@ internal readonly struct HtmlResolvedBorderRadii {
 
     internal bool IsZero => MaximumRadius <= 0.0001D;
 
-    internal bool IsUniformCircular =>
-        NearlyEqual(TopLeftX, TopLeftY)
+    internal bool IsUniformCircular => _curvatures == null
+        && NearlyEqual(TopLeftX, TopLeftY)
         && NearlyEqual(TopLeftX, TopRightX)
         && NearlyEqual(TopLeftX, TopRightY)
         && NearlyEqual(TopLeftX, BottomRightX)
@@ -66,7 +71,7 @@ internal readonly struct HtmlResolvedBorderRadii {
         double right,
         double bottom,
         double targetWidth,
-        double targetHeight) => new HtmlResolvedBorderRadii(
+        double targetHeight) => _curvatures != null ? OffsetShaped(-left, -top, -right, -bottom, targetWidth, targetHeight) : new HtmlResolvedBorderRadii(
             Math.Max(0D, TopLeftX - left),
             Math.Max(0D, TopLeftY - top),
             Math.Max(0D, TopRightX - right),
@@ -78,7 +83,7 @@ internal readonly struct HtmlResolvedBorderRadii {
 
     /// <summary>Expands rounded axes while preserving zero axes and their square corners.</summary>
     internal HtmlResolvedBorderRadii Expand(double amount, double targetWidth, double targetHeight) =>
-        new HtmlResolvedBorderRadii(
+        _curvatures != null ? OffsetShaped(amount, amount, amount, amount, targetWidth, targetHeight) : new HtmlResolvedBorderRadii(
             ExpandRadius(TopLeftX, amount),
             ExpandRadius(TopLeftY, amount),
             ExpandRadius(TopRightX, amount),
@@ -93,7 +98,7 @@ internal readonly struct HtmlResolvedBorderRadii {
 
     /// <summary>Applies CSS shadow spread growth, sharpening axes smaller than a positive spread.</summary>
     internal HtmlResolvedBorderRadii ExpandShadow(double amount, double targetWidth, double targetHeight) =>
-        amount <= 0D ? Expand(amount, targetWidth, targetHeight) : new HtmlResolvedBorderRadii(
+        amount <= 0D || _curvatures != null ? Expand(amount, targetWidth, targetHeight) : new HtmlResolvedBorderRadii(
             ExpandShadowRadius(TopLeftX, amount),
             ExpandShadowRadius(TopLeftY, amount),
             ExpandShadowRadius(TopRightX, amount),
@@ -113,6 +118,7 @@ internal readonly struct HtmlResolvedBorderRadii {
     }
 
     internal IReadOnlyList<OfficePathCommand> CreatePathCommands(double width, double height) {
+        if (_curvatures != null) return CreateShapedPathCommands(width, height);
         const double kappa = 0.5522847498307936D;
         return new[] {
             OfficePathCommand.MoveTo(TopLeftX, 0D),
@@ -136,7 +142,8 @@ internal readonly struct HtmlResolvedBorderRadii {
         BottomRightX * scale,
         BottomRightY * scale,
         BottomLeftX * scale,
-        BottomLeftY * scale);
+        BottomLeftY * scale,
+        _curvatures);
 
     private static double LimitScale(double current, double available, double required) =>
         required <= 0.0001D ? current : Math.Min(current, Math.Max(0D, available) / required);

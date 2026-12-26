@@ -39,6 +39,8 @@ internal sealed partial class BZip2Decoder {
 
     private int DecodeColumn(int blockCapacity) {
         Array.Clear(_occurrences, 0, _occurrences.Length);
+        _columnUncharged = true;
+        _chargedRuns = 0;
         int byteCount = ReadSymbolMap();
         int endOfBlock = byteCount + 1;
         long countsOffset = _input.Offset;
@@ -80,6 +82,7 @@ internal sealed partial class BZip2Decoder {
 
             if (runLength > 0) {
                 Charge(0, runLength);
+                _chargedRuns += runLength;
                 EnsureColumnCapacity(length + runLength, blockCapacity);
                 byte front = _symbols[0];
                 _occurrences[front] += runLength;
@@ -178,6 +181,7 @@ internal sealed partial class BZip2Decoder {
     private void InvertBlock(int origin, int length) {
         // Counted column bytes, stable row permutation, and its traversal each scale with the BWT extent.
         Charge(0, 3L * length + _occurrences.Length);
+        _columnUncharged = false;
         if (_next.Length < length) _next = new int[_column.Length];
         int first = 0;
         for (int symbol = 0; symbol < _occurrences.Length; symbol++) {

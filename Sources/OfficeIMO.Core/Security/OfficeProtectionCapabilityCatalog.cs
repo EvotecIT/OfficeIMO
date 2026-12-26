@@ -138,10 +138,7 @@ public sealed class OfficeProtectionCapabilityCatalog {
             Boundary(OfficeProtectionOperation.Create, "Encrypted legacy DOC authoring is outside the adopted roadmap outcome."),
             Boundary(OfficeProtectionOperation.Remove, "Protection removal requires a supported encrypted-DOC open path first.")),
         Row("xls-password", "XLS", "OfficeIMO.Excel", OfficeProtectionKind.PasswordEncryption,
-            S(), S(), NS(), N(), NS(), NS(), "ExcelDocument.Load", "Encrypted legacy XLS read is supported; encrypted legacy authoring is not.",
-            Roadmap(OfficeProtectionOperation.Create, "Encrypted-XLS authoring"),
-            Roadmap(OfficeProtectionOperation.Mutate, "Encrypted-XLS authoring and round-trip"),
-            Roadmap(OfficeProtectionOperation.Remove, "Encrypted-XLS authoring and explicit plaintext output")),
+            S(), S(), S(), N(), S(), S(), "ExcelDocument.Load / Save", "Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units. VBA projects and some file metadata stay unencrypted; choose XLSX or XLSB for modern encryption."),
         Row("ppt-password", "PPT", "OfficeIMO.PowerPoint", OfficeProtectionKind.PasswordEncryption,
             S(), S(), S(), N(), S(), S(), "PowerPointDocument.Load / Save", "Legacy PPT RC4 password protection is format-owned."),
         Row("pdf-password", "PDF", "OfficeIMO.Pdf", OfficeProtectionKind.PasswordEncryption,
@@ -155,14 +152,14 @@ public sealed class OfficeProtectionCapabilityCatalog {
             S(), S(), NS(), N(), N(), N(), "EpubDocument.Load", "IDPF and Adobe font obfuscation are removed in the read projection only when the package identity yields the required key; EPUB output is not mutated.",
             Boundary(OfficeProtectionOperation.Create, "Font obfuscation authoring is outside the read-projection contract.")),
         Row("smime-signature", "EML / RFC 5322 MIME", "OfficeIMO.Email + optional provider", OfficeProtectionKind.DigitalSignature,
-            S(), S(), S(), S(), P(), N(), "EmailSmime.Sign / Verify", "Email owns MIME serialization; an explicit IOfficeSecurityProvider owns CMS and certificate policy."),
+            S(), S(), S(), S(), P(), N(), "EmailDocument.Security.Sign / Verify", "Email owns MIME serialization; an explicit IOfficeSecurityProvider owns CMS and certificate policy."),
         Row("smime-signature-msg-tnef", "MSG/TNEF S/MIME", "OfficeIMO.Email + optional provider", OfficeProtectionKind.DigitalSignature,
-            S(), S(), NS(), S(), P(), N(), "EmailSmime.Verify", "Protected MSG/TNEF content can be inspected and verified after parsing; outbound signing creates RFC 5322/MIME bytes, not MSG or TNEF containers.",
+            S(), S(), NS(), S(), P(), N(), "EmailDocument.Security.Verify", "Protected MSG/TNEF content can be inspected and verified after parsing; outbound signing creates RFC 5322/MIME bytes, not MSG or TNEF containers.",
             Boundary(OfficeProtectionOperation.Create, "Outbound signing intentionally creates RFC 5322/MIME rather than MSG or TNEF containers.")),
         Row("smime-envelope", "EML / RFC 5322 MIME", "OfficeIMO.Email + optional provider", OfficeProtectionKind.RecipientEncryption,
-            S(), S(), S(), N(), P(), N(), "EmailSmime.Encrypt / Decrypt / SignAndEncrypt", "Certificate-recipient CMS encryption is provider-backed; protected source pass-through remains available without the provider."),
+            S(), S(), S(), N(), P(), N(), "EmailDocument.Security.Encrypt / Decrypt / SignAndEncrypt", "Certificate-recipient CMS encryption is provider-backed; protected source pass-through remains available without the provider."),
         Row("smime-envelope-msg-tnef", "MSG/TNEF S/MIME", "OfficeIMO.Email + optional provider", OfficeProtectionKind.RecipientEncryption,
-            S(), S(), NS(), N(), P(), N(), "EmailSmime.Decrypt", "Protected MSG/TNEF content can be inspected and decrypted after parsing; outbound encryption creates RFC 5322/MIME bytes, not MSG or TNEF containers.",
+            S(), S(), NS(), N(), P(), N(), "EmailDocument.Security.Decrypt", "Protected MSG/TNEF content can be inspected and decrypted after parsing; outbound encryption creates RFC 5322/MIME bytes, not MSG or TNEF containers.",
             Boundary(OfficeProtectionOperation.Create, "Outbound encryption intentionally creates RFC 5322/MIME rather than MSG or TNEF containers.")),
         Row("opc-package-signature", "DOCX/DOCM/XLSX/XLSM/PPTX/PPTM/Visio", "format package + optional provider", OfficeProtectionKind.DigitalSignature,
             S(), N(), S(), S(), B(), S(), "Word/Excel/PowerPoint/Visio: InspectSignatures / SignPackage / ValidateSignatures", "Changed signed packages require explicit invalidation handling."),
@@ -178,7 +175,7 @@ public sealed class OfficeProtectionCapabilityCatalog {
             Boundary(OfficeProtectionOperation.Create, "Encrypted OneNote authoring is outside the adopted materialization outcome."),
             Boundary(OfficeProtectionOperation.Remove, "Protection removal is outside the adopted materialization outcome.")),
         Row("pst-password", "PST", "OfficeIMO.Email", OfficeProtectionKind.AccessDeterrence,
-            S(), S(), NS(), N(), B(), NS(), "EmailStoreSession.IsPstPasswordProtected", "PST password protection is a checksum-based access deterrent, not cryptographic encryption.",
+            S(), S(), NS(), N(), B(), NS(), "EmailStore.IsPstPasswordProtected", "PST password protection is a checksum-based access deterrent, not cryptographic encryption.",
             Boundary(OfficeProtectionOperation.Create, "PST access-deterrence authoring is outside the protected-content writer contract."),
             Boundary(OfficeProtectionOperation.Remove, "PST access-deterrence removal is outside the protected-content writer contract.")),
         Row("rtf-editing-restrictions", "RTF", "OfficeIMO.Rtf", OfficeProtectionKind.EditingRestriction,
@@ -191,7 +188,7 @@ public sealed class OfficeProtectionCapabilityCatalog {
         string api, string limitation, params OfficeProtectionUnsupportedOperation[] unsupportedOperations) =>
         new OfficeProtectionCapability(id, format, package, kind, inspect, open,
             create, validate, mutate, remove, api, limitation, unsupportedOperations);
-    private const string SecurityRoadmapReference = "../../ROADMAP.md#security-and-protected-content";
+    private const string SecurityRoadmapReference = "../../Roadmap/security.md";
     private static OfficeProtectionUnsupportedOperation Roadmap(OfficeProtectionOperation operation, string rationale) =>
         new OfficeProtectionUnsupportedOperation(operation, OfficeProtectionUnsupportedDisposition.RoadmapTracked,
             rationale, SecurityRoadmapReference);

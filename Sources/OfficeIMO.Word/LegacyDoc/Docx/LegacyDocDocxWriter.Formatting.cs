@@ -96,8 +96,8 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                 Replace(tree, RunProperties(tree, run), Element(tree, "color", legacyRun.ColorHex!), RunPropertiesOrder);
             }
 
-            if (!string.IsNullOrEmpty(legacyRun.FontFamily)) {
-                Replace(tree, RunProperties(tree, run), CreateRunFonts(tree, legacyRun.FontFamily!), RunPropertiesOrder);
+            if (legacyRun.Fonts != null) {
+                Replace(tree, RunProperties(tree, run), CreateRunFonts(tree, legacyRun.Fonts), RunPropertiesOrder);
             }
 
             if (legacyRun.KerningMinimumFontSizeHalfPoints.HasValue) {
@@ -117,12 +117,12 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             }
         }
 
-        private static int CreateRunFonts(OfficeXmlTree tree, string fontFamily) {
+        private static int CreateRunFonts(OfficeXmlTree tree, LegacyDocFontSet names) {
             int fonts = Element(tree, "rFonts");
-            Set(tree, fonts, "ascii", fontFamily);
-            Set(tree, fonts, "hAnsi", fontFamily);
-            Set(tree, fonts, "eastAsia", fontFamily);
-            Set(tree, fonts, "cs", fontFamily);
+            Set(tree, fonts, "ascii", names.Ascii);
+            Set(tree, fonts, "hAnsi", names.HighAnsi);
+            Set(tree, fonts, "eastAsia", names.EastAsia);
+            Set(tree, fonts, "cs", names.ComplexScript);
             return fonts;
         }
 
@@ -139,7 +139,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                 ResolveToggle(value, property, characterFormat.StyleRelative, characterFormat.StyleInverted, styleToggles);
 
             int properties = Element(tree, elementName);
-            if (!string.IsNullOrEmpty(characterFormat.FontFamily)) Append(tree, properties, CreateRunFonts(tree, characterFormat.FontFamily!));
+            if (characterFormat.Fonts != null) Append(tree, properties, CreateRunFonts(tree, characterFormat.Fonts));
 
             void Toggle(string name, bool enabled, LegacyDocCharacterFormatProperties property) {
                 if (!enabled && !characterFormat.IsSpecified(property)) return;

@@ -8,15 +8,20 @@ public sealed partial class OfficeWorkflowRunner {
         var before = CreateHealthSnapshot(input, request.PdfLoadOptions, token);
         token.ThrowIfCancellationRequested();
         PdfSecurityMutationResult mutation;
-        if (request.Operation == OfficeWorkflowOperation.RemovePdfProtection) {
-            mutation = PdfSecurityEditor.Decrypt(input, request.PdfOwnerPassword ?? string.Empty,
-                request.PdfLoadOptions, request.Limits.MaxOutputBytes, token);
-        } else if (before.HasEncryption) {
-            mutation = PdfSecurityEditor.Reencrypt(input, request.PdfOwnerPassword ?? string.Empty, request.OutputEncryption!,
-                request.PdfLoadOptions, request.Limits.MaxOutputBytes, token);
-        } else {
-            mutation = PdfSecurityEditor.Encrypt(input, request.OutputEncryption!, request.PdfLoadOptions,
-                request.Limits.MaxOutputBytes, token);
+        try {
+            if (request.Operation == OfficeWorkflowOperation.RemovePdfProtection) {
+                mutation = PdfSecurityEditor.Decrypt(input, request.PdfOwnerPassword ?? string.Empty,
+                    request.PdfLoadOptions, request.Limits.MaxOutputBytes, token);
+            } else if (before.HasEncryption) {
+                mutation = PdfSecurityEditor.Reencrypt(input, request.PdfOwnerPassword ?? string.Empty, request.OutputEncryption!,
+                    request.PdfLoadOptions, request.Limits.MaxOutputBytes, token);
+            } else {
+                mutation = PdfSecurityEditor.Encrypt(input, request.OutputEncryption!, request.PdfLoadOptions,
+                    request.Limits.MaxOutputBytes, token);
+            }
+        } catch (OfficePasswordException error) when (error.Reason == OfficePasswordFailureReason.Incorrect && string.IsNullOrEmpty(request.PdfOwnerPassword)) {
+            // No password was given, so none can be wrong.
+            throw new OfficePasswordException(error.Owner, OfficePasswordFailureReason.Required, innerException: error);
         }
         token.ThrowIfCancellationRequested();
         byte[] output = mutation.Pdf;

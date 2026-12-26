@@ -77,6 +77,14 @@ namespace OfficeIMO.PowerPoint {
             return Resolve(run, paragraph, listStyle, masterTextStyle, tableTextStyles, null);
         }
 
+        /// <summary>The style an equation written as text takes from its paragraph. Capitals do not apply, as they would rename variables.</summary>
+        internal static PowerPointEffectiveRunStyle ResolveEquation(PowerPointParagraph paragraph, OfficeXmlNode listStyle,
+            OfficeXmlNode masterTextStyle, IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) {
+            PowerPointEffectiveRunStyle style = Resolve(null, paragraph, listStyle, masterTextStyle, tableTextStyles, null);
+            return new PowerPointEffectiveRunStyle(style.Bold, style.Italic, style.UnderlineStyle, style.StrikeStyle, null,
+                style.BaselinePercent, style.FontSizePoints, style.FontName, style.Color, style.Language);
+        }
+
         internal static IReadOnlyList<PowerPointEffectiveTextSegment> ResolveSegments(
             PowerPointTextRun run,
             PowerPointParagraph paragraph,

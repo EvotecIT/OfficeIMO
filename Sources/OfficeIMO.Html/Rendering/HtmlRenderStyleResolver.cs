@@ -92,7 +92,19 @@ internal sealed partial class HtmlRenderStyleResolver {
     }
 
     /// <summary>
-    /// Leaves the length context that repeating a width-independent resolve would leave, or returns false
+    /// Resolves like <see cref="Resolve(IElement, double, HtmlRenderBoxStyle?)"/>. When the resolution reported nothing,
+    /// also returns the context that resolving the same element, width and parent again would leave.
+    /// </summary>
+    internal HtmlRenderBoxStyle ResolveRepeatable(IElement element, double containingWidth, HtmlRenderBoxStyle? parent,
+        out WidthIndependentResolution? repeatable) {
+        int diagnosticCount = _diagnostics.Count;
+        HtmlRenderBoxStyle style = Resolve(element, containingWidth, parent);
+        repeatable = _diagnostics.Count == diagnosticCount ? CaptureResolution() : null;
+        return style;
+    }
+
+    /// <summary>
+    /// Leaves the length context that repeating a resolve with the same inputs would leave, or returns false
     /// when the viewport has changed since and the style must be resolved again.
     /// </summary>
     internal bool TryRestoreResolution(WidthIndependentResolution resolution) {
@@ -123,8 +135,9 @@ internal sealed partial class HtmlRenderStyleResolver {
         internal bool UprightVerticalText { get; }
     }
 
-    internal double? ResolvePositionedPercentageHeight(IElement element, double containingHeight, double fontSize) {
-        if (!_computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? computed)) return null;
+    internal double? ResolvePositionedPercentageHeight(IElement element, double containingHeight, double fontSize, HtmlPseudoElementKind? kind = null) {
+        if (!(kind.HasValue ? _computedStyles.TryGetPseudoStyle(element, kind.Value, out HtmlComputedStyle? computed)
+            : _computedStyles.Elements.TryGetValue(element, out computed)) || computed == null) return null;
         string height = computed.GetValue("height");
         return height.IndexOf('%') >= 0
             ? ReadVerticalLength(height, null, containingHeight, fontSize)
@@ -160,9 +173,16 @@ internal sealed partial class HtmlRenderStyleResolver {
             HtmlPseudoElementKind.FirstLine => "first-line",
             _ => "form-control"
         };
+        // The letter inherits from the text it starts, which an inline descendant or ::first-line can style.
+        if (kind == HtmlPseudoElementKind.FirstLetter && parent.Origin != null) computed = computed.InheritFrom(parent.Origin.Computed);
         style = ResolveCore(element, computed, containingWidth, parent, true, semanticRole);
         return true;
     }
+
+    /// <summary>Resolves a style again as if <paramref name="parent"/> were the box it inherits from.</summary>
+    internal HtmlRenderBoxStyle ResolveUnder(HtmlRenderStyleOrigin origin, double containingWidth, HtmlRenderBoxStyle parent) =>
+        ResolveCore(origin.Element, parent.Origin == null ? origin.Computed : origin.Computed.InheritFrom(parent.Origin.Computed),
+            containingWidth, parent, origin.PseudoSemanticRole.Length > 0, origin.PseudoSemanticRole);
 
     internal bool IsPseudoPropertySpecified(IElement element, HtmlPseudoElementKind kind, string propertyName) =>
         _computedStyles.TryGetPseudoStyle(element, kind, out HtmlComputedStyle computed)
@@ -236,6 +256,8 @@ internal sealed partial class HtmlRenderStyleResolver {
         string display = pseudoElement
             ? ResolvePseudoDisplay(computed.GetValue("display"))
             : ResolveDisplay(element, computed);
+        // An inline box cannot turn the direction of the lines it is part of, so it becomes a box of its own.
+        if (display == "inline" && parent != null && writingMode != parent.WritingMode && tag is not ("br" or "math")) display = "inline-block";
         bool propagatedUnderline = parent != null && parent.UnderlineStyle != OfficeTextDecorationStyle.None
             && CanReceiveTextDecoration(display, computed.GetValue("position"), computed.GetValue("float"));
         OfficeFontStyle fontStyle = ResolveTextDecorations(fontTag, computed);
@@ -253,6 +275,8 @@ internal sealed partial class HtmlRenderStyleResolver {
         OfficeTextDecorationStyle decorationStyle = ResolveTextDecorationStyle(computed.GetValue("text-decoration-style"));
         string direction = ResolveDirection(computed.GetValue("direction"), parent?.Direction);
         string unicodeBidi = NormalizeCssValue(computed.GetValue("unicode-bidi"), "normal");
+        // A box with lines of its own is already isolated from the text around it.
+        if (unicodeBidi == "isolate" && display is not ("inline" or "contents")) unicodeBidi = "normal";
         string language = ResolveLanguage(element, parent?.Language);
 
         string fontVariant = string.IsNullOrWhiteSpace(computed.GetValue("font-variant"))
@@ -337,6 +361,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         // runs with none keep their spaces, and inline descendants can override it.
         justifyText = textAlignJustify;
         var style = new HtmlRenderBoxStyle {
+            Origin = new HtmlRenderStyleOrigin(element, computed, parent, pseudoSemanticRole),
             Display = display,
             DisplayWasSpecified = computed.IsSpecifiedValue("display") || computed.IsInheritedValue("display"),
             PaintVisible = ResolvePaintVisibility(computed.GetValue("visibility"), parent),
@@ -446,12 +471,15 @@ internal sealed partial class HtmlRenderStyleResolver {
             ApplyDefaultMargins(tag, fontSize, style);
             // A list inside another list continues it, so it adds no space of its own.
             if (tag is "ul" or "ol" && IsNestedList(element)) style.MarginBottom = 0D;
+            if (_options.UsesBrowserBlockSpacing) ApplyBrowserBlockSpacing(element, tag, fontSize, style);
             ApplyQuirksMargins(element, tag, fontSize, style);
         }
         if (!pseudoElement) ApplyTableDefaults(element, physicalComputed, parent, style);
         if (!pseudoElement && !style.BorderBox && !HasAuthoredValue(physicalComputed, "box-sizing")
             && UsesBorderBoxByDefault(element, tag)) style.BorderBox = true;
+        if (!pseudoElement && tag == "img") ApplyLegacyImageSpacing(element, computed, style);
         ApplyBoxValues(physicalComputed, containingWidth, fontSize, style);
+        if (!pseudoElement && tag == "table" && !HasAuthoredValue(physicalComputed, "margin-bottom") && IsInsideTableCell(element)) style.MarginBottom = 0D;
         if (!pseudoElement && tag == "fieldset") ApplyFieldsetDefaults(physicalComputed, fontSize, style);
         if (!pseudoElement && tag == "table"
             && string.Equals(element.GetAttribute("align")?.Trim(), "center", StringComparison.OrdinalIgnoreCase)) {
@@ -464,13 +492,17 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (!pseudoElement) ApplyDefaultBackground(element, tag, computed, style);
         if (declarationFacts.HasPaintState || _options.MaxTextShadowLayers <= 0)
             ApplyPaint(element, computed, style, pseudoElement);
+        ReportUnimplementedProperties(element, computed);
+        if (!pseudoElement && tag == "hr") ApplyRuleDefaults(element, physicalComputed, style);
         ApplyInheritedTextShadows(computed, style, parent);
+        if (declarationFacts.HasPaintState) ApplyTextPaint(computed, style, parent);
         if (style.OutlineColorInvert) {
             OfficeColor backdrop = style.BackgroundColor ?? parent?.BackgroundColor ?? OfficeColor.White;
             style.OutlineColor = OfficeColor.FromRgba((byte)(255 - backdrop.R), (byte)(255 - backdrop.G), (byte)(255 - backdrop.B), backdrop.A);
         }
         ApplyOverflow(computed, style);
         ApplyFloat(computed, style);
+        if (!pseudoElement) ApplyLegacyFloat(element, tag, computed, style);
         ApplyPositioning(physicalComputed, style);
         if (!pseudoElement && parent != null && parent.LegacyBlockAlign.Length > 0 && !display.StartsWith("inline", StringComparison.Ordinal)
             && IsBlockFlowContainer(parent.Display)
@@ -899,6 +931,9 @@ internal sealed partial class HtmlRenderStyleResolver {
         return element.TagName.ToLowerInvariant();
     }
 
+    /// <summary>The largest font size in CSS pixels, as browsers limit it.</summary>
+    private const double MaximumFontSize = 10_000D;
+
     internal double ResolveFontSize(string value, double parentFontSize, double rootFontSize) {
         if (string.IsNullOrWhiteSpace(value)) return parentFontSize;
         string normalized = value.Trim().ToLowerInvariant();
@@ -909,16 +944,17 @@ internal sealed partial class HtmlRenderStyleResolver {
 
         return TryResolveLength(normalized, parentFontSize, parentFontSize, rootFontSize, out double size, out bool calculated) &&
             !double.IsNaN(size) && !double.IsInfinity(size) && (size >= 0D || calculated)
-            ? Math.Max(0D, size)
+            // A size that rounds to nothing in the output formats is no size.
+            ? size < 0.001D ? 0D : Math.Min(MaximumFontSize, size)
             : parentFontSize;
     }
 
     private static OfficeFontStyle ResolveTextDecorations(string tag, HtmlComputedStyle computed) {
         OfficeFontStyle result = OfficeFontStyle.Regular;
         string decoration = computed.GetValue("text-decoration-line");
-        // The u, s, strike and del decorations are user-agent defaults; authored text-decoration replaces them.
+        // The u, ins, s, strike and del decorations are user-agent defaults; authored text-decoration replaces them.
         bool tagDefault = !HasAuthoredValue(computed, "text-decoration-line") && !HasAuthoredValue(computed, "text-decoration");
-        if (tagDefault && tag == "u" || decoration.IndexOf("underline", StringComparison.OrdinalIgnoreCase) >= 0) result |= OfficeFontStyle.Underline;
+        if (tagDefault && tag is "u" or "ins" || decoration.IndexOf("underline", StringComparison.OrdinalIgnoreCase) >= 0) result |= OfficeFontStyle.Underline;
         if (tagDefault && (tag == "s" || tag == "strike" || tag == "del") || decoration.IndexOf("line-through", StringComparison.OrdinalIgnoreCase) >= 0) result |= OfficeFontStyle.Strikethrough;
         return result;
     }
@@ -1220,12 +1256,13 @@ internal sealed partial class HtmlRenderStyleResolver {
             style.MarginTop = fontSize;
             style.MarginBottom = fontSize;
         } else if (tag == "pre" || tag == "blockquote" || tag == "figure" || tag == "ul" || tag == "ol"
-            || tag == "table" && _options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Document) {
+            || tag == "table" && _options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Document && !_options.UsesBrowserBlockSpacing) {
             style.MarginBottom = fontSize;
         } else if (tag.Length == 2 && tag[0] == 'h' && tag[1] >= '1' && tag[1] <= '6') {
             style.MarginTop = fontSize * 0.67D;
             style.MarginBottom = fontSize * 0.67D;
-        } else if (tag == "li") {
+        } else if (tag == "li" && style.Display == "list-item" && style.ListStyleType != "none") {
+            // The gap separates bulleted or numbered entries. A list used as plain layout keeps its items together.
             style.MarginBottom = fontSize * 0.25D;
         } else if (tag == "hr") {
             style.MarginTop = fontSize * 0.5D;
@@ -1247,19 +1284,78 @@ internal sealed partial class HtmlRenderStyleResolver {
                 style.PaddingLeft = fontSize * 2.5D;
             }
         }
+        if (tag != "body" && style.WritingMode != "horizontal-tb") TurnDefaultSpacing(style);
+    }
+
+    /// <summary>The default spacing separates blocks and indents lines, which are other sides in vertical text.</summary>
+    private static void TurnDefaultSpacing(HtmlRenderBoxStyle style) {
+        double before = style.MarginTop, after = style.MarginBottom, left = style.MarginLeft, right = style.MarginRight;
+        bool rightToLeft = style.WritingMode is "vertical-rl" or "sideways-rl", upwards = style.WritingMode == "sideways-lr";
+        style.MarginRight = rightToLeft ? before : after;
+        style.MarginLeft = rightToLeft ? after : before;
+        style.MarginTop = upwards ? right : left;
+        style.MarginBottom = upwards ? left : right;
+        left = style.PaddingLeft;
+        right = style.PaddingRight;
+        style.PaddingLeft = style.PaddingRight = 0D;
+        style.PaddingTop = upwards ? right : left;
+        style.PaddingBottom = upwards ? left : right;
+    }
+
+    /// <summary>Spacing of headings, lists, quotes and figures in the HTML Standard's default style sheet.</summary>
+    private static void ApplyBrowserBlockSpacing(IElement element, string tag, double fontSize, HtmlRenderBoxStyle style) {
+        const double Indent = 40D;
+        double? block = tag switch {
+            "h1" => 0.67D,
+            "h2" => 0.83D,
+            "h3" => 1D,
+            "h4" => 1.33D,
+            "h5" => 1.67D,
+            "h6" => 2.33D,
+            "ul" or "ol" or "dl" => IsInsideList(element) ? 0D : 1D,
+            "blockquote" or "figure" => 1D,
+            "dd" or "li" => 0D,
+            _ => null
+        };
+        if (!block.HasValue) return;
+
+        ResolveLogicalSides(style.WritingMode, style.Direction, out string inlineStart, out string inlineEnd,
+            out string blockStart, out string blockEnd);
+        double quoted = tag is "blockquote" or "figure" ? Indent : 0D;
+        SetMargin(blockStart, fontSize * block.Value);
+        SetMargin(blockEnd, fontSize * block.Value);
+        SetMargin(inlineStart, tag == "dd" ? Indent : quoted);
+        SetMargin(inlineEnd, quoted);
+        if (tag is "ul" or "ol") {
+            style.PaddingTop = inlineStart == "top" ? Indent : 0D;
+            style.PaddingRight = inlineStart == "right" ? Indent : 0D;
+            style.PaddingBottom = inlineStart == "bottom" ? Indent : 0D;
+            style.PaddingLeft = inlineStart == "left" ? Indent : 0D;
+        }
+
+        void SetMargin(string side, double value) {
+            if (side == "top") style.MarginTop = value;
+            else if (side == "right") style.MarginRight = value;
+            else if (side == "bottom") style.MarginBottom = value;
+            else style.MarginLeft = value;
+        }
     }
 
     private void ApplyBoxValues(HtmlComputedStyle computed, double reference, double fontSize, HtmlRenderBoxStyle style) {
         ApplyAutoMargins(computed, style);
-        ResetUserAgentMargin(computed, "margin-top", ref style.MarginTop);
-        ResetUserAgentMargin(computed, "margin-right", ref style.MarginRight);
-        ResetUserAgentMargin(computed, "margin-bottom", ref style.MarginBottom);
-        ResetUserAgentMargin(computed, "margin-left", ref style.MarginLeft);
+        ResetUserAgentSpace(computed, "margin-top", ref style.MarginTop);
+        ResetUserAgentSpace(computed, "margin-right", ref style.MarginRight);
+        ResetUserAgentSpace(computed, "margin-bottom", ref style.MarginBottom);
+        ResetUserAgentSpace(computed, "margin-left", ref style.MarginLeft);
         ApplyMarginLength(computed.GetValue("margin-top"), reference, fontSize, ref style.MarginTop);
         ApplyMarginLength(computed.GetValue("margin-right"), reference, fontSize, ref style.MarginRight);
         ApplyMarginLength(computed.GetValue("margin-bottom"), reference, fontSize, ref style.MarginBottom);
         ApplyMarginLength(computed.GetValue("margin-left"), reference, fontSize, ref style.MarginLeft);
 
+        ResetUserAgentSpace(computed, "padding-top", ref style.PaddingTop);
+        ResetUserAgentSpace(computed, "padding-right", ref style.PaddingRight);
+        ResetUserAgentSpace(computed, "padding-bottom", ref style.PaddingBottom);
+        ResetUserAgentSpace(computed, "padding-left", ref style.PaddingLeft);
         ApplyLength(computed.GetValue("padding-top"), reference, fontSize, ref style.PaddingTop);
         ApplyLength(computed.GetValue("padding-right"), reference, fontSize, ref style.PaddingRight);
         ApplyLength(computed.GetValue("padding-bottom"), reference, fontSize, ref style.PaddingBottom);
@@ -1268,7 +1364,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         ApplyBorderAndOutlinePaint(computed, reference, fontSize, style);
     }
 
-    private static void ResetUserAgentMargin(HtmlComputedStyle computed, string property, ref double target) {
+    private static void ResetUserAgentSpace(HtmlComputedStyle computed, string property, ref double target) {
         if (computed.IsResetValue(property) && !computed.IsOriginRevertedValue(property)) target = 0D;
     }
 
@@ -1326,7 +1422,6 @@ internal sealed partial class HtmlRenderStyleResolver {
         }
         ApplyBackgroundLayers(computed, style, backgroundShorthand);
         ApplyBorderImage(computed, style);
-        ReportUnimplementedProperties(element, computed);
         ApplyOpacity(computed.GetValue("opacity"), style);
         style.Transform = NormalizeCssValue(computed.GetValue("transform"), "none");
         if (HtmlCssTransformParser.TryParseIndividualScale(computed.GetValue("scale"), out string scale)
@@ -1334,6 +1429,12 @@ internal sealed partial class HtmlRenderStyleResolver {
             style.IndividualScale = scale;
             style.Transform = style.Transform == "none" ? scale : scale + " " + style.Transform;
         }
+        // CSS applies translate, then rotate, then scale, before the transform list.
+        if (HtmlCssTransformParser.TryParseIndividualRotate(computed.GetValue("rotate"), out string rotate) && rotate.Length > 0)
+            style.Transform = style.Transform == "none" ? rotate : rotate + " " + style.Transform;
+        if (HtmlCssTransformParser.TryParseIndividualTranslate(computed.GetValue("translate"), out string translate) && translate.Length > 0)
+            style.Transform = style.Transform == "none" ? translate : translate + " " + style.Transform;
+        ApplyBoxEffects(computed, style);
         style.TransformOrigin = NormalizeCssValue(computed.GetValue("transform-origin"), "50% 50%");
         style.ClipPath = NormalizeCssValue(computed.GetValue("clip-path"), "none");
         style.BoxDecorationBreak = NormalizeCssValue(computed.GetValue("box-decoration-break"), "slice");
@@ -1412,19 +1513,19 @@ internal sealed partial class HtmlRenderStyleResolver {
             if (urls.Count == 0) {
                 if (HtmlCssLinearGradientParser.TryParse(sourceLayer, _options.MaxGradientStops, out HtmlCssLinearGradientDefinition? linearGradient, out bool linearStopLimitExceeded)
                     && linearGradient != null) {
-                    layers.Add(new HtmlRenderBackgroundLayer(linearGradient, position, repeat, size, origin, clip, attachment));
+                    layers.Add(new HtmlRenderBackgroundLayer(linearGradient, position, repeat, size, origin, clip, attachment) { AuthoredIndex = index });
                     continue;
                 }
 
                 if (HtmlCssRadialGradientParser.TryParse(sourceLayer, _options.MaxGradientStops, out HtmlCssRadialGradientDefinition? radialGradient, out bool radialStopLimitExceeded)
                     && radialGradient != null) {
-                    layers.Add(new HtmlRenderBackgroundLayer(radialGradient, position, repeat, size, origin, clip, attachment));
+                    layers.Add(new HtmlRenderBackgroundLayer(radialGradient, position, repeat, size, origin, clip, attachment) { AuthoredIndex = index });
                     continue;
                 }
 
                 if (HtmlCssConicGradientParser.TryParse(sourceLayer, _options.MaxGradientStops, out HtmlCssConicGradientDefinition? conicGradient, out bool conicStopLimitExceeded)
                     && conicGradient != null) {
-                    layers.Add(new HtmlRenderBackgroundLayer(conicGradient, position, repeat, size, origin, clip, attachment));
+                    layers.Add(new HtmlRenderBackgroundLayer(conicGradient, position, repeat, size, origin, clip, attachment) { AuthoredIndex = index });
                     continue;
                 }
 
@@ -1437,7 +1538,7 @@ internal sealed partial class HtmlRenderStyleResolver {
                 continue;
             }
 
-            layers.Add(new HtmlRenderBackgroundLayer(urls[0], position, repeat, size, origin, clip, attachment));
+            layers.Add(new HtmlRenderBackgroundLayer(urls[0], position, repeat, size, origin, clip, attachment) { AuthoredIndex = index });
         }
 
         style.BackgroundImageLayerCount = declaredLayerCount;
@@ -1458,7 +1559,8 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (clipsSolidColor) style.BackgroundColor = null;
         string textFill = computed.GetValue("-webkit-text-fill-color").Trim();
         if (fill.HasValue && (style.Color.A == 0 || string.Equals(textFill, "transparent", StringComparison.OrdinalIgnoreCase))) {
-            style.Color = fill.Value;
+            if (style.Color.A == 0) style.Color = fill.Value;
+            style.TextPaint = new HtmlRenderTextPaint { Fill = fill.Value };
         }
         _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.BackgroundImageValueUnsupported,
             "background-clip:text is approximated: text takes the gradient's mean color, and other backgrounds are omitted.",
@@ -1492,35 +1594,39 @@ internal sealed partial class HtmlRenderStyleResolver {
     }
 
     private static readonly string[] UnimplementedProperties = {
-        "shape-outside", "text-emphasis", "text-emphasis-style", "-webkit-text-emphasis", "-webkit-text-emphasis-style"
+        "shape-outside"
     };
 
     private void ReportUnimplementedProperties(IElement element, HtmlComputedStyle computed) {
-        if (computed.GetValue("display").Trim().Equals("none", StringComparison.OrdinalIgnoreCase)) return;
         foreach (string property in UnimplementedProperties) {
             string value = computed.GetValue(property).Trim();
-            if (value.Length == 0 || value.Equals("none", StringComparison.OrdinalIgnoreCase)
-                || !_reportedUnimplementedProperties.Add(property)) continue;
-            _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.CssPropertyUnsupported,
-                "The CSS property " + property + " is not implemented and had no effect.",
-                OfficeDiagnosticSeverity.Warning, DescribeSource(element), property + "=" + value, OfficeConversionLossKind.Omission);
+            if (value.Length > 0 && !value.Equals("none", StringComparison.OrdinalIgnoreCase))
+                ReportUnsupportedDeclaration(element, computed, property, value, "is not implemented and had no effect.");
         }
+        if (computed.IgnoredDeclarations == null) return;
+        foreach (KeyValuePair<string, string> declaration in computed.IgnoredDeclarations) {
+            ReportUnsupportedDeclaration(element, computed, declaration.Key, declaration.Value,
+                HtmlComputedStyleEngine.IsSupportedProperty(declaration.Key)
+                    ? "has a value that is not supported. The declaration had no effect."
+                    : "is not implemented and had no effect.");
+        }
+    }
+
+    private const int MaximumReportedProperties = 128;
+
+    /// <summary>Reports a declaration that is not drawn, once for each property.</summary>
+    private void ReportUnsupportedDeclaration(IElement element, HtmlComputedStyle computed, string property, string value, string reason) {
+        if (_reportedUnimplementedProperties.Count >= MaximumReportedProperties
+            || computed.GetValue("display").Trim().Equals("none", StringComparison.OrdinalIgnoreCase)
+            || !_reportedUnimplementedProperties.Add(property)) return;
+        _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.CssPropertyUnsupported, "The CSS property " + property + " " + reason,
+            OfficeDiagnosticSeverity.Warning, DescribeSource(element), property + "=" + value, OfficeConversionLossKind.Omission);
     }
 
     private readonly HashSet<string> _reportedUnimplementedProperties = new(StringComparer.Ordinal);
 
-    private HtmlRenderBackgroundLayer? TryCreateGradientLayer(string value) {
-        const string position = "0% 0%", repeat = "no-repeat", size = "100% 100%", box = "border-box", attachment = "scroll";
-        if (HtmlCssLinearGradientParser.TryParse(value, _options.MaxGradientStops, out HtmlCssLinearGradientDefinition? linear, out _) && linear != null) {
-            return new HtmlRenderBackgroundLayer(linear, position, repeat, size, box, box, attachment);
-        }
-        if (HtmlCssRadialGradientParser.TryParse(value, _options.MaxGradientStops, out HtmlCssRadialGradientDefinition? radial, out _) && radial != null) {
-            return new HtmlRenderBackgroundLayer(radial, position, repeat, size, box, box, attachment);
-        }
-        return HtmlCssConicGradientParser.TryParse(value, _options.MaxGradientStops, out HtmlCssConicGradientDefinition? conic, out _) && conic != null
-            ? new HtmlRenderBackgroundLayer(conic, position, repeat, size, box, box, attachment)
-            : null;
-    }
+    private HtmlRenderBackgroundLayer? TryCreateGradientLayer(string value) =>
+        TryCreateImageLayer(value, "0% 0%", "no-repeat", "100% 100%", "border-box", "border-box");
 
     private static string GetLayerValue(IReadOnlyList<string> values, int index, string shorthandValue, string fallback) {
         if (values.Count > 0) {

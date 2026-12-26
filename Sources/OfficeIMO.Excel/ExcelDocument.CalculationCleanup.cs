@@ -22,10 +22,11 @@ namespace OfficeIMO.Excel {
             if (save) part.SaveRoot();
         }
 
-        private static void ApplyCalculationCleanup(OfficeXmlNode workbook, ExcelCalculationCleanupPolicy policy, Func<bool> hasCellFormulas) {
+        private void ApplyCalculationCleanup(OfficeXmlNode workbook, ExcelCalculationCleanupPolicy policy, Func<bool> hasCellFormulas) {
             if (policy == ExcelCalculationCleanupPolicy.PreserveExistingCalculationProperties || !hasCellFormulas()) return;
 
             const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            _requestedCalculationForStaleResults = false;
             OfficeXmlNode properties = workbook.Child(ns, "calcPr");
             if (policy == ExcelCalculationCleanupPolicy.RequestFullCalculationOnOpen) {
                 if (properties.IsNone) {

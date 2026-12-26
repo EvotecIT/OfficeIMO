@@ -15,7 +15,8 @@ public enum EmailSemanticComparisonProfile {
 
     /// <summary>
     /// Compares portable content while excluding store identity, access, synchronization, and modification stamps
-    /// that commonly differ when the same logical item appears in multiple stores.
+    /// that commonly differ when the same logical item appears in multiple stores. MIME details such as the charset are
+    /// excluded too, so a message matches its copy in another format.
     /// </summary>
     Deduplication = 2
 }

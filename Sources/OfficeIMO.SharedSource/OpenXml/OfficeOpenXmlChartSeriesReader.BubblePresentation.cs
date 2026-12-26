@@ -8,7 +8,7 @@ namespace OfficeIMO.OpenXml.Internal {
             IsEnabledFlag(bubble.Child(NsC, "varyColors")) ||
             IsEnabledFlag(bubble.Child(NsC, "bubble3D")) ||
             HasUnsupportedBubbleAxes(plotArea, bubble) || HasUnsupportedBubbleLegend(chart) ||
-            HasUnsupportedBubbleAreaLayout(part, plotArea) || HasEnabledBubbleDataLabels(bubble) ||
+            HasUnsupportedBubbleAreaLayout(part, plotArea) ||
             bubble.Children(NsC, "ser").ToList().Any(series => IsEnabledFlag(series.Child(NsC, "bubble3D")) ||
                 OfficeOpenXmlChartPointStyles.GetBoundedPoints(series, maximumPointOverrides)
                     .Any(point => IsEnabledFlag(point.Child(NsC, "bubble3D"))));
@@ -40,7 +40,6 @@ namespace OfficeIMO.OpenXml.Internal {
                  !axis.Child(NsC, "minorUnit").IsNone ||
                  !axis.Child(NsC, "dispUnits").IsNone ||
                  !axis.Child(NsC, "crossesAt").IsNone ||
-                 OfficeOpenXmlChartSecondaryAxis.IsWorkbookLinked(axis) ||
                  (axis.Child(NsC, "tickLblPos") is { IsNone: false } tickLabelPosition &&
                   tickLabelPosition.Val() != "nextTo") ||
                  (axis.Child(NsC, "crosses") is { IsNone: false } crosses &&
@@ -152,6 +151,7 @@ namespace OfficeIMO.OpenXml.Internal {
             }
         }
 
+        // Whether a bubble chart shows any label at all. Labels that are switched off need no formatting that can be drawn.
         private static bool HasEnabledBubbleDataLabels(OfficeXmlNode chart) =>
             chart.ContentDescendants(NsC, "showLegendKey").Any(item => item.BoolVal() != false) ||
             chart.ContentDescendants(NsC, "showVal").Any(item => item.BoolVal() != false) ||
@@ -165,8 +165,5 @@ namespace OfficeIMO.OpenXml.Internal {
                     (delete.IsNone || delete.BoolVal() == false);
             });
 
-
-        internal static bool HasUnsupportedSharedAxisNumberFormat(OfficeXmlNode axis) =>
-            OfficeOpenXmlChartSecondaryAxis.HasUnsupportedSharedAxisNumberFormat(axis);
     }
 }

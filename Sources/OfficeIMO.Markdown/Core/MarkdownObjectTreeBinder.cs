@@ -11,6 +11,7 @@ internal static class MarkdownObjectTreeBinder {
     internal static void BindDocument(MarkdownDocument document, MarkdownSyntaxNode? syntaxTree, MarkdownObjectSequence? visited) {
         ArgumentNullException.ThrowIfNull(document);
 
+        document.CompletePendingBinding();
         BindObject(document, parent: null, indexInParent: null, visited);
 
         if (syntaxTree != null) {

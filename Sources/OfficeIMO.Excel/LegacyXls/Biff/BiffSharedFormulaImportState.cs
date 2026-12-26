@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private readonly IReadOnlyList<BiffExternSheetReference> _externSheets;
         private readonly IReadOnlyList<LegacyXlsExternalReference> _externalReferences;
         private readonly IReadOnlyList<string> _sheetNames;
-        private readonly IReadOnlyList<string?> _definedNames;
+        private readonly IReadOnlyList<BiffDefinedNameEntry> _definedNames;
         private readonly List<LegacyXlsFormulaTokenRecord> _formulaTokenRecords;
         private readonly List<XlsImportDiagnostic> _diagnostics;
         private readonly LegacyXlsImportOptions _options;
@@ -25,7 +25,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             List<LegacyXlsFormulaTokenRecord> formulaTokenRecords,
             List<XlsImportDiagnostic> diagnostics,
             LegacyXlsImportOptions options,

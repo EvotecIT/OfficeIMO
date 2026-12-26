@@ -54,7 +54,9 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(original.HasSameValues(original.Clone()));
 
         var missed = new List<string>();
-        foreach (FieldInfo field in typeof(HtmlRenderBoxStyle).GetFields(members).Where(field => !field.Name.StartsWith("_", StringComparison.Ordinal))) {
+        foreach (FieldInfo field in typeof(HtmlRenderBoxStyle).GetFields(members)
+                     // Origin records the declarations behind the values.
+                     .Where(field => !field.Name.StartsWith("_", StringComparison.Ordinal) && field.Name != nameof(HtmlRenderBoxStyle.Origin))) {
             HtmlRenderBoxStyle changed = original.Clone();
             field.SetValue(changed, Different(field.FieldType, field.GetValue(changed)));
             if (original.HasSameValues(changed)) missed.Add(field.Name);
@@ -79,6 +81,7 @@ public sealed partial class HtmlRenderingTests {
             if (type == typeof(HtmlRenderBorderEdges)) return HtmlRenderBorderEdges.Uniform(3D, "solid", OfficeColor.Black);
             if (type == typeof(OfficeFontInfo)) return new OfficeFontInfo("Changed", 7D);
             if (type == typeof(OfficeFontFaceDescriptor)) return OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold);
+            if (type.IsArray) return Array.CreateInstance(type.GetElementType()!, 1);
             if (type.IsGenericType) return Array.CreateInstance(type.GetGenericArguments()[0], 1);
             return Uninitialized(type);
         }

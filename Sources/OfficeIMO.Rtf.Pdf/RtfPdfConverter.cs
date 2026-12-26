@@ -67,7 +67,7 @@ internal static partial class RtfPdfConverter {
         for (int index = 0; index < document.Sections.Count; index++) {
             RtfSection section = document.Sections[index];
             if (index == 0) {
-                RenderSectionBlocks(document, section, pdf, options, state);
+                RenderSectionBlocks(document, section, pdf, options, state, currentPageOptions, index);
                 continue;
             }
 
@@ -93,7 +93,7 @@ internal static partial class RtfPdfConverter {
                 PdfCore.PdfCreateOptions previousFontOptions = state.FontOptions;
                 state.FontOptions = page.Options;
                 try {
-                    RenderSectionBlocks(document, section, pdf, options, state);
+                    RenderSectionBlocks(document, section, pdf, options, state, page.Options, index);
                     while (index + 1 < document.Sections.Count && !StartsNewPdfPage(document.Sections[index + 1].BreakKind)) {
                         index++;
                         RenderContinuousSectionBlocks(document, document.Sections[index], index, pdf, options, state, pdfOptions,
@@ -106,9 +106,20 @@ internal static partial class RtfPdfConverter {
         }
     }
 
-    private static void RenderBlocks(RtfDocument document, IEnumerable<IRtfBlock> blocks, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state) {
-        foreach (IRtfBlock block in blocks) {
-            RenderBlock(document, block, pdf, options, state);
+    private static void RenderBlocks(RtfDocument document, IEnumerable<IRtfBlock> blocks, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state,
+        IRtfBlock? above = null, IRtfBlock? below = null) {
+        IReadOnlyList<IRtfBlock> list = blocks as IReadOnlyList<IRtfBlock> ?? blocks.ToArray();
+        IRtfBlock? previous = above;
+        for (int index = 0; index < list.Count; index++) {
+            int framed = RenderFrame(document, list, index, pdf, state.FontOptions, options, state, runningStory: false, out bool inFlow);
+            if (framed > 0) {
+                index += framed - 1;
+                if (inFlow) previous = null;
+                continue;
+            }
+            RenderBlock(document, list[index], pdf, options, state, previous, GetNextInFlow(document, list, index, state, runningStory: false, below));
+            // Text above a floating frame and below it are neighbours: the frame takes no room between them.
+            previous = list[index];
         }
     }
 
@@ -121,12 +132,13 @@ internal static partial class RtfPdfConverter {
         }
     }
 
-    private static void RenderBlock(RtfDocument document, IRtfBlock block, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state) {
+    private static void RenderBlock(RtfDocument document, IRtfBlock block, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state,
+        IRtfBlock? previous = null, IRtfBlock? next = null) {
         options.CancellationToken.ThrowIfCancellationRequested();
         switch (block) {
             case RtfParagraph paragraph:
                 state.PreviousBodyParagraph = paragraph;
-                RenderParagraph(document, paragraph, pdf, options, state);
+                RenderParagraph(document, paragraph, pdf, options, state, previous, next);
                 break;
             case RtfTable table when options.Includes(RtfPdfContent.Tables):
                 RenderTable(document, table, pdf, options, state);

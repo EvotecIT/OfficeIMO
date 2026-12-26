@@ -5,6 +5,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private const int DxfNFlagsSize = 6;
         private const int DxfFntDSize = 118;
         private const int StxpOffset = 64;
+        private const int DxfBdrSize = 8;
         private const int DxfPatSize = 4;
 
         internal static bool TryReadDxfN(
@@ -29,23 +30,36 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             bool hasProtection = IsBitSet(flags, 30);
             if (hasNumberFormat
                 || hasAlignment
-                || hasBorder
                 || hasProtection) {
                 return false;
             }
+
+            // Flags without any format: the rule changes nothing.
+            if (length == DxfNFlagsSize && !hasFont && !hasBorder && !hasPattern) return true;
 
             int endOffset = offset + length;
             int currentOffset = offset + DxfNFlagsSize;
             string? fontColor = null;
             bool? fontBold = null;
             bool? fontItalic = null;
+            byte? fontUnderline = null;
+            bool? fontStrikethrough = null;
             if (hasFont) {
                 if (currentOffset + DxfFntDSize > endOffset) {
                     return false;
                 }
 
-                ReadFont(payload, currentOffset, workbook, out fontColor, out fontBold, out fontItalic);
+                ReadFont(payload, currentOffset, workbook, out fontColor, out fontBold, out fontItalic, out fontUnderline, out fontStrikethrough);
                 currentOffset += DxfFntDSize;
+            }
+
+            LegacyXlsDifferentialBorder? border = null;
+            if (hasBorder) {
+                // Diagonal lines have no place in the decoded border.
+                if (currentOffset + DxfBdrSize > endOffset || !IsBitSet(flags, 14) || !IsBitSet(flags, 15)) return false;
+
+                border = ReadBorder(payload, currentOffset, flags, workbook);
+                currentOffset += DxfBdrSize;
             }
 
             byte? fillPattern = null;
@@ -69,7 +83,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 && string.IsNullOrWhiteSpace(backgroundColor)
                 && string.IsNullOrWhiteSpace(fontColor)
                 && !fontBold.HasValue
-                && !fontItalic.HasValue) {
+                && !fontItalic.HasValue
+                && !fontUnderline.HasValue
+                && !fontStrikethrough.HasValue
+                && border?.HasAnySide != true) {
                 return false;
             }
 
@@ -82,8 +99,30 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 fontBold,
                 fontItalic,
                 recordType,
-                recordOffset);
+                recordOffset,
+                border,
+                numberFormatId: null,
+                numberFormatCode: null) {
+                FontUnderline = fontUnderline,
+                FontStrikethrough = fontStrikethrough
+            };
             return true;
+        }
+
+        private static LegacyXlsDifferentialBorder ReadBorder(byte[] payload, int offset, ulong flags, LegacyXlsWorkbook workbook) {
+            uint first = BiffRecordReader.ReadUInt32(payload, offset);
+            uint second = BiffRecordReader.ReadUInt32(payload, offset + 4);
+            LegacyXlsDifferentialBorderSide? Side(int index, uint color) {
+                if (IsBitSet(flags, 10 + index)) return null;
+                workbook.TryResolveColor((ushort)(color & 0x7f), out string? argb);
+                return new LegacyXlsDifferentialBorderSide((ushort)((first >> (4 * index)) & 0x0f), argb);
+            }
+
+            return new LegacyXlsDifferentialBorder(
+                top: Side(2, second),
+                bottom: Side(3, second >> 7),
+                left: Side(0, first >> 16),
+                right: Side(1, first >> 23));
         }
 
         private static void ReadPattern(
@@ -119,7 +158,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             LegacyXlsWorkbook workbook,
             out string? fontColor,
             out bool? fontBold,
-            out bool? fontItalic) {
+            out bool? fontItalic,
+            out byte? fontUnderline,
+            out bool? fontStrikethrough) {
             int stxpOffset = fontOffset + StxpOffset;
             uint textAttributes = BiffRecordReader.ReadUInt32(payload, stxpOffset + 4);
             ushort boldWeight = BiffRecordReader.ReadUInt16(payload, stxpOffset + 8);
@@ -143,6 +184,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             if (!IsBitSet(textAttributesNotChanged, 1)) {
                 fontItalic = IsBitSet(textAttributes, 1);
             }
+
+            fontUnderline = BiffRecordReader.ReadUInt32(payload, stxpOffset + 32) == 0 && payload[stxpOffset + 12] != 0xff
+                ? payload[stxpOffset + 12]
+                : null;
+            fontStrikethrough = IsBitSet(textAttributesNotChanged, 7) ? null : IsBitSet(textAttributes, 7);
         }
 
         private static ulong ReadUInt48(byte[] payload, int offset) {

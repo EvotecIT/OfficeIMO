@@ -1,0 +1,229 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing;
+using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
+
+namespace OfficeIMO.OpenXml.Internal;
+
+/// <summary>Reads the line, marker and plot decorations that every native chart adapter draws the same way.</summary>
+internal static class OfficeOpenXmlChartPlotDetails {
+    /// <summary>Reads curves and marker paint of one line, scatter or radar series; null when it has neither.</summary>
+    internal static OfficeSeriesLineDetails? ReadLineDetails(OfficeXmlNode series, OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
+        OfficeXmlNode group = series.Parent;
+        OfficeXmlNode values = series.Child(NsC, "val");
+        OfficeChartSourceFormats? valueFormats = DropGeneral(OfficeOpenXmlChartSourceFormats.ReadValues(values.IsNone ? series.Child(NsC, "yVal") : values, cells));
+        OfficeChartSourceFormats? xFormats = DropGeneral(OfficeOpenXmlChartSourceFormats.Read(series.Child(NsC, "xVal"), cells));
+        OfficeChartSourceFormats? sizeFormats = DropGeneral(OfficeOpenXmlChartSourceFormats.Read(series.Child(NsC, "bubbleSize"), cells));
+        bool formatted = valueFormats != null || xFormats != null || sizeFormats != null;
+        if (!(group.IsChart("lineChart") || group.IsChart("stockChart") || group.IsChart("scatterChart") || group.IsChart("radarChart")))
+            return !formatted ? null : new OfficeSeriesLineDetails(false, false, false) { ValueFormats = valueFormats, XFormats = xFormats, SizeFormats = sizeFormats };
+        OfficeXmlNode markers = series.Child(NsC, "marker").Child(NsC, "spPr");
+        var details = new OfficeSeriesLineDetails(IsSmoothed(series), markers.Child(NsA, "noFill").Exists,
+            markers.Child(NsA, "ln").Child(NsA, "noFill").Exists,
+            !group.IsChart("radarChart") && series.Child(NsC, "spPr").Child(NsA, "ln").IsNone && ReadChartStyle(group) <= 8) { ValueFormats = valueFormats, XFormats = xFormats, LineGroup = ReadLineGroup(group) };
+        return details.Smooth || details.UnfilledMarkers || details.HideMarkerOutlines || details.AutomaticWidth || formatted || details.LineGroup != null
+            ? details : null;
+
+        // General cells need no entry.
+        static OfficeChartSourceFormats? DropGeneral(OfficeChartSourceFormats? formats) => formats?.Distinct().Any() == true ? formats : null;
+    }
+
+    private static bool IsLineGroup(OfficeXmlNode group) => group.IsChart("lineChart") || group.IsChart("stockChart");
+
+    /// <summary>The position of a line chart group among those of the plot; null when it is the only one.</summary>
+    private static int? ReadLineGroup(OfficeXmlNode group) {
+        if (!IsLineGroup(group)) return null;
+        List<OfficeXmlNode> groups = group.Parent.Children().ToList().Where(IsLineGroup).ToList();
+        return groups.Count > 1 ? groups.IndexOf(group) : null;
+    }
+
+    /// <summary>Whether the line of a series is drawn as a curve.</summary>
+    internal static bool IsSmoothed(OfficeXmlNode series) {
+        OfficeXmlNode group = series.Parent;
+        bool scatter = group.IsChart("scatterChart");
+        string? scatterStyle = scatter ? group.ChildVal(NsC, "scatterStyle") : null;
+        if (!(scatter || group.IsChart("lineChart") || group.IsChart("stockChart")) || scatterStyle == "marker" ||
+            series.Child(NsC, "spPr").Child(NsA, "ln").Child(NsA, "noFill").Exists) return false;
+        OfficeXmlNode smoothing = series.Child(NsC, "smooth");
+        if (smoothing.IsNone) smoothing = group.Child(NsC, "smooth");
+        return smoothing.IsNone ? scatterStyle is "smooth" or "smoothMarker" : smoothing.BoolVal() != false;
+    }
+
+    // The chart group's plot area, chart and chart space.
+    private static int ReadChartStyle(OfficeXmlNode group) => OfficeOpenXmlChartAutomaticColors.ReadStyle(group.Parent.Parent.Parent);
+
+    /// <summary>
+    /// Applies the colour Office stores for the negative bars of a series that inverts them, or the white bar with a
+    /// dark outline it draws without one. Inverted patterns and gradients keep the series fill and are reported.
+    /// </summary>
+    internal static IReadOnlyList<OfficeChartPointStyle?>? ApplyNegativeFill(OfficeXmlNode series, IReadOnlyList<double> values,
+        IReadOnlyList<OfficeChartPointStyle?>? styles, OfficeXmlNode scheme, string seriesName) {
+        // Bars without a fill stay transparent.
+        if (!InvertsNegativeValues(series) || series.Child(NsC, "spPr").Child(NsA, "noFill").Exists || !values.Any(value => value < 0D)) return styles;
+        OfficeColor? stored = ReadNegativeFill(series, scheme);
+        if (stored == null && !HasSolidOrAutomaticFill(series)) {
+            OfficeOpenXmlChartFidelityScope.Record("The negative bars of series '" + seriesName + "' are drawn in the series colour instead of inverted.");
+            return styles;
+        }
+        OfficeChartPointStyle?[] result = styles?.ToArray() ?? new OfficeChartPointStyle?[values.Count];
+        OfficeChartPointStyle inverted = stored.HasValue || series.Child(NsC, "spPr").Child(NsA, "ln").Exists
+            ? new OfficeChartPointStyle(stored ?? OfficeColor.White)
+            : new OfficeChartPointStyle(OfficeColor.White, outlineColor: ReadDarkColor(scheme), outlineWidth: OfficeLength.Points(0.75D));
+        for (int index = 0; index < values.Count; index++)
+            if (values[index] < 0D) result[index] = OfficeChartPointStyle.Inherit(result[index], inverted);
+        return result;
+    }
+
+    /// <summary>Whether a series inverts its bars in a way that is not drawn.</summary>
+    internal static bool HasUnsupportedInversion(OfficeXmlNode series) =>
+        InvertsNegativeValues(series) && ReadNegativeFill(series, OfficeXmlNode.None) == null && !HasSolidOrAutomaticFill(series);
+
+    private static bool HasSolidOrAutomaticFill(OfficeXmlNode series) {
+        OfficeXmlNode properties = series.Child(NsC, "spPr");
+        return !(properties.Child(NsA, "gradFill").Exists || properties.Child(NsA, "pattFill").Exists || properties.Child(NsA, "blipFill").Exists);
+    }
+
+    /// <summary>The colour of automatic drop, series and high-low lines and outlines.</summary>
+    internal static OfficeColor ReadDarkColor(OfficeXmlNode scheme) => OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scheme, "dk1") ?? OfficeColor.Black;
+
+    private static bool InvertsNegativeValues(OfficeXmlNode series) =>
+        series.Parent.IsChart("barChart") && series.Child(NsC, "invertIfNegative") is { IsNone: false } invert && invert.BoolVal() != false;
+
+    /// <summary>The solid colour Office 2010 and later stores for inverted bars, or null when it is chosen automatically.</summary>
+    internal static OfficeColor? ReadNegativeFill(OfficeXmlNode series, OfficeXmlNode scheme) {
+        foreach (OfficeXmlNode extension in series.Child(NsC, "extLst").Children()) {
+            foreach (OfficeXmlNode inverted in extension.Children()) {
+                if (inverted.LocalName != "invertSolidFillFmt") continue;
+                foreach (OfficeXmlNode properties in inverted.Children())
+                    if (properties.LocalName == "spPr")
+                        return OfficeOpenXmlThemeColorResolver.ResolveColor(properties.Child(NsA, "solidFill"), scheme);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Whether up or down bars have formatting that is not drawn.</summary>
+    internal static bool HasUnsupportedUpDownBars(OfficeXmlNode group, OfficeXmlNode scheme) =>
+        new[] { "upBars", "downBars" }.Select(name => group.Child(NsC, "upDownBars").Child(NsC, name).Child(NsC, "spPr"))
+            .Any(properties => properties.Exists && !OfficeOpenXmlChartPointStyles.IsSupported(properties, scheme));
+
+    /// <summary>Whether drop, series or connector lines have formatting that is not drawn.</summary>
+    internal static bool HasUnsupportedLines(OfficeXmlNode group, OfficeXmlNode scheme) =>
+        new[] { "dropLines", "serLines" }.Any(name => HasUnsupportedLineFormatting(group.Child(NsC, name).Child(NsC, "spPr"), scheme));
+
+    internal static bool HasUnsupportedLineFormatting(OfficeXmlNode properties, OfficeXmlNode scheme) =>
+        properties.Child(NsA, "ln").Child(NsA, "prstDash").Val() is string dash && dash != "solid" ||
+        properties.Exists && !OfficeOpenXmlChartPointStyles.IsSupported(properties, scheme);
+
+    /// <summary>Adds the plot decorations of all chart groups to the layout and reports the ones that are not drawn.</summary>
+    internal static OfficeChartLayout WithPlotDetails(this OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme,
+        OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
+        // Labels without a number format of their own show those of their cells; beside a percentage their own belongs to that.
+        if (layout.ShowDataLabels)
+            OfficeOpenXmlChartSourceFormats.QualifyLabels(plot, layout.ShowDataLabelValues && (layout.DataLabelNumberFormat == null || layout.ShowDataLabelPercentages),
+                layout.ShowDataLabelCategoryNames, layout.DataLabelNumberFormat == null, layout.ShowDataLabelBubbleSizes, cells);
+        var primary = new OfficeChartPlotDetails { OfficeAxisSteps = true };
+        OfficeChartPlotDetails? secondary = null;
+        var lineGroups = new Dictionary<int, OfficeChartPlotDetails>();
+        foreach (OfficeXmlNode group in plot.Children()) {
+            bool decorated = group.Child(NsC, "dropLines").Exists || group.Child(NsC, "upDownBars").Exists || group.Child(NsC, "serLines").Exists;
+            bool onSecondaryAxes = decorated && !group.IsChart("ofPieChart") &&
+                OfficeOpenXmlChartAxisGroups.Read(plot, group) == OfficeChartAxisGroup.Secondary;
+            OfficeChartPlotDetails details = onSecondaryAxes ? secondary ?? new OfficeChartPlotDetails() : primary;
+            switch (group.NamespaceId == NsC ? group.LocalName : string.Empty) {
+                case "lineChart":
+                case "stockChart":
+                    if (ReadLineGroup(group) is int lineGroup) {
+                        lineGroups[lineGroup] = new OfficeChartPlotDetails {
+                            LineDropLines = ReadLines(group.Child(NsC, "dropLines"), scheme),
+                            UpDownBars = ReadUpDownBars(group, scheme),
+                            HighLowLines = group.Child(NsC, "hiLowLines").Exists
+                        };
+                        break;
+                    }
+                    details = details with {
+                        LineDropLines = ReadLines(group.Child(NsC, "dropLines"), scheme) ?? details.LineDropLines,
+                        UpDownBars = ReadUpDownBars(group, scheme) ?? details.UpDownBars
+                    };
+                    break;
+                case "areaChart":
+                    details = details with { AreaDropLines = ReadLines(group.Child(NsC, "dropLines"), scheme) ?? details.AreaDropLines };
+                    break;
+                case "barChart":
+                    details = details with { SeriesLines = ReadLines(group.Child(NsC, "serLines"), scheme) ?? details.SeriesLines };
+                    break;
+                case "ofPieChart":
+                    details = details with { SecondPlot = ReadSecondPlot(group, scheme) };
+                    break;
+            }
+            if (onSecondaryAxes) secondary = details; else primary = details;
+        }
+        return layout with { PlotDetails = OfficeOpenXmlChartCategoryDetails.WithCategories(primary, plot, scheme, cells) with {
+            Secondary = secondary,
+            LineGroups = lineGroups.Count > 0 ? lineGroups : null
+        } };
+    }
+
+    private static OfficeChartPointStyle? ReadLines(OfficeXmlNode lines, OfficeXmlNode scheme) {
+        if (lines.IsNone) return null;
+        OfficeXmlNode properties = lines.Child(NsC, "spPr");
+        if (properties.Child(NsA, "ln").Child(NsA, "prstDash").Val() is string dash && dash != "solid")
+            OfficeOpenXmlChartFidelityScope.Record("Dashed drop lines and series lines are drawn solid.");
+        else if (properties.Exists && !OfficeOpenXmlChartPointStyles.IsSupported(properties, scheme))
+            OfficeOpenXmlChartFidelityScope.Record("Drop lines and series lines are drawn without the formatting that cannot be reproduced.");
+        OfficeChartPointStyle style = OfficeChartPointStyle.Inherit(OfficeOpenXmlChartPointStyles.ReadStyle(properties, scheme),
+            new OfficeChartPointStyle(outlineColor: ReadDarkColor(scheme), outlineWidth: OfficeLength.Points(1D)))!;
+        return style.ShowOutline == false ? null : style;
+    }
+
+    private static OfficeChartUpDownBars? ReadUpDownBars(OfficeXmlNode group, OfficeXmlNode scheme) {
+        OfficeXmlNode bars = group.Child(NsC, "upDownBars");
+        if (bars.IsNone) return null;
+        int gap = bars.Child(NsC, "gapWidth").UShortVal() is ushort value ? Math.Min((int)value, 500) : 150;
+        (OfficeColor up, OfficeColor down, OfficeColor? outline) = OfficeOpenXmlChartAutomaticColors.ResolveUpDownBars(ReadChartStyle(group), scheme);
+        return new OfficeChartUpDownBars(gap, ReadBars(bars.Child(NsC, "upBars"), up), ReadBars(bars.Child(NsC, "downBars"), down));
+
+        OfficeChartPointStyle ReadBars(OfficeXmlNode side, OfficeColor automatic) {
+            // A chart may show only one of the two kinds.
+            if (side.IsNone) return new OfficeChartPointStyle(noFill: true, showOutline: false);
+            OfficeXmlNode properties = side.Child(NsC, "spPr");
+            if (!OfficeOpenXmlChartPointStyles.IsSupported(properties, scheme))
+                OfficeOpenXmlChartFidelityScope.Record("Up and down bars are drawn without the fill, line or effect that cannot be reproduced.");
+            // Only bars without any stored formatting get the automatic outline.
+            return OfficeChartPointStyle.Inherit(OfficeOpenXmlChartPointStyles.ReadStyle(properties, scheme),
+                new OfficeChartPointStyle(automatic, outlineColor: properties.IsNone ? outline : null, outlineWidth: OfficeLength.Points(1D),
+                    showOutline: properties.IsNone && outline == null ? false : null))!;
+        }
+    }
+
+    private static OfficeChartSecondPlot ReadSecondPlot(OfficeXmlNode group, OfficeXmlNode scheme) {
+        OfficeChartSecondPlotSplit split = group.ChildVal(NsC, "splitType") switch {
+            "pos" => OfficeChartSecondPlotSplit.Position,
+            "percent" => OfficeChartSecondPlotSplit.Percent,
+            "val" => OfficeChartSecondPlotSplit.Value,
+            "cust" => OfficeChartSecondPlotSplit.Custom,
+            _ => OfficeChartSecondPlotSplit.Automatic
+        };
+        double? position = group.Child(NsC, "splitPos").DoubleVal();
+        if (!position.HasValue && split is not (OfficeChartSecondPlotSplit.Automatic or OfficeChartSecondPlotSplit.Custom))
+            split = OfficeChartSecondPlotSplit.Automatic;
+        var custom = new List<int>();
+        foreach (OfficeXmlNode point in group.Child(NsC, "custSplit").Children(NsC, "secondPiePt"))
+            if (point.UIntVal() is uint index && index <= int.MaxValue) custom.Add((int)index);
+        int gap = group.Child(NsC, "gapWidth").UShortVal() is ushort gapWidth ? Math.Min((int)gapWidth, 500) : 150;
+        int size = group.Child(NsC, "secondPieSize").UShortVal() is ushort pieSize ? Math.Max(5, Math.Min((int)pieSize, 200)) : 75;
+        OfficeXmlNode lines = group.Child(NsC, "serLines");
+        OfficeChartPointStyle? connector = ReadLines(lines, scheme);
+        return new OfficeChartSecondPlot(group.ChildVal(NsC, "ofPieType") == "bar", split, position ?? 0D, custom, gap, size,
+            connector != null, connector, ReadCombinedSlice(group, scheme));
+    }
+
+    // Office stores the slice that stands for the second plot as the point after the last category.
+    private static OfficeChartPointStyle? ReadCombinedSlice(OfficeXmlNode group, OfficeXmlNode scheme) {
+        OfficeXmlNode series = group.Child(NsC, "ser");
+        uint? count = series.Child(NsC, "val").ContentDescendants(NsC, "ptCount").FirstOrDefault().UIntVal();
+        foreach (OfficeXmlNode point in series.Children(NsC, "dPt"))
+            if (count.HasValue && point.Child(NsC, "idx").UIntVal() == count)
+                return OfficeOpenXmlChartPointStyles.ReadStyle(point.Child(NsC, "spPr"), scheme);
+        return null;
+    }
+}

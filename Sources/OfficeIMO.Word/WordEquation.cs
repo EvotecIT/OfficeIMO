@@ -51,7 +51,7 @@ namespace OfficeIMO.Word {
         public string Text {
             get {
                 OfficeXmlNode math = MathNode;
-                if (!math.IsNone) return WordMath.GetText(math);
+                if (!math.IsNone) return OfficeMathText.GetText(math);
                 return _field?.Text ?? string.Empty;
             }
             set {
@@ -66,11 +66,11 @@ namespace OfficeIMO.Word {
         }
 
         internal string GetText(int maxDepth) => !MathNode.IsNone
-            ? WordMath.GetText(MathNode, maxDepth)
+            ? OfficeMathText.GetText(MathNode, maxDepth)
             : _field?.Text ?? string.Empty;
 
         internal string GetText(long maxCharacters, int maxDepth) => !MathNode.IsNone
-            ? WordMath.GetText(MathNode, maxCharacters, maxDepth)
+            ? OfficeMathText.GetText(MathNode, maxCharacters, maxDepth)
             : _field?.Text ?? string.Empty;
 
         /// <summary>Gets raw OMML when the equation is backed by DOCX math markup; otherwise <c>null</c>.</summary>
@@ -174,7 +174,7 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode run in runs) run.Remove();
         }
 
-        private OfficeXmlNode MathNode => Paragraph._document.ReadRetainedNode(_math);
+        internal OfficeXmlNode MathNode => Paragraph._document.ReadRetainedNode(_math);
         private OfficeXmlNode MathContainer => Paragraph._document.ReadRetainedNode(_mathContainer);
 
         internal void TransformMathText(OfficeTextCase textCase, System.Globalization.CultureInfo? culture) {

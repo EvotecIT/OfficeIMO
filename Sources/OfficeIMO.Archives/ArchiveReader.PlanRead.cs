@@ -54,7 +54,7 @@ namespace OfficeIMO.Archives {
                         compressed = checked(compressed + entry.CompressedLength!.Value);
                         work = checked(work + ZipArchiveContent.Work(_zipRecords![ordinal]));
                     } else if (_tar != null) {
-                        if (_limits.DeferTarEntrySizeLimitUntilRead) _limits.CheckEntry(entry.Length);
+                        if (_limits.DeferSizeLimitsUntilRead) _limits.CheckEntry(entry.Length);
                         decoded = checked(decoded + TarDecodedBytes(entry));
                         compressed = checked(compressed + (entry.CompressedLength ?? 0));
                         work = checked(work + entry.Length);

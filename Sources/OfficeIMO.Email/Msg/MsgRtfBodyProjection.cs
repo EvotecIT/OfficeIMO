@@ -38,9 +38,22 @@ internal static class MsgRtfBodyProjection {
         IReadOnlyList<RtfDiagnostic> rtfDiagnostics,
         IList<EmailDiagnostic> emailDiagnostics,
         string location) {
+        bool reportedTrailingContent = false;
         for (int index = 0; index < rtfDiagnostics.Count; index++) {
             RtfDiagnostic diagnostic = rtfDiagnostics[index];
             if (diagnostic.Severity == OfficeDiagnosticSeverity.Information) continue;
+            // Outlook ends the body of contacts and tasks with CRLF and NUL, and can leave the end of an older, longer
+            // body in place. RTF readers stop at the closing brace of the root group, and the RTF property keeps every byte.
+            if (diagnostic.Code is "RTF010" or "RTF011") {
+                if (!reportedTrailingContent) {
+                    emailDiagnostics.Add(new EmailDiagnostic("EMAIL_MSG_RTF_TRAILING_CONTENT",
+                        "The RTF body has content after its root group. It is kept in the RTF value and is not part of the body.",
+                        OfficeDiagnosticSeverity.Information,
+                        string.Concat(location, "@", diagnostic.Position.ToString(CultureInfo.InvariantCulture))));
+                    reportedTrailingContent = true;
+                }
+                continue;
+            }
             emailDiagnostics.Add(new EmailDiagnostic(
                 string.Concat("EMAIL_MSG_RTF_", diagnostic.Code),
                 diagnostic.Message,

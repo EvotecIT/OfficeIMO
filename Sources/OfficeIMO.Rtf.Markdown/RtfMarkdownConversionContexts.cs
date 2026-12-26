@@ -43,6 +43,7 @@ internal sealed class RtfToMarkdownConversionContext : RtfMarkdownConversionCont
     internal bool KeepUnsupportedContent => _options.UnsupportedContent == OfficeUnsupportedContentMode.Keep;
     internal Func<RtfImage, int, string>? ImagePathFactory => _options.ImagePathFactory;
     internal Action<RtfImage, int, string>? ImageExporter => _options.ImageExporter;
+    internal bool WritesBlockImageSize => _options.Output.ImageRenderingMode != MarkdownImageRenderingMode.PortableMarkdown;
     internal RtfMarkdownNoteRegistry? NoteRegistry { get; set; }
     internal RtfDocument? Document { get; set; }
 
@@ -81,22 +82,23 @@ internal sealed class RtfMarkdownNoteRegistry {
     private readonly List<KeyValuePair<string, RtfNote>> _ordered = new List<KeyValuePair<string, RtfNote>>();
     private int _footnoteIndex;
     private int _endnoteIndex;
+    private int _annotationIndex;
 
     internal IReadOnlyList<KeyValuePair<string, RtfNote>> Ordered => _ordered;
 
     internal string? Register(RtfNote note, RtfToMarkdownConversionContext context) {
+        if (_labels.TryGetValue(note, out string? existing)) return existing;
         if (note.Kind == RtfNoteKind.Annotation) {
             context.Report(
                 "RTFMD012",
-                RtfMarkdownDiagnosticSeverity.Warning,
-                "RTF annotation omitted from Markdown output.",
+                RtfMarkdownDiagnosticSeverity.Info,
+                "RTF annotation converted to a Markdown footnote.",
                 note.Id ?? note.Kind.ToString(),
-                RtfConversionAction.Omitted);
-            return null;
+                RtfConversionAction.Substituted);
         }
-
-        if (_labels.TryGetValue(note, out string? existing)) return existing;
-        string label = note.Kind == RtfNoteKind.Endnote
+        string label = note.Kind == RtfNoteKind.Annotation
+            ? "comment" + (++_annotationIndex).ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : note.Kind == RtfNoteKind.Endnote
             ? "en" + (++_endnoteIndex).ToString(System.Globalization.CultureInfo.InvariantCulture)
             : "fn" + (++_footnoteIndex).ToString(System.Globalization.CultureInfo.InvariantCulture);
         _labels.Add(note, label);

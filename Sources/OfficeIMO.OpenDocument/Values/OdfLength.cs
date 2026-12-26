@@ -70,6 +70,15 @@ internal readonly struct OdfLength : IEquatable<OdfLength> {
     public static OfficeLength? ParseOfficeLength(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : ToOfficeLength(Parse(value!));
 
+    /// <summary>Reads an attribute value of a file in points, or null when it is missing, relative or no length.</summary>
+    internal static double? ReadPoints(string? value) {
+        try {
+            return ParseOfficeLength(value)?.ToPoints();
+        } catch (Exception exception) when (exception is FormatException or ArgumentException or OverflowException) {
+            return null;
+        }
+    }
+
     /// <summary>Converts this absolute ODF length to points.</summary>
     public double ToPoints() {
         string lexical = ToString();

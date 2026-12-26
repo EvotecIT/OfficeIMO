@@ -187,7 +187,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             int ligature = Relative(set, _reader.ReadUInt16(set + 2 + ligatureIndex * 2), 4);
             int replacement = _reader.ReadUInt16(ligature);
             int componentCount = _reader.ReadUInt16(ligature + 2);
-            if (componentCount < 2 || componentCount > glyphs.Count - index) continue;
+            // A ligature of one component is a plain replacement, as Khmer UI uses for its split vowels.
+            if (componentCount < 1 || componentCount > glyphs.Count - index) continue;
             Ensure(ligature + 4, checked((componentCount - 1) * 2));
             bool matches = true;
             for (int component = 1; component < componentCount; component++) {

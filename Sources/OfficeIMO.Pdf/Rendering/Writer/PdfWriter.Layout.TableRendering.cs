@@ -554,9 +554,9 @@ internal static partial class PdfWriter {
                         OfficeHorizontalAlignment.Left => OfficeAlignment.Left,
                         OfficeHorizontalAlignment.Center => OfficeAlignment.Center,
                         OfficeHorizontalAlignment.Right => OfficeAlignment.Right,
-                        _ => GetTableCellAlignment(style, rowIndex, column, cell.Text)
+                        _ => GetTableCellAlignment(style, rowIndex, column, cell.ColumnSpan, cell.Text)
                     };
-                    OfficeTextVerticalAlignment verticalAlign = GetTableCellVerticalAlignment(style, rowIndex, column);
+                    OfficeTextVerticalAlignment verticalAlign = GetTableCellVerticalAlignment(style, rowIndex, column, cell.ColumnSpan);
                     double iconX = horizontalAlign switch {
                         OfficeAlignment.Center => contentLeft + Math.Max(0D, (contentWidth - iconSize) / 2D),
                         OfficeAlignment.Right => contentRight - iconSize,

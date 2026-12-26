@@ -1,0 +1,11 @@
+{
+  "source": "https://github.com/json-patch/json-patch-tests",
+  "commit": "2a928f9044aad35c74e2788d498bcf2c6b91adea",
+  "commitDate": "2025-02-21T17:39:05-05:00",
+  "license": "Apache-2.0",
+  "files": [
+    "tests.json",
+    "spec_tests.json",
+    "README.md"
+  ]
+}

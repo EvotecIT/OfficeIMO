@@ -260,23 +260,8 @@ internal static class Guard {
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void ComplianceProfile(PdfComplianceProfile value, string paramName) {
-        if (value != PdfComplianceProfile.None &&
-            value != PdfComplianceProfile.PdfA2B &&
-            value != PdfComplianceProfile.PdfA2U &&
-            value != PdfComplianceProfile.PdfA2A &&
-            value != PdfComplianceProfile.PdfA3B &&
-            value != PdfComplianceProfile.PdfA3U &&
-            value != PdfComplianceProfile.PdfA3A &&
-            value != PdfComplianceProfile.PdfA4 &&
-            value != PdfComplianceProfile.PdfA4E &&
-            value != PdfComplianceProfile.PdfA4F &&
-            value != PdfComplianceProfile.PdfUa1 &&
-            value != PdfComplianceProfile.PdfUa2 &&
-            value != PdfComplianceProfile.FacturX &&
-            value != PdfComplianceProfile.Zugferd &&
-            value != PdfComplianceProfile.PdfX1A2003 &&
-            value != PdfComplianceProfile.PdfX4) {
-            throw new System.ArgumentOutOfRangeException(paramName, "PDF compliance profile must be None, PdfA2B, PdfA2U, PdfA2A, PdfA3B, PdfA3U, PdfA3A, PdfA4, PdfA4E, PdfA4F, PdfUa1, PdfUa2, FacturX, Zugferd, PdfX1A2003, or PdfX4.");
+        if (value is < PdfComplianceProfile.None or > PdfComplianceProfile.PdfX6) {
+            throw new System.ArgumentOutOfRangeException(paramName, "The PDF compliance profile is not a defined PdfComplianceProfile value.");
         }
     }
 

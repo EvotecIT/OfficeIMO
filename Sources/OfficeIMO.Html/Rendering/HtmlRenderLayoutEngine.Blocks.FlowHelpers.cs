@@ -80,6 +80,76 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && (!style.MinHeight.HasValue || style.MinHeight.Value <= 0D);
     }
 
+    private bool ContainsZeroSizeText(IElement element, HtmlRenderBoxStyle style, double width) {
+        foreach (INode node in element.ChildNodes) {
+            if (node is IText text) {
+                if (HasZeroSizeText(text.Data, style)) return true;
+            } else if (node is IElement child && !ShouldSkipElement(child)) {
+                HtmlRenderBoxStyle childStyle = _styleResolver.Resolve(child, width, style);
+                if (IsInFlowInline(childStyle) && ContainsZeroSizeText(child, childStyle, width)) return true;
+            }
+        }
+        return HasGeneratedText(HtmlPseudoElementKind.Before) || HasGeneratedText(HtmlPseudoElementKind.After);
+
+        bool HasGeneratedText(HtmlPseudoElementKind kind) => _generatedContent.TryGet(element, kind, out string generated)
+            && _styleResolver.TryResolvePseudo(element, kind, width, style, out HtmlRenderBoxStyle generatedStyle)
+            && IsInFlowInline(generatedStyle) && HasZeroSizeText(generated, generatedStyle);
+        // Non-breaking and preserved spaces aren't collapsed, so they make a line as well.
+        static bool HasZeroSizeText(string text, HtmlRenderBoxStyle textStyle) => textStyle.Font.Size <= 0D
+            && (textStyle.PreserveWhitespace ? text : text.Trim(' ', '\t', '\r', '\n', '\f')).Length > 0;
+        static bool IsInFlowInline(HtmlRenderBoxStyle inline) => inline.Display == "inline" && inline.FloatSide == "none"
+            && inline.Position is not ("absolute" or "fixed");
+    }
+
+    // The margins of empty blocks at the start of a box join the margin of the first block with content.
+    // On return the index names that block, or the first child that keeps its place when there is none.
+    private HtmlCollapsedMargin CollapseLeadingChildMargins(IList<HtmlRenderFlowBlock> children, ref int index) {
+        int start = index;
+        var group = new HtmlCollapsedMargin(0D);
+        double emptyAdvance = 0D;
+        for (; index < children.Count && children[index].HasCollapsibleMargins
+            && (index == start || !StartsPageMarginGroup(children[index - 1], children[index])); index++) {
+            HtmlRenderFlowBlock child = children[index];
+            group = group.Combine(child.CollapsibleMarginTopGroup);
+            if (child.OwnerElement != null) RemoveNormalFlowTopMargin(child.OwnerElement, atStart: index > start);
+            if (!child.CollapsesThrough) {
+                children[index] = child.AdjustLeadingFlowSpace(group.Value - emptyAdvance)
+                    .WithCollapsibleMargins(0D, child.CollapsibleMarginBottom, child.OwnerElement!, bottomGroup: child.CollapsibleMarginBottomGroup);
+                break;
+            }
+            group = group.Combine(child.CollapsibleMarginBottomGroup);
+            emptyAdvance += child.NormalFlowAdvance;
+            children[index] = WithoutMargins(child, top: 0D);
+        }
+        return group;
+    }
+
+    private HtmlCollapsedMargin CollapseTrailingChildMargins(IList<HtmlRenderFlowBlock> children, int start) {
+        int index = children.Count - 1;
+        while (index > start && children[index].CollapsesThrough && children[index - 1].HasCollapsibleMargins
+            && !StartsPageMarginGroup(children[index - 1], children[index])) index--;
+
+        var group = new HtmlCollapsedMargin(0D);
+        for (; index < children.Count; index++) {
+            HtmlRenderFlowBlock child = children[index];
+            if (child.CollapsesThrough) {
+                group = group.Combine(child.CollapsibleMarginTopGroup);
+                children[index] = WithoutMargins(child, group.Value);
+            } else {
+                children[index] = child.AdjustTrailingFlowSpace(child.CollapsibleMarginBottom)
+                    .WithCollapsibleMargins(child.CollapsibleMarginTop, 0D, child.OwnerElement!, topGroup: child.CollapsibleMarginTopGroup);
+            }
+            group = group.Combine(child.CollapsibleMarginBottomGroup);
+        }
+        return group;
+    }
+
+    // Positioned content of an empty block stays at the given distance, although the block takes no room itself.
+    private static HtmlRenderFlowBlock WithoutMargins(HtmlRenderFlowBlock empty, double top) {
+        HtmlRenderFlowBlock placed = empty.AdjustLeadingFlowSpace(empty.CollapsibleMarginTop - top);
+        return placed.AdjustTrailingFlowSpace(placed.NormalFlowAdvance).WithCollapsibleMargins(0D, 0D, empty.OwnerElement!, collapsesThrough: true);
+    }
+
     private static bool CanCollapseThroughEmptyBlock(
         HtmlRenderBoxStyle style,
         bool usesBlockFormatting,
@@ -87,16 +157,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderVisual> contentVisuals,
         double contentHeight,
         bool hasInFlowLineBoxes) {
-        if (style.Display != "block" || style.OverflowX != "visible" || style.OverflowY != "visible") return false;
+        if (style.Display != "block" && style.Display != "list-item" || style.OverflowX != "visible" || style.OverflowY != "visible") return false;
         if (style.BorderTopWidth > 0D || style.BorderBottomWidth > 0D || style.PaddingTop > 0D || style.PaddingBottom > 0D) return false;
         if (style.ExplicitHeight.HasValue || style.AspectRatio.HasValue || style.MinHeight.HasValue && style.MinHeight.Value > 0D) return false;
         if (usesBlockFormatting) return children.Count == 0 || children.All(child => child.CollapsesThrough);
-        return !hasInFlowLineBoxes && contentVisuals.Count == 0 && contentHeight <= 0.0001D;
+        return !hasInFlowLineBoxes && !contentVisuals.Any(ContainsInFlowPaint) && contentHeight <= 0.0001D;
     }
 
     private static bool CanUseZeroHeightForMarginCollapse(HtmlRenderBoxStyle style, HtmlRenderBoxStyle parentStyle, double contentHeight) =>
         contentHeight <= 0.0001D
-        && style.Display == "block"
+        && (style.Display == "block" || style.Display == "list-item")
         && parentStyle.Display != "flex"
         && parentStyle.Display != "inline-flex"
         && parentStyle.Display != "grid"
@@ -116,7 +186,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double entryGap = TakeConstrainedScheduledEntryGap(sourceEntry);
         double physicalFlowOffset = flowOffset + entryGap;
         InlineFloatContext? physicalFloats = entryGap > 0.0001D ? floatContext?.At(width, 0D, entryGap) : floatContext;
-        HtmlInlineLayout inline = LayoutInlineNodes(nodes, width, style, depth + 1, null, null,
+        HtmlListMarker? marker = blocks.Count == 0 ? TakeLeadingDisclosureMarker(sourceElement, sourceEntry, style, width) : null;
+        HtmlInlineLayout inline = LayoutInlineNodes(nodes, width, style, depth + 1, marker, null,
             pageBoundary: pageBoundary?.Shift(entryGap),
             inheritedFloats: activeFloats?.Count > 0 ? activeFloats.Select(item => item.Shift(0D, -physicalFlowOffset)).ToArray() : null,
             applyTextIndent: blocks.Count == 0, floatContext: physicalFloats);
@@ -143,6 +214,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return interrupted.NormalFlowAdvance;
         }
         if (inline.Visuals.Count == 0 && !hasInFlowLineBoxes) return 0D;
+        if (IsVerticalWritingMode(style.WritingMode)) inline = TransformSidewaysVerticalInlineLayout(inline, style, sourceElement, width);
         // A floated sibling does not consume normal-flow height before the
         // following block. A block formatting context still contains its float.
         bool containsFloat = EstablishesFloatContainingBlock(style);
@@ -187,13 +259,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool HasBlockChildren(IElement element, double width, HtmlRenderBoxStyle parentStyle, int depth,
         IEnumerable<INode>? sourceNodes = null, bool includeGeneratedBefore = true, bool includeGeneratedAfter = true) {
         EnsureDepth(depth, element);
+        _checkedChildStyles.Clear();
         if (includeGeneratedBefore && IncludeColumnGeneratedContent(element, HtmlPseudoElementKind.Before)
                 && HasBlockGeneratedContent(element, HtmlPseudoElementKind.Before, width, parentStyle)
             || includeGeneratedAfter && IncludeColumnGeneratedContent(element, HtmlPseudoElementKind.After)
                 && HasBlockGeneratedContent(element, HtmlPseudoElementKind.After, width, parentStyle)) return true;
         foreach (IElement child in (sourceNodes ?? SelectedColumnChildNodes(element)).OfType<IElement>()) {
             if (ShouldSkipElement(child)) continue;
-            HtmlRenderBoxStyle style = _styleResolver.Resolve(child, width, parentStyle);
+            HtmlRenderBoxStyle style = _styleResolver.ResolveRepeatable(child, width, parentStyle,
+                out HtmlRenderStyleResolver.WidthIndependentResolution? repeatable);
+            if (repeatable != null && _checkedChildStyles.Count < MaximumCheckedChildStyles)
+                _checkedChildStyles.Enqueue(new FlowEntryStyle(child, width, parentStyle, style, repeatable));
             if (style.FloatSide != "none") return true;
             if (style.Display == "contents" && HasBlockChildren(child, width, style, depth + 1)) return true;
             if (style.Display != "none" && ShouldExtractOutOfFlow(style) && !UsesInlineStaticPosition(child, style)) return true;
@@ -202,6 +278,26 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         return false;
+    }
+
+    // Layout resolves the children of a box in the same order right after this check, with the same parent
+    // style object and usually the same width. Each style is handed over once, because layout may change it.
+    private const int MaximumCheckedChildStyles = 64;
+    private readonly Queue<FlowEntryStyle> _checkedChildStyles = new();
+
+    private HtmlRenderBoxStyle ResolveCheckedChildStyle(IElement element, double width, HtmlRenderBoxStyle parentStyle,
+        out HtmlRenderStyleResolver.WidthIndependentResolution? repeatable) {
+        if (_checkedChildStyles.Count > 0) {
+            FlowEntryStyle entry = _checkedChildStyles.Peek();
+            if (entry.IsFor(element, width, parentStyle)) {
+                _checkedChildStyles.Dequeue();
+                if (_styleResolver.TryRestoreResolution(entry.Resolution)) {
+                    repeatable = entry.Resolution;
+                    return entry.Style;
+                }
+            }
+        }
+        return _styleResolver.ResolveRepeatable(element, width, parentStyle, out repeatable);
     }
 
     private bool HasBlockGeneratedContent(IElement element, HtmlPseudoElementKind kind, double width, HtmlRenderBoxStyle parentStyle) {
@@ -215,19 +311,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (style.Display == "inline-flex" || style.Display == "inline-grid" || style.Display == "inline-block") return true;
         if (style.Display != "inline") return false;
         return style.DisplayWasSpecified || !HtmlRenderStyleResolver.IsDefaultBlockElement(element);
-    }
-
-    private HtmlRenderFlowBlock LayoutHorizontalRule(IElement element, double containingWidth, HtmlRenderBoxStyle style) {
-        double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
-        double width = ResolveBoxWidth(availableWidth, style);
-        double lineWidth = style.BorderWidth > 0D ? style.BorderWidth : 1D;
-        var shape = OfficeShape.Rectangle(width, lineWidth);
-        shape.FillColor = style.BorderColor;
-        shape.StrokeWidth = 0D;
-        double height = style.MarginTop + lineWidth + style.MarginBottom;
-        var visual = new HtmlRenderShape(shape, style.MarginLeft, style.MarginTop, 0, source: HtmlRenderStyleResolver.DescribeSource(element));
-        IReadOnlyList<HtmlRenderVisual> visuals = style.PaintVisible ? new[] { visual } : Array.Empty<HtmlRenderVisual>();
-        return new HtmlRenderFlowBlock(containingWidth, Math.Max(height, 0.01D), visuals, style.BreakBefore, style.BreakAfter, style.AvoidBreakInside, HtmlRenderStyleResolver.DescribeSource(element), pageName: style.PageName);
     }
 
     /// <summary>Applies numeric width constraints with an explicit zero-area profile for generated boxes.</summary>

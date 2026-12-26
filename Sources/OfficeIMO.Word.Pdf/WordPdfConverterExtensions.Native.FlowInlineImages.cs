@@ -9,7 +9,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun> CreateNativeFlowInlineImages(
             WordParagraph paragraph, IReadOnlyList<WordParagraph> runs, bool supported, WordPdfExportOptions? options,
-            IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>? lines) {
+            IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>? lines, int preparedImages) {
             var images = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
             if (!supported) return images;
             // Main and note stories retain their imported overflow policy.
@@ -30,12 +30,13 @@ namespace OfficeIMO.Word.Pdf {
                 allowFrameOverflow = true;
             }
             int limit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
-            int count = 0;
+            int count = preparedImages;
             foreach (WordParagraph run in runs) {
                 if (IsNativeHiddenTextRun(run, paragraph)) continue;
                 foreach (WordImage image in run.EnumerateImages()) {
                     options?.CancellationToken.ThrowIfCancellationRequested();
-                    if (++count > limit) throw ImageLimit(options);
+                    // The pictures of a group are counted where the group is drawn.
+                    if (!image.VmlShapeNode().Ancestors().Any(ancestor => ancestor.Is(WordXml.V, "group")) && ++count > limit) throw ImageLimit(options);
                     OfficeXmlNode occurrence = image.OccurrenceNode();
                     bool inlineVml = ordinaryStoryParagraph &&
                         IsNativeInlineVmlPicture(image.VmlShapeNode());

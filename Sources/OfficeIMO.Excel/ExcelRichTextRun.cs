@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using System.Globalization;
@@ -103,7 +104,11 @@ namespace OfficeIMO.Excel {
         internal bool ItalicSpecified { get; private set; }
         internal bool UnderlineSpecified { get; private set; }
         internal bool StrikethroughSpecified { get; private set; }
-
+        /// <summary>
+        /// Whether the run was stored with a whole font, as Excel writes it: the typeface and size are present, so a
+        /// property that is missing is off rather than taken from the cell.
+        /// </summary>
+        internal bool HasCompleteFont { get; private set; }
 
         /// <summary>
         /// Changes the stored run text casing while preserving rich-text formatting.
@@ -144,7 +149,35 @@ namespace OfficeIMO.Excel {
                 result.Underline = underline != OfficeTextDecorationStyle.None;
                 result.UnderlineStyle = underline;
             }
+            result.HasCompleteFont = result.FontFamily != null && result.FontSize.HasValue;
             return result;
+        }
+
+        /// <summary>
+        /// Reads a run and resolves an indexed or tinted theme color, which a plain color value can't name, through
+        /// the workbook's palette and theme.
+        /// </summary>
+        internal static ExcelRichTextRun FromMarkup(string text, OfficeXmlNode properties, ExcelPartRef? workbook) {
+            OfficeXmlNode color = properties.Child(OfficeXmlNamespaces.SpreadsheetML, "color");
+            bool resolves = color.HasAttribute("indexed") || (color.DoubleAttribute("tint") ?? 0D) != 0D;
+            return FromMarkup(text, properties, resolves && workbook is ExcelPartRef part ? ExcelDocument.ResolveInspectedColor(color, part) : null);
+        }
+
+        /// <summary>
+        /// Turns off what the font of the cell has on and a run with its own whole font leaves out, so the run doesn't
+        /// inherit it where it is shown inside the cell.
+        /// </summary>
+        internal void ApplyOverCellFont(ExcelCellStyleInfo cellStyle) {
+            if (!HasCompleteFont) return;
+            if (!BoldSpecified && cellStyle.Bold) Bold = false;
+            if (!ItalicSpecified && cellStyle.Italic) Italic = false;
+            if (!UnderlineSpecified && cellStyle.Underline) Underline = false;
+            if (!StrikethroughSpecified && cellStyle.Strikethrough) Strikethrough = false;
+            if (Baseline == null && cellStyle.Baseline is not (null or OfficeTextBaseline.Normal)) Baseline = OfficeTextBaseline.Normal;
+            // The automatic color is black. A cell that is black already leaves it to a table or rule that recolors the cell.
+            if (Color == null && ExcelColor.TryFromArgb(cellStyle.FontColorArgb) is OfficeColor cellColor && cellColor != OfficeColor.Black) {
+                Color = OfficeColor.Black;
+            }
         }
 
         /// <summary>Copies a run while retaining which direct Boolean properties were present.</summary>
@@ -159,7 +192,8 @@ namespace OfficeIMO.Excel {
                 Condense = Condense,
                 Extend = Extend,
                 FontFamilyClassification = FontFamilyClassification,
-                FontCharacterSet = FontCharacterSet
+                FontCharacterSet = FontCharacterSet,
+                HasCompleteFont = HasCompleteFont
             };
             if (BoldSpecified) result.Bold = Bold;
             if (ItalicSpecified) result.Italic = Italic;

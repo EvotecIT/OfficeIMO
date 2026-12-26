@@ -7,6 +7,7 @@ using Xunit.Abstractions;
 namespace OfficeIMO.Email.Store.Tests;
 
 [Trait("Category", "Performance")]
+[Collection(OfficeIMO.Email.Tests.EmailContentSourceMemoryCollection.Name)]
 public sealed class PstWriterScaleTests {
     private readonly ITestOutputHelper _output;
 
@@ -28,9 +29,9 @@ public sealed class PstWriterScaleTests {
             using var writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions {
                     MaxItems = itemCount,
-                    CheckpointIntervalItems = itemCount,
+                    CheckpointInterval = itemCount,
                     MaxIndexRecordsInMemory = 256,
-                    RetainCheckpointOnDispose = false
+                    KeepCheckpoint = false
                 });
             EmailStoreFolderId folder = writer.AddFolder("Scale");
             ForceCollection();
@@ -50,10 +51,10 @@ public sealed class PstWriterScaleTests {
                 $"Retained managed memory grew by {retainedGrowth:N0} bytes for {itemCount:N0} items.");
             Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(45),
                 $"Creating {itemCount:N0} items took {stopwatch.Elapsed}.");
-            using EmailStoreSession session = EmailStoreSession.Open(path,
-                new EmailStoreReaderOptions { MaxItemCount = itemCount });
+            using EmailStore session = EmailStore.Open(path,
+                new EmailStoreReaderOptions { MaxItems = itemCount });
             Assert.Equal(itemCount, session.EnumerateItems(
-                new EmailStoreEnumerationOptions { MaxItems = itemCount }).Count());
+                ).Take(itemCount).Count());
             _output.WriteLine(
                 "PST items: {0:N0}; bytes: {1:N0}; retained growth: {2:N0}; elapsed: {3}",
                 itemCount, report.BytesWritten, retainedGrowth, stopwatch.Elapsed);

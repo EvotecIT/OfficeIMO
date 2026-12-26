@@ -18,6 +18,7 @@ enum LaunchDocuments {
         case .images: open { try await ScanSources.newDocumentFromPhotos() }
         case .blank: open { try ScanSources.newBlankDocument() }
         case .sample: open { SampleDocument.url }
+        case .templates: TemplateLibrary.present()
         case .projectSchedules: ProjectWorkbench.present()
         default: openFromFiles(for: tool)
         }

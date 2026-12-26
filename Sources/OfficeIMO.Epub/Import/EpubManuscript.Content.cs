@@ -20,7 +20,13 @@ internal static partial class EpubManuscript {
             return null;
         }
         XNamespace ns = source.NamespaceUri ?? Xhtml.NamespaceName;
-        var element = new XElement(ns + name);
+        XElement element;
+        try {
+            element = new XElement(ns + XmlConvert.VerifyNCName(name));
+        } catch (XmlException) {
+            AddDiagnostic(diagnostics, "EPUB_IMPORT_ELEMENT_RENAMED", "An element name could not be represented in XML, so its content is in a span.", name);
+            element = new XElement(Xhtml + "span");
+        }
         foreach (var attribute in source.Attributes) {
             string localName = attribute.LocalName;
             if (localName.StartsWith("on", StringComparison.OrdinalIgnoreCase) || localName == "srcdoc") {
@@ -29,6 +35,12 @@ internal static partial class EpubManuscript {
             }
             if (attribute.Name == "xmlns" || attribute.Prefix == "xmlns") continue;
             XName attributeName;
+            try {
+                XmlConvert.VerifyNCName(localName.Substring(localName.IndexOf(':') + 1));
+            } catch (Exception exception) when (exception is XmlException or ArgumentException) {
+                AddDiagnostic(diagnostics, "EPUB_IMPORT_ATTRIBUTE_OMITTED", "An attribute could not be represented in XML.", name + "@" + attribute.Name);
+                continue;
+            }
             if ((attribute.NamespaceUri == null || attribute.NamespaceUri.Length == 0) && localName.IndexOf(':') >= 0) {
                 string[] parts = localName.Split(':');
                 string? attributeNamespace = parts.Length != 2 ? null : parts[0] switch {

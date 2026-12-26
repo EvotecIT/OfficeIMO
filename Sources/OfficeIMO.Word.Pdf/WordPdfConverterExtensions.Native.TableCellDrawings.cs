@@ -66,7 +66,8 @@ public static partial class WordPdfConverterExtensions {
         NativeNoteNumbering? notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap, ref int imageCount) {
         PdfCore.PdfCanvasBlock? before = style.AnchoredCanvas;
         if (IsNativeShapeGroupDrawing(drawing)) {
-            ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, new[] { view }, options, style, null, ref imageCount);
+            ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, new[] { view }, options, style, null, ref imageCount,
+                layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));
             return style.AnchoredCanvas != before;
         }
         List<WordTextBox> boxes = view.GetTextBoxes().ToList();
@@ -88,7 +89,7 @@ public static partial class WordPdfConverterExtensions {
                 TryPrepareNativeBodyImage(picture, options, "table cell image", out byte[] bytes) &&
                 TryAddNativeAnchoredImage(pdf, picture, bytes, picture.Width?.ToPoints() ?? 144D, picture.Height?.ToPoints() ?? 144D,
                     style, null, paragraph, options, "table cell image");
-        return view.Shape is { } shape && view.Chart == null && TryAddNativeAnchoredShape(pdf, shape, style, section, options);
+        return view.Shape is { } shape && view.Chart == null && TryAddNativeAnchoredShape(pdf, shape, style, section, options, ref imageCount);
     }
 
     /// <summary>The runs without the drawings that float beside them.</summary>

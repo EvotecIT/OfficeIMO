@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>MS-OXOCAL time-zone definition and legacy structure reader/writer.</summary>
-public static class OutlookTimeZoneBinary {
+internal static class OutlookTimeZoneBinary {
     private const int TimeZoneRuleSize = 66;
     private const int MaxRules = 512;
 
@@ -117,9 +117,7 @@ public static class OutlookTimeZoneBinary {
             Flags = cursor.ReadUInt16(),
             EffectiveYear = cursor.ReadUInt16()
         };
-        byte[] unused = cursor.ReadBytes(14);
-        if (unused.Any(value => value != 0))
-            throw new InvalidDataException("Outlook TZRule reserved bytes are not zero.");
+        cursor.ReadBytes(14); // MS-OXOCAL 2.2.1.41.1: unused and ignored. Outlook leaves data here.
         rule.BiasMinutes = cursor.ReadInt32();
         rule.StandardBiasMinutes = cursor.ReadInt32();
         rule.DaylightBiasMinutes = cursor.ReadInt32();

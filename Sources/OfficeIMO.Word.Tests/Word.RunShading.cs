@@ -5,6 +5,18 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class Word {
+    // The colors Word stores and paints for these theme colors. It rounds some channels down.
+    [Theory]
+    [InlineData("5B9BD5", null, "BF", "2E74B5")]
+    [InlineData("F79646", null, "BF", "E36C0A")]
+    [InlineData("1F497D", "99", null, "548DD4")]
+    public void ThemeShadeAndTintKeepTheHueAsWordDoes(string theme, string? tint, string? shade, string expected) {
+        OfficeColor actual = WordRunFormatting.ApplyWordThemeTransforms(OfficeColor.Parse(theme), tint, shade), word = OfficeColor.Parse(expected);
+        Assert.InRange(actual.R - word.R, 0, 1);
+        Assert.InRange(actual.G - word.G, 0, 1);
+        Assert.InRange(actual.B - word.B, 0, 1);
+    }
+
     [Fact]
     public void RunShadingFillColor_ClearsThemeFillAttributes() {
         using WordDocument document = WordDocument.Create();

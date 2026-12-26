@@ -36,13 +36,13 @@ public sealed partial class PdfDocument {
     /// <param name="rows">Rows of cell text, snapshotted during this call.</param>
     /// <param name="options">Optional table alignment in the document flow, style and visible caption.</param>
     public PdfTable AddTable(System.Collections.Generic.IEnumerable<string[]> rows, PdfTableOptions? options = null) =>
-        AddTableBlock(new TableBlock(rows, options?.Alignment ?? OfficeAlignment.Start, ResolveTableOptionsStyle(options)));
+        AddTableBlock(new TableBlock(rows, Directed(options?.Alignment ?? OfficeAlignment.Start), ResolveTableOptionsStyle(options)));
 
     /// <summary>Appends a table of explicit cells, including spans, links, images, form fields and rich runs.</summary>
     /// <param name="rows">Rows of cells, snapshotted during this call.</param>
     /// <param name="options">Optional table alignment in the document flow, style and visible caption.</param>
     public PdfTable AddTable(System.Collections.Generic.IEnumerable<PdfTableCell[]> rows, PdfTableOptions? options = null) =>
-        AddTableBlock(new TableBlock(rows, options?.Alignment ?? OfficeAlignment.Start, ResolveTableOptionsStyle(options)));
+        AddTableBlock(new TableBlock(rows, Directed(options?.Alignment ?? OfficeAlignment.Start), ResolveTableOptionsStyle(options)));
 
     private static PdfTableStyle? ResolveTableOptionsStyle(PdfTableOptions? options) {
         if (options == null) return null;
@@ -60,8 +60,8 @@ public sealed partial class PdfDocument {
     }
 
     // Chaining forms used by adapters and tests that compose a document in one expression.
-    internal PdfDocument Table(System.Collections.Generic.IEnumerable<string[]> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null) { AddTableBlock(new TableBlock(rows, alignment, style)); return this; }
-    internal PdfDocument Table(System.Collections.Generic.IEnumerable<PdfTableCell[]> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null) { AddTableBlock(new TableBlock(rows, alignment, style)); return this; }
+    internal PdfDocument Table(System.Collections.Generic.IEnumerable<string[]> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null) { AddTableBlock(new TableBlock(rows, Directed(alignment), style)); return this; }
+    internal PdfDocument Table(System.Collections.Generic.IEnumerable<PdfTableCell[]> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null) { AddTableBlock(new TableBlock(rows, Directed(alignment), style)); return this; }
 
     /// <summary>
     /// Adds a replayable plain-text table whose rows are enumerated and laid out in bounded batches.
@@ -80,7 +80,7 @@ public sealed partial class PdfDocument {
     /// <param name="style">Optional table style.</param>
     public PdfTable AddDeferredTable(System.Func<System.Collections.Generic.IEnumerable<string[]>> rowFactory, int batchSize = 256, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null) {
         Guard.NotNull(rowFactory, nameof(rowFactory));
-        return AddDeferredTableBlock(new DeferredTableBlock(() => ConvertDeferredTextRows(rowFactory), batchSize, alignment, style));
+        return AddDeferredTableBlock(new DeferredTableBlock(() => ConvertDeferredTextRows(rowFactory), batchSize, Directed(alignment), style));
     }
 
     /// <summary>
@@ -97,7 +97,7 @@ public sealed partial class PdfDocument {
     /// <param name="alignment">Table alignment in the document flow.</param>
     /// <param name="style">Optional table style.</param>
     public PdfTable AddDeferredTable(System.Func<System.Collections.Generic.IEnumerable<PdfTableCell[]>> rowFactory, int batchSize = 256, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null) =>
-        AddDeferredTableBlock(new DeferredTableBlock(rowFactory, batchSize, alignment, style));
+        AddDeferredTableBlock(new DeferredTableBlock(rowFactory, batchSize, Directed(alignment), style));
 
     private PdfTable AddDeferredTableBlock(DeferredTableBlock table) {
         AddBlock(table);
@@ -137,7 +137,7 @@ public sealed partial class PdfDocument {
     /// <param name="keyHeader">Header text for the label column.</param>
     /// <param name="valueHeader">Header text for the value column.</param>
     public PdfTable AddKeyValueTable(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeaderRow = false, string keyHeader = "Key", string valueHeader = "Value") =>
-        AddTableBlock(CreateKeyValueTableBlock(rows, alignment, style, includeHeaderRow, keyHeader, valueHeader));
+        AddTableBlock(CreateKeyValueTableBlock(rows, Directed(alignment), style, includeHeaderRow, keyHeader, valueHeader));
 
     internal PdfDocument KeyValueTable(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeaderRow = false, string keyHeader = "Key", string valueHeader = "Value") { AddKeyValueTable(rows, alignment, style, includeHeaderRow, keyHeader, valueHeader); return this; }
 

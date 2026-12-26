@@ -59,12 +59,9 @@ public partial class Word {
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);
         Assert.Contains(info.FormFields, static field => field.Name == "NestedApproval" && field.IsCheckBox && field.Value == "Yes");
         Assert.Contains(info.FormFields, static field => field.Name == "NestedChoice" && field.IsChoiceField && field.Value == "One");
-        Assert.Contains(
-            result.Warnings,
-            static warning => warning.Code == "native-nested-table-layout-approximated");
         Assert.DoesNotContain(
             result.Warnings,
-            static warning => warning.Code == "native-body-content-control-unsupported");
+            static warning => warning.Code is "native-nested-table-layout-approximated" or "native-body-content-control-unsupported");
     }
 
     [Fact]
@@ -103,7 +100,7 @@ public partial class Word {
         Assert.True(beforeIndex >= 0, "Expected text before the content-control-wrapped table.");
         Assert.True(nestedIndex > beforeIndex, "Expected wrapped nested-table text after the preceding paragraph.");
         Assert.True(afterIndex > nestedIndex, "Expected the following paragraph after wrapped nested-table text.");
-        Assert.Contains(result.Warnings, static warning => warning.Code == "native-nested-table-layout-approximated");
+        Assert.DoesNotContain(result.Warnings, static warning => warning.Code == "native-nested-table-layout-approximated");
         Assert.Contains(result.Warnings, static warning => warning.Code == "native-body-embedded-document-unsupported");
     }
 

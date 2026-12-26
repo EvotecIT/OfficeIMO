@@ -13,12 +13,13 @@ The generated tables in `OfficeUnicodeTextData.Generated.cs`,
 `TextAnalysis/UnicodeSegmentationData.Generated.cs`, and the script and mirroring data in
 `OfficeBidiMirroring.cs` and `OfficeOpenTypeSubstitution.LatinScript.cs`, are derived from
 the [Unicode Character Database](https://www.unicode.org/Public/17.0.0/ucd/).
-Each generated file records its source files.
+Each generated file records its source files. The Wingdings and Webdings tables in
+`OfficeSymbolFontEncoding.cs` were chosen with its character names and versions.
 
 Copyright © 1991-2026 Unicode, Inc. Distributed under the Unicode License V3, retained in
 `Licenses/Unicode-LICENSE.txt`.
 
-## Thai and Lao line-break dictionaries
+## Thai, Lao, Khmer and Burmese line-break dictionaries
 
 `Typography/LineBreaking/thai.trie.gz` uses the
 [PyThaiNLP word list](https://github.com/PyThaiNLP/pythainlp/blob/8edda70fa17b87559bfed80f487d4087fdc7e69f/pythainlp/corpus/words_th.txt),
@@ -29,6 +30,17 @@ dedicated to the public domain under CC0 1.0. The legal text is retained in
 [Lao Word List](https://github.com/veer66/lao-dictionary/blob/906682ac591334d06eb417947dfbc5c4cfdeee31/Lao-Dictionary.txt).
 Copyright © 2013 Brian Eugene Wilson and Robert Martin Campbell. The two-clause
 BSD license and copyright notice are retained in `Licenses/sa-lao-LICENSE.txt`.
+
+`Typography/LineBreaking/khmer.trie.gz` uses the
+[ICU Khmer dictionary](https://github.com/unicode-org/icu/blob/457157a92aa053e632cc7fcfd0e12f8a943b2d11/icu4c/source/data/brkitr/dictionaries/khmerdict.txt).
+Copyright © 2016 and later Unicode, Inc. and others; © 2011-2015 International Business Machines
+Corporation and others. Distributed under the Unicode License V3, retained in `Licenses/Unicode-LICENSE.txt`.
+
+`Typography/LineBreaking/burmese.trie.gz` uses the
+[ICU Burmese dictionary](https://github.com/unicode-org/icu/blob/457157a92aa053e632cc7fcfd0e12f8a943b2d11/icu4c/source/data/brkitr/dictionaries/burmesedict.txt),
+derived from the Myanmar Karen Word Lists. Copyright © 2013 LeRoy Benjamin Sharon; © 2015 International
+Business Machines Corporation and others; © 2016 and later Unicode, Inc. and others. The three-clause BSD
+license is retained in `Licenses/sa-burmese-LICENSE.txt`, the Unicode License V3 in `Licenses/Unicode-LICENSE.txt`.
 
 `Build/Generate-SaLineDictionaries.py` records the source digests and keeps entries
 consisting of UAX #14 class SA characters within each script's Unicode 17 block.
@@ -41,6 +53,21 @@ The source SHA-256 is `B8C5D7F3B8C25C3D5625D44DD3D6EE7A06E652DDF77373D050282C1CB
 Encoding uses exact reverse matches; the source's `WCTABLE` best-fit aliases are not used.
 The Unicode License V3 copyright and permission notice is retained in
 `Licenses/Unicode-LICENSE.txt`. This data introduces no runtime encoding provider dependency.
+
+## Lotus character mapping data
+
+The tables in `Internal/OfficeLmbcsCharacterData.cs` are taken from two mapping files of
+[ICU at `37111b824325da8a7d0500c7073372d2d65c0334`](https://github.com/unicode-org/icu/tree/37111b824325da8a7d0500c7073372d2d65c0334/icu4c/source/data/mappings):
+`ibm-851_P100-1995.ucm` (code page 851, SHA-256 `0615CDE485E324EA9B2C4A2D3C1D7E5D1C1E6A073F79FBDCACF58814F7474679`) and
+`lmb-excp.ucm` (LMBCS exceptions, SHA-256 `00D997212A95F5C3869C9B292FD5425F91C45F07E312E3D4CC964E907DE881A4`).
+Mappings to private-use characters are left out. ICU is licensed under the Unicode License V3, which is
+retained in `Licenses/Unicode-LICENSE.txt`.
+
+Both files carry the notice "Copyright (C) 2016 and later: Unicode, Inc. and others. License & terms of use:
+http://www.unicode.org/copyright.html", and these notices:
+
+- `ibm-851_P100-1995.ucm`: "Copyright (C) 1995-2003, International Business Machines Corporation and others. All Rights Reserved."
+- `lmb-excp.ucm`: "Copyright (C) 1995-2010, International Business Machines Corporation and others. All Rights Reserved."
 
 ## Hyphenation patterns
 

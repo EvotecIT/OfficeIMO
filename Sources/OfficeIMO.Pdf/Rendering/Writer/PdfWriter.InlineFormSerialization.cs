@@ -63,7 +63,7 @@ internal static partial class PdfWriter {
     private static string BuildInlineFormParentDictionary(InlineFormSerializationPlan plan) {
         PdfCanvasFormFieldItem source = plan.Descriptor.Field;
         FormFieldAnnotation first = plan.FirstWidget;
-        PdfFormFieldStyle style = ScaleFormWidgetStyle(source.Style, first.AppearanceScale);
+        PdfFormFieldStyle style = ScaleFormWidgetStyle(source.Style, first.AppearanceScale, rotation: 0);
         double fontSize = source.FontSize * first.AppearanceScale;
         if (source.Kind == PdfCanvasFormFieldKind.Text) {
             return PdfAnnotationDictionaryBuilder.BuildTextFieldDictionary(source.Name, source.Value, fontSize, plan.WidgetObjectIds, style);

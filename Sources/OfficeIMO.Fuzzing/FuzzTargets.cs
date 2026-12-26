@@ -1,5 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using OfficeIMO.Archives;
+using OfficeIMO.BrowserData;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Drawing;
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 using OfficeIMO.Epub;
@@ -9,8 +13,12 @@ using OfficeIMO.Markdown;
 using OfficeIMO.OneNote;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.Filters;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.Reader;
+using OfficeIMO.Reader.All;
 using OfficeIMO.Rtf;
+using OfficeIMO.Tests;
 using OfficeIMO.Visio;
 using OfficeIMO.Word;
 
@@ -31,13 +39,20 @@ internal static class FuzzTargets {
         new("rtf", "RtfDocument.Load", [".rtf"], bytes => RtfDocument.Load(bytes)),
         new("eml", "EmailDocument.Load on MIME messages", [".eml"], LoadEmail),
         new("msg", "EmailDocument.Load on Outlook MSG compound files", [], LoadEmail, SeedGenerator.Msg),
-        new("pst", "EmailStoreSession.Open on PST stores, reading every item", [], OpenEmailStore, SeedGenerator.Pst),
+        new("pst", "EmailStore.Open on PST stores, reading every item", [], OpenEmailStore, SeedGenerator.Pst),
+        new("zimbra", "EmailStore.Open on Zimbra exports, reading every item", [], OpenEmailStore, SeedGenerator.Zimbra),
+        new("nsf", "EmailStore.Open on Notes and Domino databases with a repeating meeting, contacts and a group, reading every item", [], bytes => OpenEmailStore(bytes, "fuzz.nsf"), SeedGenerator.Nsf),
         new("mbox", "EmailMailbox.Load on mbox files", [".mbox"], bytes => _ = EmailMailbox.Load(bytes).Messages.Count, SeedGenerator.Mbox),
-        new("zip", "ArchiveReader.Open on ZIP archives, then every member", [".zip"], InspectArchive),
+        new("dbx-olm", "EmailStore.Open on DBX and OLM stores, reading every item", [".dbx", ".olm"], bytes => OpenEmailStore(bytes, "fuzz.olm"), MaxSeedBytes: 512 * 1024),
+        new("msf", "ThunderbirdSummary.Load on Thunderbird folder summaries", [".msf"], bytes => _ = ThunderbirdSummary.Load(new MemoryStream(bytes)).Messages.Count),
+        new("recurrence", "IcsDocument.Load, then the occurrences of one year", [".ics"], ExpandOccurrences, MaxSeedBytes: 64 * 1024),
+        new("bookmarks", "BrowserBookmarks.Load on bookmark files, then saving them and reading the copy", [], LoadBookmarks, SeedGenerator.Bookmarks),
+        new("zip", "ArchiveReader.Open on ZIP archives, then every member", [".zip"], bytes => InspectArchive(bytes, "correct horse")),
         new("7z", "ArchiveReader.Open on 7z archives, then every member", [".7z"], InspectArchive),
-        new("rar", "ArchiveReader.Open on RAR 5 and RAR 1.5-4.x archives, then every member", [".rar"], InspectArchive),
+        new("rar", "ArchiveReader.Open on RAR 5 and RAR 1.5-4.x archives, then every member", [".rar"], bytes => InspectArchive(bytes, "secret")),
         new("tar", "ArchiveReader.Open on tar archives, then every member", [".tar"], InspectArchive),
         new("cab-cpio-ar", "ArchiveReader.Open on CAB, cpio, ar and XAR archives, then every member", [".cab", ".cpio", ".ar", ".a", ".deb", ".xar", ".pkg"], InspectArchive),
+        new("iso-wim", "ArchiveReader.Open on ISO 9660, UDF and WIM images, then every member", [".iso", ".wim"], InspectArchive),
         new("gzip", "ArchiveCodec.Decompress for gzip", [".gz"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.GZip))),
         new("zstd", "ArchiveCodec.Decompress for Zstandard", [".zst"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.Zstandard))),
         new("xz", "ArchiveCodec.Decompress for xz and lzip", [".xz", ".lz"], DecompressXz),
@@ -49,12 +64,97 @@ internal static class FuzzTargets {
         new("odf", "OdfDocument.Load on OpenDocument packages", [".odt", ".ods", ".odp", ".odg"], bytes => OdfDocument.Load(new MemoryStream(bytes)).Dispose()),
         new("onenote", "OneNoteSection.Load on .one sections", [".one"], bytes => OneNoteSection.Load(new MemoryStream(bytes)).Dispose(), MaxSeedBytes: 1024 * 1024),
         new("visio", "VisioDocument.Load and shape enumeration", [".vsdx", ".vsdm", ".vssx"], LoadVisio, MaxSeedBytes: 512 * 1024),
+        Image("jpeg", ".jpg", ".jpeg"),
+        Image("png-gif-bmp", ".png", ".gif", ".bmp", ".ico", ".ppm", ".pbm", ".pgm"),
+        Image("tiff", ".tif", ".tiff"),
+        Image("webp", ".webp"),
+        Image("avif-heif", ".avif", ".heic", ".heif") with { GenerateSeeds = SeedGenerator.HeifGrid },
+        new("jpeg2000", "The JPEG 2000 decoder that PDF images use, on .jp2, .j2k and .j2c", [".jp2", ".j2k", ".j2c"], DecodeJpeg2000),
+        Image("jpeg-xr", ".jxr", ".wdp"),
+        new("svg", "OfficeSvgDrawingReader.TryRead", [".svg"], bytes => Accept(OfficeSvgDrawingReader.TryRead(bytes, out _)), MaxSeedBytes: 64 * 1024),
+        new("metafile", "EMF and WMF conversion to SVG", [".emf", ".wmf"], bytes => Accept(OfficeMetafileSvgConverter.TryConvert(bytes, out _)), SeedGenerator.Metafiles),
+        new("font", "OfficeTrueTypeFont.TryLoad on fonts and WOFF containers, then outlines", [".ttf", ".otf", ".ttc", ".woff", ".woff2"], LoadFont),
+        new("jbig2", "Decoding of the JBIG2 segments of a PDF image", [".jbig2"], DecodeJbig2, ConvertSeed: Jbig2EmbeddedStream.FromFile),
+        Reader("visio-binary", "source.vsd", 512 * 1024, ".vsd", ".vss", ".vst"),
+        Reader("xps", "source.xps", 256 * 1024, ".xps", ".oxps"),
+        Reader("djvu", "source.djvu", 256 * 1024, ".djvu", ".djv"),
+        Reader("mobi", "source.mobi", 256 * 1024, ".mobi", ".azw3", ".pdb", ".prc"),
+        Reader("fb2", "source.fb2", 256 * 1024, ".fb2"),
+        Reader("dbf", "source.dbf", 256 * 1024, ".dbf"),
+        Reader("xlsb", "source.xlsb", 256 * 1024, ".xlsb"),
+        Reader("wordperfect", "source.wpd", 256 * 1024, ".wpd", ".wp"),
+        new("old-word-processors", "OfficeDocumentReader.ReadDocument on Works, Write, Ami Pro, WordStar and Word Pro files", [], ReadOldWordProcessors, SeedGenerator.OldWordProcessors),
+        Reader("works-sheet", "source.wks", 256 * 1024, ".wks"),
+        Reader("lotus-123", "source.123", 256 * 1024, ".123"),
+        Reader("quattro-pro", "source.wb1", 256 * 1024, ".wb1"),
+        Reader("sylk", "source.slk", 256 * 1024, ".slk"),
+        Reader("dif", "source.dif", 256 * 1024, ".dif"),
+        Reader("vcard", "source.vcf", 64 * 1024, ".vcf"),
+        Reader("icalendar", "source.ics", 64 * 1024, ".ics"),
+        new("tnef", "EmailDocument.Load on TNEF (winmail.dat)", [".tnef"], LoadEmail, SeedGenerator.Tnef),
+        .. ConversionTargets.All,
     ];
 
     public static FuzzTarget? Find(string name) =>
         All.FirstOrDefault(target => string.Equals(target.Name, name, StringComparison.OrdinalIgnoreCase));
 
-    private static string Text(byte[] bytes) => Encoding.UTF8.GetString(bytes);
+    private static readonly OfficeDocumentReader AllFormats = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
+
+    /// <summary>A format read the way a host reads an uploaded file: through the reader for all formats, by file name.</summary>
+    private static FuzzTarget Reader(string name, string fileName, int maxSeedBytes, params string[] extensions) =>
+        new(name, "OfficeDocumentReader.ReadDocument on " + string.Join(", ", extensions), extensions,
+            bytes => _ = AllFormats.ReadDocument(bytes, fileName).Chunks.Count, MaxSeedBytes: maxSeedBytes);
+
+    // The extension decides between these formats, so every input is read under each of them.
+    private static void ReadOldWordProcessors(byte[] bytes) {
+        bool accepted = false;
+        foreach (string extension in new[] { ".wps", ".wri", ".sam", ".ws", ".lwp" }) {
+            try {
+                _ = AllFormats.ReadDocument(bytes, "source" + extension).Chunks.Count;
+                accepted = true;
+            } catch (Exception exception) when (ContractExceptions.IsExpected(exception)) {
+                // The next format may still accept the input.
+            }
+        }
+        Accept(accepted);
+    }
+
+    private static FuzzTarget Image(string name, params string[] extensions) =>
+        new(name, "Raster decoding, frames and metadata for " + string.Join(", ", extensions), extensions, DecodeImage, MaxSeedBytes: 64 * 1024);
+
+    private static void DecodeImage(byte[] bytes) {
+        OfficeImageReader.TryIdentify(new MemoryStream(bytes), null, out _);
+        try {
+            _ = OfficeImageMetadata.Read(bytes);
+        } catch (FormatException) {
+            // The metadata reader reports damaged containers and profiles this way.
+        }
+        Accept(OfficeRasterImageDecoder.TryDecodeFrames(bytes, out _));
+    }
+
+    // The raster pipeline refuses most JPEG 2000 files from their headers, so the decoder runs directly.
+    private static void DecodeJpeg2000(byte[] bytes) {
+        OfficeRasterImageDecoder.TryDecodeFrames(bytes, out _);
+        Accept(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions(), out _));
+    }
+
+    private static void LoadFont(byte[] bytes) {
+        byte[] data = OfficeFontContainerDecoder.TryDecodeToOpenType(bytes, out byte[] decoded, out _, out _) ? decoded : bytes;
+        Accept(OfficeTrueTypeFont.TryLoad(data, out OfficeTrueTypeFont? font));
+        _ = font!.Measure("Office fi 0123", 12);
+        _ = font.GetTextContours("Office fi 0123", 0, 0, 12).Count;
+    }
+
+    // Rendering a PDF page would hide a failed decode, so the decoder runs directly. The size covers the fixtures.
+    private static void DecodeJbig2(byte[] bytes) =>
+        Jbig2Decoder.Decode(bytes, null, 399, 400, 64 * 1024 * 1024, CancellationToken.None);
+
+    /// <summary>Reports an input that a Try method refused, so a run shows how many seeds the target really reads.</summary>
+    private static void Accept([DoesNotReturnIf(false)] bool accepted) {
+        if (!accepted) throw new InvalidDataException("The input was refused.");
+    }
+
+    internal static string Text(byte[] bytes) => Encoding.UTF8.GetString(bytes);
 
     private static void LoadWord(byte[] bytes) {
         using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
@@ -93,8 +193,10 @@ internal static class FuzzTargets {
         _ = document.Subject;
     }
 
-    private static void OpenEmailStore(byte[] bytes) {
-        using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(bytes), new EmailStoreReaderOptions { SourceName = "fuzz.pst" });
+    private static void OpenEmailStore(byte[] bytes) => OpenEmailStore(bytes, "fuzz.bin");
+
+    private static void OpenEmailStore(byte[] bytes, string sourceName) {
+        using EmailStore session = EmailStore.Open(new MemoryStream(bytes), new EmailStoreReaderOptions { SourceName = sourceName });
         int read = 0;
         foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
             try {
@@ -107,10 +209,28 @@ internal static class FuzzTargets {
         }
     }
 
-    private static void InspectArchive(byte[] bytes) {
-        using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(bytes));
+    private static void ExpandOccurrences(byte[] bytes) {
+        IcsDocument calendar = IcsDocument.Load(new MemoryStream(bytes));
+        _ = calendar.ExpandOccurrences(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero)).Occurrences.Count;
+    }
+
+    // What was read has to come back the same from the format that holds everything.
+    private static void LoadBookmarks(byte[] bytes) {
+        BrowserBookmarks bookmarks = BrowserBookmarks.Load(new MemoryStream(bytes));
+        var options = new BrowserBookmarksSaveOptions { Format = BrowserBookmarkFormat.FirefoxJson };
+        BrowserBookmarks copy = BrowserBookmarks.Load(new MemoryStream(bookmarks.ToBytes(options)));
+        if (!bookmarks.GetBookmarks().Select(static item => item.Url).SequenceEqual(copy.GetBookmarks().Select(static item => item.Url))) {
+            throw new InvalidOperationException("The saved bookmarks differ from the ones that were read.");
+        }
+    }
+
+    private static void InspectArchive(byte[] bytes) => InspectArchive(bytes, password: null);
+
+    // The passwords are those of the encrypted fixtures, so the seeds reach the decoders behind the ciphers.
+    private static void InspectArchive(byte[] bytes, string? password) {
+        using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(bytes), new ArchiveReaderOptions { Password = password });
         for (int ordinal = 0; ordinal < inspection.Entries.Count && ordinal < 64; ordinal++) {
-            if (inspection.Entries[ordinal].IsDirectory) continue;
+            if (inspection.Entries[ordinal] is { IsDirectory: true } or { Diagnostic: not null }) continue;
             using Stream member = inspection.OpenRead(ordinal);
             member.CopyTo(Stream.Null);
         }

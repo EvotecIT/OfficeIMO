@@ -41,10 +41,10 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>
-    /// Gives conversion output the compact PDF 1.7 form unless a version was chosen. PDF/X-1a is defined on PDF 1.4 and keeps it.
+    /// Gives conversion output the compact PDF 1.7 form unless a version was chosen. Profiles defined on PDF 1.4 keep it.
     /// </summary>
     internal void UseCompactFileFormByDefault() {
-        if (ComplianceProfile != PdfComplianceProfile.PdfX1A2003) _fileVersion ??= PdfFileVersion.Pdf17;
+        if (ComplianceProfile.FileVersion() != PdfFileVersion.Pdf14) _fileVersion ??= PdfFileVersion.Pdf17;
         _packObjectStreams = true;
     }
 
@@ -54,7 +54,7 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     internal PdfFileForm ResolveFileForm(PdfFileVersion fileVersion) =>
         _packObjectStreams && fileVersion >= PdfFileVersion.Pdf15 && _pdfXIdentification == null
-            && ComplianceProfile is not (PdfComplianceProfile.PdfX1A2003 or PdfComplianceProfile.PdfX4)
+            && !ComplianceProfile.IsPdfX() && !ComplianceProfile.IsPdfA1()
             ? PdfFileForm.ObjectStreams
             : PdfFileForm.ClassicTable;
 
@@ -101,22 +101,27 @@ public sealed partial class PdfCreateOptions {
     internal bool IncludeLayoutPageNumberLabels { get; set; }
     /// <summary>Imported document policy keeping the last layout when anchored pictures still move after the last pass, even if running content or a table of contents would change again.</summary>
     internal bool KeepLastUnstableAnchoredPictureLayout { get; set; }
-    /// <summary>Imported Word 2010 and earlier layout: the line spacing below the last text line above the footnotes may run into them.</summary>
+    /// <summary>Imported Word 2010 and earlier layout: the line and paragraph spacing below the last text line above the footnotes may run into them.</summary>
     internal bool LineSpaceMayRunIntoFootnotes { get; set; }
+    /// <summary>Imported Word 2010 and earlier layout: a header or footer runs under or over its own wrapped pictures, which only the body keeps clear of, and a wrapped body picture can reach down to the page edge.</summary>
+    internal bool UsesWord2010PictureLayout { get; set; }
+    /// <summary>Imported document policy: a footnote whose first lines or row fit on no page starts on the page after its reference, and runs past the top of the page if it has to.</summary>
+    internal bool DefersOversizedFootnotes { get; set; }
+    /// <summary>Imported document policy: the share of the page height that a header or footer takes at most. The rest of it is left out.</summary>
+    internal double? MaximumRunningContentShare { get; set; }
+    /// <summary>A line stays on a page that already holds notes when its own note has no room there. The page ends with it and the note opens the next one.</summary>
+    internal bool KeepsLinesOfDeferredFootnotes { get; set; }
     /// <summary>
     /// Imported WordPerfect justification: a compressible justified line may run past its frame by this many ems of the
     /// paragraph font size, squeezed back in, instead of each ordinary space giving up a quarter of its width.
     /// </summary>
     internal double WordJustificationOverflowEms { get; set; }
 
-    /// <summary>
-    /// Lets the last line of a justified paragraph compress its spaces to take the paragraph's final word, in a layout
-    /// where the lines before it only stretch theirs.
-    /// </summary>
-    internal bool CompressLastJustifiedLine { get; set; }
     internal PdfPageNumberStyle? LayoutPageNumberStyle { get; set; }
     internal bool LayoutPageNumberStyleUnsupported { get; set; }
     internal const string UnsupportedLayoutPageNumberPrefix = "__officeimo_unsupported_number_style__";
+    internal const string UnsupportedZeroLayoutPageNumberPrefix = "__officeimo_unsupported_number_style_page_zero__";
+    internal const string ZeroLayoutPageNumberPrefix = "__officeimo_page_zero__";
     /// <summary>When true, generated FreeText and Highlight annotations are painted into page content instead of emitted as interactive annotations.</summary>
     public bool FlattenVisualAnnotations { get; set; }
     /// <summary>Optional catalog page-label prefix, for example "A-" or "Appendix ". Requires <see cref="IncludePageLabels"/> to be emitted.</summary>
@@ -760,21 +765,20 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>
-    /// Configures common PDF/A-2, PDF/A-3, or PDF/A-4 groundwork without enabling formal compliance profile generation.
+    /// Configures common PDF/A-1, PDF/A-2, PDF/A-3, or PDF/A-4 groundwork without enabling formal compliance profile generation.
     /// </summary>
     public PdfCreateOptions ConfigurePdfAGroundwork(PdfComplianceProfile profile, string language = "en-US") {
-        PdfAIdentification identification = CreatePdfAIdentification(profile);
-        FileVersion = profile == PdfComplianceProfile.PdfA4 || profile == PdfComplianceProfile.PdfA4E || profile == PdfComplianceProfile.PdfA4F
-            ? PdfFileVersion.Pdf20
-            : PdfFileVersion.Pdf17;
-        SetPdfAIdentification(identification);
+        (int part, string conformance) = profile.PdfATarget()
+            ?? throw new System.ArgumentException("PDF/A groundwork requires a PDF/A compliance profile.", nameof(profile));
+        FileVersion = profile.FileVersion()!.Value;
+        SetPdfAIdentification(new PdfAIdentification(part, conformance));
         SetSrgbOutputIntent();
 
-        if (RequiresPdfAUnicodeGroundwork(profile)) {
+        if (profile.RequiresUnicodeMapping()) {
             IncludeStandardFontToUnicodeMaps = true;
         }
 
-        if (RequiresPdfAAccessibilityGroundwork(profile)) {
+        if (profile.RequiresAccessibility()) {
             Language = language;
             EnableTaggedPdfCatalogMarkers();
         }
@@ -955,7 +959,7 @@ public sealed partial class PdfCreateOptions {
         Guard.StandardFont(font, nameof(font), "PDF embedded font lookup must target one of the supported standard PDF fonts.");
         ResolvePendingDefaultFontFamilies(font);
         if (_embeddedFontPrograms != null && _embeddedFontPrograms.TryGetValue(font, out PdfTrueTypeFontProgram? cachedProgram)) {
-            fontProgram = cachedProgram;
+            fontProgram = cachedProgram.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -1002,7 +1006,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         if (_embeddedFontPrograms != null && _embeddedFontPrograms.TryGetValue(font, out PdfTrueTypeFontProgram? cachedProgram)) {
-            fontProgram = cachedProgram;
+            fontProgram = cachedProgram.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -1023,7 +1027,7 @@ public sealed partial class PdfCreateOptions {
         Guard.StandardFont(font, nameof(font), "PDF embedded font lookup must target one of the supported standard PDF fonts.");
         ResolvePendingDefaultFontFamilies(font);
         if (_embeddedOpenTypeCffFontPrograms != null && _embeddedOpenTypeCffFontPrograms.TryGetValue(font, out PdfOpenTypeCffFontProgram? cachedProgram)) {
-            fontProgram = cachedProgram;
+            fontProgram = cachedProgram.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -1060,7 +1064,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         if (_embeddedOpenTypeCffFontPrograms != null && _embeddedOpenTypeCffFontPrograms.TryGetValue(font, out PdfOpenTypeCffFontProgram? cachedProgram)) {
-            fontProgram = cachedProgram;
+            fontProgram = cachedProgram.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -1113,46 +1117,6 @@ public sealed partial class PdfCreateOptions {
         fontData[1] == 0x54 &&
         fontData[2] == 0x54 &&
         fontData[3] == 0x4F;
-
-    private static PdfAIdentification CreatePdfAIdentification(PdfComplianceProfile profile) {
-        switch (profile) {
-            case PdfComplianceProfile.PdfA2B:
-                return new PdfAIdentification(2, "B");
-            case PdfComplianceProfile.PdfA2U:
-                return new PdfAIdentification(2, "U");
-            case PdfComplianceProfile.PdfA2A:
-                return new PdfAIdentification(2, "A");
-            case PdfComplianceProfile.PdfA3B:
-                return new PdfAIdentification(3, "B");
-            case PdfComplianceProfile.PdfA3U:
-                return new PdfAIdentification(3, "U");
-            case PdfComplianceProfile.PdfA3A:
-                return new PdfAIdentification(3, "A");
-            case PdfComplianceProfile.PdfA4:
-                return PdfAIdentification.PdfA4();
-            case PdfComplianceProfile.PdfA4E:
-                return PdfAIdentification.PdfA4E();
-            case PdfComplianceProfile.PdfA4F:
-                return PdfAIdentification.PdfA4F();
-            default:
-                throw new System.ArgumentException("PDF/A groundwork requires a PDF/A-2, PDF/A-3, or PDF/A-4 compliance profile.", nameof(profile));
-        }
-    }
-
-    private static bool RequiresPdfAUnicodeGroundwork(PdfComplianceProfile profile) {
-        return profile == PdfComplianceProfile.PdfA2U ||
-            profile == PdfComplianceProfile.PdfA2A ||
-            profile == PdfComplianceProfile.PdfA3U ||
-            profile == PdfComplianceProfile.PdfA3A ||
-            profile == PdfComplianceProfile.PdfA4 ||
-            profile == PdfComplianceProfile.PdfA4E ||
-            profile == PdfComplianceProfile.PdfA4F;
-    }
-
-    private static bool RequiresPdfAAccessibilityGroundwork(PdfComplianceProfile profile) {
-        return profile == PdfComplianceProfile.PdfA2A ||
-            profile == PdfComplianceProfile.PdfA3A;
-    }
 
     private PdfEmbeddedFile CreateFacturXInvoiceAttachment(
         byte[] ciiXml,

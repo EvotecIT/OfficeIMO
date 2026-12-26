@@ -2541,6 +2541,9 @@
   <data name="Capability.RestrictedViewingSearch" xml:space="preserve">
     <value>Questa password consente visualizzazione e ricerca del testo, ma limita l'estrazione dei contenuti logici. Selezione ed esame degli oggetti non sono disponibili. Riapri con la password del proprietario per l'accesso completo.</value>
   </data>
+  <data name="Capability.CopyingDenied" xml:space="preserve">
+    <value>Questo documento non consente di copiarne il contenuto.</value>
+  </data>
   <data name="Capability.SearchRestricted" xml:space="preserve">
     <value>La ricerca del testo è limitata dalle autorizzazioni del documento.</value>
   </data>
@@ -5073,13 +5076,13 @@ Difetti recuperati: {7:N0} · Solo rilevati: {8:N0}</value>
     <value>Importa da File</value>
   </data>
   <data name="Provenance.ProviderTitle" xml:space="preserve">
-    <value>Verifica C2PA facoltativa</value>
+    <value>Verifica delle Content Credentials</value>
   </data>
   <data name="Provenance.ProviderHint" xml:space="preserve">
-    <value>Configura un eseguibile attendibile. Non viene scaricato alcuno strumento. La verifica è offline, con un limite di 30 secondi. Il controllo di disponibilità verifica lo strumento, non l'attendibilità del firmatario. Le impostazioni valgono per questa sessione.</value>
+    <value>Studio verifica direttamente le Content Credentials (C2PA), offline e con un limite di 30 secondi. Senza trust anchor o un elenco di certificati consentiti, una credenziale autentica risulta non attendibile, perché il firmatario non può essere confermato. Per usare invece c2patool, inserisci il percorso di una copia attendibile. Le impostazioni valgono per questa sessione.</value>
   </data>
   <data name="Provenance.ToolPath" xml:space="preserve">
-    <value>Percorso eseguibile c2patool</value>
+    <value>Percorso eseguibile c2patool (facoltativo)</value>
   </data>
   <data name="Provenance.TrustAnchors" xml:space="preserve">
     <value>Percorso PEM delle ancore di fiducia (facoltativo)</value>
@@ -5088,7 +5091,7 @@ Difetti recuperati: {7:N0} · Solo rilevati: {8:N0}</value>
     <value>Percorso PEM dei certificati consentiti (facoltativo)</value>
   </data>
   <data name="Provenance.CheckProvider" xml:space="preserve">
-    <value>Controlla verificatore</value>
+    <value>Controlla c2patool</value>
   </data>
   <data name="Provenance.Credentials" xml:space="preserve">
     <value>Content Credentials</value>
@@ -6741,13 +6744,13 @@ Difetti recuperati: {7:N0} · Solo rilevati: {8:N0}</value>
     <value>{0} · {1} · {2} byte rimossi</value>
   </data>
   <data name="Provenance.Provider.NotConfigured" xml:space="preserve">
-    <value>Nessun verificatore configurato. La valutazione rimane disponibile senza di esso.</value>
+    <value>Viene usato il verificatore integrato.</value>
   </data>
   <data name="Provenance.Provider.Changed" xml:space="preserve">
-    <value>Configurazione modificata. Controlla l'eseguibile, poi valuta di nuovo il file.</value>
+    <value>Configurazione modificata. Valuta di nuovo il file.</value>
   </data>
   <data name="Provenance.Provider.EnterPath" xml:space="preserve">
-    <value>Inserisci il percorso di un eseguibile c2patool attendibile.</value>
+    <value>Viene usato il verificatore integrato. Inserisci un percorso c2patool solo per usare quel programma al suo posto.</value>
   </data>
   <data name="Provenance.Provider.Checking" xml:space="preserve">
     <value>Controllo eseguibile e contenimento del processo…</value>
@@ -7643,5 +7646,80 @@ Opzione 2</value>
   </data>
   <data name="OcrSetup.ChosenMissing" xml:space="preserve">
     <value>La copia di Tesseract scelta non è stata trovata. Scegline un’altra o usa il rilevamento automatico.</value>
+  </data>
+  <data name="Templates.Title" xml:space="preserve">
+    <value>Inizia da un modello</value>
+  </data>
+  <data name="Templates.Description" xml:space="preserve">
+    <value>Salva un nuovo documento Word, Excel o PowerPoint e compilalo. Il testo dei modelli è in inglese.</value>
+  </data>
+  <data name="Templates.Save" xml:space="preserve">
+    <value>Salva il nuovo documento</value>
+  </data>
+  <data name="Templates.Saved" xml:space="preserve">
+    <value>{0} è stato salvato. Sostituisci i campi contrassegnati con il tuo testo.</value>
+  </data>
+  <data name="Templates.InUse" xml:space="preserve">
+    <value>Questo file è aperto in Studio. Scegli un altro nome.</value>
+  </data>
+  <data name="Templates.Invoice.Title" xml:space="preserve">
+    <value>Fattura</value>
+  </data>
+  <data name="Templates.Invoice.Description" xml:space="preserve">
+    <value>Voci, imposta, totale e dati di pagamento</value>
+  </data>
+  <data name="Templates.Quote.Title" xml:space="preserve">
+    <value>Preventivo</value>
+  </data>
+  <data name="Templates.Quote.Description" xml:space="preserve">
+    <value>Voci con prezzo, condizioni e spazio per la firma</value>
+  </data>
+  <data name="Templates.Letter.Title" xml:space="preserve">
+    <value>Lettera</value>
+  </data>
+  <data name="Templates.Letter.Description" xml:space="preserve">
+    <value>Una lettera commerciale con i tuoi recapiti</value>
+  </data>
+  <data name="Templates.Cv.Title" xml:space="preserve">
+    <value>Curriculum</value>
+  </data>
+  <data name="Templates.Cv.Description" xml:space="preserve">
+    <value>Profilo, esperienza, formazione e competenze</value>
+  </data>
+  <data name="Templates.Minutes.Title" xml:space="preserve">
+    <value>Verbale di riunione</value>
+  </data>
+  <data name="Templates.Minutes.Description" xml:space="preserve">
+    <value>Argomenti, decisioni e attività con responsabile e scadenza</value>
+  </data>
+  <data name="Templates.ProjectReport.Title" xml:space="preserve">
+    <value>Relazione di progetto</value>
+  </data>
+  <data name="Templates.ProjectReport.Description" xml:space="preserve">
+    <value>Stato, traguardi, rischi e decisioni necessarie</value>
+  </data>
+  <data name="Templates.Timesheet.Title" xml:space="preserve">
+    <value>Foglio ore</value>
+  </data>
+  <data name="Templates.Timesheet.Description" xml:space="preserve">
+    <value>Ore per progetto, sommate e confrontate con l’obiettivo</value>
+  </data>
+  <data name="Templates.Budget.Title" xml:space="preserve">
+    <value>Budget</value>
+  </data>
+  <data name="Templates.Budget.Description" xml:space="preserve">
+    <value>Importi previsti ed effettivi e quanto resta</value>
+  </data>
+  <data name="Templates.ExpenseClaim.Title" xml:space="preserve">
+    <value>Nota spese</value>
+  </data>
+  <data name="Templates.ExpenseClaim.Description" xml:space="preserve">
+    <value>Ricevute, anticipo e importo da rimborsare</value>
+  </data>
+  <data name="Templates.SlideDeck.Title" xml:space="preserve">
+    <value>Presentazione</value>
+  </data>
+  <data name="Templates.SlideDeck.Description" xml:space="preserve">
+    <value>Cinque diapositive: titolo, punti, opzioni, numeri e prossimi passi</value>
   </data>
 </root>

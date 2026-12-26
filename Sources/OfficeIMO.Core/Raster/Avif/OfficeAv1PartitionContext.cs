@@ -9,6 +9,7 @@ internal sealed partial class OfficeAv1PartitionContext {
     private readonly int _miRows, _miCols;
     private readonly byte[] _aboveWidths, _leftHeights;
     private readonly int[][][] _cdfs = CreateCdfs();
+    internal int[] Cdf(int pixels, int context) => _cdfs[SizeIndex(pixels)][context];
     private readonly int[] _edgeCdf = new int[3];
     private readonly CancellationToken _cancellation;
 
@@ -39,18 +40,23 @@ internal sealed partial class OfficeAv1PartitionContext {
                 int[] cdf = _cdfs[SizeIndex(pixels)][context];
                 if (hasRows && hasCols) kind = (OfficeAv1Partition)symbols.ReadSymbol(cdf);
                 else {
-                    // AV1 8.3.2: collapse forbidden partitions into split. This temporary CDF never replaces cdf.
-                    int splitProbability = hasCols
-                        ? Probability(cdf, 2) + Probability(cdf, 3) + Probability(cdf, 4) + Probability(cdf, 6) + Probability(cdf, 7)
-                        : Probability(cdf, 1) + Probability(cdf, 3) + Probability(cdf, 4) + Probability(cdf, 5) + Probability(cdf, 6);
-                    if (pixels != 128) splitProbability += Probability(cdf, hasCols ? 9 : 8);
-                    _edgeCdf[0] = 32768 - splitProbability; _edgeCdf[1] = 32768; _edgeCdf[2] = 0;
+                    _edgeCdf[0] = EdgeProbability(cdf, pixels, hasCols); _edgeCdf[1] = 32768; _edgeCdf[2] = 0;
                     kind = symbols.ReadSymbol(_edgeCdf) != 0 ? OfficeAv1Partition.Split
                         : hasCols ? OfficeAv1Partition.Horizontal : OfficeAv1Partition.Vertical;
                 }
             }
         }
         return new OfficeAv1PartitionLayout(kind, row, col, pixels);
+    }
+
+    /// <summary>Probability of not splitting where the frame edge forbids most partitions.</summary>
+    /// <remarks>AV1 8.3.2: collapse forbidden partitions into split. This temporary CDF never replaces the stored one.</remarks>
+    internal static int EdgeProbability(int[] cdf, int pixels, bool hasCols) {
+        int splitProbability = hasCols
+            ? Probability(cdf, 2) + Probability(cdf, 3) + Probability(cdf, 4) + Probability(cdf, 6) + Probability(cdf, 7)
+            : Probability(cdf, 1) + Probability(cdf, 3) + Probability(cdf, 4) + Probability(cdf, 5) + Probability(cdf, 6);
+        if (pixels != 128) splitProbability += Probability(cdf, hasCols ? 9 : 8);
+        return 32768 - splitProbability;
     }
 
     /// <summary>Retains coded dimensions, clipping context writes at the frame's partial edge.</summary>

@@ -190,7 +190,7 @@ internal sealed partial class PpmdDecoder {
             return true;
         }
         _code -= split;
-        if (_variantI) {
+        if (_carryless) {
             _low = unchecked(_low + split);
             _range &= ~0x3fffu;
         }

@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Email",
+    "OfficeIMO"
+  ],
+  "description": "Loading mail copies less. `winmail.dat` files with large attachments take a third less memory, and MSG and `winmail.dat` files loaded with `IncludeAttachmentContent = false` a third to a half less. A mail summary from `OfficeDocument.Inspect` or `Get-OfficeDocumentInfo` no longer decodes the attachments."
+}

@@ -174,7 +174,7 @@ public class PdfDocumentChartDrawingTests {
         var chart = new Chart(plotArea);
         MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeWordChartLayout", BindingFlags.NonPublic | BindingFlags.Static)!;
 
-        TargetInvocationException exception = Assert.Throws<TargetInvocationException>(() => method.Invoke(null, new object[] { Node(chart), Node(chartElement), Node(plotArea), OfficeChartType.ColumnClustered, 1 }));
+        TargetInvocationException exception = Assert.Throws<TargetInvocationException>(() => method.Invoke(null, new object[] { Node(chart), Node(chartElement), Node(plotArea), OfficeChartType.ColumnClustered, 1, NoNode }));
 
         Assert.Contains("point index", exception.InnerException?.Message);
     }
@@ -273,7 +273,7 @@ public class PdfDocumentChartDrawingTests {
             new Legend(new LegendPosition { Val = LegendPositionValues.Top }));
         MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeWordChartLayout", BindingFlags.NonPublic | BindingFlags.Static)!;
 
-        var layout = (OfficeChartLayout?)method.Invoke(null, new object[] { Node(chart), Node(chartElement), Node(plotArea), OfficeChartType.ColumnClustered, 2 })!;
+        var layout = (OfficeChartLayout?)method.Invoke(null, new object[] { Node(chart), Node(chartElement), Node(plotArea), OfficeChartType.ColumnClustered, 2, NoNode })!;
 
         Assert.NotNull(layout);
         Assert.True(layout!.ShowLegend);
@@ -289,7 +289,7 @@ public class PdfDocumentChartDrawingTests {
         var chart = new Chart(plotArea);
         MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeWordChartLayout", BindingFlags.NonPublic | BindingFlags.Static)!;
 
-        var layout = (OfficeChartLayout?)method.Invoke(null, new object[] { Node(chart), Node(chartElement), Node(plotArea), OfficeChartType.ColumnClustered, 1 })!;
+        var layout = (OfficeChartLayout?)method.Invoke(null, new object[] { Node(chart), Node(chartElement), Node(plotArea), OfficeChartType.ColumnClustered, 1, NoNode })!;
 
         Assert.NotNull(layout);
         Assert.True(layout!.ShowDataLabels);
@@ -306,7 +306,7 @@ public class PdfDocumentChartDrawingTests {
         var chart = new Chart(plotArea);
         MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeWordChartLayout", BindingFlags.NonPublic | BindingFlags.Static)!;
 
-        var layout = (OfficeChartLayout?)method.Invoke(null, new object[] { Node(chart), Node(chartElement), Node(plotArea), OfficeChartType.ColumnClustered, 1 })!;
+        var layout = (OfficeChartLayout?)method.Invoke(null, new object[] { Node(chart), Node(chartElement), Node(plotArea), OfficeChartType.ColumnClustered, 1, NoNode })!;
 
         Assert.NotNull(layout);
         Assert.True(layout!.ShowDataLabels);
@@ -329,7 +329,7 @@ public class PdfDocumentChartDrawingTests {
         var chart = new Chart(plotArea);
         MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeWordChartLayout", BindingFlags.NonPublic | BindingFlags.Static)!;
 
-        var layout = (OfficeChartLayout?)method.Invoke(null, new object[] { Node(chart), Node(chartElement), Node(plotArea), OfficeChartType.ColumnClustered, 2 })!;
+        var layout = (OfficeChartLayout?)method.Invoke(null, new object[] { Node(chart), Node(chartElement), Node(plotArea), OfficeChartType.ColumnClustered, 2, NoNode })!;
 
         Assert.NotNull(layout);
         Assert.True(layout!.ShowDataLabels);
@@ -350,7 +350,7 @@ public class PdfDocumentChartDrawingTests {
                 new Overlay { Val = true }));
         MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeWordChartLayout", BindingFlags.NonPublic | BindingFlags.Static)!;
 
-        var layout = (OfficeChartLayout?)method.Invoke(null, new object[] { Node(chart), Node(chartElement), Node(plotArea), OfficeChartType.ColumnClustered, 2 })!;
+        var layout = (OfficeChartLayout?)method.Invoke(null, new object[] { Node(chart), Node(chartElement), Node(plotArea), OfficeChartType.ColumnClustered, 2, NoNode })!;
 
         Assert.NotNull(layout);
         Assert.True(layout!.ShowLegend);
@@ -364,12 +364,12 @@ public class PdfDocumentChartDrawingTests {
         var scatterElement = new ScatterChart(new ScatterStyle { Val = ScatterStyleValues.Marker });
         var scatterPlotArea = new PlotArea(scatterElement);
         var scatterChart = new Chart(scatterPlotArea);
-        var scatterLayout = (OfficeChartLayout?)method.Invoke(null, new object[] { Node(scatterChart), Node(scatterElement), Node(scatterPlotArea), OfficeChartType.Scatter, 2 })!;
+        var scatterLayout = (OfficeChartLayout?)method.Invoke(null, new object[] { Node(scatterChart), Node(scatterElement), Node(scatterPlotArea), OfficeChartType.Scatter, 2, NoNode })!;
 
         var radarElement = new RadarChart(new RadarStyle { Val = RadarStyleValues.Standard });
         var radarPlotArea = new PlotArea(radarElement);
         var radarChart = new Chart(radarPlotArea);
-        var radarLayout = (OfficeChartLayout?)method.Invoke(null, new object[] { Node(radarChart), Node(radarElement), Node(radarPlotArea), OfficeChartType.Radar, 3 })!;
+        var radarLayout = (OfficeChartLayout?)method.Invoke(null, new object[] { Node(radarChart), Node(radarElement), Node(radarPlotArea), OfficeChartType.Radar, 3, NoNode })!;
 
         Assert.NotNull(scatterLayout);
         Assert.False(scatterLayout!.ConnectScatterPoints);

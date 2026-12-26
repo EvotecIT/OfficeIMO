@@ -25,7 +25,11 @@ public enum OfficeProvenanceAssetFormat {
     /// <summary>An HTML document.</summary>
     Html,
     /// <summary>A PDF document.</summary>
-    Pdf
+    Pdf,
+    /// <summary>AVIF image data.</summary>
+    Avif,
+    /// <summary>HEIC or other HEIF image data.</summary>
+    Heic
 }
 
 /// <summary>Identifies a standards-defined provenance carrier.</summary>
@@ -38,7 +42,8 @@ public enum OfficeProvenanceCarrierKind {
     IptcDigitalSourceType,
     /// <summary>
     /// AI generator metadata: generation settings an AI image tool wrote into the file, such as the prompt, seed, model and
-    /// workflow, or a generator field (XMP <c>CreatorTool</c>, EXIF <c>Software</c>) that names an AI product.
+    /// workflow, a generator field (XMP <c>CreatorTool</c>, EXIF <c>Software</c>) that names an AI product, or a comment, credit or
+    /// description that says nothing else.
     /// <see cref="OfficeProvenanceEvidence.Value"/> carries the field name for settings, or the product a generator field names;
     /// never the rest of the field's content.
     /// </summary>
@@ -103,6 +108,14 @@ public sealed class OfficeProvenanceEvidence {
     /// Content Credentials store. The values are not signature-verified.
     /// </summary>
     public OfficeC2paManifestSummary? Manifest { get; private set; }
+
+    /// <summary>The carrier's bytes and place in the asset, recorded only when an internal caller asked for them.</summary>
+    internal OfficeC2paStoreLocation? Store { get; private set; }
+
+    internal OfficeProvenanceEvidence WithStore(OfficeC2paStoreLocation? store) {
+        Store = store;
+        return this;
+    }
 
     internal OfficeProvenanceEvidence WithManifest(OfficeC2paManifestSummary? manifest) {
         Manifest = manifest;
@@ -190,6 +203,8 @@ public sealed class OfficeProvenanceOptions {
         snapshot.CancellationToken = cancellationToken;
         return snapshot;
     }
+    // Keeps a copy of each embedded store on its evidence, for verification.
+    internal bool CaptureC2paStores { get; set; }
     // Memory-only hosts qualify DOCX/XLSX/PPTX; package owners otherwise retain their broader subtype support.
     internal bool RequireStandardOpenXmlDocument { get; set; }
     internal OfficeProvenanceOptions ForStandardOpenXmlDocument() {
@@ -199,7 +214,7 @@ public sealed class OfficeProvenanceOptions {
     }
     /// <summary>Maximum encoded asset bytes accepted. Defaults to 256 MiB.</summary>
     public long MaxAssetBytes { get; set; } = 256L * 1024L * 1024L;
-    /// <summary>Maximum single C2PA manifest store bytes. PNG iTXt XMP packets also use this cap; other XMP carriers remain bounded by the asset limit. Defaults to 64 MiB.</summary>
+    /// <summary>Maximum single C2PA manifest store bytes. PNG iTXt XMP packets and AVIF and HEIC metadata items also use this cap; other XMP carriers remain bounded by the asset limit. Defaults to 64 MiB.</summary>
     public long MaxManifestBytes { get; set; } = 64L * 1024L * 1024L;
     /// <summary>Maximum carriers accepted in one asset. Defaults to 128.</summary>
     public int MaxCarriers { get; set; } = 128;
@@ -221,8 +236,8 @@ public sealed class OfficeProvenanceRemovalOptions {
     /// <summary>Whether external C2PA references are removed. Defaults to true.</summary>
     public bool RemoveExternalC2paReferences { get; set; } = true;
     /// <summary>
-    /// Whether AI source declarations are removed: AI-specific IPTC Digital Source Type values and the generation settings AI
-    /// image tools write into files (<see cref="OfficeProvenanceCarrierKind.AiGeneratorMetadata"/>). Defaults to true.
+    /// Whether AI source declarations are removed: AI-specific IPTC Digital Source Type values, generator fields and
+    /// comments that name an AI product, and the generation settings AI image tools write into files (<see cref="OfficeProvenanceCarrierKind.AiGeneratorMetadata"/>). Defaults to true.
     /// </summary>
     public bool RemoveAiSourceMetadata { get; set; } = true;
     /// <summary>Whether malformed carriers are preserved instead of removed. Defaults to true.</summary>

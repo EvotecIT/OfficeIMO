@@ -25,6 +25,7 @@ public sealed partial class PdfPageView : UserControl {
         PageCanvas.ObjectSelected += OnObjectSelected;
         PageCanvas.AnnotationSelectionRequested += request => _viewModel?.SelectAnnotations(request);
         PageCanvas.AnnotationKeyRequested += (key, modifiers) => _viewModel?.RequestAnnotationKey(key, modifiers);
+        PageCanvas.CopyDenied += () => _viewModel?.ReportCopyDenied();
         PageCanvas.TextSelectionCompleted += OnTextSelectionCompleted;
         PageCanvas.ObjectTransformCompleted += gesture => _viewModel?.TransformObject(gesture);
         PageCanvas.SizeChanged += (_, args) => _viewModel?.UpdateCanvasSize(args.NewSize);
@@ -80,6 +81,8 @@ public sealed partial class PdfPageView : UserControl {
         bool annotations = PageCanvas.SelectionMode == PdfEditorSelectionMode.Annotations;
         foreach (MenuItem item in PageMenu.Items.OfType<MenuItem>()) {
             if (Equals(item.Tag, "selection")) item.IsEnabled = hasSelection;
+            // Copy stays available on a document that denies copying, so choosing it can say why.
+            if (Equals(item.Tag, "copy")) item.IsEnabled = hasSelection || PageCanvas.Scene?.DeniesCopying == true;
             if (Equals(item.Tag, "annotations")) item.IsVisible = annotations;
             // The markup names Ctrl; Apple platforms show and answer the Command key.
             if (item.InputGesture is { KeyModifiers: KeyModifiers.Control } gesture) item.InputGesture = Shell.StudioShortcuts.Primary(gesture.Key);
@@ -91,7 +94,7 @@ public sealed partial class PdfPageView : UserControl {
 
     private async void OnCopySelectionClick(object? sender, RoutedEventArgs e) {
         SelectionActions.Hide();
-        if (PageCanvas.HasTextSelection) await PageCanvas.CopySelectedTextAsync();
+        if (PageCanvas.HasTextSelection || PageCanvas.Scene?.DeniesCopying == true) await PageCanvas.CopySelectedTextAsync();
     }
 
     private void OnSelectAllClick(object? sender, RoutedEventArgs e) => PageCanvas.SelectAllPageText();

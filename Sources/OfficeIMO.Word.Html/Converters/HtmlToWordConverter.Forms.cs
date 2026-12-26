@@ -238,7 +238,7 @@ namespace OfficeIMO.Word.Html {
             option.GetAttribute("value")
             ?? HtmlFormControlSemantics.GetDefaultValue("option", null, option.TextContent ?? string.Empty);
 
-        private static List<IElement> GetRadioGroup(IElement element) {
+        private List<IElement> GetRadioGroup(IElement element) {
             var name = element.GetAttribute("name");
             if (string.IsNullOrEmpty(name)) {
                 return new List<IElement> { element };
@@ -246,9 +246,12 @@ namespace OfficeIMO.Word.Html {
 
             var root = GetRootElement(element);
             var formOwner = HtmlFormControlSemantics.ResolveFormOwner(element);
+            // A group with choices the page hides becomes two lists, so the hidden one doesn't hide the other.
+            bool hidden = _hiddenElements.Contains(element);
             return root.QuerySelectorAll("input")
                 .Where(IsRadioInput)
                 .Where(input => string.Equals(input.GetAttribute("name"), name, StringComparison.Ordinal))
+                .Where(input => _hiddenElements.Contains(input) == hidden)
                 .Where(input => ReferenceEquals(HtmlFormControlSemantics.ResolveFormOwner(input), formOwner))
                 .ToList();
         }

@@ -7,7 +7,7 @@ namespace OfficeIMO.Pdf;
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfImageStyle {
-    private OfficeAlignment _align = OfficeAlignment.Left;
+    private OfficeAlignment _align = OfficeAlignment.Start;
     private OfficeImageFit _fit = OfficeImageFit.Stretch;
     private OfficeClipPath? _clipPath;
     private OfficeImageSourceCrop _crop;
@@ -18,12 +18,14 @@ public sealed class PdfImageStyle {
 
     /// <summary>Image alignment within the current content frame.</summary>
     public OfficeAlignment Alignment {
-        get => _align;
+        get => Guard.LeftCenterRightAlign(_align, nameof(Alignment), "Image");
         set {
-            value = Guard.LeftCenterRightAlign(value, nameof(Alignment), "Image");
+            Guard.LeftCenterRightAlign(value, nameof(Alignment), "Image");
             _align = value;
         }
     }
+    /// <summary>The alignment as authored: Start and End follow the content direction.</summary>
+    internal OfficeAlignment LogicalAlignment => _align;
 
     /// <summary>How the image is fitted inside its target box.</summary>
     public OfficeImageFit Fit {
@@ -109,7 +111,7 @@ public sealed class PdfImageStyle {
     /// <summary>Creates a copy of this image style.</summary>
     public PdfImageStyle Clone() {
         return new PdfImageStyle {
-            Alignment = Alignment,
+            Alignment = _align,
             Fit = Fit,
             ClipPath = _clipPath,
             Crop = _crop,

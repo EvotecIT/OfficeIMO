@@ -4,7 +4,7 @@ internal sealed class EmailStoreStructuralValidationResult {
     internal EmailStoreStructuralValidationResult(bool supported,
         int pagesExamined, int blocksExamined, long bytesExamined,
         int failures, bool wasTruncated,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         Supported = supported;
         PagesExamined = pagesExamined;
         BlocksExamined = blocksExamined;
@@ -20,13 +20,13 @@ internal sealed class EmailStoreStructuralValidationResult {
     internal long BytesExamined { get; }
     internal int Failures { get; }
     internal bool WasTruncated { get; }
-    internal IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    internal IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 
     internal static EmailStoreStructuralValidationResult NotSupported() =>
         new EmailStoreStructuralValidationResult(
             supported: false, 0, 0, 0, 0, false,
             new[] {
-                new EmailStoreDiagnostic(
+                EmailDiagnostic.ForStore(
                     "EMAIL_STORE_STRUCTURAL_VALIDATION_UNSUPPORTED",
                     "Trailer-level structural validation is currently available for PST and OST sources.",
                     OfficeDiagnosticSeverity.Warning,

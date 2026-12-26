@@ -17,8 +17,8 @@ namespace OfficeIMO.Excel {
                     if (token >= 0x20 && kind is 1 or 2) {
                         int at = operand + (kind == 2 ? 1 : 0);
                         function = (ushort)((bytes[at] | bytes[at + 1] << 8) & 0x7fff);
-                        if (kind == 2) count = bytes[operand] & 0x7f;
-                        else if (BiffFormulaFunctionMetadata.TryGetFixedFunctionMetadata(function.Value, out _, out int arity)) count = arity;
+                        if (kind == 2) count = bytes[operand]; // all eight bits, unlike BIFF8
+                        else if (XlsbFunctions.TryGetFixed(function.Value, out _, out int arity)) count = arity;
                     }
                     tokens.Add(new TypeToken(offset, token, function, count));
                 });
@@ -32,7 +32,14 @@ namespace OfficeIMO.Excel {
                 tokens.AddRange(scanned.Select(item => new TypeToken(item.TokenOffset, item.Token, item.FunctionId, item.FunctionParameterCount)));
             }
             var stack = new Stack<Node>();
+            Dictionary<int, int>? computedReferences = null;
             foreach (TypeToken token in tokens) {
+                if (token.Code is 0x29 or 0x49 or 0x69) {
+                    // PtgMemFunc has the class of the reference behind it, which ends the given number of bytes later.
+                    int last = token.Offset + 2 + (bytes[token.Offset + 1] | bytes[token.Offset + 2] << 8);
+                    (computedReferences ??= new Dictionary<int, int>())[last] = token.Offset;
+                    continue;
+                }
                 if (token.Code == 0x19) continue; // IF/CHOOSE jumps and volatility do not consume expression operands.
                 int count = token.Function.HasValue ? token.Count ?? -1
                     : token.Code is >= 0x03 and <= 0x11 ? 2 : token.Code is >= 0x12 and <= 0x15 ? 1 : 0;
@@ -48,7 +55,9 @@ namespace OfficeIMO.Excel {
                 var work = pending.Pop(); Node node = work.Node; byte required = work.Type;
                 TypeToken token = node.Token; int kind = token.Code & 0x1f;
                 if (token.Function.HasValue) {
-                    string name = BiffFormulaFunctionMetadata.TryGetFunctionName(token.Function.Value, out string? known) ? known! : string.Empty;
+                    string name = (binary12
+                        ? XlsbFunctions.TryGetName(token.Function.Value, out string? known)
+                        : BiffFormulaFunctionMetadata.TryGetFunctionName(token.Function.Value, out known)) ? known! : string.Empty;
                     byte output = required == Reference ? ReturnsReference(name) ? Reference : ReturnsArray(name) ? Array : Value : required;
                     // Array evaluation survives scalar functions and value operators even when
                     // an aggregate requests its argument as a reference. Reference-returning
@@ -61,12 +70,15 @@ namespace OfficeIMO.Excel {
                     for (int index = 0; index < node.Children.Length; index++) {
                         // User-defined and future functions (iftab 0x00FF) take their name and every argument as
                         // ref / val operands; a range stays a reference instead of being intersected to one cell.
-                        byte argument = token.Function.Value == 0x00FF ? Reference : ArgumentType(name, index);
+                        byte argument = token.Function.Value == 0x00FF ? Reference
+                            : binary12 && XlsbFunctions.TakesReference(token.Function.Value, index) is bool reference ? reference ? Reference : Value
+                            : ArgumentType(name, index);
                         if (argument == 0) argument = output; // IF/CHOOSE result branches follow the requested result class.
                         else if (argument == Value && output == Array && (scalarFunction || conditionalFunction)) argument = Array;
                         pending.Push((node.Children[index], argument, arrayEvaluation));
                     }
                 } else if (node.Children.Length != 0) {
+                    if (computedReferences != null && computedReferences.TryGetValue(token.Offset, out int header)) bytes[header] = (byte)(0x09 | required);
                     byte operand = token.Code == 0x15 ? required : token.Code is 0x0f or 0x10 or 0x11 ? Reference : required == Array ? Array : Value;
                     foreach (Node child in node.Children) pending.Push((child, operand, work.ArrayEvaluation));
                 } else if (token.Code >= 0x20 && kind is 0x03 or 0x04 or 0x05 or 0x0a or 0x0b or 0x0c or 0x0d or 0x19 or 0x1a or 0x1b or 0x1c or 0x1d) {

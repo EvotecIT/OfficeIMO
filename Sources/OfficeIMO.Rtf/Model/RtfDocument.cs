@@ -361,9 +361,13 @@ public sealed partial class RtfDocument {
         if (existing != null) return existing.Id;
 
         int id = _fonts.Count == 0 ? 0 : _fonts.Max(font => font.Id) + 1;
-        _fonts.Add(new RtfFont(id, name));
+        _fonts.Add(new RtfFont(id, name) { Charset = IsSymbolFont(name) ? 2 : null });
         return id;
     }
+
+    // Word draws the private-use codes of these fonts only when the font table marks them with the symbol character set.
+    private static bool IsSymbolFont(string name) => name.Trim().ToUpperInvariant() is
+        "SYMBOL" or "WINGDINGS" or "WINGDINGS 2" or "WINGDINGS 3" or "WEBDINGS" or "MARLETT";
 
     // Adds a color to the color table and returns its RTF color index.
     internal int AddColor(byte red, byte green, byte blue) {

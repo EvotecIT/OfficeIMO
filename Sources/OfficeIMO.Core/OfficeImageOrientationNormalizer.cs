@@ -37,6 +37,12 @@ internal static class OfficeImageOrientationNormalizer {
         if (imageBytes[0] == 0xFF && imageBytes[1] == 0xD8) {
             return TryReadJpeg(imageBytes, cancellationToken, out orientation);
         }
+        if (OfficeTiffCodec.IsBigTiff(imageBytes)) {
+            if (!OfficeTiffCodec.TryReadBigTiffScalar(imageBytes, 274, cancellationToken, out int value) ||
+                value < 1 || value > 8) return false;
+            orientation = (OfficeImageOrientation)value;
+            return true;
+        }
         return TryReadTiffOrientation(new OfficeByteView(imageBytes), cancellationToken, out orientation);
     }
 
@@ -82,12 +88,18 @@ internal static class OfficeImageOrientationNormalizer {
             return false;
         }
         byte[] source = imageBytes!;
-        if (!applyEmbeddedOrientation) {
+        // BigTIFF pixels are decoded with the tag ignored; the other formats reset it in a copy.
+        bool ignoreTiffOrientation = !applyEmbeddedOrientation && OfficeTiffCodec.IsBigTiff(source);
+        if (!applyEmbeddedOrientation && !ignoreTiffOrientation) {
             source = CloneWithCancellation(imageBytes!, cancellationToken);
             if (!TryNeutralizeOrientation(source, cancellationToken)) return false;
         }
         if (!OfficeImageReader.TryIdentify(source, null, cancellationToken, out OfficeImageInfo sourceInfo)
-            || !OfficeImagePngConverter.TryConvertToPng(source, cancellationToken, out normalizedPng)) {
+            || !OfficeImagePngConverter.TryConvertToPng(
+                source,
+                new OfficeRasterDecodeOptions { CancellationToken = cancellationToken, IgnoreTiffOrientation = ignoreTiffOrientation },
+                out normalizedPng,
+                out _)) {
             normalizedPng = Array.Empty<byte>();
             return false;
         }

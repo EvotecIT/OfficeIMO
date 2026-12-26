@@ -25,6 +25,8 @@
          `dotnet restore -r <rid>` passes RuntimeIdentifiers, so it also restores the ReadyToRun compiler. -->
     <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != '' or '$(RuntimeIdentifiers)' != '' or '$(PowerForgePackaging)' == 'true'">true</PublishReadyToRun>
     <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
+    <!-- The VS Code extension ships this in a single-file app, so every build checks for calls that fail there. -->
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
   </PropertyGroup>
 
   <!-- The tool ships as one small NuGet package that points the .NET 10 SDK at a ReadyToRun-compiled package for the
@@ -70,6 +72,7 @@
     <ProjectReference Include="..\OfficeIMO.Markup.PowerPoint\OfficeIMO.Markup.PowerPoint.csproj" />
     <ProjectReference Include="..\OfficeIMO.Markup.Word\OfficeIMO.Markup.Word.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reader.All\OfficeIMO.Reader.All.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Security\OfficeIMO.Security.csproj" />
     <ProjectReference Include="..\OfficeIMO.PowerPoint.Pdf\OfficeIMO.PowerPoint.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Word.Pdf\OfficeIMO.Word.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Workflows\OfficeIMO.Workflows.csproj" />
@@ -82,7 +85,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\OfficeIMO.Workflows\WorkflowDiagnosticJsonConverter.cs" Link="Commands\Workflow\WorkflowDiagnosticJsonConverter.cs" />
     <Compile Include="..\OfficeIMO.SharedSource\Query\*.cs" Link="SharedSource\Query\%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="OfficeIMO.Tool.Tests" />
   </ItemGroup>

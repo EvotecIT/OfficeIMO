@@ -137,10 +137,10 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             if ((flags & W.SuppressComboFlag) != 0) validation.SetBooleanAttribute("showDropDown", true);
             if ((flags & W.ShowInputMessageFlag) != 0) validation.SetBooleanAttribute("showInputMessage", true);
             if ((flags & W.ShowErrorMessageFlag) != 0) validation.SetBooleanAttribute("showErrorMessage", true);
-            if (errorTitle != null) validation.SetAttribute("errorTitle", errorTitle);
-            if (error != null) validation.SetAttribute("error", error);
-            if (promptTitle != null) validation.SetAttribute("promptTitle", promptTitle);
-            if (prompt != null) validation.SetAttribute("prompt", prompt);
+            if (errorTitle != null) validation.SetAttribute("errorTitle", Utilities.ExcelSanitizer.EncodeAttributeXString(errorTitle));
+            if (error != null) validation.SetAttribute("error", Utilities.ExcelSanitizer.EncodeAttributeXString(error));
+            if (promptTitle != null) validation.SetAttribute("promptTitle", Utilities.ExcelSanitizer.EncodeAttributeXString(promptTitle));
+            if (prompt != null) validation.SetAttribute("prompt", Utilities.ExcelSanitizer.EncodeAttributeXString(prompt));
             validation.SetAttribute("sqref", references);
             // formula1 is ignored for "any value" and formula2 is ignored unless the operator takes two bounds.
             if (valType != 0 && formula1.Length != 0) XlsbWorksheetMarkup.Append(validation, "formula1").SetInnerText(formula1);

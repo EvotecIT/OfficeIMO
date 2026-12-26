@@ -11,17 +11,33 @@ internal sealed class ContainerBlock : IPdfBlock {
     public IReadOnlyList<IPdfBlock> Blocks { get; }
     public PdfPanelStyle Style { get; }
     public bool UseDefaultPanelStyle { get; }
+    /// <summary>Whether Start and End in the page default style count from the right. A style of its own is already resolved.</summary>
+    public bool IsRightToLeft { get; set; }
+
+    /// <summary>The style of this container, or the page default that applies when it is laid out.</summary>
+    internal PdfPanelStyle ResolveStyle(PdfCreateOptions options) {
+        if (!UseDefaultPanelStyle || options.DefaultPanelStyleSnapshot is not { } style) return Style;
+        OfficeAlignment alignment = IsRightToLeft ? PdfDocument.MirrorLogical(style.LogicalAlignment) : style.LogicalAlignment;
+        if (alignment == style.LogicalAlignment) return style;
+        PdfPanelStyle directed = style.Clone();
+        directed.Alignment = alignment;
+        return directed;
+    }
 
     internal TableBlock? FrameTable { get; }
+    /// <summary>The table with its frame that this container was made from.</summary>
+    internal TableBlock? FramedTable { get; }
     internal double FrameTableIndent { get; }
     internal double FrameTableHorizontalOffset { get; }
     internal PdfCellBorder? FrameTableBorder { get; }
     internal double FrameTableBorderInset { get; }
+    internal double FrameTableContinuationTopPadding { get; }
     internal double FrameTableContinuationBottomPadding { get; }
     internal IReadOnlyList<double>? FrameTableTopOutsets { get; }
 
     /// <summary>Uses ordinary container pagination while sizing the perimeter from the enclosed grid.</summary>
     internal ContainerBlock(TableBlock table) {
+        FramedTable = table;
         PdfTableStyle source = table.Style!;
         PdfTableBorderFrame frame = source.BorderFrame!;
         FrameTableIndent = source.IndentStart.ToPoints();
@@ -33,15 +49,18 @@ internal sealed class ContainerBlock : IPdfBlock {
         bool repeatsHeader = (source.RepeatHeaderRowCount ?? source.HeaderRowCount) > 0 &&
             table.Rows.Count > source.HeaderRowCount;
         double topBorderThickness = frame.Border?.Top == true ? frame.Border.TopBorderSnapshot?.PaintThickness ?? 0D : 0D;
+        // A continued body row starts at half the gap; repeated headers
+        // preserve the first fragment's complete leading spacing.
+        FrameTableContinuationTopPadding = (repeatsHeader ? frame.Spacing : frame.Spacing / 2D) + topBorderThickness;
         Style = new PdfPanelStyle {
             Background = frame.Background,
             Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(frame.Spacing + frame.HorizontalInset), global::OfficeIMO.OfficeLength.Points(frame.Spacing), global::OfficeIMO.OfficeLength.Points(frame.Spacing + frame.HorizontalInset), global::OfficeIMO.OfficeLength.Points(frame.Spacing)),
             PaddingTopOverride = frame.Spacing + topBorderThickness,
-            // A continued body row starts at half the gap; repeated headers
-            // preserve the first fragment's complete leading spacing.
-            ContinuationPaddingTopOverride = (repeatsHeader ? frame.Spacing : frame.Spacing / 2D) + topBorderThickness,
+            ContinuationPaddingTopOverride = FrameTableContinuationTopPadding,
             PaddingBottomOverride = frame.Spacing + (frame.Border?.Bottom == true ? frame.Border.BottomBorderSnapshot?.PaintThickness ?? 0D : 0D),
-            FragmentBottomInset = global::OfficeIMO.OfficeLength.Points(frame.Spacing + (frame.Border?.Bottom == true ? frame.Border.BottomBorderSnapshot?.PaintThickness ?? 0D : 0D)),
+            // Only the end of the table needs the whole gap; a fragment that continues closes with half of it.
+            FragmentBottomInset = global::OfficeIMO.OfficeLength.Points(FrameTableContinuationBottomPadding),
+            ContinuationPaddingBottomOverride = FrameTableContinuationBottomPadding,
             SpacingBefore = source.SpacingBefore, SpacingAfter = source.SpacingAfter,
             KeepTogether = source.KeepTogether, KeepWithNext = source.KeepWithNext
         };
@@ -50,10 +69,11 @@ internal sealed class ContainerBlock : IPdfBlock {
             FrameTableTopOutsets = outsets.Tops;
             double first = outsets.Tops.Length == 0 ? 0D : outsets.Tops[0];
             double last = outsets.Bottoms.Length == 0 ? 0D : outsets.Bottoms[outsets.Bottoms.Length - 1];
-            double bottomReservation = outsets.Bottoms.Length == 0 ? 0D : outsets.Bottoms.Max();
+            double bottomReservation = outsets.Bottoms.Length == 0 ? 0D : frame.StaysOnPage ? last : outsets.Bottoms.Max();
             Style.PaddingTopOverride = first;
             Style.ContinuationPaddingTopOverride = first;
             Style.PaddingBottomOverride = last;
+            Style.ContinuationPaddingBottomOverride = null;
             Style.FragmentBottomInset = global::OfficeIMO.OfficeLength.Points(bottomReservation);
             FrameTableContinuationBottomPadding = bottomReservation;
         }

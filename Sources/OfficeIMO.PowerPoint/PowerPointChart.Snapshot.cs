@@ -209,7 +209,7 @@ namespace OfficeIMO.PowerPoint {
                 }
 
                 snapshot = CreateSnapshot(chart, snapshotKind, data, bubbleSizeMode, bubbleScalePercent,
-                    forDataUpdate, colorScheme);
+                    forDataUpdate, colorScheme, visibility);
                 return true;
             } catch (Exception exception) when (IsExpectedSnapshotFailure(exception)) {
                 failureReason = DescribeSnapshotFailure(exception);
@@ -248,7 +248,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointChartData? data = ReadCategorySeriesData(groups[0].Children().ToList()
                 .Where(element => element.LocalName == "ser"), kind, colorScheme, forDataUpdate: forDataUpdate, visibility: visibility);
             if (data == null) return false;
-            snapshot = CreateSnapshot(chart, kind, data, forDataUpdate: forDataUpdate, colorScheme: colorScheme);
+            snapshot = CreateSnapshot(chart, kind, data, forDataUpdate: forDataUpdate, colorScheme: colorScheme, visibility: visibility);
             snapshot.ProjectionNotice = OfficeOpenXmlChartSeriesReader.DescribeProjection(groups[0]);
             return true;
         }
@@ -373,7 +373,7 @@ namespace OfficeIMO.PowerPoint {
             if (series.Where(item => item.SourceOrder.HasValue).GroupBy(item => item.SourceOrder).Any(group => group.Count() > 1)) return false;
             snapshot = CreateSnapshot(chart, parts[0].Kind, new PowerPointChartData(categories,
                 series.OrderBy(item => item.SourceOrder ?? uint.MaxValue)), forDataUpdate: forDataUpdate,
-                colorScheme: colorScheme);
+                colorScheme: colorScheme, visibility: visibility);
             return true;
         }
 
@@ -411,7 +411,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointChartSnapshotKind kind, PowerPointChartData data,
             OfficeChartBubbleSizeMode bubbleSizeMode = OfficeChartBubbleSizeMode.Area,
             double bubbleScalePercent = 100D, bool forDataUpdate = false,
-            OfficeXmlNode colorScheme = default) {
+            OfficeXmlNode colorScheme = default, OfficeOpenXmlChartSeriesReader.SourceVisibility? visibility = null) {
             HashSet<uint> hiddenLegendSeries = GetHiddenLegendSeriesIndexes(chart);
             bool hasLegend = chart.Child(CNs, "legend").Exists;
             for (int seriesIndex = 0; seriesIndex < data.Series.Count; seriesIndex++) {
@@ -425,8 +425,8 @@ namespace OfficeIMO.PowerPoint {
 
             OfficeChartStyle style = ReadSharedTextStyle(chart) ?? OfficeChartStyle.Default;
             OfficeOpenXmlChartSeriesReader.LabelLayout? radialLabels =
-                !forDataUpdate && kind != PowerPointChartSnapshotKind.Bubble
-                    ? OfficeOpenXmlChartSeriesReader.ReadLabels(chart, colorScheme)
+                !forDataUpdate
+                    ? OfficeOpenXmlChartSeriesReader.ReadLabels(chart, colorScheme, visibility)
                     : null;
             if (radialLabels?.TextColor is OfficeColor labelColor)
                 style = style with { DataLabelTextColor = labelColor };
@@ -435,7 +435,7 @@ namespace OfficeIMO.PowerPoint {
             // text and surfaces are outside the qualified 2-D style contract.
             if (!forDataUpdate && kind == PowerPointChartSnapshotKind.Bubble)
                 style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(SharedChartPart, chart, OfficeChartType.Bubble,
-                    colorScheme, style, data.Categories.Count);
+                    colorScheme, style, data.Categories.Count, presentation: true, visibility: visibility);
             if (!forDataUpdate &&
                 (plot.Child(CNs, "radarChart").Exists ||
                  plot.Child(CNs, "pieChart").Exists ||
@@ -444,15 +444,17 @@ namespace OfficeIMO.PowerPoint {
                     PowerPointChartSnapshotKind.Doughnut)
                 style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(
                     SharedChartPart, chart, PowerPointChartSnapshotMapper.MapKind(kind), colorScheme,
-                    style, data.Categories.Count);
+                    style, data.Categories.Count, presentation: true);
+            // Scatter charts are drawn without the formatting that cannot be expressed, and report it, in every projection.
+            OfficeChartStyle ReadStyle() => OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(
+                SharedChartPart, chart, PowerPointChartSnapshotMapper.MapKind(kind), colorScheme, style, presentation: true);
             // Single-group category charts project their native surfaces and axis styling too, so a chart area
             // written without fill on a dark slide is not drawn as a white panel. Formatting the shared contract
             // cannot express skips the chart in strict projections; best-effort projections keep the text-only style
             // and report it.
             if (!forDataUpdate && kind is not (PowerPointChartSnapshotKind.Radar or PowerPointChartSnapshotKind.Pie or
-                    PowerPointChartSnapshotKind.Doughnut or PowerPointChartSnapshotKind.Bubble or PowerPointChartSnapshotKind.Scatter))
-                style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(
-                    SharedChartPart, chart, PowerPointChartSnapshotMapper.MapKind(kind), colorScheme, style);
+                    PowerPointChartSnapshotKind.Doughnut or PowerPointChartSnapshotKind.Bubble))
+                style = kind == PowerPointChartSnapshotKind.Scatter ? OfficeOpenXmlChartFidelityScope.ReadApproximately(ReadStyle) : ReadStyle();
             if (!forDataUpdate && (kind is PowerPointChartSnapshotKind.Pie or PowerPointChartSnapshotKind.Doughnut)) {
                 OfficeXmlNode radialSeries = FirstPieSeries(plot);
                 OfficeColor[]? palette = radialSeries.IsNone ? null :
@@ -478,7 +480,8 @@ namespace OfficeIMO.PowerPoint {
                 bubbleSizeMode,
                 bubbleScalePercent,
                 ReadChartLayout(chart, kind, forDataUpdate, radialLabels,
-                    data.Series.Select((series, index) => series.SourceIndex ?? (uint)index).ToArray()),
+                    data.Series.Select((series, index) => series.SourceIndex ?? (uint)index).ToArray(),
+                    OfficeOpenXmlChartSeriesReader.SourceVisibility.Formats(visibility)),
                 style,
                 OfficeOpenXmlChartRadialLayout.Read(chart));
         }
@@ -503,7 +506,9 @@ namespace OfficeIMO.PowerPoint {
         private OfficeChartLayout ReadChartLayout(
             OfficeXmlNode chart, PowerPointChartSnapshotKind kind, bool forDataUpdate,
             OfficeOpenXmlChartSeriesReader.LabelLayout? radialLabels,
-            IReadOnlyList<uint> seriesSourceIndexes) {
+            IReadOnlyList<uint> seriesSourceIndexes, OfficeOpenXmlChartSourceFormats.CellReader? visibleFormats) {
+            string? ReadAxisNumberFormat(OfficeXmlNode axis) =>
+                forDataUpdate ? null : OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(axis, cells: visibleFormats);
             int[]? labeledSeries = null;
             Dictionary<int, IReadOnlyCollection<int>>? labeledPoints = null, hiddenLabelPoints = null;
             radialLabels?.ResolveSelection(seriesSourceIndexes, out labeledSeries, out labeledPoints, out hiddenLabelPoints);
@@ -548,8 +553,8 @@ namespace OfficeIMO.PowerPoint {
                 verticalNumericAxis = verticalAxis;
                 horizontalAxisTitle = ReadAxisTitle(horizontalAxis);
                 verticalAxisTitle = ReadAxisTitle(verticalAxis);
-                horizontalAxisNumberFormat = ReadAxisNumberFormat(horizontalAxis, forDataUpdate);
-                verticalAxisNumberFormat = ReadAxisNumberFormat(verticalAxis, forDataUpdate);
+                horizontalAxisNumberFormat = ReadAxisNumberFormat(horizontalAxis);
+                verticalAxisNumberFormat = ReadAxisNumberFormat(verticalAxis);
             } else if (plotArea.Exists) {
                 OfficeXmlNode categoryAxis = primaryCategoryAxis;
                 if (categoryAxis.IsNone) categoryAxis = plotArea.Child(CNs, "catAx");
@@ -582,10 +587,10 @@ namespace OfficeIMO.PowerPoint {
                         ? null
                         : ReadAxisTitle(positionedVerticalAxis);
                     if (positionedHorizontalAxis.Exists) {
-                        horizontalAxisNumberFormat = ReadAxisNumberFormat(positionedHorizontalAxis, forDataUpdate);
+                        horizontalAxisNumberFormat = ReadAxisNumberFormat(positionedHorizontalAxis);
                     }
                     if (positionedVerticalAxis.Exists) {
-                        verticalAxisNumberFormat = ReadAxisNumberFormat(positionedVerticalAxis, forDataUpdate);
+                        verticalAxisNumberFormat = ReadAxisNumberFormat(positionedVerticalAxis);
                     }
                 }
             }
@@ -599,8 +604,8 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode verticalScale = verticalScaleAxis.Child(CNs, "scaling");
 
             if (primaryValueAxis.Exists) {
-                if (horizontalValue) horizontalAxisNumberFormat = ReadAxisNumberFormat(primaryValueAxis, forDataUpdate);
-                else verticalAxisNumberFormat = ReadAxisNumberFormat(primaryValueAxis, forDataUpdate);
+                if (horizontalValue) horizontalAxisNumberFormat = ReadAxisNumberFormat(primaryValueAxis);
+                else verticalAxisNumberFormat = ReadAxisNumberFormat(primaryValueAxis);
             }
 
             OfficeXmlNode logicalCategoryAxis = primaryCategoryAxis.Exists ? primaryCategoryAxis : horizontalNumericAxis;
@@ -636,9 +641,9 @@ namespace OfficeIMO.PowerPoint {
                 logicalAxes.Select(axis => axis.Child(CNs, "title")).Where(title => title.Exists),
                 OwnerColorScheme, allowMultiline: true), "axis title");
             return new OfficeChartLayout() {
-                LegendFontSize = OfficeChartValues.Points(legendText.Size) ?? OfficeChartLayout.Default.LegendFontSize,
+                LegendFontSize = OfficeChartValues.Points(legendText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 LegendFontFamily = legendText.Family,
-                AxisLabelFontSize = OfficeChartValues.Points(axisText.Size) ?? OfficeChartLayout.Default.AxisLabelFontSize,
+                AxisLabelFontSize = OfficeChartValues.Points(axisText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 AxisTextFontFamily = axisText.Family,
                 ShowLegend = legend.Exists,
                 LegendPosition = position,
@@ -647,8 +652,9 @@ namespace OfficeIMO.PowerPoint {
                 ShowDataLabelPercentages = radialLabels?.Percentages == true,
                 ShowDataLabelCategoryNames = radialLabels?.Categories == true,
                 ShowDataLabelSeriesNames = radialLabels?.SeriesNames == true,
+                ShowDataLabelBubbleSizes = radialLabels?.Sizes == true,
                 DataLabelSeparator = radialLabels?.Separator,
-                DataLabelFontSize = OfficeChartValues.Points(radialLabels?.FontSize) ?? OfficeChartLayout.Default.DataLabelFontSize,
+                DataLabelFontSize = OfficeChartValues.Points(radialLabels?.FontSize) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 DataLabelFontFamily = radialLabels?.FontFamily,
                 DataLabelPosition = radialLabels?.Position ?? OfficeChartDataLabelPosition.BestFit,
                 DataLabelNumberFormat = radialLabels?.NumberFormat,
@@ -684,7 +690,7 @@ namespace OfficeIMO.PowerPoint {
                 HorizontalAxisMinorTickMark = horizontalMinorTickMark,
                 VerticalAxisMinorTickMark = verticalMinorTickMark,
                 CategoryAxisNumberFormat = forDataUpdate ? null :
-                    OfficeOpenXmlChartSeriesReader.ReadCategoryAxisNumberFormat(logicalCategoryAxis),
+                    OfficeOpenXmlChartCategoryDetails.ReadNumberFormat(logicalCategoryAxis, visibleFormats),
                 CategoryAxisOrientationSpecified = categoryAxisIsCategorical &&
                     logicalCategoryAxis.Child(CNs, "scaling").Child(CNs, "orientation").Exists,
                 DataLabelSeriesIndexes = labeledSeries,
@@ -692,13 +698,10 @@ namespace OfficeIMO.PowerPoint {
                 HiddenDataLabelPointIndexes = hiddenLabelPoints,
                 OverlayLegend = overlay,
                 SecondaryValueAxis = forDataUpdate ? null :
-                    OfficeOpenXmlChartSecondaryAxis.Read(plotArea,
-                        () => OfficeOpenXmlChartAxisNumberFormats
-                            .ResolveSourceLinkedGeneral(SharedChartPart,
-                                OfficeOpenXmlChartSecondaryAxis.Resolve(plotArea))),
+                    OfficeOpenXmlChartSecondaryAxis.Read(plotArea, visibleFormats),
                 ShowDataLabelLeaderLines = radialLabels?.LeaderLines == true
             }
-                .WithCategoryGeometry(plotArea, OwnerColorScheme)
+                .WithCategoryGeometry(plotArea, OwnerColorScheme, visibleFormats)
                 .WithPlotSemantics(chart);
         }
 
@@ -724,24 +727,6 @@ namespace OfficeIMO.PowerPoint {
 
         private static string? ReadAxisTitle(OfficeXmlNode axis) =>
             ReadChartText(axis.Child(CNs, "title").Child(CNs, "tx"));
-
-        private string? ReadAxisNumberFormat(OfficeXmlNode axis, bool forDataUpdate) {
-            if (forDataUpdate) return null;
-            if (axis.Child(CNs, "numFmt").BoolAttr("sourceLinked") == true) {
-                IOfficeChartPart part = SharedChartPart;
-                if (part.ChartSpace.Child(CNs, "externalData").Exists) {
-                    try {
-                        return OfficeOpenXmlChartAxisNumberFormats.ResolveSourceLinkedGeneral(part, axis);
-                    } catch (NotSupportedException) {
-                        // The cells carry formats; the chart caches the code Office last displayed.
-                        OfficeOpenXmlChartSecondaryAxis.RecordLinkedFormatFallback("axis");
-                    }
-                }
-            }
-            // Formats the renderer cannot reproduce are drawn as General and reported.
-            string? format = OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(axis);
-            return string.IsNullOrWhiteSpace(format) ? null : format;
-        }
 
         private static PowerPointChartSnapshotKind GetBarChartSnapshotKind(OfficeXmlNode chart) {
             bool horizontal = chart.ChildVal(CNs, "barDir") == "bar";

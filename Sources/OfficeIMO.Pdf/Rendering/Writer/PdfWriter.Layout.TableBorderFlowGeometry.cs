@@ -2,8 +2,9 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     /// <summary>Measures outward cell paint after the shared border preparation has resolved paired strokes.</summary>
-    internal static (double[] Tops, double[] Bottoms) MeasureTableCellBorderFlowOutsets(TableBlock table) {
-        PdfTableStyle prepared = PreparePairedTableBorders(table, table.Style!);
+    internal static (double[] Tops, double[] Bottoms) MeasureTableCellBorderFlowOutsets(TableBlock table, PdfTableStyle? layoutStyle = null) {
+        // Only layout knows the page's default style, which a table without a style of its own is drawn with.
+        PdfTableStyle prepared = PreparePairedTableBorders(table, layoutStyle ?? table.Style!);
         int columns = GetTableColumnCount(table);
         var tops = new double[table.Rows.Count];
         var bottoms = new double[table.Rows.Count];

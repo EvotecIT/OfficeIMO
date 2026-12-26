@@ -19,7 +19,7 @@ public sealed class XarTests {
         JsonElement fixture = manifest.RootElement.GetProperty(name);
         Assert.Equal(fixture.GetProperty("sha256").GetString(), XarBuilder.Hash(File.ReadAllBytes(path)));
         var expected = fixture.GetProperty("members").EnumerateObject().ToDictionary(member => member.Name, member => member.Value);
-        var options = new ArchiveReaderOptions { OpenPkgAsPackage = true };
+        var options = new ArchiveReaderOptions { OpenPackagesAsInstalledFiles = true };
 
         using var source = File.OpenRead(path);
         using var archive = await ArchiveReader.OpenAsync(source, options);
@@ -50,7 +50,7 @@ public sealed class XarTests {
 
         using var output = new ArchiveFixtures();
         ArchiveExtractionResult result = ArchiveReader.Extract(path, output.Destination,
-            new ArchiveExtractionOptions { OpenPkgAsPackage = true, Links = ArchiveExtractionLink.Skip });
+            new ArchiveExtractionOptions { OpenPackagesAsInstalledFiles = true, Links = ArchiveExtractionLink.Skip });
         Assert.Equal(members.Where(entry => entry.Kind == ArchiveEntryKind.File).Select(entry => entry.Path).OrderBy(key => key, StringComparer.Ordinal),
             result.Files.Select(file => file.RelativePath).OrderBy(key => key, StringComparer.Ordinal));
         foreach (ExtractedArchiveFile file in result.Files)
@@ -64,7 +64,7 @@ public sealed class XarTests {
             Assert.Equal(ArchiveFormat.Xar, archive.Format);
             Assert.Equal(new[] { "Bom", "PackageInfo", "Payload", "Scripts" }, archive.Entries.Select(entry => entry.Path).OrderBy(name => name, StringComparer.Ordinal));
         }
-        var packages = new ArchiveExtractionOptions { OpenPkgAsPackage = true, AllowedFormats = new[] { ArchiveFormat.Pkg } };
+        var packages = new ArchiveExtractionOptions { OpenPackagesAsInstalledFiles = true, AllowedFormats = new[] { ArchiveFormat.Pkg } };
         using var output = new ArchiveFixtures();
         Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(Fixture("tree-gzip.xar"), output.Destination, packages));
         packages.Links = ArchiveExtractionLink.Skip;
@@ -72,7 +72,7 @@ public sealed class XarTests {
 
         byte[] package = File.ReadAllBytes(Fixture("product.pkg"));
         Stream[] slices = { new MemoryStream(package.Take(3000).ToArray()), new MemoryStream(package.Skip(3000).ToArray()) };
-        using (var joined = ArchiveReader.Open(slices, new ArchiveReaderOptions { OpenPkgAsPackage = true })) Assert.Equal(ArchiveFormat.Pkg, joined.Format);
+        using (var joined = ArchiveReader.Open(slices, new ArchiveReaderOptions { OpenPackagesAsInstalledFiles = true })) Assert.Equal(ArchiveFormat.Pkg, joined.Format);
 
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
         Assert.Contains(reader.Enumerate(Fixture("tree-gzip.xar")), chunk => chunk.Text.Contains("Installer packages hold files."));
@@ -102,7 +102,7 @@ public sealed class XarTests {
         byte[] package = new XarBuilder().Folder("large.pkg", part => part.File("PackageInfo", Info)
             .File("LargeSegmentedPayload", XarBuilder.Pbzx(payload, 4096))).File("Distribution", Info).Build();
 
-        using var archive = ArchiveReader.Open(new MemoryStream(package), new ArchiveReaderOptions { OpenPkgAsPackage = true });
+        using var archive = ArchiveReader.Open(new MemoryStream(package), new ArchiveReaderOptions { OpenPackagesAsInstalledFiles = true });
 
         Assert.Equal(new (string, ArchiveEntryKind, long, bool)[] {
             ("large.pkg/large.bin", ArchiveEntryKind.File, 10070, false), ("large.pkg/same.bin", ArchiveEntryKind.HardLink, 10070, false),
@@ -115,7 +115,7 @@ public sealed class XarTests {
 
         // The same records in an ordinary payload are two files with one name.
         byte[] ordinary = new XarBuilder().File("PackageInfo", Info).File("Payload", payload).Build();
-        using var repeated = ArchiveReader.Open(new MemoryStream(ordinary), new ArchiveReaderOptions { OpenPkgAsPackage = true });
+        using var repeated = ArchiveReader.Open(new MemoryStream(ordinary), new ArchiveReaderOptions { OpenPackagesAsInstalledFiles = true });
         Assert.Equal(3, repeated.Entries.Count(entry => entry.Path == "large.bin"));
     }
 
@@ -162,12 +162,12 @@ public sealed class XarTests {
         // Nothing of a package is listed when its payload fails its checksum.
         byte[] package = new XarBuilder().File("PackageInfo", Info).File("Payload", XarBuilder.Cpio(("./a", 1, 1, good))).Build();
         package[package.Length - 200] ^= 1;
-        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new MemoryStream(package), new ArchiveReaderOptions { OpenPkgAsPackage = true }));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new MemoryStream(package), new ArchiveReaderOptions { OpenPackagesAsInstalledFiles = true }));
     }
 
     [Fact]
     public void AnEmptyPayloadIsCheckedToo() {
-        var options = new ArchiveReaderOptions { OpenPkgAsPackage = true };
+        var options = new ArchiveReaderOptions { OpenPackagesAsInstalledFiles = true };
         const string payload = "<file id=\"9\"><name>Payload</name><type>file</type>";
         using (var archive = ArchiveReader.Open(new MemoryStream(new XarBuilder().File("PackageInfo", Info).Raw(payload + "</file>").Build()), options))
             Assert.Empty(archive.Entries);
@@ -183,7 +183,7 @@ public sealed class XarTests {
         using var package = File.OpenRead(Fixture("tools.pkg"));
         using var output = new MemoryStream();
         ArchiveRecoveryResult result = ArchiveRecovery.Recover(package, output, ArchiveFormat.Pkg,
-            new ArchiveExtractionOptions { OpenPkgAsPackage = true, AllowedFormats = new[] { ArchiveFormat.Pkg }, Links = ArchiveExtractionLink.Skip });
+            new ArchiveExtractionOptions { OpenPackagesAsInstalledFiles = true, AllowedFormats = new[] { ArchiveFormat.Pkg }, Links = ArchiveExtractionLink.Skip });
         Assert.NotEmpty(result.Members);
         Assert.DoesNotContain(result.Members, member => member.Path == "PackageInfo");
     }
@@ -191,7 +191,7 @@ public sealed class XarTests {
     [Fact]
     public void UnsafeNamesAreNotExtractedAndUnknownPayloadsAreNotSupported() {
         using var output = new ArchiveFixtures();
-        var options = new ArchiveExtractionOptions { OpenPkgAsPackage = true };
+        var options = new ArchiveExtractionOptions { OpenPackagesAsInstalledFiles = true };
         byte[][] unsafeArchives = {
             new XarBuilder().Folder("..", folder => folder.File("escape", Info)).Build(),
             new XarBuilder().File("PackageInfo", Info).File("Payload", XarBuilder.Cpio(("./../escape", 1, 1, Info))).Build(),
@@ -204,7 +204,7 @@ public sealed class XarTests {
 
         byte[] cpio = XarBuilder.Cpio(("./a", 1, 1, Info));
         byte[] lzfse = new XarBuilder().File("PackageInfo", Info).File("Payload", XarBuilder.Pbzx(cpio, 4096, "pbze")).Build();
-        Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(new MemoryStream(lzfse), new ArchiveReaderOptions { OpenPkgAsPackage = true }));
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(new MemoryStream(lzfse), new ArchiveReaderOptions { OpenPackagesAsInstalledFiles = true }));
     }
 
     [Fact]
@@ -221,8 +221,8 @@ public sealed class XarTests {
         Exceeds(archive, nameof(ArchiveReaderOptions.MaxPathLength), new() { MaxPathLength = 4 });
         Exceeds(archive, nameof(ArchiveReaderOptions.MaxEntryBytes), new() { MaxEntryBytes = 299 });
         Exceeds(archive, nameof(ArchiveReaderOptions.MaxExpandedBytes), new() { MaxExpandedBytes = 299 });
-        Exceeds(package, nameof(ArchiveReaderOptions.MaxExpandedBytes), new() { OpenPkgAsPackage = true, MaxExpandedBytes = 1 << 20, MaxEntryCount = 10 });
-        Exceeds(package, nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), new() { OpenPkgAsPackage = true, MaxDecompressionWorkBytes = 1 << 20 });
+        Exceeds(package, nameof(ArchiveReaderOptions.MaxExpandedBytes), new() { OpenPackagesAsInstalledFiles = true, MaxExpandedBytes = 1 << 20, MaxEntryCount = 10 });
+        Exceeds(package, nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), new() { OpenPackagesAsInstalledFiles = true, MaxDecompressionWorkBytes = 1 << 20 });
         using var reader = ArchiveReader.Open(new MemoryStream(archive), new ArchiveReaderOptions { MaxDecompressionWorkBytes = 2000 });
         for (int read = 0; ; read++) {
             Assert.True(read < 10);

@@ -107,9 +107,64 @@ public class JsonDataParseTests {
         Assert.Equal("{" + Members(100) + "}", data.ToString());
     }
 
+    [Theory]
+    [InlineData("-120", "-120")]
+    [InlineData("0.05", "0.05")]
+    [InlineData("-12.340", "-12.34")]
+    [InlineData("0.000001", "0.000001")]
+    [InlineData("0.0000001", "1e-7")]
+    [InlineData("999999999999999999", "999999999999999999")]
+    public void NumbersAreWrittenWithoutNeedlessDigits(string json, string expected) => Assert.Equal(expected, JsonData.Parse(json).ToString());
+
+    [Fact]
+    public void LongTextIsWrittenWithItsEscapes() {
+        // Longer than the buffer the text is collected in, with escapes on both sides of its end.
+        string value = string.Concat(Enumerable.Repeat("plain text \"quoted\" \\ \u0001\r\n\t \uD83D\uDE00 ", 400)) + new string('x', 10000);
+
+        string json = JsonData.CreateString(value).ToString();
+
+        using System.Text.Json.JsonDocument reference = System.Text.Json.JsonDocument.Parse(json);
+        Assert.Equal(value, reference.RootElement.GetString());
+        Assert.Equal(value, JsonData.Parse(json).GetString());
+        // A preview is the start of the same text, with and without escapes.
+        Assert.Equal(json.Substring(0, 77) + "...", JsonData.CreateString(value).ToString(80));
+        Assert.Equal("\"" + new string('x', 76) + "...", JsonData.CreateString(new string('x', 10000)).ToString(80));
+    }
+
     [Fact]
     public void DoublesKeepTheShortestRoundTripText() {
         // .NET Framework's "R" writes 17 digits for this value.
         Assert.Equal("0.4694715627858908", JsonData.CreateNumber(0.4694715627858908D).ToString());
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("true")]
+    [InlineData("12.5")]
+    [InlineData("123456789012345678901234567890")]
+    [InlineData("\"text\"")]
+    [InlineData("[]")]
+    [InlineData("[1,\"a\"]")]
+    [InlineData("{}")]
+    [InlineData("{\"a\":1}")]
+    [InlineData("{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8,\"i\":9}")]
+    public void ValuesKeepTheirSourceNodeBesideTheirContent(string json) {
+        JsonData plain = JsonData.Parse(json);
+        var location = new JsonDataLocation(3, 4, new object());
+        JsonData sourced = plain.Kind switch {
+            JsonDataKind.Null => JsonData.CreateNull(location),
+            JsonDataKind.Boolean => JsonData.CreateBoolean(plain.GetBoolean(), location),
+            JsonDataKind.Number => JsonData.ParseNumber(json, location),
+            JsonDataKind.String => JsonData.CreateString(plain.GetString(), location),
+            JsonDataKind.Array => JsonData.CreateArray(plain.Items, location),
+            _ => JsonData.CreateObject(plain.Properties, location)
+        };
+
+        Assert.Null(plain.Source);
+        Assert.Same(location.Source, sourced.Source);
+        Assert.Equal(json, sourced.ToString());
+        Assert.True(JsonData.DeepEquals(plain, sourced));
+        Assert.Equal(plain.Properties.Select(property => property.Key), sourced.Properties.Where(property => sourced.TryGetProperty(property.Key, out _)).Select(property => property.Key));
+        Assert.False(sourced.Items is JsonData[] || plain.Items is JsonData[]);
     }
 }

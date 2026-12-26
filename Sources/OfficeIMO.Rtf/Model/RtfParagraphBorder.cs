@@ -14,6 +14,9 @@ public sealed partial class RtfParagraphBorder : IRtfColorElement {
     /// <summary>Border width value carried by the RTF <c>\brdrw</c> control.</summary>
     public OfficeLength? Width { get; set; }
 
+    /// <summary>Space between the border and the text, carried by the RTF <c>\brsp</c> control.</summary>
+    public OfficeLength? Space { get; set; }
+
     private int? _colorIndex;
     private OfficeColor? _color;
 
@@ -30,6 +33,7 @@ public sealed partial class RtfParagraphBorder : IRtfColorElement {
     public bool HasAnyValue =>
         DirectStyle.HasValue ||
         Width.HasValue ||
+        Space.HasValue ||
         (ColorIndex.HasValue || _color.HasValue);
 
     internal RtfDocument? ColorOwner { get; set; }

@@ -43,8 +43,11 @@ internal static partial class PdfWriter {
             pageImage.Interpolate = true;
             pageImage.IsOpacityData = _drawingIsOpacityData;
             pageImage.Opacity = effect.Opacity;
-            pageImage.GraphicsStateName = EnsureGraphicsState(effect.Opacity, effect.Opacity);
+            if (currentOpts.WritesOpaqueArtwork && !_drawingIsOpacityData) pageImage.FlattenedOpacity = effect.Opacity;
+            else pageImage.GraphicsStateName = EnsureGraphicsState(effect.Opacity, effect.Opacity);
             pageImage.SuppressAccessibilityWrapper = true;
+            // The effect belongs to its shape, which carries the description.
+            pageImage.IsInlineDecoration = true;
 
             double width = pixelWidth / density, height = pixelHeight / density;
             OfficeTransform localTransform = effect.Transform ?? OfficeTransform.Identity;

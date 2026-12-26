@@ -84,7 +84,7 @@ namespace OfficeIMO.Excel {
             // Column IDs are identities. Reserve valid IDs before repairing missing or duplicate columns.
             var retainedIds = new HashSet<uint>(existing.Take(width).Select(column => ReadLayoutUInt32(column, "id") ?? 0U)
                 .Where(id => id != 0U).GroupBy(id => id).Where(group => group.Count() == 1).Select(group => group.Key));
-            var usedIds = new HashSet<uint>(retainedIds);
+            var usedIds = new HashSet<uint>(retainedIds.Concat(_excelDocument.LoadedTableColumnIds(table)));
             uint nextId = 1U;
             for (int index = 0; index < width; index++) {
                 OfficeXmlNode source = index < existing.Count ? existing[index] : default;

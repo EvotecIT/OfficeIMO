@@ -5,12 +5,14 @@ using OfficeIMO.TextAnalysis;
 
 namespace OfficeIMO.Drawing;
 
-/// <summary>Dictionary tailoring of UAX #14 class SA for Thai and Lao.</summary>
+/// <summary>Dictionary tailoring of UAX #14 class SA for Thai, Lao, Khmer and Burmese.</summary>
 internal static class OfficeSaLineBreaks {
     internal const int MaximumRunLength = 4096;
     private const int MaximumWordLength = 64;
     private static readonly Lazy<DictionaryTrie> Thai = new(() => new DictionaryTrie("thai", 0x0E00));
     private static readonly Lazy<DictionaryTrie> Lao = new(() => new DictionaryTrie("lao", 0x0E80));
+    private static readonly Lazy<DictionaryTrie> Khmer = new(() => new DictionaryTrie("khmer", 0x1780));
+    private static readonly Lazy<DictionaryTrie> Burmese = new(() => new DictionaryTrie("burmese", 0x1000));
 
     internal static void Tailor(string text, int[] scalars, int[]? offsets,
         OfficeUnicodeLineBreaker.BreakAction[] actions, CancellationToken cancellationToken) {
@@ -30,20 +32,44 @@ internal static class OfficeSaLineBreaks {
             }
             int length = end - start;
             if (length is > 1 and <= MaximumRunLength) {
-                // Both scripts use one UTF-16 code unit per scalar.
+                // These scripts use one UTF-16 code unit per scalar.
                 int textStart = offsets == null ? start : offsets[start];
                 IReadOnlyList<int> boundaries = UnicodeTextSegmenter.GetGraphemeClusterBoundaries(text.Substring(textStart, length));
-                if (boundaries.Count > 2)
-                    AddBoundaries(scalars, start, length, boundaries, script == 1 ? Thai.Value : Lao.Value, actions, cancellationToken);
+                if (script >= 3) boundaries = KeepSyllableBoundaries(scalars, start, boundaries);
+                if (boundaries.Count > 2) {
+                    DictionaryTrie dictionary = (script switch { 1 => Thai, 2 => Lao, 3 => Khmer, _ => Burmese }).Value;
+                    AddBoundaries(scalars, start, length, boundaries, dictionary, actions, cancellationToken);
+                }
             }
             start = end;
         }
     }
 
     private static int GetSaScript(int scalar) {
-        if ((uint)(scalar - 0x0E00) >= 0x100 || OfficeUnicodeTextData.GetLineBreakClass(scalar) != OfficeLineBreakClass.SA)
-            return 0;
-        return scalar < 0x0E80 ? 1 : 2;
+        int script = scalar switch {
+            >= 0x0E00 and < 0x0E80 => 1,
+            >= 0x0E80 and < 0x0F00 => 2,
+            >= 0x1780 and < 0x1800 => 3,
+            >= 0x1000 and < 0x10A0 => 4,
+            _ => 0
+        };
+        return script != 0 && OfficeUnicodeTextData.GetLineBreakClass(scalar) == OfficeLineBreakClass.SA ? script : 0;
+    }
+
+    // Grapheme clusters can end inside a Khmer or Burmese syllable: before or after the sign that stacks the
+    // next consonant, and before a Burmese consonant that asat or a stacked consonant makes the syllable's last.
+    private static List<int> KeepSyllableBoundaries(int[] scalars, int start, IReadOnlyList<int> boundaries) {
+        const int Coeng = 0x17D2, Stacker = 0x1039, Asat = 0x103A, DotBelow = 0x1037;
+        int length = boundaries[boundaries.Count - 1];
+        int At(int offset) => offset < length ? scalars[start + offset] : 0;
+        var kept = new List<int>(boundaries.Count);
+        foreach (int boundary in boundaries) {
+            if (boundary > 0 && boundary < length
+                && (At(boundary) is Coeng or Stacker || At(boundary - 1) is Coeng or Stacker
+                    || At(boundary + 1) is Asat or Stacker || At(boundary + 1) == DotBelow && At(boundary + 2) == Asat)) continue;
+            kept.Add(boundary);
+        }
+        return kept;
     }
 
     private static void AddBoundaries(int[] scalars, int start, int length, IReadOnlyList<int> boundaries,
@@ -85,7 +111,7 @@ internal static class OfficeSaLineBreaks {
             bool known = target > 0;
             // The repeat sign belongs to the preceding word inside an unspaced run.
             if (offset > 0 && (known || previousKnown) &&
-                !IsLeadingVowel(scalars[start + offset - 1]) && scalars[start + offset] is not (0x0E46 or 0x0EC6))
+                !IsLeadingVowel(scalars[start + offset - 1]) && scalars[start + offset] is not (0x0E46 or 0x0EC6 or 0x17D7))
                 actions[start + offset] = OfficeUnicodeLineBreaker.BreakAction.Allowed;
             previousKnown = known;
             offset = Math.Abs(target);
@@ -95,7 +121,7 @@ internal static class OfficeSaLineBreaks {
     private static bool IsLeadingVowel(int scalar) => scalar is >= 0x0E40 and <= 0x0E44 or >= 0x0EC0 and <= 0x0EC4;
 
     private sealed class DictionaryTrie {
-        private const int MaxNodes = 250_000;
+        private const int MaxNodes = 500_000;
         private const int TerminalFlag = unchecked((int)0x80000000);
         private readonly int _blockStart;
         private readonly int[] _offsets;

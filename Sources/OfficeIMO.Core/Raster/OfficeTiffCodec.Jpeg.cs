@@ -59,10 +59,8 @@ internal static partial class OfficeTiffCodec {
         int inherited = 0;
         if (!legacy && entries.TryGetValue(347, out TiffEntry tableEntry)) {
             if (tableEntry.Type != 7 || tableEntry.Count < 4 || retained + tableEntry.Count > OfficeRasterGuards.MaxDecodedBytes) return false;
-            int tableOffset = tableEntry.Count <= 4 ? tableEntry.ValueFieldOffset : ReadOffset(bytes, tableEntry.ValueFieldOffset, littleEndian);
-            if (!HasBytes(bytes, tableOffset, tableEntry.Count)) return false;
             tables = new byte[tableEntry.Count];
-            CopyWithCancellation(bytes, tableOffset, tables, 0, tables.Length, options.CancellationToken);
+            CopyWithCancellation(bytes, tableEntry.ValueOffset, tables, 0, tables.Length, options.CancellationToken);
             if (!TryNormalizeTiffJpeg(tables, true, 0, 0, 0, sampleBits, 1, 1, 0, options.CancellationToken, out inherited, out _)) return false;
             retained += tables.Length;
         }
@@ -138,8 +136,7 @@ internal static partial class OfficeTiffCodec {
             return true;
         }
         if (entry.Type != 5 || entry.Count != values.Length) return false;
-        int offset = ReadOffset(bytes, entry.ValueFieldOffset, littleEndian);
-        if (!HasBytes(bytes, offset, values.Length * 8)) return false;
+        int offset = entry.ValueOffset;
         for (int i = 0; i < values.Length; i++) {
             uint denominator = ReadUInt32(bytes, offset + i * 8 + 4, littleEndian);
             if (denominator == 0) return false;

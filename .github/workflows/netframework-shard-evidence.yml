@@ -11,6 +11,9 @@ permissions:
   actions: read
 
 env:
+  # A stalled download ends after a minute, and the checkout tries again.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
   MSBUILDDISABLENODEREUSE: '1'
   DOTNET_CLI_USE_MSBUILD_SERVER: '0'
   BUILD_CONFIGURATION: Release
@@ -23,7 +26,18 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v7
+      - &checkout-without-credentials
+        id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          persist-credentials: false
+      # The fetch can hang without an error until the job limit. Stop it and check out again.
+      - &retry-checkout-without-credentials
+        name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - id: plan
@@ -54,6 +68,12 @@ jobs:
       OFFICEIMO_VISUAL_BASELINE_ARTIFACTS_DIRECTORY: ${{ github.workspace }}/TestResults/visual-baselines
     steps:
       - name: Checkout code
+        id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
         uses: actions/checkout@v7
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -94,9 +114,8 @@ jobs:
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+      - *checkout-without-credentials
+      - *retry-checkout-without-credentials
       - uses: actions/download-artifact@v8
         with:
           pattern: net472-evidence-*

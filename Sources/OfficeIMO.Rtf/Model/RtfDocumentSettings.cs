@@ -260,7 +260,11 @@ public sealed partial class RtfDocumentSettings {
         return this;
     }
 
+    /// <summary>Whether the space between two paragraphs is the larger of their distances instead of the sum.</summary>
+    internal bool? CollapsesParagraphSpacing { get; set; }
+
     internal bool HasAnyValue =>
+        CollapsesParagraphSpacing.HasValue ||
         NoteMode.HasValue ||
         CharacterSet.HasValue ||
         AnsiCodePage.HasValue ||

@@ -54,7 +54,7 @@ public sealed class PstMutationTransactionTests {
                 Assert.False(report.HasLoss);
             }
 
-            using (EmailStoreSession mutated = EmailStoreSession.Open(path)) {
+            using (EmailStore mutated = EmailStore.Open(path)) {
                 EmailStoreFolderInfo archive = Assert.Single(mutated.Folders,
                     folder => folder.Name == "Archive");
                 Assert.Single(mutated.Folders, folder => folder.Name == "Inbox Renamed");
@@ -68,7 +68,7 @@ public sealed class PstMutationTransactionTests {
                 Assert.Equal(archive.Id, bySubject["Added"].FolderId);
             }
 
-            using (EmailStoreSession backup = EmailStoreSession.Open(backupPath)) {
+            using (EmailStore backup = EmailStore.Open(backupPath)) {
                 string[] subjects = backup.EnumerateItems()
                     .Select(reference => backup.ReadItem(reference).Document.Subject!)
                     .OrderBy(value => value, StringComparer.Ordinal).ToArray();
@@ -92,7 +92,7 @@ public sealed class PstMutationTransactionTests {
             CreateSource(path);
             if (backupExists) File.WriteAllBytes(backupPath, previousBackup);
             using EmailStorePstMutationTransaction transaction = EmailStorePstMutationTransaction.Open(path,
-                new EmailStorePstMutationOptions { BackupPath = backupPath, OverwriteBackup = true });
+                new EmailStorePstMutationOptions { BackupPath = backupPath, BackupFileConflict = OfficeFileConflictPolicy.Replace });
             EmailStoreFolderId inbox = Assert.Single(transaction.Folders, folder => folder.Name == "Inbox").Id;
             transaction.RenameFolder(inbox, "Changed in transaction");
             FieldInfo sourceWriteTime = typeof(EmailStorePstMutationTransaction).GetField(
@@ -144,7 +144,7 @@ public sealed class PstMutationTransactionTests {
                 Assert.NotEqual(report.FolderIdMap[rootId], report.FolderIdMap[ipmSubtreeId]);
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             foreach (EmailStoreSpecialFolderKind role in new[] {
                 EmailStoreSpecialFolderKind.Inbox,
                 EmailStoreSpecialFolderKind.SentItems,
@@ -187,7 +187,7 @@ public sealed class PstMutationTransactionTests {
                 Assert.True(transaction.Commit().Verification?.IsSuccessful);
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             Assert.Equal("Korzen skrzynki", Assert.Single(session.Folders,
                 folder => folder.SpecialFolderKind == EmailStoreSpecialFolderKind.Root).Name);
             Assert.Equal("Gora folderow osobistych", Assert.Single(session.Folders,
@@ -213,7 +213,7 @@ public sealed class PstMutationTransactionTests {
             }
             string sourceSystemId;
             string sourceDuplicateId;
-            using (EmailStoreSession source = EmailStoreSession.Open(path)) {
+            using (EmailStore source = EmailStore.Open(path)) {
                 EmailStoreFolderInfo[] matching = source.Folders.Where(folder =>
                     folder.Name == "Deleted Items").ToArray();
                 sourceSystemId = Assert.Single(matching, folder =>
@@ -229,14 +229,14 @@ public sealed class PstMutationTransactionTests {
             }
 
             Assert.NotEqual(report.FolderIdMap[new EmailStoreFolderId(sourceSystemId)], report.FolderIdMap[new EmailStoreFolderId(sourceDuplicateId)]);
-            using EmailStoreSession rewritten = EmailStoreSession.Open(path);
+            using EmailStore rewritten = EmailStore.Open(path);
             EmailStoreFolderInfo[] rewrittenMatching = rewritten.Folders.Where(folder =>
                 folder.Name == "Deleted Items").ToArray();
             Assert.Equal(2, rewrittenMatching.Length);
             EmailStoreFolderInfo duplicateFolder = Assert.Single(rewrittenMatching, folder =>
                 folder.ClassificationSource == EmailStoreFolderClassificationSource.DisplayName);
             Assert.Equal("Keep duplicate separate", Assert.Single(rewritten.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = duplicateFolder.Id })
+                new EmailStoreScope { FolderId = duplicateFolder.Id })
                 .Select(reference => rewritten.ReadSummary(reference))).Subject);
         } finally {
             TryDelete(path);
@@ -252,7 +252,7 @@ public sealed class PstMutationTransactionTests {
                 writer.AddFolder("Inbox", containerClass: "IPF.Note");
                 writer.Complete();
             }
-            using (EmailStoreSession source = EmailStoreSession.Open(path)) {
+            using (EmailStore source = EmailStore.Open(path)) {
                 Assert.DoesNotContain(source.Folders, folder => folder.Name == "SPAM Search Folder 2");
             }
 
@@ -261,7 +261,7 @@ public sealed class PstMutationTransactionTests {
                 Assert.True(transaction.Commit().Verification?.IsSuccessful);
             }
 
-            using EmailStoreSession rewritten = EmailStoreSession.Open(path);
+            using EmailStore rewritten = EmailStore.Open(path);
             Assert.DoesNotContain(rewritten.Folders, folder => folder.Name == "SPAM Search Folder 2");
         } finally {
             TryDelete(path);
@@ -348,7 +348,7 @@ public sealed class PstMutationTransactionTests {
                 Assert.True(transaction.Commit().Verification?.IsSuccessful);
             }
 
-            using EmailStoreSession rewritten = EmailStoreSession.Open(path);
+            using EmailStore rewritten = EmailStore.Open(path);
             Assert.Single(rewritten.Folders, folder => folder.Name == "  Renamed folder  ");
             Assert.Single(rewritten.Folders, folder => folder.Name == "  Created folder  ");
         } finally {
@@ -366,7 +366,7 @@ public sealed class PstMutationTransactionTests {
                 sourceWriter.Complete();
             }
             using var transaction = EmailStorePstMutationTransaction.Open(sourcePath,
-                new EmailStorePstMutationOptions { MaxFolderCount = depth + 100 });
+                new EmailStorePstMutationOptions { MaxFolders = depth + 100 });
             EmailStoreFolderId parent = transaction.RootFolderId;
             for (int index = 0; index < depth; index++) {
                 parent = transaction.CreateFolder("Level " + index.ToString(), parent);
@@ -502,7 +502,7 @@ public sealed class PstMutationTransactionTests {
             Assert.Throws<ArgumentException>(() => EmailStorePstMutationTransaction.Open(sourcePath,
                 new EmailStorePstMutationOptions {
                     BackupPath = aliasPath,
-                    OverwriteBackup = true
+                    BackupFileConflict = OfficeFileConflictPolicy.Replace
                 }));
             using (EmailStorePstMutationTransaction first =
                    EmailStorePstMutationTransaction.Open(sourcePath)) {
@@ -555,7 +555,7 @@ public sealed class PstMutationTransactionTests {
             Assert.NotNull(linkTarget);
             Assert.True(EmailStorePathIdentity.AreEquivalent(sourcePath, linkTarget!.FullName));
             Assert.Equal(EmailStorePathIdentity.ResolvePhysicalPath(sourcePath), report.SourcePath);
-            using EmailStoreSession session = EmailStoreSession.Open(sourcePath);
+            using EmailStore session = EmailStore.Open(sourcePath);
             Assert.Contains(session.Folders, folder => folder.Name == "Committed through alias");
         } finally {
             if (Directory.Exists(container)) Directory.Delete(container, recursive: true);
@@ -694,7 +694,7 @@ public sealed class PstMutationTransactionTests {
                 Assert.True(report.Verification?.IsSuccessful);
             }
 
-            using EmailStoreSession result = EmailStoreSession.Open(path);
+            using EmailStore result = EmailStore.Open(path);
             Assert.DoesNotContain(result.Folders, folder =>
                 folder.Name == "Parent" || folder.Name == "Child");
             Assert.Empty(result.EnumerateItems());
@@ -975,7 +975,7 @@ public sealed class PstMutationTransactionTests {
 
             if (transaction.AllowsConcurrentReaders) {
                 Assert.Equal(original, File.ReadAllBytes(path));
-                using EmailStoreSession reader = EmailStoreSession.Open(path);
+                using EmailStore reader = EmailStore.Open(path);
                 Assert.Equal(transaction.Folders.Count, reader.Folders.Count);
             } else {
                 Assert.Throws<IOException>(() => File.ReadAllBytes(path));
@@ -1045,7 +1045,7 @@ public sealed class PstMutationTransactionTests {
                 Assert.True(transaction.Commit().Verification?.IsSuccessful);
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             Assert.Contains(session.Folders, folder =>
                 folder.Name == "Committed from read-only source");
         } finally {

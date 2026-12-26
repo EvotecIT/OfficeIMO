@@ -52,7 +52,7 @@ internal static class JupyterOutputParser {
             string name = MimeName(property.Name);
             if (name == "application/json" && property.Value.ValueKind == JsonValueKind.String) {
                 try {
-                    using JsonDocument value = JsonDocument.Parse(property.Value.GetString()!, new JsonDocumentOptions { MaxDepth = maxJsonDepth });
+                    using JsonDocument value = JsonDocument.Parse(JupyterJson.Text(property.Value), new JsonDocumentOptions { MaxDepth = maxJsonDepth });
                     data[name] = value.RootElement.Clone();
                 } catch (JsonException) {
                     data[name] = property.Value;

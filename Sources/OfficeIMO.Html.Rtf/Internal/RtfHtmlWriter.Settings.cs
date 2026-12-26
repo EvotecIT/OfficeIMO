@@ -22,6 +22,7 @@ internal static partial class RtfHtmlWriter {
         AddNullableInt(values, "unicodeSkipCount", settings.UnicodeSkipCount);
         AddNullableInt(values, "defaultFontId", settings.DefaultFontId);
         AddNullableInt(values, "defaultTabWidth", settings.DefaultTabWidthTwips);
+        AddNullableBool(values, "collapsesParagraphSpacing", settings.CollapsesParagraphSpacing);
         AddNullableInt(values, "defaultLanguage", settings.DefaultLanguageId);
         AddNullableInt(values, "defaultFarEastLanguage", settings.DefaultFarEastLanguageId);
         AddNullableInt(values, "defaultAlternateLanguage", settings.DefaultAlternateLanguageId);

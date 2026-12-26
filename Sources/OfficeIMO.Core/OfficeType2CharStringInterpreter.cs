@@ -38,6 +38,19 @@ internal sealed class OfficeCffOperationBudget {
         if (_operationOwner._remaining-- <= 0) throw new InvalidDataException("The CFF CharString operation budget was exceeded.");
     }
 
+    /// <summary>Charges a glyph whose path is already known, or returns false when the allowance would run out in it.</summary>
+    internal bool TryConsume(int operations) {
+        if (_operationOwner._remaining < operations) return false;
+        _operationOwner._remaining -= operations;
+        return true;
+    }
+
+    /// <summary>Returns the charge of a known path that could not be drawn completely.</summary>
+    internal void Refund(int operations) => _operationOwner._remaining += operations;
+
+    /// <summary>Changes whenever a glyph program draws a random number.</summary>
+    internal uint RandomState => _randomState;
+
     internal double NextRandom() {
         // Type 2 requires a pseudo-random sequence in (0, 1]. Keep it deterministic for
         // reproducible document output and shared across every glyph in one bounded render.
@@ -68,7 +81,8 @@ internal sealed class OfficeType2CharStringInterpreter {
     private readonly OfficeCffOperationBudget _operationBudget;
     private readonly int _seacDepth;
     private readonly List<double> _stack = new List<double>();
-    private readonly double[] _transient = new double[32];
+    private double[]? _transient;
+    private double[] Transient => _transient ??= new double[32];
     private double _x;
     private double _y;
     private int _stemCount;
@@ -436,6 +450,8 @@ internal sealed class OfficeType2CharStringInterpreter {
         if (biased < 0 || biased >= index.Count) throw new InvalidDataException("A CFF subroutine index is outside the INDEX.");
         ExecutionResult result = Execute(index[biased], depth + 1);
         if (result == ExecutionResult.Exhausted) {
+            // CFF2 has no return operator: a subroutine ends with its data.
+            if (_font.IsCff2) return ExecutionResult.Return;
             throw new InvalidDataException("A CFF CharString subroutine does not terminate with return.");
         }
         return result;
@@ -461,7 +477,7 @@ internal sealed class OfficeType2CharStringInterpreter {
         _stack.RemoveRange(start + valueCount, required - valueCount);
     }
 
-    internal static void ApplyBlendDeltas(
+    private static void ApplyBlendDeltas(
         IList<double> stack,
         int start,
         int valueCount,
@@ -469,7 +485,8 @@ internal sealed class OfficeType2CharStringInterpreter {
         for (int valueIndex = 0; valueIndex < valueCount; valueIndex++) {
             double blended = stack[start + valueIndex];
             for (int region = 0; region < scalars.Count; region++) {
-                int deltaIndex = start + valueCount + region * valueCount + valueIndex;
+                // The default values come first, then every region's delta for one value before the next value.
+                int deltaIndex = start + valueCount + valueIndex * scalars.Count + region;
                 blended += stack[deltaIndex] * scalars[region];
             }
             stack[start + valueIndex] = blended;
@@ -568,14 +585,14 @@ internal sealed class OfficeType2CharStringInterpreter {
     private void PutTransient() {
         int index = ToInteger(Pop(), "CFF transient-array index");
         double value = Pop();
-        if (index < 0 || index >= _transient.Length) throw new InvalidDataException("A CFF transient-array index is invalid.");
-        _transient[index] = value;
+        if (index < 0 || index >= Transient.Length) throw new InvalidDataException("A CFF transient-array index is invalid.");
+        Transient[index] = value;
     }
 
     private void GetTransient() {
         int index = ToInteger(Pop(), "CFF transient-array index");
-        if (index < 0 || index >= _transient.Length) throw new InvalidDataException("A CFF transient-array index is invalid.");
-        Push(_transient[index]);
+        if (index < 0 || index >= Transient.Length) throw new InvalidDataException("A CFF transient-array index is invalid.");
+        Push(Transient[index]);
     }
 
     private sealed class TranslatedPathSink : IOfficeCffPathSink {

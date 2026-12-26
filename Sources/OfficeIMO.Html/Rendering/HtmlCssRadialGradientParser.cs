@@ -33,7 +33,7 @@ internal static class HtmlCssRadialGradientParser {
             stopLimitExceeded = true;
             return false;
         }
-        if (arguments.Count < 2) return false;
+        if (arguments.Count < 1) return false;
         int stopStart = HtmlCssGradientStops.IsColorStop(arguments[0]) ? 0 : 1;
         if (!HtmlCssGradientStops.TryParse(arguments, stopStart, maximumStops, out HtmlCssGradientStops? stops, out stopLimitExceeded)
             || stops == null

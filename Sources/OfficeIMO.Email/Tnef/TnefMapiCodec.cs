@@ -75,12 +75,12 @@ internal static class TnefMapiCodec {
         }
     }
 
-    internal static List<MapiProperty> ReadProperties(byte[] data, int codePage, MsgParserState state, string location) {
+    internal static List<MapiProperty> ReadProperties(ArraySegment<byte> data, int codePage, MsgParserState state, string location) {
         var cursor = new Cursor(data);
         return ReadPropertyArray(cursor, codePage, state, location);
     }
 
-    internal static List<List<MapiProperty>> ReadRecipientTable(byte[] data, int codePage, MsgParserState state, string location) {
+    internal static List<List<MapiProperty>> ReadRecipientTable(ArraySegment<byte> data, int codePage, MsgParserState state, string location) {
         var cursor = new Cursor(data);
         if (cursor.Remaining < 4) {
             ReportTruncated(state, location);
@@ -180,6 +180,7 @@ internal static class TnefMapiCodec {
                     MapiPropertyType itemType = multiple ? MsgValueWriter.GetMultipleItemType(type) : type;
                     RequireStoredValues(itemType);
                     var decoded = new object[valueCount];
+                    raw = null;
                     using (MemoryStream rawValues = new MemoryStream()) {
                         for (int valueIndex = 0; valueIndex < valueCount; valueIndex++) {
                             state.ThrowIfCancellationRequested();
@@ -202,10 +203,12 @@ internal static class TnefMapiCodec {
                                 itemBytes = cursor.ReadBytes(size);
                                 cursor.Align4();
                             }
-                            rawValues.Write(itemBytes, 0, itemBytes.Length);
+                            // Nearly every property has one value, and those bytes are what is stored.
+                            if (valueCount == 1) raw = itemBytes;
+                            else rawValues.Write(itemBytes, 0, itemBytes.Length);
                             decoded[valueIndex] = DecodeValue(itemType, itemBytes, codePage, state.Diagnostics, location) ?? Array.Empty<byte>();
                         }
-                        raw = rawValues.ToArray();
+                        raw ??= rawValues.ToArray();
                     }
                     value = multiple ? decoded : decoded.FirstOrDefault();
                 } else {
@@ -445,28 +448,41 @@ internal static class TnefMapiCodec {
 
     private sealed class Cursor {
         private readonly byte[] _data;
+        private readonly int _origin;
+        private readonly int _length;
 
-        internal Cursor(byte[] data) { _data = data; }
+        internal Cursor(ArraySegment<byte> data) {
+            _data = data.Array!;
+            _origin = data.Offset;
+            _length = data.Count;
+        }
 
         internal int Position { get; private set; }
 
-        internal int Remaining => _data.Length - Position;
+        internal int Remaining => _length - Position;
 
         internal uint ReadUInt32() {
-            uint value = MsgBinary.ReadUInt32(_data, Position);
+            Ensure(4);
+            uint value = MsgBinary.ReadUInt32(_data, _origin + Position);
             Position += 4;
             return value;
         }
 
         internal byte[] ReadBytes(int count) {
-            byte[] value = MsgBinary.Slice(_data, Position, count);
+            Ensure(count);
+            byte[] value = MsgBinary.Slice(_data, _origin + Position, count);
             Position += count;
             return value;
         }
 
+        // The bytes behind the attribute belong to the next one.
+        private void Ensure(int count) {
+            if (count < 0 || Position > _length - count) throw new InvalidDataException("Unexpected end of TNEF MAPI data.");
+        }
+
         internal void Align4() {
             Position = checked((Position + 3) & ~3);
-            if (Position > _data.Length) throw new InvalidDataException("Unexpected end of TNEF MAPI data.");
+            if (Position > _length) throw new InvalidDataException("Unexpected end of TNEF MAPI data.");
         }
     }
 }

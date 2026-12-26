@@ -47,7 +47,7 @@ internal static class WorkflowCompareCommand {
                 FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
             }, cancellationToken: token).ConfigureAwait(false);
         } catch (AgentUsageException exception) { throw new WorkflowUsageException(exception.Message); }
-        foreach (var diagnostic in result.Diagnostics) await error.WriteLineAsync(diagnostic.Code + ": " + diagnostic.Message).ConfigureAwait(false);
+        foreach (var diagnostic in result.Diagnostics) await error.WriteLineAsync(diagnostic.Code + ": " + WorkflowFailureText.Plain(diagnostic.Message)).ConfigureAwait(false);
         await WorkflowOutput.WriteCompareAsync(output, result, inputPath, comparisonPath, json).ConfigureAwait(false);
         return result.Succeeded ? (int)OfficeImoToolExitCode.Success : WorkflowCommand.MapStatus(result.Status, result.FailureKind);
     }

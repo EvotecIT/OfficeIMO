@@ -13,8 +13,7 @@ internal static partial class PdfWriter {
             int inspected = 0;
             foreach (IPdfBlock block in EnumerateFollowingKeepBlocks(blocks, startIndex)) {
                 if (IsNonVisualFlowMarker(block)) continue;
-                if (++inspected > MaxKeepWithNextChainBlocks)
-                    throw new NotSupportedException("KeepWithNext chains cannot contain more than " + MaxKeepWithNextChainBlocks + " visual blocks.");
+                if (++inspected > MaxKeepWithNextChainBlocks) break;
                 List<ColumnBalanceUnit>? units = MeasureColumnBalanceUnits(block, scope, frameWidth);
                 if (units == null || units.Count == 0) return height;
                 height += units[0].Height + (precedingHeight + height > .001D ? units[0].SpacingBefore : 0D);

@@ -5,6 +5,8 @@ namespace OfficeIMO.Pdf;
 internal sealed class DrawingBlock : IPdfBlock {
     public OfficeDrawing Drawing { get; }
     public PdfDrawingStyle? Style { get; }
+    /// <summary>Whether Start and End in the style, or in the page default when there is none, count from the right.</summary>
+    public bool IsRightToLeft { get; set; }
     public string? LinkUri { get; }
     public string? LinkContents { get; }
     public OfficeAlignment Alignment => (Style ?? new PdfDrawingStyle()).Alignment;

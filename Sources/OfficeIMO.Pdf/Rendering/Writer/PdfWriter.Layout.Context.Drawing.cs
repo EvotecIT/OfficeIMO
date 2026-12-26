@@ -72,6 +72,9 @@ internal static partial class PdfWriter {
                 hasStroke,
                 OfficeShadowLayerPlanner.CanExpand(shape),
                 Math.Min(shape.Width, shape.Height));
+            // A hard shadow is one even layer, so output without transparency can paint its color over the background instead.
+            bool flatten = layers.Count == 1 && currentOpts.WritesOpaqueArtwork && !_drawingIsOpacityData;
+            if (flatten) shadowColor = CompositeOverBackground(shadowColor, layers[0].Opacity, currentOpts.PdfXTransparencyBackground);
             for (int index = 0; index < layers.Count; index++) {
                 OfficeShadowLayer layer = layers[index];
                 OfficeShape layerShape = Math.Abs(layer.Expansion) > 0.000000001D
@@ -83,7 +86,7 @@ internal static partial class PdfWriter {
                     shadowX - layer.Expansion,
                     shadowBottomY - layer.Expansion,
                     layer.StrokeWidth,
-                    layer.Opacity,
+                    flatten ? 1D : layer.Opacity,
                     layer.HasFill,
                     layer.HasStroke);
             }

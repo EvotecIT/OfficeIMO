@@ -4,7 +4,7 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStoreValidationReport {
     internal EmailStoreValidationReport(EmailStoreValidationMode mode, int itemsExamined,
         int itemsFailed, int orphanedItems, bool wasTruncated,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics,
+        IReadOnlyList<EmailDiagnostic> diagnostics,
         bool structuralIntegrityRequested = false,
         EmailStoreStructuralValidationResult? structural = null) {
         Mode = mode;
@@ -38,7 +38,7 @@ public sealed class EmailStoreValidationReport {
     public bool WasTruncated { get; }
 
     /// <summary>Opening, parsing, and per-item diagnostics observed by this validation.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 
     /// <summary>Whether trailer-level structural integrity verification was requested.</summary>
     public bool StructuralIntegrityRequested { get; }

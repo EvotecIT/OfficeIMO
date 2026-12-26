@@ -66,8 +66,23 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
             var styleRecords = new List<XlsbRecord>();
             bool inStyles = false;
             var differentialFormats = new DifferentialFormatCollectionReader(stylesheet, workbook, partName, options);
+            List<XlsbRecord>? block = null;
             foreach (XlsbRecord record in records) {
+                if (block != null) {
+                    block.Add(record);
+                    if (record.Type != (block[0].Type == XlsbStyleExtrasCodec.BrtBeginTableStyles
+                        ? XlsbStyleExtrasCodec.BrtEndTableStyles : XlsbStyleExtrasCodec.BrtEndColorPalette)) continue;
+                    if (!TryProjectBlock(stylesheet, block, options)) {
+                        foreach (XlsbRecord item in block) PreserveRecord(options, workbook, partName, item);
+                    }
+                    block = null;
+                    continue;
+                }
                 if (active == CollectionKind.None && differentialFormats.TryRead(record)) continue;
+                if (active == CollectionKind.None && record.Type is XlsbStyleExtrasCodec.BrtBeginTableStyles or XlsbStyleExtrasCodec.BrtBeginColorPalette) {
+                    block = new List<XlsbRecord> { record };
+                    continue;
+                }
                 switch (record.Type) {
                     case BrtBeginStyleSheet:
                         if (record.Offset != 0 || record.Data.Length != 0) {
@@ -126,19 +141,8 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                         actualCount++;
                         break;
                     case BrtFill when active == CollectionKind.Fills:
-                        XlsbFill fill = ReadFill(record);
-                        stylesheet.AddFill(fill);
+                        stylesheet.AddFill(ReadFill(record));
                         actualCount++;
-                        if (fill.GradientStopCount > 0) {
-                            workbook.AddDiagnostic(new XlsbImportDiagnostic(
-                                "xlsb-style-gradient-preserved",
-                                OfficeDiagnosticSeverity.Warning,
-                                "Preserved an XLSB gradient fill whose stop collection is not yet projected into the editable Open XML style model.",
-                                partName,
-                                record.Type,
-                                record.Offset));
-                            PreserveRecord(options, workbook, partName, record);
-                        }
                         break;
                     case BrtBorder when active == CollectionKind.Borders:
                         stylesheet.AddBorder(ReadBorder(record));
@@ -157,6 +161,13 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                         inStyles = record.Type == BrtBeginStyles;
                         styleRecords.Add(record);
                         break;
+                    case Write.XlsbExtensionFormats.BrtBeginDXF14s when active == CollectionKind.None:
+                    case Write.XlsbExtensionFormats.BrtEndDXF14s when active == CollectionKind.None:
+                        break;
+                    case Write.XlsbExtensionFormats.BrtDXF14 when active == CollectionKind.None && record.Data.Length >= 4:
+                        stylesheet.ExtensionFormats.Add(differentialFormats.DecodeExtension(record, out bool partial));
+                        if (partial) stylesheet.PartialExtensionFormats.Add(stylesheet.ExtensionFormats.Count - 1);
+                        break;
                     case BrtStyle when inStyles:
                         styleRecords.Add(record);
                         break;
@@ -166,8 +177,8 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 }
             }
 
-            if (active != CollectionKind.None) {
-                throw new InvalidDataException($"The XLSB styles part '{partName}' ended inside the {active} collection.");
+            if (active != CollectionKind.None || block != null) {
+                throw new InvalidDataException($"The XLSB styles part '{partName}' ended inside the {(block != null ? "table style or color" : active.ToString())} collection.");
             }
             differentialFormats.Complete();
 
@@ -177,6 +188,22 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 foreach (XlsbRecord record in styleRecords) PreserveRecord(options, workbook, partName, record);
             }
             return stylesheet;
+        }
+
+        // Table styles and palettes that hold anything unexpected stay native records instead of failing the load.
+        private static bool TryProjectBlock(XlsbStylesheet stylesheet, List<XlsbRecord> block, XlsbImportOptions options) {
+            try {
+                if (block[0].Type == XlsbStyleExtrasCodec.BrtBeginTableStyles) {
+                    if (stylesheet.TableStyles.Exists) return false;
+                    stylesheet.TableStyles = XlsbStyleExtrasCodec.ReadTableStyles(block, options);
+                    return stylesheet.TableStyles.Exists;
+                }
+                if (stylesheet.Colors.Exists) return false;
+                stylesheet.Colors = XlsbStyleExtrasCodec.ReadColors(block);
+                return stylesheet.Colors.Exists;
+            } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException) {
+                return false;
+            }
         }
 
         // Projects BrtStyle (MS-XLSB 2.4.811). A collection that cannot be represented as Open XML cell styles
@@ -301,14 +328,14 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                     Background = ReadColor(cursor),
                     GradientType = cursor.ReadInt32()
                 };
-                cursor.Skip(8 * 5);
-                fill.GradientStopCount = cursor.ReadUInt32();
-                if (fill.GradientStopCount > MaxStyleItems) {
+                for (int index = 0; index < fill.GradientNumbers.Length; index++) fill.GradientNumbers[index] = cursor.ReadDouble();
+                uint stopCount = cursor.ReadUInt32();
+                if (stopCount > MaxStyleItems) {
                     throw new InvalidDataException($"The XLSB fill record at offset {record.Offset} declares too many gradient stops.");
                 }
-                for (uint index = 0; index < fill.GradientStopCount; index++) {
-                    cursor.ReadDouble();
-                    ReadColor(cursor);
+                for (uint index = 0; index < stopCount; index++) {
+                    XlsbColor color = ReadColor(cursor);
+                    fill.GradientStops.Add(new XlsbGradientStop(cursor.ReadDouble(), color));
                 }
                 if (cursor.Remaining != 0) {
                     throw new InvalidDataException($"The XLSB fill record at offset {record.Offset} has unexpected trailing data.");
@@ -476,7 +503,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 }
                 switch (record.Type) {
                     case XlsbDifferentialFormatCodec.BrtDXF:
-                        OfficeXmlNode format = Decode(record);
+                        OfficeXmlNode format = Decode(record, out _);
                         if (_alternateDepth == 0) Add(format);
                         else _pending = format;
                         return true;
@@ -524,21 +551,30 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 _stylesheet.AddDifferentialFormat(format);
             }
 
-            private OfficeXmlNode Decode(XlsbRecord record) {
+            /// <summary>Decodes a BrtDXF14, which has the layout of a BrtDXF behind its header.</summary>
+            internal OfficeXmlNode DecodeExtension(XlsbRecord record, out bool partial) {
+                var payload = new byte[record.Data.Length - 4];
+                Buffer.BlockCopy(record.Data, 4, payload, 0, payload.Length);
+                return Decode(new XlsbRecord(record.Offset, record.HeaderSize, record.Type, payload), out partial);
+            }
+
+            private OfficeXmlNode Decode(XlsbRecord record, out bool partial) {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
                 if (_markup.IsNone) {
                     OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), spreadsheet, "dxfs");
                     _markup = new OfficeXmlNode(tree, tree.Root);
                 }
                 OfficeXmlNode format = _markup.CreateElement(spreadsheet, "dxf");
+                bool skipped = false;
                 try {
-                    XlsbDifferentialFormatCodec.Read(format, record.Data, type => _workbook.AddDiagnostic(new XlsbImportDiagnostic(
+                    XlsbDifferentialFormatCodec.Read(format, record.Data, type => { skipped = true; _workbook.AddDiagnostic(new XlsbImportDiagnostic(
                         "xlsb-dxf-property-not-projected",
                         OfficeDiagnosticSeverity.Warning,
                         $"A differential format property of type 0x{type:X2} has no SpreadsheetML equivalent and is not projected.",
                         _partName,
                         record.Type,
-                        record.Offset)));
+                        record.Offset)); });
+                    partial = skipped;
                     return format;
                 } catch (EndOfStreamException exception) {
                     throw new InvalidDataException($"The BrtDXF record at offset {record.Offset} in '{_partName}' is truncated.", exception);

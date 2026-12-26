@@ -1,4 +1,7 @@
+using System.Text.RegularExpressions;
+using System.IO.Compression;
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Drawing;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Word;
 using OfficeIMO.Word;
@@ -43,6 +46,68 @@ public sealed class ReaderWordTextProjectionTests {
         Assert.DoesNotContain(StreamedCapability, lean.CapabilitiesUsed);
     }
 
+    [Fact]
+    public void ThePictureOfAnInlinePictureControlIsInTheMarkdown() {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-reader-picture-control-" + Guid.NewGuid().ToString("N") + ".png");
+        File.WriteAllBytes(path, OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.FromRgb(12, 34, 56))));
+        try {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Logo: ").AddPictureControl(path, tag: "Logo");
+
+            OfficeDocumentReadResult result = document.ReadDocument();
+
+            Assert.Matches(@"^Logo: +!\[", Assert.Single(result.Chunks).Markdown);
+            Assert.Single(result.Assets);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    // One graphic per document: the streamed pass leaves the whole document to the model when it meets one.
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    [InlineData(OfficeChartType.ColumnClustered, true)]
+    // Word 2016 charts sit in a compatibility choice with an empty fallback.
+    [InlineData(OfficeChartType.Waterfall)]
+    [InlineData(null)]
+    [InlineData(null, true)]
+    public void ChartAndSmartArtWordsAreInEveryProjection(OfficeChartType? chart, bool strict = false) {
+        using var saved = new MemoryStream();
+        using (WordDocument document = WordDocument.Create()) {
+            document.AddParagraph("Body");
+            if (chart is { } type) {
+                document.AddChart(type, new OfficeChartData(new[] { "North", "South" }, new[] { new OfficeSeries("Orders", new double[] { 10, 20 }) }),
+                    new WordChartOptions { Title = "Sales" });
+            } else {
+                document.AddSmartArt(WordSmartArtType.BasicProcess).SetNodeText(0, "Plan");
+            }
+            document.Save(saved);
+        }
+        if (strict) SaveAsStrict(saved);
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
+
+        foreach (ReaderProjection projection in new[] { ReaderProjection.Full, ReaderProjection.TextAndMetadata, ReaderProjection.Text }) {
+            string[] chunks = reader.ReadDocument(saved.ToArray(), "report.docx", new ReaderOptions { Projection = projection }).Chunks.Select(chunk => chunk.Text).ToArray();
+
+            Assert.Equal(new[] { "Body", chart == null ? "Plan" : "Sales\nSeries: Orders\nCategories: North; South" }, chunks);
+        }
+    }
+
+    // Strict files spell the namespaces, relationship types and graphic kinds differently.
+    private static void SaveAsStrict(MemoryStream package) {
+        using var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true);
+        foreach (ZipArchiveEntry entry in archive.Entries.Where(entry => entry.FullName.EndsWith(".xml", StringComparison.Ordinal) || entry.FullName.EndsWith(".rels", StringComparison.Ordinal)).ToArray()) {
+            string xml;
+            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+            xml = Regex.Replace(xml, "http://schemas\\.openxmlformats\\.org/(wordprocessingml|drawingml|officeDocument)/2006/(main|chart|diagram|wordprocessingDrawing|relationships)",
+                "http://purl.oclc.org/ooxml/$1/$2");
+            using Stream target = entry.Open();
+            target.SetLength(0);
+            using var writer = new StreamWriter(target);
+            writer.Write(xml);
+        }
+    }
+
     // Table shapes whose streamed text must still match the model: a grid wider than every row, a grid with no
     // rows, and a header row whose revised properties record it as an ordinary row.
     [Theory]
@@ -64,6 +129,23 @@ public sealed class ReaderWordTextProjectionTests {
 
         Assert.Equal(lean.GetText(), text.GetText());
         Assert.Equal(streams, text.CapabilitiesUsed.Contains(StreamedCapability));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TableNotesFollowTheRowLimit(bool headerRow) {
+        using WordDocument document = WordDocument.Create();
+        WordTable table = document.AddTable(3, 1);
+        for (int row = 0; row < 3; row++) table.Rows[row].Cells[0].Paragraphs[0].SetText("Row").AddFootnote("Note" + row);
+        table.Rows[0].RepeatHeaderRow = headerRow;
+
+        OfficeDocumentReadResult result = document.ReadDocument(options: new ReaderOptions { MaxTableRows = 1 });
+
+        string markdown = Assert.Single(result.Chunks, chunk => chunk.Tables?.Count > 0).Markdown!;
+        Assert.Contains("Note0", markdown);
+        Assert.Equal(headerRow, markdown.Contains("Note1"));
+        Assert.DoesNotContain("Note2", markdown);
     }
 
     [Theory]
@@ -408,5 +490,25 @@ public sealed class ReaderWordTextProjectionTests {
             document.Save();
         }
         return stream.ToArray();
+    }
+
+    [Theory]
+    [InlineData(ReaderProjection.Full)]
+    [InlineData(ReaderProjection.TextAndMetadata)]
+    [InlineData(ReaderProjection.Text)]
+    public void ChunksKeepFieldResultsAndTrackedInsertions(ReaderProjection projection) {
+        using WordDocument document = WordDocument.Create();
+        document.Properties.Title = "Quarterly";
+        document.AddParagraph("Title: ").AddField(WordFieldType.Title);
+        WordParagraph inserted = document.AddParagraph("Agreed ");
+        document.TrackChanges = true;
+        inserted.AddText("later");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(document.ToBytes(), "report.docx", new ReaderOptions { Projection = projection });
+
+        string text = string.Join("\n", result.Chunks.Select(chunk => chunk.Text));
+        Assert.Contains("Title: Quarterly", text);
+        Assert.Contains("Agreed later", text);
     }
 }

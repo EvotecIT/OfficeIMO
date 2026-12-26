@@ -435,7 +435,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     currentFormat.Highlight,
                     currentFormat.FontSizeHalfPoints,
                     currentFormat.ColorHex,
-                    currentFormat.FontFamily,
+                    currentFormat.Fonts,
                     runCharacterPositions,
                     currentHyperlinkTarget.Uri,
                     currentHyperlinkTarget.Anchor,

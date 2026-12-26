@@ -84,7 +84,7 @@ public sealed class SevenZipEnvelopeTests {
     [InlineData("bad-start-crc-leading-decoy.7z")]
     public void FindsTheFirstValidStartAndUsesSignatureRelativeOffsets(string file) {
         string path = Fixture("prefix/" + file);
-        var options = new ArchiveReaderOptions { MaxSevenZipPrefixBytes = 4096 };
+        var options = new ArchiveReaderOptions { MaxPrefixBytes = 4096 };
         using var inspection = ArchiveReader.Open(path, options);
         ArchiveEntry member = Assert.Single(inspection.Entries, x => x.RawName == "a-data.bin");
         using var copy = new MemoryStream();
@@ -95,7 +95,7 @@ public sealed class SevenZipEnvelopeTests {
     [Fact]
     public void DoesNotBacktrackAfterChoosingACrcValidStart() {
         string path = Fixture("prefix/bad-next-crc-leading-decoy.7z");
-        var options = new ArchiveReaderOptions { MaxSevenZipPrefixBytes = 4096 };
+        var options = new ArchiveReaderOptions { MaxPrefixBytes = 4096 };
 
         var error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(path, options));
 
@@ -109,7 +109,7 @@ public sealed class SevenZipEnvelopeTests {
         byte[] prefix = { 0x20, 0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, rarVersion, 0x00 };
         byte[] archive = File.ReadAllBytes(Fixture("lzma2-solid-encoded.7z"));
         using var source = new MemoryStream(prefix.Concat(archive).ToArray());
-        var options = new ArchiveReaderOptions { MaxSevenZipPrefixBytes = prefix.Length };
+        var options = new ArchiveReaderOptions { MaxPrefixBytes = prefix.Length };
 
         using ArchiveReader inspection = ArchiveReader.Open(source, options);
 
@@ -125,7 +125,7 @@ public sealed class SevenZipEnvelopeTests {
         string first = Fixture("prefix/split-case.7z.001");
         using var output = new ArchiveFixtures();
         Assert.Throws<NotSupportedException>(() => ArchiveReader.OpenSevenZipVolumes(first));
-        var options = new ArchiveExtractionOptions { MaxSevenZipPrefixBytes = 70, IncludeFile = path => path == "a-data.bin" };
+        var options = new ArchiveExtractionOptions { MaxPrefixBytes = 70, IncludeFile = path => path == "a-data.bin" };
 
         ArchiveExtractor.ExtractSevenZipVolumes(first, output.Destination, options);
 
@@ -138,10 +138,10 @@ public sealed class SevenZipEnvelopeTests {
         byte[] archive = File.ReadAllBytes(Fixture("lzma2-solid-encoded.7z"));
         var envelope = new byte[offset + archive.Length];
         Buffer.BlockCopy(archive, 0, envelope, offset, archive.Length);
-        var options = new ArchiveMemberReadOptions { MaxSevenZipPrefixBytes = offset - 1, IncludeFile = path => path == "a-data.bin" };
+        var options = new ArchiveMemberReadOptions { MaxPrefixBytes = offset - 1, IncludeFile = path => path == "a-data.bin" };
         Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadSevenZip(envelope, options));
 
-        options.MaxSevenZipPrefixBytes = offset;
+        options.MaxPrefixBytes = offset;
         ArchiveMemberData member = Assert.Single(ArchiveFormatReader.ReadSevenZip(envelope, options));
 
         Assert.Equal(File.ReadAllBytes(Fixture("a-data.bin")), member.Data);

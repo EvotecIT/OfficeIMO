@@ -1,9 +1,10 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    private static PdfFormFieldStyle ScaleFormWidgetStyle(PdfFormFieldStyle style, double scale) {
-        if (scale == 1D) return style;
+    private static PdfFormFieldStyle ScaleFormWidgetStyle(PdfFormFieldStyle style, double scale, int rotation) {
+        if (scale == 1D && rotation == 0) return style;
         PdfFormFieldStyle scaled = style.Clone();
+        scaled.WidgetRotation = rotation;
         scaled.BorderWidth *= scale;
         scaled.CornerRadius *= scale;
         if (scaled.BorderDashPattern != null) {

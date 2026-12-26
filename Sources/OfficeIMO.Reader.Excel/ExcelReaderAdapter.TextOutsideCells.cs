@@ -1,0 +1,126 @@
+using System.Globalization;
+using System.Text;
+using OfficeIMO.Excel;
+
+namespace OfficeIMO.Reader.Excel;
+
+internal static partial class ExcelReaderAdapter {
+    /// <summary>
+    /// Reads the words a worksheet shows outside its cells: notes and comment threads, shapes, charts, headers and
+    /// footers. A selected range keeps only the notes and shapes that belong to its cells.
+    /// </summary>
+    private static List<(string Label, string Text)> ReadTextOutsideCells(ExcelSheet sheet, string? a1Range) {
+        int startRow = 0, startColumn = 0, endRow = 0, endColumn = 0;
+        bool selected = !string.IsNullOrWhiteSpace(a1Range)
+            && ExcelA1.TryParseRange(a1Range!, out startRow, out startColumn, out endRow, out endColumn);
+        bool Includes(int row, int column) => !selected
+            || row >= startRow && row <= endRow && column >= startColumn && column <= endColumn;
+
+        var lines = new List<(string Label, string Text)>();
+        void Add(string label, string? text) {
+            if (!string.IsNullOrWhiteSpace(text)) lines.Add((label, text!.Trim()));
+        }
+
+        foreach (ExcelCommentInfo note in sheet.GetDisplayedComments()) {
+            if (Includes(note.Row, note.Column))
+                Add("Note " + note.CellReference + (string.IsNullOrWhiteSpace(note.Author) ? string.Empty : " (" + note.Author + ")"), note.Text);
+        }
+        foreach ((string? cell, _, string text) in sheet.GetShapeTexts()) {
+            if (cell == null ? !selected : ExcelA1.ParseCellRef(cell) is var (row, column) && Includes(row, column)) Add("Shape", text);
+        }
+        if (selected) return lines;
+        foreach (ExcelChart chart in sheet.ClassicCharts)
+            Add("Chart", string.Join("; ", new[] { chart.Title }.Concat(chart.GetAxisAndTrendlineWords()).Concat(chart.GetWordsStoredInChart()).Concat(chart.GetUndrawnWords())
+                .Where(static word => !string.IsNullOrWhiteSpace(word)).Distinct(StringComparer.Ordinal)));
+        foreach ((bool footer, string text) in sheet.GetHeaderFooterTexts()) Add(footer ? "Footer" : "Header", text);
+        return lines;
+    }
+
+    /// <summary>Emits those words after the sheet's rows, in chunks that respect the caller's size.</summary>
+    private static IEnumerable<ReaderChunk> ExtractTextOutsideCells(ExcelSheet sheet, string sourceName, ReaderOptions readerOptions,
+        string? a1Range, IReadOnlyList<string>? sheetWarnings, IReadOnlyList<string>? documentWarnings, CancellationToken cancellationToken) {
+        List<(string Label, string Text)> lines = ReadTextOutsideCells(sheet, a1Range);
+        int maximum = readerOptions.MaxChars > 0 ? readerOptions.MaxChars : int.MaxValue;
+        bool writeMarkdown = readerOptions.Projection == ReaderProjection.Full;
+        var text = new StringBuilder();
+        var markdown = new StringBuilder();
+        int index = 0;
+
+        ReaderChunk Flush() {
+            var chunk = new ReaderChunk {
+                Id = "excel-" + Path.GetFileName(sourceName) + "-" + sheet.Name + "-text-" + index.ToString("D4", CultureInfo.InvariantCulture),
+                Kind = ReaderInputKind.Excel,
+                Location = new ReaderLocation {
+                    Path = sourceName, Sheet = sheet.Name, SourceBlockIndex = index, SourceBlockKind = "sheet-text"
+                },
+                Text = text.ToString(),
+                Markdown = writeMarkdown ? markdown.ToString() : null,
+                Warnings = index == 0 ? Combine(documentWarnings, sheetWarnings) : null
+            };
+            index++;
+            text.Clear();
+            markdown.Clear();
+            return chunk;
+        }
+
+        foreach ((string label, string value) in lines) {
+            cancellationToken.ThrowIfCancellationRequested();
+            // Every part of a long note repeats its label, so an overlong author must not fill the chunks.
+            int labelLimit = Math.Max(16, Math.Min(maximum / 4, 200));
+            if (char.IsHighSurrogate(label[Math.Min(label.Length, labelLimit) - 1])) labelLimit--;
+            string prefix = (label.Length > labelLimit ? label.Substring(0, labelLimit) : label) + ": ";
+            int prefixLength = writeMarkdown ? EscapeMarkdown(prefix).Length : prefix.Length;
+            for (int start = 0; start < value.Length;) {
+                // Escaping can lengthen the Markdown, so the longer of the two decides what still fits.
+                int used = Math.Max(text.Length, markdown.Length) + prefixLength + 4;
+                int length = Math.Min(value.Length - start, Math.Max(0, maximum - used));
+                while (length > 1 && writeMarkdown && used + EscapeMarkdown(value.Substring(start, length)).Length > maximum) length /= 2;
+                if (length < value.Length - start && text.Length > 0) {
+                    yield return Flush();
+                    continue;
+                }
+                // A size too small for a label and one character still has to move forward.
+                length = Math.Max(1, length);
+                if (length < value.Length - start && char.IsHighSurrogate(value[start + length - 1])) length = length > 1 ? length - 1 : 2;
+                string part = value.Substring(start, length);
+                if (text.Length > 0) {
+                    text.Append('\n');
+                    markdown.Append('\n');
+                }
+                text.Append(prefix).Append(part);
+                markdown.Append("- ").Append(EscapeMarkdown(prefix)).Append(EscapeMarkdown(part));
+                start += length;
+            }
+        }
+        if (text.Length > 0 || index == 0 && sheetWarnings is { Count: > 0 }) yield return Flush();
+    }
+
+    private static IReadOnlyList<string>? BuildSheetWarnings(ExcelSheet sheet) {
+        var warnings = new List<string>();
+        int controls = sheet.CountFormControls();
+        if (controls > 0) warnings.Add(controls.ToString(CultureInfo.InvariantCulture) + " form or ActiveX control(s) on worksheet '" + sheet.Name + "' were not read, including their captions.");
+        int formats = sheet.CountConditionalFormatsWithWords();
+        if (formats > 0) warnings.Add("Words added by " + formats.ToString(CultureInfo.InvariantCulture) + " conditional number format(s) on worksheet '" + sheet.Name + "' were not read.");
+        return warnings.Count == 0 ? null : warnings;
+    }
+
+    /// <summary>The document's own warnings: what a legacy import left out and the chart sheets, which hold no cells.</summary>
+    private static IReadOnlyList<string>? BuildDocumentWarnings(ExcelDocument document, ReaderExcelOptions options) {
+        IReadOnlyList<string>? legacy = BuildLegacyWarnings(document);
+        if (!string.IsNullOrWhiteSpace(options.SheetName) || document.SourceFormat == ExcelFileFormat.Xls) return legacy;
+        var chartSheets = new List<string>();
+        AddBounded(chartSheets, document.ChartSheets.Select(static sheet => "Chart sheet '" + sheet.Name + "' was not read."), 8, "Additional chart sheets were not read.");
+        return Combine(legacy, chartSheets);
+    }
+
+    private static string EscapeMarkdown(string value) {
+        var escaped = new StringBuilder(value.Length + 8);
+        foreach (char character in value) {
+            if (character is '\\' or '`' or '*' or '_' or '[' or ']' or '<' or '>' or '#' or '|') escaped.Append('\\');
+            if (character == '\r') continue;
+            escaped.Append(character);
+            if (character == '\n') escaped.Append("  ");
+        }
+        return escaped.ToString();
+    }
+}

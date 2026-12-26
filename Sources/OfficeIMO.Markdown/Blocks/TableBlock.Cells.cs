@@ -15,7 +15,7 @@ public sealed partial class TableBlock {
 
     private void EnsureRealizedCells() => EnsureRealizedCells(ComputeContentSignature(), GetEffectiveColumnCount());
 
-    private void EnsureRealizedCells(int contentSignature, int columnCount) {
+    private void EnsureRealizedCells(ulong contentSignature, int columnCount) {
         bool useStructuredCells = StructuredContentSignature.HasValue && StructuredContentSignature.Value == contentSignature;
 
         if (_cachedHeaderCells != null
@@ -101,7 +101,7 @@ public sealed partial class TableBlock {
 
     private IReadOnlyList<IReadOnlyList<InlineSequence>> BuildRowInlines() => BuildRowInlines(ComputeContentSignature(), GetEffectiveColumnCount());
 
-    private IReadOnlyList<IReadOnlyList<InlineSequence>> BuildRowInlines(int contentSignature, int columnCount) {
+    private IReadOnlyList<IReadOnlyList<InlineSequence>> BuildRowInlines(ulong contentSignature, int columnCount) {
         if (Rows.Count == 0) {
             return Array.Empty<IReadOnlyList<InlineSequence>>();
         }
@@ -190,7 +190,9 @@ public sealed partial class TableBlock {
                     break;
                 case '\\':
                     builder ??= AllocateCellBuilder(value, i);
-                    if (preserveMarkdownEscapes && i + 1 < value.Length && IsMarkdownBackslashEscapable(value[i + 1])) {
+                    // A backslash before the line end is the hard break that the tag replaces.
+                    if (preserveMarkdownEscapes && i + 1 < value.Length && value[i + 1] is '\r' or '\n') break;
+                    if (preserveMarkdownEscapes && i + 1 < value.Length && MarkdownReader.IsBackslashEscapable(value[i + 1])) {
                         builder.Append('\\').Append(value[++i]);
                     } else if (!preserveMarkdownEscapes && i + 1 < value.Length && IsMarkdownBackslashEscapable(value[i + 1])) {
                         builder.Append("\\\\").Append('\\').Append(value[++i]);

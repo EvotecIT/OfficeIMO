@@ -437,6 +437,32 @@ public sealed class ExcelAutomaticTypedMappingValuesTests {
         }
     }
 
+    [Fact]
+    public void ParallelRowsWhoseColumnsMatchTheirPropertiesAreBuiltWhereTheyAreRead() {
+        // A binary worksheet is parsed on the calling thread, so workers would only copy its values into the rows.
+        const int count = 40;
+        string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.ParallelDirect.{Guid.NewGuid():N}.xlsb");
+        try {
+            using (var document = ExcelDocument.Create(path)) {
+                document.AddSheet("Data").WriteData(Enumerable.Range(0, count).Select(index => new { Id = index, Name = $"name {index}" }));
+                document.Save();
+            }
+            using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { InferSchema = true });
+            ThreadRecordingRow[] rows = reader.RowsAsParallel<ThreadRecordingRow>(new ParallelRowMappingOptions {
+                MaxDegreeOfParallelism = 4, BatchSize = 2
+            }).ToArray();
+            Assert.Equal(Enumerable.Range(0, count), rows.Select(row => row.Id));
+            Assert.All(rows, row => Assert.Equal($"name {row.Id}", row.Name));
+            Assert.All(rows, row => Assert.Equal(Environment.CurrentManagedThreadId, row.ThreadId));
+        } finally { File.Delete(path); }
+    }
+
+    private sealed class ThreadRecordingRow {
+        internal int ThreadId { get; } = Environment.CurrentManagedThreadId;
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+    }
+
     [Theory]
     [InlineData(".xls")]
     [InlineData(".xlsb")]

@@ -286,6 +286,7 @@ internal sealed partial class ContentStreamBuilder {
             T._syntheticWeightScope = false;
         }
         T._syntheticBold = false;
+        T._outlined = false;
         return this;
     }
 

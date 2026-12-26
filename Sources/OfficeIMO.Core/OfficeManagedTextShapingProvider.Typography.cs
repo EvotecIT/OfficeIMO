@@ -60,6 +60,8 @@ public sealed partial class OfficeManagedTextShapingProvider {
             if (!OfficeOpenTypeMarkPositioning.TryGetAttachments(request.FontDataForShaping, tokens,
                 request.Language, request.FeatureSettings, request.CancellationToken, out OfficeOpenTypeMarkAttachment[] attachments,
                 positionIndicInLookupOrder: combinedPositioning, cached.Reader, cached.GlyphFilter)) return null;
+            bool enclosed = (!request.FeatureSettings.TryGetValue("mark", out int mark) || mark != 0) && HasUnattachedEnclosingMark(tokens, attachments);
+            if (enclosed && variable) return null;
             if (variable) {
                 List<int> nominalVisual = ResolveTypographyVisualOrder(request, tokens, attachments, starts, levels, out int[] nominalClusters);
                 return CompleteNominalTypography(request, font, tokens, attachments, nominalClusters, nominalVisual,
@@ -89,6 +91,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
                 if (!TryPositionTypography(font, tokens, request, out positions, options)) return null;
                 visual = ResolveTypographyVisualOrder(request, tokens, attachments, starts, levels, out logicalClusters);
             }
+            if (enclosed && !TryCenterEnclosingMarks(reader, tokens, attachments, positions, request.CancellationToken)) return null;
             OfficeTextShapingResult result = CompleteTypography(request, reader, tokens, attachments, positions, logicalClusters, visual,
                 (paragraphLevel & 1) == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight, indic || mainlandSyllables);
             if (cacheProfile && result.Glyphs.Count <= 256) cached.RememberProfileRun(profileKey, result);
@@ -140,6 +143,8 @@ public sealed partial class OfficeManagedTextShapingProvider {
             if (script == "arab") {
                 if (!substitution.TryApplyArabicDefaults(segment, request.FeatureSettings, request.Language,
                     request.CancellationToken, request.Text, context)) return false;
+            } else if (script == "sinh") {
+                if (!substitution.TryApplySinhalaDefaults(segment, context)) return false;
             } else if (OfficeIndicProfiles.IsActiveTag(script)) {
                 if (!substitution.TryApplyIndicDefaults(segment, script, context)) return false;
             } else if (OfficeSoutheastAsianProfiles.IsActiveTag(script)) {
@@ -196,15 +201,17 @@ public sealed partial class OfficeManagedTextShapingProvider {
             // Positioning admits only placement on marks, from lookups after attachment.
             bool control = OfficeManagedTextShaper.IsNonPaintingControl(tokens[index].Scalar);
             bool zero = ZeroTypographyAdvance(tokens[index], attachments[index], request.Text, logicalClusters[index]);
-            if (zero
+            // A Burmese mark loses its own width before positioning, so an adjustment of the font still applies.
+            bool adjustable = zero && !control && OfficeSoutheastAsianProfiles.ScriptTag(tokens[index].Scalar) == "mym2";
+            if (zero && !adjustable
                 && (control && (positions[index].XPlacement != 0 || positions[index].YPlacement != 0)
                     || positions[index].XAdvance != 0 || positions[index].YAdvance != 0))
                 throw new InvalidDataException("A zero-advance mark cannot discard font positioning.");
             pen[index] = cursor; penY[index] = cursorY;
-            advances[index] = zero ? 0
+            advances[index] = zero ? positions[index].XAdvance
                 : checked(reader.AdvanceWidth(tokens[index].GlyphId) + positions[index].XAdvance);
             cursor = checked(cursor + advances[index]);
-            cursorY = checked(cursorY + (zero ? 0 : positions[index].YAdvance));
+            cursorY = checked(cursorY + positions[index].YAdvance);
         }
         var originX = new int[tokens.Count]; var originY = new int[tokens.Count];
         for (int index = 0; index < tokens.Count; index++) {
@@ -224,7 +231,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             OfficeOpenTypeSubstitution.GlyphToken token = tokens[index];
             int offsetX = checked(originX[index] - pen[index]);
             int offsetY = checked(originY[index] - penY[index]);
-            int advanceY = ZeroTypographyAdvance(token, attachments[index], request.Text, logicalClusters[index]) ? 0 : positions[index].YAdvance;
+            int advanceY = positions[index].YAdvance;
             int cluster = logicalClusters[index];
             clusters[glyphs.Count] = cluster;
             int sourceIndex = token.TextIndex;
@@ -250,7 +257,9 @@ public sealed partial class OfficeManagedTextShapingProvider {
     private static bool ZeroTypographyAdvance(OfficeOpenTypeSubstitution.GlyphToken token,
         OfficeOpenTypeMarkAttachment attachment, string source, int clusterStart) {
         if (OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar)) return true;
-        if (!attachment.IsMark || OfficeIndicProfiles.IsIndic(token.Scalar)) return false;
+        if (!attachment.IsMark) return false;
+        // Sinhala fonts draw the marks they do not attach over the preceding letter.
+        if (OfficeIndicProfiles.ScriptTag(token.Scalar) is string script) return script == "sinh";
         // A shared mark follows the script of the cluster it belongs to. Some
         // Indic spacing marks, including Vedic signs, have a font-defined advance.
         return !OfficeIndicProfiles.IsSharedIndic(token.Scalar) ||

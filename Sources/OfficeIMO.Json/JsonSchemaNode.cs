@@ -98,7 +98,9 @@ internal sealed class JsonSchemaNode {
     public JsonSchemaNode? RefTarget, DynamicRefTarget;
     public string? RefError, DynamicRefError;
     public string? DynamicAnchorName;
-    public bool RefResolved, DynamicRefResolved;
+    /// <summary>Set after the target or its error, which are read without a lock once it is true.</summary>
+    public volatile bool RefResolved;
+    public bool DynamicRefResolved;
 
     internal readonly struct PatternSchema {
         public PatternSchema(string pattern, Regex regex, JsonSchemaNode schema) {

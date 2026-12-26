@@ -205,17 +205,23 @@ public sealed class EmailDkimTests {
     }
 
     [Fact]
-    public async Task DocumentOverloadRequiresRetainedSourceBytes() {
+    public async Task MessageCheckNeedsTheReceivedBytes() {
         byte[] raw = ReadFixture("rfc8463-appendix-a.eml");
         EmailDocument preserved = EmailDocument.Load(raw, new EmailLoadOptions { PreserveRawSource = true });
         EmailDocument regenerated = EmailDocument.Load(raw);
 
-        EmailDkimVerificationResult verified = await EmailDkim.VerifyAsync(preserved, Rfc8463Keys(), Verifier);
-        EmailDkimVerificationResult missing = await EmailDkim.VerifyAsync(regenerated, Rfc8463Keys(), Verifier);
+        EmailDkimVerificationResult verified = await preserved.Security.VerifyDkimAsync(Rfc8463Keys(), Verifier);
 
         Assert.Equal(2, verified.Signatures.Count(signature => signature.IsPass));
-        Assert.Empty(missing.Signatures);
-        Assert.Contains(missing.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_AUTH_RAW_SOURCE_MISSING");
+        InvalidOperationException missing = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            regenerated.Security.VerifyDkimAsync(Rfc8463Keys(), Verifier));
+        Assert.Contains("PreserveRawSource", missing.Message);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => regenerated.Security.VerifyArcAsync(Rfc8463Keys(), Verifier));
+
+        preserved.Subject = "Edited";
+        InvalidOperationException edited = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            preserved.Security.VerifyDkimAsync(Rfc8463Keys(), Verifier));
+        Assert.Contains("changed after loading", edited.Message);
     }
 
     [Fact]

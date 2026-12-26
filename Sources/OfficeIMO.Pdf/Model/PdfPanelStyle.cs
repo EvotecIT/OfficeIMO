@@ -20,7 +20,7 @@ public sealed class PdfPanelStyle {
     /// the content at the top, 0.5 centers it and 1 places it at the bottom.
     /// </summary>
     internal double ContentAlignment { get; set; }
-    private OfficeAlignment _align = OfficeAlignment.Left;
+    private OfficeAlignment _align = OfficeAlignment.Start;
     private global::OfficeIMO.OfficeLength _borderWidth = global::OfficeIMO.OfficeLength.Points(0.5);
     private global::OfficeIMO.OfficeLength _cornerRadius;
     private global::OfficeIMO.OfficeInsets _padding = global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(6));
@@ -35,6 +35,8 @@ public sealed class PdfPanelStyle {
 
     internal double? PaddingTopOverride { get; set; }
     internal double? ContinuationPaddingTopOverride { get; set; }
+    /// <summary>The bottom padding of a repeated decoration while its content continues, when only its end takes the whole padding.</summary>
+    internal double? ContinuationPaddingBottomOverride { get; set; }
     // A joined frame can restore the preceding separator when a new element
     // starts on a fresh page or column. Continuing an element stays undecorated.
     internal double? FrameStartPaddingTopOverride { get; set; }
@@ -140,13 +142,17 @@ public sealed class PdfPanelStyle {
         }
     }
 
+    /// <summary>Height of the content repeated at the top of each continued fragment.</summary>
+    internal double RepeatedContentHeight { get; set; }
+
     internal double GetFragmentTopPadding(bool isContinuation) => !isContinuation ? TopPadding :
-        RepeatFragmentDecoration ? ContinuationPaddingTopOverride ?? TopPadding : 0D;
+        (RepeatFragmentDecoration ? ContinuationPaddingTopOverride ?? TopPadding : 0D) + RepeatedContentHeight;
 
     internal double GetFragmentBottomPadding(bool continues) =>
-        RepeatFragmentDecoration || !continues ? BottomPadding : 0D;
+        !continues ? BottomPadding : RepeatFragmentDecoration ? ContinuationPaddingBottomOverride ?? BottomPadding : 0D;
 
-    internal double FragmentPaddingReservation => RepeatFragmentDecoration ? Math.Max(0D, BottomPadding - FragmentBottomInset.ToPoints()) : 0D;
+    internal double FragmentPaddingReservation =>
+        Math.Max(0D, GetFragmentBottomPadding(continues: true) - FragmentBottomInset.ToPoints());
 
     internal double FullFragmentPaddingReservation => FragmentPaddingReservation +
         Math.Max(0D, GetFragmentTopPadding(isContinuation: true) - FragmentBottomInset.ToPoints());
@@ -169,12 +175,14 @@ public sealed class PdfPanelStyle {
     }
     /// <summary>Horizontal alignment of the panel box within the content area.</summary>
     public OfficeAlignment Alignment {
-        get => _align;
+        get => Guard.LeftCenterRightAlign(_align, nameof(Alignment), "Panel box");
         set {
-            value = Guard.LeftCenterRightAlign(value, nameof(Alignment), "Panel box");
+            Guard.LeftCenterRightAlign(value, nameof(Alignment), "Panel box");
             _align = value;
         }
     }
+    /// <summary>The alignment as authored: Start and End follow the content direction.</summary>
+    internal OfficeAlignment LogicalAlignment => _align;
     /// <summary>Vertical space before the panel in the surrounding document flow, in points.</summary>
     public global::OfficeIMO.OfficeLength SpacingBefore {
         get => _spacingBefore;
@@ -203,6 +211,7 @@ public sealed class PdfPanelStyle {
             BorderColor = BorderColor,
             PaddingTopOverride = PaddingTopOverride,
             ContinuationPaddingTopOverride = ContinuationPaddingTopOverride,
+            ContinuationPaddingBottomOverride = ContinuationPaddingBottomOverride,
             FrameStartPaddingTopOverride = FrameStartPaddingTopOverride,
             FrameStartTopBorder = FrameStartTopBorder?.Clone(),
             BorderContinuesWithNext = BorderContinuesWithNext,
@@ -224,13 +233,14 @@ public sealed class PdfPanelStyle {
             LeftInset = LeftInset,
             RightInset = RightInset,
             MaxWidth = MaxWidth,
-            Alignment = Alignment,
+            Alignment = _align,
             SpacingBefore = SpacingBefore,
             SpacingAfter = SpacingAfter,
             KeepTogether = KeepTogether,
             KeepWithNext = KeepWithNext,
             AnchoredCanvas = AnchoredCanvas,
             MinimumContentHeight = MinimumContentHeight,
+            RepeatedContentHeight = RepeatedContentHeight,
             ContentAlignment = ContentAlignment
         };
     }

@@ -162,7 +162,8 @@ namespace OfficeIMO.Excel {
 
         private static bool HasPicturePlaceholder(params string[] values) {
             foreach (string value in values) {
-                if (HasHeaderFooterCode(value, 'G')) {
+                if (HasHeaderFooterCode(value, 'G') || !string.IsNullOrEmpty(value) && HeaderFooterCodes(value).Any(token => token.Code == '[' &&
+                    string.Compare(value, token.Offset + 1, "[Picture]", 0, 9, StringComparison.OrdinalIgnoreCase) == 0)) {
                     return true;
                 }
             }

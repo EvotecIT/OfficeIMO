@@ -28,6 +28,7 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 OfficeOpenXmlThemeColorResolver.ResolveColor(child, scheme).HasValue) continue;
             if (drawing && name == "noFill") continue;
             if (drawing && name == "pattFill" && filled && OfficeOpenXmlChartPointStyles.IsSupportedPattern(child, scheme)) continue;
+            if (drawing && name == "gradFill" && filled && OfficeOpenXmlChartPointStyles.IsSupportedGradient(child, scheme)) continue;
             if (!(drawing && name == "ln")) return false;
             OfficeXmlNode outline = child;
             // Marker-only series retain native line metadata that has no rendered

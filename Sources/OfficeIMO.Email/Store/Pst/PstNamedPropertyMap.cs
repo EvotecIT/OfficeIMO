@@ -48,7 +48,7 @@ internal sealed class PstNamedPropertyMap {
     }
 
     internal static PstNamedPropertyMap Read(IEnumerable<MapiProperty> properties,
-        IList<EmailStoreDiagnostic> diagnostics, string location) {
+        IList<EmailDiagnostic> diagnostics, string location) {
         var result = new PstNamedPropertyMap();
         byte[] entries = GetBytes(properties, MapiKnownProperties.PidTag.NameidStreamEntry);
         byte[] guids = GetBytes(properties, MapiKnownProperties.PidTag.NameidStreamGuid);
@@ -56,13 +56,16 @@ internal sealed class PstNamedPropertyMap {
         if (entries.Length == 0) return result;
 
         if (entries.Length % 8 != 0 || guids.Length % 16 != 0) {
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_NAMEID_MALFORMED",
                 "The PST named-property mapping streams have invalid lengths.",
                 OfficeDiagnosticSeverity.Error,
                 location));
         }
 
+        // Several entries can share one name, but different names never overlap, so together they fit in their stream.
+        var names = new Dictionary<uint, string?>();
+        long remainingNameBytes = strings.Length;
         int count = entries.Length / 8;
         for (int index = 0; index < count; index++) {
             int offset = index * 8;
@@ -70,7 +73,7 @@ internal sealed class PstNamedPropertyMap {
             ushort guidAndKind = PstBinary.UInt16(entries, offset + 4);
             ushort propertyIndex = PstBinary.UInt16(entries, offset + 6);
             if (propertyIndex > 0x7FFF) {
-                diagnostics.Add(new EmailStoreDiagnostic(
+                diagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_PST_NAMEID_PROPERTY_INDEX_INVALID",
                     string.Concat("Named-property index ",
                         propertyIndex.ToString(CultureInfo.InvariantCulture),
@@ -84,7 +87,7 @@ internal sealed class PstNamedPropertyMap {
             bool stringNamed = (guidAndKind & 0x0001) != 0;
             Guid? propertySet = ResolveGuid(guidIndex, guids, stringNamed);
             if (!propertySet.HasValue) {
-                diagnostics.Add(new EmailStoreDiagnostic(
+                diagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_PST_NAMEID_GUID_INVALID",
                     string.Concat("Named property 0x",
                         (0x8000 + propertyIndex).ToString("X4", CultureInfo.InvariantCulture),
@@ -96,9 +99,12 @@ internal sealed class PstNamedPropertyMap {
 
             MapiNamedProperty name;
             if (stringNamed) {
-                string? text = ReadName(strings, identifier);
+                if (!names.TryGetValue(identifier, out string? text)) {
+                    text = ReadName(strings, identifier, ref remainingNameBytes);
+                    names.Add(identifier, text);
+                }
                 if (text == null) {
-                    diagnostics.Add(new EmailStoreDiagnostic(
+                    diagnostics.Add(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_PST_NAMEID_STRING_INVALID",
                         "A string-named property references an invalid string-stream offset.",
                         OfficeDiagnosticSeverity.Warning,
@@ -130,13 +136,14 @@ internal sealed class PstNamedPropertyMap {
         return new Guid(value);
     }
 
-    private static string? ReadName(byte[] bytes, uint rawOffset) {
+    private static string? ReadName(byte[] bytes, uint rawOffset, ref long remainingBytes) {
         if (rawOffset > int.MaxValue) return null;
         int offset = (int)rawOffset;
         if (offset < 0 || offset + 4 > bytes.Length) return null;
         uint rawLength = PstBinary.UInt32(bytes, offset);
         if (rawLength > int.MaxValue || (rawLength & 1) != 0 ||
-            offset + 4 > bytes.Length - (int)rawLength) return null;
+            offset + 4 > bytes.Length - (int)rawLength || rawLength > remainingBytes) return null;
+        remainingBytes -= rawLength;
         return Encoding.Unicode.GetString(bytes, offset + 4, (int)rawLength);
     }
 }

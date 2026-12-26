@@ -13,6 +13,7 @@ public sealed partial class PdfLogicalPage {
         bool includeFormWidgets = true,
         bool recoverDecodableText = false,
         PdfIndexedSoftMaskPngMemo? indexedSoftMaskMemo = null,
+        bool headerStylesOnly = false,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         // Table styling, optional-content and visual-count passes each read the page content.
@@ -121,7 +122,7 @@ public sealed partial class PdfLogicalPage {
         }
 
         if (includeImages && tables.Count > 0) {
-            PdfLogicalTableCellStyleAnalysis.Assign(page, tables, cancellationToken);
+            PdfLogicalTableCellStyleAnalysis.Assign(page, tables, headerStylesOnly, cancellationToken);
         }
 
         IReadOnlyList<PdfImagePlacement> imagePlacements = !includeImages ? Array.Empty<PdfImagePlacement>() : analysis is not null
@@ -151,7 +152,7 @@ public sealed partial class PdfLogicalPage {
             elements.Add(logicalLink);
         }
 
-        IReadOnlyList<PdfAnnotation> readAnnotations = page.GetAnnotations();
+        IReadOnlyList<PdfAnnotation> readAnnotations = page.GetAnnotations(cancellationToken);
         var annotations = new List<PdfAnnotation>(readAnnotations.Count);
         for (int i = 0; i < readAnnotations.Count; i++) {
             annotations.Add(readAnnotations[i].WithPageNumber(pageNumber));

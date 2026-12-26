@@ -18,4 +18,10 @@ public sealed class PdfPageInteractionOptions {
     /// <see cref="IncludeInvisibleText"/> is set. Disabled by default.
     /// </summary>
     public bool IncludeTextRenderingMode3 { get; set; }
+
+    /// <summary>Emits text regions alone, which a document that allows only screen readers still permits.</summary>
+    internal bool TextOnly { get; set; }
+
+    /// <summary>Skips text without a readable mapping and stops at the region limit, where the default is to throw.</summary>
+    internal bool ReadableTextOnly { get; set; }
 }

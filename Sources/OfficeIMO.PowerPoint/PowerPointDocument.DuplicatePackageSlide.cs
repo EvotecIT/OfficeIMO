@@ -10,7 +10,7 @@ namespace OfficeIMO.PowerPoint {
         private PowerPointSlide DuplicatePackageSlide(int index, int targetIndex) {
             OfficeOpcEditablePackage package = EditablePackage
                 ?? throw new InvalidOperationException("The presentation does not have an editable package.");
-            PackageSlideList slides = PackageSlideList.Read(package, skipBlankEntries: true)
+            PackageSlideList slides = ReadSlideList(package, skipBlankEntries: true)
                 ?? throw new InvalidDataException("The presentation's slide relationships could not be read.");
             List<uint> ids = slides.ReadIds()
                 ?? throw new InvalidDataException("The presentation contains an invalid slide ID.");
@@ -30,16 +30,18 @@ namespace OfficeIMO.PowerPoint {
             bool sharesParts = TryReadSharedRelationships(package, source, out var internalRelationships, out var externalRelationships)
                 && string.Equals(PartDirectory(source), folder, StringComparison.OrdinalIgnoreCase);
             bool rooted = !sharesParts || _rootedAuthoringTargets || legacyShow != null;
-            OfficeXmlTree mainRelationships = package.GetRelationships(slides.Main);
             long nextRelationship = _slideRelationshipSearchStart;
-            string relationshipId = ReserveSlideRelationshipId(ReadPackageRelationshipIds(mainRelationships), ref nextRelationship);
+            string relationshipId = NextFreeRelationshipId(package, slides.Main, ref nextRelationship);
             bool hadSequence = _packagePartSequence?.ContainsKey(SlideContentType) == true;
             int previousSequence = hadSequence ? _packagePartSequence![SlideContentType] : 0;
             string partName;
+            int entry = OfficeXmlTree.NoNode;
 
             List<CopiedSlidePart>? copies;
             try {
-                partName = NextPartName(package, SlideContentType, folder + "slide", ".xml");
+                // Relationships left behind by a slide that is gone belong to its name, so a copy takes another one.
+                do partName = NextPartName(package, SlideContentType, folder + "slide", ".xml");
+                while (package.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(partName)));
                 copies = sharesParts ? null : PlanDuplicatedSlideParts(package, source, partName)
                     ?? throw new InvalidDataException("The slide's relationships could not be copied.");
                 byte[] sourceBytes = copies == null ? package.ReadPartBytesForSave(source) : copies[0].Bytes;
@@ -53,34 +55,55 @@ namespace OfficeIMO.PowerPoint {
                 }
                 if (copies != null) copies[0] = copies[0] with { Bytes = sourceBytes };
 
-                using OfficeOpcEditablePackage.Edit edit = package.BeginEdit();
-                package.GetXml(slides.Main);
                 int p14 = package.Namespaces.GetId(PowerPointTreeSections.P14Namespace);
                 bool plannedSections = PowerPointTreeSections.TryPlanAdded(presentation, p14, ids, targetIndex,
-                    out PowerPointTreeSections.Plan? sections, out _);
+                    out PowerPointTreeSections.Plan? sections, out int sectionEntry);
 
-                if (copies != null) {
-                    WriteDuplicatedSlideParts(package, copies);
-                } else {
-                    package.CreateBinaryPart(partName, SlideContentType, sourceBytes);
-                    foreach ((string id, string type, string target, bool external) in internalRelationships.Concat(externalRelationships)) {
-                        string copiedTarget = rooted && !external && type != HyperlinkRelationshipType
-                            ? OfficeOpcPartNames.ResolveRelationshipTarget(OfficeOpcPartNames.GetRelationshipsPartName(source), target) ?? target
-                            : target;
-                        package.AddRelationship(partName, type, copiedTarget, external, id);
+                // A failed copy takes out what it added. Keeping the parts as they were instead would write the whole
+                // presentation part, its relationships and the content types for every slide.
+                bool createdParts = false, linkedSlide = false;
+                try {
+                    if (copies != null) {
+                        WriteDuplicatedSlideParts(package, copies);
+                        createdParts = true;
+                    } else {
+                        package.CreateBinaryPart(partName, SlideContentType, sourceBytes);
+                        createdParts = true;
+                        foreach ((string id, string type, string target, bool external) in internalRelationships.Concat(externalRelationships)) {
+                            string copiedTarget = rooted && !external && type != HyperlinkRelationshipType
+                                ? OfficeOpcPartNames.ResolveRelationshipTarget(OfficeOpcPartNames.GetRelationshipsPartName(source), target) ?? target
+                                : target;
+                            package.AddRelationship(partName, type, copiedTarget, external, id);
+                        }
                     }
-                }
-                package.AddRelationship(slides.Main, slides.SlideRelationshipType,
-                    rooted ? partName : OfficeOpcPartNames.GetRelativeTarget(slides.Main, partName), id: relationshipId);
+                    package.AddRelationship(slides.Main, slides.SlideRelationshipType,
+                        rooted ? partName : OfficeOpcPartNames.GetRelativeTarget(slides.Main, partName), id: relationshipId);
+                    linkedSlide = true;
 
-                int entry = slides.CreateSlideId(newId, relationshipId);
-                int reference = targetIndex < slides.Entries.Count
-                    ? slides.Entries[targetIndex].Node
-                    : PowerPointSlide.FindTerminalExtension(new OfficeXmlNode(presentation, slides.List), OfficeXmlNamespaces.PresentationML).Node;
-                presentation.InsertAfterAdjacentMarkup(slides.List, entry, reference);
+                    entry = slides.CreateSlideId(newId, relationshipId);
+                    int reference = targetIndex < slides.Entries.Count
+                        ? slides.Entries[targetIndex].Node
+                        : PowerPointSlide.FindTerminalExtension(new OfficeXmlNode(presentation, slides.List), OfficeXmlNamespaces.PresentationML).Node;
+                    presentation.InsertAfterAdjacentMarkup(slides.List, entry, reference);
+                    if (!plannedSections) AssignSlideToNearestSection(newId, targetIndex);
+                } catch {
+                    if (entry != OfficeXmlTree.NoNode && presentation.ParentOf(entry) != OfficeXmlTree.NoNode) {
+                        presentation.RemoveKeepingAdjacentMarkup(entry);
+                    }
+                    if (sectionEntry != OfficeXmlTree.NoNode) presentation.Remove(sectionEntry);
+                    if (linkedSlide) {
+                        OfficeXmlTree relationships = package.GetRelationships(slides.Main);
+                        relationships.Remove(FindRelationship(relationships, relationshipId));
+                    }
+                    if (createdParts) {
+                        foreach (string part in copies?.Select(copy => copy.Name) ?? new[] { partName }) {
+                            package.DeletePart(OfficeOpcPartNames.GetRelationshipsPartName(part));
+                            package.DeletePart(part);
+                        }
+                    }
+                    throw;
+                }
                 if (sections != null) PowerPointTreeSections.Apply(sections);
-                if (!plannedSections) AssignSlideToNearestSection(newId, targetIndex);
-                edit.Commit();
             } catch {
                 if (hadSequence) _packagePartSequence![SlideContentType] = previousSequence;
                 else _packagePartSequence?.Remove(SlideContentType);
@@ -93,6 +116,8 @@ namespace OfficeIMO.PowerPoint {
             InvalidatePackageRelationships();
             var slide = new PowerPointSlide(this, partName);
             (_packageSlides ??= new Dictionary<string, PowerPointSlide>(OfficeAsciiIgnoreCaseComparer.Instance)).Add(PartIdentity(partName), slide);
+            slides.Insert(targetIndex, entry, relationshipId, partName, newId);
+            slides.MarkCurrent(package);
             PackageSlidesChanged();
             _deferredSlideCount = ids.Count;
             MarkPackageEdited();

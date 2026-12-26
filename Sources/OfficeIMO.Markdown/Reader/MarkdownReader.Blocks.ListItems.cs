@@ -82,6 +82,21 @@ internal static partial class MarkdownReader {
                 continue;
             }
 
+            // Nested heading or thematic break
+            string blockLine = StripLeadingIndentColumns(lines[k] ?? string.Empty, continuationIndent);
+            if (StartsHeadingOrRule(blockLine, blockLine.TrimStart(), options)
+                && ParseNestedMarkdownBlocks(
+                    new List<MarkdownSourceLineSlice> { new(blockLine, state.SourceLineOffset + k + 1, continuationIndent + 1) },
+                    options,
+                    state).Blocks is { Count: 1 } parsed && parsed[0] is HeadingBlock or HorizontalRuleBlock) {
+                var headingOrRule = parsed[0];
+                item.NestedBlockList.Add(headingOrRule);
+                AddListItemChildSyntaxNode(item, headingOrRule, lines, continuationIndent, k, k + 1, state);
+                if (sawBlankLine) item.ForceLoose = true;
+                index = k + 1;
+                continue;
+            }
+
             // Nested custom container
             tmp = k;
             if (TryParseNestedCustomContainerBlock(lines, ref tmp, continuationIndent, options, state, out var customContainer, out var customContainerSyntaxNode) && customContainer != null) {
@@ -180,7 +195,7 @@ internal static partial class MarkdownReader {
                 for (int p = 0; p < trailingSyntaxNodes.Count; p++) {
                     item.SyntaxChildren.Add(trailingSyntaxNodes[p]);
                 }
-                if (sawBlankLine || item.NestedBlocks.Count > 0) item.ForceLoose = true;
+                if (sawBlankLine || trailingParagraphs.Count > 1 || !trailingParagraphs[0].Attributes.IsEmpty) item.ForceLoose = true;
                 index = tmp;
                 continue;
             }
@@ -190,6 +205,13 @@ internal static partial class MarkdownReader {
             return;
         }
     }
+
+    // A sibling marker sits anywhere in the first four columns of the list's container, also left of the
+    // first item's marker. Without strict indentation the marker's level decides.
+    private static bool IsSiblingListItemIndent(int markerIndent, int level, int firstLevel, MarkdownLoadOptions options, MarkdownReaderState state) =>
+        options.StrictListIndentation
+            ? markerIndent - state.ListMarkerIndentOffset is >= 0 and <= 3
+            : level >= firstLevel;
 
     private static bool IsStructurallyBlankListItem(ListItem item) {
         return item.Content.NodeCount == 0
@@ -227,7 +249,7 @@ internal static partial class MarkdownReader {
         // document is only a holder and is reused for the next nested list at this depth.
         var tempDoc = effectiveState.RentNestedListScratchDocument();
         int previousMarkerIndentOffset = effectiveState.ListMarkerIndentOffset;
-        effectiveState.ListMarkerIndentOffset = lines.GetIndentColumns(startIndex);
+        effectiveState.ListMarkerIndentOffset = continuationIndent;
         // The list parser re-enters on this shared state rather than on a nested state.
         effectiveState.NestedBlockDepth++;
         try {
@@ -267,7 +289,7 @@ internal static partial class MarkdownReader {
         bool previousRelativeListMarkerIndent = state.UseRelativeListMarkerIndent;
         bool sourceRemapIsDiscarded = state.DiscardsNestedListSourceRemap;
         bool requiresSourceRemap = false;
-        state.ListMarkerIndentOffset = lines.GetIndentColumns(startIndex);
+        state.ListMarkerIndentOffset = continuationIndent;
         state.UseRelativeListMarkerIndent = true;
         state.NestedBlockDepth++;
         // This pass only finds the list's extent when the list will be parsed again for its

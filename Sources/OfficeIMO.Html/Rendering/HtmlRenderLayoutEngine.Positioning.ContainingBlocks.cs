@@ -23,5 +23,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // Use the same original box applicability as paint, including replaced
     // inlines and boxes blockified before local layout resets their position.
     private static bool EstablishesTransformedContainingBlock(HtmlRenderBoxStyle style) =>
-        style.UsedTransform != "none";
+        style.UsedTransform != "none"
+        || style.BoxEffects is { } effects && (effects.Filters.Count > 0 || style.TransformAppliesToBox && (effects.Perspective.HasValue || effects.Preserve3D));
 }

@@ -12,27 +12,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle parentStyle,
         List<HtmlInlineRun> targetRuns,
         double? lineWidth = null) {
-        if (formattingContainer == null
-            || !_styleResolver.TryResolvePseudo(
-                formattingContainer,
-                HtmlPseudoElementKind.FirstLine,
-                width,
-                parentStyle,
-                out HtmlRenderBoxStyle firstLineStyle)) return false;
+        if (!TryCreateFirstLineStyles(formattingContainer, width, parentStyle, out FirstLineStyles firstLineStyles)) return false;
 
         IReadOnlyList<HtmlInlineRun> runs = PrepareArabicJoiningRuns(targetRuns);
         runs = PrepareConfiguredJoiningRuns(runs, parentStyle,
-            run => CreateFirstLineRunStyle(run, firstLineStyle), reportLoss: false);
+            run => CreateFirstLineRunStyle(run, firstLineStyles), reportLoss: false);
         width = Math.Max(0.01D, (lineWidth ?? width) - (parentStyle.TextIndent?.Resolve(width) ?? 0D));
         var styledRuns = new List<HtmlInlineRun>(runs.Count);
         PrepareInlineEdgeScopes(runs);
         InlineWordFitting wordFitting = CreateInlineWordFitting(
             runs,
             parentStyle,
-            run => CreateFirstLineRunStyle(run, firstLineStyle));
+            run => CreateFirstLineRunStyle(run, firstLineStyles));
         var previewLine = new InlineLine();
         bool firstLine = true;
         bool hasContent = false;
+        double? widthBelowFirstLetter = null;
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
             HtmlInlineRun run = runs[runIndex];
             if (run.InlineEdgeBoundary != null) {
@@ -40,8 +35,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 styledRuns.Add(run);
                 continue;
             }
-            if (!firstLine || run.AtomicBlock != null || run.Text.Length == 0) {
+            if (!firstLine || run.AtomicBlock != null || run.Text.Length == 0 || run.IsBidiBoundary) {
                 styledRuns.Add(run);
+                // A floated first letter takes its width from the first line.
+                if (run.IsFirstLetter && run.FloatingBlock != null) {
+                    widthBelowFirstLetter = width;
+                    width = Math.Max(0.01D, width - run.FloatingBlock.Width);
+                }
                 if (firstLine && run.AtomicBlock != null) {
                     if (hasContent && previewLine.PreviewAdvance(run, run.AtomicBlock.Width) > width) firstLine = false;
                     else {
@@ -52,7 +52,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 continue;
             }
 
-            HtmlRenderBoxStyle runFirstLineStyle = CreateFirstLineRunStyle(run, firstLineStyle);
+            HtmlRenderBoxStyle runFirstLineStyle = CreateFirstLineRunStyle(run, firstLineStyles);
             IReadOnlyList<string> tokens = Tokenize(run.Text, run.Style.PreserveWhitespace, run.Style.BreakSpaces);
             int sourceOffset = 0;
             int logicalOffset = 0;
@@ -86,6 +86,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 double tokenWidth = tokenStyle.PreserveWhitespace && measuredToken.IndexOf('\t') >= 0
                     ? MeasureTabExpandedText(measuredToken, tokenStyle, previewLine.PreviewContentStart(run))
                     : MeasureInlineText(measuredToken, tokenStyle, run);
+                bool followsFirstLetter = widthBelowFirstLetter.HasValue && !hasContent;
+                if (followsFirstLetter && !run.Style.PreserveWhitespace && IsWhitespaceToken(token)) {
+                    // A space after the floated letter opens the line, where it collapses.
+                    styledRuns.Add(run.CloneText(token, logicalToken, tokenStyle));
+                    continue;
+                }
                 double remainingWidth = Math.Max(0D, width - previewLine.PreviewAdvance(run, 0D, false));
                 bool preventWrapping = parentStyle.PreventTextWrapping || run.Style.PreventTextWrapping;
                 bool canBreakBefore = wordFitting.CanBreakBefore(run, sourceStartOffset);
@@ -106,12 +112,24 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     styledRuns.Add(run.CloneText(token, logicalToken, run.Style, run.IsFirstLetter));
                     continue;
                 }
-                if (!preventWrapping
+                int split = -1;
+                HyphenationToken? prepared = null;
+                bool TrySplit() => !preventWrapping
                     && previewAdvance > width
                     && !IsWhitespaceToken(token)
                     && remainingWidth > 0.0001D
                     && TryResolveFirstLineTokenSplit(token, logicalToken, run.Style, tokenStyle, remainingWidth,
-                        wordFitting.GetPrecedingCategory(run, sourceStartOffset), out int split, out HyphenationToken? prepared)) {
+                        wordFitting.GetPrecedingCategory(run, sourceStartOffset), out split, out prepared);
+                bool splits = TrySplit();
+                if (!splits && followsFirstLetter && previewAdvance > width + 0.0001D
+                    && (width <= 0.01D || !AllowsEmergencyTokenBreak(run.Style))) {
+                    // As in float layout, the line starts below the letter, at full width, when there is no room beside it
+                    // or the first word has no break that fits there.
+                    remainingWidth += widthBelowFirstLetter!.Value - width;
+                    width = widthBelowFirstLetter.Value;
+                    splits = TrySplit();
+                }
+                if (splits) {
                     string prefix = token.Substring(0, split);
                     string suffix = token.Substring(split);
                     HtmlInlineRun prefixRun = run.CloneText(prefix, logicalToken.Substring(0, split), tokenStyle, run.IsFirstLetter);
@@ -143,9 +161,63 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return true;
     }
 
-    private static HtmlRenderBoxStyle CreateFirstLineRunStyle(HtmlInlineRun run, HtmlRenderBoxStyle firstLineStyle) {
+    private bool TryCreateFirstLineStyles(IElement? formattingContainer, double width, HtmlRenderBoxStyle parentStyle,
+        out FirstLineStyles styles) {
+        styles = null!;
+        if (formattingContainer == null
+            || !_styleResolver.TryResolvePseudo(formattingContainer, HtmlPseudoElementKind.FirstLine,
+                width, parentStyle, out HtmlRenderBoxStyle firstLineStyle)) return false;
+        styles = new FirstLineStyles(_styleResolver, formattingContainer, width, firstLineStyle);
+        return true;
+    }
+
+    /// <summary>
+    /// The styles of a block's text inside its ::first-line. Inline elements inherit from ::first-line there,
+    /// so their own declarations, such as the italics of an em, still win over it.
+    /// </summary>
+    private sealed class FirstLineStyles {
+        private readonly HtmlRenderStyleResolver _resolver;
+        private readonly IElement _container;
+        private readonly double _width;
+        private readonly HtmlRenderBoxStyle _firstLineStyle;
+        private readonly Dictionary<HtmlRenderStyleOrigin, HtmlRenderBoxStyle> _resolved =
+            new Dictionary<HtmlRenderStyleOrigin, HtmlRenderBoxStyle>();
+
+        internal FirstLineStyles(HtmlRenderStyleResolver resolver, IElement container, double width, HtmlRenderBoxStyle firstLineStyle) {
+            _resolver = resolver;
+            _container = container;
+            _width = width;
+            _firstLineStyle = firstLineStyle;
+        }
+
+        internal HtmlRenderBoxStyle Resolve(HtmlRenderBoxStyle style) {
+            HtmlRenderBoxStyle resolved = ResolveDeclarations(style);
+            return style.Origin == null ? resolved : style.Origin.Readjust(resolved);
+        }
+
+        private HtmlRenderBoxStyle ResolveDeclarations(HtmlRenderBoxStyle style) {
+            var pending = new Stack<HtmlRenderStyleOrigin>();
+            HtmlRenderBoxStyle? resolved = null;
+            for (HtmlRenderStyleOrigin? origin = style.Origin; ; origin = origin.Parent?.Origin) {
+                // Text from outside the block, or without declarations of its own, only takes the ::first-line style.
+                if (origin == null) return _firstLineStyle;
+                if (ReferenceEquals(origin.Element, _container) && origin.PseudoSemanticRole.Length == 0) break;
+                if (_resolved.TryGetValue(origin, out resolved)) break;
+                pending.Push(origin);
+            }
+            resolved ??= _firstLineStyle;
+            while (pending.Count > 0) {
+                HtmlRenderStyleOrigin origin = pending.Pop();
+                resolved = _resolver.ResolveUnder(origin, _width, resolved);
+                _resolved.Add(origin, resolved);
+            }
+            return resolved;
+        }
+    }
+
+    private static HtmlRenderBoxStyle CreateFirstLineRunStyle(HtmlInlineRun run, FirstLineStyles firstLineStyles) {
         if (run.IsFirstLetter) return run.Style;
-        HtmlRenderBoxStyle style = firstLineStyle.Clone();
+        HtmlRenderBoxStyle style = firstLineStyles.Resolve(run.Style).Clone();
         // Language comes from the originating element, not a CSS pseudo-element.
         style.Language = run.Style.Language;
         // ::first-line changes eligible font/paint properties. It must not

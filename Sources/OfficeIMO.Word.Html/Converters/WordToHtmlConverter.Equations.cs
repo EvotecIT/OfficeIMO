@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using AngleSharp.Dom;
 using AngleSharp.Html;
 using AngleSharp.Html.Dom;
@@ -22,7 +23,7 @@ namespace OfficeIMO.Word.Html {
                 long labelRemaining = GetRemainingOutputCharacters(htmlDocument);
                 try {
                     label = equation.GetText(labelRemaining, options.MaxEquationNestingDepth);
-                } catch (WordMathMlOutputLimitExceededException exception) {
+                } catch (OfficeMathOutputLimitExceededException exception) {
                     ThrowExportLimitExceeded(
                         options,
                         "word-html-output-limit-exceeded",
@@ -49,7 +50,7 @@ namespace OfficeIMO.Word.Html {
                 // MathML text projection uses XML text escaping only. Bound the complete parser
                 // input by the remaining HTML budget before AngleSharp allocates a fragment DOM.
                 mathMl = equation.ToMathMl(remaining, options.MaxEquationNestingDepth);
-            } catch (WordMathMlOutputLimitExceededException exception) {
+            } catch (OfficeMathOutputLimitExceededException exception) {
                 ThrowExportLimitExceeded(
                     options,
                     "word-html-output-limit-exceeded",
@@ -88,7 +89,7 @@ namespace OfficeIMO.Word.Html {
 
         private static long GetCumulativeOutputCharacters(
             WordHtmlExportOptions options,
-            WordMathMlOutputLimitExceededException exception) {
+            OfficeMathOutputLimitExceededException exception) {
             long consumedBeforeProjection = Math.Max(0, options.MaxOutputCharacters - exception.Limit);
             return SaturatingAdd(consumedBeforeProjection, exception.Actual);
         }

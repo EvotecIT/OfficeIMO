@@ -67,7 +67,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Rebuilds independent ordinary sources against the physical page bands before flattening paint.</summary>
     private bool TryRelayoutConstrainedOverflow(HtmlRenderFlowBlock block, double available,
-        double pageHeight, int pageNumber, HtmlCssPageGeometry geometry, out HtmlRenderFlowBlock reflowed) {
+        double pageHeight, int pageNumber, HtmlCssPageGeometry geometry, out HtmlRenderFlowBlock reflowed,
+        bool onlyPaintOverflow = false) {
         reflowed = block;
         IElement? owner = block.OwnerElement;
         CheckCancellation();
@@ -78,7 +79,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         CheckCancellation();
         ChargeLayoutOperations(_constrainedOverflowElements.Count, "constrained source owner selection");
         IElement[] targets = _constrainedOverflowElements.Where(element => ContainsElementOrSelf(owner, element)).ToArray();
-        if (targets.Length == 0) return false;
+        // Floats that moved to the next page already have their place. Only content that overflows its box is worth another layout.
+        if (targets.Length == 0 || onlyPaintOverflow && !targets.Any(_constrainedPaintOverflowElements.Contains)) return false;
         IElement root = PaginationRoot(owner);
         bool isRoot = ReferenceEquals(owner, root);
         if (!isRoot && !ReferenceEquals(owner.ParentElement, root)) return false;

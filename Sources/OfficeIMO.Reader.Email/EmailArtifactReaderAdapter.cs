@@ -10,9 +10,9 @@ internal static partial class EmailArtifactReaderAdapter {
         EmailMailboxLoadOptions mailboxSource = source?.MailboxOptions ?? EmailMailboxLoadOptions.Defaults;
         EmailMailboxLoadOptions mailbox = new EmailMailboxLoadOptions {
             MaxInputBytes = mailboxSource.MaxInputBytes,
-            MessageOptions = CloneMessage(mailboxSource.MessageOptions, source?.IncludeAttachmentContent ?? true),
-            Variant = mailboxSource.Variant,
-            MaxMessageCount = mailboxSource.MaxMessageCount
+            LoadOptions = CloneMessage(mailboxSource.LoadOptions, source?.IncludeAttachmentContent ?? true),
+            MboxVariant = mailboxSource.MboxVariant,
+            MaxItems = mailboxSource.MaxItems
         };
         ContentLineLoadOptions lines = CloneContentLines(source?.ContentLineOptions ?? ContentLineLoadOptions.Defaults);
         return new ReaderEmailOptions {
@@ -33,7 +33,7 @@ internal static partial class EmailArtifactReaderAdapter {
         if (IsMailbox(extension)) {
             EmailMailboxReadResult mailbox = new EmailMailboxReader(EffectiveMailboxOptions(options, readerOptions)).Read(path, cancellationToken);
             return EmailReaderProjection.ProjectMailboxToPathResult(mailbox, path, readerOptions, cancellationToken, computeSourceHash: false,
-                includeEmbeddedMessageContent: options.MailboxOptions!.MessageOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
+                includeEmbeddedMessageContent: options.MailboxOptions!.LoadOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
         }
         using EmailReadResult result = new EmailDocumentReader(EffectiveMessageOptions(options, readerOptions)).ReadDocument(path, cancellationToken);
         return EmailReaderProjection.ProjectEmailDocumentsToPathResult(
@@ -51,7 +51,7 @@ internal static partial class EmailArtifactReaderAdapter {
         if (IsMailbox(extension)) {
             EmailMailboxReadResult mailbox = new EmailMailboxReader(EffectiveMailboxOptions(options, readerOptions)).Read(stream, cancellationToken);
             return EmailReaderProjection.ProjectMailboxToStreamResult(mailbox, logicalName, stream, readerOptions, cancellationToken, computeSourceHash: false,
-                includeEmbeddedMessageContent: options.MailboxOptions!.MessageOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
+                includeEmbeddedMessageContent: options.MailboxOptions!.LoadOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
         }
         using EmailReadResult result = new EmailDocumentReader(EffectiveMessageOptions(options, readerOptions)).ReadDocument(stream, logicalName, cancellationToken);
         return EmailReaderProjection.ProjectEmailDocumentsToStreamResult(
@@ -124,9 +124,9 @@ internal static partial class EmailArtifactReaderAdapter {
         long max = readerOptions.MaxInputBytes.HasValue ? Math.Min(source.MaxInputBytes, readerOptions.MaxInputBytes.Value) : source.MaxInputBytes;
         return new EmailMailboxLoadOptions {
             MaxInputBytes = max,
-            MessageOptions = EffectiveMessageOptions(source.MessageOptions, options.IncludeAttachmentContent, readerOptions),
-            Variant = source.Variant,
-            MaxMessageCount = source.MaxMessageCount
+            LoadOptions = EffectiveMessageOptions(source.LoadOptions, options.IncludeAttachmentContent, readerOptions),
+            MboxVariant = source.MboxVariant,
+            MaxItems = source.MaxItems
         };
     }
 
@@ -151,7 +151,7 @@ internal static partial class EmailArtifactReaderAdapter {
         MaxMapiPropertyCount = source.MaxMapiPropertyCount,
         MaxDecodedPropertyBytes = source.MaxDecodedPropertyBytes,
         MaxTnefAttributeCount = source.MaxTnefAttributeCount,
-        MaxAttachmentCount = source.MaxAttachmentCount,
+        MaxAttachments = source.MaxAttachments,
         IncludeEmbeddedMessages = source.IncludeEmbeddedMessages
     };
 

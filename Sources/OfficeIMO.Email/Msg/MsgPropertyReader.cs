@@ -12,9 +12,11 @@ internal static class MsgPropertyReader {
     // Smaller values cost no more to decode again than to remember.
     private const int RepeatedValueBytes = 4096;
 
+    /// <summary>Reads the properties of one object. A caller that only looks at the attachment data and then removes it from the
+    /// properties sets <paramref name="discardsAttachmentData"/>, and the value is then no copy of its own.</summary>
     internal static List<MapiProperty> Read(OfficeCompoundFile compound, string prefix, MsgPropertyStreamKind kind,
         MsgNamedPropertyMap names, MsgParserState state, MapiStringEncodingContext? inheritedEncoding,
-        out MapiStringEncodingContext encoding) {
+        out MapiStringEncodingContext encoding, bool discardsAttachmentData = false) {
         string propertyPath = MsgBinary.CombinePath(prefix, "__properties_version1.0");
         var result = new List<MapiProperty>();
         if (!compound.Streams.TryGetValue(propertyPath, out byte[]? propertyStream)) {
@@ -70,6 +72,8 @@ internal static class MsgPropertyReader {
                         raw = IsMultiple(type) ? streamBytes : TrimStringTerminator(type, streamBytes);
                         value = IsMultiple(type)
                             ? DecodeMultiple(type, streamBytes, compound, valuePath, encoding, state)
+                            : discardsAttachmentData && type == MapiPropertyType.Binary &&
+                                MapiKnownProperties.PidTag.AttachData.MatchesIdentity(propertyId) ? streamBytes
                             : DecodeScalar(type, streamBytes, encoding, state, valuePath);
                         if (streamBytes.Length >= RepeatedValueBytes || IsMultiple(type)) {
                             decoded ??= new Dictionary<uint, (object? Value, byte[]? Raw)>();

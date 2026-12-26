@@ -4,6 +4,10 @@ namespace OfficeIMO.Spreadsheet;
 
 internal static partial class SpreadsheetNumberFormatDisplay {
     private static readonly DateTime Early1900Epoch = new DateTime(1899, 12, 31);
+    private static readonly DateTime SerialEpoch = new DateTime(1899, 12, 30);
+
+    /// <summary>The days between the first days of the 1900 and the 1904 date system.</summary>
+    internal const double Date1904Offset = 1462D;
 
     /// <summary>What a date or time section shows for a serial outside the 1900 date system, such as a negative value.</summary>
     internal const string InvalidDateDisplay = "#####";
@@ -11,16 +15,16 @@ internal static partial class SpreadsheetNumberFormatDisplay {
     /// <summary>
     /// Formats a 1900-date-system spreadsheet value, such as a cached chart value, as spreadsheet cells display it:
     /// numeric sections with conditions, fractions and exponents, and date, time and elapsed-time sections.
-    /// Returns null when the format cannot represent the value.
+    /// Returns null when the format cannot represent the value. With <paramref name="date1904"/> dates count from 1904.
     /// </summary>
-    internal static string? FormatSerialValue(double value, string formatCode, IFormatProvider? provider = null) {
+    internal static string? FormatSerialValue(double value, string formatCode, IFormatProvider? provider = null, bool date1904 = false) {
         if (double.IsNaN(value) || double.IsInfinity(value) || string.IsNullOrEmpty(formatCode)) return null;
         provider ??= CultureInfo.InvariantCulture;
         if (TryFormatElapsedValue(value, formatCode, out string elapsed, provider)) return elapsed;
         string section = SelectNumberFormatSection(formatCode, value < 0 ? 1 : value == 0 ? 2 : 0, value, out _);
         if (HasElapsedTimeToken(section)) return null;
         if (!IsDateTimeSection(section)) return FormatNumericValue(value, formatCode, provider);
-        return TryConvertSerial(value, out DateTime date) ? FormatDateTimeValue(date, formatCode, value, provider) : InvalidDateDisplay;
+        return TryConvertSerial(date1904 ? value + Date1904Offset : value, HasSecondToken(section), out DateTime date) ? FormatDateTimeValue(date, formatCode, value, provider) : InvalidDateDisplay;
     }
 
     /// <summary>Whether a format section shows a date or time rather than a number.</summary>
@@ -35,18 +39,35 @@ internal static partial class SpreadsheetNumberFormatDisplay {
 
     /// <summary>
     /// Converts a 1900-date-system serial. Serial 60 is Excel's fictitious February 29, 1900, shown as February 28;
-    /// earlier serials count from December 31, 1899.
+    /// earlier serials count from December 31, 1899. An <paramref name="exact"/> time is not rounded to milliseconds,
+    /// which a format that shows seconds would round a second time.
     /// </summary>
-    internal static bool TryConvertSerial(double serial, out DateTime date) {
+    private static bool TryConvertSerial(double serial, bool exact, out DateTime date) {
         date = default;
         if (double.IsNaN(serial) || serial < 0D || serial >= 2958466D) return false;
         try {
             // FromOADate rounds to the millisecond, so a serial just below the limit can still overflow.
-            date = serial < 60D ? Early1900Epoch.AddDays(serial) : DateTime.FromOADate(serial);
+            date = exact ? AddSerialDays(serial < 60D ? Early1900Epoch : SerialEpoch, serial) : serial < 60D ? Early1900Epoch.AddDays(serial) : DateTime.FromOADate(serial);
         } catch (ArgumentException) {
             return false;
         }
         return true;
+    }
+
+    /// <summary>Adds a serial to its epoch without rounding the time to milliseconds.</summary>
+    internal static DateTime AddSerialDays(DateTime epoch, double serial) {
+        double whole = Math.Floor(serial);
+        long ticks = (long)Math.Round((serial - whole) * TimeSpan.TicksPerDay);
+        // DateTime-authored millisecond boundaries can land a few ticks below
+        // the intended clock value when encoded in a double day serial. Recover
+        // only boundaries within half one representable serial step; retain
+        // genuinely submillisecond values rather than rounding all inputs to ms.
+        double magnitude = Math.Abs(serial);
+        double next = BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(magnitude) + 1);
+        double tolerance = (next - magnitude) * TimeSpan.TicksPerDay / 2;
+        long millisecondTicks = (long)Math.Round(ticks / (double)TimeSpan.TicksPerMillisecond) * TimeSpan.TicksPerMillisecond;
+        if (Math.Abs(ticks - millisecondTicks) <= tolerance) ticks = millisecondTicks;
+        return epoch.AddTicks((long)whole * TimeSpan.TicksPerDay + ticks);
     }
 
     /// <summary>

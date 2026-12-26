@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Archives"],
+  "description": "A TAR header whose negative size or time does not fit a 64-bit number is reported as damaged. The reader used to drop the extra bytes and continue with a wrong positive value.",
+  "pr": 4789
+}

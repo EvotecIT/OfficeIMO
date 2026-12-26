@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 4853,
+  "packages": [
+    "OfficeIMO.Tool"
+  ],
+  "description": "`officeimo pdf sign` and the `officeimo_sign_pdf` MCP tool sign a copy of a PDF with a `.pfx` or `.p12` certificate. Earlier signatures stay valid, and the certificate password comes only from an environment variable."
+}

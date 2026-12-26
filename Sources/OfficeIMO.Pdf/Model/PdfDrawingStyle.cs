@@ -5,19 +5,21 @@ namespace OfficeIMO.Pdf;
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfDrawingStyle {
-    private OfficeAlignment _align = OfficeAlignment.Left;
+    private OfficeAlignment _align = OfficeAlignment.Start;
     private global::OfficeIMO.OfficeLength _spacingBefore;
     private global::OfficeIMO.OfficeLength _spacingAfter;
     private string? _altText;
 
     /// <summary>Object alignment within the current content frame.</summary>
     public OfficeAlignment Alignment {
-        get => _align;
+        get => Guard.LeftCenterRightAlign(_align, nameof(Alignment), "Drawing");
         set {
-            value = Guard.LeftCenterRightAlign(value, nameof(Alignment), "Drawing");
+            Guard.LeftCenterRightAlign(value, nameof(Alignment), "Drawing");
             _align = value;
         }
     }
+    /// <summary>The alignment as authored: Start and End follow the content direction.</summary>
+    internal OfficeAlignment LogicalAlignment => _align;
 
     /// <summary>Vertical space before the drawing object in the surrounding document flow, in points.</summary>
     public global::OfficeIMO.OfficeLength SpacingBefore {
@@ -64,7 +66,7 @@ public sealed class PdfDrawingStyle {
     /// <summary>Creates a copy of this drawing placement style.</summary>
     public PdfDrawingStyle Clone() {
         return new PdfDrawingStyle {
-            Alignment = Alignment,
+            Alignment = _align,
             SpacingBefore = SpacingBefore,
             SpacingAfter = SpacingAfter,
             KeepWithNext = KeepWithNext,

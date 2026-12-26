@@ -1,5 +1,6 @@
 using OfficeIMO.OpenXml.Internal;
 using System.Text;
+using static OfficeIMO.OpenXml.Internal.OfficeMathText;
 
 namespace OfficeIMO.Word {
     internal static partial class WordMath {

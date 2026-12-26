@@ -25,8 +25,8 @@ public static partial class EmailEvidenceWorkflow {
         foreach (var (id, document) in sourceMessages) {
             token.ThrowIfCancellationRequested();
             if (document.Attachments.Count > 1024) throw new InvalidDataException("The message attachment index exceeds 1024 entries.");
-            var text = EmailIndexText.Create(document, new EmailIndexTextOptions {
-                PreferPlainText = true, MaxSourceChars = options.MaxBodySourceCharacters, MaxTextChars = options.MaxBodyTextCharacters
+            var text = document.CreateIndexText(new EmailIndexTextOptions {
+                PreferPlainText = true, MaxSourceCharacters = options.MaxBodySourceCharacters, MaxTextCharacters = options.MaxBodyTextCharacters
             });
             diagnostics.AddRange(text.Diagnostics.Select(MapDiagnostic));
             var attachments = document.Attachments.Select((attachment, index) => new EmailEvidenceAttachment(index,

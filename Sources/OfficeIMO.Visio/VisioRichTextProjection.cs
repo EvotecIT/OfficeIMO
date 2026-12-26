@@ -47,7 +47,8 @@ internal sealed partial class VisioRichTextProjection {
         CancellationToken cancellationToken, VisioNativeTextStyleResolver? resolver = null) {
         if (connector.Label?.Length > OfficeTextLayoutEngine.MaximumLayoutTextCharacters) return null;
         bool deleted = HasDeletedTextSection(connector.PreservedNonGeometrySections, connector.CharacterSectionSource, connector.ParagraphSectionSource);
-        bool inherited = !string.IsNullOrEmpty(connector.NativeStyleReferences?.TextStyle) || deleted;
+        bool inherited = !string.IsNullOrEmpty(connector.NativeStyleReferences?.TextStyle) || deleted ||
+            VisioNativeTextStyleResolver.InheritsMasterText(connector);
         resolver ??= inherited ? new VisioNativeTextStyleResolver(page.OwnerDocument, cancellationToken) : null;
         if (inherited && !deleted && resolver!.UsesUnformattedBase(connector.NativeStyleReferences?.TextStyle)) inherited = false;
         if (inherited) {

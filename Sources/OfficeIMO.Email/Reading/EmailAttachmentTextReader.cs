@@ -1,7 +1,18 @@
 namespace OfficeIMO.Email;
 
+public sealed partial class EmailAttachment {
+    /// <summary>
+    /// Reads the attachment as text. A Unicode byte order mark wins over the declared charset. Without either, UTF-8 is tried
+    /// first and then Windows-1252. The result names the charset that was used.
+    /// </summary>
+    /// <param name="maxBytes">The most bytes to read. A longer attachment throws <see cref="OfficeLimitExceededException"/>.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    public EmailAttachmentTextResult ReadText(long maxBytes = 16L * 1024L * 1024L, CancellationToken cancellationToken = default) =>
+        EmailAttachmentTextReader.Read(this, maxBytes, cancellationToken);
+}
+
 /// <summary>Decodes bounded text attachments using their MIME charset and any Unicode byte-order mark.</summary>
-public static class EmailAttachmentTextReader {
+internal static class EmailAttachmentTextReader {
     /// <summary>
     /// Reads decoded attachment bytes. A Unicode BOM takes precedence over the declared charset.
     /// Charsetless content uses the MIME reader's UTF-8 then Windows-1252 recovery policy.
@@ -72,8 +83,8 @@ public static class EmailAttachmentTextReader {
             }
         }
         string text = MimeTextCodec.DecodeText(payload, charset, diagnostics, location);
-        string effectiveCharset = diagnostics.Any(item => item.Code == "EMAIL_MIME_CHARSET_UNSUPPORTED") ? "utf-8" :
-            diagnostics.Any(item => item.Code == "EMAIL_MIME_CHARSET_GUESSED") ? "windows-1252" : charset ?? "utf-8";
+        string effectiveCharset = diagnostics.Any(item => item.Code == "EMAIL_MIME_CHARSET_GUESSED") ? "windows-1252" :
+            diagnostics.Any(item => item.Code == "EMAIL_MIME_CHARSET_UNSUPPORTED") ? "utf-8" : charset ?? "utf-8";
         return new EmailAttachmentTextResult(text, effectiveCharset, bytes.LongLength, diagnostics.AsReadOnly());
     }
 }

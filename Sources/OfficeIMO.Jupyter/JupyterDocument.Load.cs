@@ -70,6 +70,7 @@ public sealed partial class JupyterDocument {
         if (span.Length >= 3 && span[0] == 0xEF && span[1] == 0xBB && span[2] == 0xBF) {
             bytes = bytes.Slice(3);
         }
+        JupyterInputStream.CheckText(bytes);
         if (!takeOwnership) bytes = bytes.ToArray();
         return FinishLoad(Parse(() => JsonDocument.Parse(bytes, JsonOptions(options)), options), null, options, cancellationToken, projection);
     }
@@ -123,6 +124,10 @@ public sealed partial class JupyterDocument {
             }
             document.Diagnostics = diagnostics.AsReadOnly();
             return document;
+        } catch (InvalidOperationException error) when (error is not OfficeConversionException) {
+            // A property name can hold an escaped half of a surrogate pair, which no string can represent.
+            json.Dispose();
+            throw new InvalidDataException("Notebook JSON has a property name that is not valid text.", error);
         } catch {
             json.Dispose();
             throw;

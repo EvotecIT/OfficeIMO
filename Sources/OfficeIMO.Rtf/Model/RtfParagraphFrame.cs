@@ -76,6 +76,39 @@ public sealed partial class RtfParagraphFrame {
         DropCapLines.HasValue ||
         DropCapKind.HasValue;
 
+    /// <summary>
+    /// Whether these settings take the paragraph out of the text. Wrapping and overlap settings alone do not, and a
+    /// position in line with the text is how a paragraph leaves the frame of its style.
+    /// </summary>
+    internal bool IsPlaced => VerticalPosition != RtfFrameVerticalPosition.Inline &&
+        (Width.HasValue || Height.HasValue || HorizontalAnchor.HasValue || VerticalAnchor.HasValue || HorizontalPosition.HasValue ||
+         HorizontalOffset.HasValue || VerticalPosition.HasValue || VerticalOffset.HasValue || DropCapLines > 0 || DropCapKind.HasValue);
+
+    /// <summary>The signed distance from the horizontal anchor, or null for an aligned frame.</summary>
+    internal double? HorizontalDistancePoints => HorizontalPosition switch {
+        null or RtfFrameHorizontalPosition.Absolute => HorizontalOffset?.ToPoints() ?? 0D,
+        RtfFrameHorizontalPosition.NegativeAbsolute => -(HorizontalOffset?.ToPoints() ?? 0D),
+        _ => null
+    };
+
+    /// <summary>The signed distance from the vertical anchor, or null for an aligned frame.</summary>
+    internal double? VerticalDistancePoints => VerticalPosition switch {
+        null or RtfFrameVerticalPosition.Absolute => VerticalOffset?.ToPoints() ?? 0D,
+        RtfFrameVerticalPosition.NegativeAbsolute => -(VerticalOffset?.ToPoints() ?? 0D),
+        _ => null
+    };
+
+    /// <summary>Whether two neighbouring paragraphs stand in one frame.</summary>
+    internal bool IsSameFrame(RtfParagraphFrame other) =>
+        Width == other.Width && Height == other.Height &&
+        (HorizontalAnchor ?? RtfFrameHorizontalAnchor.Column) == (other.HorizontalAnchor ?? RtfFrameHorizontalAnchor.Column) &&
+        (VerticalAnchor ?? RtfFrameVerticalAnchor.Margin) == (other.VerticalAnchor ?? RtfFrameVerticalAnchor.Margin) &&
+        HorizontalPosition == other.HorizontalPosition && HorizontalOffset == other.HorizontalOffset &&
+        VerticalPosition == other.VerticalPosition && VerticalOffset == other.VerticalOffset &&
+        NoWrap == other.NoWrap && OverlayText == other.OverlayText && DropCapLines == other.DropCapLines && DropCapKind == other.DropCapKind &&
+        TextWrapDistance == other.TextWrapDistance && TextWrapDistanceHorizontal == other.TextWrapDistanceHorizontal &&
+        TextWrapDistanceVertical == other.TextWrapDistanceVertical;
+
     /// <summary>Sets frame dimensions.</summary>
     [PowerForge.Fluent.FluentMutator]
     internal RtfParagraphFrame SetSize(OfficeLength? width = null, OfficeLength? height = null) {

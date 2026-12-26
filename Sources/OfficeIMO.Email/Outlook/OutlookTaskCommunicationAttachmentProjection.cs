@@ -13,9 +13,8 @@ internal static class OutlookTaskCommunicationAttachmentProjection {
         OutlookTaskCommunication? communication = document.TaskCommunication;
         if (communication == null || communication.Kind == OutlookTaskCommunicationKind.None) return attachments;
 
-        OutlookTaskCommunicationValidationReport validation = communication.Validate();
-        if (!validation.IsValid && communication.EmbeddedTask == null) {
-            string detail = string.Join("; ", validation.Issues.Where(issue => issue.IsError)
+        if (communication.EmbeddedTask == null) {
+            string detail = string.Join("; ", communication.Validate().Where(issue => issue.Severity == OfficeDiagnosticSeverity.Error)
                 .Select(issue => string.Concat(issue.Code, ": ", issue.Message)));
             throw new InvalidOperationException(string.Concat("The task communication is invalid. ", detail));
         }

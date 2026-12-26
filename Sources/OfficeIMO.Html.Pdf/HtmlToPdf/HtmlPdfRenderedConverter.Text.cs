@@ -38,7 +38,9 @@ internal static partial class HtmlPdfRenderedConverter {
                 nested => AddText(nested, shifted, webFonts, conversionReport, surfaceWidth, asSpan, logicalTextOwned, cancellationToken, baselineFontSize, suppressLink: suppressLink, preservePositionedFrame: preservePositionedFrame, constrainToSurface: constrainToSurface, logicalClip: logicalClip?.Translate(0D, -visual.Y)));
             return;
         }
-        string? link = suppressLink || string.IsNullOrWhiteSpace(visual.Text) || IsFragmentLink(visual.LinkUri) ? null : visual.LinkUri;
+        // A PDF link needs visible text; a styled space inside a link carries none.
+        suppressLink |= string.IsNullOrWhiteSpace(visual.Text);
+        string? link = suppressLink || IsFragmentLink(visual.LinkUri) ? null : visual.LinkUri;
         string? linkDestination = !suppressLink && IsFragmentLink(visual.LinkUri)
             ? MapNamedDestination(visual.LinkUri!.Substring(1))
             : null;
@@ -88,6 +90,14 @@ internal static partial class HtmlPdfRenderedConverter {
                     }));
             }
         }
+        if (visual.Outline is { } unavailable) {
+            conversionReport.Add(new PdfCore.PdfConversionWarning(
+                "OfficeIMO.Html.Pdf", HtmlRenderDiagnosticCodes.CssPropertyUnsupported, visual.Source ?? "html-text",
+                "Text with a stroke has no font outlines to stroke, so it was painted without one.",
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation));
+            // Filling the glyphs keeps text readable that would only have an outline.
+            if (visual.Color.A == 0) visual = visual.WithFill(unavailable.Color);
+        }
         if (!colorOpacityApplied && visual.Color.A < 255) {
             canvas.Effect(OfficeTransform.Identity, visual.Color.A / 255D,
                 nested => AddText(nested, visual, webFonts, conversionReport, surfaceWidth,
@@ -96,8 +106,10 @@ internal static partial class HtmlPdfRenderedConverter {
         }
         OfficeFontStyle requestedStyle = (visual.Font.IsBold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
             | (visual.Font.IsItalic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-        string logicalPdfText = OmitUnavailablePrivateUseGlyphs(visual, webFonts, conversionReport, requestedStyle, cancellationToken);
+        string logicalPdfText = OmitUnavailablePrivateUseGlyphs(visual, webFonts, conversionReport, cancellationToken);
         if (logicalPdfText.Length == 0) return;
+        // A font size below the smallest length draws nothing.
+        if (global::OfficeIMO.OfficeLength.Points(visual.Font.Size * PointsPerCssPixel) <= global::OfficeIMO.OfficeLength.Zero) return;
         PdfCore.PdfTextRun[] CreatePdfRuns(string runText) {
             RunPlanPart[] parts = PlanPdfRuns(runText, visual, requestedStyle, webFonts);
             var runs = new PdfCore.PdfTextRun[parts.Length];
@@ -179,7 +191,7 @@ internal static partial class HtmlPdfRenderedConverter {
             webFonts.AllowInstalledFontFaces);
         if (webFonts.RunPlans.TryGetValue(key, out RunPlanPart[]? known)) return known;
         var parts = new List<RunPlanPart>();
-        foreach (OfficeFontFallbackRun fallbackRun in webFonts.Faces.PlanFallbackRuns(runText, visual.Font.FamilyName, requestedStyle)) {
+        foreach (OfficeFontFallbackRun fallbackRun in webFonts.Faces.PlanFallbackRuns(runText, visual.Font.FamilyName, visual.FontDescriptor)) {
             bool allowInstalledFace = webFonts.AllowInstalledFontFaces
                 && !webFonts.Slots.ContainsKey(fallbackRun.FamilyName);
             string family = ResolvePdfFontFamilyForText(
@@ -193,7 +205,7 @@ internal static partial class HtmlPdfRenderedConverter {
             foreach (NamedFaceStyleRun faceRun in PlanNamedFaceStyleRuns(
                          fallbackRun.Text, family, visual.Font.IsBold, visual.Font.IsItalic, webFonts.Options)) {
                 parts.Add(new RunPlanPart(faceRun.Text, faceRun.Bold, faceRun.Italic, family,
-                    MapFont(family, faceRun.Text, requestedStyle, webFonts)));
+                    MapFont(family, faceRun.Text, visual.FontDescriptor, webFonts)));
             }
         }
         RunPlanPart[] plan = parts.ToArray();

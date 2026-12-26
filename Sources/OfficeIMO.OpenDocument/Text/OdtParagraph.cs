@@ -167,6 +167,7 @@ public sealed class OdtParagraph {
     internal bool UsesNonSolidLineThroughStyle =>
         ResolveStyleValue(style => style.UsesNonSolidLineThroughStyle) == true;
 
+    internal bool HidesText => ResolveStyleValue(style => style.HidesText) == true;
     internal OdfLength? FontSizeValue => ResolveStyleValue(style => style.FontSizeValue);
     /// <summary>Explicit or inherited font size.</summary>
     public OfficeLength? FontSize {
@@ -420,6 +421,13 @@ public sealed class OdtParagraph {
 
     internal OdtDocument Document => _document;
     internal XElement Element => _element;
+
+    /// <summary>Turns the paragraph into a heading of a level, 1 to 10.</summary>
+    internal void MakeHeading(int level) {
+        _element.Name = OdfNamespaces.Text + "h";
+        _element.SetAttributeValue(OdfNamespaces.Text + "outline-level", level);
+        Dirty();
+    }
 
     private XElement EnsureMaterialized() {
         if (_materializeForEdit != null) {

@@ -7,13 +7,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         TableFormattingCell cell,
         double contentWidth,
         HtmlRenderBoxStyle style,
-        int depth) => LayoutTableBoxContent(cell.Element, contentWidth, style, depth, cell.Nodes,
-            cell.Nodes == null || cell.GeneratedBefore, cell.Nodes == null || cell.GeneratedAfter);
+        int depth) => AlignVerticalCellContent(LayoutTableBoxContent(cell.Element, contentWidth, style, depth, cell.Nodes,
+            cell.Nodes == null || cell.GeneratedBefore, cell.Nodes == null || cell.GeneratedAfter), style, contentWidth);
 
     /// <summary>Lays out cell or caption content through the same inline and block formatting paths.</summary>
     private HtmlInlineLayout LayoutTableBoxContent(IElement element, double contentWidth, HtmlRenderBoxStyle style,
         int depth, IReadOnlyList<INode>? sourceNodes = null, bool includeGeneratedBefore = true, bool includeGeneratedAfter = true) {
         using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false);
+        if (IsVerticalWritingMode(style.WritingMode))
+            return LayoutVerticalTableBoxContent(element, contentWidth, style, depth, sourceNodes, includeGeneratedBefore, includeGeneratedAfter);
         if (sourceNodes == null && !HasBlockChildren(element, contentWidth, style, depth)) {
             return LayoutInlineNodes(element.ChildNodes, contentWidth, style, depth, null, element);
         }

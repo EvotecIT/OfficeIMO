@@ -66,7 +66,7 @@ internal static partial class PowerPointSlideImageRenderer {
 
         var padding = new OfficeTextPadding(marginLeft, marginTop, marginRight, marginBottom);
         List<OfficeRichTextRun> richRuns = CreateRichTextRuns(cell, colorScheme, mapping);
-        if (ShouldRenderRichText(richRuns)) {
+        if (ShouldRenderRichText(richRuns) || cell.Paragraphs.Any(HasEquation)) {
             drawing.AddRichText(
                 richRuns,
                 cellLeft,
@@ -106,7 +106,7 @@ internal static partial class PowerPointSlideImageRenderer {
 
     private static OfficeFontInfo CreateFont(PowerPointTableCell cell, PowerPointShapeBoundsMapping mapping) {
         PowerPointTextRun? firstRun = cell.Paragraphs
-            .SelectMany(paragraph => paragraph.InlineNodes)
+            .SelectMany(paragraph => paragraph.ShownInlineNodes)
             .FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run;
         OfficeFontStyle style = OfficeFontStyle.Regular;
         if (firstRun?.Bold == true || cell.Bold) {
@@ -131,7 +131,7 @@ internal static partial class PowerPointSlideImageRenderer {
         }
 
         foreach (PowerPointParagraph paragraphModel in cell.Paragraphs) {
-            IReadOnlyList<PowerPointParagraphInline> inlineNodes = paragraphModel.InlineNodes;
+            IReadOnlyList<PowerPointParagraphInline> inlineNodes = paragraphModel.ShownInlineNodes;
             bool paragraphHasVisibleText = inlineNodes.Any(node => !string.IsNullOrEmpty(node.Text));
             if (!paragraphHasVisibleText) {
                 continue;
@@ -148,11 +148,29 @@ internal static partial class PowerPointSlideImageRenderer {
                     continue;
                 }
 
-                richRuns.Add(CreateRichTextRun(runText, inline.Run, cell, paragraphModel, colorScheme, mapping));
+                richRuns.Add(CreateRichTextRun(inline, cell, paragraphModel, colorScheme, mapping));
             }
         }
 
         return richRuns;
+    }
+
+    // The plain-text paths take their style from the first run, which says nothing about an equation.
+    private static bool HasEquation(PowerPointParagraph paragraph) => paragraph.ShownInlineNodes.Any(node => node.IsEquation);
+
+    private static OfficeRichTextRun CreateRichTextRun(PowerPointParagraphInline inline, PowerPointTableCell cell, PowerPointParagraph paragraph,
+        OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping) {
+        if (!inline.IsEquation) return CreateRichTextRun(inline.Text, inline.Run, cell, paragraph, colorScheme, mapping);
+        PowerPointEffectiveRunStyle style = PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph, cell.TextListStyleElement, default);
+        return new OfficeRichTextRun(inline.Text,
+            OfficeLength.Points(mapping.MapFontSize(style.FontSizePoints ?? 10)),
+            style.Color is { } color ? OfficeColor.Parse(color) : OfficeColor.Black,
+            style.Bold == true, style.Italic == true,
+            style.UnderlineStyle is { } line && line != PowerPointUnderlineStyle.None,
+            style.FontName ?? "Calibri",
+            style.StrikeStyle is { } strike && strike != OfficeTextDecorationStyle.None,
+            ResolveTableCellTextRunBackgroundColor(null, cell, paragraph, colorScheme), MapUnderlineStyle(style.UnderlineStyle?.ToOfficeStyle()), MapStrikeStyle(style.StrikeStyle),
+            MapBaseline(style.BaselinePercent));
     }
 
     private static OfficeRichTextRun CreateRichTextRun(string text, PowerPointTextRun? run, PowerPointTableCell cell, OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping) {
@@ -188,13 +206,13 @@ internal static partial class PowerPointSlideImageRenderer {
 
     private static string ResolvePowerPointDisplayText(PowerPointTableCell cell) {
         IReadOnlyList<PowerPointParagraph> paragraphs = cell.Paragraphs;
-        if (!paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
+        if (!paragraphs.Any(paragraph => paragraph.ShownInlineNodes.Any(node => node.IsEquation || node.Run != null &&
                 ResolvePowerPointCapitalization(node.Run, paragraph) is OfficeCapitalization.AllCaps or OfficeCapitalization.SmallCaps))) {
             return cell.Text;
         }
 
         return string.Join(Environment.NewLine, paragraphs.Select(paragraph =>
-            string.Concat(paragraph.InlineNodes.Select(node =>
+            string.Concat(paragraph.ShownInlineNodes.Select(node =>
                 node.Run == null ? node.Text : ResolvePowerPointDisplayText(node.Text, node.Run, paragraph)))));
     }
 
@@ -202,7 +220,7 @@ internal static partial class PowerPointSlideImageRenderer {
         PowerPointTable table,
         PowerPointTableCell cell,
         List<OfficeDiagnostic> diagnostics) {
-        bool hasSmallCaps = cell.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
+        bool hasSmallCaps = cell.Paragraphs.Any(paragraph => paragraph.ShownInlineNodes.Any(node => node.Run != null &&
             ResolvePowerPointCapitalization(node.Run, paragraph) == OfficeCapitalization.SmallCaps && !string.IsNullOrEmpty(node.Text)));
         if (!hasSmallCaps) return;
 
@@ -218,7 +236,7 @@ internal static partial class PowerPointSlideImageRenderer {
         PowerPointTable table,
         PowerPointTableCell cell,
         List<OfficeDiagnostic> diagnostics) {
-        if (!cell.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
+        if (!cell.Paragraphs.Any(paragraph => paragraph.ShownInlineNodes.Any(node => node.Run != null &&
                 IsPowerPointBaselineApproximated(ResolvePowerPointBaselinePercent(node.Run, paragraph))))) {
             return;
         }
@@ -236,7 +254,7 @@ internal static partial class PowerPointSlideImageRenderer {
         PowerPointTableCell cell,
         List<OfficeDiagnostic> diagnostics) {
         bool hasWavyDoubleUnderline = cell.Paragraphs
-            .SelectMany(paragraph => paragraph.InlineNodes)
+            .SelectMany(paragraph => paragraph.ShownInlineNodes)
             .Any(node => node.Run?.UnderlineStyle == OfficeTextDecorationStyle.WavyDouble && !string.IsNullOrEmpty(node.Text));
         if (!hasWavyDoubleUnderline) return;
 
@@ -260,7 +278,7 @@ internal static partial class PowerPointSlideImageRenderer {
 
     private static OfficeColor ResolveTableCellTextColor(PowerPointTableCell cell, OfficeXmlNode colorScheme) {
         PowerPointTextRun? run = cell.Paragraphs
-            .SelectMany(paragraph => paragraph.InlineNodes)
+            .SelectMany(paragraph => paragraph.ShownInlineNodes)
             .FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run;
         OfficeColor? cellColor = OfficeXmlThemeColors.ResolveColor(RunSolidFill(run), colorScheme,
             colorMap: GetSlideColorMap(TableCellSlide(cell)));

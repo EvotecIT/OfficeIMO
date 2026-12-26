@@ -17,6 +17,8 @@ public readonly partial struct OfficeColor {
         if (NamedColors.TryGetValue(normalized, out color)) return true;
         if (TryParseIntegerRgb(normalized, out color)) return true;
         if (!TryReadFunction(normalized, out string name, out string arguments)) return false;
+        if (arguments.Length > 5 && arguments.StartsWith("from", StringComparison.OrdinalIgnoreCase) && char.IsWhiteSpace(arguments[4])
+            && !TryResolveRelativeColor(name, arguments, depth, out arguments)) return false;
 
         if (name == "rgb" || name == "rgba") {
             return TryParseRgb(arguments, out color);

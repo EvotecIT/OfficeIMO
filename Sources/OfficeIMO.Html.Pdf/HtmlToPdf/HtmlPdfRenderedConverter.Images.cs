@@ -66,13 +66,17 @@ internal static partial class HtmlPdfRenderedConverter {
         private PdfCore.PdfConversionReport? _conversionReport;
 
         private sealed class PreparedImage {
-            internal PreparedImage(PdfCore.PdfCanvasImageResource? resource, string? frameLoss) {
+            internal PreparedImage(PdfCore.PdfCanvasImageResource? resource, string? frameLoss, OfficeRasterDecodeInfo? conversion) {
                 Resource = resource;
                 FrameLoss = frameLoss;
+                HdrToneMapped = conversion?.HdrToneMapped == true;
+                ReducedFromBits = conversion?.ReducedFromBits ?? 0;
             }
 
             internal PdfCore.PdfCanvasImageResource? Resource { get; }
             internal string? FrameLoss { get; }
+            internal bool HdrToneMapped { get; }
+            internal int ReducedFromBits { get; }
         }
 
         internal IOfficeRasterImageCodec? ImageCodec => _decodeOptions.ImageCodec;
@@ -86,8 +90,12 @@ internal static partial class HtmlPdfRenderedConverter {
             EffectRasterScale = options.PreservesHtmlResourcePolicy
                 ? options.Scale
                 : DefaultEffectRasterDpi / HtmlRenderOptions.CssPixelsPerInch;
+            // The version the document is written in, with the default that conversion applies when none was chosen.
+            PdfCore.PdfCreateOptions output = PdfCore.PdfCreateOptions.CreateConversionSnapshot(options.PdfOptions);
+            output.UseCompactFileFormByDefault();
             _decodeOptions = new OfficeRasterDecodeOptions {
                 ImageCodec = options.ImageCodec,
+                KeepDeepSamples = output.FileVersion >= PdfCore.PdfFileVersion.Pdf15,
                 MaxDecodedPixels = System.Math.Min(options.MaxRasterPixels, 50_000_000L)
             };
         }
@@ -123,20 +131,30 @@ internal static partial class HtmlPdfRenderedConverter {
                 _resources.Add(encodedBytes, byContentType);
             }
             if (!byContentType.TryGetValue(contentType, out PreparedImage? image)) {
-                bool success = TryPrepare(encodedBytes, contentType, out byte[] prepared, out string? frameLoss);
-                image = new PreparedImage(success ? PdfCore.PdfCanvasImageResource.Create(prepared) : null, frameLoss);
+                bool success = TryPrepare(encodedBytes, contentType, out byte[] prepared, out string? frameLoss, out OfficeRasterDecodeInfo? conversion);
+                image = new PreparedImage(success ? PdfCore.PdfCanvasImageResource.Create(prepared) : null, frameLoss, conversion);
                 byContentType.Add(contentType, image);
             }
-            if (image.FrameLoss != null && _reportedLosses.Add(image)) {
-                _conversionReport!.Add(new PdfCore.PdfConversionWarning(
-                    "OfficeIMO.Html.Pdf", HtmlPdfDiagnosticCodes.ImageStaticFrameSelected, "html-image-resource",
-                    image.FrameLoss, OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission));
+            if ((image.FrameLoss != null || image.HdrToneMapped || image.ReducedFromBits > 0) && _reportedLosses.Add(image)) {
+                if (image.FrameLoss != null)
+                    _conversionReport!.Add(new PdfCore.PdfConversionWarning(
+                        "OfficeIMO.Html.Pdf", HtmlPdfDiagnosticCodes.ImageStaticFrameSelected, "html-image-resource",
+                        image.FrameLoss, OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission));
+                if (image.HdrToneMapped)
+                    _conversionReport!.Add(new PdfCore.PdfConversionWarning(
+                        "OfficeIMO.Html.Pdf", global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated, "html-image-resource",
+                        OfficeRasterDecodeInfo.HdrToneMappedMessage, OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation));
+                if (image.ReducedFromBits > 0)
+                    _conversionReport!.Add(new PdfCore.PdfConversionWarning(
+                        "OfficeIMO.Html.Pdf", global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated, "html-image-resource",
+                        OfficeDeepSamples.ReducedMessage(image.ReducedFromBits), OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None));
             }
             return image.Resource;
         }
 
-        private bool TryPrepare(byte[] bytes, string contentType, out byte[] pdfBytes, out string? frameLoss) {
+        private bool TryPrepare(byte[] bytes, string contentType, out byte[] pdfBytes, out string? frameLoss, out OfficeRasterDecodeInfo? conversion) {
             frameLoss = null;
+            conversion = null;
             OfficeImageFormat format = OfficeImageInfo.FromContentType(contentType);
             string extension = OfficeImageInfo.GetDefaultExtension(format);
             if (OfficeImageReader.TryIdentify(bytes, extension, _decodeOptions.CancellationToken, out OfficeImageInfo identified))
@@ -158,6 +176,7 @@ internal static partial class HtmlPdfRenderedConverter {
             if (converted && (info.AnimationDiscarded || info.FramesOrPagesDiscarded)) {
                 frameLoss = info.Diagnostic ?? "The first image frame was selected; additional frames or animation were discarded.";
             }
+            if (converted) conversion = info;
             return converted;
         }
     }

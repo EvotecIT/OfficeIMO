@@ -3,9 +3,19 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfRewritePreservation {
     private static void CompareSourceStructure(List<PdfRewritePreservationIssue> issues, PdfDocumentInfo original, PdfDocumentInfo rewritten, PdfRewritePreservationOptions options) {
         if (options.PreserveDocumentVersionState) {
-            CompareString(issues, "SourceStructure.HeaderVersion", original.HeaderVersion, rewritten.HeaderVersion);
-            CompareString(issues, "SourceStructure.CatalogVersion", original.CatalogVersion, rewritten.CatalogVersion);
-            CompareString(issues, "SourceStructure.EffectiveVersion", original.EffectiveVersion, rewritten.EffectiveVersion);
+            string? header = original.HeaderVersion, catalog = original.CatalogVersion, effective = original.EffectiveVersion;
+            if (options.WriterFileVersion is { } writerVersion) {
+                string raised = PdfFileAssembler.GetHeaderVersion(writerVersion);
+                bool IsRaised(string? source, string? output) => output == raised && PdfDocumentInfo.IsOlderVersion(source, raised);
+                if (IsRaised(header, rewritten.HeaderVersion)) {
+                    header = raised;
+                    if (IsRaised(catalog, rewritten.CatalogVersion)) catalog = raised;
+                    if (PdfDocumentInfo.IsOlderVersion(effective, raised)) effective = raised;
+                }
+            }
+            CompareString(issues, "SourceStructure.HeaderVersion", header, rewritten.HeaderVersion);
+            CompareString(issues, "SourceStructure.CatalogVersion", catalog, rewritten.CatalogVersion);
+            CompareString(issues, "SourceStructure.EffectiveVersion", effective, rewritten.EffectiveVersion);
         }
 
         if (!options.PreserveRevisionStructure) {

@@ -1,10 +1,12 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
+
 namespace OfficeIMO.Json;
 
 /// <summary>A strict RFC 8259 parser that records the line and column of every value.</summary>
 internal sealed class JsonDataParser {
     internal const int MaxDepth = 512;
-    private const int NameSlots = 128, MaxSharedNameLength = 64;
+    private const int SharedSlots = 128, MaxSharedNameLength = 64, MaxSharedValueLength = 12;
     private const long MaxDigitsBeforeNext = 100_000_000_000_000_000;
 
     private readonly string _text;
@@ -23,8 +25,8 @@ internal sealed class JsonDataParser {
     // Decoded text of strings with escapes, and of numbers that need rewriting.
     private char[] _buffer = Array.Empty<char>();
     private int _bufferLength;
-    // Names seen earlier by hash, so the objects of a list share their names. The first object has none to share.
-    private string?[]? _names;
+    // Names and short texts seen earlier by hash, so the objects of a list share them. The first object has none to share.
+    private string?[]? _names, _values;
     private int _objects;
 
     public JsonDataParser(string text, bool rejectDuplicateNames = false) {
@@ -66,8 +68,11 @@ internal sealed class JsonDataParser {
     private JsonData ParseObject(int depth, JsonDataLocation at) {
         _pos++;
         int start = _propertyCount;
-        HashSet<string>? names = _rejectDuplicateNames ? new HashSet<string>(StringComparer.Ordinal) : null;
-        if (++_objects == 2) _names = new string?[NameSlots];
+        HashSet<string>? names = null;
+        if (++_objects == 2) {
+            _names = new string?[SharedSlots];
+            _values = new string?[SharedSlots];
+        }
         SkipWhitespace();
         if (Peek() == '}') {
             _pos++;
@@ -77,7 +82,7 @@ internal sealed class JsonDataParser {
             SkipWhitespace();
             if (Peek() != '"') throw Error("Expected a property name in double quotes");
             string name = ParseString(isName: true);
-            if (names is not null && !names.Add(name)) throw Error("Duplicate JSON property name");
+            if (_rejectDuplicateNames && IsRepeated(name, start, ref names)) throw Error("Duplicate JSON property name");
             SkipWhitespace();
             if (Peek() != ':') throw Error("Expected ':' after a property name");
             _pos++;
@@ -95,9 +100,26 @@ internal sealed class JsonDataParser {
         }
     }
 
+    /// <summary>Whether the open object has the name already; a set takes over once it has many.</summary>
+    private bool IsRepeated(string name, int start, ref HashSet<string>? names) {
+        if (names is null && _propertyCount - start < JsonData.LinearLookupLimit) {
+            for (int i = start; i < _propertyCount; i++) {
+                if (string.Equals(_properties[i].Key, name, StringComparison.Ordinal)) return true;
+            }
+            return false;
+        }
+        if (names is null) {
+            names = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = start; i < _propertyCount; i++) names.Add(_properties[i].Key);
+        }
+        return !names.Add(name);
+    }
+
     private JsonData FinishObject(int start, JsonDataLocation at) {
         int count = _propertyCount - start;
-        if (count <= JsonData.LinearLookupLimit) {
+        if (_rejectDuplicateNames) {
+            // Nothing to merge.
+        } else if (count <= JsonData.LinearLookupLimit) {
             count = JsonData.MergeRepeatedNames(_properties, start, count, ref _seen);
         } else {
             // Clearing a dictionary takes time in proportion to its size, so one that grew for a far larger object is not reused.
@@ -142,15 +164,27 @@ internal sealed class JsonDataParser {
     }
 
     private string ParseString(bool isName = false) {
-        _pos++;
-        int start = _pos;
-        while (_pos < _text.Length) {
-            char c = _text[_pos];
-            if (c == '"') return FinishString(isName ? ReadName(start, _pos - start) : _text.Substring(start, _pos - start));
+        string text = _text;
+        int start = ++_pos, end = start;
+        bool surrogates = false;
+        while (end < text.Length) {
+            char c = text[end];
+            if (c == '"') {
+                _pos = end;
+                string value = isName ? ReadShared(_names, MaxSharedNameLength, start, end - start) : ReadShared(_values, MaxSharedValueLength, start, end - start);
+                if (surrogates) return FinishString(value);
+                _pos++;
+                return value;
+            }
             if (c == '\\') break;
-            if (c < 0x20) throw Error("Control characters must be escaped in strings");
-            _pos++;
+            if (c < 0x20) {
+                _pos = end;
+                throw Error("Control characters must be escaped in strings");
+            }
+            surrogates |= c >= '\uD800' && c <= '\uDFFF';
+            end++;
         }
+        _pos = end;
         _bufferLength = 0;
         for (int i = start; i < _pos; i++) Append(_text[i]);
         while (_pos < _text.Length) {
@@ -205,14 +239,23 @@ internal sealed class JsonDataParser {
         return true;
     }
 
-    /// <summary>Gets the name at a position, reusing the string of an equal name read before.</summary>
-    private string ReadName(int start, int length) {
-        if (_names is null || length > MaxSharedNameLength) return _text.Substring(start, length);
+    /// <summary>Gets the text at a position, reusing the string of an equal text read before when it is short.</summary>
+    private string ReadShared(string?[]? shared, int maxLength, int start, int length) {
+        if (shared is null || length > maxLength) return _text.Substring(start, length);
+        // A few characters tell most names apart; a clash only means that a text is not shared.
         int hash = length;
-        for (int i = start; i < start + length; i++) hash = unchecked(hash * 31 + _text[i]);
-        ref string? slot = ref _names[(hash ^ hash >> 15) & NameSlots - 1];
-        if (slot is null || slot.Length != length || string.CompareOrdinal(slot, 0, _text, start, length) != 0) slot = _text.Substring(start, length);
+        if (length > 0) hash = unchecked((((hash * 31 + _text[start]) * 31 + _text[start + length / 2]) * 31 + _text[start + (length - 1) * 3 / 4]) * 31 + _text[start + length - 1]);
+        ref string? slot = ref shared[(hash ^ hash >> 15) & SharedSlots - 1];
+        if (slot is null || slot.Length != length || !IsAt(slot, start)) slot = _text.Substring(start, length);
         return slot;
+    }
+
+    private bool IsAt(string value, int start) {
+#if NET
+        return _text.AsSpan(start, value.Length).SequenceEqual(value);
+#else
+        return string.CompareOrdinal(value, 0, _text, start, value.Length) == 0;
+#endif
     }
 
     private string FinishString(string value) {
@@ -276,7 +319,13 @@ internal sealed class JsonDataParser {
         _pos += word.Length;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void SkipWhitespace() {
+        // Most values follow the last character directly.
+        if (_pos >= _text.Length || _text[_pos] <= ' ') SkipBlanks();
+    }
+
+    private void SkipBlanks() {
         while (_pos < _text.Length) {
             char c = _text[_pos];
             if (c == '\n') {

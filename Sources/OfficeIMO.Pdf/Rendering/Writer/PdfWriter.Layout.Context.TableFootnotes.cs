@@ -44,13 +44,13 @@ internal static partial class PdfWriter {
             FlowTableCellTextFrame frame = PrepareFlowTableCellTextFrame(style, cell, lines, row, startLine,
                 requestedLines, x, top, width, height, size, leading, bold, verticalOffset);
             var visible = SliceTableCellLines(lines, startLine, frame.VisibleLineCount);
-            if (cell.Viewport != null || style.PreservePartialCellLines) {
+            if (cell.Viewport != null || style.PreservesPartialLinesInRow(row)) {
                 var heights = SliceTableCellLineHeights(lines, startLine, frame.VisibleLineCount, leading);
                 var alignments = SliceTableCellLineAlignments(lines, startLine, frame.VisibleLineCount);
                 var offsets = SliceTableCellLineXOffsets(lines, startLine, frame.VisibleLineCount);
                 var widths = SliceTableCellLineWidths(lines, startLine, frame.VisibleLineCount, frame.InnerWidth);
                 TableCellContentFrame clip = GetTableCellInkClipFrame(style, row, cell.Column, x, top, width, height);
-                OfficeAlignment alignment = MapTableCellAlignment(GetTableCellAlignment(style, row, cell.Column, cell.Text));
+                OfficeAlignment alignment = MapTableCellAlignment(GetTableCellAlignment(style, row, cell.Column, cell.ColumnSpan, cell.Text));
                 OmitInvisibleTableCellViewportLines(visible, heights, alignments, offsets, widths, alignment,
                     frame.FirstBaseline, frame.Content.Left + GetTableCellPaddingLeft(style, row, cell.Column),
                     frame.InnerWidth, clip.Left, clip.Top - clip.Height, clip.Width, clip.Height,

@@ -66,6 +66,11 @@ namespace OfficeIMO.Word {
         private static WordComparisonResult CompareCore(WordDocument source, WordDocument target, string sourceLabel, string targetLabel,
             string? outputPath, WordComparisonOptions? options) {
             options ??= new WordComparisonOptions();
+            // The output shows property fields as a saved file does, so the comparison has to read them the same way.
+            using WordDocument? filledSource = source.CreateSnapshotWithPropertyFields();
+            using WordDocument? filledTarget = target.CreateSnapshotWithPropertyFields();
+            source = filledSource ?? source;
+            target = filledTarget ?? target;
             WordComparisonResult result = CompareStructureCore(source, target, sourceLabel, targetLabel, options);
             if (outputPath == null) return result;
             if (options.OutputMode != WordComparisonOutputMode.TrackedChanges || !(source.HasTrackedRevisions() || target.HasTrackedRevisions())) {

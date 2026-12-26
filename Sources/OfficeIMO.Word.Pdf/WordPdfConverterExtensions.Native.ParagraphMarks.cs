@@ -38,7 +38,7 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfTextRun strut = CreateNativeCellTextRun(string.Empty, markView,
                 tableStyleDefaults, nativeDefaults, nativeFontMap);
             strut.IsLineBoxStrut = true;
-            return strut;
+            return ApplyNativeReviewMarkup(strut, paragraph.ParagraphNode);
         }
     }
 }

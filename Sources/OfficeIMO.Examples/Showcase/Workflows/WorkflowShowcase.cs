@@ -11,6 +11,7 @@ using OfficeIMO.OpenDocument.Odt.Pdf;
 using OfficeIMO.Rtf;
 using OfficeIMO.Rtf.Pdf;
 using OfficeIMO.Visio;
+using OfficeIMO.Examples.Showcase.Templates;
 
 namespace OfficeIMO.Examples.Showcase.Workflows;
 
@@ -86,7 +87,17 @@ internal static class WorkflowShowcase {
         ["visio-onboarding-journey"] = new("visio", OnboardingJourney.Create),
         ["markdown-release-checklist"] = new("markdown", ReleaseChecklist.Create),
         ["opendocument-client-letter"] = new("opendocument", ClientLetter.Create),
-        ["rtf-desk-reference"] = new("rtf", DeskReference.Create)
+        ["rtf-desk-reference"] = new("rtf", DeskReference.Create),
+        ["template-invoice"] = new("word", InvoiceTemplate.Create),
+        ["template-quote"] = new("word", QuoteTemplate.Create),
+        ["template-letter"] = new("word", LetterTemplate.Create),
+        ["template-cv"] = new("word", CvTemplate.Create),
+        ["template-meeting-minutes"] = new("word", MinutesTemplate.Create),
+        ["template-project-report"] = new("word", ProjectReportTemplate.Create),
+        ["template-timesheet"] = new("excel", TimesheetTemplate.Create),
+        ["template-budget"] = new("excel", BudgetTemplate.Create),
+        ["template-expense-claim"] = new("excel", ExpenseClaimTemplate.Create),
+        ["template-slide-deck"] = new("powerpoint", SlideDeckTemplate.Create)
     };
 
     internal static void Run(string documentsRoot, string? exampleId = null) {

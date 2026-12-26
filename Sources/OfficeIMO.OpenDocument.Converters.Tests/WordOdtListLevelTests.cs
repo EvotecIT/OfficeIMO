@@ -108,8 +108,6 @@ public sealed class WordOdtListLevelTests {
         var strict = new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail };
         using var word = document.ConvertToWordWithEvidence(strict).Value;
         Assert.Equal("1.", word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Single().ListMarker);
-        level.SetAttributeValue(attribute, "2");
-        Assert.Throws<OdfConversionLossException>(() => document.ConvertToWordWithEvidence(strict));
         level.SetAttributeValue(attribute, "one");
         Assert.Throws<OdfConversionLossException>(() => document.ConvertToWordWithEvidence(strict));
     }

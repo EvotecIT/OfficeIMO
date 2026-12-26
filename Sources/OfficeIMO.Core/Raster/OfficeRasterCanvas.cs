@@ -561,8 +561,22 @@ internal sealed partial class OfficeRasterCanvas {
         int right = Clamp((int)Math.Ceiling(maxX), 0, Width - 1);
         int bottom = Clamp((int)Math.Ceiling(maxY), 0, Height - 1);
         _transformedTextBudget.ChargePaintPixels((long)(right - left + 1) * (bottom - top + 1));
+        // Whole-pixel moves put every destination pixel on exactly one source pixel, so there is nothing to sample.
+        bool copiesPixels = inverse.M11 == 1D && inverse.M22 == 1D && inverse.M12 == 0D && inverse.M21 == 0D
+            && inverse.OffsetX == Math.Floor(inverse.OffsetX) && inverse.OffsetY == Math.Floor(inverse.OffsetY);
         for (int py = top; py <= bottom; py++) {
             _cancellationToken.ThrowIfCancellationRequested();
+            if (copiesPixels) {
+                double sourceRow = py + inverse.OffsetY;
+                if (sourceRow < 0D || sourceRow >= image.Height) continue;
+                for (int px = left; px <= right; px++) {
+                    double sourceColumn = px + inverse.OffsetX;
+                    if (sourceColumn < 0D || sourceColumn >= image.Width) continue;
+                    OfficeColor pixel = image.GetPixel((int)sourceColumn, (int)sourceRow);
+                    if (pixel.A != 0) BlendPixel(px, py, ApplyCoverage(pixel, opacity));
+                }
+                continue;
+            }
             for (int px = left; px <= right; px++) {
                 OfficePoint source = inverse.TransformPoint(new OfficePoint(px + 0.5D, py + 0.5D));
                 double coverage = boundary?.GetCoverage(source, out source) ?? 1D;
@@ -736,26 +750,28 @@ internal sealed partial class OfficeRasterCanvas {
             return stops[0].Color;
         }
 
-        for (int i = 1; i < stops.Count; i++) {
-            OfficeGradientStop next = stops[i];
-            if (ratio <= next.Offset) {
-                OfficeGradientStop previous = stops[i - 1];
-                double span = next.Offset - previous.Offset;
-                double localRatio = span <= double.Epsilon ? 0D : (ratio - previous.Offset) / span;
-                localRatio = Clamp(localRatio, 0D, 1D);
-                // Imported SVG/XPS retains separate alpha interpolation; canvas
-                // gradients interpolate premultiplied channels in either color space.
-                if (interpolation == OfficeGradientColorInterpolation.LinearRgb) return OfficeGradientColors.Interpolate(previous.Color, next.Color, localRatio, interpolation, separateAlpha);
-                if (separateAlpha) return OfficeColor.FromRgba(
-                    InterpolateByte(previous.Color.R, next.Color.R, localRatio),
-                    InterpolateByte(previous.Color.G, next.Color.G, localRatio),
-                    InterpolateByte(previous.Color.B, next.Color.B, localRatio),
-                    InterpolateByte(previous.Color.A, next.Color.A, localRatio));
-                return Interpolate(previous.Color, next.Color, localRatio);
-            }
+        // Stops are in offset order; the segment ends at the first one that the ratio does not pass.
+        int low = 1, high = stops.Count;
+        while (low < high) {
+            int middle = (low + high) >> 1;
+            if (ratio <= stops[middle].Offset) high = middle;
+            else low = middle + 1;
         }
+        if (low == stops.Count) return stops[stops.Count - 1].Color;
 
-        return stops[stops.Count - 1].Color;
+        OfficeGradientStop next = stops[low], previous = stops[low - 1];
+        double span = next.Offset - previous.Offset;
+        double localRatio = span <= double.Epsilon ? 0D : (ratio - previous.Offset) / span;
+        localRatio = Clamp(localRatio, 0D, 1D);
+        // Imported SVG/XPS retains separate alpha interpolation; canvas
+        // gradients interpolate premultiplied channels in either color space.
+        if (interpolation == OfficeGradientColorInterpolation.LinearRgb) return OfficeGradientColors.Interpolate(previous.Color, next.Color, localRatio, interpolation, separateAlpha);
+        if (separateAlpha) return OfficeColor.FromRgba(
+            InterpolateByte(previous.Color.R, next.Color.R, localRatio),
+            InterpolateByte(previous.Color.G, next.Color.G, localRatio),
+            InterpolateByte(previous.Color.B, next.Color.B, localRatio),
+            InterpolateByte(previous.Color.A, next.Color.A, localRatio));
+        return Interpolate(previous.Color, next.Color, localRatio);
     }
 
     internal static double ComputeRadialRatio(OfficeRadialGradient gradient, double x, double y) => gradient.SampleRatio(x, y);

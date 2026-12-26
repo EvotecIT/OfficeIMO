@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 4901,
+  "packages": ["OfficeIMO.Excel", "PSWriteOffice"],
+  "description": "Columns can be inserted into and deleted from the tables of a workbook loaded from `.xlsb`, also with `ExcelTable.Resize` and `ExcelTable.SetSchema`, and saved as `.xlsb` again. Formulas, defined names and other tables that use the remaining columns follow them. A column that a slicer or a formula OfficeIMO could not read still uses is reported and stops the save, and so is a removed table with a slicer."
+}

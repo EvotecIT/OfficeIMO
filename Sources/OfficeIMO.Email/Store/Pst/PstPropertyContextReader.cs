@@ -19,7 +19,7 @@ internal sealed class PstPropertyContextReader {
         ISet<ushort>? includedPropertyIds = null,
         ISet<ushort>? deferredPropertyIds = null,
         long? maximumDecodedBytes = null, int? fallbackCodePage = null,
-        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
+        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes)) {
         if (_heap.ClientSignature != 0xBC) {
             throw new InvalidDataException("The PST node is not a Property Context.");
         }
@@ -32,10 +32,10 @@ internal sealed class PstPropertyContextReader {
         uint rootHid = PstBinary.UInt32(header, 4);
         var properties = new List<MapiProperty>();
         long decodedBytes = 0;
-        long maximum = Math.Min(_options.MaxDecodedPropertyBytesPerItem,
-            maximumDecodedBytes ?? _options.MaxDecodedPropertyBytesPerItem);
-        if (maximum == _options.MaxDecodedPropertyBytesPerItem) {
-            limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem);
+        long maximum = Math.Min(_options.MaxDecodedPropertyBytes,
+            maximumDecodedBytes ?? _options.MaxDecodedPropertyBytes);
+        if (maximum == _options.MaxDecodedPropertyBytes) {
+            limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes);
         }
         if (rootHid != 0) {
             int recordCount = _heap.CountBthLeafRecords(rootHid, 8, indexLevels);

@@ -88,15 +88,15 @@ internal static partial class PdfWriter {
             PdfCellBorder border = entry.Value;
             if (border.PaintInsideFrame) continue;
             for (int segment = 0; segment < cell.ColumnSpan; segment++) {
-                ReserveNeighbour(border.Top, border.TopBorderSnapshot, border.HiddenTopColumnSegments, segment,
+                ReserveNeighbour(border.Top, ResolveCellBorderSide(border.TopBorderSnapshot, border), border.HiddenTopColumnSegments, segment,
                     (entry.Key.Row - 1, cell.Column + segment), TableCellBorderEdge.Bottom);
-                ReserveNeighbour(border.Bottom, border.BottomBorderSnapshot, border.HiddenBottomColumnSegments, segment,
+                ReserveNeighbour(border.Bottom, ResolveCellBorderSide(border.BottomBorderSnapshot, border), border.HiddenBottomColumnSegments, segment,
                     (entry.Key.Row + cell.RowSpan, cell.Column + segment), TableCellBorderEdge.Top);
             }
             for (int segment = 0; segment < cell.RowSpan; segment++) {
-                ReserveNeighbour(border.Left, border.LeftBorderSnapshot, border.HiddenLeftRowSegments, segment,
+                ReserveNeighbour(border.Left, ResolveCellBorderSide(border.LeftBorderSnapshot, border), border.HiddenLeftRowSegments, segment,
                     (entry.Key.Row + segment, cell.Column - 1), TableCellBorderEdge.Right);
-                ReserveNeighbour(border.Right, border.RightBorderSnapshot, border.HiddenRightRowSegments, segment,
+                ReserveNeighbour(border.Right, ResolveCellBorderSide(border.RightBorderSnapshot, border), border.HiddenRightRowSegments, segment,
                     (entry.Key.Row + segment, cell.Column + cell.ColumnSpan), TableCellBorderEdge.Left);
             }
         }

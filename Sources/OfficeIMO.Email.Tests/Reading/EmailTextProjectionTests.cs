@@ -75,12 +75,12 @@ public sealed class EmailTextProjectionTests {
     public void AttachmentBomOverridesDeclarationWithEvidenceAndExactBudget() {
         var attachment = new EmailAttachment { Content = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes("café")).ToArray() };
         attachment.ContentTypeParameters["charset"] = "iso-8859-1";
-        var result = EmailAttachmentTextReader.Read(attachment, attachment.Content.Length);
+        var result = attachment.ReadText(attachment.Content.Length);
         Assert.Equal("café", result.Text);
         Assert.Equal("utf-16", result.Charset);
         Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_ATTACHMENT_BOM_OVERRIDES_CHARSET");
-        Assert.Throws<OfficeLimitExceededException>(() => EmailAttachmentTextReader.Read(attachment, attachment.Content.Length - 1));
-        Assert.Throws<OperationCanceledException>(() => EmailAttachmentTextReader.Read(attachment, cancellationToken: new CancellationToken(true)));
+        Assert.Throws<OfficeLimitExceededException>(() => attachment.ReadText(attachment.Content.Length - 1));
+        Assert.Throws<OperationCanceledException>(() => attachment.ReadText(cancellationToken: new CancellationToken(true)));
     }
 
     [Theory]
@@ -90,6 +90,6 @@ public sealed class EmailTextProjectionTests {
     public void AttachmentRecoveryAlwaysReportsEncodingAmbiguity(string? charset, string diagnosticCode) {
         var attachment = new EmailAttachment { Content = new byte[] { 0xe9 } };
         if (charset != null) attachment.ContentTypeParameters["charset"] = charset;
-        Assert.Contains(EmailAttachmentTextReader.Read(attachment).Diagnostics, item => item.Code == diagnosticCode);
+        Assert.Contains(attachment.ReadText().Diagnostics, item => item.Code == diagnosticCode);
     }
 }

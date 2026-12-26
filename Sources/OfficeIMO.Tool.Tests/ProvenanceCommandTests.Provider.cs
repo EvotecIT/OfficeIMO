@@ -18,7 +18,7 @@ public sealed partial class ProvenanceCommandTests {
     }
     [Theory]
     [InlineData("inspect", "--c2patool", "tool")]
-    [InlineData("assess", "--trust-anchors", "anchors.pem")]
+    [InlineData("inspect", "--trust-anchors", "anchors.pem")]
     [InlineData("doctor", "--trust-anchors", "anchors.pem")]
     public void MisappliedProviderOptionsFailInsteadOfBeingIgnored(string command, string option, string value) {
         Assert.Throws<ProvenanceUsageException>(() => ProvenanceArguments.Parse([command, "input.jpg", option, value]));

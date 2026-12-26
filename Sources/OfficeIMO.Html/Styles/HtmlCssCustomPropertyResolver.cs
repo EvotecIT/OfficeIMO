@@ -25,12 +25,23 @@ internal static class HtmlCssCustomPropertyResolver {
     internal static bool TryResolve(string value, Func<string, string?> lookup, out string resolved,
         bool enforceLimits = true) {
         ArgumentNullException.ThrowIfNull(lookup);
-        return TryResolve(value ?? string.Empty, lookup, new HashSet<string>(StringComparer.Ordinal),
-            new ResolutionBudget(enforceLimits), enforceLimits, 0, out resolved);
+        var budget = new ResolutionBudget(enforceLimits);
+        if (!TryResolve(value ?? string.Empty, lookup, new HashSet<string>(StringComparer.Ordinal),
+            budget, enforceLimits, 0, out resolved)) return false;
+        if (HtmlCssValueFunctions.ContainsLightDark(resolved)) {
+            // The scheme itself may come from a custom property. An invalid one leaves the light default.
+            if (!TryResolve(lookup("color-scheme") ?? string.Empty, lookup, new HashSet<string>(StringComparer.Ordinal),
+                budget, enforceLimits, 0, out string scheme)) scheme = string.Empty;
+            if (!HtmlCssValueFunctions.TryResolveLightDark(resolved, HtmlCssValueFunctions.IsDarkScheme(scheme), out resolved)) return false;
+        }
+        resolved = HtmlCssValueFunctions.FoldNumericMath(resolved);
+        return true;
     }
 
+    /// <summary>Whether a value depends on other computed values of its element: custom properties, or its color scheme.</summary>
     internal static bool ContainsVarFunction(string value) =>
-        !string.IsNullOrEmpty(value) && value.IndexOf("var(", StringComparison.OrdinalIgnoreCase) >= 0;
+        !string.IsNullOrEmpty(value) && (value.IndexOf("var(", StringComparison.OrdinalIgnoreCase) >= 0
+            || HtmlCssValueFunctions.ContainsLightDark(value));
 
     internal static bool HasValidVarFunctionSyntax(string value) {
         if (string.IsNullOrWhiteSpace(value) || value.Length > MaximumSyntaxCharacters ||

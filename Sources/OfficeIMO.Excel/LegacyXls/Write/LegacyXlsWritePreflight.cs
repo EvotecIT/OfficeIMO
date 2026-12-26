@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
@@ -72,7 +73,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 Omit(Codes.TableStyle, tableStyleReason ?? "table styles");
             }
 
-            if (HasChildWithChildren(workbook, "extLst", "ext")) {
+            if (document.ReadUnicodeFormulaTextPositionMode() && CallsTextPositionFunction(document, sheets)) {
+                Omit(Codes.Extension, "the compatibility version that counts an emoji as one character in LEN, MID, FIND, SEARCH and REPLACE");
+            }
+
+            if (HasWorkbookExtensionContent(workbook)) {
                 Omit(Codes.Extension, "workbook extension metadata");
             }
 
@@ -110,7 +115,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 Omit(sheet, Codes.DataValidation, dataValidationReason ?? "data validation");
             }
 
-            if (!LegacyXlsConditionalFormattingWriter.SupportsWorksheetConditionalFormatting(sheet, sheetIndex, formulaNameIndex, out string? conditionalFormattingReason)) {
+            if (!LegacyXlsConditionalFormattingWriter.SupportsWorksheetConditionalFormatting(sheet, sheetIndex, formulaNameIndex, fontTable, out string? conditionalFormattingReason)) {
                 Omit(sheet, Codes.ConditionalFormatting, conditionalFormattingReason ?? "conditional formatting");
             }
 
@@ -149,10 +154,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             InspectWorksheetCells(sheet, sharedStrings, fontTable);
-
-            if (HasChildWithChildren(worksheet, "tableParts", "tablePart") || worksheetPart.FirstPartOfKind(ExcelPartKind.Table).Exists) {
-                Omit(sheet, Codes.Table, "tables");
-            }
 
             OfficeXmlNode sheetProtection = worksheet.Child(Main, "sheetProtection");
             if (sheetProtection.Exists && !IsSupportedSheetProtection(sheetProtection, out string? sheetProtectionReason)) {
@@ -209,10 +210,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 Omit(sheet, Codes.Comment, "comments beyond the BIFF8 drawing identifier limit");
             } else if (!LegacyXlsCommentWriter.SupportsWorksheetComments(sheet, fontTable, out string? commentReason)) {
                 Omit(sheet, Codes.Comment, commentReason ?? "comments");
-            }
-
-            if (worksheetPart.FirstPartOfKind(ExcelPartKind.Drawings).Exists) {
-                Omit(sheet, Codes.Drawing, "drawings, images, or charts");
             }
         }
 
@@ -284,6 +281,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             internal const string CellMarkup = "xls-write-cell-markup";
             internal const string RichText = "xls-write-rich-text";
             internal const string Table = "xls-write-table";
+            internal const string DynamicArray = "xls-write-dynamic-array";
             internal const string SheetProtection = "xls-write-sheet-protection";
             internal const string ProtectedRange = "xls-write-protected-range";
             internal const string IgnoredError = "xls-write-ignored-error";
@@ -296,6 +294,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             internal const string Phonetic = "xls-write-phonetic";
             internal const string Comment = "xls-write-comment";
             internal const string Drawing = "xls-write-drawing";
+            internal const string Picture = "xls-write-picture";
+            internal const string Chart = "xls-write-chart";
             internal const string Formula = "xls-write-formula";
             internal const string FormulaResult = "xls-write-formula-result";
             internal const string CellValue = "xls-write-cell-value";
@@ -354,7 +354,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 yield return "slicers or timelines";
             }
 
-            if (HasPart(workbookPart, ExcelPartKind.CellMetadata)
+            if (HasMetadataBesideDynamicArrays(workbookPart.FirstPartOfKind(ExcelPartKind.CellMetadata))
                 || HasPartWithRelationship(workbookPart, CustomDataPropertiesRelationship)
                 || HasPart(workbookPart, ExcelPartKind.CustomXmlMappings)
                 || HasPartWithRelationship(workbookPart, FeaturePropertyBagsRelationship)) {
@@ -407,14 +407,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         /// <summary>
         /// Workbook properties set to something other than their default that BIFF8 has no record for. The writer encodes
-        /// codeName, date1904, backupFile, showObjects, refreshAllConnections, saveExternalLinkValues and
+        /// codeName, date1904, filterPrivacy, backupFile, showObjects, refreshAllConnections, saveExternalLinkValues and
         /// showBorderUnselectedTables; defaultThemeVersion describes the theme, which an .xls file doesn't carry.
         /// </summary>
         private static IEnumerable<string> UnwritableWorkbookProperties(OfficeXmlNode properties) {
             foreach (OfficeXmlAttribute attribute in properties.Attributes()) {
                 if (attribute.NamespaceUri.Length != 0) continue;
                 bool unwritable = attribute.LocalName switch {
-                    "codeName" or "date1904" or "backupFile" or "showObjects" or "refreshAllConnections"
+                    "codeName" or "date1904" or "filterPrivacy" or "backupFile" or "showObjects" or "refreshAllConnections"
                         or "saveExternalLinkValues" or "showBorderUnselectedTables" or "defaultThemeVersion" => false,
                     "dateCompatibility" or "autoCompressPictures" => attribute.Value is not ("1" or "true"),
                     "updateLinks" => attribute.Value != "userSet",
@@ -536,8 +536,45 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 "refMode" => attribute.Value is "A1" or "R1C1",
                 "iterateCount" => OfficeXmlViewValues.ParseUInt32(attribute.Value).HasValue,
                 "iterateDelta" => OfficeXmlViewValues.ParseDouble(attribute.Value).HasValue,
+                // calcCompleted becomes the record for formulas not calculated before the save. The others describe the
+                // engine and threads of the last calculation, not the workbook.
+                "calcCompleted" => OfficeXmlViewValues.ParseBoolean(attribute.Value).HasValue,
+                "calcId" or "concurrentCalc" or "concurrentManualCount" => true,
                 _ => false
             };
+
+        /// <summary>
+        /// Whether a workbook extension holds content. Excel adds the list of its calculation features, its own version and
+        /// the chart tracking default to every workbook it saves; those describe the application. The version that changes how
+        /// some functions count characters is reported on its own.
+        /// </summary>
+        private static bool HasWorkbookExtensionContent(OfficeXmlNode workbook) {
+            foreach (OfficeXmlNode list in workbook.Children(Main, "extLst")) {
+                foreach (OfficeXmlNode extension in list.Children(Main, "ext")) {
+                    foreach (OfficeXmlNode content in extension.Children()) {
+                        bool describesApplication = content.NamespaceUri switch {
+                            "http://schemas.microsoft.com/office/spreadsheetml/2018/calcfeatures" => content.LocalName == "calcFeatures",
+                            "http://schemas.microsoft.com/office/spreadsheetml/2024/workbookCompatibilityVersion" => content.LocalName == "version",
+                            "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main" => content.LocalName == "workbookPr"
+                                && !content.FirstChild.Exists && content.Attributes().All(attribute => attribute.LocalName == "chartTrackingRefBase"),
+                            _ => false
+                        };
+                        if (!describesApplication) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static bool CallsTextPositionFunction(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) =>
+            LegacyXlsExternSheetTable.EnumerateFormulaTexts(document, sheets).SelectMany(BiffNamedFunctions.EnumerateCalls)
+                .Any(function => function.ToUpperInvariant() is "LEN" or "MID" or "FIND" or "SEARCH" or "REPLACE");
+
+        /// <summary>Whether an attribute is a revision identifier, which Excel adds for co-authoring and which holds no content.</summary>
+        internal static bool IsRevisionIdentifier(OfficeXmlAttribute attribute) =>
+            attribute.LocalName == "uid"
+            && attribute.NamespaceUri.StartsWith("http://schemas.microsoft.com/office/spreadsheetml/", StringComparison.Ordinal)
+            && attribute.NamespaceUri.Contains("/revision");
 
         private static bool SupportsWorksheetPrinterSettings(ExcelPartRef worksheetPart, out string? reason) {
             reason = null;
@@ -648,6 +685,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         }
 
+        /// <summary>Whether cell metadata says more than which formulas are dynamic arrays; those are written as array formulas.</summary>
+        private static bool HasMetadataBesideDynamicArrays(ExcelPartRef metadata) =>
+            metadata.Exists && metadata.Root.Child(Main, "metadataTypes").Children(Main, "metadataType").ToList()
+                .Any(type => !string.Equals(type.Attribute("name"), ExcelCellMetadataIndex.DynamicArrayType, StringComparison.OrdinalIgnoreCase));
+
         private static bool HasPart(ExcelPartRef container, ExcelPartKind kind) => container.FirstPartOfKind(kind).Exists;
 
         // Parts known by their relationship type that ExcelPartKind does not name.
@@ -703,11 +745,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool IsSupportedSheetProtection(OfficeXmlNode protection, out string? reason) {
             reason = null;
-            if (protection.BooleanAttribute("sheet") == false) {
-                reason = "worksheet protection permission exceptions";
-                return false;
-            }
-
             if (HasAnyAttribute(protection, "algorithmName", "hashValue", "saltValue", "spinCount")) {
                 reason = "modern worksheet protection hashes";
                 return false;

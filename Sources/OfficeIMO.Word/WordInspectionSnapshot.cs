@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+
 
 namespace OfficeIMO.Word {
     /// <summary>Detached structural and metadata snapshot of a Word document.</summary>
@@ -123,6 +125,10 @@ namespace OfficeIMO.Word {
 
     /// <summary>Text, formatting, list, border, bookmark, and pagination state for one paragraph.</summary>
     public sealed class WordParagraphInfo : WordBlockInfo {
+        /// <summary>The markup of the paragraph, for a converter.</summary>
+        internal OfficeXmlNode Source { get; set; }
+        /// <summary>The numbering level of a list item, for a converter.</summary>
+        internal WordDocumentTraversal.ListInfo? NumberingLevel { get; set; }
         internal int? AuthoredHeadingLevel { get; set; }
         // Most paragraphs are not list items, and text reads take no formatting, so each group is created when first set.
         private List<WordRunInfo>? _runs;
@@ -300,6 +306,22 @@ namespace OfficeIMO.Word {
         public IReadOnlyList<WordRunInfo> Runs => _runs ?? (IReadOnlyList<WordRunInfo>)Array.Empty<WordRunInfo>();
         /// <summary>Simple fields and their positions among the paragraph's ordinary runs.</summary>
         public IReadOnlyList<WordInlineFieldInfo> InlineFields => _fields ?? (IReadOnlyList<WordInlineFieldInfo>)Array.Empty<WordInlineFieldInfo>();
+        /// <summary>
+        /// The paragraph's runs with the result of each simple field in its place. <see cref="Runs"/> alone leaves field
+        /// results out, so a consumer that has no field of its own to write reads these.
+        /// </summary>
+        internal IEnumerable<WordRunInfo> RunsWithFieldResults => _fields == null ? Runs : ReadRunsWithFieldResults(_fields);
+
+        private IEnumerable<WordRunInfo> ReadRunsWithFieldResults(List<WordInlineFieldInfo> fields) {
+            int field = 0;
+            for (int index = 0; index <= Runs.Count; index++) {
+                for (; field < fields.Count && fields[field].RunIndex == index; field++) {
+                    foreach (WordRunInfo run in fields[field].ResultRuns) yield return run;
+                }
+                if (index < Runs.Count) yield return Runs[index];
+            }
+        }
+
         /// <summary>Gets explicit paragraph tab stops.</summary>
         public IReadOnlyList<WordTabStopInfo> TabStops => _tabStops ?? (IReadOnlyList<WordTabStopInfo>)Array.Empty<WordTabStopInfo>();
 
@@ -359,6 +381,9 @@ namespace OfficeIMO.Word {
     public sealed class WordInlineFieldInfo {
         internal WordInlineFieldInfo() { }
 
+        /// <summary>The displayed result as runs; empty for a field inside another field's instruction.</summary>
+        internal IReadOnlyList<WordRunInfo> ResultRuns { get; set; } = Array.Empty<WordRunInfo>();
+
         /// <summary>Number of ordinary runs before this field.</summary>
         public int RunIndex { get; internal set; }
         /// <summary>Raw field instruction.</summary>
@@ -371,6 +396,8 @@ namespace OfficeIMO.Word {
         public bool IsDirty { get; internal set; }
         /// <summary>Whether the result contains content beyond plain text runs.</summary>
         public bool HasUnsupportedResultContent { get; internal set; }
+        /// <summary>Whether the result is text alone, formatted or not.</summary>
+        internal bool HasOnlyTextResult { get; set; }
         /// <summary>Whether the cached result has direct run formatting that may be lost when flattened.</summary>
         public bool HasFormattedResult { get; internal set; }
         /// <summary>Whether the field is nested in markup that cannot be represented as a native ODT field.</summary>
@@ -385,9 +412,13 @@ namespace OfficeIMO.Word {
 
     /// <summary>Extracted text, character formatting, links, notes, and images for one Word run.</summary>
     public sealed class WordRunInfo {
+        /// <summary>The run itself, for a converter.</summary>
+        internal WordParagraph? Source { get; set; }
         internal WordRunInfo() { }
 
         internal IReadOnlyDictionary<int, WordBreakType>? NonTextBreaks { get; set; }
+        /// <summary>How many equations the text stands for; 0 for an ordinary run.</summary>
+        internal int EquationCount { get; set; }
         internal IReadOnlyList<WordPositionedImageSnapshot> PositionedImages { get; set; } = Array.Empty<WordPositionedImageSnapshot>();
         /// <summary>Gets text extracted from the run, including text hidden by run formatting.</summary>
         public string Text { get; internal set; } = string.Empty;
@@ -501,6 +532,8 @@ namespace OfficeIMO.Word {
         public bool IsInline { get; internal set; }
         /// <summary>Gets the text-wrapping mode for an anchored image.</summary>
         public string? WrapText { get; internal set; }
+
+        internal WordImage? Source { get; set; }
     }
 
     /// <summary>Ordered paragraphs and tables from one header or footer part.</summary>
@@ -530,6 +563,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Structure, accessibility metadata, merges, and widths for one Word table.</summary>
     public sealed class WordTableInfo : WordBlockInfo {
+        /// <summary>The table itself, for a converter.</summary>
+        internal WordTable? Source { get; set; }
         private readonly List<WordTableRowInfo> _rows = new List<WordTableRowInfo>();
         private readonly List<OfficeLength> _columnWidths = new List<OfficeLength>();
 
@@ -541,6 +576,23 @@ namespace OfficeIMO.Word {
         /// <summary>Gets the maximum number of physical cell elements in any row; inspect each cell's span for logical layout.</summary>
         public int ColumnCount { get; internal set; }
         internal long LogicalColumnCount { get; set; }
+
+        /// <summary>
+        /// The columns the cells take up when each one is placed at its <see cref="WordTableCellInfo.LogicalColumnIndex"/>.
+        /// A row with a merged cell has fewer cells than columns, so the cell count of a row does not say where a cell goes.
+        /// </summary>
+        internal int GridColumnCount {
+            get {
+                long count = Math.Max(1, _rows.SelectMany(row => row.Cells)
+                    .Select(cell => cell.LogicalColumnIndex + Math.Max(1, cell.ColumnSpan)).DefaultIfEmpty(1).Max());
+                if (count > MaximumGridColumns)
+                    throw new InvalidDataException("A Word table spans " + count + " columns; the export supports up to " + MaximumGridColumns + ".");
+                return (int)count;
+            }
+        }
+
+        // Word stops at 63 columns; anything near this limit is a damaged or hostile file.
+        private const int MaximumGridColumns = 4096;
         internal bool HasGridSpans { get; set; }
         /// <summary>Gets the OfficeIMO built-in table-style classification; snapshot creation requires an authored table style identifier to be recognized by the built-in mapping.</summary>
         public string? StyleName { get; internal set; }
@@ -588,6 +640,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Logical span, borders, shading, and paragraph content for one table cell.</summary>
     public sealed class WordTableCellInfo {
+        /// <summary>The cell itself, for a converter.</summary>
+        internal WordTableCell? Source { get; set; }
         internal WordTableCellInfo() { }
 
         private readonly List<WordParagraphInfo> _paragraphs = new List<WordParagraphInfo>();

@@ -406,6 +406,8 @@ internal sealed partial class HtmlToMarkdownConverter {
             return (image.Path, image.AltText, image.Title, image.PlainAltText);
         }
 
+        if (context != null) ReportBrokenImage(element, context);
+
         if (context != null
             && !context.Options.EmbedsImages
             && ResolveImageSourceCandidates(element, context).Any(IsBase64ImageDataUri)) {
@@ -476,7 +478,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             return;
         }
 
-        sequence.Text(normalized);
+        sequence.AddRaw(MarkdownTextRun.CreateLiteral(normalized));
     }
 
     internal static string CollapseHtmlInlineWhitespace(string text) {

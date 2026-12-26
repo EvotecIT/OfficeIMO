@@ -3,7 +3,9 @@ param(
     [string] $PSWriteOfficeRoot = $env:PSWRITEOFFICE_ROOT,
     [string] $ExportedArtifactsRoot,
     [switch] $SkipDocumentation,
-    [switch] $SkipExamples
+    [switch] $SkipExamples,
+    # The caller also builds the same libraries with their analyzers, so the module build does not repeat them.
+    [switch] $LibrariesAnalyzedSeparately
 )
 
 if ($ExportedArtifactsRoot -and -not $PSWriteOfficeRoot) {
@@ -134,8 +136,14 @@ if (-not $ExportedArtifactsRoot) {
 if (-not $ExportedArtifactsRoot) {
     $outputRoot = Join-Path ([IO.Path]::GetTempPath()) ('officeimo-powershell-api-' + [guid]::NewGuid().ToString('N'))
     $ExportedArtifactsRoot = Join-Path $outputRoot 'artifacts'
-    $null = & (Join-Path $resolvedRepoRoot 'Build/Export-WebsiteArtifacts.ps1') `
-        -RepositoryRoot $resolvedRepoRoot -ArtifactsRoot $ExportedArtifactsRoot -BuildOutputRoot $outputRoot -ArtifactsOnly
+    $previousAnalyzedSeparately = $env:OfficeIMOAnalyzedSeparately
+    try {
+        if ($LibrariesAnalyzedSeparately) { $env:OfficeIMOAnalyzedSeparately = 'true' }
+        $null = & (Join-Path $resolvedRepoRoot 'Build/Export-WebsiteArtifacts.ps1') `
+            -RepositoryRoot $resolvedRepoRoot -ArtifactsRoot $ExportedArtifactsRoot -BuildOutputRoot $outputRoot -ArtifactsOnly
+    } finally {
+        $env:OfficeIMOAnalyzedSeparately = $previousAnalyzedSeparately
+    }
 }
 $targetRoot = Join-Path $resolvedSiteRoot 'data\apidocs\powershell'
 $targetHelpPath = Join-Path $targetRoot 'PSWriteOffice-Help.xml'

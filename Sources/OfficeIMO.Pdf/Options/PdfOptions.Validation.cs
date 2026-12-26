@@ -83,8 +83,8 @@ public sealed partial class PdfCreateOptions {
             throw new System.ArgumentException("PDF footer offset must be a non-negative finite value.");
         }
 
-        if (PageNumberStart < 1) {
-            throw new System.ArgumentException("PDF page number start must be a positive value.");
+        if (PageNumberStart < 0) {
+            throw new System.ArgumentException("PDF page number start must not be negative.");
         }
 
         if (HasFooterContent && FooterOffsetY.ToPoints() > MarginBottom.ToPoints()) {
@@ -170,19 +170,7 @@ public sealed partial class PdfCreateOptions {
         _pdfAIdentification != null ||
         _pdfXIdentification != null ||
         _electronicInvoiceMetadata != null ||
-        ComplianceProfile == PdfComplianceProfile.PdfA2B ||
-        ComplianceProfile == PdfComplianceProfile.PdfA2U ||
-        ComplianceProfile == PdfComplianceProfile.PdfA2A ||
-        ComplianceProfile == PdfComplianceProfile.PdfA3B ||
-        ComplianceProfile == PdfComplianceProfile.PdfA3U ||
-        ComplianceProfile == PdfComplianceProfile.PdfA3A ||
-        ComplianceProfile == PdfComplianceProfile.PdfA4 ||
-        ComplianceProfile == PdfComplianceProfile.PdfA4E ||
-        ComplianceProfile == PdfComplianceProfile.PdfA4F ||
-        ComplianceProfile == PdfComplianceProfile.PdfX1A2003 ||
-        ComplianceProfile == PdfComplianceProfile.PdfX4 ||
-        ComplianceProfile == PdfComplianceProfile.FacturX ||
-        ComplianceProfile == PdfComplianceProfile.Zugferd;
+        ComplianceProfile.IsPdfA() || ComplianceProfile.IsPdfX() || ComplianceProfile.IsElectronicInvoice();
 
     private static void ValidateZones(string? left, string? center, string? right, string paramName) {
         if (left == null && center == null && right == null) {

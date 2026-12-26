@@ -31,7 +31,7 @@ internal static partial class PowerPointSlideImageRenderer {
             var groupDrawing = new OfficeDrawing(Math.Max(1D, drawing.Width - left), Math.Max(1D, drawing.Height - top));
             groupDrawing.Fonts.AddRange(drawing.Fonts);
             PowerPointShapeBoundsMapping localChildMapping = CreateGroupLocalChildMapping(transform, mapping, hasTransform: true);
-            AddSlideContent(groupShape.OwnerSlide.GetGroupChildren(groupShape), groupDrawing, diagnostics,
+            AddSlideContent(groupShape.OwnerSlide.GetGroupChildren(groupShape, shown: true), groupDrawing, diagnostics,
                 localChildMapping, colorScheme, options, imageBudget, groupDepth + 1, token);
 
             try {
@@ -52,7 +52,7 @@ internal static partial class PowerPointSlideImageRenderer {
             var groupDrawing = new OfficeDrawing(Math.Max(1D, drawing.Width - clipLeft), Math.Max(1D, drawing.Height - clipTop));
             groupDrawing.Fonts.AddRange(drawing.Fonts);
             PowerPointShapeBoundsMapping localChildMapping = CreateGroupLocalChildMapping(transform, mapping, hasTransform: false);
-            AddSlideContent(groupShape.OwnerSlide.GetGroupChildren(groupShape), groupDrawing, diagnostics,
+            AddSlideContent(groupShape.OwnerSlide.GetGroupChildren(groupShape, shown: true), groupDrawing, diagnostics,
                 localChildMapping, colorScheme, options, imageBudget, groupDepth + 1, token);
             if (RequiresGroupClip(groupDrawing, clipWidth, clipHeight)) {
                 drawing.AddClippedDrawing(groupDrawing, clipLeft, clipTop, OfficeClipPath.Rectangle(clipWidth, clipHeight));
@@ -63,7 +63,7 @@ internal static partial class PowerPointSlideImageRenderer {
         }
 
         PowerPointShapeBoundsMapping childMapping = CreateGroupChildMapping(transform, mapping);
-        AddSlideContent(groupShape.OwnerSlide.GetGroupChildren(groupShape), drawing, diagnostics,
+        AddSlideContent(groupShape.OwnerSlide.GetGroupChildren(groupShape, shown: true), drawing, diagnostics,
             childMapping, colorScheme, options, imageBudget, groupDepth + 1, token);
     }
 
@@ -125,6 +125,12 @@ internal static partial class PowerPointSlideImageRenderer {
         top = mapping.MapY(top);
         width = mapping.MapWidth(width);
         height = mapping.MapHeight(height);
+        // Converting lengths to points can move a shape that touches the slide edge just outside it.
+        const double Rounding = 0.01D;
+        if (left < 0D && left > -Rounding) left = 0D;
+        if (top < 0D && top > -Rounding) top = 0D;
+        if (left + width > drawing.Width && left + width < drawing.Width + Rounding) width = drawing.Width - left;
+        if (top + height > drawing.Height && top + height < drawing.Height + Rounding) height = drawing.Height - top;
 
         if (width <= 0D ||
             height <= 0D ||

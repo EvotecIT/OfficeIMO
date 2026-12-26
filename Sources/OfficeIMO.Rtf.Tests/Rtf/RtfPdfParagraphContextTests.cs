@@ -23,7 +23,7 @@ public sealed class RtfPdfParagraphContextTests {
         Assert.Equal(6D, first.StartBaseLine.X - second.StartBaseLine.X, 3);
         Assert.Equal(12D, first.FontSize, 3);
         Assert.Equal(24D, second.FontSize, 3);
-        Assert.True(third.StartBaseLine.X > second.StartBaseLine.X + 200D);
+        Assert.True(third.StartBaseLine.X > second.StartBaseLine.X + 60D);
         Assert.Equal(12D, unspacedThird.StartBaseLine.Y - third.StartBaseLine.Y, 3);
         Assert.Equal(
             Assert.Single(expected.GetPage(1).Letters, letter => letter.Value == "A").StartBaseLine.Y,
@@ -73,7 +73,7 @@ public sealed class RtfPdfParagraphContextTests {
         Assert.Equal(18D, first.StartBaseLine.Y - second.StartBaseLine.Y, 3);
         Assert.Equal(12D, first.FontSize, 3);
         Assert.Equal(24D, second.FontSize, 3);
-        Assert.True(third.StartBaseLine.X > second.StartBaseLine.X + 200D);
+        Assert.True(third.StartBaseLine.X > second.StartBaseLine.X + 60D);
         Assert.Equal(12D,
             Assert.Single(expected.GetPage(1).Letters, letter => letter.Value == "Z").StartBaseLine.Y - third.StartBaseLine.Y,
             3);

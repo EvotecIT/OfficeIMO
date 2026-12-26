@@ -86,7 +86,7 @@ namespace OfficeIMO.Word.Pdf {
         private static double? ResolveNativeLineGridPitch(WordParagraph paragraph, NativeParagraphStyleDefaults styleDefaults,
             NativeDocumentDefaults documentDefaults, NativeTableStyleDefaults table) {
             bool snap = ResolveNativeParagraphSpacing(paragraph, styleDefaults, documentDefaults, table).SnapToGrid ?? true;
-            if (!snap) return null;
+            if (!snap || documentDefaults.IsNoteSeparator) return null;
             // A projected frame copy keeps the line grid of the section its paragraph is in.
             if (IsNativeFrameCopy(paragraph)) return GetNativeSectionLineGridPitch(ResolveNativeFrameSourceParagraph(paragraph), documentDefaults.NoteContentSection);
             if (paragraph.Node().Ancestor(WordXml.W, "tc").Exists && ReadNativeOnOff(paragraph._document
@@ -98,7 +98,8 @@ namespace OfficeIMO.Word.Pdf {
         // source font metrics. It is not an empty paragraph or a spacing run.
         private static bool IsNativeParagraphMetricBearingRun(WordParagraph run, WordParagraph paragraph, bool noteContent) =>
             !run.IsImage && !IsNativeHiddenTextRun(run, paragraph) &&
-            (!string.IsNullOrWhiteSpace(run.Text) || noteContent &&
+            // A no-break space is text of its own, so its font sizes the line like a letter's.
+            (run.Text?.Any(character => character == '\u00A0' || !char.IsWhiteSpace(character)) == true || noteContent &&
                 run.EffectiveRunContentNodes().Any(child => child.IsW("separator") || child.IsW("continuationSeparator")));
 
         // A paragraph mark or a large run on another line must not impose a

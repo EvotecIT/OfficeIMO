@@ -8,6 +8,7 @@ public sealed class PdfFormFillerOptions : IPdfOperationCancellation {
     private PdfEmbeddedFontFamily? _appearanceFontFamily;
     private PdfEmbeddedFontFallbackSet? _appearanceFontFallbacks;
     private PdfConversionReport? _diagnosticsReport;
+    private PdfReadOnlyFieldHandling _readOnlyFields;
     private string _diagnosticsConverter = "OfficeIMO.Pdf";
 
     // Operation cancellation; public methods take it as a parameter and bind it to a per-call copy.
@@ -32,13 +33,26 @@ public sealed class PdfFormFillerOptions : IPdfOperationCancellation {
     /// </summary>
     public bool Flatten { get; set; }
 
-    /// <summary>Maximum XFDF source length accepted before XML materialization.</summary>
+    /// <summary>
+    /// When true, values for fields the form does not have are left out and reported to the diagnostics of these options.
+    /// The default is false, which rejects them.
+    /// </summary>
+    public bool SkipUnknownFields { get; set; }
+
+    /// <summary>What to do with values for read-only fields. The default fills them.</summary>
+    public PdfReadOnlyFieldHandling ReadOnlyFields {
+        get => _readOnlyFields;
+        set => _readOnlyFields = value is >= PdfReadOnlyFieldHandling.Fill and <= PdfReadOnlyFieldHandling.Reject
+            ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown read-only field handling.");
+    }
+
+    /// <summary>Maximum XFDF source length in characters, or FDF file size in bytes, accepted before it is parsed.</summary>
     public int MaxXfdfDocumentCharacters { get; set; } = PdfFormDataSet.DefaultMaxXfdfDocumentCharacters;
 
-    /// <summary>Maximum number of fields accepted from one XFDF document.</summary>
+    /// <summary>Maximum number of fields accepted from one XFDF or FDF document.</summary>
     public int MaxXfdfFields { get; set; } = PdfFormDataSet.DefaultMaxXfdfFields;
 
-    /// <summary>Maximum aggregate length of values accepted from one XFDF document.</summary>
+    /// <summary>Maximum aggregate length of values accepted from one XFDF or FDF document.</summary>
     public int MaxXfdfValueCharacters { get; set; } = PdfFormDataSet.DefaultMaxXfdfValueCharacters;
 
     /// <summary>
@@ -78,6 +92,14 @@ public sealed class PdfFormFillerOptions : IPdfOperationCancellation {
 
         _diagnosticsReport.AddTextDiagnostics(diagnostics, _diagnosticsConverter);
     }
+
+    internal void AddFieldDiagnostic(string code, string fieldName, string message, OfficeConversionLossKind lossKind) =>
+        _diagnosticsReport?.Add(new PdfConversionWarning(_diagnosticsConverter, code, fieldName, message, OfficeDiagnosticSeverity.Warning, lossKind));
+
+    /// <summary>Copies these options for one of many records, whose diagnostics are collected on their own.</summary>
+    internal PdfFormFillerOptions ForRecord(PdfConversionReport report) => Clone().ReportDiagnosticsTo(report, _diagnosticsConverter);
+
+    internal void AddDiagnostics(PdfConversionReport report) => _diagnosticsReport?.AddRange(report.Warnings);
 
     internal void AddTextFallbackPlanDiagnostics(PdfTextFallbackPlan plan) {
         _diagnosticsReport?.AddTextFallbackPlanDiagnostics(plan, _diagnosticsConverter);

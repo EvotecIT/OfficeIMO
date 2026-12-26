@@ -38,6 +38,10 @@ internal static class OfficeOpenXmlThemeColorResolver {
         OfficeColor[]? colors = scheme.IsNone && !useSpreadsheetDefaultTheme ? null :
             OfficeOpenXmlChartAutomaticColors.ResolvePoints(chartPart.ChartSpace, pointCount, scheme,
                 useSpreadsheetDefaultTheme, chartPart);
+        // The slice that stands for the second plot of a pie-of-pie chart takes the next colour.
+        if (colors != null && group.Is(NsC, "ofPieChart") && OfficeOpenXmlChartAutomaticColors.ResolvePoints(chartPart.ChartSpace,
+                pointCount + 1, scheme, useSpreadsheetDefaultTheme, chartPart) is { } extended)
+            colors = colors.Concat(extended.Skip(pointCount)).ToArray();
         if (colors == null && requireQualifiedPalette)
             throw new NotSupportedException("The automatic radial palette has no resolvable theme colours.");
         return colors;
@@ -68,7 +72,7 @@ internal static class OfficeOpenXmlThemeColorResolver {
 
     private static bool HasExplicitFill(OfficeXmlNode appearance) =>
         !appearance.IsNone && (appearance.Child(NsA, "solidFill").Exists || appearance.Child(NsA, "noFill").Exists ||
-            appearance.Child(NsA, "pattFill").Exists);
+            appearance.Child(NsA, "pattFill").Exists || appearance.Child(NsA, "gradFill").Exists);
 
     /// <summary>The chart space's own color map override, or the color map of the part that holds the chart.</summary>
     internal static OfficeXmlNode ResolveChartColorMap(IOfficeChartPart chartPart) {

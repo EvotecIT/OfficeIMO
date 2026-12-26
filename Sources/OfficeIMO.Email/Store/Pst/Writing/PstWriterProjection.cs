@@ -57,6 +57,13 @@ internal static class PstWriterProjection {
             source.Body.Text == destination.Body.Text) accepted.Add(prefix + "/body/text-charset");
         if (destination.Body.HtmlCharset == null && source.Body.Html != null &&
             source.Body.Html == destination.Body.Html) accepted.Add(prefix + "/body/html-charset");
+        // The reader derives the text of an item that has only a rich body, so the same derivation is no difference.
+        if (source.Body.Text == null && destination.Body.Text != null && source.Body.Html == destination.Body.Html &&
+            source.Body.Rtf == destination.Body.Rtf &&
+            destination.Body.Text == PstHtmlBodyText.FromRichBody(source.Body, int.MaxValue, cancellationToken)) {
+            accepted.Add(prefix + "/body/text");
+            accepted.Add(prefix + "/mapi/p-1000-001F/0000/value");
+        }
         // A PST has no multipart containers. The body, content IDs, locations and image bytes are compared themselves.
         if (source.Body.IsHtmlRelatedRoot && source.Body.Html != null &&
             source.Body.Html == destination.Body.Html) accepted.Add(prefix + "/body/html-related-root");
@@ -98,21 +105,30 @@ internal static class PstWriterProjection {
                 AcceptDocument(embeddedAccepted, embedded, writtenEmbedded, Root, options, cancellationToken);
                 foreach (string item in embeddedAccepted) accepted.Add(path + "/embedded" + item.Substring(Root.Length));
                 AcceptParsedMessage(attachments[index], embedded, writtenEmbedded, embeddedAccepted, path);
+            } else if (attachments[index].StructuredStorageStreams.Count > 0 && !HasOriginalBytes(attachments[index]) &&
+                written[index].StructuredStorageStreams.Count > 0) {
+                // Every stream is compared itself.
+                AcceptCalculatedSize(path);
             }
             if (attachments[index].IsMimeRelated && IsReferencedByBody(written[index])) accepted.Add(path + "/mime-related");
         }
 
         // A PST stores an attached message as an item, not as its original bytes. A signature covers those bytes, so a
-        // protected message is never accepted without them.
+        // protected message is never accepted without them, unless its own source already kept it as an item.
         void AcceptParsedMessage(EmailAttachment attachment, EmailDocument embedded, EmailDocument writtenEmbedded,
             ISet<string> embeddedAccepted, string path) {
-            if (attachment.MimeDecodingWasAmbiguous || embedded.Protection.IsProtected ||
+            bool isStoredItem = attachment.MapiAttachMethod == 5 && !HasOriginalBytes(attachment);
+            if (attachment.MimeDecodingWasAmbiguous || (embedded.Protection.IsProtected && !isStoredItem) ||
                 !EmailSemanticComparer.Compare(embedded, writtenEmbedded, options, () => embeddedAccepted, cancellationToken).IsMatch) return;
             accepted.Add(path + "/content");
+            AcceptCalculatedSize(path);
+        }
+
+        // PidTagAttachSize counts the bytes the attachment object takes up in its own store. The writer calculates it for
+        // the PST it creates, and the reader reports it as the length of an object without content bytes.
+        void AcceptCalculatedSize(string path) {
             accepted.Add(path + "/content-unavailable");
-            if (!Has(attachment.MapiProperties, MapiKnownProperties.PidTag.AttachSize)) {
-                accepted.Add(path + "/mapi/p-0E20-0003/0000/value");
-            }
+            accepted.Add(path + "/mapi/p-0E20-0003/0000/value");
         }
 
         void AcceptDisplayList(MapiPropertyKey<string> key, EmailRecipientKind kind) {
@@ -122,6 +138,9 @@ internal static class PstWriterProjection {
             }, destination.MapiProperties);
         }
     }
+
+    private static bool HasOriginalBytes(EmailAttachment attachment) =>
+        attachment.Content != null || attachment.ContentSource != null;
 
     // PidTagAttachFlags bit 0x4 marks an attachment the HTML body refers to.
     private static bool IsReferencedByBody(EmailAttachment attachment) =>

@@ -7,11 +7,24 @@ internal static partial class OpenDocumentReaderAdapter {
         OpenDocumentRichResources resources, OpenDocumentRichBlocks blocks, OfficeDocumentReadResult result, ProjectionBudget budget, CancellationToken token) {
         // The metadata pass revisits materialized cells without charging them twice.
         var resourceBudget = new ProjectionBudget(Math.Max(1, blocks.RemainingCharacters));
+        var projected = new HashSet<XElement>();
         ProjectStory(document.ContentBlocks, "body", null, false);
         foreach (OdtHeaderFooter story in document.HeaderFooters) {
             token.ThrowIfCancellationRequested();
             ProjectStory(story.ContentBlocks, story.Kind, story.MasterPageName, true);
+            if (story.IsDisplayed) ProjectRemainder(story.Element, "paragraph",
+                new ReaderLocation { Path = path, SourceBlockKind = story.Kind, BlockAnchor = "styles.xml#" + story.MasterPageName + "/" + story.Kind });
         }
+        // Text boxes, tables in notes and other text that the typed views of a story leave out.
+        void ProjectRemainder(XElement story, string kind, ReaderLocation location, bool isNote = false) {
+            foreach (OdfOutsideText item in OdfTextOutsideBlocks.ReadAll(document, story, string.Empty, token))
+                // The comments and shapes of a note are already part of the document text.
+                if ((!isNote || item.Kind == OdfOutsideTextKind.Note || string.IsNullOrEmpty(item.Label)) && !IsCutTableText(item) && projected.Add(item.Source)) blocks.Add(item.Text, kind, location);
+        }
+        // Rows and columns past the table limits stay out.
+        static bool IsCutTableText(OdfOutsideText item) => string.IsNullOrEmpty(item.Label) &&
+            item.Source.Ancestors(OdfNamespaces.Table + "table").Any() &&
+            !item.Source.Ancestors(OdfNamespaces.Text + "note").Any();
         void ProjectStory(IEnumerable<OdtContentBlock> source, string story, string? anchor, bool retainText) {
             int index = 0;
             foreach (OdtContentBlock block in source) {
@@ -44,6 +57,7 @@ internal static partial class OpenDocumentReaderAdapter {
             }
         }
         void ProjectParagraph(OdtParagraph paragraph, ReaderLocation location, bool retainText) {
+            projected.Add(paragraph.Element);
             if (retainText) blocks.Add(paragraph.Text, paragraph.IsHeading ? "heading" : "paragraph", location);
             foreach (OdtHyperlink link in paragraph.Hyperlinks) resources.AddLink(link.Href, link.Text, location);
             foreach (OdtImage image in paragraph.Images) resources.AddImage(image.Path, location);
@@ -55,11 +69,13 @@ internal static partial class OpenDocumentReaderAdapter {
                     SourceBlockIndex = location.SourceBlockIndex, BlockAnchor = note.Id };
                 if (!note.HasOnlyParagraphs) resources.AddDiagnostic("ODF_NOTE_PROFILE_PARTIAL", "The native note contains body elements outside its paragraph profile.", noteLocation);
                 foreach (OdtParagraph child in note.Paragraphs) {
+                    projected.Add(child.Element);
                     blocks.Add(child.Text, "note", noteLocation);
                     foreach (OdtHyperlink link in child.Hyperlinks) resources.AddLink(link.Href, link.Text, noteLocation);
                     foreach (OdtImage image in child.Images) resources.AddImage(image.Path, noteLocation);
                     foreach (OdtNote nested in child.Notes.Reverse()) pending.Push(nested);
                 }
+                if (!note.HasOnlyParagraphs) ProjectRemainder(note.Element, "note", noteLocation, isNote: true);
             }
         }
     }

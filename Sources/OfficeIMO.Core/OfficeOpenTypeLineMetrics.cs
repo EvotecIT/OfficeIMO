@@ -44,10 +44,11 @@ internal readonly struct OfficeOpenTypeLineMetrics {
     /// <summary>
     /// The line Word for Mac gives the font. macOS reads a font's height from its horizontal header, where Windows
     /// reads the OS/2 Windows metrics, and fonts such as Roboto and Book Antiqua state different heights there. A
-    /// header of one em or less, such as Helvetica's, leaves no room between lines, so it is not used.
+    /// header of one em or less, such as Helvetica's, leaves no room between lines, so it is not used. A header that
+    /// states the same height as the Windows metrics, such as Calibri's, leaves the baseline where those put it.
     /// </summary>
     internal OfficeOpenTypeLineMetrics WithHorizontalHeaderLine() =>
-        !_usesWindowsLine || EastAsianLeadingRatio != 0D || HheaAscentRatio + HheaDescentRatio + HheaLineGapRatio <= 1D ? this
+        !_usesWindowsLine || EastAsianLeadingRatio != 0D || HheaAscentRatio + HheaDescentRatio + HheaLineGapRatio is var line && (line <= 1D || Math.Abs(line - AscentRatio - DescentRatio) < 1E-9D) ? this
         : this with { AscentRatio = HheaAscentRatio, DescentRatio = HheaDescentRatio, HorizontalAdvanceRatio = HheaAscentRatio + HheaDescentRatio + HheaLineGapRatio };
 
     internal double AscentRatio { get; private init; }
@@ -68,6 +69,30 @@ internal readonly struct OfficeOpenTypeLineMetrics {
         ascent = Math.Round(pixels * AscentRatio, MidpointRounding.AwayFromZero);
         descent = Math.Round(pixels * DescentRatio, MidpointRounding.AwayFromZero);
     }
+
+    /// <summary>
+    /// The farthest Word raises or lowers script text of this font: a superscript reaches the top of the text's line and a
+    /// subscript its bottom, where only the subscript keeps the smaller size's own line gap. Word measures the two sizes in whole half points.
+    /// </summary>
+    internal double GetScriptOffsetLimit(double fontSize, double scriptSize, bool superscript) {
+        GetDeviceMetrics(fontSize, LayoutDot, out double ascent, out double descent);
+        GetDeviceMetrics(scriptSize, LayoutDot, out double scriptAscent, out double scriptDescent);
+        double leading = 0D, scriptLeading = 0D;
+        if (EastAsianLeadingRatio > 0D) {
+            leading = (ascent + descent) * EastAsianLeading / 2D;
+            scriptLeading = (scriptAscent + scriptDescent) * EastAsianLeading / 2D;
+        }
+        if (!superscript) return Math.Max(0D, DotsToHalfPoints(descent + leading) - DotsToHalfPoints(scriptDescent + scriptLeading));
+        if (EastAsianLeadingRatio == 0D)
+            leading = Math.Round(Math.Round(fontSize / LayoutDot, MidpointRounding.AwayFromZero) *
+                Math.Max(0D, HorizontalAdvanceRatio - AscentRatio - DescentRatio), MidpointRounding.AwayFromZero);
+        return Math.Max(0D, DotsToHalfPoints(ascent + leading) - DotsToHalfPoints(scriptAscent));
+    }
+
+    // Word lays out for a 600 dpi device.
+    private const double LayoutDot = 72D / 600D;
+
+    private static double DotsToHalfPoints(double dots) => Math.Round(dots * LayoutDot * 2D, MidpointRounding.AwayFromZero) / 2D;
 
     internal static OfficeOpenTypeLineMetrics? TryRead(byte[] data) {
         OfficeOpenTypeReader? reader = OfficeOpenTypeReader.TryCreate(data);
@@ -99,9 +124,9 @@ internal readonly struct OfficeOpenTypeLineMetrics {
                     advance = Math.Max(advance, ascent + descent);
                 }
             }
-            // USE_TYPO_METRICS is defined from OS/2 version four onward. Older
-            // versions reserve this bit; a truncated table cannot supply a gap.
-            if (length >= 74 && reader.ReadUInt16(offset) >= 4 &&
+            // USE_TYPO_METRICS is defined from OS/2 version four onward, but Cambria Math sets it in version three
+            // and Word follows it there. A truncated table cannot supply a gap.
+            if (length >= 74 && reader.ReadUInt16(offset) >= 3 &&
                 (reader.ReadUInt16(offset + 62) & 128) != 0) {
                 int typoDescent = reader.ReadInt16(offset + 70);
                 int typoAdvance = reader.ReadInt16(offset + 68) - typoDescent + reader.ReadInt16(offset + 72);

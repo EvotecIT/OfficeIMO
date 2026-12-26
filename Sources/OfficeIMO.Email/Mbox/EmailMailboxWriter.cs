@@ -1,10 +1,10 @@
 using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
-/// <summary>Writes mboxo or mboxrd mailboxes one entry at a time. Use <see cref="EmailMailbox.Save(string, EmailMailboxSaveOptions?, CancellationToken)"/> to save a whole mailbox.</summary>
-public sealed class EmailMailboxWriter {
+/// <summary>Writes mboxo, mboxrd, mboxcl or mboxcl2 mailboxes one entry at a time. Use <see cref="EmailMailbox.Save(string, EmailMailboxSaveOptions?, CancellationToken)"/> to save a whole mailbox.</summary>
+internal sealed class EmailMailboxWriter {
     private static readonly EmailMailboxReader _thunderbirdFrameReader = new EmailMailboxReader(
-        new EmailMailboxLoadOptions { Variant = MboxVariant.Mboxrd, MaxMessageCount = 1 });
+        new EmailMailboxLoadOptions { MboxVariant = MboxVariant.Mboxrd, MaxItems = 1 });
     private readonly EmailMailboxSaveOptions _options;
 
     /// <summary>Creates a writer with the default mboxrd policy.</summary>
@@ -192,7 +192,7 @@ public sealed class EmailMailboxWriter {
             blocked
                 ? EmailConversionLossDisposition.Blocked
                 : hasAcceptedLoss || diagnostics.Any(item =>
-                    item.DataLossRisk != EmailDataLossRisk.None ||
+                    item.HasEstablishedLoss ||
                     item.Severity == OfficeDiagnosticSeverity.Error)
                     ? EmailConversionLossDisposition.Accepted
                     : EmailConversionLossDisposition.None,
@@ -209,13 +209,8 @@ public sealed class EmailMailboxWriter {
             eml = messageOutput.ToArray();
         }
         foreach (EmailDiagnostic diagnostic in messageResult.NativeDiagnostics) {
-            diagnostics.Add(new EmailDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
-                string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]",
-                    diagnostic.Location == null ? string.Empty : string.Concat("/", diagnostic.Location)),
-                diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName,
-                diagnostic.ActualValue, diagnostic.MaximumValue, diagnostic.Disposition,
-                diagnostic.DataLossRisk, diagnostic.SuggestedAction, diagnostic.IsRetryable,
-                diagnostic.LossKind));
+            diagnostics.Add(diagnostic.At(string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]",
+                    diagnostic.Location == null ? string.Empty : string.Concat("/", diagnostic.Location))));
         }
         if (messageResult.LossDisposition == EmailConversionLossDisposition.Accepted) {
             hasAcceptedLoss = true;
@@ -223,7 +218,9 @@ public sealed class EmailMailboxWriter {
         if (messageResult.HasErrors && eml.Length == 0) return Array.Empty<byte>();
 
         byte[] fromBytes = CreateEnvelopeLine(entry, index, diagnostics);
-        byte[] escaped = Escape(NormalizeLineEndings(eml), _options.Variant);
+        byte[] escaped = Escape(NormalizeLineEndings(eml), _options.MboxVariant);
+        bool declaresLength = MboxFraming.RequiresLength(_options.MboxVariant);
+        if (declaresLength) escaped = DeclareLength(escaped);
         bool needsLineEnding = escaped.Length == 0 || escaped[escaped.Length - 1] != '\n';
         if (leadingHeaders != null) {
             long decodedFrameBytes = escaped.LongLength + leadingHeaders.Length + (needsLineEnding ? 2 : 1);
@@ -236,13 +233,40 @@ public sealed class EmailMailboxWriter {
             if (leadingHeaders != null) output.Write(leadingHeaders, 0, leadingHeaders.Length);
             output.Write(escaped, 0, escaped.Length);
             if (needsLineEnding) output.WriteByte((byte)'\n');
-            if (leadingHeaders != null) output.WriteByte((byte)'\n');
+            // Readers may look for a separator only after a blank line. It ends the entry and is not part of the message.
+            output.WriteByte((byte)'\n');
             cancellationToken.ThrowIfCancellationRequested();
             return output.ToArray();
         }
     }
 
+    // Replaces any Content-Length the message carried with the size of the body as it is stored.
+    private static byte[] DeclareLength(byte[] message) {
+        using var output = new MemoryStream(checked(message.Length + 32));
+        int lineStart = 0;
+        bool skipFolded = false;
+        while (lineStart < message.Length && message[lineStart] != '\n') {
+            int lineEnd = lineStart;
+            while (lineEnd < message.Length && message[lineEnd] != '\n') lineEnd++;
+            bool folded = message[lineStart] == ' ' || message[lineStart] == '\t';
+            if (!folded) skipFolded = MboxFraming.TryFindFieldValue(message, lineStart, lineEnd, out _);
+            if (!skipFolded) {
+                output.Write(message, lineStart, lineEnd - lineStart);
+                output.WriteByte((byte)'\n');
+            }
+            lineStart = Math.Min(lineEnd + 1, message.Length);
+        }
+        int bodyStart = Math.Min(lineStart + 1, message.Length);
+        int length = message.Length - bodyStart;
+        byte[] field = Encoding.ASCII.GetBytes(string.Concat("Content-Length: ",
+            length.ToString(CultureInfo.InvariantCulture), "\n\n"));
+        output.Write(field, 0, field.Length);
+        output.Write(message, bodyStart, length);
+        return output.ToArray();
+    }
+
     private static byte[] Escape(byte[] message, MboxVariant variant) {
+        if (variant == MboxVariant.Mboxcl2) return message;
         using (MemoryStream output = new MemoryStream(message.Length)) {
             int lineStart = 0;
             while (lineStart < message.Length) {

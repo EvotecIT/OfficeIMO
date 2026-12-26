@@ -45,7 +45,7 @@ public sealed class ImageInline : MarkdownInline, IRenderableMarkdownInline, IPl
         }
 
         var title = MarkdownEscaper.FormatOptionalTitle(Title);
-        return $"![{MarkdownEscaper.EscapeImageAlt(AltText)}]({MarkdownEscaper.EscapeImageSrc(Src)}{title})";
+        return $"![{MarkdownEscaper.EscapePlainImageAlt(PlainAltText)}]({MarkdownEscaper.EscapeLinkUrl(Src)}{title})";
     }
     internal string RenderHtml() {
         var sb = new StringBuilder();

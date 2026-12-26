@@ -7,7 +7,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
             bool customDefaultRowHeight,
             bool defaultRowsHidden,
             byte maximumRowOutlineLevel,
-            byte maximumColumnOutlineLevel) {
+            byte maximumColumnOutlineLevel,
+            bool thickTop,
+            bool thickBottom) {
             DefaultColumnWidth = defaultColumnWidth;
             BaseColumnWidth = baseColumnWidth;
             DefaultRowHeight = defaultRowHeight;
@@ -15,6 +17,8 @@ namespace OfficeIMO.Excel.Xlsb.Model {
             DefaultRowsHidden = defaultRowsHidden;
             MaximumRowOutlineLevel = maximumRowOutlineLevel;
             MaximumColumnOutlineLevel = maximumColumnOutlineLevel;
+            ThickTop = thickTop;
+            ThickBottom = thickBottom;
         }
 
         internal double? DefaultColumnWidth { get; }
@@ -30,5 +34,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         internal byte MaximumRowOutlineLevel { get; }
 
         internal byte MaximumColumnOutlineLevel { get; }
+
+        internal bool ThickTop { get; }
+
+        internal bool ThickBottom { get; }
     }
 }

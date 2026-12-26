@@ -9,17 +9,13 @@ public sealed partial class PowerPointDocument {
     private IReadOnlyList<PowerPointSlide>? TryImportPackageSlides(PowerPointDocument source,
         IReadOnlyList<PowerPointSlide> requested, int index, bool includeLinkedSlides) {
         if (EditablePackage is not { } target || source.ReadablePackage is not { } input ||
-            PackageSlideList.Read(target) is not { } slides || slides.ReadIds() is not { } ids ||
-            PackageSlideList.Read(input) is not { } sources) return null;
+            ReadSlideList(target) is not { } slides || slides.ReadIds() is not { } ids ||
+            source.ReadSlideList(input) is not { } sources) return null;
         const int p = OfficeXmlNamespaces.PresentationML;
         var presentation = new OfficeXmlNode(slides.Presentation, slides.Presentation.Root);
         bool strictSource = OfficeXmlNamespaces.IsStrictUriId(sources.Presentation.UriIdOf(sources.Presentation.Root));
 
-        var sourcesByName = new Dictionary<string, PowerPointSlide>(OfficeAsciiIgnoreCaseComparer.Instance);
-        foreach (PowerPointSlide slide in source.Slides) {
-            if (slide.PackagePartName is not { } part) return null;
-            sourcesByName.Add(PartIdentity(part), slide);
-        }
+        if (source.SlidesByPart() is not { } sourcesByName) return null;
         var shows = new PackageSlideImportShows(source.PresentationPartRef, sourcesByName, includeLinkedSlides);
         var inputs = new Dictionary<string, PackageSlideImportSource>(OfficeAsciiIgnoreCaseComparer.Instance);
         var pending = new Queue<PowerPointSlide>(requested);
@@ -49,8 +45,9 @@ public sealed partial class PowerPointDocument {
             }
         }
         var chosen = new HashSet<string>(requested.Select(slide => PartIdentity(slide.PackagePartName!)), OfficeAsciiIgnoreCaseComparer.Instance);
-        PackageSlideImportSource[] ordered = requested.Concat(source.Slides.Where(slide =>
-            !chosen.Contains(PartIdentity(slide.PackagePartName!)) && inputs.ContainsKey(PartIdentity(slide.PackagePartName!))))
+        IEnumerable<PowerPointSlide> linked = inputs.Count == chosen.Count ? Array.Empty<PowerPointSlide>() : source.Slides.Where(slide =>
+            !chosen.Contains(PartIdentity(slide.PackagePartName!)) && inputs.ContainsKey(PartIdentity(slide.PackagePartName!)));
+        PackageSlideImportSource[] ordered = requested.Concat(linked)
             .Select(slide => inputs[PartIdentity(slide.PackagePartName!)]).ToArray();
         uint id = Math.Max(255U, ids.Count == 0 ? 0 : ids.Max());
         if ((ulong)id + (uint)ordered.Length > 2147483647U)
@@ -102,9 +99,8 @@ public sealed partial class PowerPointDocument {
         OfficeXmlTree mainRelationships = target.GetRelationships(slides.Main);
         int firstStrictRelationship = FindFirstStrictImportRelationship(mainRelationships);
         List<int>? strictImportLinks = firstStrictRelationship == OfficeXmlTree.NoNode ? null : new List<int>();
-        HashSet<string> used = ReadPackageRelationshipIds(mainRelationships);
         long relationshipCursor = _slideRelationshipSearchStart;
-        string[] relationshipIds = ordered.Select(_ => ReserveSlideRelationshipId(used, ref relationshipCursor)).ToArray();
+        string[] relationshipIds = ordered.Select(_ => NextFreeRelationshipId(target, slides.Main, ref relationshipCursor)).ToArray();
         var idsBySource = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
         for (int offset = 0; offset < ordered.Length; offset++)
             idsBySource.Add(PartIdentity(ordered[offset].Source), relationshipIds[offset]);
@@ -139,6 +135,7 @@ public sealed partial class PowerPointDocument {
             }
             if (importedMasters.Count > 0) {
                 masterList = new PPresentationView(presentation).GetOrAddSldMasterIdLst().Element;
+                HashSet<string> used = ReadPackageRelationshipIds(mainRelationships);
                 foreach (OfficeXmlNode item in masterList.Children(p, "sldMasterId")) {
                     if (item.Attribute(OfficeXmlNamespaces.Relationships, "id") is { } existing) used.Add(existing);
                 }
@@ -200,6 +197,11 @@ public sealed partial class PowerPointDocument {
                 .Add(PartIdentity(slide.PackagePartName!), slide);
         }
         _slideRelationshipSearchStart = relationshipCursor;
+        for (int offset = 0; offset < added.Count; offset++) {
+            slides.Insert(index + offset, attached[offset].Node, relationshipIds[offset], added[offset].PackagePartName!,
+                id - (uint)(added.Count - 1 - offset));
+        }
+        slides.MarkCurrent(target, mastersChanged: importedMasters.Count > 0);
         _deferredSlideCount = ids.Count + added.Count;
         _packageNotesAdded |= copies.Any(part => part.ContentType == NotesSlideContentType);
         RememberOpaqueCopies(copies);

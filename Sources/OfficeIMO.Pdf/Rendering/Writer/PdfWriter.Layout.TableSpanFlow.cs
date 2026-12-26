@@ -13,16 +13,20 @@ internal static partial class PdfWriter {
         private readonly HashSet<int> coveredRows = new();
         private int nextCell;
 
-        public TableSpanFlow(TableBlock table, PdfTableStyle style, int columns, int headerCount, int footerStart) {
-            for (int row = headerCount; row < footerStart; row++) {
+        public TableSpanFlow(TableBlock table, PdfTableStyle style, int columns, int headerCount, int footerStart,
+            Func<int, TableCellLayout, TableSpanContent?>? orderedContent = null) {
+            for (int row = 0; row < table.Rows.Count; row++) {
+                bool body = row >= headerCount && row < footerStart;
+                if (!body && orderedContent == null) continue;
                 foreach (TableCellLayout cell in GetTableCellLayouts(table, row, columns)) {
-                    if (cell.RowSpan > 1 && cell.Viewport == null && cell.TextRotation == 0 &&
+                    TableSpanContent? content = cell.RowSpan > 1 && cell.Blocks.Count > 0 ? orderedContent?.Invoke(row, cell) : null;
+                    if (content != null || body && cell.RowSpan > 1 && cell.Viewport == null && cell.TextRotation == 0 &&
                         cell.Images.Count == 0 && cell.AnchoredImages.Count == 0 && cell.CheckBoxes.Count == 0 && cell.FormFields.Count == 0 &&
                         style.CellDataBars?.ContainsKey((row, cell.Column)) != true &&
                         style.CellIcons?.ContainsKey((row, cell.Column)) != true &&
                         !Enumerable.Range(row, cell.RowSpan).Any(spanRow => GetTableRowFixedHeight(style, spanRow).HasValue ||
                             !GetTableRowAllowBreakAcrossPages(style, spanRow))) {
-                        var flow = new TableSpanCellFlow(row, cell);
+                        var flow = new TableSpanCellFlow(row, cell) { Content = content };
                         Cells.Add(flow);
                         anchors.Add((row, cell.Column), flow);
                         for (int spanRow = row; spanRow < flow.EndRow; spanRow++) coveredRows.Add(spanRow);
@@ -43,7 +47,7 @@ internal static partial class PdfWriter {
                     ConsumedLines = source.ConsumedLines, ProcessedHeight = source.ProcessedHeight,
                     AlignmentLeadingHeight = source.AlignmentLeadingHeight, Top = source.Top, Height = source.Height,
                     FirstFragmentRow = source.FirstFragmentRow, LastFragmentRow = source.LastFragmentRow,
-                    DestinationEmitted = source.DestinationEmitted
+                    DestinationEmitted = source.DestinationEmitted, Content = source.Content?.Clone()
                 };
                 cell.FragmentRowHeights.AddRange(source.FragmentRowHeights);
                 copy.Cells.Add(cell);
@@ -57,6 +61,7 @@ internal static partial class PdfWriter {
         private TableSpanFlow() { }
 
         public bool Contains(int row, int column) => anchors.ContainsKey((row, column));
+        public TableSpanContent? GetContent(int row, int column) => anchors.TryGetValue((row, column), out var span) ? span.Content : null;
         public int GetConsumedLines(int row, int column) => anchors.TryGetValue((row, column), out var span) ? span.ConsumedLines : 0;
         public bool CoversRow(int row) => coveredRows.Contains(row);
 
@@ -96,11 +101,20 @@ internal static partial class PdfWriter {
         }
     }
 
+    /// <summary>The ordered blocks of a merged cell, which carry a cursor of their own instead of a line count.</summary>
+    private abstract class TableSpanContent {
+        /// <summary>The height of the blocks that are still to be placed, without the cell's margins.</summary>
+        public double RemainingHeight { get; protected set; }
+        public bool HasRemaining { get; protected set; }
+        public abstract TableSpanContent Clone();
+    }
+
     private sealed class TableSpanCellFlow {
         public TableSpanCellFlow(int row, TableCellLayout cell) { Row = row; Cell = cell; }
         public int Row { get; }
         public TableCellLayout Cell { get; }
         public int EndRow => Row + Cell.RowSpan;
+        public TableSpanContent? Content { get; set; }
         public int ConsumedLines { get; set; }
         public double ProcessedHeight { get; set; }
         public double? AlignmentLeadingHeight { get; set; }

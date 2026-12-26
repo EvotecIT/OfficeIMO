@@ -23,6 +23,7 @@ internal sealed class DeferredTableBlock : IPdfBlock {
         Style = style?.Clone();
     }
 
+    internal bool IsRightToLeft { get; set; }
     internal int BatchSize { get; }
     internal OfficeAlignment Alignment { get; }
     internal PdfTableStyle? Style { get; }
@@ -151,6 +152,7 @@ internal sealed class DeferredTableBlock : IPdfBlock {
 
         PdfTableStyle batchStyle = CreateBatchStyle(effectiveStyle, sourceIndexes, isFirst, isLast, footers.Length);
         var table = new TableBlock(rows, Alignment, batchStyle);
+        if (IsRightToLeft) table = table.ToRightToLeft();
         int bodyRowOffset = bodyRows.Count == 0 ? 0 : bodyRows[0].SourceIndex - headers.Count;
         return new DeferredTableBatch(table, isFirst, isLast, bodyRowOffset, sourceIndexes.ToArray(), previousBodyRow, nextBodyRow);
     }
@@ -171,7 +173,7 @@ internal sealed class DeferredTableBlock : IPdfBlock {
         bool isFirst,
         bool isLast,
         int footerRowCount) {
-        PdfTableStyle style = source.Clone();
+        PdfTableStyle style = CreateRowsStyle(source, sourceIndexes);
         style.Caption = isFirst ? source.Caption : null;
         style.SpacingBefore = isFirst ? source.SpacingBefore : global::OfficeIMO.OfficeLength.Zero;
         style.SpacingAfter = isLast ? source.SpacingAfter : global::OfficeIMO.OfficeLength.Zero;
@@ -179,6 +181,12 @@ internal sealed class DeferredTableBlock : IPdfBlock {
         style.MinimumBodyRowsOnLastPage = isLast ? source.MinimumBodyRowsOnLastPage : 0;
         style.KeepTogether = isFirst && isLast && source.KeepTogether;
         style.KeepWithNext = isLast && source.KeepWithNext;
+        return style;
+    }
+
+    /// <summary>The style of a table that holds only the given rows of its source: what is set for one row or cell moves with it.</summary>
+    internal static PdfTableStyle CreateRowsStyle(PdfTableStyle source, System.Collections.Generic.IReadOnlyList<int> sourceIndexes) {
+        PdfTableStyle style = source.Clone();
         style.RowMinHeights = (RemapList((source.RowMinHeights is { } rowMinHeights ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(rowMinHeights, static length => length?.ToPoints())) : null), sourceIndexes)) is { } lengths8992 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths8992, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
         style.FixedRowHeights = (RemapList((source.FixedRowHeights is { } fixedRowHeights ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(fixedRowHeights, static length => length?.ToPoints())) : null), sourceIndexes)) is { } lengths9072 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths9072, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
         style.RowAllowBreakAcrossPages = RemapList(source.RowAllowBreakAcrossPages, sourceIndexes);
@@ -188,7 +196,7 @@ internal sealed class DeferredTableBlock : IPdfBlock {
         style.CellIcons = RemapDictionary(source.CellIcons, sourceIndexes);
         style.CellBorders = RemapDictionary(source.CellBorders, sourceIndexes);
         style.CellPaddings = RemapDictionary(source.CellPaddings, sourceIndexes);
-        style.CellAlignments = RemapDictionary(source.CellAlignments, sourceIndexes);
+        style.CellAlignments = RemapDictionary(source.LogicalCellAlignments, sourceIndexes);
         style.CellVerticalAlignments = RemapDictionary(source.CellVerticalAlignments, sourceIndexes);
         return style;
     }

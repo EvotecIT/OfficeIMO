@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Reads mboxo and mboxrd mailboxes one message at a time. Use <see cref="EmailMailbox.Load(string, EmailMailboxLoadOptions?, CancellationToken)"/> to load a whole mailbox.</summary>
-public sealed class EmailMailboxReader {
+/// <summary>Reads mboxo, mboxrd, mboxcl and mboxcl2 mailboxes one message at a time. Use <see cref="EmailMailbox.Load(string, EmailMailboxLoadOptions?, CancellationToken)"/> to load a whole mailbox.</summary>
+internal sealed class EmailMailboxReader {
     private readonly EmailMailboxLoadOptions _options;
 
     /// <summary>Creates a reader with the default limits.</summary>
@@ -99,79 +99,112 @@ public sealed class EmailMailboxReader {
         var diagnostics = new List<EmailDiagnostic>();
         var mailbox = new EmailMailbox();
         if (data.Length == 0) return new EmailMailboxReadResult(mailbox, diagnostics.AsReadOnly(), 0);
-        List<Envelope> envelopes = FindEnvelopes(data, _options.MaxMessageCount, cancellationToken);
+        List<Envelope> envelopes = FindEnvelopes(data, _options, cancellationToken);
         if (envelopes.Count == 0 || envelopes[0].LineStart != 0) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MBOX_ENVELOPE_MISSING",
                 "The mailbox does not begin with an mbox From separator.", OfficeDiagnosticSeverity.Error));
             return new EmailMailboxReadResult(mailbox, diagnostics.AsReadOnly(), data.LongLength);
         }
-        var reader = new EmailDocumentReader(_options.MessageOptions);
+        var reader = new EmailDocumentReader(_options.LoadOptions);
         for (int index = 0; index < envelopes.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             Envelope envelope = envelopes[index];
-            int end = index + 1 < envelopes.Count ? envelopes[index + 1].LineStart : data.Length;
+            int end = envelope.BodyEnd >= 0 ? envelope.BodyEnd
+                : MboxFraming.TrimSeparatingLine(data, envelope.MessageStart,
+                    index + 1 < envelopes.Count ? envelopes[index + 1].LineStart : data.Length);
             byte[] messageBytes = MsgBinary.Slice(data, envelope.MessageStart, end - envelope.MessageStart);
-            MboxVariant variant = _options.Variant == MboxVariant.Auto ? DetectVariant(messageBytes, cancellationToken) : _options.Variant;
+            MboxVariant variant = MboxFraming.ResolveVariant(_options.MboxVariant, messageBytes,
+                envelope.BodyEnd >= 0 && envelope.HasUnescapedSeparator, cancellationToken);
             messageBytes = UnescapeOwnedMessage(messageBytes, variant, cancellationToken);
-            EmailReadResult message = ReadEntryMessage(reader, messageBytes, _options.MessageOptions, cancellationToken);
+            EmailReadResult message = ReadEntryMessage(reader, messageBytes, _options.LoadOptions, cancellationToken);
             var entry = new EmailMailboxEntry(message.Document) {
                 EnvelopeSender = envelope.Sender,
                 EnvelopeDate = envelope.Date,
                 RawFromLine = envelope.RawLine
             };
             mailbox.AddMessage(entry);
+            if (envelope.BodyEnd < 0 && MboxFraming.RequiresLength(_options.MboxVariant)) {
+                diagnostics.Add(MboxFraming.CreateLengthDiagnostic(
+                    string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]")));
+            }
             foreach (EmailDiagnostic diagnostic in message.Diagnostics) {
-                diagnostics.Add(new EmailDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
-                    string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]",
-                        diagnostic.Location == null ? string.Empty : string.Concat("/", diagnostic.Location)),
-                    diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName,
-                    diagnostic.ActualValue, diagnostic.MaximumValue, diagnostic.Disposition,
-                    diagnostic.DataLossRisk, diagnostic.SuggestedAction, diagnostic.IsRetryable,
-                    diagnostic.LossKind));
+                diagnostics.Add(diagnostic.At(string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]",
+                    diagnostic.Location == null ? string.Empty : string.Concat("/", diagnostic.Location))));
             }
         }
         return new EmailMailboxReadResult(mailbox, diagnostics.AsReadOnly(), data.LongLength);
     }
 
-    private static List<Envelope> FindEnvelopes(byte[] data, int maximumMessages,
+    private static List<Envelope> FindEnvelopes(byte[] data, EmailMailboxLoadOptions options,
         CancellationToken cancellationToken) {
+        int maximumMessages = options.MaxItems;
         var result = new List<Envelope>();
+        Envelope? current = null;
+        bool inHeaders = false;
         int lineStart = HasUtf8Bom(data) ? 3 : 0;
         bool firstLine = true;
         while (lineStart < data.Length) {
             cancellationToken.ThrowIfCancellationRequested();
             int lineEnd = lineStart;
             while (lineEnd < data.Length && data[lineEnd] != '\r' && data[lineEnd] != '\n') lineEnd++;
-            if (lineEnd - lineStart >= 5 && StartsWith(data, lineStart, "From ")) {
+            int nextLine = SkipLineEnding(data, lineEnd);
+            bool insideBody = current != null && lineStart < current.BodyEnd;
+            bool fromLine = MboxFraming.IsFromLine(data, lineStart, lineEnd);
+            if (fromLine && (current == null || MboxFraming.StartsNextMessage(data, lineStart, lineEnd, options.MboxVariant,
+                    insideBody, current.BodyEnd >= 0 && !insideBody))) {
+                if (insideBody) current!.BodyEnd = -1;
                 string raw = Encoding.ASCII.GetString(data, lineStart, lineEnd - lineStart);
                 ParseEnvelope(raw, out string? sender, out DateTimeOffset? date);
-                result.Add(new Envelope(firstLine && lineStart == 3 ? 0 : lineStart,
-                    SkipLineEnding(data, lineEnd), raw, sender, date));
+                current = new Envelope(firstLine && lineStart == 3 ? 0 : lineStart, nextLine, raw, sender, date);
+                result.Add(current);
+                inHeaders = MboxFraming.UsesLength(options.MboxVariant);
                 if (result.Count > maximumMessages) {
-                    throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMessageCount),
+                    throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxItems),
                         result.Count, maximumMessages);
                 }
+            } else if (fromLine) {
+                current!.HasUnescapedSeparator |= insideBody;
+            } else if (inHeaders && lineEnd == lineStart) {
+                inHeaders = false;
+                long length = MboxFraming.ReadLength(data, current!.MessageStart, lineStart);
+                if (length >= 0 && length <= data.Length - nextLine) {
+                    int bodyEnd = nextLine + (int)length;
+                    if (MboxFraming.EndsMessage(data, bodyEnd, data.Length - bodyEnd,
+                            length == 0 || data[bodyEnd - 1] == '\n' || data[bodyEnd - 1] == '\r')) current.BodyEnd = bodyEnd;
+                }
             }
-            lineStart = SkipLineEnding(data, lineEnd);
+            lineStart = nextLine;
             firstLine = false;
         }
         return result;
     }
 
-    internal static void ParseEnvelope(string raw, out string? sender, out DateTimeOffset? date) {
+    internal static void ParseEnvelope(string raw, out string? sender, out DateTimeOffset? date) =>
+        ParseEnvelope(raw, out sender, out date, out _);
+
+    /// <summary>Whether a line is a separator with a complete date right after the sender, and not a sentence that has one.</summary>
+    private static bool IsDatedEnvelope(string raw) {
+        ParseEnvelope(raw, out _, out DateTimeOffset? date, out string dateText);
+        return date.HasValue && MimeDateParser.StartsWithDate(dateText);
+    }
+
+    private static void ParseEnvelope(string raw, out string? sender, out DateTimeOffset? date, out string dateText) {
         string remainder = raw.Substring(5).Trim();
+        // Mail that came over UUCP names the host after the date.
+        int host = remainder.IndexOf(" remote from ", StringComparison.Ordinal);
+        if (host >= 0) remainder = remainder.Substring(0, host).TrimEnd();
+        // Without a sender, two spaces are left before the date.
+        if (raw.Length > 5 && raw[5] == ' ' && MimeDateParser.StartsWithDate(remainder) &&
+            MimeDateParser.TryParseComplete(remainder, out DateTimeOffset only)) {
+            sender = null;
+            date = only;
+            dateText = remainder;
+            return;
+        }
         int separator = remainder.IndexOf(' ');
         sender = separator < 0 ? remainder : remainder.Substring(0, separator);
-        string dateText = separator < 0 ? string.Empty : remainder.Substring(separator + 1).Trim();
-        const DateTimeStyles dateStyles = DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal;
-        DateTimeOffset parsed;
-        if (DateTimeOffset.TryParseExact(dateText, "ddd MMM dd HH:mm:ss yyyy",
-                CultureInfo.InvariantCulture, dateStyles, out parsed) ||
-            DateTimeOffset.TryParse(dateText, CultureInfo.InvariantCulture, dateStyles, out parsed)) {
-            date = parsed;
-        } else {
-            date = null;
-        }
+        dateText = separator < 0 ? string.Empty : remainder.Substring(separator + 1).Trim();
+        date = MimeDateParser.TryParseComplete(dateText, out DateTimeOffset parsed) ? parsed : null;
     }
 
     internal static MboxVariant DetectVariant(byte[] message, CancellationToken cancellationToken) {
@@ -191,6 +224,7 @@ public sealed class EmailMailboxReader {
 
     // The message is a private snapshot. Compact escaped lines in place so unchanged messages need no output buffer.
     internal static byte[] UnescapeOwnedMessage(byte[] message, MboxVariant variant, CancellationToken cancellationToken) {
+        if (variant == MboxVariant.Mboxcl2) return message;
         int lineStart = 0;
         int written = 0;
         while (lineStart < message.Length) {
@@ -282,6 +316,26 @@ public sealed class EmailMailboxReader {
             processingBudget: budget.Snapshot());
     }
 
+    /// <summary>
+    /// Start of the message in an entry whose separator is already gone. Forwarding tools leave earlier separators above
+    /// the headers, with a date. Any other leading "From " line, and one without a message after it, can be the first line of
+    /// the body and stays.
+    /// </summary>
+    internal static int FindMessageStart(byte[] message, int length) {
+        int start = 0;
+        while (start + 5 <= length && StartsWith(message, start, "From ")) {
+            int lineEnd = start;
+            while (lineEnd < length && message[lineEnd] != '\r' && message[lineEnd] != '\n') lineEnd++;
+            if (!IsDatedEnvelope(Encoding.ASCII.GetString(message, start, lineEnd - start))) return 0;
+            start = lineEnd;
+            if (start < length && message[start] == '\r') start++;
+            if (start < length && message[start] == '\n') start++;
+        }
+        // A calendar or contact file starts with a line that otherwise reads as a header.
+        return start == 0 || MboxFraming.IsHeaderField(message, start, length) &&
+            EmailDocumentReader.DetectFormat(MsgBinary.Slice(message, start, length - start)) == EmailFileFormat.Eml ? start : 0;
+    }
+
     private static bool HasUtf8Bom(byte[] data) => data.Length >= 3 &&
         data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF;
 
@@ -300,5 +354,8 @@ public sealed class EmailMailboxReader {
         internal string RawLine { get; }
         internal string? Sender { get; }
         internal DateTimeOffset? Date { get; }
+        /// <summary>End of the body that a usable Content-Length declares, or -1.</summary>
+        internal int BodyEnd { get; set; } = -1;
+        internal bool HasUnescapedSeparator { get; set; }
     }
 }

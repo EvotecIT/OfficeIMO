@@ -225,6 +225,7 @@ public sealed partial class TableBlock {
         clone.DefinitionLists = source.DefinitionLists;
         clone.TocPlaceholders = source.TocPlaceholders;
         clone.Footnotes = source.Footnotes;
+        clone.Strikethrough = source.Strikethrough;
         clone.SingleTildeStrikethrough = source.SingleTildeStrikethrough;
         clone.GitHubHtmlTagFilter = source.GitHubHtmlTagFilter;
         clone.Highlight = source.Highlight;

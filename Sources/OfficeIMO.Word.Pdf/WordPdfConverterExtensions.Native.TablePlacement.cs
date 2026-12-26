@@ -9,12 +9,12 @@ public static partial class WordPdfConverterExtensions {
     private static void ApplyNativeInlineTablePlacement(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults, bool containedTable = false) {
         if (layout.Rows.Count == 0 || layout.Rows[0].Count == 0) return;
-        if (style.CellSpacing.ToPoints() > 0D || style.BorderFrame?.Border != null) {
-            ApplyNativeLegacySpacedTableHang(table, layout, style, defaults, containedTable);
-            return;
-        }
         if (IsNativeFloatingTablePosition(table.PropertiesNode().WChild("tblpPr"))) {
             ApplyNativeLegacyFloatingTableHang(table, layout, style, containedTable);
+            return;
+        }
+        if (style.CellSpacing.ToPoints() > 0D || style.BorderFrame?.Border != null) {
+            ApplyNativeLegacySpacedTableHang(table, layout, style, defaults, containedTable);
             return;
         }
 
@@ -73,14 +73,16 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static void ApplyNativeLegacyFloatingTableHang(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, bool containedTable) {
-        if (containedTable || style.Position == null || UsesModernNativeWordLayout(table.Document) ||
+        if (containedTable || UsesModernNativeWordLayout(table.Document) ||
             MapNativeTableAlignment(ResolveNativeTablePositionAlignment(table.PropertiesNode().WChild("tblpPr"))) !=
                 global::OfficeIMO.OfficeAlignment.Left) return;
         int firstColumn = GetNativeTableRowStartColumn(layout, 0);
         double border = GetNativeTableCellBorderInset(style, 0, firstColumn, right: false);
-        // The floating placement itself moves the grid clear of the outer border.
-        style.HorizontalOffset -= global::OfficeIMO.OfficeLength.Points(
-            Math.Max(GetNativeTableCellHorizontalMargin(style, 0, firstColumn, right: false), border) + border);
+        double hang = Math.Max(GetNativeTableCellHorizontalMargin(style, 0, firstColumn, right: false), border);
+        // The floating placement itself moves the grid clear of the outer border. In a section with several columns,
+        // where the table stays in the flow, nothing does.
+        if (style.Position != null) hang += border;
+        style.HorizontalOffset -= global::OfficeIMO.OfficeLength.Points(hang);
     }
 
     /// <summary>
@@ -89,15 +91,22 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static void ApplyNativeLegacySpacedTableHang(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults, bool containedTable) {
-        if (containedTable || style.Position != null || style.BorderFrame?.Border is not { } frame || style.CellSpacing.ToPoints() <= 0D ||
-            UsesModernNativeWordLayout(table.Document) ||
-            MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults)) != global::OfficeIMO.OfficeAlignment.Left ||
-            !(GetNativeTableLeftIndent(table.PropertiesNode().WChild("tblInd")).HasValue || defaults.LeftIndent.HasValue)) return;
-        int firstColumn = GetNativeTableRowStartColumn(layout, 0);
-        style.HorizontalOffset -= global::OfficeIMO.OfficeLength.Points(
-            (GetNativeFrameSide(frame, top: null)?.PaintThickness ?? 0D) + style.CellSpacing.ToPoints() +
-            GetNativeTableCellBorderInset(style, 0, firstColumn, right: false) +
-            GetNativeTableCellHorizontalMargin(style, 0, firstColumn, right: false));
+        if (containedTable || !HangsNativeLegacySpacedTable(table, style, defaults)) return;
+        double hang = GetNativeLegacySpacedTableHang(layout, style, right: false);
+        if (HasNativeLegacyDefaultIndent(table, defaults)) style.IndentStart = global::OfficeIMO.OfficeLength.Points(hang);
+        style.HorizontalOffset -= global::OfficeIMO.OfficeLength.Points(hang);
+    }
+
+    private static bool HangsNativeLegacySpacedTable(WordTable table, PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) =>
+        style.Position == null && style.BorderFrame?.Border != null && style.CellSpacing.ToPoints() > 0D &&
+        !UsesModernNativeWordLayout(table.Document) &&
+        MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults)) == global::OfficeIMO.OfficeAlignment.Left;
+
+    /// <summary>The table border, the spacing, the cell border and the cell margin between a spaced table's edge and its text.</summary>
+    private static double GetNativeLegacySpacedTableHang(TableLayout layout, PdfCore.PdfTableStyle style, bool right) {
+        int column = right ? GetNativeTableLastCellStartColumn(layout, 0) : GetNativeTableRowStartColumn(layout, 0);
+        return (GetNativeFrameSide(style.BorderFrame!.Border!, top: null, right: right)?.PaintThickness ?? 0D) + style.CellSpacing.ToPoints() +
+            GetNativeTableCellBorderInset(style, 0, column, right) + GetNativeTableCellHorizontalMargin(style, 0, column, right);
     }
 
     private static double GetNativeTableCellHorizontalMargin(PdfCore.PdfTableStyle style, int row, int column, bool right) {

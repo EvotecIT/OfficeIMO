@@ -158,6 +158,88 @@ public sealed partial class HtmlRenderingTests {
         AssertInlineTransformText(wrapper + content, "A\u00a0Bafter");
     }
 
+    // Expected styles as Chromium paints them.
+    [Theory]
+    [InlineData("p::first-letter{color:red}", "<em>Once</em> upon", 16D, OfficeFontStyle.Italic, "red")]
+    [InlineData("p::first-line{color:blue;font-weight:bold}p::first-letter{font-size:200%}", "Once upon", 32D, OfficeFontStyle.Bold, "blue")]
+    [InlineData("p::first-line{font-size:20px}p::first-letter{font-size:2em}", "Once upon", 40D, OfficeFontStyle.Regular, "black")]
+    [InlineData("p::first-line{color:blue}p::first-letter{float:left;font-size:30px}", "<em style='color:red'>Once</em> upon", 30D, OfficeFontStyle.Italic, "red")]
+    [InlineData("p::before{content:'Oh ';color:red;font-style:italic}p::first-line{color:blue;font-weight:bold}p::first-letter{font-size:30px}",
+        "once", 30D, OfficeFontStyle.Bold | OfficeFontStyle.Italic, "red")]
+    public void HtmlRender_FirstLetterInheritsFromTheFirstLineAndItsInlineElement(string css, string body, double size,
+        OfficeFontStyle style, string color) {
+        HtmlRenderText letter = RenderDropCap(css, "<p>" + body + "</p>").First(item => item.Text.StartsWith("O", StringComparison.Ordinal));
+
+        Assert.Equal("O", letter.Text);
+        Assert.Equal(size, letter.Font.Size, 3);
+        Assert.Equal(style, letter.Font.Style);
+        Assert.True(OfficeColor.TryParse(color, out OfficeColor expected));
+        Assert.Equal(expected, letter.Color);
+    }
+
+    [Fact]
+    public void HtmlRender_FirstLineStyleLeavesTheStylesOfInlineElementsInPlace() {
+        const string body = "<p>a <b>bold</b> <em>em</em> <span style='color:red;font-size:20px'>red</span> x<sup>2</sup> "
+            + "<code>code</code> <a href='https://example.com'>link</a></p>";
+        // On a one-line paragraph, styling the first line and styling the paragraph give the same text.
+        IReadOnlyList<HtmlRenderText> firstLine = RenderDropCap("p::first-line{color:green}", body, WideDropCapOptions());
+        IReadOnlyList<HtmlRenderText> paragraph = RenderDropCap("p{color:green}", body, WideDropCapOptions());
+
+        static IEnumerable<object> Characters(IReadOnlyList<HtmlRenderText> text) => text.SelectMany(item =>
+            item.Text.Where(character => !char.IsWhiteSpace(character)).Select(character =>
+                (object)(character, item.Font.FamilyName, item.Font.Size, item.Font.Style, item.Color, Math.Round(item.Y, 3))));
+        Assert.Equal(Characters(paragraph), Characters(firstLine));
+        Assert.Equal(paragraph.Max(item => item.X + item.Width), firstLine.Max(item => item.X + item.Width), 3);
+    }
+
+    [Theory]
+    [InlineData("font-weight:400", "font-weight:900", "<span style='font-weight:bolder'>text</span>", 900, 16D)]
+    [InlineData("font-weight:700", "font-weight:400", "<b>text</b>", 700, 16D)]
+    [InlineData("font-size:20px", "font-size:initial", "<small style='font-size:inherit'>text</small>", 400, 16D)]
+    [InlineData("font-size:20px", "font-size:30px", "<small style='font-size:inherit'>text</small>", 400, 30D)]
+    public void HtmlRender_ValuesRelativeToTheParentFollowTheFirstLine(string paragraph, string firstLine, string body, int weight, double size) {
+        HtmlRenderText text = Assert.Single(RenderDropCap("p{" + paragraph + "}p::first-line{" + firstLine + "}", "<p>" + body + "</p>"));
+
+        Assert.Equal(size, text.Font.Size, 2);
+        Assert.Equal(weight, text.FontDescriptor.Weight);
+    }
+
+    [Fact]
+    public void HtmlRender_SynthesizedSmallCapsKeepTheirSizeInTheFirstLineAndLetter() {
+        const string caps = "p{font-size:20px;font-variant:small-caps}";
+        double[] Sizes(string css) => RenderDropCap(caps + css, "<p>once Upon</p>").SelectMany(item =>
+            item.Text.Where(character => character != ' ').Select(_ => Math.Round(item.Font.Size, 3))).ToArray();
+
+        double[] expected = Sizes(string.Empty);
+        Assert.Contains(14D, expected);
+        Assert.Equal(expected, Sizes("p::first-line{color:blue}p::first-letter{color:red}"));
+    }
+
+    [Fact]
+    public void HtmlRender_ShrunkBlockFitsAFirstLetterThatKeepsItsInlineStyle() {
+        static double Width(string css) => EnumerateRenderVisuals(HtmlRenderTestDriver.Render(
+                "<!DOCTYPE html><style>body{font:16px/20px Arial}div{float:left;background:#ffcc66}" + css + "</style><div><b>mmm</b></div>",
+                WideDropCapOptions()).Pages[0].Scene)
+            .OfType<HtmlRenderShape>().Single(item => item.Shape.FillColor == OfficeColor.FromRgb(0xFF, 0xCC, 0x66)).Width;
+
+        Assert.Equal(Width(string.Empty), Width("div::first-letter{color:red}"), 3);
+    }
+
+    [Fact]
+    public void HtmlRender_ShrunkBlockFitsASynthesizedSmallCapsFirstLetter() {
+        HtmlRenderVisual[] visuals = EnumerateRenderVisuals(HtmlRenderTestDriver.Render("<!DOCTYPE html><style>"
+            + "div{float:left;background:#ffcc66;font:20px/40px Arial;font-variant:small-caps}div::first-letter{font-size:2em}</style><div>m</div>",
+            WideDropCapOptions()).Pages[0].Scene).ToArray();
+        HtmlRenderText letter = Assert.Single(visuals.OfType<HtmlRenderText>());
+
+        Assert.Equal(28D, letter.Font.Size, 3);
+        Assert.Equal(letter.TextAdvanceWidth!.Value, Assert.Single(visuals.OfType<HtmlRenderShape>(),
+            item => item.Shape.FillColor == OfficeColor.FromRgb(0xFF, 0xCC, 0x66)).Width, 3);
+    }
+
+    private static HtmlRenderOptions WideDropCapOptions() =>
+        new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 600D, Margins = HtmlRenderMargins.All(0D) };
+
     private static string FirstLetterSource(string content) =>
         "<!doctype html><style>html,body{margin:0;padding:0;font:16px/20px Pinned}</style>" + content;
 

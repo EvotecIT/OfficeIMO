@@ -201,7 +201,7 @@ namespace OfficeIMO.PowerPoint {
                 b.Append("<a:spcAft><a:spcPts val=\"").Append(Spc(after * size / body.Size)).Append("\"/></a:spcAft>");
                 if (first) {
                     b.Append("<a:buClr><a:schemeClr val=\"accent1\"/></a:buClr><a:buSzPct val=\"100000\"/>");
-                    b.Append("<a:buFont typeface=\"Arial\"/><a:buChar char=\"▪\"/>");
+                    b.Append("<a:buFont typeface=\"Arial\"/><a:buChar char=\"•\"/>");
                 } else {
                     b.Append("<a:buClr><a:srgbClr val=\"").Append(theme.Hairline).Append("\"/></a:buClr><a:buSzPct val=\"100000\"/>");
                     b.Append("<a:buFont typeface=\"Arial\"/><a:buChar char=\"–\"/>");

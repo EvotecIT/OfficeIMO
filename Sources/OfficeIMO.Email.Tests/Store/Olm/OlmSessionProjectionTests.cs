@@ -10,7 +10,7 @@ public sealed class OlmSessionProjectionTests {
         byte[] archive = builder.AddText("Local/com.microsoft.__Messages/Inbox/items.xml", Message("First") + "</emails>")
             .Add("Local/attachment", bytes).Build();
         using var source = new MemoryStream(archive, writable: false);
-        using var session = EmailStoreSession.Open(source, "archive.olm", leaveOpen: true);
+        using var session = EmailStore.Open(source, "archive.olm", leaveOpen: true);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         Assert.Equal("First", session.ReadSummary(reference).Subject);
         EmailStoreItem metadata = session.ReadItem(reference, new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.Metadata });
@@ -37,7 +37,7 @@ public sealed class OlmSessionProjectionTests {
             "<Vendor flag='b'>two</Vendor><repeat>first</repeat><repeat>second</repeat></email></emails>";
         using var builder = new OlmTestArchiveBuilder();
         using var source = new MemoryStream(builder.AddText("Local/Inbox/items.xml", xml).Build());
-        using var session = EmailStoreSession.Open(source, "archive.olm", leaveOpen: true);
+        using var session = EmailStore.Open(source, "archive.olm", leaveOpen: true);
         EmailDocument document = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
         Assert.Equal("retain me", document.Properties["Olm:VendorCopyBody"]);
         XElement attributes = XElement.Parse(Assert.IsType<string>(document.Properties["Olm:ItemAttributes"]));
@@ -61,10 +61,10 @@ public sealed class OlmSessionProjectionTests {
             .Add("Local/attachment", new byte[8]).Build();
         using var limitedSource = new MemoryStream(archive);
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
-            Assert.Throws<OfficeLimitExceededException>(() => EmailStoreSession.Open(limitedSource, "archive.olm",
+            Assert.Throws<OfficeLimitExceededException>(() => EmailStore.Open(limitedSource, "archive.olm",
                 new EmailStoreReaderOptions { MaxPropertiesPerItem = 2 }, leaveOpen: true)).LimitName);
         using var source = new MemoryStream(archive);
-        using var session = EmailStoreSession.Open(source, "archive.olm", new EmailStoreReaderOptions { MaxTotalAttachmentBytes = 8 }, leaveOpen: true);
+        using var session = EmailStore.Open(source, "archive.olm", new EmailStoreReaderOptions { MaxTotalAttachmentBytes = 8 }, leaveOpen: true);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         Assert.Equal(nameof(EmailStoreItemReadOptions.MaxDecodedPropertyBytes),
             Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference,
@@ -72,16 +72,34 @@ public sealed class OlmSessionProjectionTests {
         var streaming = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
         EmailAttachment attachment = Assert.Single(session.ReadItem(reference, streaming).Document.Attachments);
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes),
-            Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference, streaming)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => {
+                for (int index = 0; index < 100_000; index++) session.ReadItem(reference, streaming);
+            }).LimitName);
         using Stream retained = attachment.ContentSource!.OpenRead();
         Assert.Equal(0, retained.ReadByte());
+    }
+
+    [Fact]
+    public void ABodyMarkedWithXmlSpaceIsNotKeptTwice() {
+        const string xml = "<emails><email><OPFMessageCopySubject>A</OPFMessageCopySubject>" +
+            "<OPFMessageCopyHTMLBody xml:space=\"preserve\">&lt;p&gt;Text&lt;/p&gt;</OPFMessageCopyHTMLBody>" +
+            "<OPFMessageCopyBody custom=\"1\">Text</OPFMessageCopyBody></email></emails>";
+        using var builder = new OlmTestArchiveBuilder();
+        using var source = new MemoryStream(builder.AddText("Local/Inbox/items.xml", xml).Build());
+        using var session = EmailStore.Open(source, "archive.olm", leaveOpen: true);
+
+        EmailDocument document = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
+
+        Assert.Equal("<p>Text</p>", document.Body.Html);
+        // An attribute that is not known is still kept with its element.
+        Assert.Contains("custom", Assert.Single(Assert.IsType<string[]>(document.Properties["Olm:StructuredProperties"])), StringComparison.Ordinal);
     }
 
     [Fact]
     public void RepeatedMalformedAttachmentDiagnosticsStayDeduplicated() {
         using var builder = new OlmTestArchiveBuilder();
         using var source = new MemoryStream(builder.AddText("Local/Inbox/items.xml", Message("First") + "</emails>").Build());
-        using var session = EmailStoreSession.Open(source, "archive.olm", leaveOpen: true);
+        using var session = EmailStore.Open(source, "archive.olm", leaveOpen: true);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         for (int index = 0; index < 100; index++) session.ReadItem(reference);
         Assert.Single(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_ATTACHMENT_MISSING");

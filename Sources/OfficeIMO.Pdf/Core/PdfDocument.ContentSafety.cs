@@ -162,7 +162,7 @@ public sealed partial class PdfDocument {
 
             if (!builder.Options.IncludeNonPrimaryContent) continue;
 
-            IReadOnlyList<PdfAnnotation> annotations = page.GetAnnotationsForContentSafety();
+            IReadOnlyList<PdfAnnotation> annotations = page.GetAnnotationsForContentSafety(cancellationToken);
             for (int annotationIndex = 0; annotationIndex < annotations.Count; annotationIndex++) {
                 PdfAnnotation annotation = annotations[annotationIndex];
                 bool hiddenByFlags = annotation.IsHidden || annotation.IsInvisible || annotation.IsNoView;

@@ -3,6 +3,17 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
+    /// <summary>The height a cell's wrapped text takes at the given width in a table without a style of its own.</summary>
+    internal static double MeasureTableCellTextHeight(PdfTableCell cell, double width, PdfCreateOptions options, System.Threading.CancellationToken cancellationToken) {
+        var style = new PdfTableStyle();
+        // Measuring must not report findings that drawing the same text reports again.
+        options = options.Clone();
+        TableCellLayout layout = GetTableCellLayouts(new TableBlock(new[] { new[] { cell } }, OfficeAlignment.Left, style), 0, 1)[0];
+        double fontSize = options.DefaultFontSize.ToPoints(), leading = GetTableLeading(style, fontSize);
+        TableCellTextLayout lines = CreateTableCellTextLayout(layout, width, GetTableRowFont(options, bold: false), fontSize, leading, options, cancellationToken: cancellationToken);
+        return MeasureTableCellContentHeight(layout, lines, 0, lines.LineCount, leading, width);
+    }
+
     private static TableCellTextLayout CreateTableCellTextLayout(TableCellLayout cell, double innerWidth, PdfStandardFont baseFont, double fontSize, double leading, PdfCreateOptions? options, double runFontSizeScale = 1D, double minimumShrinkFontSize = 0D, bool wrapOversizedNoWrap = false, RichWrapPurpose purpose = RichWrapPurpose.Layout, System.Threading.CancellationToken cancellationToken = default) {
         if (cell.SuppressEmptyLine) return CreateHiddenMarkCellLayout(cell);
         if (cell.ShrinkTextToFit && fontSize > 0D) {
@@ -69,8 +80,10 @@ internal static partial class PdfWriter {
                 run.DecorationColor)
                 .WithSpacingFrom(run).WithFeatureSettings(run.FeatureSettings)
                 .WithTextDirection(run.TextDirection);
-            if (run.ScriptLineBoxSize > 0D)
-                scaledRun.ScriptLineBoxSize = ScaleTableFontSizeForShrink(run.ScriptLineBoxSize, runFontSizeScale, minimumShrinkFontSize)!.Value;
+            if (run.ScriptLineBox.FontSize > 0D)
+                scaledRun.ScriptLineBox = run.ScriptLineBox with {
+                    FontSize = ScaleTableFontSizeForShrink(run.ScriptLineBox.FontSize, runFontSizeScale, minimumShrinkFontSize)!.Value
+                };
             scaledRuns.Add(run.InlineElement is PdfInlineRule rule ? PdfTextRun.Inline(rule, scaledRun) : scaledRun);
         }
 
@@ -103,8 +116,8 @@ internal static partial class PdfWriter {
                 (ScaleTableFontSizeForShrink((paragraph.FontSize?.ToPoints()), runFontSizeScale, minimumShrinkFontSize) is { } points2810874636 ? global::OfficeIMO.OfficeLength.Points(points2810874636) : (global::OfficeIMO.OfficeLength?)null),
                 paragraph.LineSpacing, paragraph.WidowControl, paragraph.KeepTogether, paragraph.KeepWithNext,
                 paragraph.JustificationMode, paragraph.JustifyExplicitLineBreaks, paragraph.JustifyLastLine, paragraph.UseWordJustificationSpacing, paragraph.FitText) {
-                AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
-                AnchoredCanvas = paragraph.AnchoredCanvas
+                AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, IndentsFromRight = paragraph.IndentsFromRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
+                AnchoredCanvas = paragraph.AnchoredCanvas, BottomRule = paragraph.BottomRule
             });
         }
 
@@ -170,7 +183,7 @@ internal static partial class PdfWriter {
                 baseFont,
                 paragraphLeading,
                 paragraphFrame.FirstLineWidth,
-                paragraphFrame.FirstLineX - paragraphFrame.X,
+                paragraphFrame.Width - paragraphFrame.FirstLineWidth,
                 GetParagraphTabStopWidth(paragraphStyle),
                 options,
                 paragraphStyle.TabStops.ToArray(), rowLayout: exclusions?.CreateRowLayout(paragraphFrame, lineDepth), lineSpacing: paragraphStyle.LayoutLineSpacing, purpose: purpose,
@@ -266,7 +279,7 @@ internal static partial class PdfWriter {
             JustificationMode = paragraph.JustificationMode,
             JustifyExplicitLineBreaks = paragraph.JustifyExplicitLineBreaks,
             JustifyLastLine = paragraph.JustifyLastLine,
-            AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
+            AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, IndentsFromRight = paragraph.IndentsFromRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
             UseWordJustificationSpacing = paragraph.UseWordJustificationSpacing
         };
 
@@ -347,7 +360,8 @@ internal static partial class PdfWriter {
         int available = System.Math.Max(0, layout.Lines.Count - startLine);
         int visible = System.Math.Max(0, System.Math.Min(lineCount, available));
         if (visible == 0) {
-            return fallbackLeading;
+            // A cell whose text ended before this part of the row takes no line in it.
+            return startLine > 0 ? 0D : fallbackLeading;
         }
 
         double height = startLine == 0 ? layout.TopSpacing : 0D;

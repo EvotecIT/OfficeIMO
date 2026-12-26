@@ -39,7 +39,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             new HtmlRenderEffectGroup(
                 effect.X, effect.Y, effect.Width, effect.Height,
                 OfficeTransform.Identity, effect.Opacity, effect.Visuals,
-                effect.PaintOrder, effect.Source, effect.LayoutY)
+                effect.PaintOrder, effect.Source, effect.LayoutY, effect.Effects)
         });
         return true;
     }

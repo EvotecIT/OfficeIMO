@@ -1038,7 +1038,7 @@ per-source links for a passage citing two works and light, dark and large-text
 browser previews. These are illustrative CSS profiles, not automatic styling of
 arbitrary CSL output. Managed image export preserves the hanging indent but
 currently ignores character-relative gutter lengths and places floated labels above block
-entries; the [roadmap](../Docs/ROADMAP.md#full-create-read-edit-and-write-products)
+entries; the [roadmap](../Docs/Roadmap/ebooks.md)
 tracks these renderer fixes. Native reader presentation and assistive-technology
 navigation require separate qualification.
 `OfficeIMO.Epub` does not take a runtime dependency on the citation renderer.

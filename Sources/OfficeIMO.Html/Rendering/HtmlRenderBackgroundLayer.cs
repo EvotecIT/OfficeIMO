@@ -34,6 +34,8 @@ internal sealed class HtmlRenderBackgroundLayer {
 
     internal OfficeColor? MeanGradientColor => LinearGradient?.MeanColor ?? RadialGradient?.MeanColor ?? ConicGradient?.MeanColor;
 
+    /// <summary>Position in the authored list, which also counts layers without an image.</summary>
+    internal int AuthoredIndex { get; init; }
     internal string? Source { get; }
     internal HtmlCssLinearGradientDefinition? LinearGradient { get; }
     internal HtmlCssRadialGradientDefinition? RadialGradient { get; }

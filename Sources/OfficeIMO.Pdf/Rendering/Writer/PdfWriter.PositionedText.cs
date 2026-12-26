@@ -52,7 +52,7 @@ internal static partial class PdfWriter {
             underlineStyle: run.UnderlineStyle, strikethroughStyle: run.StrikethroughStyle,
             decorationColor: run.DecorationColor, featureSettings: run.FeatureSettings,
             textDirection: run.TextDirection, horizontalTextScaling: run.HorizontalTextScaling, characterSpacing: (run.CharacterSpacing.ToPoints()), fontMetricScale: fontMetricScale,
-            preservesPaintedGlyphs: run.PreservesPaintedGlyphs, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize);
+            preservesPaintedGlyphs: run.PreservesPaintedGlyphs, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBox: run.ScriptLineBox);
     }
 
     private static double MeasurePositionedTextWidth(
@@ -124,9 +124,14 @@ internal static partial class PdfWriter {
     }
 
     private static (List<List<RichSeg>> Lines, List<double> LineHeights) CreatePositionedTextLine(
-        IEnumerable<PdfTextRun> runs, double fontSize, double leading, PdfCreateOptions options, double fontMetricScale = 1D) {
-        var segments = NormalizeFallbackRuns(runs, ChooseNormal(options.DefaultFont), options)
-            .Select(run => CreatePositionedTextSegment(run, fontSize, options, fontMetricScale)).ToList();
+        IEnumerable<PdfTextRun> runs, double fontSize, double leading, PdfCreateOptions options, double fontMetricScale = 1D) =>
+        CreateResolvedTextLine(NormalizeFallbackRuns(runs, ChooseNormal(options.DefaultFont), options), fontSize, leading, options, fontMetricScale);
+
+    /// <summary>Places runs whose fallback fonts are already resolved.</summary>
+    private static (List<List<RichSeg>> Lines, List<double> LineHeights) CreateResolvedTextLine(
+        IReadOnlyList<PdfTextRun> resolvedRuns, double fontSize, double leading, PdfCreateOptions options, double fontMetricScale) {
+        var segments = new List<RichSeg>(resolvedRuns.Count);
+        for (int index = 0; index < resolvedRuns.Count; index++) segments.Add(CreatePositionedTextSegment(resolvedRuns[index], fontSize, options, fontMetricScale));
         return (new List<List<RichSeg>> { segments }, new List<double> { leading });
     }
 }

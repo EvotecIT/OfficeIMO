@@ -24,7 +24,7 @@ internal sealed partial class PdfAConverter {
     private void ProcessCatalog(PdfDictionary catalog) {
         ProcessAdditionalActions(catalog, "catalog", "document", restrictTriggers: true);
         if (catalog.Items.ContainsKey("Requirements") &&
-            Change(PdfAConversionChangeKind.StructureUpdated, "catalog", "Removed the viewer requirements (Requirements), which PDF/A forbids.", catalog, OfficeConversionLossKind.Omission)) {
+            ChangeUnknownToPart1(PdfAConversionChangeKind.StructureUpdated, "catalog", "Removed the viewer requirements (Requirements), which PDF/A forbids.", catalog, OfficeConversionLossKind.Omission)) {
             catalog.Items.Remove("Requirements");
         }
         // NeedsRendering asks viewers to render XFA. With a false value, or with no XFA form to render, it changes nothing;
@@ -33,7 +33,7 @@ internal sealed partial class PdfAConverter {
             bool hasXfa = ResolveDictionary(catalog.Items.TryGetValue("AcroForm", out PdfObject? formValue) ? formValue : null)?.Items.ContainsKey("XFA") == true;
             bool isFalse = Resolve(needsRenderingValue) is PdfBoolean { Value: false };
             if ((isFalse || !hasXfa) &&
-                Change(PdfAConversionChangeKind.StructureUpdated, "catalog", "Removed the NeedsRendering entry, which PDF/A forbids; " +
+                ChangeUnknownToPart1(PdfAConversionChangeKind.StructureUpdated, "catalog", "Removed the NeedsRendering entry, which PDF/A forbids; " +
                     (isFalse ? "its value was false" : "the file has no XFA form to render") + ", so viewers draw the same pages.", catalog)) {
                 catalog.Items.Remove("NeedsRendering");
             }
@@ -50,30 +50,31 @@ internal sealed partial class PdfAConverter {
                 nameDictionary.Items.Remove("JavaScript");
             }
             if (nameDictionary.Items.ContainsKey("AlternatePresentations") &&
-                Change(PdfAConversionChangeKind.StructureUpdated, "catalog names", "Removed alternate presentations (slide shows), which PDF/A forbids.", nameDictionary, OfficeConversionLossKind.Omission)) {
+                ChangeUnknownToPart1(PdfAConversionChangeKind.StructureUpdated, "catalog names", "Removed alternate presentations (slide shows), which PDF/A forbids.", nameDictionary, OfficeConversionLossKind.Omission)) {
                 nameDictionary.Items.Remove("AlternatePresentations");
             }
         }
 
         if (catalog.Items.ContainsKey("Perms") &&
-            Change(PdfAConversionChangeKind.StructureUpdated, "catalog", "Removed the permissions dictionary (usage rights), which a rewritten file cannot keep valid.", catalog, OfficeConversionLossKind.Omission)) {
+            ChangeUnknownToPart1(PdfAConversionChangeKind.StructureUpdated, "catalog", "Removed the permissions dictionary (usage rights), which a rewritten file cannot keep valid.", catalog, OfficeConversionLossKind.Omission)) {
             catalog.Items.Remove("Perms");
         }
 
-        if (GetName(catalog, "Version") is string version && (_part == 4 ? !IsPdf2Version(version) : string.CompareOrdinal(version, "1.7") > 0) &&
+        if (GetName(catalog, "Version") is string version && (_part == 4 ? !IsPdf2Version(version) : string.CompareOrdinal(version, _part == 1 ? "1.4" : "1.7") > 0) &&
             Change(PdfAConversionChangeKind.StructureUpdated, "catalog",
-                "Removed the PDF " + version + " version override; " + (_part == 4 ? "PDF/A-4 files are PDF 2.0." : "PDF/A-2 and PDF/A-3 files are PDF 1.7."), catalog)) {
+                "Removed the PDF " + version + " version override; " + (_part == 4 ? "PDF/A-4 files are PDF 2.0." : _part == 1 ? "PDF/A-1 files are PDF 1.4." : "PDF/A-2 and PDF/A-3 files are PDF 1.7."), catalog)) {
             catalog.Items.Remove("Version");
         }
         ProcessAcroForm(catalog);
-        ProcessOptionalContent(catalog);
+        if (_part == 1) RemoveLayers(catalog);
+        else ProcessOptionalContent(catalog);
         ProcessOutlines(catalog);
     }
 
     private static bool IsPdf2Version(string version) => version.Length == 3 && version[0] == '2' && version[1] == '.' && version[2] is >= '0' and <= '9';
 
     /// <summary>
-    /// Removes an additional-actions dictionary, which PDF/A-2 and PDF/A-3 forbid. PDF/A-4 keeps the triggers it allows,
+    /// Removes an additional-actions dictionary, which PDF/A-1 to PDF/A-3 forbid. PDF/A-4 keeps the triggers it allows,
     /// all of them on widgets and form fields, and sanitizes the actions they run.
     /// </summary>
     private void ProcessAdditionalActions(PdfDictionary owner, string location, string ownerDescription, bool restrictTriggers) {
@@ -123,7 +124,7 @@ internal sealed partial class PdfAConverter {
         }
 
         string type = GetName(action, "S") ?? string.Empty;
-        bool allowed = (_part == 4 ? AllowedActionsPart4 : AllowedActions).Contains(type) &&
+        bool allowed = (_part == 4 ? AllowedActionsPart4 : AllowedActions).Contains(type) && (_part != 1 || type != "GoToE") &&
             (type != "Named" || AllowedNamedActions.Contains(GetName(action, "N") ?? string.Empty));
         if (allowed) return actionObject;
         string description = type == "Named" ? "named action /" + (GetName(action, "N") ?? "?") : (type.Length == 0 ? "untyped" : type) + " action";
@@ -159,7 +160,7 @@ internal sealed partial class PdfAConverter {
             if (Resolve(catalog.Items.TryGetValue("NeedsRendering", out PdfObject? needsRendering) ? needsRendering : null) is PdfBoolean { Value: true }) {
                 AddViolation(PdfAConversionRefusalReason.DynamicXfaForm, "interactive form",
                     "The form is a dynamic XFA form; its pages exist only in XFA, which PDF/A forbids.", acroForm);
-            } else if (Change(PdfAConversionChangeKind.FormUpdated, "interactive form",
+            } else if (ChangeUnknownToPart1(PdfAConversionChangeKind.FormUpdated, "interactive form",
                     "Removed the XFA form data, which PDF/A forbids; the AcroForm fields and their appearances are kept.", acroForm, OfficeConversionLossKind.Omission)) {
                 acroForm.Items.Remove("XFA");
             }

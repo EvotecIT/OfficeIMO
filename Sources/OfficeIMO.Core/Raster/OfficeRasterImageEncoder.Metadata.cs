@@ -13,51 +13,61 @@ namespace OfficeIMO.Drawing {
             return ApplyMetadata(snapshot, bytes, options, cancellationToken, image.PixelBuffer.LongLength + 24L);
         }
 
-        /// <summary>Encodes several images as the pages of one TIFF file or the entries of one icon.</summary>
+        /// <summary>Encodes several frames as an animation, as the pages of one TIFF file, or as the entries of one icon.</summary>
         /// <remarks>
-        /// A single image is encoded as a normal still image in any raster format. Existing frame-count, pixel, and
-        /// <see cref="OfficeRasterEncodingOptions.MaxEncodedBytes"/> limits apply. TIFF pages use one shared resolution setting;
-        /// <see cref="OfficeRasterEncodingOptions.Metadata"/> applies to the primary TIFF page, and icon entries omit it.
+        /// A single frame is encoded as a normal still image in any raster format. GIF and WebP keep the durations and the play count and
+        /// need frames of equal size. TIFF pages use one shared resolution setting; <see cref="OfficeRasterEncodingOptions.Metadata"/>
+        /// applies to the primary TIFF page or the whole animation, and icon entries omit it.
+        /// <see cref="OfficeRasterEncodingOptions.MaxEncodedBytes"/> applies to the complete file.
         /// </remarks>
-        /// <param name="images">One or more images, in page or entry order.</param>
-        /// <param name="format">TIFF or icon for several images; any raster format for one.</param>
-        /// <param name="options">Format settings, output ceiling, and metadata.</param>
-        /// <param name="cancellationToken">Cancels encoding.</param>
-        /// <returns>The encoded bytes.</returns>
-        public static byte[] EncodeFrames(IReadOnlyList<OfficeRasterImage> images, OfficeImageExportFormat format,
+        internal static byte[] EncodeFrames(OfficeRasterFrames frames, OfficeImageExportFormat format,
             OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
-            ArgumentNullException.ThrowIfNull(images);
-            if (images.Count == 0) throw new ArgumentException("At least one image is required.", nameof(images));
-            for (int index = 0; index < images.Count; index++) {
-                if (images[index] is null) throw new ArgumentException("Images cannot contain null entries.", nameof(images));
-            }
+            ArgumentNullException.ThrowIfNull(frames);
             cancellationToken.ThrowIfCancellationRequested();
+            if (frames.Count == 1) return Encode(frames[0].Image, format, options, cancellationToken);
             OfficeRasterEncodingOptions applied = (options ?? new OfficeRasterEncodingOptions()).Snapshot();
-            if (images.Count == 1) {
-                return applied.Metadata != null
-                    ? EncodeWithMetadata(images[0], format, applied, cancellationToken)
-                    : Encode(images[0], format, applied, applied.MaxEncodedBytes, cancellationToken);
+            bool animation = format == OfficeImageExportFormat.Gif || format == OfficeImageExportFormat.Webp;
+            if (!animation && format != OfficeImageExportFormat.Tiff && format != OfficeImageExportFormat.Icon) {
+                throw new NotSupportedException("Several frames can be written as GIF or WebP animations, TIFF pages, or icon entries.");
             }
-            if (format != OfficeImageExportFormat.Tiff && format != OfficeImageExportFormat.Icon) throw new NotSupportedException("Multiple images require TIFF pages or icon entries.");
-            long maxEncodedBytes = applied.Metadata == null ? applied.MaxEncodedBytes : MetadataCeiling(applied);
-            if (applied.Metadata == null) {
-                OfficeRasterEncodingOptions resolved = applied.Resolve(format);
-                return format == OfficeImageExportFormat.Tiff
-                    ? OfficeTiffCodec.EncodePages(images, resolved.Tiff, cancellationToken, maxEncodedBytes, 0L)
-                    : OfficeIconEncoder.Encode(images, resolved, cancellationToken, maxEncodedBytes, 0L);
-            }
+            if (animation) EnsureEqualFrameSizes(frames);
+            if (applied.Metadata == null) return EncodeFramesCore(frames, format, applied.Resolve(format), applied.MaxEncodedBytes, 0L, cancellationToken);
             OfficeImageMetadata snapshot = applied.Metadata.Clone();
             OfficeRasterEncodingOptions effective = MetadataEncodingOptions(format, snapshot, applied).Resolve(format);
             _ = snapshot.PrepareForEncoding(format.GetContainerFormat(), out _);
-            long retained = checked(images.Count * 64L);
-            for (int index = 0; index < images.Count; index++) {
-                cancellationToken.ThrowIfCancellationRequested();
-                retained = checked(retained + images[index].PixelBuffer.LongLength + 24L);
-            }
-            byte[] bytes = format == OfficeImageExportFormat.Tiff
-                ? OfficeTiffCodec.EncodePages(images, effective.Tiff, cancellationToken, maxEncodedBytes, snapshot.RetainedEncodingBytes)
-                : OfficeIconEncoder.Encode(images, effective, cancellationToken, maxEncodedBytes, snapshot.RetainedEncodingBytes);
+            // Applying metadata to an animation touches only encoded bytes, so its source frames do not count as working memory.
+            long retained = checked(frames.Count * 64L);
+            for (int index = 0; !animation && index < frames.Count; index++) retained = checked(retained + frames[index].Image.PixelBuffer.LongLength + 24L);
+            byte[] bytes = EncodeFramesCore(frames, format, effective, MetadataCeiling(applied), snapshot.RetainedEncodingBytes, cancellationToken);
             return ApplyMetadata(snapshot, bytes, applied, cancellationToken, retained);
+        }
+
+        private static byte[] EncodeFramesCore(OfficeRasterFrames frames, OfficeImageExportFormat format, OfficeRasterEncodingOptions options,
+            long maxEncodedBytes, long retainedManagedBytes, CancellationToken cancellationToken) {
+            if (format == OfficeImageExportFormat.Webp) {
+                options.Webp.RetainedManagedBytes = checked(options.Webp.RetainedManagedBytes + retainedManagedBytes);
+                return OfficeWebpCodec.EncodeAnimation(frames, options.Webp, new OfficeImageExportEncodingBudget(maxEncodedBytes), cancellationToken);
+            }
+            if (format == OfficeImageExportFormat.Gif) {
+                using var output = new OfficeImageExportEncodingMemoryStream(new OfficeImageExportEncodingBudget(maxEncodedBytes), cancellationToken,
+                    checked(retainedManagedBytes + frames[0].Image.PixelBuffer.LongLength + 24L));
+                OfficeGifWriter.EncodeAnimationTo(frames, output, options.Gif, cancellationToken);
+                return output.ToBoundedArray();
+            }
+            var images = new OfficeRasterImage[frames.Count];
+            for (int index = 0; index < images.Length; index++) images[index] = frames[index].Image;
+            return format == OfficeImageExportFormat.Tiff
+                ? OfficeTiffCodec.EncodePages(images, options.Tiff, cancellationToken, maxEncodedBytes, retainedManagedBytes)
+                : OfficeIconEncoder.Encode(images, options, cancellationToken, maxEncodedBytes, retainedManagedBytes);
+        }
+
+        private static void EnsureEqualFrameSizes(OfficeRasterFrames frames) {
+            OfficeRasterImage first = frames[0].Image;
+            for (int index = 1; index < frames.Count; index++) {
+                OfficeRasterImage image = frames[index].Image;
+                if (image.Width == first.Width && image.Height == first.Height) continue;
+                throw new ArgumentException($"Animation frames must have the same size: frame {index} is {image.Width} x {image.Height}, the first is {first.Width} x {first.Height}.", nameof(frames));
+            }
         }
 
         private static byte[] ApplyMetadata(OfficeImageMetadata metadata, byte[] encoded, OfficeRasterEncodingOptions options,

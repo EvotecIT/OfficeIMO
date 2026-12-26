@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 4851,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Workbooks with column, bar, line, area, pie and scatter charts can now be saved as `.xls` with the charts intact: titles, axes, scales, legend, data labels, colors, markers and the values they showed last. Other chart types are reported and left out, and details the format lacks, such as trendlines, are reported. Reading `.xls` now keeps slice colors, smooth lines and scatter axis titles, and stacked charts keep their bars on top of each other. New stacked column and bar charts no longer have their bars side by side in Excel."
+}

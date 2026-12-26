@@ -47,6 +47,8 @@ public sealed class OdpInlineNode {
     public OdpHyperlink? Hyperlink { get; }
     /// <summary>Expanded XML name for an unrepresented element.</summary>
     public string? QualifiedName { get; }
+    /// <summary>The unrepresented element itself.</summary>
+    internal XElement? Element { get; private set; }
     /// <summary>Ordered content inside a run or hyperlink; empty for leaf nodes.</summary>
     public IReadOnlyList<OdpInlineNode> Children { get; }
 
@@ -88,7 +90,7 @@ public sealed class OdpInlineNode {
                     children: ReadChildren(presentation, element, childEdit, decoded, ref remainingCharacters)));
             } else {
                 result.Add(new OdpInlineNode(OdpInlineNodeKind.Other, decoded.Read(element, ref remainingCharacters),
-                    qualifiedName: element.Name.ToString()));
+                    qualifiedName: element.Name.ToString()) { Element = element });
             }
         }
         FlushPlain(ref remainingCharacters);

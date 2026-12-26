@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 4872,
+  "packages": ["OfficeIMO.Excel", "PSWriteOffice"],
+  "description": "Pivot tables with their caches, links to other workbooks, sparklines, threaded comments and Excel 2010 conditional formatting are kept when a workbook is saved as `.xlsb`, and are read from `.xlsb` files. Tables, charts, pictures, comments and defined names can be added, changed and removed in a workbook loaded from `.xlsb`, and worksheet protection that is switched off no longer blocks the save."
+}

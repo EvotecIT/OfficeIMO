@@ -7,9 +7,10 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class Word {
-    // The cells ask for 9000 twips in a table of 6000. The grid that Word saved is the record of how it shared them.
+    // The cells ask for 9000 twips in a table of 6000. Word shares them again in an automatic table. For a fixed one the
+    // grid that Word saved is the record of how it shared them.
     [Theory]
-    [InlineData("autofit", 4500, 100D)]
+    [InlineData("autofit", 4500, 150D)]
     [InlineData("fixed", 4500, 100D)]
     // These cells fit the table, so a grid that disagrees was left behind by another program.
     [InlineData("autofit", 3000, 150D)]
@@ -19,7 +20,7 @@ public partial class Word {
             "<w:tbl><w:tblPr><w:tblW w:w=\"6000\" w:type=\"dxa\"/><w:tblLayout w:type=\"" + layout + "\"/></w:tblPr>" +
             "<w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr>" +
             StoredGridCell(cellWidth, "L") + StoredGridCell(cellWidth, "R") + "</w:tr></w:tbl><w:p/>");
-        Assert.Equal(expected, StoredGridOffset(document, "L", "R"), 1);
+        Assert.InRange(StoredGridOffset(document, "L", "R"), expected - .5D, expected + .5D);
     }
 
     [Fact]

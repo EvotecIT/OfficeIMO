@@ -352,6 +352,30 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return index;
             }
 
+            // Every cell of an array formula repeats its text. Only the array itself gets the formula, with its range.
+            var arrayFormulas = new List<(string Range, string Formula)>();
+            var arrayCells = new HashSet<(int Row, int Column)>();
+            if (legacySheet.ArrayFormulaRecords.Count != 0) {
+                var formulas = new Dictionary<(int Row, int Column), string>();
+                foreach (LegacyXlsCell cell in legacySheet.Cells) {
+                    if (cell.IsFormula && !string.IsNullOrWhiteSpace(cell.FormulaText)) formulas[(cell.Row, cell.Column)] = cell.FormulaText!;
+                }
+                foreach (LegacyXlsArrayFormulaRecord array in legacySheet.ArrayFormulaRecords) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!formulas.TryGetValue((array.FirstRow, array.FirstColumn), out string? formula) || !ShouldProjectFormula(workbook, formula)) continue;
+                    // A file stores every cell of an array. A range with more cells than the worksheet has is damaged.
+                    if ((array.LastRow - array.FirstRow + 1L) * (array.LastColumn - array.FirstColumn + 1L) > legacySheet.Cells.Count) {
+                        arrayFormulas.Add((ExcelA1.CellReference(array.FirstRow, array.FirstColumn), formula));
+                        arrayCells.Add((array.FirstRow, array.FirstColumn));
+                        continue;
+                    }
+                    arrayFormulas.Add((array.Range, formula));
+                    for (int row = array.FirstRow; row <= array.LastRow; row++) {
+                        for (int column = array.FirstColumn; column <= array.LastColumn; column++) arrayCells.Add((row, column));
+                    }
+                }
+            }
+
             sheet.Batch(currentSheet => {
                 foreach (LegacyXlsCell cell in legacySheet.Cells) {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -373,6 +397,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
                     if (cell.IsFormula &&
                         !string.IsNullOrWhiteSpace(cell.FormulaText) &&
+                        !arrayCells.Contains((cell.Row, cell.Column)) &&
                         ShouldProjectFormula(workbook, cell.FormulaText!)) {
                         currentSheet.CellFormula(cell.Row, cell.Column, cell.FormulaText!);
                     }
@@ -380,17 +405,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     ApplyCellFormat(currentSheet, cell, ProjectStyle(cell.StyleIndex));
                 }
 
-                foreach (LegacyXlsArrayFormulaRecord arrayFormula in legacySheet.ArrayFormulaRecords) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    LegacyXlsCell? formulaCell = legacySheet.Cells.FirstOrDefault(cell =>
-                        cell.Row == arrayFormula.FirstRow
-                        && cell.Column == arrayFormula.FirstColumn
-                        && cell.IsFormula
-                        && !string.IsNullOrWhiteSpace(cell.FormulaText)
-                        && ShouldProjectFormula(workbook, cell.FormulaText!));
-                    if (formulaCell != null) {
-                        currentSheet.SetLegacyArrayFormula(arrayFormula.Range, formulaCell.FormulaText!);
-                    }
+                foreach ((string range, string formula) in arrayFormulas) {
+                    currentSheet.SetLegacyArrayFormula(range, formula, cancellationToken);
                 }
 
                 foreach (LegacyXlsDataTable dataTable in legacySheet.DataTables) {
@@ -398,8 +414,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     currentSheet.SetImportedDataTable(dataTable);
                 }
 
-                if (legacySheet.DefaultColumnWidth.HasValue) {
-                    currentSheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(legacySheet.DefaultColumnWidth.Value), save: false);
+                if (legacySheet.DefaultColumnWidth is double defaultWidth) {
+                    currentSheet.SetDefaultColumnWidthExact(defaultWidth, save: false);
                 }
 
                 // COLINFO records describe column ranges. Each uncovered part of a range becomes one column
@@ -1254,6 +1270,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 if (!workbook.PreserveExternalWorkbookLinks && ReferencesExternalWorkbook(workbook, definedName.Reference)) {
                     continue;
                 }
+                // BIFF8 calls a newer function through a hidden name; SpreadsheetML has the function name in the formula.
+                if (BiffNamedFunctions.IsFutureFunctionName(definedName)) continue;
+
                 ExcelSheet? scope = definedName.LocalSheetIndex.HasValue
                     && worksheetIndexByProjectedSheetIndex.TryGetValue(definedName.LocalSheetIndex.Value, out int worksheetIndex)
                     && worksheetIndex < document.Sheets.Count
@@ -1513,11 +1532,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             LegacyXlsWorkbook workbook,
             LegacyXlsComment comment,
             out IReadOnlyList<ExcelRichTextRun> richTextRuns) {
-            return TryCreateRichTextRuns(
-                workbook,
-                comment.Text,
-                comment.FormattingRuns.Select(run => new LegacyXlsTextFormattingRun(run.StartCharacter, run.FontIndex)),
-                out richTextRuns);
+            List<LegacyXlsTextFormattingRun> runs = comment.FormattingRuns
+                .Select(run => new LegacyXlsTextFormattingRun(run.StartCharacter, run.FontIndex)).ToList();
+            // A comment has no cell font: text before its first run is in the default font.
+            if (runs.Count > 0 && runs.All(run => run.StartCharacter != 0)) runs.Insert(0, new LegacyXlsTextFormattingRun(0, 0));
+            return TryCreateRichTextRuns(workbook, comment.Text, runs, out richTextRuns);
         }
 
         private static bool TryCreateCellRichTextRuns(
@@ -1546,11 +1565,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return false;
             }
 
-            if (runs[0].StartCharacter != 0) {
-                runs.Insert(0, new LegacyXlsTextFormattingRun(0, 0));
-            }
-
-            var projectedRuns = new List<ExcelRichTextRun>(runs.Count);
+            // Text before the first formatting run is in the font of the cell.
+            var projectedRuns = new List<ExcelRichTextRun>(runs.Count + 1);
+            if (runs[0].StartCharacter != 0) projectedRuns.Add(new ExcelRichTextRun(text.Substring(0, runs[0].StartCharacter)));
             for (int i = 0; i < runs.Count; i++) {
                 int start = runs[i].StartCharacter;
                 int end = i + 1 < runs.Count ? runs[i + 1].StartCharacter : text.Length;
@@ -1563,6 +1580,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 if (font != null) {
                     projectedRun.Bold = font.Bold;
                     projectedRun.Italic = font.Italic;
+                    projectedRun.Strikethrough = font.Strikeout;
                     projectedRun.UnderlineStyle = ExcelStylesheet.GetLegacyUnderlineStyle(font.UnderlineStyle)
                         ?? (font.Underline ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None);
                     projectedRun.FontFamily = font.Name;

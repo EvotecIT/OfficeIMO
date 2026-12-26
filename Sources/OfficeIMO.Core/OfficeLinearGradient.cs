@@ -31,7 +31,7 @@ public sealed partial class OfficeLinearGradient {
     }
 
     /// <summary>Gradient stops in offset order.</summary>
-    public IReadOnlyList<OfficeGradientStop> Stops { get; }
+    public IReadOnlyList<OfficeGradientStop> Stops { get; private set; }
 
     /// <summary>Creates a two-stop linear gradient.</summary>
     public OfficeLinearGradient(double startX, double startY, double endX, double endY, OfficeGradientStop start, OfficeGradientStop end)

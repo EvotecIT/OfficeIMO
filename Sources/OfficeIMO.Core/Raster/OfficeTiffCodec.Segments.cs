@@ -260,12 +260,12 @@ internal static partial class OfficeTiffCodec {
         rows = height;
         if (height <= 0) return false;
         if (!entries.TryGetValue(278, out TiffEntry entry)) return true;
-        if (entry.Count != 1 || (entry.Type != 3 && entry.Type != 4) ||
-            !HasBytes(bytes, entry.ValueFieldOffset, entry.Type == 3 ? 2 : 4)) return false;
-        uint declared = entry.Type == 3 ? (uint)ReadUInt16(bytes, entry.ValueFieldOffset, littleEndian)
-            : ReadUInt32(bytes, entry.ValueFieldOffset, littleEndian);
+        if (entry.Count != 1 || (entry.Type != 3 && entry.Type != 4 && entry.Type != 16)) return false;
+        ulong declared = entry.Type == 3 ? (ulong)ReadUInt16(bytes, entry.ValueOffset, littleEndian)
+            : entry.Type == 4 ? ReadUInt32(bytes, entry.ValueOffset, littleEndian)
+            : ReadUInt64(bytes, entry.ValueOffset, littleEndian);
         if (declared == 0) return false;
-        rows = (int)Math.Min((uint)height, declared);
+        rows = (int)Math.Min((ulong)height, declared);
         return true;
     }
 

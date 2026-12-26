@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "`TEXT` with a fixed-denominator fraction format, such as `TEXT(1.15,\"# ?/10\")`, gives the same result as Excel on .NET 11 too. There it rounded to `1 1/10` instead of `1 2/10`.",
+  "pr": 4767
+}

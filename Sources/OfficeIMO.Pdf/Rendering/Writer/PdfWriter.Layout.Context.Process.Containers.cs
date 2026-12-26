@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private PdfPanelStyle ResolveContainerStyle(ContainerBlock container) {
-            PdfPanelStyle style = container.UseDefaultPanelStyle ? currentOpts.DefaultPanelStyleSnapshot ?? container.Style : container.Style;
+            PdfPanelStyle style = container.ResolveStyle(currentOpts);
             if (style.FrameStartPaddingTopOverride.HasValue && Math.Abs(y - GetCurrentFramePageStartY()) <= .001D) {
                 style = style.Clone();
                 style.PaddingTopOverride = style.FrameStartPaddingTopOverride;
@@ -167,8 +167,12 @@ internal static partial class PdfWriter {
             currentOpts = nestedOptions;
             width = contentWidth;
             BeginContainerFragment(scope);
+            // The first and last line of a decorated paragraph take the room of its padding and spacing, as those of a plain one do.
+            AddLineSpace(y + style.TopPadding + spacingBefore, y, aboveLine: true);
             try {
                 ProcessBlocks(contentBlocks, container);
+                // Word marks all of the space after a changed paragraph, also where the page ends before it does.
+                AddLineSpace(y, y - style.BottomPadding - style.SpacingAfter.ToPoints(), aboveLine: false);
                 if (!style.RepeatFragmentDecoration && !style.AllowTrailingPaddingOverflow &&
                     style.BottomPadding > y - scope.ParentOptions.MarginBottom.ToPoints() + .001D)
                     throw new ArgumentException("Element closing padding cannot fit within the available page height.");
@@ -257,7 +261,13 @@ internal static partial class PdfWriter {
                 currentOpts = scope.NestedOptions;
                 width = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
                 scope.IsContinuation = true;
+                if (scope.Repeated != null) {
+                    scope.Style.RepeatedContentHeight = PrepareRepeatedCopies(scope.Repeated, currentOpts.MarginLeft.ToPoints(), width);
+                    EnsureRepeatedContentFits(scope.Style.RepeatedContentHeight, y - currentOpts.MarginBottom.ToPoints());
+                }
                 BeginContainerFragment(scope);
+                if (scope.Repeated != null)
+                    PaintRepeatedCopies(scope.Repeated, currentOpts.MarginLeft.ToPoints(), y + scope.Style.RepeatedContentHeight, width);
             }
         }
 
@@ -349,7 +359,8 @@ internal static partial class PdfWriter {
                 tableFrames.Add((options, left, width, options.DefaultFontSize.ToPoints(), x, outerWidth));
             }
 
-            public PdfPanelStyle Style { get; }
+            public PdfPanelStyle Style { get; set; }
+            public List<RepeatedFlow>? Repeated { get; set; }
             public ContainerBlock? Container { get; }
             public double OuterX { get; set; }
             public double OuterWidth { get; set; }

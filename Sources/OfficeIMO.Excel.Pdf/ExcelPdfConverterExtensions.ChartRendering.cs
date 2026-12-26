@@ -92,7 +92,8 @@ namespace OfficeIMO.Excel.Pdf {
                 CategoryPointsOnTickMarks = native.CategoryPointsOnTickMarks,
                 ShowHighLowLines = native.ShowHighLowLines,
                 HighLowLineColor = native.HighLowLineColor,
-                HighLowLineWidth = native.HighLowLineWidth
+                HighLowLineWidth = native.HighLowLineWidth,
+                PlotDetails = native.PlotDetails
             };
 
         private static OfficeSeries CreateOfficeChartSeries(ExcelChartSeries series, OfficeChartType defaultType, OfficeChartType defaultKind,
@@ -132,7 +133,7 @@ namespace OfficeIMO.Excel.Pdf {
                 PointStyles = series.PointStyles,
                 PointExplosions = series.PointExplosions,
                 Trendline = series.Trendline
-            }.WithErrorBars(series.ErrorBars);
+            }.WithErrorBars(series.ErrorBars).WithLineDetails(series.LineDetails);
         }
 
         private static bool TryMapChartKind(OfficeChartType type, out OfficeChartType kind) {

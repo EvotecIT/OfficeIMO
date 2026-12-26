@@ -42,10 +42,10 @@ namespace OfficeIMO.Excel {
             => new(name, values, xValues: null, chartType, axisGroup, seriesColorArgb: null, seriesLineWidth: null, seriesLineDashStyle: null, pointColorArgb: null, showMarkers: true, connectLine: true, markerSize: null, markerShape: null, markerOutlineColorArgb: null, markerOutlineWidth: null, ownsValues: true);
 
         internal ExcelChartSeries WithXValues(IReadOnlyList<double>? xValues) =>
-            new(Name, Values, xValues, ChartType, AxisGroup, SeriesColorArgb, _seriesLineWidth, SeriesLineDashStyle, PointColorArgb, ShowMarkers, ConnectLine, _markerSize, MarkerShape, MarkerOutlineColorArgb, _markerOutlineWidth, ownsValues: false, bubbleSizes: BubbleSizes) { SeriesStyle = SeriesStyle, PointStyles = PointStyles, PointExplosions = PointExplosions, HasAutomaticColor = HasAutomaticColor, Trendline = Trendline, ErrorBars = ErrorBars };
+            new(Name, Values, xValues, ChartType, AxisGroup, SeriesColorArgb, _seriesLineWidth, SeriesLineDashStyle, PointColorArgb, ShowMarkers, ConnectLine, _markerSize, MarkerShape, MarkerOutlineColorArgb, _markerOutlineWidth, ownsValues: false, bubbleSizes: BubbleSizes) { SeriesStyle = SeriesStyle, PointStyles = PointStyles, PointExplosions = PointExplosions, HasAutomaticColor = HasAutomaticColor, Trendline = Trendline, ErrorBars = ErrorBars, LineDetails = LineDetails };
 
         internal ExcelChartSeries WithValuesAndXValues(IReadOnlyList<double> values, IReadOnlyList<double>? xValues) =>
-            new(Name, values, xValues, ChartType, AxisGroup, SeriesColorArgb, _seriesLineWidth, SeriesLineDashStyle, PointColorArgb, ShowMarkers, ConnectLine, _markerSize, MarkerShape, MarkerOutlineColorArgb, _markerOutlineWidth, ownsValues: false, bubbleSizes: BubbleSizes) { SeriesStyle = SeriesStyle, PointStyles = PointStyles?.Count == values.Count ? PointStyles : null, PointExplosions = PointExplosions?.Count == values.Count ? PointExplosions : null, HasAutomaticColor = HasAutomaticColor, Trendline = Trendline, ErrorBars = ErrorBars };
+            new(Name, values, xValues, ChartType, AxisGroup, SeriesColorArgb, _seriesLineWidth, SeriesLineDashStyle, PointColorArgb, ShowMarkers, ConnectLine, _markerSize, MarkerShape, MarkerOutlineColorArgb, _markerOutlineWidth, ownsValues: false, bubbleSizes: BubbleSizes) { SeriesStyle = SeriesStyle, PointStyles = PointStyles?.Count == values.Count ? PointStyles : null, PointExplosions = PointExplosions?.Count == values.Count ? PointExplosions : null, HasAutomaticColor = HasAutomaticColor, Trendline = Trendline, ErrorBars = ErrorBars, LineDetails = LineDetails };
 
         internal ExcelChartSeries WithImageExportStyle(string? seriesColorArgb, double? seriesLineWidth, OfficeStrokeDashStyle? seriesLineDashStyle, IReadOnlyList<string?>? pointColorArgb, bool showMarkers, bool? connectLine, OfficeLength? markerSize, OfficeChartMarkerShape? markerShape, string? markerOutlineColorArgb, double? markerOutlineWidth, bool automaticColor = false) =>
             new(Name, Values, XValues, ChartType, AxisGroup, seriesColorArgb ?? SeriesColorArgb, seriesLineWidth ?? _seriesLineWidth, seriesLineDashStyle ?? SeriesLineDashStyle, pointColorArgb ?? PointColorArgb, showMarkers, connectLine ?? ConnectLine, markerSize ?? _markerSize, markerShape ?? MarkerShape, markerOutlineColorArgb ?? MarkerOutlineColorArgb, markerOutlineWidth ?? _markerOutlineWidth, ownsValues: false, bubbleSizes: BubbleSizes) {
@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel {
                 PointStyles = PointStyles,
                 PointExplosions = PointExplosions,
                 HasAutomaticColor = automaticColor && seriesColorArgb != null,
-                Trendline = Trendline, ErrorBars = ErrorBars
+                Trendline = Trendline, ErrorBars = ErrorBars, LineDetails = LineDetails
             };
 
         /// <summary>Whether the series colour was resolved from the chart style and theme rather than stored.</summary>
@@ -72,6 +72,15 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Error bars read from the native series for rendering.</summary>
         internal IReadOnlyList<OfficeChartErrorBars>? ErrorBars { get; private set; }
+
+        /// <summary>Curve and marker details read from the native series for rendering.</summary>
+        internal OfficeSeriesLineDetails? LineDetails { get; private set; }
+
+        internal ExcelChartSeries WithLineDetails(OfficeSeriesLineDetails? details) {
+            var copy = (ExcelChartSeries)MemberwiseClone();
+            copy.LineDetails = details;
+            return copy;
+        }
 
         internal ExcelChartSeries WithErrorBars(IReadOnlyList<OfficeChartErrorBars>? errorBars) {
             ExcelChartSeries copy = WithTrendline(Trendline);
@@ -102,7 +111,7 @@ namespace OfficeIMO.Excel {
                 PointStyles = styles,
                 PointExplosions = PointExplosions,
                 HasAutomaticColor = HasAutomaticColor,
-                Trendline = Trendline, ErrorBars = ErrorBars
+                Trendline = Trendline, ErrorBars = ErrorBars, LineDetails = LineDetails
             };
 
         internal ExcelChartSeries WithPointExplosions(IReadOnlyList<int>? explosions) =>
@@ -113,7 +122,7 @@ namespace OfficeIMO.Excel {
                 PointStyles = PointStyles,
                 PointExplosions = explosions,
                 HasAutomaticColor = HasAutomaticColor,
-                Trendline = Trendline, ErrorBars = ErrorBars
+                Trendline = Trendline, ErrorBars = ErrorBars, LineDetails = LineDetails
             };
 
         /// <summary>
@@ -137,7 +146,7 @@ namespace OfficeIMO.Excel {
                 PointStyles = PointStyles,
                 PointExplosions = PointExplosions,
                 HasAutomaticColor = HasAutomaticColor,
-                Trendline = Trendline, ErrorBars = ErrorBars
+                Trendline = Trendline, ErrorBars = ErrorBars, LineDetails = LineDetails
             };
 
         /// <summary>
@@ -208,7 +217,7 @@ namespace OfficeIMO.Excel {
 
         internal OfficeSeries ToShared(OfficeChartType chartType) {
             OfficeChartType? renderKind = ChartType == chartType ? null : ChartType;
-            if (BubbleSizes != null && XValues != null) return ((ExcelRangeImageRenderer.CreateBubbleChartSeries(this, keepNegativeSizes: true) with { ChartType = OfficeChartType.Bubble, AxisGroup = AxisGroup }) with { Trendline = Trendline }).WithErrorBars(ErrorBars);
+            if (BubbleSizes != null && XValues != null) return ((ExcelRangeImageRenderer.CreateBubbleChartSeries(this, keepNegativeSizes: true) with { ChartType = OfficeChartType.Bubble, AxisGroup = AxisGroup }) with { Trendline = Trendline }).WithErrorBars(ErrorBars).WithLineDetails(LineDetails);
             return new OfficeSeries(Name, Values) {
                 XValues = XValues,
                 Color = ExcelRangeImageRenderer.ResolveArgb(SeriesColorArgb),
@@ -227,7 +236,7 @@ namespace OfficeIMO.Excel {
                 PointStyles = PointStyles,
                 PointExplosions = PointExplosions,
                 Trendline = Trendline
-            }.WithErrorBars(ErrorBars);
+            }.WithErrorBars(ErrorBars).WithLineDetails(LineDetails);
         }
 
         // Excel stores zero for a hairline; the shared contract leaves the width to the renderer instead.

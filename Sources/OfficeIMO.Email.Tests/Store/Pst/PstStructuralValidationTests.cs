@@ -9,7 +9,7 @@ public sealed class PstStructuralValidationTests {
         bool ansi, bool fourK, bool compressed) {
         using var source = new MemoryStream(PstTestFileBuilder.Create(
             ost: fourK, ansi: ansi, fourK: fourK, compressBlocks: compressed));
-        using EmailStoreSession session = EmailStoreSession.Open(
+        using EmailStore session = EmailStore.Open(
             source, fourK ? "mailbox.ost" : "mailbox.pst");
 
         EmailStoreValidationReport report = session.Validate(
@@ -41,7 +41,7 @@ public sealed class PstStructuralValidationTests {
         using var source = new MemoryStream(PstTestFileBuilder.Create(
             corruptPageCrc: corruptPageCrc,
             corruptBlockCrc: corruptBlockCrc));
-        using EmailStoreSession session = EmailStoreSession.Open(source, "mailbox.pst");
+        using EmailStore session = EmailStore.Open(source, "mailbox.pst");
 
         EmailStoreValidationReport report = session.Validate(
             new EmailStoreValidationOptions {
@@ -61,7 +61,7 @@ public sealed class PstStructuralValidationTests {
     [Fact]
     public void ReportsWhenStructuralValidationStopsAtABound() {
         using var source = new MemoryStream(PstTestFileBuilder.Create());
-        using EmailStoreSession session = EmailStoreSession.Open(source, "mailbox.pst");
+        using EmailStore session = EmailStore.Open(source, "mailbox.pst");
 
         EmailStoreValidationReport report = session.Validate(
             new EmailStoreValidationOptions {
@@ -83,7 +83,7 @@ public sealed class PstStructuralValidationTests {
         byte[] sourceBytes = PstTestFileBuilder.Create();
         PstBinary.WriteUInt64(sourceBytes, 184, 0x7C004A00);
         using var source = new MemoryStream(sourceBytes);
-        using EmailStoreSession session = EmailStoreSession.Open(source, "truncated.pst");
+        using EmailStore session = EmailStore.Open(source, "truncated.pst");
 
         EmailStoreValidationReport report = session.Validate(new EmailStoreValidationOptions {
             Mode = EmailStoreValidationMode.Shallow,
@@ -117,7 +117,7 @@ public sealed class PstStructuralValidationTests {
                     update.Position = 184;
                     update.Write(eof, 0, eof.Length);
                 }
-                using EmailStoreSession session = EmailStoreSession.Open(path);
+                using EmailStore session = EmailStore.Open(path);
                 EmailStoreValidationReport report = session.Validate(new EmailStoreValidationOptions {
                     Mode = EmailStoreValidationMode.Shallow,
                     VerifyStructuralIntegrity = true
@@ -139,7 +139,7 @@ public sealed class PstStructuralValidationTests {
         const int pageDataLength = 496;
         byte[] bytes = PstTestFileBuilder.Create();
         using var source = new MemoryStream(bytes);
-        using EmailStoreSession session = EmailStoreSession.Open(source, "mailbox.pst");
+        using EmailStore session = EmailStore.Open(source, "mailbox.pst");
         bytes[nbtOffset + 491] = 1;
         Buffer.BlockCopy(BitConverter.GetBytes(ulong.MaxValue), 0, bytes, nbtOffset + 16, 8);
         Buffer.BlockCopy(BitConverter.GetBytes(PstCrc32.Compute(bytes, nbtOffset, pageDataLength)),

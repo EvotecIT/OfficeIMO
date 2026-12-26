@@ -284,7 +284,7 @@ internal static class ExternalEmailCorpusHarness {
     private static bool ValidateMbox(string path) {
         int oracleCount = CountMimeKitMbox(path);
         var messageOptions = new EmailLoadOptions { PreserveRawSource = true };
-        var entries = new EmailMailboxReader(new EmailMailboxLoadOptions { MessageOptions = messageOptions })
+        var entries = new EmailMailboxReader(new EmailMailboxLoadOptions { LoadOptions = messageOptions })
             .ReadEntries(path).ToArray();
         EmailDiagnostic[] unexpected = entries.SelectMany(entry => entry.Diagnostics)
             .Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error &&

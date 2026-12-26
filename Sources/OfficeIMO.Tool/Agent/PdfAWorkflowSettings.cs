@@ -53,13 +53,14 @@ internal sealed class PdfAWorkflowSettings {
     }
 
     internal static PdfComplianceProfile ParseProfile(string value) => value.ToLowerInvariant() switch {
+        "1b" => PdfComplianceProfile.PdfA1B,
         "2b" => PdfComplianceProfile.PdfA2B,
         "2u" => PdfComplianceProfile.PdfA2U,
         "3b" => PdfComplianceProfile.PdfA3B,
         "3u" => PdfComplianceProfile.PdfA3U,
         "4" => PdfComplianceProfile.PdfA4,
         "4f" => PdfComplianceProfile.PdfA4F,
-        _ => throw new AgentUsageException("profile must be 2b, 2u, 3b, 3u, 4, or 4f.")
+        _ => throw new AgentUsageException("profile must be 1b, 2b, 2u, 3b, 3u, 4, or 4f.")
     };
 
     private static PdfAAttachmentPolicy ParseAttachments(string value) => value.ToLowerInvariant() switch {

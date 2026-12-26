@@ -22,7 +22,7 @@ struct PageCanvas: UIViewRepresentable {
         view.drag.update(tool: dragTool)
         // One finger draws, drags a shape or marks an area; two scroll and pinch, as in Notes and Files.
         view.panGestureRecognizer.minimumNumberOfTouches = drawing || dragTool != nil ? 2 : 1
-        view.textSelection.setEnabled(session.task == .read && dragTool == nil && session.canCopyText)
+        view.textSelection.setEnabled(session.task == .read && dragTool == nil && session.canReadText)
         view.forms.setEnabled(session.task == .read && dragTool == nil && (session.canFillForms || session.pendingSignature != nil))
         view.tiles.markFields(session.fillableFieldBoxes)
         view.tiles.selectionColor = view.tintColor.withAlphaComponent(0.3).cgColor

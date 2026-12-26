@@ -1,6 +1,7 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Trades encoding work for lossless compression density without changing decoded samples.</summary>
+/// <summary>Trades encoding time for smaller files.</summary>
+/// <remarks>Lossless formats decode to the same samples at every effort. AVIF keeps about the same quality.</remarks>
 public enum OfficeImageEncodingEffort {
     /// <summary>Uses a single inexpensive compression plan.</summary>
     Fast,

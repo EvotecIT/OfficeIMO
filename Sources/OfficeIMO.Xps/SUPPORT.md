@@ -730,7 +730,7 @@ the gradient-filled bold outline. Bold fill is applied once through a
 coverage mask in a local viewport; repeated small runs and non-tiled strokes do
 not allocate a page-sized coverage layer each. These style checks do not qualify native font hinting.
 
-The open qualification and rendering work belongs in [the roadmap](../../Docs/ROADMAP.md#xpsopenxps).
+The open qualification and rendering work belongs in [the roadmap](../../Docs/Roadmap/other-formats.md#xps-and-openxps).
 
 ICC image qualification uses 24 independently encoded Pillow/LittleCMS fixtures,
 covering associated/embedded RGB, gray, CMYK and alpha combinations. Both dialects

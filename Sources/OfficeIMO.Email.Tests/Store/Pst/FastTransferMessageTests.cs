@@ -14,9 +14,9 @@ public sealed class FastTransferMessageTests {
 
     [Fact]
     public void Synthetic_message_preserves_mapi_subobjects_and_named_properties_through_pst_resume() {
-        FastTransferMessage message = FastTransferMessageReader.Read(new MemoryStream(CreateMessage()),
-            new FastTransferReaderOptions { String8CodePage = 1250 });
-        EmailDocument projection = message.ToEmailDocument().Document;
+        FastTransferMessage message = FastTransferMessage.Load(new MemoryStream(CreateMessage()),
+            new FastTransferLoadOptions { String8CodePage = 1250 });
+        EmailDocument projection = message.ToEmailDocument();
         Assert.Equal("Raport Łódź", projection.Subject);
         Assert.Equal("Ł", Assert.Single(projection.Recipients).Address.DisplayName);
         Assert.Equal("<p>Ł</p>", projection.Body.Html);
@@ -37,7 +37,7 @@ public sealed class FastTransferMessageTests {
                 // A recognized message-class property ID with an incorrect integer type.
                 byte[] wrongType = { 0x03, 0x00, 0x0C, 0x40, 0x03, 0x00, 0x1A, 0x00,
                     0x01, 0x00, 0x00, 0x00, 0x03, 0x00, 0x0D, 0x40 };
-                FastTransferMessage invalidItem = FastTransferMessageReader.Read(new MemoryStream(wrongType));
+                FastTransferMessage invalidItem = FastTransferMessage.Load(new MemoryStream(wrongType));
                 Assert.Throws<InvalidDataException>(() => writer.AddFastTransferItem(folder, invalidItem).Value);
                 writer.AddFastTransferItem(folder, message);
                 writer.Checkpoint();
@@ -45,7 +45,7 @@ public sealed class FastTransferMessageTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Resume(checkpoint)) {
                 Assert.Equal(1, writer.Complete().ItemCount);
             }
-            using var store = EmailStoreSession.Open(path, new EmailStoreReaderOptions { RetainAttachmentContent = true });
+            using var store = EmailStore.Open(path, new EmailStoreReaderOptions { RetainAttachmentContent = true });
             EmailDocument item = store.ReadItem(Assert.Single(store.EnumerateItems())).Document;
             Assert.Equal("Raport Łódź", item.Subject);
             Assert.Equal("<p>Ł</p>", item.Body.Html);
@@ -78,27 +78,40 @@ public sealed class FastTransferMessageTests {
     }
 
     [Fact]
+    public void Load_reports_once_and_stays_silent_when_the_transfer_is_malformed() {
+        var reports = new List<OfficeConversionReport>();
+        var options = new FastTransferLoadOptions { OnReport = reports.Add };
+        byte[] source = CreateMessage();
+
+        FastTransferMessage.Load(new MemoryStream(source), options);
+        Assert.Throws<InvalidDataException>(() =>
+            FastTransferMessage.Load(new MemoryStream(source, 0, source.Length - 1), options));
+
+        Assert.Equal(1, Assert.Single(reports).ItemsWritten);
+    }
+
+    [Fact]
     public void Rejects_truncation_trailing_data_and_excessive_sizes_before_returning_an_item() {
         byte[] source = CreateMessage();
         byte[] truncated = source.Take(source.Length - 1).ToArray();
-        Assert.Throws<InvalidDataException>(() => FastTransferMessageReader.Read(new MemoryStream(truncated)));
-        Assert.Throws<InvalidDataException>(() => FastTransferMessageReader.Read(new MemoryStream(source.Concat(new byte[] { 1 }).ToArray())));
-        Assert.Throws<InvalidDataException>(() => FastTransferMessageReader.Read(new MemoryStream(source),
-            new FastTransferReaderOptions { MaxEmbeddedDepth = 0 }));
-        Assert.Throws<InvalidDataException>(() => FastTransferMessageReader.Read(new MemoryStream(source),
-            new FastTransferReaderOptions { MaxMultiValueElements = 1 }));
+        Assert.Throws<InvalidDataException>(() => FastTransferMessage.Load(new MemoryStream(truncated)));
+        Assert.Throws<InvalidDataException>(() => FastTransferMessage.Load(new MemoryStream(source.Concat(new byte[] { 1 }).ToArray())));
+        Assert.Throws<InvalidDataException>(() => FastTransferMessage.Load(new MemoryStream(source),
+            new FastTransferLoadOptions { MaxNestedMessageDepth = 0 }));
+        Assert.Throws<InvalidDataException>(() => FastTransferMessage.Load(new MemoryStream(source),
+            new FastTransferLoadOptions { MaxMultiValueElements = 1 }));
 
         // A Unicode property with an advertised length just over the default 64 MiB limit.
         byte[] overlong = { 0x03, 0x00, 0x0C, 0x40, 0x1F, 0x00, 0x37, 0x00, 0x01, 0x00, 0x00, 0x04 };
         InvalidDataException failure = Assert.Throws<InvalidDataException>(
-            () => FastTransferMessageReader.Read(new MemoryStream(overlong)));
+            () => FastTransferMessage.Load(new MemoryStream(overlong)));
         Assert.Contains("property byte limit", failure.Message);
 
         byte[] serverId = { 0x03, 0x00, 0x0C, 0x40, 0xFB, 0x00, 0x34, 0x12, 0x02, 0x00,
             0x00, 0x42, 0x03, 0x00, 0x0D, 0x40 };
         Assert.Contains("property byte limit", Assert.Throws<InvalidDataException>(() =>
-            FastTransferMessageReader.Read(new MemoryStream(serverId),
-                new FastTransferReaderOptions { MaxValueBytes = 1 })).Message);
+            FastTransferMessage.Load(new MemoryStream(serverId),
+                new FastTransferLoadOptions { MaxValueBytes = 1 })).Message);
     }
 
     private static byte[] CreateMessage() {

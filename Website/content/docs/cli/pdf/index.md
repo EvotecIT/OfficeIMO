@@ -1,6 +1,6 @@
 ---
 title: "PDF Workflows from the CLI"
-description: "Export assets, extract pages, split, decrypt, flatten, optimize, sanitize, OCR, assemble, compare, print and redact PDFs with the officeimo command line."
+description: "Split, number, watermark, crop, protect, sign, repair, optimize, sanitize, OCR, compare, redact and print PDFs or extract assets with the officeimo command."
 layout: docs
 ---
 
@@ -52,19 +52,51 @@ officeimo pdf optimize scan.pdf --estimate --image-quality low
 
 `high` keeps up to 220 DPI, `medium` 150 DPI and `low` 110 DPI. A target size keeps the best quality that fits. If none fits, the smallest copy is written, standard error says so and `optimization.targetSizeReached` is `false`. Sizes use decimal units: `1MB` is 1,000,000 bytes. `--estimate` prints the expected size and its range without writing a file; both ends of the range are equal when the estimate is exact.
 
+## Page numbers, watermarks and cropping
+
+```shell
+officeimo pdf page-numbers report.pdf --output numbered.pdf --text "Page {n} of {total}" --pages 'all,!1'
+officeimo pdf watermark report.pdf --output draft.pdf --text DRAFT --color red
+officeimo pdf crop report.pdf --output cropped.pdf --margin 36 --margin-top 72
+```
+
+Page numbers and watermarks stay on one line and inside the page: long text gets smaller, down to 6 points, or is refused. Numbering counts from the first page of the document, also when `--pages` leaves some out. Crop margins are points from the page edges as displayed. The cropped content is hidden and stays in the file; use `officeimo pdf redact` to remove something for good.
+
+## Signing and repair
+
+```shell
+officeimo pdf sign report.pdf --output signed.pdf --certificate signer.pfx --certificate-password-env CERTIFICATE_PASSWORD --reason Approved
+officeimo pdf sign report.pdf --output signed.pdf --certificate signer.pfx --certificate-password-env CERTIFICATE_PASSWORD --page 2 --position bottom-right --image signature.png --timestamp-server https://timestamp.example.com
+officeimo pdf repair damaged.pdf --plan
+officeimo pdf repair damaged.pdf --output repaired.pdf
+```
+
+`sign` signs with a `.pfx` or `.p12` certificate and keeps earlier signatures valid. Sign last: page numbers, watermarks, cropping, protection and repair refuse a signed PDF, because the change would break its signature.
+
+The signature is invisible unless you give `--page`, `--position` or `--image`. A visible one is a box of 200 by 64 points with the signer's name, reason, location and date, on page 1 at the bottom right by default. `--position` takes `top-left` to `bottom-right`, or the distance from the left and top edges in points, such as `72,600`. An image goes beside the text.
+
+`--timestamp-server` adds a trusted timestamp from the RFC 3161 server you name. It is the only network call, and sends a hash of the signature, not the document. Nothing is written when the server fails or this computer doesn't trust its certificate.
+
+`repair --plan` reports whether a repair is needed and possible without writing a file.
+
 ## Protected PDFs
 
 Passwords are read from environment variables, never from command-line values:
 
 ```shell
+export PDF_OPEN_PASSWORD='...'
 export PDF_OWNER_PASSWORD='...'
 officeimo pdf decrypt protected.pdf --password-env PDF_OWNER_PASSWORD --output clear.pdf
+officeimo pdf protect report.pdf --output protected.pdf --open-password-env PDF_OPEN_PASSWORD
+officeimo pdf protect report.pdf --output restricted.pdf --permissions-password-env PDF_OWNER_PASSWORD --deny printing,copying
 ```
 
 ```powershell
 $env:PDF_OWNER_PASSWORD = '...'
 officeimo pdf decrypt protected.pdf --password-env PDF_OWNER_PASSWORD --output clear.pdf
 ```
+
+`protect` writes an AES-256 encrypted copy. `--deny` takes `printing`, `copying` and `changes`; without `--open-password-env`, anybody can open the copy, and the permissions password guards the restrictions. Screen readers keep access to the text, also when copying is denied.
 
 Decryption needs the owner password. Other operations on protected documents keep the PDF engine's permission and signature rules.
 

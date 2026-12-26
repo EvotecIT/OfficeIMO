@@ -182,21 +182,16 @@ internal static class ContentLineCodec {
         currentIsQuotedPrintable = delimiter > 0 &&
             IsQuotedPrintableHeader(line.Substring(0, delimiter));
         if (currentIsQuotedPrintable == true) {
-            int writeIndex = 0;
-            int deferredIndex = 0;
-            for (int readIndex = 0; readIndex < current.Length; readIndex++) {
-                if (deferredIndex < deferredSoftBreaks.Count &&
-                    readIndex == deferredSoftBreaks[deferredIndex]) {
-                    deferredIndex++;
-                    if (readIndex > delimiter) {
-                        currentBytes--;
-                        continue;
-                    }
-                }
-                if (writeIndex != readIndex) current[writeIndex] = current[readIndex];
-                writeIndex++;
+            // A builder looks every index up in its blocks, so a long line is copied in parts instead.
+            current.Clear();
+            int start = 0;
+            foreach (int softBreak in deferredSoftBreaks) {
+                if (softBreak <= delimiter) continue;
+                current.Append(line, start, softBreak - start);
+                start = softBreak + 1;
+                currentBytes--;
             }
-            current.Length = writeIndex;
+            current.Append(line, start, line.Length - start);
         }
         deferredSoftBreaks.Clear();
     }
@@ -213,6 +208,8 @@ internal static class ContentLineCodec {
         try {
             foreach (string segment in SplitDelimited(header, ';').Skip(1)) {
                 int equals = FindDelimiter(segment, '=');
+                // vCard 2.1 can write the encoding without its parameter name.
+                if (equals < 0 && segment.Trim().Equals("QUOTED-PRINTABLE", StringComparison.OrdinalIgnoreCase)) return true;
                 if (equals <= 0 || !string.Equals(segment.Substring(0, equals), "ENCODING",
                     StringComparison.OrdinalIgnoreCase)) continue;
                 foreach (string value in SplitDelimited(segment.Substring(equals + 1), ',')) {
@@ -363,6 +360,8 @@ internal static class ContentLineCodec {
     }
 
     private static bool IsQuotedPrintableProperty(ContentLineProperty property) =>
+        property.Parameters.Any(parameter => parameter.Values.Count == 0 &&
+            string.Equals(parameter.Name, "QUOTED-PRINTABLE", StringComparison.OrdinalIgnoreCase)) ||
         property.Parameters.Where(parameter => string.Equals(
                 parameter.Name, "ENCODING", StringComparison.OrdinalIgnoreCase))
             .SelectMany(parameter => parameter.Values)

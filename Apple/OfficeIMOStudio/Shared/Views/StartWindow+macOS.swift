@@ -69,6 +69,7 @@ struct StartWindow: View {
         case .images: ScanSources.newDocumentFromImageFiles(newDocument)
         case .blank: newDocument { StudioDocument() }
         case .sample: SampleDocument.open(newDocument)
+        case .templates: openWindow(id: TemplateLibrary.id)
         case .projectSchedules: openWindow(id: "project-workbench")
         case .scan: break
         default: choosePDF(for: tool)

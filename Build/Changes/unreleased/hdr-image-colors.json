@@ -1,0 +1,14 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Word.Rtf",
+    "OfficeIMO.Excel.Html",
+    "OfficeIMO.Visio",
+    "OfficeIMO.Publisher"
+  ],
+  "description": "HDR and wide-gamut AVIF pictures are shown with the right colors. Display P3 and BT.2020 pictures are converted to sRGB, and PQ and HLG pictures are tone-mapped to sRGB instead of looking gray and flat. HEIC pictures with PQ or HLG color information, which were refused, open the same way. Conversion reports list a tone-mapped picture under content-approximated; a PDF save still succeeds with the default settings. Other pictures keep their pixels.",
+  "pr": 4908
+}

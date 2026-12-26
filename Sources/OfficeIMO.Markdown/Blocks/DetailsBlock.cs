@@ -108,7 +108,7 @@ public sealed class DetailsBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdown
                 }
                 var rendered = renderHtmlChildren
                     ? MarkdownBlockRenderDispatcher.RenderHtml(ChildBlocks[i])
-                    : MarkdownBlockRenderDispatcher.RenderMarkdown(ChildBlocks[i]);
+                    : MarkdownBlockRenderDispatcher.RenderMarkdownAfter(i > 0 ? ChildBlocks[i - 1] : null, ChildBlocks[i]);
                 sb.Append(rendered);
             }
         }

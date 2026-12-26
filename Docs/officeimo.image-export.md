@@ -125,4 +125,4 @@ Set `OfficeImageExportOptions.SvgTextAsPaths = true` to export eligible single-l
 - Exact cross-machine typography requires caller-supplied font data.
 - Raster transcoding carries supported ICC and EXIF profiles through `OfficeRasterEncodingOptions.Metadata`; this does not imply automatic color conversion or source metadata preservation by every document adapter.
 
-Open fidelity and proof work is tracked in [ROADMAP.md](ROADMAP.md). Additional output formats and package-local copies of the shared engine are outside the current contract.
+Open fidelity and proof work is tracked in [ROADMAP.md](ROADMAP.md), mainly under images, charts, PDF, Word, Excel and PowerPoint. Additional output formats and package-local copies of the shared engine are outside the current contract.

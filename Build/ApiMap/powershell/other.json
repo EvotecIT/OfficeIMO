@@ -5233,7 +5233,7 @@
       "status": "new",
       "synopsis": "Plans an offline PST migration to a Thunderbird mailbox bundle without writing files.",
       "outputType": [
-        "OfficeIMO.Email.Store.EmailStoreMailboxMigrationPlan"
+        "OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationPlan"
       ],
       "parameterSets": [
         {
@@ -5336,7 +5336,7 @@
       "status": "new",
       "synopsis": "Migrates a PST to a new, verified Thunderbird mailbox bundle with a durable checkpoint.",
       "outputType": [
-        "OfficeIMO.Email.Store.EmailStoreMailboxMigrationReport"
+        "OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport"
       ],
       "shouldProcess": true,
       "parameterSets": [
@@ -5439,7 +5439,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Reopens a published mailbox bundle and verifies its contents against the migration manifest.",
-      "outputType": "OfficeIMO.Email.Store.EmailStoreMailboxMigrationVerification, System.Boolean",
+      "outputType": "OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationVerification, System.Boolean",
       "parameterSets": [
         {
           "name": "Path",

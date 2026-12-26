@@ -51,6 +51,9 @@ public sealed partial class RtfListLevel {
     /// <summary>Optional picture bullet index from <c>\levelpicture</c>.</summary>
     public int? PictureIndex { get; set; }
 
+    /// <summary>The picture shown as the bullet. Several levels can share one picture, and writing RTF numbers the pictures itself.</summary>
+    public RtfImage? Picture { get; set; }
+
     /// <summary>Whether picture bullets should keep their original size.</summary>
     public bool PictureNoSize { get; set; }
 
@@ -65,4 +68,7 @@ public sealed partial class RtfListLevel {
 
     /// <summary>First-line indentation.</summary>
     public OfficeLength? FirstLineIndent { get; set; }
+
+    /// <summary>Character formatting of the marker itself, such as the symbol font of a bullet. Unset values follow the paragraph's text.</summary>
+    public RtfRun MarkerFormat { get; internal set; } = new RtfRun(string.Empty);
 }

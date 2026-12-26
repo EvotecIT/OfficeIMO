@@ -252,7 +252,7 @@ internal static class OfficeApngDecoder {
         }
     }
 
-    private static void Clear(
+    internal static void Clear(
         OfficeRasterImage canvas,
         OfficeRasterFrameInfo frame,
         CancellationToken cancellationToken) {

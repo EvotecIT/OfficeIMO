@@ -80,7 +80,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             OfficeFontInfo fontInfo = GetEffectiveTextFont(style);
             if (!_fonts.TryResolveFaceForText(text, fontInfo.FamilyName, out OfficeFontFace? face, style.FontDescriptor, fontInfo.Size)
                 || face == null || face.Program is not IOfficeBoundedFontProgram
-                || face.Style != (fontInfo.Style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic))) {
+                || (face.Style & ~fontInfo.Style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic)) != 0) {
                 Report(pieces[0].Run, "cross-inline-font-context-not-retained");
                 continue;
             }
@@ -115,7 +115,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 RetainFallback();
                 continue;
             }
-            var context = new OfficePreparedTextShaping(font, text, shaped, _cancellationToken);
+            var context = new OfficePreparedTextShaping(font, text, shaped, _cancellationToken)
+                .WithSynthesizedStyle(fontInfo.Style, face.Style);
             var slices = new List<PreparedInlineSlice>(pieces.Length);
             int start = 0;
             foreach (InlineWordSlice piece in pieces) {
@@ -198,15 +199,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
         OfficeFontInfo fontInfo = GetEffectiveTextFont(style);
         if (!_fonts.TryResolveFaceForText(logical, fontInfo.FamilyName,
                 out OfficeFontFace? face, style.FontDescriptor, fontInfo.Size) || face?.Program is not IOfficeBoundedFontProgram
-            || face.Style != (fontInfo.Style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic))) return false;
+            || (face.Style & ~fontInfo.Style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic)) != 0) return false;
         ChargeLayoutOperations(1L + (logical.Length + 31L) / 32L, "directional glyph retention");
         OfficeTextShapingResult? shaped = ShapeConfiguredText(logical, face.Program, fontInfo, style,
             direction, _options.TextShapingProvider ?? OfficeManagedTextShapingProvider.Instance,
             resolvedDirectionalRun: resolvedDirectionalRun);
         if (shaped == null || face.Program is IOfficeColorFontProgram color
             && shaped.Glyphs.Any(glyph => color.HasColorGlyph(glyph.GlyphId))) return false;
+        // Stroked text beside color artwork is drawn as paths, and retained glyphs have only plain outlines there.
+        if (style.TextOutline != null && face.Program is OfficeTrueTypeFont artwork
+            && shaped.Glyphs.Any(glyph => artwork.IsPaintedColorGlyph(glyph.GlyphId, _cancellationToken))) return false;
         ChargeLayoutOperations(1L + (shaped.Glyphs.Count + 31L) / 32L, "directional glyph retention");
-        var candidate = new OfficePreparedTextShaping(face.Program, logical, shaped, _cancellationToken);
+        var candidate = new OfficePreparedTextShaping(face.Program, logical, shaped, _cancellationToken)
+            .WithSynthesizedStyle(fontInfo.Style, face.Style);
         double measuredAdvance = candidate.Measure(fontInfo.Size);
         // The layout width and retained font pens must describe the same run.
         // A new directional result must not be stretched to conceal a different
@@ -216,17 +221,29 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return true;
     }
 
+    // Measuring, splitting and painting a word ask for the same glyphs. Short texts are kept for this conversion only.
+    private const int MaximumShapedWords = 512;
+    private const int MaximumShapedWordLength = 64;
+    private readonly Dictionary<(string Text, IOfficeFontProgram Font, OfficeTextDirection Direction, string? Language,
+        OfficeTextFeatureSettings Features, bool ResolvedRun), OfficeTextShapingResult> _shapedWords = new();
+
     private OfficeTextShapingResult? ShapeConfiguredText(string logicalText, IOfficeFontProgram font,
         OfficeFontInfo fontInfo, HtmlRenderBoxStyle style, OfficeTextDirection direction,
         IOfficeTextShapingProvider provider, bool resolvedDirectionalRun = false) {
         CheckCancellation();
+        string? language = _options.TextShapingLanguage ?? style.Language;
+        var key = (logicalText, font, direction, language, style.TextFeatureSettings, resolvedDirectionalRun);
+        // A provider of the host may observe or vary its calls.
+        bool reusable = logicalText.Length <= MaximumShapedWordLength && provider is IOfficeDeterministicTextShapingProvider;
+        if (reusable && _shapedWords.TryGetValue(key, out OfficeTextShapingResult? known)) return known;
         OfficeTextShapingResult? result = provider.ShapeText(new OfficeTextShapingRequest(
             logicalText, font.DisplayName ?? fontInfo.FamilyName, font is OfficeTrueTypeFont trueType ? trueType.FontDataForShaping : font.GetFontDataForShaping(), font.IsOpenTypeCff,
-            font.UnitsPerEm, direction, _options.TextShapingLanguage ?? style.Language, _cancellationToken, font.CollectionIndex,
+            font.UnitsPerEm, direction, language, _cancellationToken, font.CollectionIndex,
             (font as IOfficeVariableFontProgram)?.VariationCoordinatesForShaping, cloneFontData: false,
             fontProgramCacheKey: font, featureSettings: style.TextFeatureSettings,
             resolvedDirectionalRun: resolvedDirectionalRun));
         CheckCancellation();
+        if (reusable && result != null && _shapedWords.Count < MaximumShapedWords) _shapedWords[key] = result;
         return result;
     }
 

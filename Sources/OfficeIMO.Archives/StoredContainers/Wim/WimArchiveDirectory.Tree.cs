@@ -133,11 +133,11 @@ internal sealed partial class WimArchiveDirectory {
 
     private void Add(string path, ArchiveEntryKind kind, Entry entry, string? target, bool associated = false) {
         WimResource? content = kind == ArchiveEntryKind.File ? Resource(entry.Content, entry.Source) : null;
-        ArchiveInspectionDiagnostic? diagnostic = null;
+        ArchiveDiagnostic? diagnostic = null;
         if (kind is not (ArchiveEntryKind.File or ArchiveEntryKind.Directory))
-            diagnostic = new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
+            diagnostic = new ArchiveDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
         else if (kind == ArchiveEntryKind.File && (entry.Attributes & EncryptedAttribute) != 0)
-            diagnostic = new ArchiveInspectionDiagnostic("WIM_ENCRYPTED", "Files encrypted by Windows (EFS) are unsupported.");
+            diagnostic = new ArchiveDiagnostic("WIM_ENCRYPTED", "Files encrypted by Windows (EFS) are unsupported.");
         _index.AddMember(new ArchiveEntry(_payloads.Count, path, null, path, content?.Size ?? 0, null, null, null,
             content?.Compressed == true ? _reader.Compression : ArchiveCompression.Stored, null, null, null, null, null, null, diagnostic,
             compressedLength: content?.PackedSize ?? 0, lastWriteTime: Time(entry.Modified), kind: kind, linkTarget: target,

@@ -18,8 +18,8 @@ public sealed class EmailStoreSelectedSourceTests {
         using var input = new MutatingInput();
         input.Write(original, 0, original.Length);
         input.Position = 2;
-        using (EmailStoreSession session = snapshot ? EmailStoreSession.OpenSnapshot(input, "mutable." + format) :
-                   EmailStoreSession.Open(input, "mutable." + format, leaveOpen: true)) {
+        using (EmailStore session = snapshot ? EmailStore.OpenSnapshot(input, "mutable." + format) :
+                   EmailStore.Open(input, "mutable." + format, leaveOpen: true)) {
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
             Assert.Equal("Original", session.ReadSummary(reference).Subject);
             Assert.Equal("Original", session.ReadItem(reference).Document.Subject);
@@ -59,7 +59,7 @@ public sealed class EmailStoreSelectedSourceTests {
             byte[] modified = Artifact(format, "Modified");
             Assert.Equal(original.Length, modified.Length);
             File.WriteAllBytes(file, original);
-            using EmailStoreSession session = EmailStoreSession.Open(root);
+            using EmailStore session = EmailStore.Open(root);
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
             Assert.Equal("Original", session.ReadSummary(reference).Subject);
             File.WriteAllBytes(file, modified);
@@ -75,7 +75,7 @@ public sealed class EmailStoreSelectedSourceTests {
         byte[] modified = Artifact(format, "Modified", attachment: true);
         Assert.Equal(original.Length, modified.Length);
         using var input = new MemoryStream(original, writable: true);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "mutable." + format, leaveOpen: true);
+        using EmailStore session = EmailStore.Open(input, "mutable." + format, leaveOpen: true);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         EmailStoreItem first = session.ReadItem(reference, new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
         IEmailContentSource content = Assert.Single(first.Document.Attachments).ContentSource!;

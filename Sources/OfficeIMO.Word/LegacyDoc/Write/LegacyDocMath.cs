@@ -440,12 +440,12 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         private static void AppendEquationArrayText(StringBuilder builder, LegacyDocElement element) {
             builder.Append("eqarray(");
             bool firstRow = true;
-            foreach (List<List<WordMath.ArrayRowPart>> row in WordMath.SplitArrayRows(new OfficeXmlNode(element.Tree, element.Node))) {
+            foreach (List<List<OfficeMathText.ArrayRowPart>> row in OfficeMathText.SplitArrayRows(new OfficeXmlNode(element.Tree, element.Node))) {
                 if (!firstRow) builder.Append(';');
                 firstRow = false;
                 for (int column = 0; column < row.Count; column++) {
                     if (column > 0 && column % 2 == 0) builder.Append(' ');
-                    foreach (WordMath.ArrayRowPart part in row[column]) {
+                    foreach (OfficeMathText.ArrayRowPart part in row[column]) {
                         if (part.Text != null) builder.Append(part.Text);
                         else AppendText(builder, new LegacyDocElement(part.Node.Tree!, part.Node.Node));
                     }
@@ -485,7 +485,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         }
 
         private static string ReadNaryOperatorText(LegacyDocElement element) =>
-            WordMath.ReadNaryOperatorText(new OfficeXmlNode(element.Tree, element.Node));
+            OfficeMathText.ReadNaryOperatorText(new OfficeXmlNode(element.Tree, element.Node));
 
         private static string ReadCharacterOrDefault(LegacyDocElement element, string localName, string defaultValue) {
             MathCharacter character = ReadCharacter(element, localName);

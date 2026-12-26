@@ -46,11 +46,22 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
             OfficeXmlNode format = OfficeXmlNode.None.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "dxf");
             if (!string.IsNullOrWhiteSpace(differentialFormat.FontColor)
-                || differentialFormat.FontBold == true || differentialFormat.FontItalic == true) {
+                || differentialFormat.FontBold.HasValue || differentialFormat.FontItalic.HasValue
+                || differentialFormat.FontStrikethrough.HasValue || differentialFormat.FontUnderline.HasValue) {
                 OfficeXmlNode font = Add(format, "font");
                 if (!string.IsNullOrWhiteSpace(differentialFormat.FontColor)) Add(font, "color").SetAttribute("rgb", differentialFormat.FontColor);
-                if (differentialFormat.FontBold == true) Add(font, "b");
-                if (differentialFormat.FontItalic == true) Add(font, "i");
+                AddToggle(font, "b", differentialFormat.FontBold);
+                AddToggle(font, "i", differentialFormat.FontItalic);
+                AddToggle(font, "strike", differentialFormat.FontStrikethrough);
+                if (differentialFormat.FontUnderline is byte underline) {
+                    Add(font, "u").SetAttribute("val", underline switch {
+                        0 => "none",
+                        2 => "double",
+                        0x21 => "singleAccounting",
+                        0x22 => "doubleAccounting",
+                        _ => "single"
+                    });
+                }
             }
 
             if (!string.IsNullOrWhiteSpace(differentialFormat.NumberFormatCode)) {
@@ -80,10 +91,15 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
         private static OfficeXmlNode Add(OfficeXmlNode parent, string name) => ExcelStylesheet.AddStyleElement(parent, name);
 
+        /// <summary>Adds a font setting the rule turns on or off; one it leaves unchanged has no element.</summary>
+        private static void AddToggle(OfficeXmlNode font, string name, bool? value) {
+            if (value.HasValue) Add(font, name).SetAttribute("val", value.Value ? null : "0");
+        }
+
         private static void AddBorderSide(OfficeXmlNode parent, string name, LegacyXlsDifferentialBorderSide? side) {
             if (side == null) return;
             OfficeXmlNode element = Add(parent, name);
-            string? style = side.Style is > 0 and < 14 ? ((ExcelBorderStyle)side.Style).ToOpenXmlToken() : null;
+            string? style = side.Style == 0 ? "none" : side.Style < 14 ? ((ExcelBorderStyle)side.Style).ToOpenXmlToken() : null;
             element.SetAttribute("style", style);
             if (!string.IsNullOrWhiteSpace(side.Color)) Add(element, "color").SetAttribute("rgb", side.Color);
         }

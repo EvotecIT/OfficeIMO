@@ -220,8 +220,8 @@ internal sealed partial class OfficeImoMcpTools {
             return Error(exception.Message);
         } catch (ReaderToolOutputException exception) {
             return Error(exception.Message);
-        } catch (Exception exception) when (OfficeIMO.Core.Internal.OfficeInputFailure.Is(exception)) {
-            return Error(exception.Message);
+        } catch (Exception exception) when (WorkflowFailureText.Describe(exception) is { } reason) {
+            return Error(reason);
         }
     }
 

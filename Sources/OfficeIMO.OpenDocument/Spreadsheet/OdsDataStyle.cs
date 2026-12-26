@@ -179,6 +179,21 @@ public sealed class OdsDataStyle {
         return true;
     }
 
+    /// <summary>Projects a <c>number:text-style</c> that adds words around cell text to an Excel text format.</summary>
+    internal static bool TryGetExcelTextFormatCode(XElement textStyle, out string formatCode) {
+        formatCode = string.Empty;
+        var builder = new System.Text.StringBuilder();
+        foreach (XElement child in textStyle.Elements()) {
+            if (child.Name == OdfNamespaces.Number + "text") {
+                if (!TryAppendExcelLiteral(builder, child.Value)) return false;
+            } else if (child.Name == OdfNamespaces.Number + "text-content") {
+                if (!TryAppend(builder, "@")) return false;
+            } else if (child.Name.Namespace == OdfNamespaces.Number) return false;
+        }
+        formatCode = builder.ToString();
+        return formatCode.Length > 0;
+    }
+
     private bool HasLocalizedTextComponents() {
         bool hasTextualComponent = Element.Elements().Any(child =>
             child.Name == OdfNamespaces.Number + "day-of-week" ||
@@ -266,6 +281,17 @@ public sealed partial class OdsDocument {
                 new XAttribute(OdfNamespaces.Number + "decimal-places", decimalPlaces),
                 new XAttribute(OdfNamespaces.Number + "grouping", useGrouping),
                 new XAttribute(OdfNamespaces.Number + "min-integer-digits", 1)));
+    }
+
+    /// <summary>Adds a text style that shows its own words around the cell text; a null part stands for that text.</summary>
+    internal void AddTextStyle(string name, IEnumerable<string?> parts) {
+        XElement container = GetXml("content.xml").Root?.Element(OdfNamespaces.Office + "automatic-styles")
+            ?? throw new InvalidDataException("OpenDocument content has no automatic styles.");
+        container.Add(new XElement(OdfNamespaces.Number + "text-style", new XAttribute(OdfNamespaces.Style + "name", name),
+            parts.Select(part => part == null
+                ? new XElement(OdfNamespaces.Number + "text-content")
+                : new XElement(OdfNamespaces.Number + "text", part))));
+        MarkPartDirty("content.xml");
     }
 
     /// <summary>Adds a percentage style.</summary>

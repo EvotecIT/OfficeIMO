@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "pr": 4849,
+  "packages": ["OfficeIMO.Html.Pdf", "OfficeIMO.Html", "OfficeIMO.Mhtml.Pdf", "OfficeIMO.Epub.Image", "OfficeIMO.Chm.Pdf", "OfficeIMO.Email.Pdf"],
+  "description": "PDFs made from web pages, MHTML, EPUB, CHM and HTML email no longer add an empty line below each table, as in browsers. Content after a table moves up, and page breaks can differ. Images and other output don't change."
+}

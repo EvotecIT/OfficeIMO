@@ -1,12 +1,10 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
 using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Reflection;
 using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Word {
@@ -28,9 +26,6 @@ namespace OfficeIMO.Word {
             @"^\s*\{\{\s*(?<kind>#each|/each)\s+(?<name>[A-Za-z0-9_.-]+)\s*\}\}\s*$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled,
             TimeSpan.FromMilliseconds(100));
-
-        private static readonly ConcurrentDictionary<Type, IReadOnlyDictionary<string, PropertyInfo>> PropertyCache =
-            new ConcurrentDictionary<Type, IReadOnlyDictionary<string, PropertyInfo>>();
 
         /// <summary>
         /// Applies AOT-safe dictionary entries to a Word document. Nested objects must also be dictionaries; arbitrary objects are not reflected.
@@ -73,7 +68,7 @@ namespace OfficeIMO.Word {
             bool allowReflection,
             WordTemplateOptions? options) {
             var state = new BindingState(document, options ?? new WordTemplateOptions());
-            var scope = new TemplateScope(model, parent: null, allowReflection);
+            var scope = new OfficeTemplateScope(model, parent: null, allowReflection);
 
             foreach (var story in WordTemplateStories.EditStories(document)) {
                 ProcessContainer(story.Root, story.Part, scope, state);
@@ -89,7 +84,7 @@ namespace OfficeIMO.Word {
 
         private const int MaxExpansionDepth = 128;
 
-        private static void ProcessContainer(OfficeXmlNode container, WordPartView part, TemplateScope scope, BindingState state, int depth = 0) {
+        private static void ProcessContainer(OfficeXmlNode container, WordPartView part, OfficeTemplateScope scope, BindingState state, int depth = 0) {
             if (depth > MaxExpansionDepth)
                 throw new InvalidDataException($"Word template blocks exceed the supported limit of {MaxExpansionDepth} levels.");
             foreach (OfficeXmlNode element in WordTemplateStories.WalkContainers(container, includeParagraphContent: true)) {
@@ -98,7 +93,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static bool ProcessDirectBlocks(OfficeXmlNode container, WordPartView part, TemplateScope scope, BindingState state, int depth) {
+        private static bool ProcessDirectBlocks(OfficeXmlNode container, WordPartView part, OfficeTemplateScope scope, BindingState state, int depth) {
             List<OfficeXmlNode> elements = container.Elements().ToList();
             var stack = new List<BlockStart>();
             var blocks = new List<BlockRange>();
@@ -150,13 +145,13 @@ namespace OfficeIMO.Word {
             IReadOnlyList<OfficeXmlNode> elements,
             BlockRange block,
             WordPartView part,
-            TemplateScope scope,
+            OfficeTemplateScope scope,
             BindingState state,
             int depth) {
             if (!scope.TryResolve(block.Name, out object? value)) {
                 throw new InvalidOperationException("Repeating block '" + block.Name + "' was not supplied.");
             }
-            if (!TryGetEnumerable(value, out IEnumerable? items)) {
+            if (!OfficeTemplateScope.TryGetEnumerable(value, out IEnumerable? items)) {
                 throw new InvalidOperationException("Repeating block '" + block.Name + "' requires an enumerable value.");
             }
 
@@ -177,7 +172,7 @@ namespace OfficeIMO.Word {
                 }
 
                 state.NormalizeRepeatedClone(working);
-                var itemScope = new TemplateScope(item, scope, scope.AllowReflection);
+                var itemScope = new OfficeTemplateScope(item, scope, scope.AllowReflection);
                 ProcessContainer(working, part, itemScope, state, depth + 1);
                 foreach (OfficeXmlNode generated in working.Elements().ToArray()) {
                     generated.Remove();
@@ -192,7 +187,7 @@ namespace OfficeIMO.Word {
         private static bool EvaluateConditionalBlock(
             IReadOnlyList<OfficeXmlNode> elements,
             BlockRange block,
-            TemplateScope scope,
+            OfficeTemplateScope scope,
             BindingState state) {
             if (!scope.TryResolve(block.Name, out object? value) || value is not bool include) {
                 throw new InvalidOperationException("Conditional block '" + block.Name + "' requires a Boolean value.");
@@ -209,7 +204,7 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        private static void ReplacePlaceholders(OfficeXmlNode paragraph, WordPartView part, TemplateScope scope, BindingState state) {
+        private static void ReplacePlaceholders(OfficeXmlNode paragraph, WordPartView part, OfficeTemplateScope scope, BindingState state) {
             List<TextSlice> slices = BuildTextSlices(paragraph);
             if (slices.Count == 0) return;
 
@@ -232,7 +227,7 @@ namespace OfficeIMO.Word {
                     ReplaceWithImage(paragraph, slices, match.Index, match.Length, image, part, state.Document);
                 } else if (value is WordTemplateHyperlink hyperlink) {
                     ReplaceWithHyperlink(paragraph, slices, match.Index, match.Length, hyperlink, part);
-                } else if (IsScalar(value)) {
+                } else if (OfficeTemplateScope.IsScalar(value)) {
                     ReplaceWithText(slices, match.Index, match.Length, FormatScalar(value, state.Options.Culture));
                 } else {
                     throw new InvalidOperationException("Placeholder '" + name + "' requires a scalar, WordTemplateImage, or WordTemplateHyperlink value.");
@@ -390,22 +385,6 @@ namespace OfficeIMO.Word {
             return false;
         }
 
-        private static bool TryGetEnumerable(object? value, out IEnumerable? enumerable) {
-            if (value is IEnumerable items && value is not string && value is not byte[]) {
-                enumerable = items;
-                return true;
-            }
-            enumerable = null;
-            return false;
-        }
-
-        private static bool IsScalar(object? value) {
-            if (value == null) return true;
-            Type type = value.GetType();
-            return type.IsPrimitive || type.IsEnum || value is string || value is decimal || value is DateTime
-                || value is DateTimeOffset || value is TimeSpan || value is Guid || value is Uri;
-        }
-
         private static string FormatScalar(object? value, CultureInfo culture) {
             if (value == null) return string.Empty;
             return OfficeIMO.OfficeRoundTripNumberText.FormatObject(value, culture) ?? string.Empty;
@@ -417,86 +396,6 @@ namespace OfficeIMO.Word {
 
         private static void RemoveIfAttached(OfficeXmlNode element) {
             if (element.Parent.Exists && element.LocalName != "extLst") element.Remove();
-        }
-
-        [UnconditionalSuppressMessage(
-            "Trimming",
-            "IL2070",
-            Justification = "Reflection is enabled only by the RequiresUnreferencedCode POCO entry point; dictionary binding never enters this branch.")]
-        private static bool TryGetValue(object? source, string name, bool allowReflection, out object? value) {
-            if (source == null) {
-                value = null;
-                return false;
-            }
-            if (string.Equals(name, "this", StringComparison.OrdinalIgnoreCase)) {
-                value = source;
-                return true;
-            }
-            if (source is IReadOnlyDictionary<string, object?> readOnly && TryGetDictionaryValue(readOnly, name, out value)) return true;
-            if (source is IDictionary<string, object?> dictionary && TryGetDictionaryValue(dictionary, name, out value)) return true;
-            if (source is IDictionary legacy) {
-                foreach (DictionaryEntry entry in legacy) {
-                    if (entry.Key is string key && string.Equals(key, name, StringComparison.OrdinalIgnoreCase)) {
-                        value = entry.Value;
-                        return true;
-                    }
-                }
-            }
-            if (allowReflection) {
-                IReadOnlyDictionary<string, PropertyInfo> properties = PropertyCache.GetOrAdd(source.GetType(), static type =>
-                    new ReadOnlyDictionary<string, PropertyInfo>(type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
-                        .Where(static property => property.CanRead && property.GetIndexParameters().Length == 0)
-                        .ToDictionary(static property => property.Name, StringComparer.OrdinalIgnoreCase)));
-                if (properties.TryGetValue(name, out PropertyInfo? property)) {
-                    value = property.GetValue(source);
-                    return true;
-                }
-            }
-            value = null;
-            return false;
-        }
-
-        private static bool TryGetDictionaryValue<TDictionary>(TDictionary dictionary, string name, out object? value)
-            where TDictionary : IEnumerable<KeyValuePair<string, object?>> {
-            foreach (KeyValuePair<string, object?> pair in dictionary) {
-                if (string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase)) {
-                    value = pair.Value;
-                    return true;
-                }
-            }
-            value = null;
-            return false;
-        }
-
-        private sealed class TemplateScope {
-            internal TemplateScope(object? value, TemplateScope? parent, bool allowReflection) {
-                Value = value;
-                Parent = parent;
-                AllowReflection = allowReflection;
-            }
-
-            internal object? Value { get; }
-            internal TemplateScope? Parent { get; }
-            internal bool AllowReflection { get; }
-
-            internal bool TryResolve(string path, out object? value) {
-                for (TemplateScope? scope = this; scope != null; scope = scope.Parent) {
-                    if (TryResolveWithin(scope.Value, path, scope.AllowReflection, out value)) return true;
-                }
-                value = null;
-                return false;
-            }
-
-            private static bool TryResolveWithin(object? source, string path, bool allowReflection, out object? value) {
-                if (TryGetValue(source, path, allowReflection, out value)) return true;
-
-                string[] segments = path.Split('.');
-                if (segments.Length < 2 || !TryGetValue(source, segments[0], allowReflection, out value)) return false;
-                for (int index = 1; index < segments.Length; index++) {
-                    if (!TryGetValue(value, segments[index], allowReflection, out value)) return false;
-                }
-                return true;
-            }
         }
 
         private sealed class BindingState {

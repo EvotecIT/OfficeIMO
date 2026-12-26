@@ -23,6 +23,20 @@ public sealed class PdfInlineRuleTests {
         Assert.Equal(.5D, band.Height, 3);
     }
 
+    // A rule has no words to underline one by one, which leaves its strikethrough alone.
+    [Theory]
+    [InlineData(OfficeTextDecorationStyle.Words, 1)]
+    [InlineData(OfficeTextDecorationStyle.Single, 2)]
+    public void RuleKeepsItsStrikethroughBesideAnyUnderline(OfficeTextDecorationStyle underline, int lines) {
+        byte[] bytes = Create(100D).Paragraph(p => {
+            p.RunDefaults.UnderlineStyle = underline;
+            p.RunDefaults.StrikethroughStyle = OfficeTextDecorationStyle.Single;
+            p.AddInline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor, maximumWidth: global::OfficeIMO.OfficeLength.Points(40D)));
+        }, style: Style()).ToBytes();
+        using var pdf = PdfPigDocument.Open(bytes);
+        Assert.Equal(lines, pdf.GetPage(1).Paths.Count(path => path.IsStroked));
+    }
+
     [Fact]
     public void FillRuleConsumesOnlyTheWidthAfterLeadingTextAndWrapsFollowingText() {
         byte[] bytes = Create(100D).Paragraph(p => p.AddRuns(new[] {

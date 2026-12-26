@@ -102,7 +102,7 @@ internal static class EmailAddressBookReaderAdapter {
 
     private static long? TryGetLength(Stream stream) {
         try {
-            return stream.CanSeek ? stream.Length - stream.Position : (long?)null;
+            return stream.CanSeek ? stream.Length : (long?)null;
         } catch {
             return null;
         }
@@ -123,6 +123,7 @@ internal static class EmailAddressBookReaderAdapter {
         if (!stream.CanSeek) return null;
         long position = stream.Position;
         try {
+            stream.Position = 0;
             return Hash(stream);
         } catch {
             return null;

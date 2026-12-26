@@ -111,6 +111,50 @@ public class JsonSchemaEdgeCaseTests {
     }
 
     [Fact]
+    public void AlternativesAreReportedOnRequest() {
+        const string schema = """
+            { "properties": { "port": { "anyOf": [ { "type": "integer" }, { "oneOf": [ { "const": "auto" }, { "type": "string", "pattern": "^[0-9]+$" } ] } ] } } }
+            """;
+        JsonData value = JsonData.Parse("{ \"port\": \"x\" }");
+
+        Assert.Equal("anyOf", Assert.Single(JsonSchema.Parse(schema).Validate(value).Findings).Keyword);
+        JsonSchemaValidationResult result = JsonSchema.Parse(schema, new JsonSchemaOptions { ReportAlternatives = true }).Validate(value);
+        Assert.Equal(new[] {
+            "/properties/port/anyOf",
+            "/properties/port/anyOf/0/type",
+            "/properties/port/anyOf/1/oneOf",
+            "/properties/port/anyOf/1/oneOf/0/const",
+            "/properties/port/anyOf/1/oneOf/1/pattern"
+        }, result.Findings.Select(finding => finding.SchemaPath));
+        Assert.All(result.Findings, finding => Assert.Equal("/port", finding.InstancePath));
+    }
+
+    [Theory]
+    [InlineData("{\"oneOf\":[{\"type\":\"integer\"},{\"minimum\":1}]}", "2")] // two alternatives match, none failed
+    [InlineData("{\"not\":{\"anyOf\":[{\"type\":\"string\"},{\"minimum\":1}]}}", "2")]
+    public void OnlyGroupsWithoutAMatchReportAlternatives(string schema, string value) {
+        var options = new JsonSchemaOptions { ReportAlternatives = true };
+
+        Assert.Single(JsonSchema.Parse(schema, options).Validate(JsonData.Parse(value)).Findings);
+    }
+
+    // RFC 3986 allows an empty host and any number of port digits; only http itself asks for more.
+    [Theory]
+    [InlineData("https://", true)]
+    [InlineData("https:///x", true)]
+    [InlineData("https://a:99999/", true)]
+    [InlineData("https://a:/", true)]
+    [InlineData("https://a:8x/", false)]
+    [InlineData("http://[v1.fe80::a+en1]/", true)]
+    [InlineData("http://[v1]/", false)]
+    [InlineData("http://[v.a]/", false)]
+    [InlineData("http://[vx.a]/", false)]
+    [InlineData("http://[v1.]/", false)]
+    [InlineData("http://[v1.a@b]/", false)]
+    public void UriFormatFollowsRfc3986(string uri, bool valid) =>
+        Assert.Equal(valid, JsonSchema.Parse("{\"format\":\"uri\"}").IsValid(JsonData.CreateString(uri)));
+
+    [Fact]
     public void UnpairedSurrogatesFailIdnHostname() {
         JsonSchema schema = JsonSchema.Parse("{\"format\":\"idn-hostname\"}");
 

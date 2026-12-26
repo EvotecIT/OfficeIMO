@@ -36,8 +36,11 @@ public sealed partial class PdfTextRun {
         IsLineBoxStrut = source.IsLineBoxStrut;
         BaselineShift = source.BaselineShift;
         Hyphenation = source.Hyphenation;
+        LineBreakRules = source.LineBreakRules;
+        Embedding = source.Embedding;
+        Effects = source.Effects;
         FloatClearance = source.FloatClearance;
-        ScriptLineBoxSize = source.ScriptLineBoxSize;
+        ScriptLineBox = source.ScriptLineBox;
         PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;
         RelativeTabStop = source.RelativeTabStop;
         FormField = source.FormField;

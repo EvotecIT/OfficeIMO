@@ -217,7 +217,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (cell.RichTextRuns.Count > 0 || HasAdvancedCellTypography(cell)) {
-                if (richTextSupported && TryAppendSvgRichText(builder, cell, options, x, y, w, h, textInsets.Left, paddingY, availableWidth, availableHeight, rotationDegrees, stacked, (text, size, family) => MeasureSvgText(textMeasurer, text, size, family), out OfficeRichTextBlockLayout richLayout)) {
+                if (richTextSupported && TryAppendSvgRichText(builder, cell, options, x, y, w, h, textInsets.Left, paddingY, availableWidth, availableHeight, rotationDegrees, stacked, textMeasurer.MeasureText, out OfficeRichTextBlockLayout richLayout)) {
                     AddRichTextFontFamilyFallbackDiagnostics(snapshot, cell, options.Fonts, diagnostics);
                     AddTextClippingDiagnosticIfNeeded(richLayout, snapshot, cell, diagnostics);
                     if (rotated || stacked) {
@@ -392,7 +392,7 @@ namespace OfficeIMO.Excel {
             bool stacked,
             out OfficeRichTextBlockLayout layout) {
             bool rotated = Math.Abs(rotationDegrees) > 0.0001D;
-            if (!TryBuildRichTextLayout(cell, options, scale, availableWidth, availableHeight, rotationDegrees, stacked, OfficeTextOverflowBehavior.Clip, (text, size, family) => canvas.MeasureText(text, size, family), out layout)) {
+            if (!TryBuildRichTextLayout(cell, options, scale, availableWidth, availableHeight, rotationDegrees, stacked, OfficeTextOverflowBehavior.Clip, canvas.MeasureText, out layout)) {
                 return false;
             }
 
@@ -433,7 +433,7 @@ namespace OfficeIMO.Excel {
             double availableHeight,
             double rotationDegrees,
             bool stacked,
-            Func<string?, double, string?, double> measure,
+            Func<string?, double, string?, OfficeFontStyle, double> measure,
             out OfficeRichTextBlockLayout layout) {
             bool rotated = Math.Abs(rotationDegrees) > 0.0001D;
             if (!TryBuildRichTextLayout(cell, options, options.Scale, availableWidth, availableHeight, rotationDegrees, stacked, OfficeTextOverflowBehavior.Ellipsis, measure, out layout)) {
@@ -477,7 +477,7 @@ namespace OfficeIMO.Excel {
             double rotationDegrees,
             bool stacked,
             OfficeTextOverflowBehavior overflowBehavior,
-            Func<string?, double, string?, double> measure,
+            Func<string?, double, string?, OfficeFontStyle, double> measure,
             out OfficeRichTextBlockLayout layout) {
             var runs = new List<OfficeRichTextRun>(Math.Max(1, cell.RichTextRuns.Count));
             OfficeColor fallbackColor = ResolveCellTextColor(cell, options);
@@ -555,7 +555,7 @@ namespace OfficeIMO.Excel {
                     availableWidth,
                     availableHeight,
                     CellTextLineHeightFactor,
-                    measure,
+                    (text, size, family) => measure(text, size, family, OfficeFontStyle.Regular),
                     shrinkToFit: cell.Style.ShrinkToFit,
                     minimumFontSize: Math.Max(1D, scale));
                 return layout.Lines.Count > 0;
@@ -566,7 +566,7 @@ namespace OfficeIMO.Excel {
                 ? OfficeTextLayoutEngine.ResolveRotatedTextWidthLimit(availableWidth, availableHeight, estimatedLineHeight, rotationDegrees)
                 : availableWidth;
             double layoutHeight = rotated ? Math.Max(availableWidth, availableHeight) : availableHeight;
-            layout = OfficeTextLayoutEngine.LayoutRichTextBlock(
+            layout = OfficeTextLayoutEngine.LayoutStyledRichTextBlock(
                 runs,
                 layoutWidth,
                 layoutHeight,

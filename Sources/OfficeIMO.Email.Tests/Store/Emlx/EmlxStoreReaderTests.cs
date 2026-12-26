@@ -47,7 +47,7 @@ public sealed class EmlxStoreReaderTests {
         using (var stream = new MemoryStream(emlx, writable: false)) {
             stream.Position = 4;
 
-            EmailStoreReadResult result = new EmailStoreReader().Read(stream, "message.emlx");
+            EmailStoreReadResult result = EmailStore.ReadAll(stream, "message.emlx");
 
             Assert.Equal(4, stream.Position);
             Assert.Equal("CRLF prefix", Assert.Single(Assert.Single(result.Store.Folders).Items).Document.Subject);
@@ -70,12 +70,12 @@ public sealed class EmlxStoreReaderTests {
     [Fact]
     public void EnforcesAttachmentCountAfterMimeProjection() {
         byte[] emlx = CreateEmlx(CreateMultipartMessageWithTwoAttachments(), "\n", null);
-        var options = new EmailStoreReaderOptions { MaxAttachmentsPerItem = 1 };
+        var options = new EmailStoreReaderOptions { MaxAttachments = 1 };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => Read(emlx, "message.emlx", options));
 
-        Assert.Equal(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem), exception.LimitName);
+        Assert.Equal(nameof(EmailStoreReaderOptions.MaxAttachments), exception.LimitName);
     }
 
     [Fact]
@@ -89,6 +89,20 @@ public sealed class EmlxStoreReaderTests {
         Assert.Contains(result.Diagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_STORE_EMLX_METADATA_INVALID" &&
             diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
+    }
+
+    [Fact]
+    public void ReportsAnOversizedPropertyListAndKeepsTheMessage() {
+        byte[] message = Encoding.ASCII.GetBytes("Subject: Keep me\r\n\r\nBody\r\n");
+        string plist = "<plist><dict><key>flags</key><integer>1</integer><key>note</key><string>" + new string('a', 4 * 1024 * 1024) + "</string></dict></plist>";
+
+        EmailStoreReadResult result = Read(CreateEmlx(message, "\n", plist), "message.emlx");
+
+        EmailDocument document = Assert.Single(Assert.Single(result.Store.Folders).Items).Document;
+        Assert.Equal("Keep me", document.Subject);
+        Assert.Equal(plist.Length, Assert.IsType<byte[]>(document.Properties["Emlx:RawMetadata"]).Length);
+        Assert.Contains("4194304", Assert.Single(result.Diagnostics, diagnostic =>
+            diagnostic.Code == "EMAIL_STORE_EMLX_METADATA_INVALID").Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -143,8 +157,8 @@ public sealed class EmlxStoreReaderTests {
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxMessageBytes),
             Assert.Throws<OfficeLimitExceededException>(() => Read(emlx, "limits.emlx", messageOptions)).LimitName);
 
-        var metadataOptions = new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 16 };
-        Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+        var metadataOptions = new EmailStoreReaderOptions { MaxDecodedPropertyBytes = 16 };
+        Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
             Assert.Throws<OfficeLimitExceededException>(() => Read(emlx, "limits.emlx", metadataOptions)).LimitName);
 
         var propertyOptions = new EmailStoreReaderOptions { MaxPropertiesPerItem = 1 };
@@ -159,7 +173,7 @@ public sealed class EmlxStoreReaderTests {
         using (var stream = new MemoryStream(emlx, writable: false)) {
             stream.Position = 3;
 
-            EmailStoreFormat format = EmailStoreReader.DetectFormat(stream, "7.partial.emlx");
+            EmailStoreFormat format = EmailStore.DetectFormat(stream, "7.partial.emlx");
 
             Assert.Equal(EmailStoreFormat.Emlx, format);
             Assert.Equal(3, stream.Position);
@@ -169,7 +183,7 @@ public sealed class EmlxStoreReaderTests {
     private static EmailStoreReadResult Read(byte[] data, string sourceName,
         EmailStoreReaderOptions? options = null) {
         using (var stream = new MemoryStream(data, writable: false)) {
-            return new EmailStoreReader(options).Read(stream, sourceName);
+            return EmailStore.ReadAll(stream, sourceName, options);
         }
     }
 

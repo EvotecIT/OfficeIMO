@@ -334,12 +334,13 @@ public partial class Word {
         Assert.True(first.Letters[0].StartBaseLine.X >= 222D, $"Header text starts at {first.Letters[0].StartBaseLine.X}.");
     }
 
-    // Links in content past the bottom of a box are not clickable; a link crossing the edge is trimmed to it.
+    // Links in content past the bottom of a box of fixed size are not clickable; a link crossing the edge is trimmed to it.
     [Fact]
     public void SaveAsPdf_HeaderTextBoxLinksStayInsideTheVisibleFrame() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
         WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "Shown ", WordTextWrapping.InFrontOfText, height: 22D);
+        box.AutoFitToTextSize = false;
         WordParagraph inner = box.Paragraphs.Single();
         inner.AddHyperlink("SHOWNLINK", new Uri("https://example.com/shown"));
         WordNodeXml.Edit<W.TextBoxContent>(document, box.BoxContentNode, content => content.Append(

@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4812,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Creating PDF reports that repeat the same words, such as long tables, is about 7 to 8% faster and needs 8 to 10% less memory. The files are unchanged."
+}

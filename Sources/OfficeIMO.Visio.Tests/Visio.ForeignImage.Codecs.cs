@@ -9,22 +9,24 @@ public partial class VisioForeignImageRenderingTests {
     // Independent two-frame 16x16 WebP from the shared Drawing codec fixture.
     private const string AnimatedWebp = "UklGRogAAABXRUJQVlA4WAoAAAACAAAADwAADwAAQU5JTQYAAAAAAAAAAABBTk1GKgAAAAAAAAAAAA8AAA8AAGQAAAJWUDhMEQAAAC8PwAMAB1CoohSv/4GI6H8AAEFOTUYqAAAAAAAAAAAADwAADwAAZAAAAFZQOEwRAAAALw/AAwAHUKjiFaX/gYjofwAA";
 
+    // Valid 16x16 TIFF with LZMA compression, which needs a caller codec; also shared with the Drawing codec fixture.
+    private const string CallerCodecTiff = "SUkqAFAAAAD9N3pYWgAAAP8S2UECAQMBACEBFnkgxO7gAv8ADV0Af4A8Fz4mR/wBtzwgAAAAAAAAASGABgAAAADtKJuoAAr8AgAAAAAAWVoKAAABAwABAAAAEAAAAAEBAwABAAAAEAAAAAIBAwADAAAAzgAAAAMBAwABAAAAbYgAAAYBAwABAAAAAgAAABEBBAABAAAACAAAABUBAwABAAAAAwAAABYBAwABAAAAEAAAABcBBAABAAAASAAAABwBAwABAAAAAQAAAAAAAAAIAAgACAA=";
+
     [Fact]
-    public void CallerDecodedAnimationReportsLossAndRejectsStrictExport() {
+    public void AnimationReportsLossAndRejectsStrictExport() {
         var document = WithImage(Convert.FromBase64String(AnimatedWebp));
         var codec = new SuccessfulCodec(16);
         var options = new VisioImageExportOptions { ImageCodec = codec, Content = VisioImageContent.All & ~VisioImageContent.ShapeText };
         var result = document.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
-        Assert.Equal(1, codec.Calls);
+        Assert.Equal(0, codec.Calls);
         Assert.Contains(result.Diagnostics, d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageStaticFrameSelected && d.LossKind == OfficeConversionLossKind.Omission);
-        Assert.Contains(result.Diagnostics, d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodedByCallerCodec);
         options.LossPolicy = OfficeLossPolicy.Fail;
         Assert.Throws<OfficeConversionException>(() => document.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
     }
 
     [Fact]
     public void CallerCannotReplaceInspectedRasterDimensions() {
-        var document = WithImage(Convert.FromBase64String(AnimatedWebp));
+        var document = WithImage(Convert.FromBase64String(CallerCodecTiff));
         var codec = new SuccessfulCodec(1);
         var result = document.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg, ImageCodec = codec, Content = VisioImageContent.All & ~VisioImageContent.ShapeText });
         Assert.Equal(1, codec.Calls);

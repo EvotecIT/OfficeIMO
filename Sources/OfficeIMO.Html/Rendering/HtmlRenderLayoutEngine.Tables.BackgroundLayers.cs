@@ -3,17 +3,43 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
+    private bool _reportedSplitTableFilter;
+
     private static double ResolveTableRowOpacity(HtmlRenderBoxStyle? style) =>
         style is { OpacityWasSpecified: true } && style.UnsupportedOpacity.Length == 0 ? Math.Min(1D, style.Opacity) : 1D;
 
-    /// <summary>Applies the opacity of a row group, row or cell to one part of its paint.</summary>
-    private List<HtmlRenderVisual> FadeTablePaint(List<HtmlRenderVisual> visuals, double opacity,
+    /// <summary>Whether a row group, row or cell paints as one translucent, masked, blended or filtered group.</summary>
+    private static bool PaintsAsTableGroup(HtmlRenderBoxStyle? style) => ResolveTableRowOpacity(style) < 1D || style?.HasGroupEffects == true
+        || style != null && style.UsedTransform != "none";
+
+    /// <summary>
+    /// Applies the opacity and group effects of a row group, row or cell to the paint of one cell. A mask covers
+    /// <paramref name="box"/>, the whole box that owns the effect.
+    /// </summary>
+    private List<HtmlRenderVisual> ApplyTableGroupEffects(List<HtmlRenderVisual> visuals, HtmlRenderBoxStyle? style, HtmlRenderRectangle box,
         double x, double y, double width, double height, string source) {
-        if (opacity >= 1D || visuals.Count == 0) return visuals;
+        if (style == null || !PaintsAsTableGroup(style) || visuals.Count == 0) return visuals;
+        // Rows are painted cell by cell so that they can break across pages, and a blur then fades at every cell.
+        if (!_reportedSplitTableFilter && (box.Width > width + 0.01D || box.Height > height + 0.01D)
+            && style.BoxEffects?.Filters.Any(filter => filter.Kind is HtmlCssFilterKind.Blur or HtmlCssFilterKind.DropShadow) == true) {
+            _reportedSplitTableFilter = true;
+            AddUnsupported(HtmlRenderDiagnosticCodes.CssPropertyUnsupported, "A CSS blur or drop shadow of a table row or row group was applied to each cell.", source, "filter");
+        }
+        double opacity = ResolveTableRowOpacity(style);
+        OfficeTransform transform = OfficeTransform.Identity;
+        HtmlMatrix3D? spatial = null;
+        if (style.UsedTransform != "none"
+            && !TryParsePaintTransform(style, box.X, box.Y, box.Width, box.Height, out transform, out spatial, out string transformDetail, out _)) {
+            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.TransformValueUnsupported,
+                "A CSS transform or transform-origin value used the identity fallback.", OfficeDiagnosticSeverity.Warning,
+                source, transformDetail, OfficeConversionLossKind.Omission);
+        }
         IReadOnlyList<HtmlRenderVisual> flattened = ReplaceDescendantFormFieldsForPaintEffect(visuals,
-            "ancestor-opacity=" + opacity.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            transform != OfficeTransform.Identity ? "ancestor-transform=" + source : opacity < 1D ? "ancestor-opacity=" + opacity.ToString(System.Globalization.CultureInfo.InvariantCulture) : "ancestor-paint-effect=" + source);
+        flattened = AddFilterGroup(flattened, style, x, y, width, height, source);
         return new List<HtmlRenderVisual> {
-            new HtmlRenderEffectGroup(x, y, Math.Max(0.01D, width), Math.Max(0.01D, height), OfficeTransform.Identity, opacity, flattened, 0, source)
+            new HtmlRenderEffectGroup(x, y, Math.Max(0.01D, width), Math.Max(0.01D, height), transform, opacity, flattened, 0, source,
+                effects: ResolveGroupEffects(null, null, style, spatial, box.X, box.Y, box.Width, box.Height, source))
         };
     }
 

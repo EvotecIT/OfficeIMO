@@ -4,7 +4,7 @@ using System.Text;
 namespace OfficeIMO.Drawing;
 
 /// <summary>First-party managed CFF1/CFF2 measurement and outline program.</summary>
-internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOfficeFontBaselineMetrics, IOfficeVariableFontProgram, IOfficeMathFontProgram, IOfficeMathGlyphProgram {
+internal sealed partial class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOfficeFontBaselineMetrics, IOfficeVariableFontProgram, IOfficeGlyphRunFontProgram, IOfficeMathFontProgram, IOfficeMathGlyphProgram {
     private readonly byte[] _data;
     private readonly OfficeOpenTypeReader _reader;
     private readonly OfficeCffFontData _cff;
@@ -259,6 +259,45 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
         return advance;
     }
 
+    bool IOfficeGlyphRunFontProgram.TryPlaceGlyphs(string text, OfficeTextShapingResult? result, double fontSize,
+        CancellationToken cancellationToken, out OfficePlacedGlyph[] glyphs) {
+        glyphs = Array.Empty<OfficePlacedGlyph>();
+        if (string.IsNullOrEmpty(text)) return false;
+        double scale = Scale(fontSize);
+        if (result != null) {
+            if (result.Direction == OfficeTextDirection.TopToBottom || GetShapedTextAdvance(text, result) < 0L) return false;
+            PositionedGlyph[] shaped = ValidateShapedGlyphs(text, result);
+            glyphs = new OfficePlacedGlyph[shaped.Length];
+            for (int index = 0; index < shaped.Length; index++) {
+                PositionedGlyph glyph = shaped[index];
+                OfficeShapedGlyph source = result.Glyphs[index];
+                glyphs[index] = new OfficePlacedGlyph(glyph.GlyphId, glyph.AdvanceWidth * scale, glyph.OffsetX * scale,
+                    glyph.OffsetY * scale, source.UnicodeText, source.TextIndex, result.GetLogicalClusterStart(index));
+            }
+            return true;
+        }
+
+        var glyphIds = new List<int>(text.Length);
+        var scalars = new List<int>(text.Length);
+        var textIndexes = new List<int>(text.Length);
+        for (int index = 0; index < text.Length;) {
+            cancellationToken.ThrowIfCancellationRequested();
+            int textIndex = index;
+            int glyph = _reader.ReadMappedGlyph(text, ref index, out int scalar);
+            if (glyph < 0) continue;
+            if (glyph == 0) return false;
+            glyphIds.Add(glyph);
+            scalars.Add(scalar);
+            textIndexes.Add(textIndex);
+        }
+        if (glyphIds.Count == 0) return false;
+        OfficeOpenTypeGlyphPositioning[] positioning = _kerning.PositionRun(glyphIds, scalars);
+        glyphs = OfficePlacedGlyph.FromScalars(text, glyphIds, textIndexes,
+            index => checked(AdvanceWidth(glyphIds[index]) + positioning[index].XAdvance) * scale,
+            index => positioning[index].XPlacement * scale);
+        return true;
+    }
+
     public IReadOnlyList<IReadOnlyList<OfficePoint>> GetShapedTextContours(
         string text,
         OfficeTextShapingResult result,
@@ -363,9 +402,53 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
         OfficeCffOperationBudget operationBudget) {
         if (glyphId < 0 || glyphId >= _cff.GlyphCount) throw new InvalidDataException("A CFF glyph identifier is outside CharStrings.");
         var sink = new CffPathSink(x, baseline, scale, contours, pointCount, maximumPointCount, cancellationToken);
-        var interpreter = new OfficeType2CharStringInterpreter(_cff, glyphId, sink, cancellationToken, operationBudget);
-        interpreter.Render(_cff.GetCharString(glyphId));
+        OfficeCffGlyphPath? path = GetCachedGlyphPath(glyphId);
+        bool replayed = path != null && operationBudget.TryConsume(path.Operations);
+        if (replayed) {
+            try {
+                path!.Replay(sink);
+            } catch (Exception exception) when (exception is not OperationCanceledException) {
+                // The program stops at the same point and charges only the operations it reached.
+                operationBudget.Refund(path!.Operations);
+                sink = new CffPathSink(x, baseline, scale, contours, pointCount, maximumPointCount, cancellationToken);
+                replayed = false;
+            }
+        }
+        if (!replayed) {
+            int remaining = operationBudget.RemainingOperations;
+            uint randomState = operationBudget.RandomState;
+            OfficeCffFontData.CffSlice charString = _cff.GetCharString(glyphId);
+            var recorder = new OfficeCffGlyphPath.Recorder(sink, charString.Length);
+            new OfficeType2CharStringInterpreter(_cff, glyphId, recorder, cancellationToken, operationBudget).Render(charString);
+            // A program that draws random numbers can produce another outline next time.
+            if (path == null && operationBudget.RandomState == randomState)
+                CacheGlyphPath(glyphId, recorder.ToPath(remaining - operationBudget.RemainingOperations));
+        }
         pointCount = sink.PointCount;
+    }
+
+    private const int MaximumCachedGlyphPaths = 4096;
+    // At most about 2 MB of path data per font; glyphs beyond it run their program on each use.
+    private const int MaximumCachedGlyphPathSize = 1 << 18;
+    private readonly object _glyphPathSync = new();
+    private Dictionary<int, OfficeCffGlyphPath>? _glyphPaths;
+    private int _cachedGlyphPathSize;
+
+    private OfficeCffGlyphPath? GetCachedGlyphPath(int glyphId) {
+        lock (_glyphPathSync) {
+            return _glyphPaths != null && _glyphPaths.TryGetValue(glyphId, out OfficeCffGlyphPath? path) ? path : null;
+        }
+    }
+
+    private void CacheGlyphPath(int glyphId, OfficeCffGlyphPath path) {
+        lock (_glyphPathSync) {
+            _glyphPaths ??= new Dictionary<int, OfficeCffGlyphPath>();
+            if (_glyphPaths.Count >= MaximumCachedGlyphPaths ||
+                path.Size > MaximumCachedGlyphPathSize - _cachedGlyphPathSize ||
+                _glyphPaths.ContainsKey(glyphId)) return;
+            _glyphPaths.Add(glyphId, path);
+            _cachedGlyphPathSize += path.Size;
+        }
     }
 
     private PositionedGlyph[] ValidateShapedGlyphs(string text, OfficeTextShapingResult result) {
@@ -429,7 +512,9 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
         using HashAlgorithm hash = SHA256.Create();
         byte[] identity = Encoding.UTF8.GetBytes("OfficeIMO.CFF.FontProgram.v1\n" + variationIdentity);
         hash.TransformBlock(identity, 0, identity.Length, identity, 0);
-        hash.TransformFinalBlock(data, 0, data.Length);
+        // The final call returns a copy of its input, which here would be the whole font.
+        hash.TransformBlock(data, 0, data.Length, data, 0);
+        hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
         return "sha256:" + ToLowerHex(hash.Hash!);
     }
 
@@ -462,6 +547,7 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
     private sealed class CffPathSink : IOfficeCffPathSink {
         private const double CurveTolerance = 0.05D;
         private const int MaximumCurveDepth = 12;
+        private const int ExpectedContourPoints = 32;
         private readonly double _originX;
         private readonly double _baseline;
         private readonly double _scale;
@@ -492,7 +578,7 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
 
         public void MoveTo(double x, double y) {
             CloseContour();
-            _current = new List<OfficePoint>();
+            _current = OfficeContourPool.Rent(ExpectedContourPoints);
             Add(Transform(x, y));
         }
 
@@ -514,6 +600,8 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
                 OfficePoint first = _current[0];
                 if (_current[_current.Count - 1] != first) Add(first);
                 _contours.Add(_current);
+            } else {
+                OfficeContourPool.Release(_current);
             }
             _current = null;
         }
@@ -524,8 +612,11 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
             return point;
         }
 
+        [System.Runtime.CompilerServices.MethodImpl(OfficeHotLoop.Optimized)]
         private void FlattenCubic(OfficePoint start, OfficePoint control1, OfficePoint control2, OfficePoint end, int depth) {
-            double flatness = Math.Max(DistanceToLine(control1, start, end), DistanceToLine(control2, start, end));
+            double chordX = end.X - start.X, chordY = end.Y - start.Y;
+            double chord = Math.Sqrt((chordX * chordX) + (chordY * chordY));
+            double flatness = Math.Max(DistanceToLine(control1, start, end, chord), DistanceToLine(control2, start, end, chord));
             if (depth >= MaximumCurveDepth || flatness <= CurveTolerance) {
                 Add(end);
                 return;
@@ -551,14 +642,12 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
         }
 
         private void EnsureCurrent() {
-            if (_current == null) _current = new List<OfficePoint>();
+            _current ??= OfficeContourPool.Rent(ExpectedContourPoints);
         }
 
-        private static OfficePoint Mid(OfficePoint left, OfficePoint right) {
-            var midpoint = new OfficePoint((left.X / 2D) + (right.X / 2D), (left.Y / 2D) + (right.Y / 2D));
-            EnsureFinitePoint(midpoint);
-            return midpoint;
-        }
+        // Halving first keeps the midpoint of two finite points finite.
+        private static OfficePoint Mid(OfficePoint left, OfficePoint right) =>
+            new OfficePoint((left.X / 2D) + (right.X / 2D), (left.Y / 2D) + (right.Y / 2D));
 
         private static void EnsureFinitePoint(OfficePoint point) {
             if (double.IsNaN(point.X) || double.IsInfinity(point.X) ||
@@ -567,16 +656,13 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
             }
         }
 
-        private static double DistanceToLine(OfficePoint point, OfficePoint start, OfficePoint end) {
-            double deltaX = end.X - start.X;
-            double deltaY = end.Y - start.Y;
-            double length = Math.Sqrt((deltaX * deltaX) + (deltaY * deltaY));
+        private static double DistanceToLine(OfficePoint point, OfficePoint start, OfficePoint end, double length) {
             if (length <= double.Epsilon) {
                 double dx = point.X - start.X;
                 double dy = point.Y - start.Y;
                 return Math.Sqrt((dx * dx) + (dy * dy));
             }
-            return Math.Abs((deltaY * point.X) - (deltaX * point.Y) + (end.X * start.Y) - (end.Y * start.X)) / length;
+            return Math.Abs(((end.Y - start.Y) * point.X) - ((end.X - start.X) * point.Y) + (end.X * start.Y) - (end.Y * start.X)) / length;
         }
     }
 }

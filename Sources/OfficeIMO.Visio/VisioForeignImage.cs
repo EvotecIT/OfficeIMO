@@ -39,6 +39,7 @@ internal static partial class VisioForeignImage {
                     diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                         OfficeImageExportDiagnosticCodes.SourceImageStaticFrameSelected,
                         info.Diagnostic ?? "Only the first image frame or page is rendered.", location, OfficeConversionLossKind.Omission));
+                if (info.HdrToneMapped) diagnostics?.Add(OfficeImageExportDiagnostics.CreateHdrToneMapped(location));
                 return raster;
             }
             // Metafiles use the explicit vector-codec boundary after native record validation.

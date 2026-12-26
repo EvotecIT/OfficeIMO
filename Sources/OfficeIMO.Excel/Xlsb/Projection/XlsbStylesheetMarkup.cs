@@ -23,6 +23,12 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             "applyNumberFormat", "applyFont", "applyAlignment", "applyBorder", "applyFill", "applyProtection"
         };
 
+        /// <summary>The fls value of a BrtFill that holds a gradient instead of a pattern.</summary>
+        internal const uint GradientFillCode = 0x28;
+
+        /// <summary>The CT_GradientFill numbers in the order BrtFill stores them.</summary>
+        internal static readonly string[] GradientNumbers = { "degree", "left", "right", "top", "bottom" };
+
         internal static void Write(OfficeXmlNode sheet, XlsbStylesheet source) {
             if (source.NumberFormats.Count != 0) {
                 OfficeXmlNode formats = AddCounted(sheet, "numFmts", source.NumberFormats.Count);
@@ -38,8 +44,12 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
 
             OfficeXmlNode fills = AddCounted(sheet, "fills", source.Fills.Count);
             foreach (XlsbFill fill in source.Fills) {
-                // Gradient stops stay in the native part. The projection represents their base colors.
-                OfficeXmlNode pattern = Add(Add(fills, "fill"), "patternFill");
+                OfficeXmlNode node = Add(fills, "fill");
+                if (fill.Pattern == GradientFillCode) {
+                    WriteGradient(Add(node, "gradientFill"), fill);
+                    continue;
+                }
+                OfficeXmlNode pattern = Add(node, "patternFill");
                 pattern.SetAttribute("patternType", FillPattern(fill.Pattern));
                 if (fill.Foreground != null) WriteColor(Add(pattern, "fgColor"), fill.Foreground);
                 if (fill.Background != null) WriteColor(Add(pattern, "bgColor"), fill.Background);
@@ -56,9 +66,26 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
 
             OfficeXmlNode differentialFormats = AddCounted(sheet, "dxfs", source.DifferentialFormats.Count);
             foreach (OfficeXmlNode differential in source.DifferentialFormats) differentialFormats.Append(differential);
-            OfficeXmlNode tableStyles = AddCounted(sheet, "tableStyles", 0);
-            tableStyles.SetAttribute("defaultTableStyle", "TableStyleMedium2");
-            tableStyles.SetAttribute("defaultPivotStyle", "PivotStyleLight16");
+            if (source.TableStyles.Exists) {
+                sheet.Append(source.TableStyles);
+            } else {
+                OfficeXmlNode tableStyles = AddCounted(sheet, "tableStyles", 0);
+                tableStyles.SetAttribute("defaultTableStyle", "TableStyleMedium2");
+                tableStyles.SetAttribute("defaultPivotStyle", "PivotStyleLight16");
+            }
+            if (source.Colors.Exists) sheet.Append(source.Colors);
+        }
+
+        private static void WriteGradient(OfficeXmlNode node, XlsbFill source) {
+            if (source.GradientType == 1) node.SetAttribute("type", "path");
+            for (int index = 0; index < GradientNumbers.Length; index++) {
+                if (source.GradientNumbers[index] != 0D) node.SetDoubleAttribute(GradientNumbers[index], source.GradientNumbers[index]);
+            }
+            foreach (XlsbGradientStop stop in source.GradientStops) {
+                OfficeXmlNode item = Add(node, "stop");
+                item.SetDoubleAttribute("position", stop.Position);
+                WriteColor(Add(item, "color"), stop.Color);
+            }
         }
 
         internal static string FillPattern(uint value) => value < FillPatterns.Length ? FillPatterns[value] : "none";
@@ -122,8 +149,9 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             node.SetUInt32Attribute("fontId", source.FontId);
             node.SetUInt32Attribute("fillId", source.FillId);
             node.SetUInt32Attribute("borderId", source.BorderId);
+            // A set bit means "applied" in a cell format, but "left out of the style" in a style format.
             for (int bit = 0; bit < ApplyAttributes.Length; bit++) {
-                if ((source.ApplyFlags & (1 << bit)) != 0) node.SetBooleanAttribute(ApplyAttributes[bit], true);
+                if ((source.ApplyFlags & (1 << bit)) != 0) node.SetBooleanAttribute(ApplyAttributes[bit], !styleFormat);
             }
             if (source.PivotButton) node.SetBooleanAttribute("pivotButton", true);
             if (source.QuotePrefix) node.SetBooleanAttribute("quotePrefix", true);
@@ -132,7 +160,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             const byte bottomAlignment = 2;
             if (source.HorizontalAlignment != 0 || source.VerticalAlignment != bottomAlignment || source.TextRotation != 0
                 || source.Indent != 0 || source.WrapText || source.JustifyLastLine || source.ShrinkToFit || source.Merged
-                || source.ReadingOrder != 0 || (source.ApplyFlags & 4) != 0) {
+                || source.ReadingOrder != 0 || !styleFormat && (source.ApplyFlags & 4) != 0) {
                 OfficeXmlNode alignment = Add(node, "alignment");
                 if (source.HorizontalAlignment < HorizontalAlignments.Length && HorizontalAlignments[source.HorizontalAlignment] is string horizontal)
                     alignment.SetAttribute("horizontal", horizontal);
@@ -147,11 +175,10 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 if (source.ReadingOrder != 0) alignment.SetUInt32Attribute("readingOrder", source.ReadingOrder);
             }
 
-            if (source.Locked || source.Hidden || (source.ApplyFlags & 32) != 0) {
-                OfficeXmlNode protection = Add(node, "protection");
-                protection.SetBooleanAttribute("locked", source.Locked);
-                if (source.Hidden) protection.SetBooleanAttribute("hidden", true);
-            }
+            // A format without this element is locked, so an unlocked one always needs it.
+            OfficeXmlNode protection = Add(node, "protection");
+            protection.SetBooleanAttribute("locked", source.Locked);
+            if (source.Hidden) protection.SetBooleanAttribute("hidden", true);
         }
 
         private static void WriteCellStyles(OfficeXmlNode sheet, IReadOnlyList<XlsbCellStyle> source) {

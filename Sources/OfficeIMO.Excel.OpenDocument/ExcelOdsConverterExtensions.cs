@@ -28,10 +28,12 @@ public static partial class ExcelOdsConverterExtensions {
 
         int cells = 0, formulas = 0, formulaTranslationFailures = 0, styles = 0, hyperlinks = 0, unsupportedHyperlinks = 0, hyperlinkTooltips = 0, comments = 0, richComments = 0, threadedComments = 0, merges = 0;
         int rows = 0, columns = 0, convertedValidations = 0, skippedValidations = 0, overlappingValidationAssignments = 0;
-        int tables = 0, filters = 0, unsupportedStyles = 0, skippedStyles = 0, convertedConditionalRules = 0;
+        int tables = 0, filters = 0, formulasWithoutResult = 0, unsupportedStyles = 0, skippedStyles = 0, convertedConditionalRules = 0;
+        var shapeStyles = new Dictionary<string, string>(StringComparer.Ordinal);
         long materializedCells = 0, skippedCells = 0, skippedRows = 0, skippedColumns = 0, skippedMerges = 0;
         bool truncated = false;
         var dataStyles = new Dictionary<uint, string>();
+        var textStyles = new Dictionary<uint, string?>();
         var convertedCellsBySheet = new Dictionary<string, HashSet<(int Row, int Column)>>(StringComparer.Ordinal);
         int worksheetOrdinal = 0;
         foreach (ExcelWorksheetInfo worksheet in snapshot.Worksheets) {
@@ -45,13 +47,14 @@ public static partial class ExcelOdsConverterExtensions {
                     skippedColumns += Math.Max(0, column.EndIndex - Math.Max(effective.MaxColumns + 1, column.StartIndex) + 1L);
                     truncated = true;
                 }
+                int first = Math.Max(1, column.StartIndex);
                 int last = Math.Min(column.EndIndex, effective.MaxColumns);
-                for (int index = Math.Max(1, column.StartIndex); index <= last; index++) {
-                    OdsColumn converted = sheet.Column(index - 1L);
+                if (first > last) continue;
+                foreach (OdsColumn converted in sheet.ColumnRange(first - 1L, last - first + 1L)) {
                     converted.Hidden = column.Hidden;
                     if (column.StoredWidth.HasValue) converted.Width = OfficeLength.Points(ExcelWidthToPoints(column.StoredWidth.Value));
-                    columns++;
                 }
+                columns += last - first + 1;
             }
             foreach (ExcelRowInfo row in worksheet.Rows) {
                 if (row.Index < 1 || row.Index > effective.MaxRows) { skippedRows++; truncated = true; continue; }
@@ -81,8 +84,11 @@ public static partial class ExcelOdsConverterExtensions {
                         formulaTranslationFailures++;
                     }
                 }
-                bool exactValue = SetOdsValue(converted, cell.Value);
-                if (!exactValue) unsupportedStyles++;
+                // The snapshot falls back to the formula text when no result was saved; that text is not the cell's value.
+                bool withoutResult = cell.Formula != null && !cell.HasStoredValue
+                    && (cell.Value is null or "" || cell.Value is string shown && (shown == cell.Formula || shown == cell.StoredFormula));
+                if (withoutResult) formulasWithoutResult++;
+                else if (!SetOdsValue(converted, cell.Value)) unsupportedStyles++;
                 if (cell.Hyperlink != null && !string.IsNullOrWhiteSpace(cell.Hyperlink.Target)) {
                     string? href = null;
                     if (cell.Hyperlink.IsExternal) {
@@ -95,7 +101,7 @@ public static partial class ExcelOdsConverterExtensions {
                         if (address.Length > 0) href = "#" + address;
                     }
                     if (href != null) {
-                        converted.SetHyperlink(ValueText(cell.Value), href);
+                        converted.SetHyperlink(withoutResult ? string.Empty : ValueText(cell.Value), href);
                         hyperlinks++;
                     } else {
                         unsupportedHyperlinks++;
@@ -103,7 +109,7 @@ public static partial class ExcelOdsConverterExtensions {
                     if (!string.IsNullOrWhiteSpace(cell.Hyperlink.Tooltip)) hyperlinkTooltips++;
                 }
                 if (effective.IncludeBasicStyles && cell.Style != null) {
-                    ApplyExcelStyle(target, converted, cell.Style, dataStyles, ref unsupportedStyles);
+                    ApplyExcelStyle(target, converted, cell.Style, dataStyles, textStyles, withoutResult || cell.StoredValueType == "e" ? null : cell.Value as string, ref unsupportedStyles);
                     styles++;
                 } else if (cell.Style != null) {
                     skippedStyles++;
@@ -299,6 +305,8 @@ public static partial class ExcelOdsConverterExtensions {
             convertedConditionalRules += ApplyExcelConditionalFormatting(source.Sheets[worksheetOrdinal - 1],
                 worksheet, target, sheet, effective, materializedCoordinates, ref materializedCells, ref truncated);
             convertedCellsBySheet.Add(worksheet.Name, materializedCoordinates);
+            ConvertExcelTextOutsideCells(source.Sheets[worksheetOrdinal - 1], worksheetOrdinal, target, sheet, effective, shapeStyles,
+                materializedCoordinates, ref materializedCells, ref truncated, report);
             tables += worksheet.Tables.Count;
             if (worksheet.AutoFilter != null) filters++;
             if (worksheet.FrozenRowCount > 0 || worksheet.FrozenColumnCount > 0 || worksheet.RightToLeft || !worksheet.ShowGridlines) {
@@ -308,12 +316,14 @@ public static partial class ExcelOdsConverterExtensions {
             if (worksheet.Protection != null) report.Add("worksheet-protection", OdfConversionMappingStatus.Unsupported, 1);
         }
 
+        // Charts and pivots copy text from the converted cells, so it is made writable first.
+        int replacedTexts = target.ReplaceInvalidXmlCharacters();
         int convertedCharts = ConvertExcelCharts(source, target, effective, convertedCellsBySheet,
             ref materializedCells, ref truncated, out int sourceChartFrames,
-            out int unsupportedRadialGeometry);
+            out int unsupportedRadialGeometry, ref replacedTexts);
         int convertedPivots = ConvertExcelPivots(source, snapshot, target, effective, convertedCellsBySheet);
         foreach (NamedRangeConversionEntry named in namedRangePlan.Entries) {
-            target.AddNamedRange(named.OutputName, named.Address);
+            target.AddNamedRange(named.OutputName, named.Address, SpreadsheetAddressConverter.WholeRangeBaseCellAddress(named.Address));
         }
         if (snapshot.ActiveWorksheetIndex.GetValueOrDefault() > 0) {
             report.Add("worksheet-views", OdfConversionMappingStatus.Unsupported, 1,
@@ -348,6 +358,8 @@ public static partial class ExcelOdsConverterExtensions {
             "Formula syntax is parsed and translated to OpenFormula; cached values are retained.");
         if (formulaTranslationFailures > 0) report.Add("formulas", OdfConversionMappingStatus.Skipped, formulaTranslationFailures,
             "Formula syntax without a safe OpenFormula representation was omitted; the cached cell value was retained.");
+        if (formulasWithoutResult > 0) report.Add("formula-results", OdfConversionMappingStatus.Approximated, formulasWithoutResult,
+            "Formulas saved without a result have no value to show until the ODS file is recalculated.");
         if (styles > 0) report.Add("cell-styles", OdfConversionMappingStatus.Approximated, styles,
             "Bold, italic, font, foreground, fill, and common number formats are mapped; other Excel style details are omitted.");
         if (skippedStyles > 0) report.Add("cell-styles", OdfConversionMappingStatus.Skipped, skippedStyles,
@@ -390,6 +402,9 @@ public static partial class ExcelOdsConverterExtensions {
         AddUnsupported(report, "query-tables", snapshot.QueryTablePartCount, null);
         if (truncated) report.Add("expansion-limits", OdfConversionMappingStatus.Skipped, 1,
             $"Configured limits omitted content or assignments, including {skippedCells} cells, {skippedRows} rows, {skippedColumns} columns, and {skippedMerges} merges.");
+        replacedTexts += target.ReplaceInvalidXmlCharacters();
+        if (replacedTexts > 0) report.Add("text-characters", OdfConversionMappingStatus.Approximated, replacedTexts,
+            "Control characters and unpaired surrogates, which XML cannot hold, were replaced with U+FFFD.");
         return new OdfConversionResult<OdsDocument>(target, report).ApplyPolicy(effective.LossPolicy);
     }
 
@@ -408,6 +423,7 @@ public static partial class ExcelOdsConverterExtensions {
         ImportWorkbookDefaultFont(source, target);
         var dataStyles = source.DataStyles.GroupBy(style => style.Name, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        IReadOnlyDictionary<string, string> textFormats = ReadOdsTextFormats(source);
         var sourceValidations = source.Validations
             .GroupBy(validation => validation.Name, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
@@ -426,6 +442,8 @@ public static partial class ExcelOdsConverterExtensions {
         int unsupportedRowGroups = 0, unsupportedColumnGroups = 0;
         int filteredRows = 0, filteredColumns = 0;
         int forcedVisibleWorksheets = 0;
+        int shapeTexts = 0, headerFooters = 0, longHeaderFooters = 0, omittedTexts = 0;
+        var headerFields = new HashSet<XElement>();
         var chartTargets = new List<(OdsSheet Source, ExcelSheet Target)>();
         var pivotConvertedCells = new Dictionary<string, List<long>>(StringComparer.Ordinal);
         var pivotSourceSheets = new HashSet<string>(StringComparer.Ordinal);
@@ -711,7 +729,7 @@ public static partial class ExcelOdsConverterExtensions {
                             }
                             bool hasCellStyle = styledCellRun.EffectiveStyleName != null || hasPopulatedDefaultCellStyle;
                             if (effective.IncludeBasicStyles && hasCellStyle) {
-                                unsupportedMeasurements += ApplyOdsStyle(converted, styledCellRun, dataStyles,
+                                unsupportedMeasurements += ApplyOdsStyle(converted, styledCellRun, dataStyles, textFormats,
                                     layoutStyleIndexes,
                                     out bool unsupportedDataStyleFormat, ref approximatedFontFamilyLists,
                                     ref unsupportedFontFamilies, ref approximatedTextDecorations,
@@ -794,6 +812,7 @@ public static partial class ExcelOdsConverterExtensions {
             }
 
             sheet.AddImportedComments(sheetComments, default);
+            ConvertOdsTextOutsideCells(source, odsSheet, sheet, effective, ref shapeTexts, ref headerFooters, ref longHeaderFooters, ref omittedTexts, headerFields, ref truncated);
             ApplyOdsPrintRanges(odsSheet, sheet, effective, ref printRanges, ref unsupportedPrintRanges);
 
             foreach (KeyValuePair<string, List<string>> entry in validationTargets) {
@@ -903,6 +922,14 @@ public static partial class ExcelOdsConverterExtensions {
             "ODF cell alignment or wrapping outside the mapped subset was not transferred to Excel.");
         AddUnsupported(report, "blank-cell-styles", unsupportedInheritedBlankStyles,
             "Blank ODF cells styled only through row, column, or family defaults were not materialized in Excel.");
+        if (shapeTexts > 0) report.Add("shapes", OdfConversionMappingStatus.Approximated, shapeTexts,
+            "ODS shapes with text became Excel text boxes of the same size; their form, fill, outline and text formatting were not transferred.");
+        if (headerFooters > 0) report.Add("headers-footers", OdfConversionMappingStatus.Approximated, headerFooters,
+            "ODS headers and footers keep their text and their page, date, time, sheet and file name fields; text formatting was not transferred.");
+        AddUnsupported(report, "headers-footers", longHeaderFooters,
+            "ODS headers or footers longer than the 255 characters Excel accepts were omitted.");
+        AddUnsupported(report, "text-outside-cells", omittedTexts,
+            "Form field captions and values, alternative text, and lists or tables inside ODS cells have no place in the XLSX conversion and were omitted.");
         AddConverted(report, "print-ranges", printRanges);
         AddUnsupported(report, "print-ranges", unsupportedPrintRanges,
             "ODF print ranges that reference another sheet, are not cell ranges, or fall outside the configured row and column limits were not applied to the Excel print area.");
@@ -914,7 +941,7 @@ public static partial class ExcelOdsConverterExtensions {
             "Content outside the configured row, column, or expanded-cell limits was not materialized.");
         AddUnmappedOdfFindings(source.InspectFeatures(), report, formulas, convertedValidations,
             externalHyperlinks, sourceComments, namedRanges, convertedConditionalMapCount, convertedCharts,
-            source.DataPilotTables.Count);
+            source.DataPilotTables.Count, headerFields.Count);
         target = Normalize(target);
         return new OdfConversionResult<ExcelDocument>(target, report).ApplyPolicy(effective.LossPolicy);
     }

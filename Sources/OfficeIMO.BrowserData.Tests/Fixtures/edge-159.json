@@ -1,0 +1,114 @@
+{
+   "checksum": "14d37ffa4c36e55cd073b0aa796fe5a5",
+   "roots": {
+      "bookmark_bar": {
+         "children": [ {
+            "date_added": "13442660801256937",
+            "date_last_used": "0",
+            "guid": "5d0113ce-2780-42d3-b676-eaeafa22664e",
+            "id": "6",
+            "name": "Example & \u003Cb>site\u003C/b>",
+            "show_icon": false,
+            "source": "unknown",
+            "type": "url",
+            "url": "https://example.com/a?b=1&c=2",
+            "visit_count": 1
+         }, {
+            "children": [ {
+               "date_added": "13442660801259927",
+               "date_last_used": "0",
+               "guid": "10344c42-d83f-4708-a961-add0b1c339da",
+               "id": "8",
+               "name": "Script",
+               "show_icon": false,
+               "source": "unknown",
+               "type": "url",
+               "url": "javascript:alert('x')",
+               "visit_count": 1
+            }, {
+               "date_added": "13442660801260288",
+               "date_last_used": "0",
+               "guid": "f45273ba-d1fe-4ffe-8f97-15c12571f4ea",
+               "id": "9",
+               "name": "Data",
+               "show_icon": false,
+               "source": "unknown",
+               "type": "url",
+               "url": "data:text/html,\u003Cb>x\u003C/b>",
+               "visit_count": 1
+            }, {
+               "children": [  ],
+               "date_added": "13442660801260545",
+               "date_last_used": "0",
+               "date_modified": "13442660801260545",
+               "guid": "dff1cc97-bdb8-427b-9235-f928a9a05ca5",
+               "id": "10",
+               "name": "Empty",
+               "source": "extension",
+               "type": "folder"
+            } ],
+            "date_added": "13442660801259439",
+            "date_last_used": "0",
+            "date_modified": "13442660801260605",
+            "guid": "84ebffc8-fffd-40d4-901e-c08a3e54292e",
+            "id": "7",
+            "name": "Zażółć 😀",
+            "source": "extension",
+            "type": "folder"
+         } ],
+         "date_added": "13442660798421984",
+         "date_last_used": "0",
+         "date_modified": "13442660801259564",
+         "guid": "0bc5d13f-2cba-5d74-951f-3f233fe6c908",
+         "id": "1",
+         "name": "Favorites bar",
+         "source": "unknown",
+         "type": "folder"
+      },
+      "other": {
+         "children": [ {
+            "date_added": "13442660801260849",
+            "date_last_used": "0",
+            "guid": "5b36e1a1-022b-47d4-96b2-36d1626c926e",
+            "id": "11",
+            "name": "Other",
+            "show_icon": false,
+            "source": "unknown",
+            "type": "url",
+            "url": "http://example.org/x#y",
+            "visit_count": 1
+         } ],
+         "date_added": "13442660798421984",
+         "date_last_used": "0",
+         "date_modified": "13442660801260849",
+         "guid": "82b081ec-3dd3-529c-8475-ab6c344590dd",
+         "id": "2",
+         "name": "Other favorites",
+         "source": "unknown",
+         "type": "folder"
+      },
+      "synced": {
+         "children": [  ],
+         "date_added": "13442660798421984",
+         "date_last_used": "0",
+         "date_modified": "0",
+         "guid": "4cf2e351-0e85-532b-bb37-df045d8f8d0f",
+         "id": "3",
+         "name": "Mobile favorites",
+         "source": "unknown",
+         "type": "folder"
+      },
+      "workspaces_v2": {
+         "children": [  ],
+         "date_added": "13442660798421984",
+         "date_last_used": "0",
+         "date_modified": "0",
+         "guid": "75aa6670-344f-549d-b742-660f029506ab",
+         "id": "4",
+         "name": "Workspaces",
+         "source": "unknown",
+         "type": "folder"
+      }
+   },
+   "version": 1
+}

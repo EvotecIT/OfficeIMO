@@ -7,14 +7,14 @@ internal sealed class PstStoreSessionBackend : IEmailStoreSessionBackend {
     internal PstStoreSessionBackend(Stream stream, EmailStoreFormat format,
         EmailStoreReaderOptions options, CancellationToken cancellationToken) {
         _reader = new PstStoreReader(options, _lifetime);
-        Guard(() => _reader.Open(stream, format, loadCompleteIndexes: false, cancellationToken));
+        Guard(() => _reader.Open(stream, format, cancellationToken));
     }
 
     public EmailStoreFormat Format => _reader.Format;
     public string? DisplayName => _reader.DisplayName;
     public long SourceLength => _reader.SourceLength;
     public IReadOnlyList<EmailStoreFolderInfo> Folders => _reader.Folders;
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _reader.Diagnostics;
+    public IReadOnlyList<EmailDiagnostic> Diagnostics => _reader.Diagnostics;
     internal bool IsPasswordProtected => _reader.IsPasswordProtected;
     internal bool IsOfficeImoWriterStore => _reader.IsOfficeImoWriterStore;
 

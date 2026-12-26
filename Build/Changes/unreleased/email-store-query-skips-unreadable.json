@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Reader.Email"
   ],
-  "description": "Reading a mail store with a query skips an item whose summary cannot be read and reports it as `EMAIL_STORE_READER_ITEM_SKIPPED`, instead of stopping the whole read. Set `ContinueOnItemError` to `false` to stop at the first unreadable item."
+  "description": "Reading a mail store with a query skips an item whose summary cannot be read and reports it as `EMAIL_STORE_READER_ITEM_SKIPPED`, instead of stopping the whole read. Set `ContinueOnError` to `false` to stop at the first unreadable item."
 }

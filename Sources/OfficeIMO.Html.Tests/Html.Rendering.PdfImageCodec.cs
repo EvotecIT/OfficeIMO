@@ -7,8 +7,8 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
-    // Independent two-frame WebP keeps this proof at the explicit caller-codec boundary.
-    private const string CodecAnimatedImage = "UklGRogAAABXRUJQVlA4WAoAAAACAAAADwAADwAAQU5JTQYAAAAAAAAAAABBTk1GKgAAAAAAAAAAAA8AAA8AAGQAAAJWUDhMEQAAAC8PwAMAB1CoohSv/4GI6H8AAEFOTUYqAAAAAAAAAAAADwAADwAAZAAAAFZQOEwRAAAALw/AAwAHUKjiFaX/gYjofwAA";
+    // Valid 16x16 TIFF with LZMA compression, which needs a caller codec.
+    private const string CallerCodecImage = "SUkqAFAAAAD9N3pYWgAAAP8S2UECAQMBACEBFnkgxO7gAv8ADV0Af4A8Fz4mR/wBtzwgAAAAAAAAASGABgAAAADtKJuoAAr8AgAAAAAAWVoKAAABAwABAAAAEAAAAAEBAwABAAAAEAAAAAIBAwADAAAAzgAAAAMBAwABAAAAbYgAAAYBAwABAAAAAgAAABEBBAABAAAACAAAABUBAwABAAAAAwAAABYBAwABAAAAEAAAABcBBAABAAAASAAAABwBAwABAAAAAQAAAAAAAAAIAAgACAA=";
 
     [Theory]
     [InlineData("")]
@@ -16,7 +16,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("clip-path:inset(0)")]
     public void HtmlPdf_ConfiguredRasterCodecPreservesNestedImages(string style) {
         var codec = new PdfRasterCodec(OfficeColor.Red);
-        var document = HtmlConversionDocument.Parse("<img style='" + style + "' src='data:image/webp;base64," + CodecAnimatedImage + "'>");
+        var document = HtmlConversionDocument.Parse("<img style='" + style + "' src='data:image/tiff;base64," + CallerCodecImage + "'>");
         var result = document.RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { ImageCodec = codec }));
         Assert.True(codec.Calls > 0);
@@ -26,7 +26,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlPdf_ImagePreparationDoesNotReuseAnotherExportsCodecDecision() {
-        var document = HtmlConversionDocument.Parse("<img src='data:image/webp;base64," + CodecAnimatedImage + "'>");
+        var document = HtmlConversionDocument.Parse("<img src='data:image/tiff;base64," + CallerCodecImage + "'>");
         byte[] Render(IOfficeRasterImageCodec? codec) => document.RenderPdf(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { ImageCodec = codec })).Value.ToBytes();
         Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(Render(null)));
@@ -37,7 +37,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlPdf_ImageCodecCannotBypassRasterPixelLimit() {
         var codec = new PdfRasterCodec(OfficeColor.Red);
-        var document = HtmlConversionDocument.Parse("<img src='data:image/webp;base64," + CodecAnimatedImage + "'>");
+        var document = HtmlConversionDocument.Parse("<img src='data:image/tiff;base64," + CallerCodecImage + "'>");
         var result = document.RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { ImageCodec = codec, MaxRasterPixels = 255 }));
         Assert.Equal(0, codec.Calls);
@@ -73,10 +73,10 @@ public sealed partial class HtmlRenderingTests {
     [InlineData(1, false, false)]
     [InlineData(16, true, false)]
     public void HtmlPdf_RasterizedDrawingEffectUsesInspectedCodecBoundary(int size, bool malformed, bool visible) {
-        byte[] bytes = Convert.FromBase64String(CodecAnimatedImage);
-        if (malformed) { bytes[20] = 0; bytes[21] = 0; bytes[22] = 0; }
+        byte[] bytes = Convert.FromBase64String(CallerCodecImage);
+        if (malformed) { bytes[4] = 0; bytes[5] = 0; }
         var codec = new PdfRasterCodec(OfficeColor.Red, size);
-        var document = HtmlConversionDocument.Parse(ImageHtml("image/webp", Convert.ToBase64String(bytes), true));
+        var document = HtmlConversionDocument.Parse(ImageHtml("image/tiff", Convert.ToBase64String(bytes), true));
         var result = document.RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { ImageCodec = codec }));
         Assert.Equal(malformed ? 0 : 1, codec.Calls);
@@ -94,9 +94,9 @@ public sealed partial class HtmlRenderingTests {
     private static string ImageHtml(string contentType, string base64, bool drawingEffect) {
         string src = "data:" + contentType + ";base64," + base64;
         if (!drawingEffect) return "<img src='" + src + "'>";
-        // An SVG luminance mask has no native PDF drawing equivalent, so the drawing is rasterized.
+        // PDF weighs the colours of a luminance mask differently than SVG, so a mask with colours is rasterized.
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'>"
-            + "<mask id='m' maskUnits='userSpaceOnUse' x='0' y='0' width='16' height='16'><rect width='16' height='16' fill='white'/></mask>"
+            + "<mask id='m' maskUnits='userSpaceOnUse' x='0' y='0' width='16' height='16'><rect width='1' height='1' fill='yellow'/><rect width='16' height='16' fill='white'/></mask>"
             + "<g mask='url(#m)'><image href='" + src + "' width='16' height='16'/></g></svg>";
         return "<img width='16' height='16' src='data:image/svg+xml;base64,"
             + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)) + "'>";
@@ -115,8 +115,8 @@ public sealed partial class HtmlRenderingTests {
         internal PdfRasterCodec(OfficeColor color, int size = 16) { _color = color; _size = size; }
         public bool TryDecode(byte[] bytes, string? contentType, out OfficeRasterImage? image) {
             image = null;
-            // This fixture codec supports WebP, not the containing SVG.
-            if (bytes.Length < 12 || bytes[0] != (byte)'R' || bytes[8] != (byte)'W') return false;
+            // This fixture codec supports TIFF, not the containing SVG.
+            if (bytes.Length < 4 || bytes[0] != (byte)'I' || bytes[2] != 42) return false;
             Calls++;
             image = new OfficeRasterImage(_size, _size, _color);
             return true;

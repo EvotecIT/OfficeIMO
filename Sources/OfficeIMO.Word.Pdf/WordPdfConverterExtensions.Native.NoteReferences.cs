@@ -38,7 +38,7 @@ namespace OfficeIMO.Word.Pdf {
                 NativeResolvedTextStyle style = ResolveNativeTextRunStyle(source ?? paragraph, paragraph,
                     tableDefaults, defaults, fontMap);
                 double? size = source != null ? style.FontSize ?? (useConfiguredTypography ? null : defaults.FontSize) :
-                    GetNativeParagraphStyleDefaults(paragraph).FontSize ?? tableDefaults.FontSize ?? (useConfiguredTypography ? null : defaults.FontSize);
+                    GetNativeParagraphStyleDefaults(paragraph, tableDefaults).FontSize ?? tableDefaults.FontSize ?? (useConfiguredTypography ? null : defaults.FontSize);
                 yield return style.ApplyTo(new PdfCore.PdfTextRun(numbersById.GetLabel(number),
                     bold: style.Bold, underline: style.Underline, italic: style.Italic, strikethrough: style.Strike,
                     color: style.Color, fontSize: ((double?)(size) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null), standardFont: style.Font, fontFamily: style.FontFamily,

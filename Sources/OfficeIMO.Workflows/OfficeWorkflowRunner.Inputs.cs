@@ -114,7 +114,7 @@ public sealed partial class OfficeWorkflowRunner {
                     "Lossless PDF optimization does not support the TextOnly output profile.",
                     nameof(request));
             }
-            if (request.Operation is OfficeWorkflowOperation.Optimize or OfficeWorkflowOperation.Repair or OfficeWorkflowOperation.Sanitize or OfficeWorkflowOperation.ExtractPages or OfficeWorkflowOperation.ProtectPdf or OfficeWorkflowOperation.RemovePdfProtection or OfficeWorkflowOperation.SignPdf or OfficeWorkflowOperation.ScanCleanup or OfficeWorkflowOperation.ConvertToPdfA) {
+            if (request.Operation is OfficeWorkflowOperation.Optimize or OfficeWorkflowOperation.Repair or OfficeWorkflowOperation.Sanitize or OfficeWorkflowOperation.ExtractPages or OfficeWorkflowOperation.ProtectPdf or OfficeWorkflowOperation.RemovePdfProtection or OfficeWorkflowOperation.SignPdf or OfficeWorkflowOperation.ScanCleanup or OfficeWorkflowOperation.ConvertToPdfA || IsPageEdit(request.Operation)) {
                 outputPath ??= Path.Combine(
                     Path.GetDirectoryName(inputPath)!,
                     Path.GetFileNameWithoutExtension(inputPath) + "." + request.Operation.ToString().ToLowerInvariant() + ".pdf");
@@ -147,6 +147,7 @@ public sealed partial class OfficeWorkflowRunner {
         if (scanCleanup != null && request.OutputProfile != OfficeConversionProfile.Faithful)
             throw new ArgumentException("Scan preparation does not support conversion output profiles.", nameof(request));
 
+        ValidatePageEdit(request);
         if (request.Operation == OfficeWorkflowOperation.ExtractPages) {
             if (request.MaxExtractedPages is < 1 or > 100000)
                 throw new ArgumentOutOfRangeException(nameof(request.MaxExtractedPages));
@@ -154,8 +155,8 @@ public sealed partial class OfficeWorkflowRunner {
                 throw new ArgumentException("Page extraction requires a page selector.", nameof(request));
             if (request.OutputProfile != OfficeConversionProfile.Faithful)
                 throw new ArgumentException("Page extraction supports only the Faithful output profile.", nameof(request));
-        } else if (request.PageSelector is not null) {
-            throw new ArgumentException("A page selector is valid only for page extraction.", nameof(request));
+        } else if (request.PageSelector is not null && !IsPageEdit(request.Operation)) {
+            throw new ArgumentException("A page selector is valid only for page extraction and page numbers.", nameof(request));
         }
 
         var encryption = request.OutputEncryption?.Clone();
@@ -176,7 +177,7 @@ public sealed partial class OfficeWorkflowRunner {
             if (request.OutputProfile != OfficeConversionProfile.Faithful)
                 throw new ArgumentException("PDF/A conversion supports only the Faithful output profile.", nameof(request));
             if (pdfAConversion is not null && (!IsPdfAProfile(pdfAConversion.Profile) || !Enum.IsDefined(typeof(OfficeIMO.Pdf.PdfAAttachmentPolicy), pdfAConversion.Attachments)))
-                throw new ArgumentException("Choose a PDF/A-2b, 2u, 3b, 3u, 4 or 4f profile and a defined attachment policy.", nameof(request));
+                throw new ArgumentException("Choose a PDF/A-1b, 2b, 2u, 3b, 3u, 4 or 4f profile and a defined attachment policy.", nameof(request));
         }
         if (request.PdfOptimization is not null) {
             if (request.Operation != OfficeWorkflowOperation.Optimize)
@@ -216,7 +217,7 @@ public sealed partial class OfficeWorkflowRunner {
             : request.InputStream;
         if (localDirectoryPackage && (inputStream is null || inputStream.SnapshotKind != OfficeWorkflowSourceSnapshotKind.DirectoryPackage || inputStream.SourcePublicationGuard is null))
             throw new ArgumentException("A directory-package owner must provide a directory snapshot input and package output-separation guard.");
-        if ((request.Operation is OfficeWorkflowOperation.ExtractPages or OfficeWorkflowOperation.ScanCleanup || securityOutput || pdfA || signing || registration is not null || wordImages) && inputStream is null && providerPackage is null) {
+        if ((request.Operation is OfficeWorkflowOperation.ExtractPages or OfficeWorkflowOperation.ScanCleanup || securityOutput || pdfA || signing || IsPageEdit(request.Operation) || registration is not null || wordImages) && inputStream is null && providerPackage is null) {
             inputStream = new OfficeWorkflowStreamInput(Path.GetFileName(inputPath), token => {
                 token.ThrowIfCancellationRequested();
                 return Task.FromResult<Stream>(OfficeWorkflowInputReader.OpenLocalRead(inputPath));
@@ -240,11 +241,11 @@ public sealed partial class OfficeWorkflowRunner {
             inputStream, request.ComparisonStream, request.OutputStream, encryption, request.PdfOwnerPassword ?? request.PdfPassword,
             request.OutputSigner, signatureOptions, request.OutputSignatureValidator, conversionOptions, scanCleanup, registration, registeredSettings, wordImageOptimization, providerPackage,
             request.PageSelector, request.MaxExtractedPages, request.ComparisonExpectedPages, request.ComparisonActualPages, unifiedOptions,
-            pdfAConversion,
+            pdfAConversion, request.PageNumbers?.Clone(), request.Watermark?.Clone(), request.PageCrop,
             request.PdfOptimization?.Clone());
     }
 
-    private static bool IsPdfAProfile(OfficeIMO.Pdf.PdfComplianceProfile profile) => profile is OfficeIMO.Pdf.PdfComplianceProfile.PdfA2B or
+    private static bool IsPdfAProfile(OfficeIMO.Pdf.PdfComplianceProfile profile) => profile is OfficeIMO.Pdf.PdfComplianceProfile.PdfA1B or OfficeIMO.Pdf.PdfComplianceProfile.PdfA2B or
         OfficeIMO.Pdf.PdfComplianceProfile.PdfA2U or OfficeIMO.Pdf.PdfComplianceProfile.PdfA3B or OfficeIMO.Pdf.PdfComplianceProfile.PdfA3U or
         OfficeIMO.Pdf.PdfComplianceProfile.PdfA4 or OfficeIMO.Pdf.PdfComplianceProfile.PdfA4F;
 

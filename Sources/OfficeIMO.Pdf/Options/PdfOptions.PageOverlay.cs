@@ -11,12 +11,14 @@ public sealed partial class PdfCreateOptions {
 
 /// <summary>Where an anchored run was laid out, in unscaled page points measured from the top-left corner.</summary>
 internal readonly struct PdfLayoutAnchorRectangle {
-    internal PdfLayoutAnchorRectangle(string anchor, double left, double top, double right, double bottom) {
+    internal PdfLayoutAnchorRectangle(string anchor, double left, double top, double right, double bottom, double lineTop, double lineBottom) {
         Anchor = anchor;
         Left = left;
         Top = top;
         Right = right;
         Bottom = bottom;
+        LineTop = lineTop;
+        LineBottom = lineBottom;
     }
 
     internal string Anchor { get; }
@@ -24,6 +26,9 @@ internal readonly struct PdfLayoutAnchorRectangle {
     internal double Top { get; }
     internal double Right { get; }
     internal double Bottom { get; }
+    /// <summary>The line the run stands in, with the paragraph spacing before its first and after its last line.</summary>
+    internal double LineTop { get; }
+    internal double LineBottom { get; }
 }
 
 /// <summary>A laid-out page passed to <see cref="PdfCreateOptions.PageOverlay"/>.</summary>

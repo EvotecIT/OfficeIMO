@@ -1,7 +1,7 @@
 using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
-public static partial class FastTransferMessageReader {
+internal static partial class FastTransferMessageReader {
     private sealed partial class Parser {
         private const ushort ServerId = 0x00FB;
         private static readonly Encoding StrictUnicode = new UnicodeEncoding(false, false, true);

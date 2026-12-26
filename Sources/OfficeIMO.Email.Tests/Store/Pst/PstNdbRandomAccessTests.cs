@@ -41,23 +41,22 @@ public sealed class PstNdbRandomAccessTests {
     }
 
     [Fact]
-    public void LazyOperationsShareOneTraversalBudget() {
+    public void EachLookupAndEachScanHasItsOwnTraversalBudget() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create());
         PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Pst);
         var options = new EmailStoreReaderOptions { MaxNodeCount = 6 };
         var reader = new PstNdbReader(stream, header, options,
             System.Threading.CancellationToken.None);
 
-        OfficeLimitExceededException exception =
-            Assert.Throws<OfficeLimitExceededException>(() =>
-            {
-                for (int index = 0; index < 10; index++) {
-                    Assert.True(reader.TryGetNode(0x8004, out _));
-                }
-            });
+        for (int index = 0; index < 1_000; index++) {
+            Assert.True(reader.TryGetNode(0x8004, out _));
+            Assert.Equal(4, reader.EnumerateNodes().Count());
+        }
 
+        var limited = new PstNdbReader(stream, header, new EmailStoreReaderOptions { MaxNodeCount = 2 },
+            System.Threading.CancellationToken.None);
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxNodeCount),
-            exception.LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => limited.EnumerateNodes().Count()).LimitName);
     }
 
     private static byte[] CreatePage(ref int reads, byte value) {

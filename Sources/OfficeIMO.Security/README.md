@@ -26,6 +26,8 @@ does not silently discover keys or enable network revocation.
 
 ## Use with format packages
 
+The [security capability matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.security-capabilities.md) shows what each format package does on its own and what needs this provider.
+
 Pass the same provider to the format API that owns the document structure:
 
 ```csharp
@@ -39,8 +41,34 @@ OfficePackageSignatureValidationReport validation = WordDocument.ValidateSignatu
 ```
 
 `OfficeIMO.Pdf` accepts it through `PdfCmsExternalSigner` and
-`PdfCmsSignatureCryptographyProvider`. `OfficeIMO.Email` accepts it through `EmailSmime.Verify` and
-`EmailSmime.Decrypt`. Structural signature inspection and fail-safe mutation policies do not require this package.
+`PdfCmsSignatureCryptographyProvider`. `OfficeIMO.Email` accepts it through `EmailDocument.Security.Verify` and
+`EmailDocument.Security.Decrypt`. Structural signature inspection and fail-safe mutation policies do not require this package.
+
+## Verify Content Credentials
+
+`OfficeC2paVerifier` checks C2PA Content Credentials in pictures, PDF files and ZIP packages in process and offline:
+
+```csharp
+using OfficeIMO.Provenance;
+using OfficeIMO.Security;
+
+OfficeProvenanceVerificationResult result = new OfficeC2paVerifier().Verify("photo.jpg",
+    new OfficeProvenanceVerificationOptions { TrustAnchorsPath = "anchors.pem" });
+
+Console.WriteLine(result.Status);
+foreach (string finding in result.Findings) {
+    Console.WriteLine(finding);
+}
+```
+
+It compares the content with what was signed, and checks the signature, the certificate, the timestamp and the
+credentials of earlier versions. `Invalid` means something was changed, or the certificate was not usable for signing,
+for example because it was revoked or had expired; the findings name the reason. `Untrusted` means everything matches
+but no trust anchor you supplied covers the signer, or the timestamp an expired certificate depends on. It is the best
+result without `TrustAnchorsPath` or `AllowedListPath`.
+Anything the verifier does not support is `Indeterminate`, never `Valid`. The
+[provenance support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.provenance-support-matrix.md#what-the-built-in-verifier-checks)
+lists every check.
 
 ## CMS signing and verification
 
@@ -55,7 +83,7 @@ foreach (CmsSignerVerificationResult signer in result.Signers) {
 }
 ```
 
-Signing uses platform `RSA` or `ECDsa` handles and does not export private keys. `CmsSigningOptions.UsePadesBaseline` creates detached baseline CMS with a SHA-256 signing-certificate-v2 binding and omits CMS signing-time. Verification supports RSA and ECDSA
+`SignCmsEncapsulated` creates a CMS message that contains the content. Signing uses platform `RSA` or `ECDsa` handles, including CNG and hardware-backed keys, and does not export private keys. `CmsSigningOptions.UsePadesBaseline` creates detached baseline CMS with a SHA-256 signing-certificate-v2 binding and omits CMS signing-time. Verification supports RSA and ECDSA
 signers and keeps mathematical signature, message digest, certificate trust, revocation, and timestamp outcomes
 separate. `CreateCmsVerificationSession(...)` shares operation-wide timestamp limits across related CMS containers.
 

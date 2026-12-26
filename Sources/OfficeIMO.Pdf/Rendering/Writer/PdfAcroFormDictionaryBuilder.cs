@@ -55,7 +55,7 @@ internal static partial class PdfAcroFormDictionaryBuilder {
         return BuildTextFieldAppearanceStreamDictionary(width, height, fontResources, contentLength);
     }
 
-    internal static string BuildTextFieldAppearanceStreamDictionary(double width, double height, IReadOnlyList<(string Name, int Id)> fontResources, int contentLength) {
+    internal static string BuildTextFieldAppearanceStreamDictionary(double width, double height, IReadOnlyList<(string Name, int Id)> fontResources, int contentLength, int rotation = 0) {
         Guard.Positive(width, nameof(width));
         Guard.Positive(height, nameof(height));
         Guard.NotNull(fontResources, nameof(fontResources));
@@ -68,7 +68,8 @@ internal static partial class PdfAcroFormDictionaryBuilder {
             .Append(Format(width))
             .Append(' ')
             .Append(Format(height))
-            .Append(']');
+            .Append(']')
+            .Append(BuildRotationMatrix(width, height, rotation));
         if (fontResources.Count > 0) {
             sb.Append(" /Resources << /Font <<");
             for (int i = 0; i < fontResources.Count; i++) {
@@ -95,7 +96,7 @@ internal static partial class PdfAcroFormDictionaryBuilder {
         return sb.ToString();
     }
 
-    internal static string BuildCheckBoxAppearanceStreamDictionary(double width, double height, int contentLength) {
+    internal static string BuildCheckBoxAppearanceStreamDictionary(double width, double height, int contentLength, int rotation = 0) {
         Guard.Positive(width, nameof(width));
         Guard.Positive(height, nameof(height));
         if (contentLength < 0) {
@@ -106,10 +107,18 @@ internal static partial class PdfAcroFormDictionaryBuilder {
             Format(width) +
             " " +
             Format(height) +
-            "] /Length " +
+            "]" + BuildRotationMatrix(width, height, rotation) + " /Length " +
             contentLength.ToString(System.Globalization.CultureInfo.InvariantCulture) +
             " >>";
     }
+
+    /// <summary>Turns an appearance counterclockwise by quarter turns and keeps its lower-left corner at the origin.</summary>
+    private static string BuildRotationMatrix(double width, double height, int rotation) => rotation switch {
+        90 => " /Matrix [0 1 -1 0 " + Format(height) + " 0]",
+        180 => " /Matrix [-1 0 0 -1 " + Format(width) + " " + Format(height) + "]",
+        270 => " /Matrix [0 -1 1 0 0 " + Format(width) + "]",
+        _ => string.Empty
+    };
 
     internal static string BuildTextFieldAppearanceContent(double width, double height, string value, double fontSize, PdfFormFieldStyle? style = null, string? encodedTextHex = null, PdfFormFieldTextAlignment? textAlignment = null, double? textWidth = null, string? fontResourceName = null, Func<string, string?>? encodeTextSegmentHex = null, Func<string, double, double>? measureTextSegmentWidth = null, Func<string, IReadOnlyList<PdfTextAppearanceSegment>>? encodeTextSegments = null, double? singleLineBaseline = null, int maximumMeasurementCharacters = PdfReadLimits.DefaultMaxDecodedTextCharacters, CancellationToken cancellationToken = default) {
         Guard.Positive(width, nameof(width));

@@ -114,7 +114,7 @@ namespace OfficeIMO.Excel {
                     .Where(name => name.Length > 0)
                     .ToArray();
                 var renames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                uint nextId = existing.Count == 0 ? 1U : existing.Max(column => column.UInt32Attribute("id") ?? 0U) + 1U;
+                uint nextId = columnNames.Count > existing.Count ? _excelDocument.NextTableColumnId(table, existing) : 0U;
                 for (int index = 0; index < columnNames.Count; index++) {
                     OfficeXmlNode column;
                     if (index < existing.Count) {

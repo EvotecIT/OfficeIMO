@@ -75,4 +75,42 @@ public sealed class PdfScalarCoverageProofTests {
         }
         Assert.Empty(font.GetUsedGlyphIds());
     }
+
+    // Font selection asks only whether a face covers a run and skips the diagnostics. The two must never disagree,
+    // or a run picks a face the writer then rejects.
+    [Theory]
+    [InlineData("")]
+    [InlineData("AB")]
+    [InlineData("A\n\tB\r")]
+    [InlineData("ABZ")]
+    [InlineData("A\u0001")]
+    [InlineData("A\u007F")]
+    [InlineData("A\u200BB")]
+    [InlineData("\U0001F600A")]
+    [InlineData("A\U0001F601")]
+    public void CoverageAnswerMatchesTheDiagnostics(string text) {
+        PdfTrueTypeFontProgram font = PdfTrueTypeFontProgram.Parse(
+            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, 'A', 'B', 0x1F600), "Coverage");
+        bool covered = PdfTextDiagnostics.AnalyzeEmbeddedFontText(text, font.ForkForDocument()).Count == 0;
+
+        Assert.Equal(covered, PdfTextDiagnostics.CoversEmbeddedFontText(text, font));
+        Assert.Equal(covered, PdfTextDiagnostics.CoversEmbeddedFontText(text, font));
+        Assert.Empty(font.GetUsedGlyphIds());
+    }
+
+    [Theory]
+    [InlineData('A', 0xD83D)]
+    [InlineData('Z', 0xDE00)]
+    public void CoverageAnswerRejectsUnpairedSurrogatesLikeTheDiagnostics(char first, int surrogate) {
+        // Test data cannot carry an unpaired surrogate, so the text is put together here.
+        string text = new string(new[] { first, (char)surrogate });
+        PdfTrueTypeFontProgram font = PdfTrueTypeFontProgram.Parse(
+            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, 'A'), "Coverage");
+        Exception expected = Assert.ThrowsAny<Exception>(() => PdfTextDiagnostics.AnalyzeEmbeddedFontText(text, font));
+
+        Exception actual = Assert.ThrowsAny<Exception>(() => PdfTextDiagnostics.CoversEmbeddedFontText(text, font));
+
+        Assert.Equal(expected.GetType(), actual.GetType());
+        Assert.Equal(expected.Message, actual.Message);
+    }
 }

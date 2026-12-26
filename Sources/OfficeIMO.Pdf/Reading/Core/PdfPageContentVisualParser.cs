@@ -72,12 +72,19 @@ internal static partial class PdfPageContentVisualParser {
         Action? operationCheck = null,
         double? initialMiterLimit = null,
         Action<int>? strokeDashProjectionConsumer = null,
-        int maxGraphicsStateDepth = PdfReadLimits.DefaultMaxGraphicsStateDepth) {
+        int maxGraphicsStateDepth = PdfReadLimits.DefaultMaxGraphicsStateDepth,
+        Matrix2D? contentTransform = null,
+        bool outlineStrokes = false,
+        PdfStrokeOutlineBudget? strokeOutlineBudget = null) {
         if (content.IsNullOrEmpty) {
             return Array.Empty<PdfPageVisualPrimitive>();
         }
 
-        var parser = new Parser(content, pageWidth, pageHeight, graphicsStates, colorSpaces, shadings, shadingPatterns, tilingPatterns, optionalContentVisibility, paintOrderBase, paintOrderScale, paintOrderOffset, initialClipPath, initialFillColor, initialFillColorSpace, initialFillOpacity, initialStrokeColor, initialStrokeColorSpace, initialStrokeOpacity, initialStrokeWidth, initialStrokeDashStyle, initialStrokeLineCap, initialStrokeLineJoin, maxOperations, patternBaseColorSpaces, maxNestingDepth, maxOperands, primitiveVisitor, retainPrimitiveData, scaleStrokeWidthWithTransform, unsupportedShadingTransformVisitor, requireExactType3ShadingProjection, authoredShadingInvocationVisitor, unrenderedShadingVisitor, unsupportedOperatorVisitor, initialFillPattern, initialStrokePattern, textClippingBudget, initialRenderingIntent, initialFillColorSelection, initialStrokeColorSelection, outputIntentColorTransform, inlineImageArrayComponentCount, initialStrokeDashPattern, operationCheck, initialMiterLimit, maxGraphicsStateDepth);
+        var parser = new Parser(content, pageWidth, pageHeight, graphicsStates, colorSpaces, shadings, shadingPatterns, tilingPatterns, optionalContentVisibility, paintOrderBase, paintOrderScale, paintOrderOffset, initialClipPath, initialFillColor, initialFillColorSpace, initialFillOpacity, initialStrokeColor, initialStrokeColorSpace, initialStrokeOpacity, initialStrokeWidth, initialStrokeDashStyle, initialStrokeLineCap, initialStrokeLineJoin, maxOperations, patternBaseColorSpaces, maxNestingDepth, maxOperands, primitiveVisitor, retainPrimitiveData, scaleStrokeWidthWithTransform, unsupportedShadingTransformVisitor, requireExactType3ShadingProjection, authoredShadingInvocationVisitor, unrenderedShadingVisitor, unsupportedOperatorVisitor, initialFillPattern, initialStrokePattern, textClippingBudget, initialRenderingIntent, initialFillColorSelection, initialStrokeColorSelection, outputIntentColorTransform, inlineImageArrayComponentCount, initialStrokeDashPattern, operationCheck, initialMiterLimit, maxGraphicsStateDepth) {
+            PatternBaseTransform = contentTransform ?? Matrix2D.Identity,
+            OutlinesStrokes = outlineStrokes,
+            StrokeOutlineBudget = strokeOutlineBudget ?? new PdfStrokeOutlineBudget()
+        };
         parser.SetStrokeDashProjectionConsumer(strokeDashProjectionConsumer);
         return parser.Parse();
     }
@@ -256,6 +263,9 @@ internal static partial class PdfPageContentVisualParser {
         private readonly OfficeColor? _initialStrokeTilingTint;
         private readonly PdfPageColorSpace? _initialStrokePatternBaseColorSpace;
         private readonly Matrix2D _initialStrokePatternPaintTransform;
+        // A pattern matrix starts from the initial matrix of the page or form that uses the pattern,
+        // never from the matrix in effect when the pattern is selected (ISO 32000-1, 8.7.3.1).
+        internal Matrix2D PatternBaseTransform { get; init; } = Matrix2D.Identity;
         private GraphicsState _state;
         private PdfPageTilingPatternResource? _fillTilingPattern;
         private OfficeColor? _fillTilingTint;
@@ -477,8 +487,17 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private void AddPrimitive(PdfPageVisualPrimitive primitive) {
+            if (_paintsTextPattern) primitive = primitive with { IsTextPattern = true };
             primitive = primitive.WithSourceOperatorIndex(_currentOperatorIndex)
                 .WithStrokeStyle(_state.MiterLimit, double.IsPositiveInfinity(_state.StrokeWidth));
+            if (_capturedPrimitives != null) {
+                _capturedPrimitives.Add(primitive);
+                return;
+            }
+            EmitPrimitive(primitive);
+        }
+
+        private void EmitPrimitive(PdfPageVisualPrimitive primitive) {
             if (_primitiveVisitor != null) {
                 _primitiveVisitor(primitive);
             } else {
@@ -488,6 +507,8 @@ internal static partial class PdfPageContentVisualParser {
 
         private double GetPaintOrder(int operatorIndex) => _paintOrderBase + ((operatorIndex + _paintOrderOffset) * _paintOrderScale);
 
+        // Text operators outnumber all others and change nothing here. Keep this frame small, so they do not pay for
+        // the graphics-state copies of the operators that do.
         private void ApplyOperator(string op, double paintOrder, bool hasInvalidOperands) {
             bool hasValidMarkedContentOperands = HasValidMarkedContentOperands(op, hasInvalidOperands);
             if (!hasValidMarkedContentOperands) {
@@ -505,378 +526,50 @@ internal static partial class PdfPageContentVisualParser {
             }
             switch (op) {
                 case "q":
-                    _stack.Push(_state);
-                    _colorStateStack.Push((_renderingIntent, _fillColorSelection, _strokeColorSelection));
-                    _inexactDashStack.Push(_hasInexactDash);
-                    _tilingStack.Push((_fillTilingPattern, _fillTilingTint, _fillPatternBaseColorSpace, _fillPatternPaintTransform, _strokeTilingPattern, _strokeTilingTint, _strokePatternBaseColorSpace, _strokePatternPaintTransform));
-                    break;
                 case "Q":
-                    _state = _stack.Count > 0 ? _stack.Pop() : _initialState;
-                    if (_colorStateStack.Count > 0) {
-                        (OfficeIccRenderingIntent Intent, PdfPaintColorSelection? Fill, PdfPaintColorSelection? Stroke) restoredColor = _colorStateStack.Pop();
-                        _renderingIntent = restoredColor.Intent;
-                        _fillColorSelection = restoredColor.Fill;
-                        _strokeColorSelection = restoredColor.Stroke;
-                    } else {
-                        _renderingIntent = _initialRenderingIntent;
-                        _fillColorSelection = _initialFillColorSelection;
-                        _strokeColorSelection = _initialStrokeColorSelection;
-                    }
-                    _hasInexactDash = _inexactDashStack.Count > 0 && _inexactDashStack.Pop();
-                    if (_tilingStack.Count > 0) {
-                        (PdfPageTilingPatternResource? Fill, OfficeColor? FillTint, PdfPageColorSpace? FillBase, Matrix2D FillTransform, PdfPageTilingPatternResource? Stroke, OfficeColor? StrokeTint, PdfPageColorSpace? StrokeBase, Matrix2D StrokeTransform) restored = _tilingStack.Pop();
-                        _fillTilingPattern = restored.Fill;
-                        _fillTilingTint = restored.FillTint;
-                        _fillPatternBaseColorSpace = restored.FillBase;
-                        _fillPatternPaintTransform = restored.FillTransform;
-                        _strokeTilingPattern = restored.Stroke;
-                        _strokeTilingTint = restored.StrokeTint;
-                        _strokePatternBaseColorSpace = restored.StrokeBase;
-                        _strokePatternPaintTransform = restored.StrokeTransform;
-                    } else {
-                        _fillTilingPattern = _initialFillTilingPattern;
-                        _fillTilingTint = _initialFillTilingTint;
-                        _fillPatternBaseColorSpace = _initialFillPatternBaseColorSpace;
-                        _fillPatternPaintTransform = _initialFillPatternPaintTransform;
-                        _strokeTilingPattern = _initialStrokeTilingPattern;
-                        _strokeTilingTint = _initialStrokeTilingTint;
-                        _strokePatternBaseColorSpace = _initialStrokePatternBaseColorSpace;
-                        _strokePatternPaintTransform = _initialStrokePatternPaintTransform;
-                    }
-                    break;
                 case "cm":
-                    if (HasExactFiniteNumbers(6)) {
-                        Matrix2D matrix = new Matrix2D(
-                            NumberAt(_args.Count - 6),
-                            NumberAt(_args.Count - 5),
-                            NumberAt(_args.Count - 4),
-                            NumberAt(_args.Count - 3),
-                            NumberAt(_args.Count - 2),
-                            NumberAt(_args.Count - 1));
-                        _state = _state.WithTransform(Matrix2D.Multiply(_state.Transform, matrix));
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("cm");
-                    }
-
-                    break;
                 case "w":
-                    if (HasExactFiniteNumbers(1) && NumberAt(0) >= 0D) {
-                        _state = _state.WithStrokeWidth(ResolveStrokeWidth(NumberAt(0)));
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("w");
-                    }
-
-                    break;
                 case "J":
-                    if (HasExactIntegerInRange(0, 2)) {
-                        _state = _state.WithStrokeLineCap(ReadLineCap(NumberAt(0)));
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("J");
-                    }
-
-                    break;
                 case "j":
-                    if (HasExactIntegerInRange(0, 2)) {
-                        _state = _state.WithStrokeLineJoin(ReadLineJoin(NumberAt(0)));
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("j");
-                    }
-
-                    break;
                 case "d":
-                    if (_args.Count == 2 && _args[0] is double[] dashArray && _args.TryGetNumber(1, out double dashPhase)) {
-                        var dashPattern = new PdfStrokeDashPattern(dashArray, dashPhase);
-                        if (TryReadExactDashStyle(dashArray, dashPhase, out OfficeStrokeDashStyle exactStyle)) {
-                            _state = _state.WithStrokeDash(exactStyle, dashPattern);
-                            _hasInexactDash = false;
-                        } else {
-                            _state = _state.WithStrokeDash(ReadDashStyle(dashArray), dashPattern);
-                            _hasInexactDash = true;
-                        }
-                    } else {
-                        _hasInexactDash = true;
-                    }
-
-                    break;
                 case "gs":
-                    if (_args.Count == 1 && _args[0] is string graphicsStateName) {
-                        ApplyGraphicsStateResource(graphicsStateName);
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("gs");
-                    }
-
-                    break;
                 case "M":
-                    if (HasExactFiniteNumbers(1) && NumberAt(0) >= 1D) {
-                        _state = _state.WithMiterLimit(NumberAt(0));
-                    }
-
-                    break;
                 case "ri":
-                    if (_args.Count == 1 && _args[0] is string renderingIntentName) {
-                        ApplyRenderingIntent(PdfRenderingIntentResolver.FromName(renderingIntentName));
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("ri");
-                    }
-
+                    ApplyStateOperator(op);
                     break;
                 case "cs":
-                    if (_args.Count == 1 &&
-                        _args[0] is string fillColorSpaceName &&
-                        TryReadColorSpace(fillColorSpaceName, out PdfPageColorSpace fillColorSpace)) {
-                        _state = _state.WithFillColorSpace(fillColorSpace);
-                        _fillPatternBaseColorSpace = ReadPatternBaseColorSpace(fillColorSpaceName, fillColorSpace);
-                        _fillTilingPattern = null;
-                        _fillTilingTint = null;
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("cs");
-                    }
-
-                    break;
                 case "CS":
-                    if (_args.Count == 1 &&
-                        _args[0] is string strokeColorSpaceName &&
-                        TryReadColorSpace(strokeColorSpaceName, out PdfPageColorSpace strokeColorSpace)) {
-                        _state = _state.WithStrokeColorSpace(strokeColorSpace);
-                        _strokePatternBaseColorSpace = ReadPatternBaseColorSpace(strokeColorSpaceName, strokeColorSpace);
-                        _strokeTilingPattern = null;
-                        _strokeTilingTint = null;
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("CS");
-                    }
-
-                    break;
                 case "sc":
                 case "scn":
-                    if (op == "scn" &&
-                        _state.FillColorSpace == PdfPageColorSpaceKind.Pattern &&
-                        _args.Count >= 1 &&
-                        _args[_args.Count - 1] is string fillPatternName) {
-                        if (TryReadTilingPattern(fillPatternName, out PdfPageTilingPatternResource fillTilingPattern)) {
-                            _fillTilingPattern = fillTilingPattern;
-                            _fillTilingTint = fillTilingPattern.Uncolored ? ReadPatternTint(_state.FillColor, _fillPatternBaseColorSpace) : null;
-                            _fillPatternPaintTransform = _state.Transform;
-                            _state = _state.WithoutFillPattern();
-                        } else if (TryReadShadingPattern(fillPatternName, out PdfPageShadingPatternResource fillPattern)) {
-                            _fillTilingPattern = null;
-                            _fillTilingTint = null;
-                            _fillPatternPaintTransform = _state.Transform;
-                            _state = _state.WithFillPattern(fillPattern);
-                        }
-                    } else if (_args.Count == _state.FillColorSpace.ComponentCount &&
-                               TryApplyFillColor(_state.FillColorSpace, out OfficeColor fillColor)) {
-                        _fillTilingPattern = null;
-                        _fillTilingTint = null;
-                        _state = _state.WithFillColor(fillColor);
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke(op);
-                    }
-
-                    break;
                 case "SC":
                 case "SCN":
-                    if (op == "SCN" &&
-                        _state.StrokeColorSpace == PdfPageColorSpaceKind.Pattern &&
-                        _args.Count >= 1 &&
-                        _args[_args.Count - 1] is string strokePatternName) {
-                        if (TryReadTilingPattern(strokePatternName, out PdfPageTilingPatternResource strokeTilingPattern)) {
-                            _strokeTilingPattern = strokeTilingPattern;
-                            _strokeTilingTint = strokeTilingPattern.Uncolored ? ReadPatternTint(_state.StrokeColor, _strokePatternBaseColorSpace) : null;
-                            _strokePatternPaintTransform = _state.Transform;
-                            _state = _state.WithoutStrokePattern();
-                        } else if (TryReadShadingPattern(strokePatternName, out PdfPageShadingPatternResource strokePattern)) {
-                            _strokeTilingPattern = null;
-                            _strokeTilingTint = null;
-                            _strokePatternPaintTransform = _state.Transform;
-                            _state = _state.WithStrokePattern(strokePattern);
-                        }
-                    } else if (_args.Count == _state.StrokeColorSpace.ComponentCount &&
-                               TryApplyStrokeColor(_state.StrokeColorSpace, out OfficeColor strokeColor)) {
-                        _strokeTilingPattern = null;
-                        _strokeTilingTint = null;
-                        _state = _state.WithStrokeColor(strokeColor);
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke(op);
-                    }
-
-                    break;
                 case "rg":
-                    if (HasExactFiniteNumbers(3) && TryApplyFillColor(PdfPageColorSpaceKind.DeviceRgb, out OfficeColor rgbFill)) {
-                        _fillTilingPattern = null;
-                        _fillTilingTint = null;
-                        _state = _state.WithFillColor(rgbFill, PdfPageColorSpaceKind.DeviceRgb);
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("rg");
-                    }
-
-                    break;
                 case "RG":
-                    if (HasExactFiniteNumbers(3) && TryApplyStrokeColor(PdfPageColorSpaceKind.DeviceRgb, out OfficeColor rgbStroke)) {
-                        _strokeTilingPattern = null;
-                        _strokeTilingTint = null;
-                        _state = _state.WithStrokeColor(rgbStroke, PdfPageColorSpaceKind.DeviceRgb);
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("RG");
-                    }
-
-                    break;
                 case "g":
-                    if (HasExactFiniteNumbers(1) && TryApplyFillColor(PdfPageColorSpaceKind.DeviceGray, out OfficeColor grayFill)) {
-                        _fillTilingPattern = null;
-                        _fillTilingTint = null;
-                        _state = _state.WithFillColor(grayFill, PdfPageColorSpaceKind.DeviceGray);
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("g");
-                    }
-
-                    break;
                 case "G":
-                    if (HasExactFiniteNumbers(1) && TryApplyStrokeColor(PdfPageColorSpaceKind.DeviceGray, out OfficeColor grayStroke)) {
-                        _strokeTilingPattern = null;
-                        _strokeTilingTint = null;
-                        _state = _state.WithStrokeColor(grayStroke, PdfPageColorSpaceKind.DeviceGray);
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("G");
-                    }
-
-                    break;
                 case "k":
-                    if (HasExactFiniteNumbers(4) && TryApplyFillColor(PdfPageColorSpaceKind.DeviceCmyk, out OfficeColor cmykFill)) {
-                        _fillTilingPattern = null;
-                        _fillTilingTint = null;
-                        _state = _state.WithFillColor(cmykFill, PdfPageColorSpaceKind.DeviceCmyk);
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("k");
-                    }
-
-                    break;
                 case "K":
-                    if (HasExactFiniteNumbers(4) && TryApplyStrokeColor(PdfPageColorSpaceKind.DeviceCmyk, out OfficeColor cmykStroke)) {
-                        _strokeTilingPattern = null;
-                        _strokeTilingTint = null;
-                        _state = _state.WithStrokeColor(cmykStroke, PdfPageColorSpaceKind.DeviceCmyk);
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("K");
-                    }
-
+                    ApplyColorOperator(op);
                     break;
                 case "re":
-                    if (HasExactFiniteNumbers(4)) {
-                        AddRectanglePath(NumberAt(_args.Count - 4), NumberAt(_args.Count - 3), NumberAt(_args.Count - 2), NumberAt(_args.Count - 1));
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("re");
-                    }
-
-                    break;
                 case "m":
-                    if (HasExactFiniteNumbers(2)) {
-                        MoveTo(NumberAt(_args.Count - 2), NumberAt(_args.Count - 1));
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("m");
-                    }
-
-                    break;
                 case "l":
-                    if (HasExactFiniteNumbers(2)) {
-                        LineTo(NumberAt(_args.Count - 2), NumberAt(_args.Count - 1));
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("l");
-                    }
-
-                    break;
                 case "c":
-                    if (HasExactFiniteNumbers(6)) {
-                        CubicTo(
-                            NumberAt(_args.Count - 6),
-                            NumberAt(_args.Count - 5),
-                            NumberAt(_args.Count - 4),
-                            NumberAt(_args.Count - 3),
-                            NumberAt(_args.Count - 2),
-                            NumberAt(_args.Count - 1));
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("c");
-                    }
-
-                    break;
                 case "v":
-                    if (HasExactFiniteNumbers(4) && _path.Count > 0) {
-                        (double X, double Y) current = _path[_path.Count - 1];
-                        CubicTo(
-                            current.X,
-                            current.Y,
-                            NumberAt(_args.Count - 4),
-                            NumberAt(_args.Count - 3),
-                            NumberAt(_args.Count - 2),
-                            NumberAt(_args.Count - 1),
-                            firstControlAlreadyTransformed: true);
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("v");
-                    }
-
-                    break;
                 case "y":
-                    if (HasExactFiniteNumbers(4)) {
-                        double endX = NumberAt(_args.Count - 2);
-                        double endY = NumberAt(_args.Count - 1);
-                        CubicTo(
-                            NumberAt(_args.Count - 4),
-                            NumberAt(_args.Count - 3),
-                            endX,
-                            endY,
-                            endX,
-                            endY);
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("y");
-                    }
-
-                    break;
                 case "h":
-                    if (_args.Count == 0) {
-                        ClosePath();
-                    } else {
-                        _unsupportedOperatorVisitor?.Invoke("h");
-                    }
-
-                    break;
                 case "W":
-                    if (!HasHiddenContent()) {
-                        CaptureClipPath(OfficeFillRule.NonZero);
-                    }
-
-                    break;
                 case "W*":
-                    if (!HasHiddenContent()) {
-                        CaptureClipPath(OfficeFillRule.EvenOdd);
-                    }
-
-                    break;
                 case "f":
                 case "F":
-                    PaintPath(fill: true, stroke: false, OfficeFillRule.NonZero, paintOrder);
-                    break;
                 case "f*":
-                    PaintPath(fill: true, stroke: false, OfficeFillRule.EvenOdd, paintOrder);
-                    break;
                 case "S":
-                    PaintPath(fill: false, stroke: true, OfficeFillRule.NonZero, paintOrder);
-                    break;
                 case "s":
-                    ClosePath();
-                    PaintPath(fill: false, stroke: true, OfficeFillRule.NonZero, paintOrder);
-                    break;
                 case "B":
-                    PaintPath(fill: true, stroke: true, OfficeFillRule.NonZero, paintOrder);
-                    break;
                 case "B*":
-                    PaintPath(fill: true, stroke: true, OfficeFillRule.EvenOdd, paintOrder);
-                    break;
                 case "b":
-                    ClosePath();
-                    PaintPath(fill: true, stroke: true, OfficeFillRule.NonZero, paintOrder);
-                    break;
                 case "b*":
-                    ClosePath();
-                    PaintPath(fill: true, stroke: true, OfficeFillRule.EvenOdd, paintOrder);
+                    ApplyPathOperator(op, paintOrder);
                     break;
                 case "sh":
                     if (_args.Count == 1 && _args[0] is string shadingName) {
@@ -885,6 +578,13 @@ internal static partial class PdfPageContentVisualParser {
                         _unsupportedOperatorVisitor?.Invoke("sh");
                     }
 
+                    break;
+                case "Tj":
+                case "TJ":
+                case "'":
+                case "\"":
+                    if (_compatibilityDepth == 0 && !HasHiddenContent() && !HasValidTextStateOperands(op)) _unsupportedOperatorVisitor?.Invoke(op);
+                    if (OutlinesStrokes && (_fillTilingPattern != null || _state.FillPattern.HasValue)) PaintTextPattern(paintOrder);
                     break;
                 case "n":
                     ClearPath();
@@ -963,30 +663,51 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private void PaintPath(bool fill, bool stroke, OfficeFillRule fillRule, double paintOrder) {
-            if (_path.Count < 2) {
-                ClearPath();
-                return;
+            if (_path.Count > 0 && !HasHiddenContent()) {
+                fill &= !_state.FillColorSpace.SuppressesPaint;
+                stroke &= !_state.StrokeColorSpace.SuppressesPaint;
+                if (!fill || !stroke || !TryPaintCompoundPath(fillRule, paintOrder)) PaintCurrentPath(fill, stroke, fillRule, paintOrder);
             }
+            ClearPath();
+        }
 
-            if (HasHiddenContent()) {
-                ClearPath();
-                return;
-            }
+        private bool _paintsTextPattern;
 
-            fill &= !_state.FillColorSpace.SuppressesPaint;
-            stroke &= !_state.StrokeColorSpace.SuppressesPaint;
-            if (!fill && !stroke) {
-                ClearPath();
-                return;
-            }
+        /// <summary>Paints the active fill pattern over the clip; the page drawing limits it to the glyphs of the text.</summary>
+        private void PaintTextPattern(double paintOrder) {
+            if (_path.Count > 0 || HasHiddenContent() || _state.FillColorSpace.SuppressesPaint ||
+                !TryGetShadingPaintBounds(out double x, out double y, out double width, out double height)) return;
+            _path.Add((x, _pageHeight - y));
+            _path.Add((x + width, _pageHeight - y));
+            _path.Add((x + width, _pageHeight - y - height));
+            _path.Add((x, _pageHeight - y - height));
+            _path.Add((x, _pageHeight - y));
+            _pathCommands.Add(OfficePathCommand.MoveTo(new OfficePoint(x, y)));
+            _pathCommands.Add(OfficePathCommand.LineTo(new OfficePoint(x + width, y)));
+            _pathCommands.Add(OfficePathCommand.LineTo(new OfficePoint(x + width, y + height)));
+            _pathCommands.Add(OfficePathCommand.LineTo(new OfficePoint(x, y + height)));
+            _pathCommands.Add(OfficePathCommand.Close());
+            _paintsTextPattern = true;
+            PaintCurrentPath(fill: true, stroke: false, OfficeFillRule.NonZero, paintOrder);
+            _paintsTextPattern = false;
+            _path.Clear();
+            _pathCommands.Clear();
+        }
 
+        private void PaintCurrentPath(bool fill, bool stroke, OfficeFillRule fillRule, double paintOrder) {
+            if (!fill && !stroke) return;
             if (stroke && _hasInexactDash) _unsupportedOperatorVisitor?.Invoke("d");
+            if (stroke && OutlinesStrokes && fill && NeedsSeparateStroke()) {
+                PaintCurrentPath(fill: true, stroke: false, fillRule, paintOrder);
+                PaintCurrentPath(fill: false, stroke: true, fillRule, paintOrder);
+                return;
+            }
+            if (!fill && TryPaintStrokeOutline(paintOrder)) return;
+            if (_path.Count < 2) return;
             if (fill && TryPaintFieldPatternFill(fillRule, paintOrder)) {
                 fill = false;
-                if (!stroke) {
-                    ClearPath();
-                    return;
-                }
+                if (!stroke) return;
+                if (TryPaintStrokeOutline(paintOrder)) return;
             }
             if (stroke && _state.StrokePattern?.Shading.FunctionShading != null) _unsupportedShadingTransformVisitor?.Invoke();
             bool isAxisAlignedRectangle = TryCreateAxisAlignedRectangle(
@@ -1096,7 +817,7 @@ internal static partial class PdfPageContentVisualParser {
                     paintOrder,
                     fill ? CreateTilingPatternPaint(_fillTilingPattern, _fillTilingTint, _fillPatternPaintTransform, _state.FillOpacity) : null,
                     stroke && _state.StrokeWidth > 0D ? CreateTilingPatternPaint(_strokeTilingPattern, _strokeTilingTint, _strokePatternPaintTransform, _state.StrokeOpacity) : null,
-                    _retainPrimitiveData,
+                    _retainPrimitiveData && ReferenceEquals(pathCommands, _pathCommands),
                     stroke && _state.StrokeWidth > 0D ? GetRenderedStrokeDashPattern() : null,
                     out PdfPageVisualPrimitive pathPrimitive)) {
                     AddPrimitive(pathPrimitive);
@@ -1104,8 +825,6 @@ internal static partial class PdfPageContentVisualParser {
                     AddStrokedPathSegments(pathCommands, paintOrder);
                 }
             }
-
-            ClearPath();
         }
 
         private bool TryReadShadingPattern(string patternName, out PdfPageShadingPatternResource pattern) {
@@ -1340,9 +1059,15 @@ internal static partial class PdfPageContentVisualParser {
             if (_state.FillPattern is not PdfPageShadingPatternResource pattern ||
                 pattern.Shading.FunctionShading is not PdfFunctionShading field ||
                 _requireExactType3ShadingProjection ||
-                !TryGetPathBounds(out double x, out double y, out double width, out double height) ||
-                !PdfPageClipPath.TryCreatePath(CloseFilledSubpaths(_pathCommands), fillRule, out PdfPageClipPath pathClip)) return false;
-            Matrix2D shadingToPage = Matrix2D.Multiply(_fillPatternPaintTransform, pattern.Matrix);
+                !TryGetPathBounds(out double x, out double y, out double width, out double height)) return false;
+            return PaintPatternField(field, pattern, _fillPatternPaintTransform, CloseFilledSubpaths(_pathCommands), fillRule,
+                x, y, width, height, _state.FillOpacity, paintOrder);
+        }
+
+        private bool PaintPatternField(PdfFunctionShading field, PdfPageShadingPatternResource pattern, Matrix2D paintTransform,
+            List<OfficePathCommand> area, OfficeFillRule fillRule, double x, double y, double width, double height, double? opacity, double paintOrder) {
+            if (!PdfPageClipPath.TryCreatePath(area, fillRule, out PdfPageClipPath pathClip)) return false;
+            Matrix2D shadingToPage = Matrix2D.Multiply(paintTransform, pattern.Matrix);
             if (!IsRepresentableRadialShadingTransform(shadingToPage)) {
                 _unsupportedShadingTransformVisitor?.Invoke();
                 return true;
@@ -1351,7 +1076,7 @@ internal static partial class PdfPageContentVisualParser {
                 .Then(new OfficeTransform(1D, 0D, 0D, -1D, 0D, _pageHeight));
             PdfPageClipPath clip = _textClippingBudget.ResolveActiveClip(_state.ClipPath, pathClip);
             AddPrimitive(PdfPageVisualPrimitive.FunctionRectangle(x, y, width, height,
-                new PdfPageFunctionPaint(field, transform), _state.FillOpacity, clip, paintOrder));
+                new PdfPageFunctionPaint(field, transform), opacity, clip, paintOrder));
             return true;
         }
 
@@ -1682,6 +1407,8 @@ internal static partial class PdfPageContentVisualParser {
             _pathCommands.Add(OfficePathCommand.MoveTo(ToOfficePoint(point)));
         }
 
+        private OfficeFillRule? _pendingClipRule;
+
         private void CaptureClipPath(OfficeFillRule fillRule) {
             if (_path.Count < 2) {
                 _state = _state.WithClipPath(_textClippingBudget.ResolveActiveClip(
@@ -1710,8 +1437,11 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private void ClosePath() {
-            if (_path.Count == 0 || _currentSubpathStartIndex < 0 || _currentSubpathStartIndex >= _path.Count || !_currentSubpathHasDraw) {
-                return;
+            if (_path.Count == 0 || _currentSubpathStartIndex < 0 || _currentSubpathStartIndex >= _path.Count) return;
+            if (!_currentSubpathHasDraw) {
+                // A move closed at once is a dot under round caps; other readers of the path have no use for it.
+                if (!OutlinesStrokes || _pathCommands.Count == 0 || _pathCommands[_pathCommands.Count - 1].Kind != OfficePathCommandKind.MoveTo) return;
+                _currentSubpathHasDraw = true;
             }
 
             _path.Add(_path[_currentSubpathStartIndex]);
@@ -1784,6 +1514,11 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private void ClearPath() {
+            // The clip takes effect after the operator that ends its path has painted (ISO 32000-1, 8.5.4).
+            if (_pendingClipRule is OfficeFillRule clipRule) {
+                _pendingClipRule = null;
+                CaptureClipPath(clipRule);
+            }
             _path.Clear();
             _pathCommands.Clear();
             _currentSubpathStartIndex = -1;
@@ -2026,79 +1761,78 @@ internal static partial class PdfPageContentVisualParser {
             ClipPath = clipPath;
         }
 
-        public Matrix2D Transform { get; }
+        public Matrix2D Transform { get; init; }
 
-        public OfficeColor FillColor { get; }
+        public OfficeColor FillColor { get; init; }
 
-        public PdfPageShadingPatternResource? FillPattern { get; }
+        public PdfPageShadingPatternResource? FillPattern { get; init; }
 
-        public OfficeColor StrokeColor { get; }
+        public OfficeColor StrokeColor { get; init; }
 
-        public PdfPageShadingPatternResource? StrokePattern { get; }
+        public PdfPageShadingPatternResource? StrokePattern { get; init; }
 
-        public PdfPageColorSpace FillColorSpace { get; }
+        public PdfPageColorSpace FillColorSpace { get; init; }
 
-        public PdfPageColorSpace StrokeColorSpace { get; }
+        public PdfPageColorSpace StrokeColorSpace { get; init; }
 
-        public double StrokeWidth { get; }
+        public double StrokeWidth { get; init; }
 
-        public OfficeStrokeDashStyle StrokeDashStyle { get; }
+        public OfficeStrokeDashStyle StrokeDashStyle { get; init; }
 
-        public PdfStrokeDashPattern? StrokeDashPattern { get; }
+        public PdfStrokeDashPattern? StrokeDashPattern { get; init; }
 
-        public OfficeStrokeLineCap? StrokeLineCap { get; }
+        public OfficeStrokeLineCap? StrokeLineCap { get; init; }
 
-        public OfficeStrokeLineJoin? StrokeLineJoin { get; }
+        public OfficeStrokeLineJoin? StrokeLineJoin { get; init; }
 
-        public double? FillOpacity { get; }
+        public double? FillOpacity { get; init; }
 
-        public double? StrokeOpacity { get; }
+        public double? StrokeOpacity { get; init; }
 
-        public PdfPageClipPath? ClipPath { get; }
+        public PdfPageClipPath? ClipPath { get; init; }
 
         /// <summary>Maximum miter length as a multiple of the line width (ISO 32000-1, 8.4.3.5).</summary>
-        public double MiterLimit { get; }
+        public double MiterLimit { get; init; }
 
         public static GraphicsState Default => new GraphicsState(Matrix2D.Identity, OfficeColor.Black, null, OfficeColor.Black, null, PdfPageColorSpaceKind.DeviceGray, PdfPageColorSpaceKind.DeviceGray, 1D, OfficeStrokeDashStyle.Solid, PdfStrokeDashPattern.Solid, OfficeStrokeLineCap.Butt, OfficeStrokeLineJoin.Miter, null, null, null, PdfDefaultMiterLimit);
 
-        public GraphicsState WithTransform(Matrix2D transform) => new GraphicsState(transform, FillColor, FillPattern, StrokeColor, StrokePattern, FillColorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithTransform(Matrix2D transform) => this with { Transform = transform };
 
-        public GraphicsState WithFillColor(OfficeColor color) => new GraphicsState(Transform, color, null, StrokeColor, StrokePattern, FillColorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithFillColor(OfficeColor color) => this with { FillColor = color, FillPattern = null };
 
-        public GraphicsState WithFillColor(OfficeColor color, PdfPageColorSpace colorSpace) => new GraphicsState(Transform, color, null, StrokeColor, StrokePattern, colorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithFillColor(OfficeColor color, PdfPageColorSpace colorSpace) => this with { FillColor = color, FillPattern = null, FillColorSpace = colorSpace };
 
-        public GraphicsState WithFillPattern(PdfPageShadingPatternResource pattern) => new GraphicsState(Transform, FillColor, pattern, StrokeColor, StrokePattern, FillColorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithFillPattern(PdfPageShadingPatternResource pattern) => this with { FillPattern = pattern };
 
-        public GraphicsState WithoutFillPattern() => new GraphicsState(Transform, FillColor, null, StrokeColor, StrokePattern, FillColorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithoutFillPattern() => this with { FillPattern = null };
 
-        public GraphicsState WithStrokeColor(OfficeColor color) => new GraphicsState(Transform, FillColor, FillPattern, color, null, FillColorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithStrokeColor(OfficeColor color) => this with { StrokeColor = color, StrokePattern = null };
 
-        public GraphicsState WithStrokeColor(OfficeColor color, PdfPageColorSpace colorSpace) => new GraphicsState(Transform, FillColor, FillPattern, color, null, FillColorSpace, colorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithStrokeColor(OfficeColor color, PdfPageColorSpace colorSpace) => this with { StrokeColor = color, StrokePattern = null, StrokeColorSpace = colorSpace };
 
-        public GraphicsState WithStrokePattern(PdfPageShadingPatternResource pattern) => new GraphicsState(Transform, FillColor, FillPattern, StrokeColor, pattern, FillColorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithStrokePattern(PdfPageShadingPatternResource pattern) => this with { StrokePattern = pattern };
 
-        public GraphicsState WithoutStrokePattern() => new GraphicsState(Transform, FillColor, FillPattern, StrokeColor, null, FillColorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithoutStrokePattern() => this with { StrokePattern = null };
 
-        public GraphicsState WithFillColorSpace(PdfPageColorSpace colorSpace) => new GraphicsState(Transform, FillColor, null, StrokeColor, StrokePattern, colorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithFillColorSpace(PdfPageColorSpace colorSpace) => this with { FillPattern = null, FillColorSpace = colorSpace };
 
-        public GraphicsState WithStrokeColorSpace(PdfPageColorSpace colorSpace) => new GraphicsState(Transform, FillColor, FillPattern, StrokeColor, null, FillColorSpace, colorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithStrokeColorSpace(PdfPageColorSpace colorSpace) => this with { StrokePattern = null, StrokeColorSpace = colorSpace };
 
-        public GraphicsState WithStrokeWidth(double strokeWidth) => new GraphicsState(Transform, FillColor, FillPattern, StrokeColor, StrokePattern, FillColorSpace, StrokeColorSpace, strokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithStrokeWidth(double strokeWidth) => this with { StrokeWidth = strokeWidth };
 
-        public GraphicsState WithStrokeDashStyle(OfficeStrokeDashStyle strokeDashStyle) => new GraphicsState(Transform, FillColor, FillPattern, StrokeColor, StrokePattern, FillColorSpace, StrokeColorSpace, StrokeWidth, strokeDashStyle, null, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithStrokeDashStyle(OfficeStrokeDashStyle strokeDashStyle) => this with { StrokeDashStyle = strokeDashStyle, StrokeDashPattern = null };
 
-        public GraphicsState WithStrokeDash(OfficeStrokeDashStyle strokeDashStyle, PdfStrokeDashPattern strokeDashPattern) => new GraphicsState(Transform, FillColor, FillPattern, StrokeColor, StrokePattern, FillColorSpace, StrokeColorSpace, StrokeWidth, strokeDashStyle, strokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithStrokeDash(OfficeStrokeDashStyle strokeDashStyle, PdfStrokeDashPattern strokeDashPattern) => this with { StrokeDashStyle = strokeDashStyle, StrokeDashPattern = strokeDashPattern };
 
-        public GraphicsState WithStrokeDashPattern(PdfStrokeDashPattern strokeDashPattern) => new GraphicsState(Transform, FillColor, FillPattern, StrokeColor, StrokePattern, FillColorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, strokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithStrokeDashPattern(PdfStrokeDashPattern strokeDashPattern) => this with { StrokeDashPattern = strokeDashPattern };
 
-        public GraphicsState WithStrokeLineCap(OfficeStrokeLineCap? strokeLineCap) => new GraphicsState(Transform, FillColor, FillPattern, StrokeColor, StrokePattern, FillColorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, strokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithStrokeLineCap(OfficeStrokeLineCap? strokeLineCap) => this with { StrokeLineCap = strokeLineCap };
 
-        public GraphicsState WithStrokeLineJoin(OfficeStrokeLineJoin? strokeLineJoin) => new GraphicsState(Transform, FillColor, FillPattern, StrokeColor, StrokePattern, FillColorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, strokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithStrokeLineJoin(OfficeStrokeLineJoin? strokeLineJoin) => this with { StrokeLineJoin = strokeLineJoin };
 
-        public GraphicsState WithMiterLimit(double miterLimit) => new GraphicsState(Transform, FillColor, FillPattern, StrokeColor, StrokePattern, FillColorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, ClipPath, miterLimit);
+        public GraphicsState WithMiterLimit(double miterLimit) => this with { MiterLimit = miterLimit };
 
-        public GraphicsState WithOpacity(double? fillOpacity, double? strokeOpacity) =>
-            new GraphicsState(Transform, FillColor, FillPattern, StrokeColor, StrokePattern, FillColorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, fillOpacity ?? FillOpacity, strokeOpacity ?? StrokeOpacity, ClipPath, MiterLimit);
+        public GraphicsState WithOpacity(double? fillOpacity, double? strokeOpacity) => this with { FillOpacity = fillOpacity ?? FillOpacity, StrokeOpacity = strokeOpacity ?? StrokeOpacity };
 
         public GraphicsState WithGraphicsStateResource(PdfPageGraphicsStateResource resource) =>
             new GraphicsState(
@@ -2119,7 +1853,6 @@ internal static partial class PdfPageContentVisualParser {
                 ClipPath,
                 resource.StrokeMiterLimit ?? MiterLimit);
 
-        public GraphicsState WithClipPath(PdfPageClipPath clipPath) =>
-            new GraphicsState(Transform, FillColor, FillPattern, StrokeColor, StrokePattern, FillColorSpace, StrokeColorSpace, StrokeWidth, StrokeDashStyle, StrokeDashPattern, StrokeLineCap, StrokeLineJoin, FillOpacity, StrokeOpacity, clipPath, MiterLimit);
+        public GraphicsState WithClipPath(PdfPageClipPath clipPath) => this with { ClipPath = clipPath };
     }
 }

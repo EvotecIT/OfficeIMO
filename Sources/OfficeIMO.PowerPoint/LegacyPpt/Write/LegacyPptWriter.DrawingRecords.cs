@@ -158,13 +158,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             LegacyPptWriterShapeInteractions interactions = interactionCatalog.Get(shape);
             LegacyPptWriterAnimation? animation = animationCatalog.Get(shape);
             if (shape is PowerPointTextBox textBox) {
-                if (!TryBuildTextBoxContent(textBox, fonts,
-                        pictureBullets
-                            ?? LegacyPptWriterPictureBulletCatalog.Empty,
-                        out LegacyPptWriterTextBoxContent? textContent,
-                        out string? textReason)) {
-                    throw new NotSupportedException(textReason);
-                }
+                LegacyPptWriterTextBoxContent textContent = BuildTextBoxContentOmittingLoss(textBox, fonts,
+                    pictureBullets ?? LegacyPptWriterPictureBulletCatalog.Empty);
                 shapeType = 202;
                 children.Add(BuildFsp(shapeType, shapeId, shape));
                 byte[]? formatting = BuildShapeFoptRecord(shape);
@@ -172,10 +167,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
                     interactions.ShapeInteractions, animation, shapeContext,
-                    style9Record: textContent!.Style9Record);
+                    style9Record: textContent.Style9Record);
                 if (clientData != null) children.Add(clientData);
                 children.Add(BuildTextBox(MapTextType(shape, shapeContext),
-                    interactions.TextInteractions, textContent));
+                    IsLayoutPrompt(textBox) ? Array.Empty<LegacyPptWriterTextInteraction>()
+                        : interactions.TextInteractions, textContent));
             } else if (shape is PowerPointAutoShape autoShape) {
                 if (!TryReadOfficeArtShapeType(autoShape,
                         requireConnector: false, out shapeType,
@@ -373,11 +369,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 children.Add(BuildExternalObjectReferenceAtom(
                     externalObjectId.Value));
             }
-            if (!TryReadPlaceholderForWrite(shape, shapeContext,
-                    out LegacyPptWriterPlaceholder? placeholder,
-                    out string? placeholderReason)) {
-                throw new NotSupportedException(placeholderReason);
-            }
+            LegacyPptWriterPlaceholder? placeholder = ReadPlaceholderOmittingLoss(shape, shapeContext);
             if (placeholder != null) {
                 children.Add(BuildPlaceholderAtom(placeholder.Position,
                     placeholder.Type, placeholder.Size));
@@ -407,9 +399,22 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return BuildRecord(version: 0, instance: 0, RecordPlaceholder, payload);
         }
 
+        /// <summary>
+        /// The placeholder of a shape. A save that accepted loss leaves out its custom prompt, or keeps the shape as an
+        /// ordinary one when the format has no such placeholder.
+        /// </summary>
+        private static LegacyPptWriterPlaceholder? ReadPlaceholderOmittingLoss(PowerPointShape shape,
+            LegacyPptWriterShapeContext shapeContext) {
+            if (TryReadPlaceholderForWrite(shape, shapeContext, out LegacyPptWriterPlaceholder? placeholder,
+                    out string? reason)) return placeholder;
+            OmitOrRefuse(Legacy.PptFeature.Placeholders, "ppt-write-placeholder", reason);
+            TryReadPlaceholderForWrite(shape, shapeContext, out placeholder, out _, omitPrompt: true);
+            return placeholder;
+        }
+
         internal static bool TryReadPlaceholderForWrite(PowerPointShape shape,
             LegacyPptWriterShapeContext shapeContext,
-            out LegacyPptWriterPlaceholder? placeholder, out string? reason) {
+            out LegacyPptWriterPlaceholder? placeholder, out string? reason, bool omitPrompt = false) {
             ArgumentNullException.ThrowIfNull(shape);
             OfficeXmlNode element = shape.XmlElement;
             string? container = element.NamespaceId != LegacyPptXml.P
@@ -431,7 +436,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 reason = null;
                 return true;
             }
-            if (source.Bool("hasCustomPrompt") == true || HasChildren(source)) {
+            if (!omitPrompt && (source.Bool("hasCustomPrompt") == true || HasChildren(source))) {
                 placeholder = null;
                 reason = "The placeholder uses a custom prompt or extension that has no binary PowerPoint mapping.";
                 return false;

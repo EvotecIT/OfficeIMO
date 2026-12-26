@@ -31,7 +31,7 @@ internal static partial class RtfDocumentWriter {
             state.UnderlineStyle = run.UnderlineStyle;
         }
         Toggle(builder, @"\strike", run.StrikethroughStyle == OfficeTextDecorationStyle.Single, ref state.Strikethrough);
-        Toggle(builder, @"\striked", run.DoubleStrikethrough, ref state.DoubleStrikethrough);
+        Toggle(builder, @"\striked1", run.DoubleStrikethrough, ref state.DoubleStrikethrough, @"\striked0");
         if (state.PreserveStyleInheritance) AppendOptionalBinary(builder, @"\v", run.DirectHidden);
         else Toggle(builder, @"\v", run.Hidden, ref state.Hidden);
         Toggle(builder, @"\outl", run.Outline, ref state.Outline);

@@ -2767,6 +2767,7 @@ OfficeIMO.OfficeHtmlStyleDelivery.None = 1 -> OfficeIMO.OfficeHtmlStyleDelivery
 OfficeIMO.OfficeImageExportFormat
 OfficeIMO.OfficeImageExportFormat.Bmp = 5 -> OfficeIMO.OfficeImageExportFormat
 OfficeIMO.OfficeImageExportFormat.Icon = 8 -> OfficeIMO.OfficeImageExportFormat
+OfficeIMO.OfficeImageExportFormat.Gif = 9 -> OfficeIMO.OfficeImageExportFormat
 OfficeIMO.OfficeImageExportFormat.Jpeg = 2 -> OfficeIMO.OfficeImageExportFormat
 OfficeIMO.OfficeImageExportFormat.Pbm = 6 -> OfficeIMO.OfficeImageExportFormat
 OfficeIMO.OfficeImageExportFormat.Png = 0 -> OfficeIMO.OfficeImageExportFormat
@@ -3217,6 +3218,7 @@ OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxResults.set -> void
 abstract OfficeIMO.Drawing.OfficeImageEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat
 abstract OfficeIMO.OfficeOutputOptions.CloneCore() -> OfficeIMO.OfficeOutputOptions!
 abstract OfficeIMO.OfficeOutputOptions.ValidateCore() -> void
+const OfficeIMO.OfficeDiagnosticCodes.FootnotePageBoundsClipped = "footnote-page-bounds-clipped" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.TextGlyphReplaced = "text-glyph-replaced" -> string!
 const OfficeIMO.OfficeImageSourceCrop.MinimumVisibleRatio = 0.001 -> double
 const OfficeIMO.OfficeLimitOwners.Access = "access" -> string!
@@ -3692,6 +3694,15 @@ OfficeIMO.Drawing.OfficeScanPerspectiveOptionsFluent
 OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent
 OfficeIMO.Drawing.OfficeSvgDrawingReaderOptionsFluent
 OfficeIMO.Drawing.OfficeTiffEncodeOptionsFluent
+OfficeIMO.Drawing.OfficeGifEncodeOptions
+OfficeIMO.Drawing.OfficeGifEncodeOptions.Dither.get -> bool
+OfficeIMO.Drawing.OfficeGifEncodeOptions.Dither.set -> void
+OfficeIMO.Drawing.OfficeGifEncodeOptions.MaxColors.get -> int
+OfficeIMO.Drawing.OfficeGifEncodeOptions.MaxColors.set -> void
+OfficeIMO.Drawing.OfficeGifEncodeOptions.OfficeGifEncodeOptions() -> void
+OfficeIMO.Drawing.OfficeGifEncodeOptionsFluent
+OfficeIMO.Drawing.OfficeRasterEncodingOptions.Gif.get -> OfficeIMO.Drawing.OfficeGifEncodeOptions!
+OfficeIMO.Drawing.OfficeRasterEncodingOptions.Gif.set -> void
 OfficeIMO.Drawing.OfficeWebpEncodeOptionsFluent
 OfficeIMO.Entities.EntityFinderOptionsFluent
 OfficeIMO.Entities.EntityMaskOptionsFluent
@@ -3923,6 +3934,11 @@ static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.RequireMetadataPreser
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Resolution(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeImageResolution? value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Tiff(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeTiffEncodeOptions! value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Tiff(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficeTiffEncodeOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeGifEncodeOptionsFluent.Dither(this OfficeIMO.Drawing.OfficeGifEncodeOptions! officeGifEncodeOptions, bool value = true) -> OfficeIMO.Drawing.OfficeGifEncodeOptions!
+static OfficeIMO.Drawing.OfficeGifEncodeOptionsFluent.MaxColors(this OfficeIMO.Drawing.OfficeGifEncodeOptions! officeGifEncodeOptions, int value) -> OfficeIMO.Drawing.OfficeGifEncodeOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Gif(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeGifEncodeOptions! value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Gif(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficeGifEncodeOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+override OfficeIMO.Drawing.OfficeGifEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Webp(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeWebpEncodeOptions! value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Webp(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficeWebpEncodeOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.WriteResolutionMetadata(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, bool value = true) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
@@ -4324,3 +4340,20 @@ OfficeIMO.Drawing.OfficeDiagramKind.VerticalProcess = 10 -> OfficeIMO.Drawing.Of
 OfficeIMO.Drawing.OfficeDiagramKind.HorizontalList = 11 -> OfficeIMO.Drawing.OfficeDiagramKind
 const OfficeIMO.OfficeDiagnosticCodes.BrokenXrefChain = "broken-xref-chain" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.NativeLineEndApproximated = "native-line-end-approximated" -> string!
+OfficeIMO.OfficeImageExportFormat.Avif = 10 -> OfficeIMO.OfficeImageExportFormat
+OfficeIMO.Drawing.OfficeAvifEncodeOptions
+OfficeIMO.Drawing.OfficeAvifEncodeOptions.Effort.get -> OfficeIMO.Drawing.OfficeImageEncodingEffort
+OfficeIMO.Drawing.OfficeAvifEncodeOptions.Effort.set -> void
+OfficeIMO.Drawing.OfficeAvifEncodeOptions.OfficeAvifEncodeOptions() -> void
+OfficeIMO.Drawing.OfficeAvifEncodeOptions.Quality.get -> int
+OfficeIMO.Drawing.OfficeAvifEncodeOptions.Quality.set -> void
+OfficeIMO.Drawing.OfficeAvifEncodeOptionsFluent
+OfficeIMO.Drawing.OfficeRasterEncodingOptions.Avif.get -> OfficeIMO.Drawing.OfficeAvifEncodeOptions!
+OfficeIMO.Drawing.OfficeRasterEncodingOptions.Avif.set -> void
+static OfficeIMO.Drawing.OfficeAvifEncodeOptionsFluent.Effort(this OfficeIMO.Drawing.OfficeAvifEncodeOptions! officeAvifEncodeOptions, OfficeIMO.Drawing.OfficeImageEncodingEffort value) -> OfficeIMO.Drawing.OfficeAvifEncodeOptions!
+static OfficeIMO.Drawing.OfficeAvifEncodeOptionsFluent.Quality(this OfficeIMO.Drawing.OfficeAvifEncodeOptions! officeAvifEncodeOptions, int value) -> OfficeIMO.Drawing.OfficeAvifEncodeOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Avif(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeAvifEncodeOptions! value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Avif(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficeAvifEncodeOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+override OfficeIMO.Drawing.OfficeAvifEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat
+OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Avif = 12 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat
+OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Heic = 13 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat

@@ -21,7 +21,7 @@ internal static class OdfFeatureInspector {
             try {
                 document = package.GetXml(entry.Name);
             } catch (Exception exception) when (exception is InvalidDataException || exception is System.Xml.XmlException
-                || exception is OfficeInvalidFileException { Owner: OfficeLimitOwners.OpenDocument }) {
+                || exception is OfficeInvalidFileException { Owner: OfficeLimitOwners.OpenDocument } or OfficeLimitExceededException) {
                 diagnostics.Add(new OdfFeatureDiagnostic(
                     "ODF_FEATURE_XML_UNREADABLE",
                     entry.Name,
@@ -106,6 +106,9 @@ internal static class OdfFeatureInspector {
             if (animations > 0) findings.Add(new OdfFeatureFinding("presentation-animations", OdfFeatureSupport.Editable, entry.Name, animations));
 
             var foreign = document.Root.DescendantsAndSelf()
+                // The fill of a presentation table cell, which the cell reads itself.
+                .Where(element => package.Kind != OdfDocumentKind.Presentation || element.Name != OdfNamespaces.LoExt + "graphic-properties" ||
+                    (string?)element.Parent?.Attribute(OdfNamespaces.Style + "family") != "table-cell")
                 .Select(element => element.Name.NamespaceName)
                 .Concat(document.Root.DescendantsAndSelf().Attributes().Where(attribute => !attribute.IsNamespaceDeclaration).Select(attribute => attribute.Name.NamespaceName))
                 .Where(namespaceName => !KnownNamespaces.Contains(namespaceName))

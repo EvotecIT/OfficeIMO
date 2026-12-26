@@ -14,6 +14,11 @@ namespace OfficeIMO.Word.Pdf {
             int footerStartRowIndex = table.ConditionalFormattingLastRow == true && layout.Rows.Count > style.HeaderRowCount
                 ? layout.Rows.Count - 1 : layout.Rows.Count;
             changed |= ApplyNativeTableConditionalBandPaddings(table, layout, tableStyleDefaults, style.HeaderRowCount, footerStartRowIndex, cellPaddings);
+            int columnCount = GetNativeTableColumnCount(layout);
+            if (columnCount > 0) {
+                changed |= ApplyNativeTableConditionalColumnPaddings(table, layout, tableStyleDefaults, columnCount, cellPaddings);
+            }
+
             if (table.ConditionalFormattingFirstRow == true && style.HeaderRowCount > 0) {
                 int headerRows = System.Math.Min(style.HeaderRowCount, layout.Rows.Count);
                 for (int rowIndex = 0; rowIndex < headerRows; rowIndex++) {
@@ -23,11 +28,6 @@ namespace OfficeIMO.Word.Pdf {
 
             if (table.ConditionalFormattingLastRow == true && layout.Rows.Count > style.HeaderRowCount) {
                 changed |= ApplyNativeTableConditionalRowPadding(layout, layout.Rows.Count - 1, tableStyleDefaults.LastRowStyle, cellPaddings);
-            }
-
-            int columnCount = GetNativeTableColumnCount(layout);
-            if (columnCount > 0) {
-                changed |= ApplyNativeTableConditionalColumnPaddings(table, layout, tableStyleDefaults, columnCount, cellPaddings);
             }
 
             if (changed) {

@@ -108,6 +108,7 @@ public sealed partial class MhtmlDocument {
             || diagnostic.Code == MimeValueParser.DuplicateSecurityParameterDiagnosticCode
             || diagnostic.Code == MimeValueParser.ParameterContinuationGapDiagnosticCode
             || diagnostic.Code == MimeValueParser.InvalidExtendedParameterDiagnosticCode
+            || diagnostic.Code == MimeValueParser.SyntaxRecoveredDiagnosticCode
             || diagnostic.Code == MimeParser.MultipleHtmlBodyDiagnosticCode
             || diagnostic.Code == MimeParser.RelatedRootMissingDiagnosticCode
             || diagnostic.Code == MimeParser.RelatedRootNotHtmlDiagnosticCode
@@ -174,7 +175,7 @@ public sealed partial class MhtmlDocument {
             MaxMapiPropertyCount = source.MaxMapiPropertyCount,
             MaxDecodedPropertyBytes = Math.Min(source.MaxDecodedPropertyBytes, safety.MaxExpandedPackageBytes),
             MaxTnefAttributeCount = source.MaxTnefAttributeCount,
-            MaxAttachmentCount = Math.Min(source.MaxAttachmentCount, safety.MaxPackageEntries),
+            MaxAttachments = Math.Min(source.MaxAttachments, safety.MaxPackageEntries),
             IncludeEmbeddedMessages = source.IncludeEmbeddedMessages
         };
 }

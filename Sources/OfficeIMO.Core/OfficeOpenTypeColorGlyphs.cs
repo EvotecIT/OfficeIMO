@@ -4,7 +4,7 @@ namespace OfficeIMO.Drawing;
 
 internal interface IOfficeColorFontProgram {
     bool HasColorGlyph(int glyphId);
-    bool IsColorGlyphApproximated(int glyphId);
+    bool IsColorGlyphApproximated(int glyphId, CancellationToken cancellationToken = default);
     bool TryGetColorLayers(int glyphId, string? palette, OfficeColor foreground, out IReadOnlyList<OfficeColorGlyphLayer> layers);
 }
 
@@ -40,19 +40,30 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
     private readonly OfficeColor[][] _palettes;
     private readonly uint[] _paletteTypes;
     private readonly HashSet<int> _approximatedGlyphs;
+    private readonly Dictionary<int, PaintNode[]> _graphs;
+    private readonly OfficeOpenTypeReader _reader;
+    private readonly int _colr, _colrEnd;
 
     private OfficeOpenTypeColorGlyphs(
+        OfficeOpenTypeReader reader,
+        int colr,
+        int colrEnd,
         IReadOnlyDictionary<int, LayerRecord[]> layers,
+        Dictionary<int, PaintNode[]> graphs,
         HashSet<int> approximatedGlyphs,
         OfficeColor[][] palettes,
         uint[] paletteTypes) {
+        _reader = reader;
+        _colr = colr;
+        _colrEnd = colrEnd;
         _layers = layers;
+        _graphs = graphs;
         _approximatedGlyphs = approximatedGlyphs;
         _palettes = palettes;
         _paletteTypes = paletteTypes;
     }
 
-    internal static OfficeOpenTypeColorGlyphs? TryParse(OfficeOpenTypeReader reader) {
+    internal static OfficeOpenTypeColorGlyphs? TryParse(OfficeOpenTypeReader reader, bool varies) {
         ArgumentNullException.ThrowIfNull(reader);
         try {
             if (!reader.TryGetTable("COLR", out int colr, out int colrLength) || colrLength < 14 ||
@@ -105,7 +116,8 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
                 layerMap.Add(glyphId, glyphLayers);
             }
             var approximatedGlyphs = new HashSet<int>();
-            if (colrVersion == 1) PaintGraph.Flatten(reader, colr, colrEnd, layerMap, approximatedGlyphs);
+            var graphMap = new Dictionary<int, PaintNode[]>();
+            if (colrVersion == 1) PaintGraph.Flatten(reader, colr, colrEnd, layerMap, graphMap, approximatedGlyphs, varies);
 
             ushort cpalVersion = reader.ReadUInt16(cpal);
             if (cpalVersion > 1) return null;
@@ -155,7 +167,11 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
             }
 
             return new OfficeOpenTypeColorGlyphs(
+                reader,
+                colr,
+                colrEnd,
                 new ReadOnlyDictionary<int, LayerRecord[]>(layerMap),
+                graphMap,
                 approximatedGlyphs,
                 palettes,
                 paletteTypes);
@@ -167,16 +183,26 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
         }
     }
 
-    internal bool HasColorGlyph(int glyphId) => _layers.ContainsKey(glyphId);
+    internal bool HasColorGlyph(int glyphId) => _layers.ContainsKey(glyphId) || _graphs.ContainsKey(glyphId);
 
-    internal bool IsApproximated(int glyphId) => _approximatedGlyphs.Contains(glyphId);
+    /// <summary>Whether a glyph needs gradients, nested clips or compositing, so it has a drawing instead of layers.</summary>
+    internal bool HasPaintGraph(int glyphId) => _graphs.ContainsKey(glyphId);
+
+    internal bool HasPaintGraphs => _graphs.Count > 0;
+
+    internal bool IsApproximated(int glyphId) {
+        lock (_approximatedGlyphs) if (_approximatedGlyphs.Contains(glyphId)) return true;
+        return MixesTranslucentOperands(glyphId);
+    }
 
     internal bool TryGetLayers(
         int glyphId,
         string? palette,
         OfficeColor foreground,
-        out IReadOnlyList<OfficeColorGlyphLayer> layers) {
+        out IReadOnlyList<OfficeColorGlyphLayer> layers,
+        bool flattenGraph = false) {
         if (!_layers.TryGetValue(glyphId, out LayerRecord[]? records)) {
+            if (flattenGraph) return TryFlattenGraph(glyphId, palette, foreground, out layers);
             layers = Array.Empty<OfficeColorGlyphLayer>();
             return false;
         }
@@ -186,8 +212,8 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
         var resolved = new OfficeColorGlyphLayer[records.Length];
         for (int index = 0; index < records.Length; index++) {
             LayerRecord record = records[index];
-            resolved[index] = new OfficeColorGlyphLayer(record.GlyphId, record.ResolveColor(colors, foreground), record.Transform,
-                record.UsesForegroundOnly);
+            resolved[index] = new OfficeColorGlyphLayer(record.GlyphId, record.Color.Resolve(colors, foreground), record.Transform,
+                record.Color.UsesForeground);
         }
         layers = Array.AsReadOnly(resolved);
         return true;
@@ -231,43 +257,17 @@ internal sealed partial class OfficeOpenTypeColorGlyphs {
     }
 
     private readonly struct LayerRecord {
-        private readonly ColorStop[] _stops;
-        private readonly double _alpha;
-
-        internal LayerRecord(int glyphId, int paletteEntry) : this(glyphId, new[] { new ColorStop(paletteEntry, 1D) }, 1D, null) {
+        internal LayerRecord(int glyphId, int paletteEntry) : this(glyphId, new ColorStop(paletteEntry, 1D), null) {
         }
 
-        internal LayerRecord(int glyphId, ColorStop[] stops, double alpha, LayerTransform? transform) {
+        internal LayerRecord(int glyphId, ColorStop color, LayerTransform? transform) {
             GlyphId = glyphId;
-            _stops = stops;
-            _alpha = alpha;
+            Color = color;
             Transform = transform;
         }
 
         internal int GlyphId { get; }
+        internal ColorStop Color { get; }
         internal LayerTransform? Transform { get; }
-        internal bool UsesForegroundOnly => Array.TrueForAll(_stops, stop => stop.PaletteEntry == ushort.MaxValue);
-
-        internal OfficeColor ResolveColor(OfficeColor[] palette, OfficeColor foreground) {
-            if (_stops.Length == 1 && _stops[0].Alpha == 1D && _alpha == 1D) return Entry(_stops[0].PaletteEntry);
-            double red = 0D, green = 0D, blue = 0D, alpha = 0D;
-            foreach (ColorStop stop in _stops) {
-                OfficeColor color = Entry(stop.PaletteEntry);
-                double weight = color.A / 255D * Math.Max(0D, Math.Min(1D, stop.Alpha));
-                red += color.R * weight;
-                green += color.G * weight;
-                blue += color.B * weight;
-                alpha += weight;
-            }
-            if (alpha <= 0D) return OfficeColor.FromRgba(0, 0, 0, 0);
-            return OfficeColor.FromRgba(
-                (byte)Math.Round(red / alpha),
-                (byte)Math.Round(green / alpha),
-                (byte)Math.Round(blue / alpha),
-                (byte)Math.Round(255D * alpha / _stops.Length * Math.Max(0D, Math.Min(1D, _alpha))));
-
-            OfficeColor Entry(int entry) =>
-                entry != ushort.MaxValue && entry < palette.Length ? palette[entry] : foreground;
-        }
     }
 }

@@ -12,7 +12,12 @@ on:
   workflow_dispatch:
 
 env:
+  # A stalled download ends after a minute, and the checkout tries again.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
   BUILD_CONFIGURATION: 'Debug'
+  # The Ubuntu cross-platform build in dotnet-tests.yml analyzes the affected libraries.
+  OfficeIMOLibrariesAnalyzedSeparately: 'true'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && github.run_attempt == 1 && github.ref || github.run_id }}
@@ -30,7 +35,16 @@ jobs:
       selected: ${{ steps.select.outputs.selected }}
       macos: ${{ steps.select.outputs.selected == 'true' && fromJSON(steps.select.outputs.suites)['powershell-macos'] }}
     steps:
-      - uses: actions/checkout@v7
+      - id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          persist-credentials: false
+      # The fetch can hang without an error until the job limit. Stop it and check out again.
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - id: select
@@ -45,7 +59,15 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout code
+      - &checkout
+        name: Checkout code
+        id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+      - &retry-checkout
+        name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
         uses: actions/checkout@v7
 
       - name: Setup .NET
@@ -78,8 +100,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
+      - *checkout
+      - *retry-checkout
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -113,8 +135,8 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
+      - *checkout
+      - *retry-checkout
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6

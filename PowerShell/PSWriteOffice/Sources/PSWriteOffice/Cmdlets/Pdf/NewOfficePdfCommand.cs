@@ -1,6 +1,7 @@
 using System.Security;
 using OfficeIMO;
 using System.Management.Automation;
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Pdf;
@@ -18,6 +19,11 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>$pdf = New-OfficePdf -Theme Classic -Size 11pt
 /// Add-OfficePdfParagraph -Document $pdf -Text 'Reviewed and approved'
 /// Save-OfficePdf -Document $pdf -Path ./Review.pdf</code></example>
+/// <example><summary>Create a right-to-left report.</summary>
+/// <code>$rows = [pscustomobject]@{ Name = 'Report'; Status = 'Ready' }
+/// New-OfficePdf -Path ./Arabic.pdf -ContentDirection RightToLeft -Font 'Arial' {
+///     PdfTable -InputObject $rows
+/// }</code></example>
 [Cmdlet(VerbsCommon.New, "OfficePdf", DefaultParameterSetName = "Live", SupportsShouldProcess = true)]
 [OutputType(typeof(PdfDocument), typeof(FileInfo))]
 public sealed class NewOfficePdfCommand : OfficeNewLifecycleCmdlet<PdfDocument> {
@@ -36,6 +42,10 @@ public sealed class NewOfficePdfCommand : OfficeNewLifecycleCmdlet<PdfDocument> 
     /// <summary>Default body font size. A bare number means points.</summary>
     [Parameter, OfficeLengthTransformation]
     public OfficeLength? Size { get; set; }
+
+    /// <summary>Direction rows, tables, lists and columns are laid out in. RightToLeft puts the first column on the right. TopToBottom is not supported.</summary>
+    [Parameter]
+    public OfficeTextDirection ContentDirection { get; set; }
 
     /// <summary>Regular embedded font file; requires the Font family name.</summary>
     [Parameter, ValidateNotNullOrEmpty]
@@ -156,6 +166,7 @@ public sealed class NewOfficePdfCommand : OfficeNewLifecycleCmdlet<PdfDocument> 
     private PdfCreateOptions CreateOptions() {
         var options = new PdfCreateOptions { Theme = Theme?.Resolve(OfficeTheme.FromDocument) ?? OfficeTheme.Default };
         if (Size.HasValue) options.DefaultFontSize = Size.Value;
+        options.ContentDirection = ContentDirection;
 
         if (FileVersion.HasValue) {
             options.FileVersion = FileVersion.Value;

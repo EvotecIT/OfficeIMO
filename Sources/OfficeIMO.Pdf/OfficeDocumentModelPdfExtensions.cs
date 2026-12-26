@@ -34,6 +34,7 @@ internal static partial class OfficeDocumentModelPdfExtensions {
         using var rasterCancellation = rasterDecodeOptions.CancellationToken.CanBeCanceled
             ? System.Threading.CancellationTokenSource.CreateLinkedTokenSource(rasterDecodeOptions.CancellationToken, cancellationToken)
             : null;
+        rasterDecodeOptions.KeepDeepSamples = pdfOptions.FileVersion >= PdfFileVersion.Pdf15;
         rasterDecodeOptions.CancellationToken = rasterCancellation?.Token ?? cancellationToken;
         var identities = new ProjectionIdentitySet();
         AssetProjectionSummary assetSummary = default;
@@ -266,6 +267,11 @@ internal static partial class OfficeDocumentModelPdfExtensions {
                 report.Add(Warning(code, sourceLabel, decodeInfo.Diagnostic ?? "The animated raster asset could not be represented as a static PDF image."));
             }
         }
+        if (converted && decodeInfo.HdrToneMapped)
+            report.Add(Warning(global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated, sourceLabel, OfficeRasterDecodeInfo.HdrToneMappedMessage));
+        if (converted && decodeInfo.ReducedFromBits > 0)
+            report.Add(new PdfConversionWarning("OfficeIMO.Pdf", global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated, sourceLabel,
+                OfficeDeepSamples.ReducedMessage(decodeInfo.ReducedFromBits), OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None));
         if (!converted || !OfficeImagePdfCompatibility.TryValidate(normalizedPng, out OfficeImageInfo? normalizedInfo, out _)) return false;
 
         imageBytes = normalizedPng;

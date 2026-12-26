@@ -102,13 +102,17 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteFeature(output, XlsbWriteLoss.Codes.SheetProtection, sheet,
                 buffer => XlsbWorksheetProtectionWriter.Write(buffer, XlsbWorksheetMarkup.Child(worksheetRoot, XlsbWorksheetProtectionProjector.ElementName)));
             WriteFeature(output, XlsbWriteLoss.Codes.AutoFilter, sheet,
-                buffer => XlsbWorksheetAutoFilterWriter.Write(buffer, XlsbWorksheetMarkup.Child(worksheetRoot, "autoFilter"), sheet.Name));
+                buffer => XlsbWorksheetAutoFilterWriter.Write(buffer, XlsbWorksheetMarkup.Child(worksheetRoot, "autoFilter"), sheet));
+            WriteFeature(output, XlsbWriteLoss.Codes.SortState, sheet,
+                buffer => XlsbSortStateCodec.Write(buffer, XlsbSortStateCodec.Find(worksheetRoot), sheet));
             WriteRecords(output, geometry.SuffixRecords);
+            WriteFeature(output, XlsbWriteLoss.Codes.Layout, sheet,
+                buffer => WriteRecords(buffer, XlsbPhoneticSettingsCodec.CreateRecords(worksheetRoot, sheet.Name)));
             WriteRecords(output, features.ConditionalFormatting);
             WriteRecords(output, features.DataValidations);
             WriteRecords(output, hyperlinkRecords);
             WriteFeature(output, XlsbWriteLoss.Codes.PrintSettings, sheet,
-                buffer => XlsbWorksheetPrintSettingsWriter.Write(buffer, worksheetRoot, sheet.Name));
+                buffer => XlsbWorksheetPrintSettingsWriter.Write(buffer, worksheetRoot, sheet.Name, features.PrinterSettingsRelationshipId));
             WriteRecords(output, features.PageBreaks);
             WriteRecords(output, features.IgnoredErrors);
             WriteRecords(output, features.Drawings);
@@ -142,20 +146,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 originalPart,
                 cells,
                 Array.Empty<XlsbGeneratedRecord>(),
-                rewriteAutoFilter: false,
-                Array.Empty<XlsbGeneratedRecord>(),
                 rewriteHyperlinks: false);
 
         internal static byte[] Rewrite(
             byte[] originalPart,
             IReadOnlyList<XlsbWriteCell> cells,
-            IReadOnlyList<XlsbGeneratedRecord> autoFilterRecords,
-            bool rewriteAutoFilter,
             IReadOnlyList<XlsbGeneratedRecord> hyperlinkRecords,
-            bool rewriteHyperlinks, long maximumBytes = int.MaxValue) {
+            bool rewriteHyperlinks, long maximumBytes = int.MaxValue, XlsbWorksheetLayoutRewrite? layoutEdits = null) {
             ArgumentNullException.ThrowIfNull(originalPart);
             ArgumentNullException.ThrowIfNull(cells);
-            ArgumentNullException.ThrowIfNull(autoFilterRecords);
             ArgumentNullException.ThrowIfNull(hyperlinkRecords);
 
             IReadOnlyList<XlsbRecord> records;
@@ -178,15 +177,17 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             IReadOnlyDictionary<int, IReadOnlyList<XlsbWriteCell>> cellsByRow = cells
                 .GroupBy(cell => cell.Row - 1)
                 .ToDictionary(group => group.Key, group => (IReadOnlyList<XlsbWriteCell>)group.OrderBy(cell => cell.Column).ToArray());
-            int[] rowIndexes = layout.Rows.Keys.Concat(cellsByRow.Keys).Distinct().OrderBy(row => row).ToArray();
-            byte[]? dimensionPayload = CreateExpandedDimensionPayload(records, cells);
+            foreach (int row in layoutEdits?.RemovedRows ?? Enumerable.Empty<int>()) {
+                if (!cellsByRow.ContainsKey(row)) layout.Rows.Remove(row);
+            }
+            IReadOnlyDictionary<int, byte[]> rowProperties = layoutEdits?.RowProperties ?? new Dictionary<int, byte[]>();
+            int[] rowIndexes = layout.Rows.Keys.Concat(cellsByRow.Keys).Concat(rowProperties.Keys).Distinct().OrderBy(row => row).ToArray();
+            byte[]? dimensionPayload = CreateDimensionPayload(records, cells, shrink: layoutEdits is { RemovedRows.Count: > 0 });
             int hyperlinkInsertionIndex = rewriteHyperlinks
                 ? FindHyperlinkInsertionIndex(records, endIndex)
                 : -1;
-            (int Begin, int End) autoFilterBounds = rewriteAutoFilter
-                ? FindAutoFilterBounds(records, endIndex)
-                : (-1, -1);
 
+            byte[]? newRowProperties = CreateDefaultRowProperties(records, beginIndex);
             using var output = new ExcelMemoryLimitStream(maximumBytes);
             for (int index = 0; index <= beginIndex; index++) {
                 if (records[index].Type == BrtWsDim && dimensionPayload != null) {
@@ -203,7 +204,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             foreach (int rowIndex in rowIndexes) {
                 layout.Rows.TryGetValue(rowIndex, out XlsbSourceRowBlock? sourceRow);
                 cellsByRow.TryGetValue(rowIndex, out IReadOnlyList<XlsbWriteCell>? rowCells);
-                byte[] rowPayload = CreateRowHeaderPayload(rowIndex, sourceRow?.RowHeader.Data, rowCells ?? Array.Empty<XlsbWriteCell>(), newProperties: null);
+                if (!rowProperties.TryGetValue(rowIndex, out byte[]? properties)) properties = sourceRow == null ? newRowProperties : null;
+                byte[] rowPayload = CreateRowHeaderPayload(rowIndex, sourceRow?.RowHeader.Data, rowCells ?? Array.Empty<XlsbWriteCell>(), properties);
                 XlsbRecordWriter.Write(output, BrtRowHdr, rowPayload);
 
                 if (sourceRow != null) {
@@ -214,16 +216,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             for (int index = endIndex; index < records.Count; index++) {
-                if (rewriteAutoFilter && index == autoFilterBounds.Begin) {
-                    foreach (XlsbGeneratedRecord autoFilter in autoFilterRecords) {
-                        XlsbRecordWriter.Write(output, autoFilter.Type, autoFilter.Payload);
-                    }
-                }
-                if (rewriteAutoFilter
-                    && index >= autoFilterBounds.Begin
-                    && index <= autoFilterBounds.End) {
-                    continue;
-                }
                 if (rewriteHyperlinks && index == hyperlinkInsertionIndex) {
                     foreach (XlsbGeneratedRecord hyperlink in hyperlinkRecords) {
                         XlsbRecordWriter.Write(output, hyperlink.Type, hyperlink.Payload);
@@ -236,18 +228,17 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return output.ToArray();
         }
 
-        private static (int Begin, int End) FindAutoFilterBounds(
-            IReadOnlyList<XlsbRecord> records,
-            int endSheetDataIndex) {
-            const int BrtBeginAFilter = 161;
-            const int BrtEndAFilter = 162;
-            int begin = FindSingleRecord(records, BrtBeginAFilter, "BrtBeginAFilter");
-            int end = FindSingleRecord(records, BrtEndAFilter, "BrtEndAFilter");
-            int endSheet = FindSingleRecord(records, BrtEndSheet, "BrtEndSheet");
-            if (begin <= endSheetDataIndex || end < begin || end >= endSheet) {
-                throw new InvalidDataException("The XLSB worksheet has an invalid AutoFilter record boundary order.");
+        /// <summary>The properties of an added row: the worksheet's default height, or null when that is the format's own.</summary>
+        private static byte[]? CreateDefaultRowProperties(IReadOnlyList<XlsbRecord> records, int beginSheetDataIndex) {
+            const int BrtWsFmtInfo = 485;
+            for (int index = 0; index < beginSheetDataIndex; index++) {
+                if (records[index].Type != BrtWsFmtInfo || records[index].Data.Length != 12) continue;
+                var properties = (byte[])DefaultRowProperties.Clone();
+                properties[4] = records[index].Data[6];
+                properties[5] = records[index].Data[7];
+                return properties.SequenceEqual(DefaultRowProperties) ? null : properties;
             }
-            return (begin, end);
+            return null;
         }
 
         private static int FindHyperlinkInsertionIndex(IReadOnlyList<XlsbRecord> records, int endSheetDataIndex) {
@@ -326,17 +317,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
                 spans[group.Key] = (first, last);
             }
+            // Excel gives a row without cells a span too.
+            if (spans.Count == 0) spans.Add(0, (0U, 0U));
             if (spans.Count > 16) {
                 throw new InvalidDataException($"The XLSB row {zeroBasedRow + 1} requires {spans.Count} column spans, exceeding the BIFF12 limit of 16.");
             }
 
             using var payload = new MemoryStream(17 + spans.Count * 8);
             WriteUInt32(payload, checked((uint)zeroBasedRow));
-            if (sourcePayload != null) {
-                payload.Write(sourcePayload, 4, 9);
-            } else if (newProperties != null) {
+            if (newProperties != null) {
                 if (newProperties.Length != 9) throw new InvalidDataException("A generated XLSB row-property payload must contain 9 bytes.");
                 payload.Write(newProperties, 0, newProperties.Length);
+            } else if (sourcePayload != null) {
+                payload.Write(sourcePayload, 4, 9);
             } else {
                 payload.Write(DefaultRowProperties, 0, DefaultRowProperties.Length);
             }
@@ -370,9 +363,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return spans;
         }
 
-        private static byte[]? CreateExpandedDimensionPayload(
+        /// <summary>The used range: the loaded one grown to hold every cell or, when rows went, the range of the cells.</summary>
+        private static byte[]? CreateDimensionPayload(
             IReadOnlyList<XlsbRecord> records,
-            IReadOnlyList<XlsbWriteCell> cells) {
+            IReadOnlyList<XlsbWriteCell> cells, bool shrink) {
             XlsbRecord? dimension = null;
             foreach (XlsbRecord record in records) {
                 if (record.Type != BrtWsDim) continue;
@@ -397,7 +391,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             uint cellLastRow = checked((uint)(cells.Max(cell => cell.Row) - 1));
             uint cellFirstColumn = checked((uint)(cells.Min(cell => cell.Column) - 1));
             uint cellLastColumn = checked((uint)(cells.Max(cell => cell.Column) - 1));
-            bool hasSourceCells = records.Any(record => IsCellRecord(record.Type));
+            bool hasSourceCells = !shrink && records.Any(record => IsCellRecord(record.Type));
 
             using var payload = new MemoryStream(16);
             WriteUInt32(payload, hasSourceCells ? Math.Min(firstRow, cellFirstRow) : cellFirstRow);
@@ -445,6 +439,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbSourceRowBlock sourceRow,
             IReadOnlyList<XlsbWriteCell> rowCells) {
             int nextCell = 0;
+            var metadata = new List<XlsbRecord>();
             for (int itemIndex = 0; itemIndex < sourceRow.Items.Count; itemIndex++) {
                 XlsbSourceRowItem item = sourceRow.Items[itemIndex];
                 if (sourceRow.LastCellItemIndex >= 0
@@ -454,7 +449,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
 
                 if (!item.Column.HasValue) {
-                    WriteRecord(output, item.Record);
+                    if (item.IsCellMetadata) metadata.Add(item.Record);
+                    else WriteRecord(output, item.Record);
                     continue;
                 }
 
@@ -463,8 +459,17 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     WriteCell(output, rowCells[nextCell++]);
                 }
                 if (nextCell < rowCells.Count && rowCells[nextCell].Column == sourceColumn) {
-                    WriteCell(output, rowCells[nextCell++]);
+                    XlsbWriteCell cell = rowCells[nextCell++];
+                    // Metadata describes the source cell, so it goes when that cell was removed or replaced.
+                    // WriteCell writes the dynamic array marker of a cell it encodes again itself.
+                    bool marked = cell.SourceRecordData == null && cell.CellMetadataIndex != 0U;
+                    if (cell.KeepsSourceMetadata) {
+                        foreach (XlsbRecord record in metadata)
+                            if (!marked || record.Type != XlsbDynamicArrayMetadata.BrtCellMeta) WriteRecord(output, record);
+                    }
+                    WriteCell(output, cell);
                 }
+                metadata.Clear();
             }
 
             while (nextCell < rowCells.Count) WriteCell(output, rowCells[nextCell++]);
@@ -501,6 +506,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (cell.FormulaGroup != null) XlsbRecordWriter.Write(output, cell.FormulaGroup.Type, cell.FormulaGroup.Payload);
                 return;
             }
+
+            if (cell.CellMetadataIndex != 0U)
+                XlsbRecordWriter.Write(output, XlsbDynamicArrayMetadata.BrtCellMeta, XlsbDynamicArrayMetadata.CellMetadata(cell.CellMetadataIndex));
 
             switch (cell.Kind) {
                 case XlsbWriteCellKind.Blank:
@@ -640,6 +648,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return found;
         }
 
+        /// <summary>The formula cells of a worksheet part and the offset where its cell table ends.</summary>
+        internal static (HashSet<(uint Row, uint Column)> Formulas, int End) FindPositions(byte[] part) {
+            var formulas = new HashSet<(uint Row, uint Column)>();
+            uint row = 0U;
+            using var input = new MemoryStream(part, writable: false);
+            foreach (XlsbRecord record in XlsbRecordReader.ReadAll(input)) {
+                if (record.Type == BrtEndSheetData) return (formulas, checked((int)record.Offset));
+                if (record.Type == BrtRowHdr) row = BitConverter.ToUInt32(record.Data, 0);
+                else if (record.Type is >= BrtFmlaString and <= BrtFmlaError) formulas.Add((row, BitConverter.ToUInt32(record.Data, 0)));
+            }
+            return (formulas, part.Length);
+        }
+
         private static bool IsCellRecord(int recordType) {
             return (recordType >= BrtCellBlank && recordType <= BrtFmlaError)
                 || recordType == BrtCellRString;
@@ -653,7 +674,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             internal IReadOnlyList<XlsbRecord> PrefixRecords { get; }
 
-            internal IReadOnlyDictionary<int, XlsbSourceRowBlock> Rows { get; }
+            internal Dictionary<int, XlsbSourceRowBlock> Rows { get; }
         }
 
         private sealed class XlsbSourceRowBlock {
@@ -692,6 +713,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             internal XlsbRecord Record { get; }
 
             internal int? Column { get; }
+
+            /// <summary>BrtCellMeta or BrtValueMeta, which describe the cell record that follows.</summary>
+            internal bool IsCellMetadata => Record.Type is XlsbDynamicArrayMetadata.BrtCellMeta or XlsbDynamicArrayMetadata.BrtValueMeta;
         }
     }
 }

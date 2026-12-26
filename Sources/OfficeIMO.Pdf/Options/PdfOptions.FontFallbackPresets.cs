@@ -9,9 +9,10 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     public const string DefaultDocumentMultilingualFontFamilyFallback = "Arial Unicode MS, Microsoft YaHei, Yu Gothic, PingFang SC, Noto Sans CJK SC, Noto Sans CJK JP, Nirmala UI, Noto Sans Thaana, MV Boli, DejaVu Sans, Droid Sans Fallback, WenQuanYi Zen Hei, IPAGothic, IPA Gothic, Noto Sans Arabic, Noto Naskh Arabic, Arabic Typesetting, Traditional Arabic, Microsoft Uighur, Meiryo, Hiragino Sans GB, Microsoft JhengHei, Noto Sans CJK TC, Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, MS Gothic, SimSun, Noto Sans JP, Noto Sans SC, Noto Sans TC, Noto Sans KR";
 
-    // Windows draws Arabic text of a missing font with Times New Roman, ahead of the faces other systems install.
+    // Windows draws Arabic text of a missing font with Times New Roman, ahead of the faces other systems install, and Thai
+    // and Lao text with Leelawadee UI.
     private static readonly string InstalledMultilingualFontFamilyFallback =
-        DefaultDocumentMultilingualFontFamilyFallback.Replace(", DejaVu Sans,", ", Times New Roman, DejaVu Sans,");
+        DefaultDocumentMultilingualFontFamilyFallback.Replace(", DejaVu Sans,", ", Leelawadee UI, Times New Roman, DejaVu Sans,");
 
     /// <summary>
     /// Default installed symbol and emoji family candidates used by document converters for generated PDF text fallback runs.
@@ -41,6 +42,10 @@ public sealed partial class PdfCreateOptions {
             allowSystemFontEmbedding: ResourcePolicy.AllowSystemFontEmbedding,
             keepDocumentFamily: keepDocumentFamily);
         _reapplyAfterFontFamily = !keepDocumentFamily;
+        if ((features & PdfTextFallbackFeatures.MultilingualFonts) != 0 && ResourcePolicy.AllowSystemFontEmbedding) {
+            _pendingScriptRuns = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            _pendingScriptBase = null;
+        }
         return this;
     }
 
@@ -50,8 +55,41 @@ public sealed partial class PdfCreateOptions {
     private HashSet<PdfStandardFont>? _presetFontFamilies;
     private bool _reapplyAfterFontFamily;
 
+    // A document built by hand selects the preset before it has text. Its script fonts are chosen when the text is analyzed
+    // for output, from the scripts seen so far, in front of the fonts that the preset chose without them.
+    private Dictionary<string, HashSet<string>>? _pendingScriptRuns;
+    private IReadOnlyList<PdfEmbeddedFontFallbackCandidate>? _pendingScriptBase;
+
+    /// <summary>Reports whether text has a script that the preset hasn't looked for a font for yet.</summary>
+    internal bool HasUnresolvedScriptText(string? text) =>
+        _pendingScriptRuns != null && ResourcePolicy.AllowSystemFontEmbedding && !string.IsNullOrEmpty(text) && text!.Any(character => character >= '\u0900')
+        && OfficeShapedScriptFonts.EnumerateRuns(text!).Any(run => !_pendingScriptRuns.ContainsKey(run.Script));
+
+    /// <summary>Adds installed fonts for the scripts in the document's text to the preset.</summary>
+    internal void ResolveScriptFallbacks(Dictionary<string, HashSet<string>> found, CancellationToken cancellationToken) {
+        if (_pendingScriptRuns == null || !ResourcePolicy.AllowSystemFontEmbedding) return;
+        // A cancelled search leaves the scripts unresolved, so that the next analysis looks for their fonts again.
+        var runs = _pendingScriptRuns.ToDictionary(script => script.Key,
+            script => new HashSet<string>(script.Value, StringComparer.Ordinal), StringComparer.Ordinal);
+        foreach (KeyValuePair<string, HashSet<string>> script in found)
+            foreach (string run in script.Value) AddScriptRun(script.Key, run, runs);
+        IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing =
+            _embeddedFontFallbacks?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>();
+        if (HasCallerFallback(existing)) {
+            _pendingScriptRuns = runs;
+            return;
+        }
+        _pendingScriptBase ??= existing;
+        PdfStandardFont documentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
+        AddShapedScriptFallbacks(runs, _pendingScriptBase, HasEmbeddedStandardFontFamily(documentSlot)
+            ? new[] { PdfStandardFont.TimesRoman, documentSlot } : new[] { PdfStandardFont.TimesRoman }, cancellationToken);
+        _pendingScriptRuns = runs;
+    }
+
     private void ClearPresetFonts() {
         _reapplyAfterFontFamily = false;
+        _pendingScriptRuns = null;
+        _pendingScriptBase = null;
         if (_presetRunFonts != null && _embeddedFontFallbacks != null) {
             // Profile overlays can combine private and automatic candidates in one named set.
             var retained = _embeddedFontFallbacks.Candidates
@@ -154,35 +192,49 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>
-    /// Puts an installed font that can form the syllables of each Indic script in the text before the preset's
+    /// Puts an installed font that can form the syllables of each Indic or Southeast Asian script in the text before the preset's
     /// general Unicode fonts, which have the glyphs but not always the layout tables. It serves only its script.
     /// </summary>
     private void AddShapedScriptFallbacks(IEnumerable<string?> text, IEnumerable<PdfStandardFont> reservedFontSlots) {
-        // Fallback fonts the caller chose keep their place.
         IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing =
             _embeddedFontFallbacks?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>();
-        if (existing.Any(candidate => _presetRunFonts?.Contains(candidate.FontName) != true)) return;
-
-        // One family can serve several scripts. A few runs are enough to choose it.
-        const int maximumRunsPerScript = 8;
-        const int maximumFontBytes = 64 * 1024 * 1024;
+        if (HasCallerFallback(existing)) return;
         var runs = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
-        foreach (string? value in text) {
-            if (string.IsNullOrEmpty(value)) continue;
-            foreach ((string script, string run) in OfficeIndicScriptFonts.EnumerateRuns(value!)) {
-                if (!runs.TryGetValue(script, out HashSet<string>? samples)) runs.Add(script, samples = new HashSet<string>(StringComparer.Ordinal));
-                if (samples.Count < maximumRunsPerScript) samples.Add(run);
-            }
-        }
+        foreach (string? value in text)
+            if (!string.IsNullOrEmpty(value)) CollectScriptRuns(value!, runs);
+        AddShapedScriptFallbacks(runs, existing, reservedFontSlots, CancellationToken.None);
+    }
+
+    // Fallback fonts the caller chose keep their place, alone or beside the preset's.
+    private bool HasCallerFallback(IReadOnlyList<PdfEmbeddedFontFallbackCandidate> candidates) =>
+        candidates.Any(candidate => _presetRunFonts?.Contains(candidate.FontName) != true);
+
+    internal static void CollectScriptRuns(string text, Dictionary<string, HashSet<string>> runs) {
+        foreach ((string script, string run) in OfficeShapedScriptFonts.EnumerateRuns(text)) AddScriptRun(script, run, runs);
+    }
+
+    private static void AddScriptRun(string script, string run, Dictionary<string, HashSet<string>> runs) {
+        // A few runs are enough to choose a font.
+        const int maximumRunsPerScript = 8;
+        if (!runs.TryGetValue(script, out HashSet<string>? samples)) runs.Add(script, samples = new HashSet<string>(StringComparer.Ordinal));
+        if (samples.Count < maximumRunsPerScript) samples.Add(run);
+    }
+
+    private void AddShapedScriptFallbacks(Dictionary<string, HashSet<string>> runs,
+        IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing, IEnumerable<PdfStandardFont> reservedFontSlots,
+        CancellationToken cancellationToken) {
+        // One family can serve several scripts.
+        const int maximumFontBytes = 64 * 1024 * 1024;
         var families = new List<(PdfEmbeddedFontFamily Family, List<OfficeFontUnicodeRange> Ranges)>();
         foreach (KeyValuePair<string, HashSet<string>> script in runs) {
-            foreach (string name in OfficeIndicScriptFonts.InstalledFamiliesFor(script.Key)) {
-                if (!script.Value.Any(run => OfficeIndicScriptFonts.CanShape(name, run, TextShapingProvider, EffectiveTextShapingLanguage,
-                        maximumFontBytes, maximumFontBytes, CancellationToken.None))
+            foreach (string name in OfficeShapedScriptFonts.InstalledFamiliesFor(script.Key)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!script.Value.Any(run => OfficeShapedScriptFonts.CanShape(name, run, TextShapingProvider, EffectiveTextShapingLanguage,
+                        maximumFontBytes, maximumFontBytes, cancellationToken))
                     || !PdfEmbeddedFontFamily.TryFromSystem(name, out PdfEmbeddedFontFamily? family) || family == null) continue;
                 int index = families.FindIndex(item => ReferenceEquals(item.Family, family));
-                if (index < 0) families.Add((family, OfficeIndicScriptFonts.RangesFor(script.Key).ToList()));
-                else families[index].Ranges.AddRange(OfficeIndicScriptFonts.RangesFor(script.Key));
+                if (index < 0) families.Add((family, OfficeShapedScriptFonts.RangesFor(script.Key).ToList()));
+                else families[index].Ranges.AddRange(OfficeShapedScriptFonts.RangesFor(script.Key));
                 break;
             }
         }
@@ -216,15 +268,21 @@ public sealed partial class PdfCreateOptions {
             requiredText = PdfCharacterFallback.AddCharactersBehindSelectors(requiredText!);
             int coveredLength = 0;
             int selectableLength = CountRequiredFallbackTextLength(requiredText!);
-            foreach (string familyNames in new[] {
-                         document ? DefaultDocumentFontFamilyFallback : string.Empty,
-                         multilingual ? InstalledMultilingualFontFamilyFallback : string.Empty,
-                         symbols ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty
+            // Several East Asian fonts have check boxes and dingbats too. Those come from a symbol font, as they do in Word.
+            bool pictographs = UseFontUnitTextLayout && symbols && multilingual && requiredText!.Any(character => character is >= '\u2600' and <= '\u27BF');
+            foreach ((string familyNames, OfficeFontUnicodeRangeSet? ranges) in new[] {
+                         (document ? DefaultDocumentFontFamilyFallback : string.Empty, null),
+                         (pictographs ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty, PictographRanges),
+                         (multilingual ? InstalledMultilingualFontFamilyFallback : string.Empty, null),
+                         (symbols ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty, (OfficeFontUnicodeRangeSet?)null)
                      }) {
                 if (coveredLength == selectableLength || candidates.Count == 6) break;
                 if (familyNames.Length == 0) continue;
                 coveredLength = AddCoverageDrivenCandidates(
-                    EnumerateInstalledCandidates(familyNames, registeredFamilies),
+                    EnumerateInstalledCandidates(familyNames, ranges == null ? registeredFamilies : new HashSet<string>(StringComparer.OrdinalIgnoreCase), ranges)
+                        // A family that serves the check boxes and dingbats can serve other symbols as well, under a name of its own.
+                        .Select(candidate => candidates.Any(chosen => string.Equals(chosen.FontName, candidate.FontName, StringComparison.OrdinalIgnoreCase))
+                            ? candidate.WithRegisteredFamilyName(candidate.FontName + " 2") : candidate),
                     requiredText!, 6, candidates, coveredLength, selectableLength);
             }
             if (candidates.Count == 0) return false;
@@ -284,13 +342,17 @@ public sealed partial class PdfCreateOptions {
         }
     }
 
+    // Miscellaneous Symbols and Dingbats.
+    private static readonly OfficeFontUnicodeRangeSet PictographRanges = new(new[] { new OfficeFontUnicodeRange(0x2600, 0x27BF) });
+
     private static IEnumerable<PdfEmbeddedFontFallbackCandidate> EnumerateInstalledCandidates(
         string familyNames,
-        HashSet<string> registeredFamilies) {
+        HashSet<string> registeredFamilies,
+        OfficeFontUnicodeRangeSet? ranges) {
         foreach (string familyName in EnumerateOfficeFontFamilyCandidates(familyNames)) {
             if (!registeredFamilies.Add(familyName)) continue;
             if (!PdfEmbeddedFontFamily.TryFromSystem(familyName, out PdfEmbeddedFontFamily? family) || family == null) continue;
-            yield return new PdfEmbeddedFontFallbackCandidate(family);
+            yield return new PdfEmbeddedFontFallbackCandidate(family, ranges);
         }
     }
 

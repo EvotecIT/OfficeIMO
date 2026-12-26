@@ -82,7 +82,7 @@ public static partial class WordPdfConverterExtensions {
                         IsNativeRunningFloatingShapeDrawing(drawing) && CanPlaceNativeRunningFloatingShape(drawing, paragraph, section, options) ||
                         placedGroups && IsNativeShapeGroupDrawing(drawing)) &&
                     source.Descendants(WordXml.W, "pict").All(picture => IsNativePlacedRunningTextBoxFallback(picture) ||
-                        IsNativeRunningVmlPicture(picture) || IsNativeHeaderWatermarkPicture(picture) || IsNativeRunningFloatingShapeFallback(picture) || IsNativeRunningInlineShapeFallback(picture) ||
+                        IsNativeRunningVmlPicture(picture) || IsNativeRunningFloatingVmlPicture(picture, section, options, margins) || IsNativeHeaderWatermarkPicture(picture) || IsNativeRunningFloatingShapeFallback(picture) || IsNativeRunningInlineShapeFallback(picture) ||
                         placedGroups && IsNativeShapeGroupFallback(picture)) &&
                     source.Descendants(WordXml.W, "object").All(IsNativeRunningVmlPicture) &&
                     source.Descendants(WordXml.Mc, "AlternateContent").All(alternate => IsNativePlacedRunningTextBoxAlternate(alternate) ||
@@ -168,7 +168,7 @@ public static partial class WordPdfConverterExtensions {
         bool flowed = false;
         // A read-only projection: keep its warnings out of the real operation.
         ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, options?.CloneForProjection(), style,
-            _ => flowed = true, ref imageCount, runningStory: true, anchorSection: section);
+            _ => flowed = true, ref imageCount, runningStory: true, anchorSection: section, layOutText: SkipNativeGroupText);
         return !flowed && (style.AnchoredCanvas?.Items.Count ?? 0) == groups;
     }
 
@@ -238,11 +238,10 @@ public static partial class WordPdfConverterExtensions {
         alternate.Elements(WordXml.Mc, "Choice").All(choice => choice.HasDescendant(WordXml.W, "drawing") &&
             choice.Descendants(WordXml.W, "drawing").All(IsNativeShapeGroupDrawing));
 
-    // A single shape in front of or behind the text, such as a rule under the header, keeps its anchored placement
-    // in the story's drawing layer, as it does in the body. It takes no space in the story's flow.
+    // A single floating shape, such as a rule under the header, keeps its anchored placement in the story's drawing
+    // layer, as it does in the body. The story's text keeps out of the room of a shape that it wraps.
     private static bool IsNativeRunningFloatingShapeDrawing(OfficeXmlNode drawing) =>
-        drawing.Child(WordXml.Wp, "anchor") is { Exists: true } anchor && anchor.Child(WordXml.Wp, "wrapNone").Exists &&
-        !drawing.HasDescendant(WordXml.W, "txbxContent") &&
+        drawing.Child(WordXml.Wp, "anchor").Exists && !drawing.HasDescendant(WordXml.W, "txbxContent") &&
         drawing.DescendantsSkippingExtLst(WordXml.A, "graphicData").Any(data => data.Elements()
             .Any(child => child.NamespaceUri == NativeWordShapeNamespace && child.LocalName == "wsp"));
 
@@ -265,7 +264,7 @@ public static partial class WordPdfConverterExtensions {
     private static bool CanPlaceNativeRunningFloatingShape(OfficeXmlNode drawing, WordParagraph paragraph, WordSection section,
         WordPdfExportOptions? options) =>
         WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) &&
-        TryReadNativeShapeExclusion(drawing, layout, out PdfCore.PdfImageTextExclusion? exclusion) && exclusion == null &&
+        TryReadNativeShapeExclusion(drawing, layout, out _) &&
         TryResolveNativeAnchoredImageGeometry(paragraph._document, drawing, layout, section, GetNativePageSize(section, options),
             // The section margins alone: header expansion asks this admission again.
             GetNativeMargins(section, options, (0D, 0D)),
@@ -299,6 +298,16 @@ public static partial class WordPdfConverterExtensions {
         block.WChild("sdtContent") is { Exists: true } content && content.HasChildren() &&
         content.Elements().All(child => child.IsW("p") || WordDocument.IsParagraphNeighborMarker(child) ||
             child.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(child));
+
+    private static bool IsNativeRunningFloatingVmlPicture(OfficeXmlNode picture, WordSection section,
+        WordPdfExportOptions? options, global::OfficeIMO.OfficeInsets margins) {
+        OfficeXmlNode[] shapes = picture.Elements(WordXml.V, "shape").ToArray();
+        return shapes.Length == 1 && IsNativeFloatingVmlPicture(shapes[0]) &&
+            picture.Elements().All(child => child.Is(WordXml.V, "shapetype") || child == shapes[0]) &&
+            TryReadNativeFloatingPictureLayout(shapes[0], out WordDrawingLayoutInfo layout) &&
+            TryResolveNativeAnchoredImageSource(section._document, shapes[0], section, GetNativePageSize(section, options), margins,
+                layout.WidthPoints, layout.HeightPoints, out _, out _, out _, out _);
+    }
 
     private static bool IsNativeRunningPictureDrawing(OfficeXmlNode drawing, WordSection section,
         WordPdfExportOptions? options, global::OfficeIMO.OfficeInsets margins) {
@@ -383,7 +392,9 @@ public static partial class WordPdfConverterExtensions {
         IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers, NativeDocumentDefaults defaults, bool isFooter,
         bool includeGeneratedPageNumber = true, bool geometryOnly = false) {
         defaults = defaults with { RunningStoryHasDisallowedTextBoxPeers = HasNativeRunningStoryPeerConstraint(story, defaults) };
-        IReadOnlyList<WordElement> elements = story == null ? Array.Empty<WordElement>() : CollapseNativeParagraphElements(story.Elements);
+        // A control around the paragraphs of a page-number gallery doesn't take part in the layout, so a frame in it is placed like any other.
+        IReadOnlyList<WordElement> elements = story == null ? Array.Empty<WordElement>()
+            : CollapseNativeParagraphElements(ExpandNativeHeaderFooterStructuredBlocks(story));
         if (story != null && !isFooter && AddsNativePageBackgroundParagraph(section._document, options))
             elements = elements.Append(WordConverterNodes.ParagraphView(section._document, CreateNativeDetachedBodyElement(section._document, "p"))).ToArray();
         RecordNativeRunningStoryJoinDiagnostics(elements, listMarkers, defaults, fontMap, options);
@@ -504,7 +515,7 @@ public static partial class WordPdfConverterExtensions {
         WordPdfExportOptions projection = options.CloneForProjection();
         int imageCount = 0;
         ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, projection, new PdfCore.PdfParagraphStyle(), null, ref imageCount,
-            runningStory: true, anchorSection: section);
+            runningStory: true, anchorSection: section, layOutText: SkipNativeGroupText);
         foreach (OfficeXmlNode line in projection.ReportedLineEnds) WarnNativeLineEnds(line, options);
 
         // A table cell draws only shapes in the line of text.
@@ -590,7 +601,7 @@ public static partial class WordPdfConverterExtensions {
         foreach (var item in serialized) {
             OfficeXmlNode sourceParagraph = item.Run.Ancestor(WordXml.W, "p");
             WordParagraph source = paragraph._document.RunView(sourceParagraph.Exists ? sourceParagraph : paragraph.Node(),
-                ApplyNativeTrackedChangeMarkup(item.Run), item.Run.Ancestor(WordXml.W, "hyperlink"));
+                ApplyNativeTrackedChangeMarkup(item.Run, item.Run, item.IsField), item.Run.Ancestor(WordXml.W, "hyperlink"));
             if (item.IsField) {
                 string text = FormatNativeRunningPageTokens(item.Text, context, item.FieldStyle);
                 OfficeXmlNode textNode = WordConverterNodes.CreateDetachedPreservedText(text, source.Node());

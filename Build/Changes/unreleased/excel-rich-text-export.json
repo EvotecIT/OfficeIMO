@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 4903,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.Excel.Html"
+  ],
+  "description": "Cells with mixed formatting keep it in PDF output: a bold or colored word, another font or size, underline, strikethrough, superscript and subscript. Rotated and stacked cell text is now printed at its angle in PDFs instead of across. Page images and HTML follow the same rules, so text after a bold word no longer runs into it, and tinted and palette colors are kept. Saving to `.xls` keeps the cell's own font for text without its own formatting."
+}

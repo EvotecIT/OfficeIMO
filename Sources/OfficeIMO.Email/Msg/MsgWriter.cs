@@ -3,6 +3,9 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 internal static partial class MsgWriter {
+    // PidTagBodyContentLocation: the base address of relative references in the HTML body.
+    internal static readonly MapiPropertyKey<string> BodyContentLocation =
+        new MapiPropertyKey<string>("PidTagBodyContentLocation", 0x1014, MapiPropertyType.Unicode, MapiPropertyType.String8);
     private static readonly Guid MessageStorageClassId = new Guid("00020D0B-0000-0000-C000-000000000046");
     private static readonly Guid StorageInterfaceId = new Guid("0000000B-0000-0000-C000-000000000046");
 
@@ -168,14 +171,17 @@ internal static partial class MsgWriter {
         ResolveSubject(document.Subject, metadata, out string? subjectPrefix, out string? normalizedSubject);
         properties.Set(MapiKnownProperties.PidTag.SubjectPrefix, subjectPrefix);
         properties.Set(MapiKnownProperties.PidTag.NormalizedSubject, normalizedSubject);
-        properties.Set(MapiKnownProperties.PidTag.ConversationTopic, metadata.ConversationTopic ?? normalizedSubject);
-        properties.Set(MapiKnownProperties.PidTag.ConversationIndex, metadata.ConversationIndex);
+        properties.Set(MapiKnownProperties.PidTag.ConversationTopic, metadata.ConversationTopic ??
+            RetainedConversationTopic(document) ?? normalizedSubject);
+        properties.Set(MapiKnownProperties.PidTag.ConversationIndex,
+            metadata.ConversationIndex ?? RetainedConversationIndex(document));
         properties.Set(MapiKnownProperties.PidTag.Body, document.Body.Text);
         properties.Set(MapiKnownProperties.PidTag.Html, null);
         properties.Set(MapiKnownProperties.PidTag.NativeBodyInfo, null);
         properties.Set(MapiKnownProperties.PidTag.RtfCompressed, null);
         properties.Set(MapiKnownProperties.PidTag.RtfInSync, null);
         if (document.Body.Html != null) {
+            properties.Set(BodyContentLocation, document.Body.HtmlContentLocation);
             properties.Set(MapiKnownProperties.PidTag.Html,
                 EncodeString8(document.Body.Html, codePage, diagnostics, string.Concat(location, "/html")));
             properties.Set(MapiKnownProperties.PidTag.NativeBodyInfo, 3);
@@ -195,7 +201,7 @@ internal static partial class MsgWriter {
             }
         }
         properties.Set(MapiKnownProperties.PidTag.InternetMessageId,
-            string.IsNullOrWhiteSpace(document.MessageId) ? null : string.Concat("<", document.MessageId!.Trim().Trim('<', '>'), ">"));
+            IcsCalendarCodec.GetMessageId(document) is string messageId ? string.Concat("<", messageId, ">") : null);
         properties.Set(MapiKnownProperties.PidTag.ClientSubmitTime, document.Date);
         properties.Set(MapiKnownProperties.PidTag.MessageDeliveryTime, document.ReceivedDate);
         properties.Set(MapiKnownProperties.PidTag.InternetReferences, metadata.InternetReferences);
@@ -224,17 +230,18 @@ internal static partial class MsgWriter {
         properties.Set(MapiKnownProperties.PidName.OwnerReactionType, metadata.OwnerReactionType);
         properties.Set(MapiKnownProperties.PidName.OwnerReactionTime, metadata.OwnerReactionTime);
         properties.Set(MapiKnownProperties.PidName.ReactionsCount, metadata.ReactionsCount);
-        properties.Set(MapiKnownProperties.PidTag.SentRepresentingName, document.From?.DisplayName);
-        properties.Set(MapiKnownProperties.PidTag.SentRepresentingEmailAddress, document.From?.Address);
-        properties.Set(MapiKnownProperties.PidTag.SentRepresentingAddressType, document.From?.AddressType ?? "SMTP");
-        properties.Set(MapiKnownProperties.PidTag.SentRepresentingSmtpAddress, document.From?.Address);
+        EmailAddress? represented = IcsCalendarCodec.GetRepresentedSender(document);
+        properties.Set(MapiKnownProperties.PidTag.SentRepresentingName, represented?.DisplayName);
+        properties.Set(MapiKnownProperties.PidTag.SentRepresentingEmailAddress, represented?.Address);
+        properties.Set(MapiKnownProperties.PidTag.SentRepresentingAddressType, GetSenderAddressType(represented));
+        properties.Set(MapiKnownProperties.PidTag.SentRepresentingSmtpAddress, represented?.Address);
         EmailAddress? sender = document.Sender ?? document.From;
         properties.Set(MapiKnownProperties.PidTag.SenderName, sender?.DisplayName);
         properties.Set(MapiKnownProperties.PidTag.SenderEmailAddress, sender?.Address);
-        properties.Set(MapiKnownProperties.PidTag.SenderAddressType, sender?.AddressType ?? "SMTP");
+        properties.Set(MapiKnownProperties.PidTag.SenderAddressType, GetSenderAddressType(sender));
         properties.Set(MapiKnownProperties.PidTag.SenderSmtpAddress, sender?.Address);
         properties.Set(MapiKnownProperties.PidTag.SenderEntryId,
-            sender == null ? null : MsgIdentity.CreateOneOffEntryId(sender));
+            sender == null ? null : MsgIdentity.CreateOneOffEntryId(new EmailAddress(sender.Address, sender.DisplayName) { AddressType = GetSenderAddressType(sender) }));
         SetReceivedAddress(properties, document.ReceivedBy, MapiKnownProperties.PidTag.ReceivedByName,
             MapiKnownProperties.PidTag.ReceivedByAddressType, MapiKnownProperties.PidTag.ReceivedByEmailAddress,
             MapiKnownProperties.PidTag.ReceivedByEntryId);
@@ -249,12 +256,29 @@ internal static partial class MsgWriter {
         properties.Set(MapiKnownProperties.PidTag.ReplyRecipientNames, JoinRecipients(document, EmailRecipientKind.ReplyTo));
         properties.Set(MapiKnownProperties.PidName.Keywords,
             metadata.Categories.Count == 0 ? null : metadata.Categories.Cast<object>().ToArray());
+        IcsCalendarCodec.SetOnlineMeetingLink(properties, document);
         string? headers = MimeWriter.CreateTransportHeaders(document, options ?? new EmailSaveOptions());
         properties.Set(MapiKnownProperties.PidTag.TransportMessageHeaders, headers);
         AddTypedProperties(properties, document);
         OutlookMessageSemanticsWriter.Apply(properties, document, codePage, diagnostics, location);
         document.MapiWritePatch.Apply(properties);
         return properties;
+    }
+
+    internal static string? RetainedConversationTopic(EmailDocument document) => document.Headers.FirstOrDefault(header =>
+        header.Name.Equals("Thread-Topic", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(header.Value))?.Value;
+
+    internal static byte[]? RetainedConversationIndex(EmailDocument document) {
+        string? encoded = document.Headers.FirstOrDefault(header =>
+            header.Name.Equals("Thread-Index", StringComparison.OrdinalIgnoreCase))?.Value;
+        if (string.IsNullOrWhiteSpace(encoded)) return null;
+        try {
+            byte[] index = Convert.FromBase64String(encoded!);
+            // A 22-byte header block, then 5 bytes for each reply.
+            return index.Length >= 22 && (index.Length - 22) % 5 == 0 ? index : null;
+        } catch (FormatException) {
+            return null;
+        }
     }
 
     private static string ResolveAcceptLanguage(EmailDocument document) {
@@ -272,6 +296,9 @@ internal static partial class MsgWriter {
             return "en-US";
         }
     }
+
+    /// <summary>A sender whose SMTP address was found is written with it, and not as a name that only Exchange knows.</summary>
+    private static string GetSenderAddressType(EmailAddress? address) => EmailSmtpAddress.IsResolved(address) ? "SMTP" : address?.AddressType ?? "SMTP";
 
     private static void SetReceivedAddress(MsgPropertyBuilder properties, EmailAddress? address,
         MapiPropertyKey<string> displayNameKey, MapiPropertyKey<string> addressTypeKey,
@@ -487,8 +514,17 @@ internal static partial class MsgWriter {
 
     private static string? JoinRecipients(EmailDocument document, EmailRecipientKind kind) {
         string[] values = document.Recipients.Where(recipient => recipient.Kind == kind)
-            .Select(recipient => recipient.Address.ToString()).Where(value => value.Length > 0).ToArray();
+            .Select(recipient => kind == EmailRecipientKind.ReplyTo ? FormatReplyRecipient(recipient.Address) : recipient.Address.ToString())
+            .Where(value => value.Length > 0).ToArray();
         return values.Length == 0 ? null : string.Join("; ", values);
+    }
+
+    // Readers split this list into addresses again, so a separator in a name must not start another one.
+    private static string FormatReplyRecipient(EmailAddress address) {
+        string? name = address.DisplayName;
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(address.Address) ||
+            name!.IndexOfAny(new[] { ',', ';', ':', '<', '>', '(', ')', '"', '\\', '@' }) < 0) return address.ToString();
+        return string.Concat("\"", name.Replace("\\", "\\\\").Replace("\"", "\\\""), "\" <", address.Address, ">");
     }
 
     private static void ResolveSubject(string? subject, EmailMessageMetadata metadata,

@@ -46,7 +46,7 @@ internal static class EmailStoreReaderProjection {
     }
 
     internal static EmailStoreProjection Create(
-        EmailStoreSession session,
+        EmailStore session,
         string sourceName,
         ReaderEmailStoreOptions adapterOptions,
         CancellationToken cancellationToken) {
@@ -54,8 +54,7 @@ internal static class EmailStoreReaderProjection {
         ArgumentNullException.ThrowIfNull(sourceName);
         ArgumentNullException.ThrowIfNull(adapterOptions);
 
-        using IDisposable? bulkRead = session.Format == EmailStoreFormat.Dbx
-            ? session.BeginBulkRead(cancellationToken) : null;
+        using IDisposable? bulkRead = session.BeginBulkRead(cancellationToken);
         EmailStoreInspectionReport inspection = session.Inspect();
         var documents = new List<EmailDocument>();
         var logicalPaths = new List<string?>();
@@ -66,7 +65,7 @@ internal static class EmailStoreReaderProjection {
             itemDiagnostics,
             cancellationToken);
         EmailStoreReaderOptions storeOptions = GetStoreOptions(adapterOptions);
-        int maximumItems = Math.Min(adapterOptions.MaxItems, storeOptions.MaxItemCount);
+        int maximumItems = Math.Min(adapterOptions.MaxItems, storeOptions.MaxItems);
         int probeLimit = maximumItems == int.MaxValue
             ? int.MaxValue
             : maximumItems + 1;
@@ -276,7 +275,7 @@ internal static class EmailStoreReaderProjection {
         return resolved;
     }
 
-    internal static EmailDiagnostic MapDiagnostic(EmailStoreDiagnostic diagnostic) {
+    internal static EmailDiagnostic MapDiagnostic(EmailDiagnostic diagnostic) {
         OfficeDiagnosticSeverity severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
             ? OfficeDiagnosticSeverity.Error
             : diagnostic.Severity == OfficeDiagnosticSeverity.Information
@@ -301,21 +300,11 @@ internal static class EmailStoreReaderProjection {
                 : OfficeDiagnosticSeverity.Error,
             string.Concat("item/", reference.Id.Value));
 
-    internal static EmailStoreQuery CopyQuery(EmailStoreQuery query, int maxResults) =>
-        new EmailStoreQuery(
-            query.FolderId,
-            query.IncludeDescendants,
-            query.IncludeAssociatedItems,
-            query.IncludeOrphanedItems,
-            query.ItemKind,
-            query.SubjectContains,
-            query.SenderContains,
-            query.Since,
-            query.Before,
-            query.HasAttachments,
-            query.IsRead,
-            query.MaxItemsScanned,
-            maxResults);
+    internal static EmailStoreQuery CopyQuery(EmailStoreQuery query, int maxResults) {
+        EmailStoreQuery copy = query.Clone();
+        copy.MaxResults = maxResults;
+        return copy;
+    }
 
     internal static EmailStoreReaderOptions GetStoreOptions(ReaderEmailStoreOptions options) =>
         options.StoreOptions ?? EmailStoreReaderOptions.Defaults;

@@ -80,7 +80,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             out string? formulaText,
             out BiffFormulaReadFailure? failure) {
             formulaText = null;

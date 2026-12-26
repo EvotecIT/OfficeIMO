@@ -38,7 +38,7 @@ public static partial class WordRtfConverterExtensions {
         foreach (OfficeXmlNode sourceRun in runs) {
             WordParagraph run = source._document.RunView(sourceParagraph, sourceRun);
             foreach (WordImage wordImage in run.EnumerateImages()) {
-                RtfImage? image = CreateRtfImage(wordImage, out _, out _);
+                RtfImage? image = CreateRtfImage(wordImage, out _, out _, out _);
                 if (image == null) continue;
                 CopyImage(image, addImage(image));
                 copied = true;
@@ -50,9 +50,11 @@ public static partial class WordRtfConverterExtensions {
     private static RtfImage? CreateRtfImage(
         WordImage source,
         out OfficeImageFormat sourceFormat,
-        out bool animationDiscarded) {
+        out bool animationDiscarded,
+        out bool hdrToneMapped) {
         sourceFormat = OfficeImageFormat.Unknown;
         animationDiscarded = false;
+        hdrToneMapped = false;
         if (!source.HasContent) {
             return null;
         }
@@ -74,7 +76,8 @@ public static partial class WordRtfConverterExtensions {
                 out OfficeImageFormat format,
                 out byte[] payload,
                 out sourceFormat,
-                out animationDiscarded)) {
+                out animationDiscarded,
+                out hdrToneMapped)) {
             return null;
         }
 
@@ -179,11 +182,13 @@ public static partial class WordRtfConverterExtensions {
         out OfficeImageFormat format,
         out byte[] payload,
         out OfficeImageFormat sourceFormat,
-        out bool animationDiscarded) {
+        out bool animationDiscarded,
+        out bool hdrToneMapped) {
         format = OfficeImageFormat.Unknown;
         payload = Array.Empty<byte>();
         sourceFormat = OfficeImageFormat.Unknown;
         animationDiscarded = false;
+        hdrToneMapped = false;
         if (OfficeImageReader.TryValidateContent(bytes, fileName, out OfficeImageInfo info)) {
             sourceFormat = info.Format;
             switch (info.Format) {
@@ -212,6 +217,7 @@ public static partial class WordRtfConverterExtensions {
                         format = OfficeImageFormat.Png;
                         payload = normalized;
                         animationDiscarded = decodeInfo.AnimationDiscarded;
+                        hdrToneMapped = decodeInfo.HdrToneMapped;
                         return true;
                     }
                     break;

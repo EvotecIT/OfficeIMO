@@ -166,8 +166,15 @@ public partial class Word {
         if (hiddenParagraph) Assert.DoesNotContain("1", text);
     }
 
-    [Fact]
-    public void HeaderBlockBoundToAPropertyKeepsTheFormattingOfItsStoredText() {
+    // The stored text can be older than the property, whose value then takes the place and the formatting of that text.
+    [Theory]
+    [InlineData("BoundTitle", "")]
+    [InlineData("Old title", "")]
+    [InlineData("title", "<w:r><w:rPr><w:vanish/></w:rPr><w:t>Old </w:t></w:r>")]
+    [InlineData("title", "<w:ins w:id=\"1\" w:author=\"Anna\"><w:r><w:t>Old </w:t></w:r></w:ins>")]
+    [InlineData("title", "<w:fldSimple w:instr=\" PAGE \"><w:r><w:t>9</w:t></w:r></w:fldSimple>")]
+    [InlineData("title", "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>9</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>")]
+    public void HeaderBlockBoundToAPropertyKeepsTheFormattingOfItsStoredText(string stored, string before) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.Properties.Title = "BoundTitle";
         document.AddParagraph("BODY");
@@ -176,11 +183,34 @@ public partial class Word {
                 PrefixMappings = "xmlns:ns0='http://purl.org/dc/elements/1.1/' xmlns:ns1='http://schemas.openxmlformats.org/package/2006/metadata/core-properties'",
                 XPath = "/ns1:coreProperties[1]/ns0:title[1]", StoreItemId = "{6C3C8BC8-F283-45AE-878A-BAB7291924A1}"
             }),
-            new W.SdtContentBlock(new W.Paragraph(new W.Run(new W.RunProperties(new W.FontSize { Val = "60" }), new W.Text("BoundTitle")))))));
+            new W.SdtContentBlock(new W.Paragraph(new W.ParagraphProperties(new W.Justification { Val = W.JustificationValues.Right }),
+                new W.Run(new W.RunProperties(new W.FontSize { Val = "60" }), new W.Text(stored)))))));
+        ((WordHeader)document.PageSetup.Header).Edit(document, header => {
+            W.Run first = header.Descendants<W.Run>().First();
+            foreach (var part in new W.Paragraph("<w:p xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" + before + "</w:p>").ChildElements) first.InsertBeforeSelf(part.CloneNode(true));
+        });
 
         using var pdf = OpenJoinedParagraphPdf(document);
-        var letter = pdf.GetPage(1).Letters.First();
-        Assert.Equal("B", letter.Value);
-        Assert.Equal(30D, letter.PointSize, 1);
+        var title = pdf.GetPage(1).Letters.Where(letter => letter.PointSize > 20D).ToList();
+        Assert.Equal("BoundTitle", string.Concat(title.Select(letter => letter.Value)));
+        Assert.Equal(30D, title[0].PointSize, 1);
+        Assert.Equal(pdf.GetPage(1).Width - document.Sections[0].PageSetup.Margins.Right!.Value.ToPoints(), title[9].EndBaseLine.X, 0);
+    }
+
+    // The value takes the first paragraph; a table beside the control makes no difference.
+    [Fact]
+    public void HeaderBlockBoundToAPropertyReplacesAllParagraphsOfItsStoredText() {
+        using WordDocument document = CreateJoinedParagraphDocument();
+        document.Properties.Title = "BoundTitle";
+        document.AddParagraph("BODY");
+        ((WordHeader)document.PageSetup.Header).Edit(document, header => {
+            header.PrependChild(new W.Table(new W.TableProperties(), new W.TableGrid(new W.GridColumn { Width = "2000" }),
+                new W.TableRow(new W.TableCell(new W.Paragraph(new W.Run(new W.Text("CELL")))))));
+            header.PrependChild(new W.SdtBlock(new W.SdtProperties(new W.SdtAlias { Val = "Title" }, new W.DataBinding { XPath = "/ns1:coreProperties[1]/ns0:title[1]" }),
+                new W.SdtContentBlock(new W.Paragraph(new W.Run(new W.Text("Old"))), new W.Paragraph(new W.Run(new W.Text("title"))))));
+        });
+
+        using var pdf = OpenJoinedParagraphPdf(document);
+        Assert.Equal(new[] { "BoundTitle", "CELL", "BODY" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 }

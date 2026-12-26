@@ -1010,7 +1010,3 @@ image.Width = OfficeLength.Pixels(120);
 image.Height = OfficeLength.Pixels(80);
 image.Rotation = 90;
 ```
-
-## The debug-only worksheet order option is removed
-
-Removed in 4.0.2. It had no effect in the released packages, only in debug builds of OfficeIMO. Delete the assignment; `WorksheetValidation` controls the worksheet checks.

@@ -18,7 +18,6 @@ public sealed class RtfPdfFontAdmissionTests {
     [InlineData("hidden-reference")]
     [InlineData("disabled-table")]
     [InlineData("merged-cell")]
-    [InlineData("flattened-nested-table")]
     public void UnpaintedStyledContentDoesNotAdmitItsFont(string scenario) {
         RtfDocument document = RtfDocument.Create();
         int bodyFont = document.AddFont("Helvetica");
@@ -60,10 +59,6 @@ public sealed class RtfPdfFontAdmissionTests {
                 table.Rows[0].Cells[1].HorizontalMerge = RtfTableCellMerge.Continue;
                 table.Rows[0].Cells[1].AddParagraph().AddText("HIDDEN").FontId = excludedFont;
                 break;
-            case "flattened-nested-table":
-                RtfTableCell outer = document.AddTable(1, 1).Rows[0].Cells[0];
-                outer.AddTable(1, 1).Rows[0].Cells[0].AddParagraph().AddText("FLAT").FontId = excludedFont;
-                break;
             default: throw new ArgumentOutOfRangeException(nameof(scenario));
         }
         byte[] sourceBefore = document.ToBytes();
@@ -77,7 +72,6 @@ public sealed class RtfPdfFontAdmissionTests {
         Assert.DoesNotContain("NOTEONLY", text);
         Assert.DoesNotContain("HIDDEN", text);
         if (markerVisible) Assert.Contains("[1]", text);
-        if (scenario == "flattened-nested-table") Assert.Contains("FLAT", text);
         Assert.All(actual.GetPage(1).Letters, letter => Assert.Contains("Helvetica", letter.FontName));
         Assert.DoesNotContain(result.Warnings, warning => warning.Details.TryGetValue("fontFamily", out string? family)
             && family == ExcludedFamily);
@@ -239,6 +233,22 @@ public sealed class RtfPdfFontAdmissionTests {
             Assert.Equal(imageCount * 2, calls);
         }
         Assert.Equal(before, document.ToBytes());
+    }
+
+    [Theory]
+    [InlineData(@"\cols2", false)]
+    [InlineData(@"\cols1", true)]
+    [InlineData(@"\cols2\colsx20000", true)]
+    public void ANestedTableAdmitsItsFontOnlyWhereItIsLaidOut(string columns, bool admitted) {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\deff0{\fonttbl{\f0 Helvetica;}{\f1 " + ExcludedFamily + @";}}\sectd\sbknone One\par\sect\sectd\sbknone" + columns +
+            @"\trowd\cellx3000\pard\intbl\itap2\f1 Inner\nestcell{\*\nesttableprops\trowd\cellx2000\nestrow}\pard\intbl\itap1\f0\cell\row\pard\par}");
+
+        PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
+
+        Assert.Contains("Inner", PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText(), StringComparison.Ordinal);
+        Assert.Equal(!admitted, result.Warnings.Any(warning => warning.Code == "NestedTableFlattened"));
+        Assert.Equal(admitted, result.Warnings.Any(warning => warning.Code == "FontFamilySubstituted"
+            && warning.Details.TryGetValue("fontFamily", out string? family) && family == ExcludedFamily));
     }
 
     private static RtfPdfExportOptions Options() => new RtfPdfExportOptions {

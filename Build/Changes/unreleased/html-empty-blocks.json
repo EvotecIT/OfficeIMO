@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4823,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "Empty paragraphs, headers, lists and other empty blocks no longer take up a line in rendered HTML, so pages with leftover empty tags are as long as in a browser."
+}

@@ -28,7 +28,12 @@ public sealed partial class OfficeImageMetadata {
         ReadExifResolution(metadata);
     }
 
+    private static void ThrowIfBigTiff(byte[] input) {
+        if (OfficeTiffCodec.IsBigTiff(input)) throw new NotSupportedException("BigTIFF metadata can be read but not edited in place. Save the image as a new TIFF instead.");
+    }
+
     private static byte[] RewriteTiff(byte[] input, OfficeImageMetadata metadata, CancellationToken token, List<(long Start, long Length)>? pixelRangesOverride = null, bool preserveDensity = true, long additionallyRetainedBytes = 0L) {
+        ThrowIfBigTiff(input);
         OfficeExifProfileCodec.Profile source = OfficeExifProfileCodec.Parse(input, imageTiff: true, cancellationToken: token, additionallyRetainedBytes: checked(additionallyRetainedBytes + metadata.RetainedProfileBytes));
         var changes = new Dictionary<OfficeExifTag, OfficeExifValue>();
         var removed = new HashSet<OfficeExifTag>();

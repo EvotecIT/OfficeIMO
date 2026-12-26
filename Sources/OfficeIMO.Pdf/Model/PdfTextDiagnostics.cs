@@ -239,12 +239,10 @@ internal static partial class PdfTextDiagnostics {
                 foreach (PdfTextRun part in parts) {
                     int first = diagnostics?.Count ?? 0;
                     AnalyzeResolvedRuns(part);
-                    int length = PdfCharacterFallback.GetSourceLength(sourceRun.Text, offset, part);
-                    // Findings give the position in the run as written, not in its part, where a mathematical letter is shorter.
-                    int unit = part.SourceText == null && length != part.Text.Length ? 2 : 1;
+                    // Findings give the position in the run as written, not in its part.
                     for (int index = first; index < (diagnostics?.Count ?? 0); index++)
-                        diagnostics![index] = diagnostics[index].WithIndex(offset + diagnostics[index].Index * unit);
-                    offset += length;
+                        diagnostics![index] = diagnostics[index].WithIndex(PdfCharacterFallback.GetSourceIndex(sourceRun.Text, offset, part, diagnostics[index].Index));
+                    offset += PdfCharacterFallback.GetSourceLength(sourceRun.Text, offset, part);
                 }
             } else {
                 AnalyzeResolvedRuns(sourceRun);
@@ -463,6 +461,42 @@ internal static partial class PdfTextDiagnostics {
         Guard.NotNull(text, nameof(text));
         Guard.NotNull(font, nameof(font));
         return AnalyzeEmbeddedFontTextCore(text, font, source, string.IsNullOrWhiteSpace(fontName) ? font.FontName : fontName!, shapingOptions: shapingOptions);
+    }
+
+    /// <summary>
+    /// Whether <see cref="AnalyzeEmbeddedFontText(string, PdfTrueTypeFontProgram, string, string?, PdfTextShapingOptions?)"/>
+    /// would report nothing for the text, answered without building the diagnostics of a face that does not cover it.
+    /// </summary>
+    internal static bool CoversEmbeddedFontText(string text, PdfTrueTypeFontProgram font) {
+        if (font.HasBitmapColorGlyphs) return AnalyzeEmbeddedFontText(text, font).Count == 0;
+        if (font.HasVerifiedScalarCoverage(text)) return true;
+        if (!TryCheckScalarCoverage(text, font, null, out bool covered)) return AnalyzeEmbeddedFontText(text, font).Count == 0;
+        if (covered) font.RememberVerifiedScalarCoverage(text);
+        return covered;
+    }
+
+    /// <summary>The same answer for an OpenType/CFF program.</summary>
+    internal static bool CoversEmbeddedFontText(string text, PdfOpenTypeCffFontProgram font) =>
+        TryCheckScalarCoverage(text, null, font, out bool covered)
+            ? covered
+            : AnalyzeEmbeddedFontText(text, font).Count == 0;
+
+    // False for malformed surrogates, which the diagnostic owner validates and reports itself.
+    private static bool TryCheckScalarCoverage(string text, PdfTrueTypeFontProgram? trueType, PdfOpenTypeCffFontProgram? cff, out bool covered) {
+        covered = true;
+        for (int index = 0; index < text.Length; index++) {
+            int scalar = text[index];
+            if (char.IsSurrogate(text[index])) {
+                if (index + 1 >= text.Length || !char.IsSurrogatePair(text[index], text[index + 1])) return false;
+                scalar = char.ConvertToUtf32(text[index], text[++index]);
+            }
+            if (!covered || scalar is '\n' or '\r' or '\t') continue;
+            int glyphId = 0;
+            covered = scalar >= ' ' && scalar != '\u007F'
+                && (trueType != null ? trueType.TryGetGlyphId(scalar, out glyphId) : cff!.TryGetGlyphId(scalar, out glyphId))
+                && glyphId > 0;
+        }
+        return true;
     }
 
     /// <summary>
@@ -891,7 +925,7 @@ internal static partial class PdfTextDiagnostics {
     }
 
     // Callers check HasBitmapColorGlyphs first, so ordinary fonts skip the shaping below.
-    // A bitmap or SVG emoji glyph has no outline to embed. Check the glyphs the shaped run
+    // A color glyph whose artwork cannot be painted often has no outline either. Check the glyphs the shaped run
     // paints, so a ligature decides for its whole sequence, and report each at the source
     // position it covers unless that position already has a diagnostic. Rendering removes
     // U+200B before shaping, which can join a sequence it split, so the check shapes that text.
@@ -1291,7 +1325,7 @@ internal static partial class PdfTextDiagnostics {
             display,
             isControlCharacter: false,
             code: "missing-embedded-font-glyph",
-            messageFactory: diagnosticIndex => "Text contains character " + codePoint + rendered + " at index " + diagnosticIndex.ToString(CultureInfo.InvariantCulture) + " whose glyph in embedded TrueType font '" + fontName + "' is a bitmap or SVG color image without an outline. PDF text paints glyph outlines only; use a font with outline or COLR glyphs, such as Segoe UI Emoji or Noto Emoji.").AsUnpaintableColorGlyph();
+            messageFactory: diagnosticIndex => "Text contains character " + codePoint + rendered + " at index " + diagnosticIndex.ToString(CultureInfo.InvariantCulture) + " whose glyph in embedded TrueType font '" + fontName + "' has color artwork that cannot be painted and no outline. Use another font for it, such as Segoe UI Emoji or Noto Emoji.").AsUnpaintableColorGlyph();
     }
 
     private static PdfTextEncodingDiagnostic CreateEmbeddedCffFontDiagnostic(int index, int scalar, string source, string fontName) {
@@ -1456,19 +1490,17 @@ internal static partial class PdfTextDiagnostics {
         return false;
     }
 
+    // Thai, Lao, Khmer and Burmese lines break at dictionary words. These scripts also write words without spaces.
     private static bool TryGetScriptLineBreakingName(int scalar, out string script) {
-        if (IsInRange(scalar, 0x1780, 0x17FF)) {
-            script = "Khmer";
-            return true;
-        }
-
-        if (IsInRange(scalar, 0x1000, 0x109F)) {
-            script = "Myanmar";
-            return true;
-        }
-
-        script = string.Empty;
-        return false;
+        script = scalar switch {
+            >= 0x1950 and <= 0x197F => "Tai Le",
+            >= 0x1980 and <= 0x19DF => "New Tai Lue",
+            >= 0x1A20 and <= 0x1AAF => "Tai Tham",
+            >= 0xAA80 and <= 0xAADF => "Tai Viet",
+            _ => string.Empty
+        };
+        // Digits and punctuation of these scripts break by the general rules.
+        return script.Length > 0 && OfficeUnicodeTextData.GetLineBreakClass(scalar) == OfficeLineBreakClass.SA;
     }
 
     private static HashSet<int> MapRunGlyphs(string text, PdfOpenTypeFontInfo info) {

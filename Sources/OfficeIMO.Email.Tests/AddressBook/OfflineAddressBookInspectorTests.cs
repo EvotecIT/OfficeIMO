@@ -11,7 +11,7 @@ public sealed class OfflineAddressBookInspectorTests {
             File.WriteAllBytes(Path.Combine(directory, "template.oab"), new byte[] { 7, 0, 0, 0 });
             File.WriteAllBytes(Path.Combine(directory, "future.oab"), new byte[] { 99, 0, 0, 0 });
 
-            OfflineAddressBookDiscoveryReport report = OfflineAddressBookInspector.Inspect(directory);
+            OfflineAddressBookDiscoveryReport report = OfflineAddressBook.Discover(directory);
 
             Assert.Equal(4, report.Files.Count);
             Assert.Equal(1, report.ReadableFullDetailsCount);
@@ -32,7 +32,7 @@ public sealed class OfflineAddressBookInspectorTests {
             stream.Write(oab, 0, oab.Length);
             stream.Position = 9;
 
-            OfflineAddressBookFileInfo info = OfflineAddressBookInspector.Inspect(stream, "details.oab");
+            OfflineAddressBookFileInfo info = OfflineAddressBook.InspectFile(stream, "details.oab");
 
             Assert.Equal(OfflineAddressBookFormat.Version4FullDetails, info.Format);
             Assert.Equal(9, stream.Position);

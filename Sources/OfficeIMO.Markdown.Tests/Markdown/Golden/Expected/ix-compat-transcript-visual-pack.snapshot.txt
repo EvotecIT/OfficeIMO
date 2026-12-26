@@ -67,11 +67,8 @@ Well lets try to show me 3 things - a table, a chart, a visnetwork and diagram s
 ## Mixed list edge case
 
 1. Item one
-
    - sub bullet
-
      1. sub-numbered
-
 2. Item two
 
 ## Deliberate invalid JSON test

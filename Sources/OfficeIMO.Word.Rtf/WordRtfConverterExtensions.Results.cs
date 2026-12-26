@@ -13,6 +13,8 @@ public static partial class WordRtfConverterExtensions {
 
     private static RtfConversionResult<RtfDocument> ConvertToRtfWithEvidenceCore(WordDocument document) {
         ArgumentNullException.ThrowIfNull(document);
+        using WordDocument? filled = document.CreateSnapshotWithPropertyFields();
+        if (filled != null) document = filled;
         RtfDocument converted = document.ConvertToRtfDocument();
         var report = new RtfConversionReport();
         AddWordToRtfDiagnostics(document, report);
@@ -31,9 +33,9 @@ public static partial class WordRtfConverterExtensions {
 
     private static void AddRtfToWordDiagnostics(RtfDocument document, RtfConversionReport report) {
         report.Merge(document.GetStyleConversionDiagnostics());
-        AddRtfParagraphFrameDiagnostics(document, report);
         AddRtfTableCellGapDiagnostics(document, report);
         AddRtfNotePolicyDiagnostics(document, report);
+        AddRtfSettingRangeDiagnostics(document, report);
         if (document.Styles.Count > 0) {
             report.Add(
                 OfficeDiagnosticSeverity.Information,
@@ -56,57 +58,77 @@ public static partial class WordRtfConverterExtensions {
                 count: listStructureCount);
         }
 
-        int objectCount = 0;
-        int shapeCount = 0;
-        int omittedImageCount = 0;
-        int normalizedImageCount = 0;
+        int pictureBullets = document.EnumerateListLevels().Count(static level => level.Picture != null && !TryGetWordPictureBullet(level.Picture, out _, out _, out _));
+        if (pictureBullets > 0) report.Add(OfficeDiagnosticSeverity.Warning, "RtfWordPictureBulletsFlattened",
+            "RTF picture bullets whose picture is damaged, has an unsupported format or has no visible part are written as their text character.",
+            RtfConversionAction.Flattened, feature: "list-picture", count: pictureBullets);
+
+        var losses = new RtfWordLosses();
         var visitedNotes = new HashSet<RtfNote>();
         IEnumerable<IRtfBlock> blocks = document.Sections.Count > 0
             ? document.Sections.SelectMany(section => section.Blocks)
             : document.Blocks;
         foreach (IRtfBlock block in blocks) {
-            CountUnsupportedRtfBlock(block, visitedNotes, ref objectCount, ref shapeCount, ref omittedImageCount, ref normalizedImageCount);
+            CountUnsupportedRtfBlock(block, visitedNotes, losses);
         }
         foreach (RtfHeaderFooter headerFooter in document.HeaderFooters) {
             foreach (RtfParagraph paragraph in headerFooter.Paragraphs) {
-                CountUnsupportedRtfBlock(paragraph, visitedNotes, ref objectCount, ref shapeCount, ref omittedImageCount, ref normalizedImageCount);
+                CountUnsupportedRtfBlock(paragraph, visitedNotes, losses);
             }
         }
         foreach (RtfNote note in document.Notes) {
-            CountUnsupportedRtfNote(note, visitedNotes, ref objectCount, ref shapeCount, ref omittedImageCount, ref normalizedImageCount);
+            CountUnsupportedRtfNote(note, visitedNotes, losses);
         }
 
-        AddUnsupportedRtfDiagnostics(report, objectCount, shapeCount, omittedImageCount, normalizedImageCount);
+        AddUnsupportedRtfDiagnostics(report, losses);
+    }
+
+    private static void AddRtfSettingRangeDiagnostics(RtfDocument document, RtfConversionReport report) {
+        int omitted = document.Settings.DefaultTabWidth is { } tabWidth && !IsStorableTabWidth(tabWidth) ? 1 : 0;
+        foreach (RtfPageSetup setup in document.Sections.Select(section => section.PageSetup).Append(document.PageSetup).Distinct()) {
+            omitted += new[] { setup.PaperWidthTwips, setup.PaperHeightTwips, setup.MarginLeftTwips, setup.MarginRightTwips,
+                setup.GutterWidthTwips, setup.HeaderDistanceTwips, setup.FooterDistanceTwips }.Count(value => value < 0);
+        }
+        if (omitted > 0) report.Add(OfficeDiagnosticSeverity.Warning, "RtfWordSettingsOutOfRangeOmitted",
+            "Page and tab settings outside the range Word can store are omitted; Word's defaults apply.",
+            RtfConversionAction.Omitted, feature: "settings-range", count: omitted);
+    }
+
+    private sealed class RtfWordLosses {
+        internal int Objects, OmittedShapes, SimplifiedShapes, OmittedImages, NormalizedImages;
+    }
+
+    private static void CountRtfShape(RtfShape shape, HashSet<RtfNote> visitedNotes, RtfWordLosses losses) {
+        if (!HasWordText(shape)) {
+            losses.OmittedShapes++;
+            return;
+        }
+        losses.SimplifiedShapes++;
+        foreach (RtfParagraph paragraph in shape.TextBoxParagraphs) CountUnsupportedRtfInlines(paragraph.Inlines, visitedNotes, losses);
     }
 
     private static void CountUnsupportedRtfBlock(
         IRtfBlock block,
         HashSet<RtfNote> visitedNotes,
-        ref int objectCount,
-        ref int shapeCount,
-        ref int omittedImageCount,
-        ref int normalizedImageCount) {
+        RtfWordLosses losses) {
         switch (block) {
             case RtfObject:
-                objectCount++;
+                losses.Objects++;
                 break;
             case RtfShape shape:
-                shapeCount++;
-                foreach (RtfParagraph paragraph in shape.TextBoxParagraphs) {
-                    CountUnsupportedRtfInlines(paragraph.Inlines, visitedNotes, ref objectCount, ref shapeCount, ref omittedImageCount, ref normalizedImageCount);
-                }
+                CountRtfShape(shape, visitedNotes, losses);
                 break;
             case RtfParagraph paragraph:
-                CountUnsupportedRtfInlines(paragraph.Inlines, visitedNotes, ref objectCount, ref shapeCount, ref omittedImageCount, ref normalizedImageCount);
+                CountUnsupportedRtfInlines(paragraph.Inlines, visitedNotes, losses);
                 break;
             case RtfImage image:
-                CountRtfImage(image, ref omittedImageCount, ref normalizedImageCount);
+                CountRtfImage(image, losses);
                 break;
             case RtfTable table:
                 foreach (RtfTableRow row in table.Rows) {
                     foreach (RtfTableCell cell in row.Cells) {
                         foreach (IRtfBlock child in cell.Blocks) {
-                            CountUnsupportedRtfBlock(child, visitedNotes, ref objectCount, ref shapeCount, ref omittedImageCount, ref normalizedImageCount);
+                            CountUnsupportedRtfBlock(child, visitedNotes, losses);
                         }
                     }
                 }
@@ -117,29 +139,26 @@ public static partial class WordRtfConverterExtensions {
     private static void CountUnsupportedRtfInlines(
         IReadOnlyList<IRtfInline> inlines,
         HashSet<RtfNote> visitedNotes,
-        ref int objectCount,
-        ref int shapeCount,
-        ref int omittedImageCount,
-        ref int normalizedImageCount) {
+        RtfWordLosses losses) {
         foreach (IRtfInline inline in inlines) {
             switch (inline) {
                 case RtfObject:
-                    objectCount++;
+                    losses.Objects++;
                     break;
-                case RtfShape:
-                    shapeCount++;
+                case RtfShape shape:
+                    CountRtfShape(shape, visitedNotes, losses);
                     break;
                 case RtfImage image:
-                    CountRtfImage(image, ref omittedImageCount, ref normalizedImageCount);
+                    CountRtfImage(image, losses);
                     break;
                 case RtfField field:
-                    CountUnsupportedRtfInlines(field.Result.Inlines, visitedNotes, ref objectCount, ref shapeCount, ref omittedImageCount, ref normalizedImageCount);
+                    CountUnsupportedRtfInlines(field.Result.Inlines, visitedNotes, losses);
                     break;
                 case RtfRun run when run.Note != null:
-                    CountUnsupportedRtfNote(run.Note, visitedNotes, ref objectCount, ref shapeCount, ref omittedImageCount, ref normalizedImageCount);
+                    CountUnsupportedRtfNote(run.Note, visitedNotes, losses);
                     break;
                 case RtfGeneratedText generatedText when generatedText.Note != null:
-                    CountUnsupportedRtfNote(generatedText.Note, visitedNotes, ref objectCount, ref shapeCount, ref omittedImageCount, ref normalizedImageCount);
+                    CountUnsupportedRtfNote(generatedText.Note, visitedNotes, losses);
                     break;
             }
         }
@@ -148,68 +167,72 @@ public static partial class WordRtfConverterExtensions {
     private static void CountUnsupportedRtfNote(
         RtfNote note,
         HashSet<RtfNote> visitedNotes,
-        ref int objectCount,
-        ref int shapeCount,
-        ref int omittedImageCount,
-        ref int normalizedImageCount) {
+        RtfWordLosses losses) {
         if (!visitedNotes.Add(note)) return;
         foreach (RtfParagraph paragraph in note.Paragraphs) {
-            CountUnsupportedRtfBlock(paragraph, visitedNotes, ref objectCount, ref shapeCount, ref omittedImageCount, ref normalizedImageCount);
+            CountUnsupportedRtfBlock(paragraph, visitedNotes, losses);
         }
     }
 
-    private static void CountRtfImage(RtfImage image, ref int omittedImageCount, ref int normalizedImageCount) {
+    private static void CountRtfImage(RtfImage image, RtfWordLosses losses) {
         if (!CanWriteToWord(image)) {
-            omittedImageCount++;
+            losses.OmittedImages++;
         } else if (image.Format == OfficeImageFormat.Dib) {
-            normalizedImageCount++;
+            losses.NormalizedImages++;
         }
     }
 
     private static void AddUnsupportedRtfDiagnostics(
         RtfConversionReport report,
-        int objectCount,
-        int shapeCount,
-        int omittedImageCount,
-        int normalizedImageCount) {
-        if (objectCount > 0) {
+        RtfWordLosses losses) {
+        if (losses.Objects > 0) {
             report.Add(
                 OfficeDiagnosticSeverity.Warning,
                 "RtfWordObjectsOmitted",
                 "RTF embedded and linked objects are not represented by the Word bridge.",
                 RtfConversionAction.Omitted,
                 feature: "object",
-                count: objectCount);
+                count: losses.Objects);
         }
 
-        if (shapeCount > 0) {
+        if (losses.SimplifiedShapes > 0) {
+            report.Add(
+                OfficeDiagnosticSeverity.Warning,
+                "RtfWordShapesFlattened",
+                "RTF shapes with text become Word text boxes, or lines of text where Word allows no text box. Their outline and other drawing properties are not kept.",
+                RtfConversionAction.Flattened,
+                feature: "shp",
+                count: losses.SimplifiedShapes);
+        }
+
+        if (losses.OmittedShapes > 0) {
             report.Add(
                 OfficeDiagnosticSeverity.Warning,
                 "RtfWordShapesOmitted",
-                "RTF drawing shapes are not represented by the Word bridge.",
+                "RTF drawing shapes without text are not represented by the Word bridge.",
                 RtfConversionAction.Omitted,
                 feature: "shp",
-                count: shapeCount);
+                count: losses.OmittedShapes);
         }
 
-        if (normalizedImageCount > 0) {
+        if (losses.NormalizedImages > 0) {
             report.Add(
                 OfficeDiagnosticSeverity.Information,
                 "RtfWordDibImagesNormalized",
                 "RTF device-independent bitmap images were normalized to PNG for Word compatibility.",
                 RtfConversionAction.Substituted,
                 feature: "dibitmap",
-                count: normalizedImageCount);
+                count: losses.NormalizedImages);
         }
 
-        if (omittedImageCount > 0) {
+        if (losses.OmittedImages > 0) {
             report.Add(
                 OfficeDiagnosticSeverity.Warning,
                 "RtfWordImagesOmitted",
                 "RTF images with unsupported formats, invalid payloads or invalid visible dimensions are not represented by the Word bridge.",
                 RtfConversionAction.Omitted,
                 feature: "pict",
-                count: omittedImageCount);
+                count: losses.OmittedImages);
         }
     }
 
@@ -246,6 +269,19 @@ public static partial class WordRtfConverterExtensions {
                 count: equationCount);
         }
 
+        int flattenedTables = storyRoots
+            .Where(story => !story.OmittedByConverter && !story.Root.IsW("document") && !story.Root.IsW("comment"))
+            .Sum(story => story.Root.ModelDescendants("tbl").Count(table => table.Ancestor(WordXml.W, "txbxContent").IsNone));
+        if (flattenedTables > 0) {
+            report.Add(
+                OfficeDiagnosticSeverity.Warning,
+                "WordRtfStoryTablesFlattened",
+                "RTF headers, footers and notes hold paragraphs only; the text of their table cells was written as paragraphs.",
+                RtfConversionAction.Flattened,
+                feature: "table",
+                count: flattenedTables);
+        }
+
         var unsupported = elements
             .Where(IsUnsupportedWordElement)
             .GroupBy(element => element.GetType().Name, StringComparer.Ordinal)
@@ -263,6 +299,7 @@ public static partial class WordRtfConverterExtensions {
         int omittedImageCount = 0;
         int normalizedImageCount = 0;
         int flattenedAnimationCount = 0;
+        int toneMappedImageCount = 0;
         foreach ((WordImage? Image, bool OmittedByConverter) candidate in EnumerateWordImageCandidates(document, storyRoots)) {
             if (candidate.OmittedByConverter || candidate.Image == null) {
                 omittedImageCount++;
@@ -272,7 +309,8 @@ public static partial class WordRtfConverterExtensions {
             RtfImage? converted = CreateRtfImage(
                 image,
                 out OfficeImageFormat sourceFormat,
-                out bool animationDiscarded);
+                out bool animationDiscarded,
+                out bool hdrToneMapped);
             if (converted == null) {
                 omittedImageCount++;
             } else if (converted.Format == OfficeImageFormat.Png &&
@@ -280,6 +318,7 @@ public static partial class WordRtfConverterExtensions {
                 normalizedImageCount++;
             }
             if (animationDiscarded) flattenedAnimationCount++;
+            if (hdrToneMapped) toneMappedImageCount++;
         }
 
         if (normalizedImageCount > 0) {
@@ -299,6 +338,15 @@ public static partial class WordRtfConverterExtensions {
                 RtfConversionAction.Flattened,
                 feature: "image",
                 count: flattenedAnimationCount);
+        }
+        if (toneMappedImageCount > 0) {
+            report.Add(
+                OfficeDiagnosticSeverity.Warning,
+                global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated,
+                "HDR Word images were tone-mapped to sRGB; highlights and colors outside the sRGB range are approximated.",
+                RtfConversionAction.Flattened,
+                feature: "image",
+                count: toneMappedImageCount);
         }
         if (omittedImageCount > 0) {
             report.Add(
@@ -406,10 +454,9 @@ public static partial class WordRtfConverterExtensions {
 
     private static bool IsParagraphConvertedFromStoryRoot(OfficeXmlNode root, OfficeXmlNode paragraph) {
         if (root.IsW("document")) return true;
-        // The Word-to-RTF bridge reads only the direct paragraph collections exposed by
-        // headers, footers, notes, and comments. Nested table/text-box paragraphs are inventoried
-        // for diagnostics but are not emitted by those specialized story converters.
-        return paragraph.Parent == root;
+        // Comments contribute their direct paragraphs; headers, footers and notes also the ones inside
+        // content controls and table cells. Text-box paragraphs are inventoried for diagnostics only.
+        return paragraph.Parent == root || !root.IsW("comment") && paragraph.Ancestor(WordXml.W, "txbxContent").IsNone;
     }
 
     private static IEnumerable<WordStoryRootCandidate> EnumerateConvertibleWordStoryRoots(WordDocument document) {
@@ -544,6 +591,10 @@ public static partial class WordRtfConverterExtensions {
                 case "hyperlink":
                 case "sdt":
                 case "sdtContent":
+                case "smartTag":
+                case "customXml":
+                case "bdo":
+                case "dir":
                     foreach ((OfficeXmlNode Run, bool OmittedByConverter) nested in EnumerateConvertibleWordRuns(
                                  child,
                                  nestedRevisionIsOmitted: true,
@@ -565,7 +616,6 @@ public static partial class WordRtfConverterExtensions {
         List<(OfficeXmlNode Run, bool OmittedByConverter)> candidates = EnumerateConvertibleWordRuns(container).ToList();
         var omittedByFieldState = new bool[candidates.Count];
         var complexFieldResults = new List<bool>();
-        var complexFieldStarts = new List<int>();
         int fieldsAwaitingResult = 0;
         for (int index = 0; index < candidates.Count; index++) {
             (OfficeXmlNode Run, bool OmittedByConverter) candidate = candidates[index];
@@ -575,7 +625,6 @@ public static partial class WordRtfConverterExtensions {
             if (markerType == "begin") {
                 omitted = true;
                 complexFieldResults.Add(false);
-                complexFieldStarts.Add(index);
                 fieldsAwaitingResult++;
             } else if (complexFieldResults.Count > 0) {
                 omitted |= fieldsAwaitingResult > 0;
@@ -591,19 +640,9 @@ public static partial class WordRtfConverterExtensions {
                     int last = complexFieldResults.Count - 1;
                     if (!complexFieldResults[last]) fieldsAwaitingResult--;
                     complexFieldResults.RemoveAt(last);
-                    complexFieldStarts.RemoveAt(last);
                 }
             }
             omittedByFieldState[index] = omitted;
-        }
-
-        // Unterminated complex fields are never completed into the RTF paragraph, so their
-        // accumulated result runs are omitted even when a Separate marker was present.
-        if (complexFieldStarts.Count > 0) {
-            int firstUnterminatedField = complexFieldStarts[0];
-            for (int index = firstUnterminatedField; index < omittedByFieldState.Length; index++) {
-                omittedByFieldState[index] = true;
-            }
         }
 
         for (int index = 0; index < candidates.Count; index++) {

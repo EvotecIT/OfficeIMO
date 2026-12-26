@@ -890,7 +890,8 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void MaterializeWorkbookSharedFormulasForStructuralEdit() {
+        private void MaterializeWorkbookSharedFormulasForStructuralEdit(bool movesCells = true) {
+            if (movesCells) _excelDocument.NoteMovedXlsbCells(this);
             foreach (ExcelSheet sheet in ReadStructuralWorksheetOwners()) sheet.MaterializeSharedFormulasForStructuralEdit();
         }
 

@@ -13,5 +13,6 @@ internal sealed class SectionBlock : IPdfBlock {
     public string Title { get; }
     public IReadOnlyList<IPdfBlock> Blocks { get; }
     public PdfSectionOptions Options { get; }
+    internal bool IsRightToLeft { get; set; }
     public string DestinationName => Options.DestinationName!;
 }

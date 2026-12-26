@@ -25,9 +25,10 @@ namespace OfficeIMO.Excel.Utilities {
             ExcelWorksheetGeometryIndex geometry = CreateGeometry(sheet);
             var objects = new List<ExcelWorksheetDrawingObjectInfo>();
             int order = 0;
-            foreach (OfficeXmlNode anchor in worksheetDrawing.Children()) {
+            // Excel keeps newer drawings and equations in mc:AlternateContent, with a version every reader draws.
+            foreach (OfficeXmlNode anchor in ExcelDrawingMarkup.Children(worksheetDrawing)) {
                 AnchorPosition position = GetAnchorPosition(anchor, geometry);
-                foreach (OfficeXmlNode element in anchor.Children()) {
+                foreach (OfficeXmlNode element in ExcelDrawingMarkup.Children(anchor)) {
                     if (IsHiddenDrawing(element)) continue;
                     if (element.Is(Xdr, "sp") || element.Is(Xdr, "cxnSp")) {
                         // Office anchors a drawing turned a quarter around its turned outline; draw its own frame.
@@ -93,7 +94,7 @@ namespace OfficeIMO.Excel.Utilities {
                 objects.Add(CreateUnsupportedInfo(group, position, order, "group scaling exceeds the coordinate range"));
                 return;
             }
-            foreach (OfficeXmlNode child in group.Children()) {
+            foreach (OfficeXmlNode child in ExcelDrawingMarkup.Children(group)) {
                 if (child.NamespaceId != Xdr || IsHiddenDrawing(child) ||
                     child.LocalName is not ("sp" or "cxnSp" or "pic" or "grpSp" or "graphicFrame")) continue;
                 OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(child);
@@ -288,12 +289,24 @@ namespace OfficeIMO.Excel.Utilities {
                 glow,
                 shadow,
                 unsupportedReason: null) {
+                Source = shape,
                 Absolute = position.Absolute,
                 Paint = paint,
                 PictureSource = source,
                 StartArrow = outline.StartArrow,
                 EndArrow = outline.EndArrow
             };
+        }
+
+        /// <summary>Gives a shape that cannot be drawn the form, fill and outline that can be read.</summary>
+        internal static void ReadAppearance(ExcelWorksheetDrawingObjectInfo shape, ExcelPartRef workbookPart, ExcelPartRef drawingPart) {
+            OfficeXmlNode properties = shape.Source.Child(Xdr, "spPr");
+            if (TryGetShapePreset(properties, out _, out OfficeShapeKind kind, out _)) shape.ShapeKind = kind;
+            if (TryGetFill(properties, workbookPart, drawingPart, out string? fill, out _, out _, out _)) shape.FillColorArgb = fill;
+            if (TryGetStroke(properties, workbookPart, out string? stroke, out double width, out _, out _, out _, out _)) {
+                shape.StrokeColorArgb = stroke;
+                shape.StrokeWidth = width;
+            }
         }
 
         private static ExcelWorksheetDrawingObjectInfo CreateUnsupportedInfo(OfficeXmlNode element, AnchorPosition position, int order, string? unsupportedReason) {
@@ -341,7 +354,7 @@ namespace OfficeIMO.Excel.Utilities {
                 textInsetBottom: 0D,
                 glow: null,
                 shadow: null,
-                unsupportedReason: unsupportedReason);
+                unsupportedReason: unsupportedReason) { Source = element, Absolute = position.Absolute };
         }
 
         // The exporter centers text whose alignment it cannot place exactly, as it always has.
@@ -760,12 +773,13 @@ namespace OfficeIMO.Excel.Utilities {
             return null;
         }
 
-        private static bool IsHiddenDrawing(OfficeXmlNode element) {
+        internal static bool IsHiddenDrawing(OfficeXmlNode element) {
             string? properties = element.LocalName switch {
                 "grpSp" => "nvGrpSpPr",
                 "pic" => "nvPicPr",
                 "sp" => "nvSpPr",
                 "cxnSp" => "nvCxnSpPr",
+                "graphicFrame" => "nvGraphicFramePr",
                 _ => null
             };
             return properties != null && ReadBooleanAttribute(element.Child(Xdr, properties).Child(Xdr, "cNvPr"), "hidden");
@@ -986,6 +1000,8 @@ namespace OfficeIMO.Excel.Utilities {
         internal string Name { get; }
 
         internal string Kind { get; }
+        /// <summary>The markup of this drawing.</summary>
+        internal OfficeXmlNode Source { get; set; }
 
         internal bool IncludedIn(ExcelImageExportOptions options) =>
             options.Includes(Kind == "pic" ? ExcelImageExportContent.Images : ExcelImageExportContent.DrawingObjects);
@@ -1019,7 +1035,7 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal string ShapePresetName { get; }
 
-        internal OfficeShapeKind? ShapeKind { get; }
+        internal OfficeShapeKind? ShapeKind { get; set; }
 
         internal bool HorizontalFlip { get; }
 
@@ -1027,11 +1043,11 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal double RotationDegrees { get; }
 
-        internal string? FillColorArgb { get; }
+        internal string? FillColorArgb { get; set; }
 
-        internal string? StrokeColorArgb { get; }
+        internal string? StrokeColorArgb { get; set; }
 
-        internal double StrokeWidth { get; }
+        internal double StrokeWidth { get; set; }
 
         internal OfficeStrokeDashStyle StrokeDashStyle { get; }
 

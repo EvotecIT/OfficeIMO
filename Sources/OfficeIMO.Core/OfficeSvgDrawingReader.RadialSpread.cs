@@ -4,9 +4,9 @@ public static partial class OfficeSvgDrawingReader {
     private sealed partial class SvgGradientDefinition {
         private bool TryCreateRadialSpread(OfficeRadialGradient field, OfficeShape shape, out OfficeRadialGradient? gradient) {
             gradient = field;
-            if (SpreadMode == SvgGradientSpreadMode.Pad) return true;
+            if (SpreadMode == OfficeGradientSpreadMode.Pad) return true;
             bool ExplicitSpread(out OfficeRadialGradient? result) {
-                result = field.WithSpreadMode(SpreadMode == SvgGradientSpreadMode.Repeat ? OfficeGradientSpreadMode.Repeat : OfficeGradientSpreadMode.Reflect);
+                result = field.WithSpreadMode(SpreadMode);
                 if (UseFirstRadialIntersection && result.StartRadiusX == 0D) result = result.WithFirstIntersection();
                 else if (result.StartRadiusX == 0D && result.EndRadiusX > 0D && result.EndRadiusY > 0D) {
                     double fx = (result.StartX - result.EndX) / result.EndRadiusX;
@@ -20,17 +20,17 @@ public static partial class OfficeSvgDrawingReader {
             var corners = new[] { new OfficePoint(-padX, -padY), new OfficePoint(1D + padX, -padY),
                 new OfficePoint(1D + padX, 1D + padY), new OfficePoint(-padX, 1D + padY) };
             if (!field.TryGetSpreadCycles(corners, UseFirstRadialIntersection,
-                SpreadMode == SvgGradientSpreadMode.Reflect, MaximumGradientStops, out int cycles)) return ExplicitSpread(out gradient);
+                SpreadMode == OfficeGradientSpreadMode.Reflect, MaximumGradientStops, out int cycles)) return ExplicitSpread(out gradient);
             double maximum = cycles;
             double dx = (field.StartX - field.EndX) / field.EndRadiusX;
             double dy = (field.StartY - field.EndY) / field.EndRadiusY;
             bool nativeExterior = dx * dx + dy * dy >= 1D;
-            var expanded = new List<SvgExpandedGradientStop> { new SvgExpandedGradientStop(0D, Stops[0].Color) };
+            var expanded = new List<OfficeExpandedGradientStop> { new OfficeExpandedGradientStop(0D, Stops[0].Color) };
             for (int cycle = 0; cycle < cycles; cycle++) {
-                AddExpandedStops(cycle, SpreadMode == SvgGradientSpreadMode.Reflect && (cycle & 1) != 0, 0D, maximum, expanded);
+                OfficeGradientSpread.AddCycle(Stops, cycle, SpreadMode == OfficeGradientSpreadMode.Reflect && (cycle & 1) != 0, 0D, maximum, expanded);
                 if (expanded.Count > MaximumGradientStops) return ExplicitSpread(out gradient);
             }
-            expanded.Add(new SvgExpandedGradientStop(maximum, SpreadMode == SvgGradientSpreadMode.Reflect && (cycles & 1) == 0 ? Stops[0].Color : Stops[Stops.Count - 1].Color));
+            expanded.Add(new OfficeExpandedGradientStop(maximum, SpreadMode == OfficeGradientSpreadMode.Reflect && (cycles & 1) == 0 ? Stops[0].Color : Stops[Stops.Count - 1].Color));
             if (expanded.Count > MaximumGradientStops) return ExplicitSpread(out gradient);
             var stops = expanded.OrderBy(stop => stop.Position)
                 .Select(stop => new OfficeGradientStop(stop.Position / maximum, stop.Color)).ToArray();

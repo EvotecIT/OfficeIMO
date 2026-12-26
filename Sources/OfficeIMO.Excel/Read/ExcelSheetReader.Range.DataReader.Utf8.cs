@@ -102,7 +102,7 @@ namespace OfficeIMO.Excel {
                 out int declaredFirstColumn) {
                 source = null;
                 declaredFirstColumn = 0;
-                if (owner._opt.CellValueConverter != null) {
+                if (owner._opt.CellValueConverter != null || owner._opt.DisplayText?.HasTextFormats == true) {
                     return false;
                 }
 
@@ -150,6 +150,8 @@ namespace OfficeIMO.Excel {
                 out ExcelUtf8RangeRowSource? source) {
                 source = null;
                 if (owner._opt.CellValueConverter != null
+                    // Text cells are indexed without their style, which these formats need.
+                    || owner._opt.DisplayText?.HasTextFormats == true
                     || fieldCount > owner._opt.MaxDataReaderBufferedCells
                     || owner._opt.MaxDataReaderChunkRows <= 0) {
                     return false;

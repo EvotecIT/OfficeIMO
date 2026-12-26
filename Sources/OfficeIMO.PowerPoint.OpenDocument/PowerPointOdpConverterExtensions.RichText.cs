@@ -12,6 +12,7 @@ public static partial class PowerPointOdpConverterExtensions {
         internal int TextRuns;
         internal int LineBreaks;
         internal int Fields;
+        internal int Equations;
         internal int ListParagraphs;
         internal int ApproximatedAlignments;
         internal int SkippedBasicFormatting;
@@ -24,7 +25,9 @@ public static partial class PowerPointOdpConverterExtensions {
         PowerPointTableCell source,
         OdpTableCell target,
         PowerPointOdpSettings options,
-        PowerPointToOdpTextConversionState state) {
+        PowerPointToOdpTextConversionState state,
+        Func<PowerPointTextRun, PowerPointParagraph, OfficeColor?> inheritedColor,
+        bool bold) {
         OdpParagraph? firstParagraph = target.Paragraphs.FirstOrDefault();
         bool useFirstParagraph = firstParagraph != null;
 
@@ -35,20 +38,22 @@ public static partial class PowerPointOdpConverterExtensions {
             return firstParagraph;
         }
 
-        CopyPowerPointParagraphsToOdp(source.Paragraphs, AddParagraph, options, state);
+        CopyPowerPointParagraphsToOdp(source.Paragraphs, AddParagraph, options, state, inheritedColor, bold);
     }
 
     private static void CopyPowerPointParagraphsToOdp(
         IReadOnlyList<PowerPointParagraph> sourceParagraphs,
         Func<OdpParagraph> addParagraph,
         PowerPointOdpSettings options,
-        PowerPointToOdpTextConversionState state) {
+        PowerPointToOdpTextConversionState state,
+        Func<PowerPointTextRun, PowerPointParagraph, OfficeColor?>? inheritedColor = null,
+        bool bold = false) {
         foreach (PowerPointParagraph sourceParagraph in sourceParagraphs) {
             OdpParagraph targetParagraph = addParagraph();
             if (ApplyPowerPointParagraphLayout(sourceParagraph, targetParagraph)) {
                 state.ApproximatedAlignments++;
             }
-            IReadOnlyList<PowerPointParagraphInline> inlineNodes = sourceParagraph.InlineNodes;
+            IReadOnlyList<PowerPointParagraphInline> inlineNodes = sourceParagraph.ShownInlineNodes;
             if (inlineNodes.Count == 0) {
                 targetParagraph.Text = sourceParagraph.Text;
             } else {
@@ -65,6 +70,11 @@ public static partial class PowerPointOdpConverterExtensions {
                             continue;
                         }
                     }
+                    if (inlineNode.IsEquation) {
+                        targetParagraph.AddText(inlineNode.Text);
+                        state.Equations++;
+                        continue;
+                    }
                     PowerPointTextRun run = inlineNode.Run!;
                     if (HasApproximatedPowerPointUnderline(run.UnderlineStyle)) {
                         state.ApproximatedTextDecorations++;
@@ -78,12 +88,14 @@ public static partial class PowerPointOdpConverterExtensions {
                         state.UnsupportedRunInteractions++;
                     }
                     if (run.HasMouseOverInteraction) state.UnsupportedRunInteractions++;
+                    OfficeColor? color = run.Color is { IsThemeRole: false } ? null : inheritedColor?.Invoke(run, sourceParagraph);
+                    bool inheritsBold = bold && run.PropertiesElement.Attribute("b") == null;
                     if (hyperlink != null) {
                         ApplyPowerPointRun(run, targetParagraph.AddHyperlink(run.Text,
-                            MapPowerPointSlideHref(hyperlink, state.SlideNames)), options);
+                            MapPowerPointSlideHref(hyperlink, state.SlideNames)), options, color, inheritsBold);
                         if (!string.IsNullOrWhiteSpace(run.HyperlinkTooltip)) state.UnsupportedHyperlinkTooltips++;
                     } else {
-                        ApplyPowerPointRun(run, targetParagraph.AddRun(run.Text), options);
+                        ApplyPowerPointRun(run, targetParagraph.AddRun(run.Text), options, color, inheritsBold);
                     }
                     if (inlineNode.Kind != PowerPointParagraphInlineKind.Field) state.TextRuns++;
                 }
@@ -123,7 +135,8 @@ public static partial class PowerPointOdpConverterExtensions {
         ref int approximatedParagraphAlignments,
         ref int unsupportedMeasurements,
         ref int approximatedFontFamilyLists,
-        ref int unsupportedFontFamilies) {
+        ref int unsupportedFontFamilies,
+        Func<string?, string?>? readField = null) {
         OdpInlineLeaf[][] sourceInlineNodes = sourceParagraphs
             .Select(paragraph => FlattenOdpInlineNodes(paragraph.InlineNodes).ToArray())
             .ToArray();
@@ -233,7 +246,15 @@ public static partial class PowerPointOdpConverterExtensions {
             } else {
                 foreach (OdpInlineLeaf leaf in inlineNodes) {
                     OdpInlineNode node = leaf.Node;
-                    IReadOnlyList<PowerPointTextRun> targetRuns = AddInlineRuns(node.Text);
+                    bool isPageNumber = node.QualifiedName == OdpPageNumberField.ToString(), isSlideNumber = isPageNumber && IsSlideNumber(node.Element!);
+                    string text = (isPageNumber && !isSlideNumber ? null : readField?.Invoke(node.QualifiedName)) ?? node.Text;
+                    IReadOnlyList<PowerPointTextRun> targetRuns;
+                    if (isSlideNumber) {
+                        targetRuns = new[] { targetParagraph.AddField("slidenum", text) };
+                        useExistingRun = false;
+                    } else {
+                        targetRuns = AddInlineRuns(text);
+                    }
                     OfficeTextCase? effectiveTransform = leaf.Run?.TextCase
                         ?? leaf.StyleLink?.TextCase ?? sourceParagraph.TextCase;
                     if (leaf.Run != null) {

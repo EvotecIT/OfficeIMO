@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4760,
+  "packages": ["OfficeIMO.Json"],
+  "description": "JSONPath queries with blanks inside the brackets of a compared query, such as `$[?@[ 0 ] == 1]`, are refused as RFC 9535 requires, and the `uri` format refuses malformed `[v1...]` hosts."
+}

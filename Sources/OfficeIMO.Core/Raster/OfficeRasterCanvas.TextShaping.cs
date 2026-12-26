@@ -287,10 +287,10 @@ internal sealed partial class OfficeRasterCanvas {
             fontSize);
     }
 
-    // Outlines built by the TrueType reader belong to the run that requested them. Another font program could keep the
+    // Outlines built by the TrueType and CFF readers belong to the run that requested them. Another font program could keep the
     // lists it returned, and an ink observer keeps the ones it was given.
     private void ReleasePaintedContours(List<List<OfficePoint>> contours, IOfficeFontProgram font) {
-        if (font is OfficeTrueTypeFont && _textInkObserver == null) OfficeContourPool.Release(contours);
+        if (font is OfficeTrueTypeFont or OfficeOpenTypeCffFont && _textInkObserver == null) OfficeContourPool.Release(contours);
     }
 
     private bool TryGetResolvedColorTextContours(

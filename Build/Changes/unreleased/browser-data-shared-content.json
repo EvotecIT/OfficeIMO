@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.BrowserData"
+  ],
+  "description": "Crafted Firefox, Chromium and Safari databases in which many rows share one long address no longer exhaust memory, and very long flat HTML bookmark files load in under a second.",
+  "pr": 4900
+}

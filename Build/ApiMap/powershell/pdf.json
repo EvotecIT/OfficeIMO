@@ -61,6 +61,13 @@
               "notes": "Default body font; replaces -DefaultFont (PdfStandardFont)."
             },
             {
+              "name": "ContentDirection",
+              "type": "OfficeTextDirection",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "Lays out rows, tables, lists and columns from the right with RightToLeft."
+            },
+            {
               "name": "Size",
               "type": "OfficeLength",
               "mandatory": false,
@@ -256,6 +263,13 @@
               "mandatory": false,
               "pipeline": "none",
               "notes": "Default body font; replaces -DefaultFont (PdfStandardFont)."
+            },
+            {
+              "name": "ContentDirection",
+              "type": "OfficeTextDirection",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "Lays out rows, tables, lists and columns from the right with RightToLeft."
             },
             {
               "name": "Size",

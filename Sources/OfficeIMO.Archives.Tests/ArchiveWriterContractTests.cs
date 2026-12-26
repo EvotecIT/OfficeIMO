@@ -70,6 +70,44 @@ public sealed class ArchiveWriterContractTests {
         Assert.Equal(new[] { "archive.zip" }, Directory.GetFiles(Path.Combine(fixture.Root, "out")).Select(Path.GetFileName));
     }
 
+    [Theory]
+    [MemberData(nameof(Formats))]
+    [InlineData("cab")]
+    public async Task DisposingAfterACancelledCallKeepsTheExistingFile(string name) {
+        using var fixture = new ArchiveFixtures();
+        ArchiveFormat format = name == "cab" ? ArchiveFormat.Cab : Format(name);
+        string path = Path.Combine(fixture.Root, "archive.bin");
+        byte[] existing = { 1, 2, 3 };
+        File.WriteAllBytes(path, existing);
+
+        foreach (string call in new[] { "Add", "AddAsync", "Complete", "CompleteAsync" }) {
+            using var cancellation = new CancellationTokenSource();
+            using (ArchiveWriter writer = ArchiveWriter.Create(path, format)) {
+                writer.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }));
+                ArchiveWriteEntry large = ArchiveWriteEntry.File("b.bin", () => new CancellingStream(new byte[300_000], cancellation));
+                if (call.StartsWith("Complete", StringComparison.Ordinal)) cancellation.Cancel();
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => {
+                    if (call == "Add") writer.Add(large, cancellation.Token);
+                    else if (call == "AddAsync") await writer.AddAsync(large, cancellation.Token);
+                    else if (call == "Complete") writer.Complete(cancellation.Token);
+                    else await writer.CompleteAsync(cancellation.Token);
+                });
+                Assert.Throws<InvalidOperationException>(() => writer.Complete());
+            }
+            Assert.Equal(existing, File.ReadAllBytes(path));
+            Assert.Equal(path, Assert.Single(Directory.GetFiles(fixture.Root)));
+        }
+    }
+
+    // Cancels after its first bytes were read.
+    private sealed class CancellingStream(byte[] content, CancellationTokenSource cancellation) : MemoryStream(content) {
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = base.Read(buffer, offset, Math.Min(count, 1000));
+            cancellation.Cancel();
+            return read;
+        }
+    }
+
     [Fact]
     public void FailedZipEditKeepsTheArchiveAndDoesNotReportCompletion() {
         using var fixture = new ArchiveFixtures();
@@ -109,8 +147,8 @@ public sealed class ArchiveWriterContractTests {
         Assert.Throws<ArgumentException>(() => ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.GZip));
         Assert.Throws<ArgumentException>(() => ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.Tar, new ZipArchiveWriterOptions()));
         Assert.Throws<ArgumentException>(() => ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.Zip,
-            new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ArchiveWriterOptions { CabCompression = ArchiveCompression.Deflate }.Validate());
+            new CabArchiveWriterOptions { Compression = ArchiveCompression.Lzx }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new CabArchiveWriterOptions { Compression = ArchiveCompression.Deflate }.Validate());
         using ArchiveWriter tar = ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.Tar);
         Assert.Throws<NotSupportedException>(() =>
             tar.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }, compression: ArchiveCompression.Deflate)));
@@ -152,6 +190,89 @@ public sealed class ArchiveWriterContractTests {
         File.WriteAllBytes(Path.Combine(source, "a", "one.txt"), new byte[] { 1 });
         Assert.Equal(new[] { "a", "a/empty", "a/one.txt", "b", "b/two.txt" },
             ArchiveWriteEntry.FromDirectory(source).Select(entry => entry.Path));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnEntryRefusedBeforeWritingLeavesTheWriterUsable(bool asynchronous) {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "kept.tar");
+        ArchiveWriteEntry refused = ArchiveWriteEntry.File("b.txt", () => throw new IOException("Nothing may be read."), compression: ArchiveCompression.Deflate);
+        using (ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Tar)) {
+            writer.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }));
+            if (asynchronous) await Assert.ThrowsAsync<NotSupportedException>(() => writer.AddAsync(refused));
+            else Assert.Throws<NotSupportedException>(() => writer.Add(refused));
+        }
+        using ArchiveReader reader = ArchiveReader.Open(path);
+        Assert.Equal("a.txt", Assert.Single(reader.Entries).Path);
+    }
+
+    [Theory]
+    [InlineData("zip")]
+    [InlineData("tar")]
+    [InlineData("tar.gz")]
+    [InlineData("7z")]
+    [InlineData("cab")]
+    [InlineData("ar")]
+    [InlineData("cpio")]
+    [InlineData("iso")]
+    public async Task CallerCodeThatThrowsDuringAnAddKeepsTheExistingArchive(string extension) {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "kept." + extension);
+        File.WriteAllText(path, "existing");
+        ArchiveFormat format = extension == "ar" ? ArchiveFormat.Ar : ArchiveFormat.FromFileName(path)!.Value;
+        foreach (string source in new[] { "progress", "open", "read", "close" }) {
+            foreach (bool asynchronous in new[] { false, true }) {
+                var options = new ArchiveWriterOptions();
+                int reports = 0;
+                if (source == "progress") options.Progress = new SynchronousProgress<OfficeProgress>(_ => { if (++reports == 2) throw new TimeZoneNotFoundException(); });
+                ArchiveWriteEntry failing = source == "progress" ? ArchiveWriteEntry.File("b.txt", new byte[] { 2 })
+                    : ArchiveWriteEntry.File("b.txt", () => source == "open" ? throw new TimeZoneNotFoundException() : new ThrowingContent(source));
+                using (ArchiveWriter writer = ArchiveWriter.Create(path, format, options)) {
+                    writer.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }));
+                    if (asynchronous) await Assert.ThrowsAsync<TimeZoneNotFoundException>(() => writer.AddAsync(failing));
+                    else Assert.Throws<TimeZoneNotFoundException>(() => writer.Add(failing));
+                    Assert.Throws<InvalidOperationException>(() => writer.Complete());
+                }
+                Assert.Equal("existing", File.ReadAllText(path));
+                Assert.Equal(new[] { path }, Directory.GetFiles(fixture.Root));
+            }
+        }
+    }
+
+    private sealed class ThrowingContent(string when) : MemoryStream(new byte[] { 2 }) {
+        public override int Read(byte[] buffer, int offset, int count) => when == "read" ? throw new TimeZoneNotFoundException() : base.Read(buffer, offset, count);
+        protected override void Dispose(bool disposing) {
+            base.Dispose(disposing);
+            if (when == "close" && disposing) throw new TimeZoneNotFoundException();
+        }
+    }
+
+    [Fact]
+    public void AHardLinkRefusedByZipStopsTheWriter() {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "none.zip");
+        using (ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Zip)) {
+            writer.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }));
+            Assert.Throws<NotSupportedException>(() => writer.Add(ArchiveWriteEntry.HardLink("b.txt", "a.txt")));
+        }
+        Assert.False(File.Exists(path));
+    }
+
+    [Fact]
+    public void AProgressCallbackThatThrowsAfterPublishingKeepsTheArchive() {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "kept.zip");
+        var options = new ArchiveWriterOptions { Progress = new SynchronousProgress<OfficeProgress>(progress => {
+            if (progress.Stage == OfficeProgressStage.Completed) throw new InvalidOperationException("The window is gone.");
+        }) };
+        using (ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Zip, options)) {
+            writer.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }));
+            Assert.Throws<InvalidOperationException>(() => writer.Complete());
+        }
+        using ArchiveReader reader = ArchiveReader.Open(path);
+        Assert.Equal("a.txt", Assert.Single(reader.Entries).Path);
     }
 
     [Fact]

@@ -197,11 +197,14 @@ public sealed partial class PdfReadPage {
             return false;
         }
 
-        return point.X >= Math.Min(start.X, end.X) - VisualGeometryEpsilon &&
-            point.X <= Math.Max(start.X, end.X) + VisualGeometryEpsilon &&
-            point.Y >= Math.Min(start.Y, end.Y) - VisualGeometryEpsilon &&
-            point.Y <= Math.Max(start.Y, end.Y) + VisualGeometryEpsilon;
+        return WithinSegmentBounds(point, start, end);
     }
+
+    private static bool WithinSegmentBounds(OfficePoint point, OfficePoint start, OfficePoint end) =>
+        point.X >= Math.Min(start.X, end.X) - VisualGeometryEpsilon &&
+        point.X <= Math.Max(start.X, end.X) + VisualGeometryEpsilon &&
+        point.Y >= Math.Min(start.Y, end.Y) - VisualGeometryEpsilon &&
+        point.Y <= Math.Max(start.Y, end.Y) + VisualGeometryEpsilon;
 
     private static double SegmentDistanceSquared(
         OfficePoint firstStart,

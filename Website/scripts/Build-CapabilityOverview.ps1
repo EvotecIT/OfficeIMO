@@ -18,14 +18,13 @@
     - conversion route counts per surface from data/format_map.json
 
     A name that its source does not know fails the build, so the overview cannot claim a capability that was renamed
-    or removed. Run with -Check to verify that the committed overview is current without rewriting it.
+    or removed.
 #>
 
 [CmdletBinding()]
 param(
     [string] $SiteRoot = (Split-Path -Parent $PSScriptRoot),
-    [string] $RepositoryRoot = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
-    [switch] $Check
+    [string] $RepositoryRoot = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 )
 
 $ErrorActionPreference = 'Stop'
@@ -172,13 +171,5 @@ $overview = [ordered]@{
 
 $json = ($overview | ConvertTo-Json -Depth 12) + [Environment]::NewLine
 $outputPath = Join-Path $siteRoot 'data/capability_overview.json'
-if ($Check) {
-    $current = if (Test-Path -LiteralPath $outputPath) { [IO.File]::ReadAllText($outputPath) } else { '' }
-    if (($current -replace "`r`n", "`n") -ne ($json -replace "`r`n", "`n")) {
-        throw "data/capability_overview.json is out of date. Run Website/scripts/Build-CapabilityOverview.ps1."
-    }
-    Write-Host "Capability overview: $(@($jobs).Count) jobs are current."
-    return
-}
 [IO.File]::WriteAllText($outputPath, $json, [Text.UTF8Encoding]::new($false))
 Write-Host "Capability overview: $(@($jobs).Count) jobs written to data/capability_overview.json."

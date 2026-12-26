@@ -110,6 +110,7 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
                 var expected = Pdf(left, owned, conversions);
                 var actual = Pdf(right, owned, conversions);
                 var native = expected.Proof.CompareVisual(actual, Page?.Selection, pdfSettings!.Comparison, _cancel.Token);
+                foreach (string warning in native.InputWarnings) WriteWarning(warning);
                 var findings = native.StructuralDifferences.Cast<object>().Concat(native.Pages.Where(page => !page.IsMatch).Cast<object>());
                 report = new OfficeComparisonReport(native, native.IsMatch, findings, MaxDifferences, conversions);
                 if (output != null && Approve(output, "Write visual comparison gallery")) {

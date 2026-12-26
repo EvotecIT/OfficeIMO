@@ -55,7 +55,7 @@ public static partial class WordHtmlConverterExtensions {
                     limits: resolved.Limits,
                     preserveRegionsBeforeForcedPageBreaks: true,
                     preserveUnrenderedSourceImages: true);
-            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html && exception.Code != null) {
                 HtmlToWordConverter.ThrowLimitExceeded(
                     resolved,
                     exception.Code!,

@@ -154,7 +154,9 @@ INDIC_SCRIPTS = {
 }
 
 
-MAINLAND_SCRIPTS = ("Khmer", "Myanmar")
+# Scripts with syllable rules of their own. They take no part in the shared Indic script masks.
+SYLLABLE_SCRIPTS = ("Khmer", "Myanmar", "Sinhala")
+
 
 def generate_indic(root):
     files = [find_ucd(root, name) for name in (
@@ -162,7 +164,7 @@ def generate_indic(root):
     primary = read_property(files[0], "Unknown")
     syllabic = read_property(files[2], "Other")
     positional = read_property(files[3], "Not_Applicable")
-    script_indices = {name: index for index, name in enumerate((*INDIC_SCRIPTS, *MAINLAND_SCRIPTS), 1)}
+    script_indices = {name: index for index, name in enumerate((*INDIC_SCRIPTS, *SYLLABLE_SCRIPTS), 1)}
     extension_masks = {tag: 1 << (script_indices[name] - 1) for name, tag in INDIC_SCRIPTS.items()}
     masks = [(1 << (script_indices[script] - 1)) if script in INDIC_SCRIPTS else 0 for script in primary]
     for line in files[1].read_text(encoding="utf-8").splitlines():
@@ -180,7 +182,7 @@ def generate_indic(root):
     # Join controls, NBSP, and the dotted circle keep their Common or Inherited
     # script while supplying character classes to the syllable grammar.
     controls = {0xA0, 0x200C, 0x200D, 0x25CC}
-    admitted = [index for index in range(len(masks)) if masks[index] or primary[index] in MAINLAND_SCRIPTS or index in controls]
+    admitted = [index for index in range(len(masks)) if masks[index] or primary[index] in SYLLABLE_SCRIPTS or index in controls]
     categories = ["Other"] + sorted({syllabic[index] for index in admitted} - {"Other"})
     positions = ["Not_Applicable"] + sorted({positional[index] for index in admitted} - {"Not_Applicable"})
     assert len(categories) <= 64 and len(positions) <= 32

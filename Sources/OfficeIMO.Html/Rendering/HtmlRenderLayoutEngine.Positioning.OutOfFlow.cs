@@ -415,15 +415,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!style.ExplicitWidth.HasValue) SetPositionedExplicitWidth(style, outerWidth);
         if (!style.ExplicitHeight.HasValue && top.HasValue && bottom.HasValue
             && !IsReplacedImageElement(request.Element)) {
-            double targetOuterHeight = Math.Max(0.01D, containingHeight - top.Value - bottom.Value);
-            double targetBoxHeight = Math.Max(0.01D, targetOuterHeight - style.MarginTop - style.MarginBottom);
-            style.ExplicitHeight = style.BorderBox ? targetBoxHeight : Math.Max(0.01D, targetBoxHeight - style.VerticalInsets);
+            SetPositionedExplicitHeight(style, containingHeight - top.Value - bottom.Value);
         }
-        // The absolute root still establishes a formatting context when
-        // normal flow lays out its children inside the positioned layer.
-        if (ReferenceEquals(request.Element, _document.DocumentElement) && style.Display == "block")
-            style.Display = "flow-root";
+        // A positioned box lays out its own flow, which keeps the margins of its content inside.
+        if (style.Display == "block") style.Display = "flow-root";
         style.Position = "static";
+        style.IsPositionedLayer = true;
         style.ZIndex = "auto";
         HtmlRenderFlowBlock block = LayoutElementWithoutEditableRegionMarker(
             request.Element, Math.Max(1D, outerWidth), style, parentStyle, request.Depth, continuationTarget, continuationCharacters, pageBoundary);
@@ -462,6 +459,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             top.HasValue || bottom.HasValue);
         double x = left ?? (right.HasValue ? containingWidth - right.Value - block.Width : staticPosition.X);
         double y = top ?? (bottom.HasValue ? containingHeight - bottom.Value - block.Height : staticPosition.Y);
+        x += ResolvePositionedAutoMarginOffset(left, right, containingWidth, outerWidth, style.MarginLeftAuto, style.MarginRightAuto);
+        y += ResolvePositionedAutoMarginOffset(top, bottom, containingHeight, block.Height, style.MarginTopAuto, style.MarginBottomAuto);
         return new PositionedLayer(block, x + translatedX, y + translatedY,
             supportsBoundaryBreaks: localPagedBox && (request.Style.UsedTransform == "none" || tookTranslation));
     }
@@ -510,7 +509,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return parentStyle ?? request.ParentStyle;
     }
 
-    private double ResolvePositionedOuterWidth(IElement element, HtmlRenderBoxStyle style, double containingWidth, double? left, double? right, int depth) {
+    private double ResolvePositionedOuterWidth(IElement element, HtmlRenderBoxStyle style, double containingWidth, double? left, double? right, int depth) =>
+        Math.Max(1D, ResolveShrinkToFitOuterWidth(element, style, containingWidth, left, right, depth));
+
+    /// <summary>Resolves the margin-box width, which negative margins can bring to zero or below.</summary>
+    private double ResolveShrinkToFitOuterWidth(IElement element, HtmlRenderBoxStyle style, double containingWidth, double? left, double? right, int depth) {
         // Replaced elements resolve auto dimensions from their intrinsic size/ratio;
         // opposing insets position the box rather than stretching its content.
         if (IsReplacedImageElement(element)) return ResolveFloatingImageOuterWidth(element, style);
@@ -518,7 +521,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double boxWidth = style.ExplicitWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets);
             if (style.MaxWidth.HasValue) boxWidth = Math.Min(boxWidth, style.MaxWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets));
             if (style.MinWidth.HasValue) boxWidth = Math.Max(boxWidth, style.MinWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets));
-            return Math.Max(1D, style.MarginLeft + boxWidth + style.MarginRight);
+            return style.MarginLeft + boxWidth + style.MarginRight;
         }
         if (left.HasValue && right.HasValue) return Math.Max(1D, containingWidth - left.Value - right.Value);
         string tag = element.TagName.ToLowerInvariant();
@@ -530,7 +533,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double controlAvailable = Math.Max(1D, containingWidth - controlStyle.MarginLeft - controlStyle.MarginRight);
             double controlContent = ResolveDefaultFormControlContentWidth(element, controlStyle, controlAvailable);
             double controlBox = ResolveFormControlBoxWidth(controlStyle, controlContent, controlAvailable);
-            return Math.Max(1D, controlStyle.MarginLeft + controlBox + controlStyle.MarginRight);
+            return controlStyle.MarginLeft + controlBox + controlStyle.MarginRight;
         }
         // Shrink-to-fit uses the same styled in-flow content as flex/grid sizing.
         // TextContent omits generated content and replaced descendants and loses child font styles.
@@ -543,12 +546,25 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double resolvedBoxWidth = contentWidth + style.HorizontalInsets;
         if (style.MaxWidth.HasValue) resolvedBoxWidth = Math.Min(resolvedBoxWidth, style.MaxWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets));
         if (style.MinWidth.HasValue) resolvedBoxWidth = Math.Max(resolvedBoxWidth, style.MinWidth.Value + (style.BorderBox ? 0D : style.HorizontalInsets));
-        return Math.Max(1D, resolvedBoxWidth + style.MarginLeft + style.MarginRight);
+        return resolvedBoxWidth + style.MarginLeft + style.MarginRight;
     }
 
     private static void SetPositionedExplicitWidth(HtmlRenderBoxStyle style, double targetOuterWidth) {
         double targetBoxWidth = Math.Max(0.01D, targetOuterWidth - style.MarginLeft - style.MarginRight);
         style.ExplicitWidth = style.BorderBox ? targetBoxWidth : Math.Max(0.01D, targetBoxWidth - style.HorizontalInsets);
+    }
+
+    private static void SetPositionedExplicitHeight(HtmlRenderBoxStyle style, double targetOuterHeight) {
+        double targetBoxHeight = Math.Max(0.01D, targetOuterHeight - style.MarginTop - style.MarginBottom);
+        style.ExplicitHeight = style.BorderBox ? targetBoxHeight : Math.Max(0.01D, targetBoxHeight - style.VerticalInsets);
+    }
+
+    /// <summary>Automatic margins between two insets share the space that a sized box leaves; overflow keeps its start edge.</summary>
+    private static double ResolvePositionedAutoMarginOffset(
+        double? start, double? end, double containingSize, double outerSize, bool startAuto, bool endAuto) {
+        if (!start.HasValue || !end.HasValue || !startAuto) return 0D;
+        double free = Math.Max(0D, containingSize - start.Value - end.Value - outerSize);
+        return endAuto ? free / 2D : free;
     }
 
     private double? ResolveOutOfFlowInset(string value, double reference, HtmlRenderBoxStyle style, string source, string property) {

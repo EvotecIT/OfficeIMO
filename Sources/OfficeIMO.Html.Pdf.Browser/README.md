@@ -90,3 +90,9 @@ The image provisions Chromium and its Linux dependencies during build, then runs
 the capture as the image's `app` user with runtime network access disabled. A
 successful API-only smoke does not establish browser startup or container
 acceptance; record the actual capture and container results separately.
+
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.Pdf` and `OfficeIMO.Core`.
+- External dependencies: HtmlTinkerX, which drives Chromium. `OfficeIMO.Html.Pdf` does not depend on this package.
+- License: MIT.

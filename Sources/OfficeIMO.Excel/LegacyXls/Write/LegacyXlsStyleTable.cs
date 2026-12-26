@@ -17,12 +17,30 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             IReadOnlyList<byte[]> cellFormatRecords,
             IReadOnlyList<byte[]> styleRecords) {
             _styleIndexMap = styleIndexMap;
-            FormatRecords = formatRecords;
+            _formatRecords = formatRecords.ToList();
             CellFormatRecords = cellFormatRecords;
             StyleRecords = styleRecords;
         }
 
-        internal IReadOnlyList<byte[]> FormatRecords { get; }
+        private readonly List<byte[]> _formatRecords;
+
+        internal IReadOnlyList<byte[]> FormatRecords => _formatRecords;
+
+        /// <summary>The number of a format code, which charts use beside the formats of the cells.</summary>
+        internal ushort GetOrAddNumberFormatId(string formatCode) {
+            for (ushort id = 0; id < 50; id++) {
+                if (BiffBuiltInNumberFormat.TryGetCode(id, out string? code) && string.Equals(code, formatCode, StringComparison.OrdinalIgnoreCase)) return id;
+            }
+            int last = 163;
+            foreach (byte[] record in _formatRecords) {
+                int id = record[0] | record[1] << 8;
+                if (FormatRecordMatches(record, (ushort)id, formatCode)) return (ushort)id;
+                last = Math.Max(last, id);
+            }
+            if (last == ushort.MaxValue) return 0;
+            _formatRecords.Add(BuildFormatPayload((ushort)(last + 1), formatCode));
+            return (ushort)(last + 1);
+        }
 
         internal IReadOnlyList<byte[]> CellFormatRecords { get; }
 
@@ -295,6 +313,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static byte ToFillPatternCode(uint openXmlStyleIndex, string pattern) {
+            byte code = FillPatternCode(pattern);
+            if (code != 0) return code;
+            OmitStyle($"Native XLS saving does not yet support fill pattern '{pattern}' for Open XML style index {openXmlStyleIndex}.");
+            return 0;
+        }
+
+        /// <summary>Gets the BIFF8 code of a fill pattern, or 0 for one BIFF8 does not have.</summary>
+        internal static byte FillPatternCode(string pattern) {
             if (pattern == "solid") return 1;
             if (pattern == "mediumGray") return 2;
             if (pattern == "darkGray") return 3;
@@ -313,7 +339,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (pattern == "lightTrellis") return 16;
             if (pattern == "gray125") return 17;
             if (pattern == "gray0625") return 18;
-            OmitStyle($"Native XLS saving does not yet support fill pattern '{pattern}' for Open XML style index {openXmlStyleIndex}.");
             return 0;
         }
 
@@ -326,6 +351,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ushort systemColor = role == "foreground" ? (ushort)0x0040 : (ushort)0x0041;
             if (!fontTable.TryGetColorIndex(color, $"cell fill {role}", "colors", out ushort colorIndex, out string? reason)) {
                 OmitStyle($"Native XLS saving does not yet support {reason ?? "cell fill colors"} for Open XML style index {openXmlStyleIndex}.");
+                return systemColor;
+            }
+
+            if (colorIndex == 0x7fff) {
                 return systemColor;
             }
 
@@ -451,9 +480,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OmitStyleExtensions(openXmlStyleIndex, cellFormat, "cell-format style");
             OmitMultipleStyleChildren(openXmlStyleIndex, cellFormat, "cell-format style", "alignment", "alignment");
             OmitMultipleStyleChildren(openXmlStyleIndex, cellFormat, "cell-format style", "protection", "protection");
-            if (cellFormat.ReadBooleanAttribute("pivotButton") == true) {
-                OmitStyle($"Native XLS saving currently supports number-format, basic font, solid/patterned fill, BIFF-backed alignment, basic border, cell-protection, and quote-prefix styles; Open XML style index {openXmlStyleIndex} uses unsupported style facets.");
-            }
         }
 
         private static void OmitStyleExtensions(uint openXmlStyleIndex, OfficeXmlNode element, string subject) {
@@ -564,6 +590,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static byte ToBorderStyleCode(uint openXmlStyleIndex, string? value, string role) {
+            if (BorderStyleCode(value) is byte code) return code;
+            OmitStyle($"Native XLS saving does not yet support {role} border style '{value}' for Open XML style index {openXmlStyleIndex}.");
+            return 0;
+        }
+
+        /// <summary>Gets the BIFF8 code of a border style, or null for one BIFF8 does not have.</summary>
+        internal static byte? BorderStyleCode(string? value) {
             if (value == null || value == "none") return 0;
             if (value == "thin") return 1;
             if (value == "medium") return 2;
@@ -578,8 +611,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (value == "dashDotDot") return 11;
             if (value == "mediumDashDotDot") return 12;
             if (value == "slantDashDot") return 13;
-            OmitStyle($"Native XLS saving does not yet support {role} border style '{value}' for Open XML style index {openXmlStyleIndex}.");
-            return 0;
+            return null;
         }
 
         private static byte[] BuildFormatPayload(ushort formatId, string formatCode) {

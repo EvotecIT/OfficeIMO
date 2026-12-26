@@ -126,7 +126,7 @@ public static partial class ArchiveRecovery {
         var block = new byte[2 * TarBlock];
         int length = Fill(tar, 0, block, token);
         tar.Position = 0;
-        return TarArchiveContent.IsHeader(block, length) || TarArchiveContent.IsEmptyArchive(tar, block, length, token);
+        return OfficeTarFormat.IsHeader(block, length) || TarArchiveContent.IsEmptyArchive(tar, block, length, token);
     }
 
     /// <summary>Finds checksum-valid TAR headers. It keeps the blocks it last read, so resynchronizing again within them
@@ -153,7 +153,7 @@ public static partial class ArchiveRecovery {
                 int index = (int)(position - _start);
                 if (_buffer[index] == 0 && _buffer[index + 257] != (byte)'u') continue;
                 Buffer.BlockCopy(_buffer, index, _block, 0, TarBlock);
-                if (TarArchiveContent.IsHeader(_block, TarBlock)) return position;
+                if (OfficeTarFormat.IsHeader(_block, TarBlock)) return position;
             }
             return -1;
         }

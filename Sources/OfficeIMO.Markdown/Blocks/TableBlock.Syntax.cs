@@ -73,29 +73,41 @@ public sealed partial class TableBlock {
         return rows;
     }
 
-    internal int ComputeContentSignature() {
-        unchecked {
-            int hash = 17;
-            hash = (hash * 31) + Headers.Count;
-            for (int i = 0; i < Headers.Count; i++) {
-                hash = (hash * 31) + StringComparer.Ordinal.GetHashCode(Headers[i] ?? string.Empty);
-            }
+    /// <summary>Tells whether the text of a cell was changed since its content was parsed or built.</summary>
+    internal ulong ComputeContentSignature() {
+        ulong hash = MixSignature(17, (ulong)Headers.Count);
+        for (int i = 0; i < Headers.Count; i++) hash = MixSignature(hash, HashText(Headers[i]));
 
-            hash = (hash * 31) + Rows.Count;
-            for (int rowIndex = 0; rowIndex < Rows.Count; rowIndex++) {
-                var row = Rows[rowIndex];
-                hash = (hash * 31) + (row?.Count ?? -1);
-                if (row == null) {
-                    continue;
-                }
-
-                for (int cellIndex = 0; cellIndex < row.Count; cellIndex++) {
-                    hash = (hash * 31) + StringComparer.Ordinal.GetHashCode(row[cellIndex] ?? string.Empty);
-                }
-            }
-
-            return hash;
+        hash = MixSignature(hash, (ulong)Rows.Count);
+        for (int rowIndex = 0; rowIndex < Rows.Count; rowIndex++) {
+            var row = Rows[rowIndex];
+            hash = MixSignature(hash, row == null ? ulong.MaxValue : (ulong)row.Count);
+            for (int cellIndex = 0; row != null && cellIndex < row.Count; cellIndex++) hash = MixSignature(hash, HashText(row[cellIndex]));
         }
+
+        return hash;
+    }
+
+    // Each text starts anew instead of from the one before it, so the processor can work on several at once.
+    private static ulong HashText(string? text) {
+        if (string.IsNullOrEmpty(text)) return 0;
+
+        ulong hash = 17;
+        ReadOnlySpan<char> rest = text.AsSpan();
+        ReadOnlySpan<ulong> blocks = System.Runtime.InteropServices.MemoryMarshal.Cast<char, ulong>(rest);
+        for (int i = 0; i < blocks.Length; i++) hash = MixSignature(hash, blocks[i]);
+
+        // The last three characters at most, with the length above them, which also ends the cell.
+        ulong last = (ulong)rest.Length;
+        int tail = blocks.Length * 4;
+        for (int i = 0; i < 3; i++) last = (last << 16) | (tail + i < rest.Length ? rest[tail + i] : '\0');
+        return MixSignature(hash, last);
+    }
+
+    // Each step can be reversed, so a change in one value always changes the result.
+    private static ulong MixSignature(ulong hash, ulong value) {
+        hash = unchecked((hash ^ value) * 0x9E3779B97F4A7C15UL);
+        return hash ^ (hash >> 32);
     }
 
     internal static bool TryConsumeBreakTag(string value, int index, out int consumed) {

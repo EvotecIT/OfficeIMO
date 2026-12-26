@@ -11,6 +11,6 @@ namespace OfficeIMO.Drawing {
             out int decodedBytes,
             out string? error) =>
             TryAddBounded(familyName, data, descriptor, unicodeRanges, maximumDecodedBytes,
-                out decodedBytes, out error, applyDescriptorWeight: false);
+                out decodedBytes, out error, applyDescriptorAxes: false);
     }
 }

@@ -13,6 +13,7 @@ internal static partial class RtfHtmlReader {
                 _paragraph,
                 _cellTextAlignment,
                 _tableColumnIndex,
+                _tableColumnSurplus,
                 _rowSpans));
 
             _table = parentCell == null ? _document.AddTable(0, 1) : parentCell.AddTable(0, 1);
@@ -52,6 +53,7 @@ internal static partial class RtfHtmlReader {
             _paragraph = state.Paragraph;
             _cellTextAlignment = state.CellTextAlignment;
             _tableColumnIndex = state.TableColumnIndex;
+            _tableColumnSurplus = state.TableColumnSurplus;
             _rowSpans.AddRange(state.RowSpans);
         }
 
@@ -104,6 +106,7 @@ internal static partial class RtfHtmlReader {
             // permits a row to split unless this is stated on the row itself.
             _row.KeepTogether = !IsLegacyRoundTripRow(token);
             _tableColumnIndex = 0;
+            _tableColumnSurplus = 0;
             _cell = null;
             _cellTextAlignment = null;
             _paragraph = null;
@@ -123,9 +126,13 @@ internal static partial class RtfHtmlReader {
 
             int columnStart = _tableColumnIndex;
             int columnSpan = ReadSpan(token, "colspan");
+            // A cell that is wider than its neighbours in other rows is still one RTF cell.
+            int cellCount = ReadInt(RtfHtmlMetadataCodec.Decode(GetAttribute(token, "data-officeimo-rtf-cell")), "cell.sourceSpan") is int sourceSpan and > 0
+                ? Math.Min(sourceSpan, columnSpan) : columnSpan;
+            int cellIndex = _row!.Cells.Count;
             int rowSpan = ReadSpan(token, "rowspan");
             _cell = AddCellAtColumn(columnStart);
-            if (columnSpan > 1) {
+            if (cellCount > 1) {
                 _cell.HorizontalMerge = RtfTableCellMerge.First;
             }
 
@@ -133,7 +140,7 @@ internal static partial class RtfHtmlReader {
                 _cell.VerticalMerge = RtfTableCellMerge.First;
             }
 
-            for (int offset = 1; offset < columnSpan; offset++) {
+            for (int offset = 1; offset < cellCount; offset++) {
                 RtfTableCell continuation = AddCellAtColumn(columnStart + offset);
                 continuation.HorizontalMerge = RtfTableCellMerge.Continue;
                 if (rowSpan > 1) {
@@ -142,14 +149,15 @@ internal static partial class RtfHtmlReader {
             }
 
             if (rowSpan > 1) {
-                TrackRowSpan(columnStart, columnSpan, rowSpan);
+                TrackRowSpan(columnStart, columnSpan, rowSpan, _row.Cells.Skip(cellIndex).ToList());
             }
 
             _tableColumnIndex += columnSpan;
+            _tableColumnSurplus += columnSpan - cellCount;
             _cellTextAlignment = isHeader ? OfficeAlignment.Center : null;
             ApplyCellStyle(style);
             ApplyCellAttributes(token);
-            ApplyTableCellMetadataAttributes(token, columnStart, columnSpan);
+            ApplyTableCellMetadataAttributes(token, cellIndex, cellCount);
             if (isHeader) {
                 _bold++;
             }
@@ -165,7 +173,7 @@ internal static partial class RtfHtmlReader {
         }
 
         private RtfTableCell AddCellAtColumn(int zeroBasedColumn) {
-            return _row!.AddCell(RtfNativeUnits.FromTwips((zeroBasedColumn + 1) * 2400));
+            return _row!.AddCell(RtfNativeUnits.FromTwips((zeroBasedColumn - _tableColumnSurplus + 1) * 2400));
         }
 
         private void AddPendingRowSpanContinuations(bool includeTrailingColumns = false) {
@@ -180,15 +188,21 @@ internal static partial class RtfHtmlReader {
                     continue;
                 }
 
-                RtfTableCell continuation = AddCellAtColumn(_tableColumnIndex);
-                continuation.VerticalMerge = RtfTableCellMerge.Continue;
-                if (state.ColumnSpan > 1) {
-                    continuation.HorizontalMerge = state.Offset == 0
-                        ? RtfTableCellMerge.First
-                        : RtfTableCellMerge.Continue;
+                state.RemainingRows--;
+                if (state.Offset < state.Cells.Count) {
+                    RtfTableCell continuation = AddCellAtColumn(_tableColumnIndex);
+                    // A merged cell keeps its edges in every row it covers.
+                    continuation.RightBoundaryTwips = state.Cells[state.Offset].RightBoundaryTwips ?? continuation.RightBoundaryTwips;
+                    continuation.VerticalMerge = RtfTableCellMerge.Continue;
+                    if (state.Cells.Count > 1) {
+                        continuation.HorizontalMerge = state.Offset == 0
+                            ? RtfTableCellMerge.First
+                            : RtfTableCellMerge.Continue;
+                    }
+                } else {
+                    _tableColumnSurplus++;
                 }
 
-                state.RemainingRows--;
                 _tableColumnIndex++;
             }
         }
@@ -270,7 +284,7 @@ internal static partial class RtfHtmlReader {
             }
         }
 
-        private void TrackRowSpan(int columnStart, int columnSpan, int rowSpan) {
+        private void TrackRowSpan(int columnStart, int columnSpan, int rowSpan, IReadOnlyList<RtfTableCell> cells) {
             while (_rowSpans.Count < columnStart + columnSpan) {
                 _rowSpans.Add(new RowSpanState());
             }
@@ -278,7 +292,7 @@ internal static partial class RtfHtmlReader {
             for (int offset = 0; offset < columnSpan; offset++) {
                 RowSpanState state = _rowSpans[columnStart + offset];
                 state.RemainingRows = Math.Max(state.RemainingRows, rowSpan - 1);
-                state.ColumnSpan = columnSpan;
+                state.Cells = cells;
                 state.Offset = offset;
             }
         }
@@ -477,7 +491,8 @@ internal static partial class RtfHtmlReader {
         private sealed class RowSpanState {
             internal int RemainingRows { get; set; }
 
-            internal int ColumnSpan { get; set; } = 1;
+            /// <summary>The RTF cells that start the merge; there can be fewer than the columns it spans.</summary>
+            internal IReadOnlyList<RtfTableCell> Cells { get; set; } = Array.Empty<RtfTableCell>();
 
             internal int Offset { get; set; }
         }
@@ -490,6 +505,7 @@ internal static partial class RtfHtmlReader {
                 RtfParagraph? paragraph,
                 OfficeAlignment? cellTextAlignment,
                 int tableColumnIndex,
+                int tableColumnSurplus,
                 IEnumerable<RowSpanState> rowSpans) {
                 Table = table;
                 Row = row;
@@ -497,9 +513,10 @@ internal static partial class RtfHtmlReader {
                 Paragraph = paragraph;
                 CellTextAlignment = cellTextAlignment;
                 TableColumnIndex = tableColumnIndex;
+                TableColumnSurplus = tableColumnSurplus;
                 RowSpans = rowSpans.Select(state => new RowSpanState {
                     RemainingRows = state.RemainingRows,
-                    ColumnSpan = state.ColumnSpan,
+                    Cells = state.Cells,
                     Offset = state.Offset
                 }).ToList();
             }
@@ -510,6 +527,7 @@ internal static partial class RtfHtmlReader {
             internal RtfParagraph? Paragraph { get; }
             internal OfficeAlignment? CellTextAlignment { get; }
             internal int TableColumnIndex { get; }
+            internal int TableColumnSurplus { get; }
             internal IReadOnlyList<RowSpanState> RowSpans { get; }
         }
     }

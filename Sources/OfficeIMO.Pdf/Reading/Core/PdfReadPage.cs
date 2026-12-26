@@ -595,14 +595,16 @@ public sealed partial class PdfReadPage {
     }
 
     /// <summary>Reads generic annotation metadata from this page.</summary>
-    public IReadOnlyList<PdfAnnotation> GetAnnotations() {
+    public IReadOnlyList<PdfAnnotation> GetAnnotations() => GetAnnotations(CancellationToken.None);
+
+    internal IReadOnlyList<PdfAnnotation> GetAnnotations(CancellationToken cancellationToken) {
         _demandContentExtraction?.Invoke("annotation");
-        return GetAnnotationsUnchecked();
+        return GetAnnotationsUnchecked(cancellationToken);
     }
 
     internal IReadOnlyList<PdfAnnotation> GetAnnotationsUnchecked(CancellationToken cancellationToken = default) => GetAnnotationsUnchecked(includeUnreadableRectangles: false, cancellationToken);
 
-    internal IReadOnlyList<PdfAnnotation> GetAnnotationsForContentSafety() => GetAnnotationsUnchecked(includeUnreadableRectangles: true);
+    internal IReadOnlyList<PdfAnnotation> GetAnnotationsForContentSafety(CancellationToken cancellationToken = default) => GetAnnotationsUnchecked(includeUnreadableRectangles: true, cancellationToken);
 
     private IReadOnlyList<PdfAnnotation> GetAnnotationsUnchecked(bool includeUnreadableRectangles, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -617,6 +619,7 @@ public sealed partial class PdfReadPage {
         EnsureAnnotationBudget(annotations);
 
         var result = new List<PdfAnnotation>();
+        var textStreams = new PdfTextStreamReader(_objects, new PdfDecodedStreamBudget(_limits));
         foreach (var item in annotations.Items) {
             cancellationToken.ThrowIfCancellationRequested();
             int? objectNumber = item is PdfReference reference ? reference.ObjectNumber : null;
@@ -651,6 +654,7 @@ public sealed partial class PdfReadPage {
             ReadAnnotationAppearanceMetadata(
                 annotation,
                 subtype!,
+                textStreams,
                 out string? defaultAppearance,
                 out string? defaultStyle,
                 out string? richContents,
@@ -1062,11 +1066,12 @@ public sealed partial class PdfReadPage {
         string content,
         PdfDictionary? resources,
         List<string> unsupported,
-        HashSet<PdfStream> activeForms,
+        StreamScan scan,
         PageContentBudget pageContentBudget,
         PdfTextClippingBudget textClippingBudget,
         int contentNestingDepth = 0) {
         EnsureContentNestingBudget(contentNestingDepth);
+        var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var invocation in TextContentParser.ExtractFormInvocations(
                      content,
                      maxOperations: _limits.MaxContentOperations,
@@ -1077,11 +1082,12 @@ public sealed partial class PdfReadPage {
                      inlineImageComponentCount: name => GetDeclaredColorSpaceComponentCount(resources, name),
                      cancellationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested)) {
             pageContentBudget.CancellationToken.ThrowIfCancellationRequested();
-            if (!TryGetFormStream(resources, invocation.Name, out var formStream)) {
+            if (!names.Add(invocation.Name) || !TryGetFormStream(resources, invocation.Name, out var formStream)) {
                 continue;
             }
 
-            if (!activeForms.Add(formStream)) {
+            PdfDictionary? formResources = ResolveFormResources(formStream, resources);
+            if (!scan.TryEnter(formStream, formResources)) {
                 continue;
             }
 
@@ -1090,13 +1096,12 @@ public sealed partial class PdfReadPage {
                     continue;
                 }
 
-                var formResources = ResolveDictionary(formStream.Dictionary.Items.TryGetValue("Resources", out var resObj) ? resObj : null) ?? resources;
-                CollectUnsupportedFormFilters(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), formResources, unsupported, activeForms, pageContentBudget, textClippingBudget, contentNestingDepth + 1);
+                CollectUnsupportedFormFilters(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), formResources, unsupported, scan, pageContentBudget, textClippingBudget, contentNestingDepth + 1);
             } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception) && pageContentBudget.SkipsFormsBeyondStack) {
                 // A form nested deeper than this thread's stack allows is skipped; the rest of the content is kept.
                 pageContentBudget.RecordRenderDegradation(PdfRenderCapabilities.FormNestingStackId, invocation.Name);
             } finally {
-                activeForms.Remove(formStream);
+                scan.Leave();
             }
         }
     }
@@ -1116,11 +1121,14 @@ public sealed partial class PdfReadPage {
     // Differences give; ToUnicode does not select what is painted. Symbolic fonts use built-in encodings
     // except where an explicit Difference replaces a code's glyph. The program checks come last: they can decode it.
     private static bool PaintsSubstitutedEncodingGlyphs(PdfFontResource font) {
-        if (!font.HasToUnicode || font.Type3 != null || string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal) ||
-            font.HasDeferredDrawing || font.EmbeddedTrueTypeFont != null || font.DrawingFontFamily != null) return false;
+        if (!font.HasToUnicode || !PaintsWithSubstituteFace(font)) return false;
         if (font.IsSymbolicSubstitute) return font.Differences is { Count: > 0 };
         return true;
     }
+
+    private static bool PaintsWithSubstituteFace(PdfFontResource font) =>
+        font.Type3 == null && !string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal) &&
+        !font.HasDeferredDrawing && font.EmbeddedTrueTypeFont == null && font.DrawingFontFamily == null;
 
     private void CollectTextAndForms(
         PdfContentSource content,
@@ -1252,8 +1260,13 @@ public sealed partial class PdfReadPage {
             TryGetFont(fontRes, out PdfFontResource? font) ? font : null;
         Dictionary<string, Func<byte, string>>? substitutedGlyphDecoders = null;
         string? DecodeSubstitutedGlyph(string fontRes, byte[] code) {
-            if (code.Length != 1 || !TryGetFont(fontRes, out PdfFontResource? font) ||
-                !PaintsSubstitutedEncodingGlyphs(font)) return null;
+            if (code.Length != 1 || !TryGetFont(fontRes, out PdfFontResource? font)) return null;
+            if (PdfSymbolicFontEncoding.IsSymbolicEncoding(font.Encoding) && PaintsWithSubstituteFace(font)) {
+                string? replacement = null;
+                font.Differences?.TryGetValue(code[0], out replacement);
+                if (PdfSymbolicFontEncoding.GetInstalledFaceCharacter(font.Encoding, code[0], replacement) is string character) return character;
+            }
+            if (!PaintsSubstitutedEncodingGlyphs(font)) return null;
             if (font.IsSymbolicSubstitute &&
                 font.Differences?.ContainsKey(code[0]) != true) return null;
             substitutedGlyphDecoders ??= new Dictionary<string, Func<byte, string>>(StringComparer.Ordinal);
@@ -1378,6 +1391,7 @@ public sealed partial class PdfReadPage {
                 maxOperations: _limits.MaxContentOperations,
                 maxNestingDepth: _limits.MaxContentNestingDepth,
                 maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
+                isForm: name => TryGetFormStream(resources, name, out _),
                 maxOperands: _limits.MaxContentOperands,
                 maxActualTextCharacters: _limits.MaxActualTextCharacters,
                 maxDecodedTextCharacters: _limits.MaxDecodedTextCharacters,
@@ -1438,7 +1452,12 @@ public sealed partial class PdfReadPage {
                     optionalContentVisibility.IsHidden(formOptionalContent)) {
                     continue;
                 }
-                var formResources = ResolveDictionary(formDict.Items.TryGetValue("Resources", out var resObj) ? resObj : null) ?? resources;
+                PdfDictionary? formResources = ResolveFormResources(formStream, resources);
+                if (inheritedActualTextState is null && !actualTextForms.ContainsKey(invocation.SourceOperatorIndex) &&
+                    IsRepeatedFormWithout(FormContents.Text, formStream, formResources, pageContentBudget)) {
+                    if (pageContentBudget.DrawsEveryForm) pageContentBudget.DecodeForm(formStream, contentNestingDepth);
+                    continue;
+                }
                 PdfFontResourceSet formFontResources = _fontResourceCache.GetOrCreate(formResources, _objects,
                     staysInDocument: spans is PdfTextSpan.PlainBuffer);
                 var formDecoders = MergeDecoders(decoders, formFontResources.Decoders);
@@ -1456,7 +1475,7 @@ public sealed partial class PdfReadPage {
                     formWidths,
                     formFonts);
                 var combinedTransform = ApplyFormMatrix(invocation.Transform, formDict);
-                PdfContentSource formContent = WrapFormContentBytes(pageContentBudget.Decode(formStream), formDict, combinedTransform, out int formContentOffset);
+                PdfContentSource formContent = WrapFormContentBytes(pageContentBudget.DecodeForm(formStream, contentNestingDepth), formDict, combinedTransform, out int formContentOffset);
                 PdfContentOrderKey? formOrderPrefix = contentOrderPrefix?.Append(invocation.SourceOperatorIndex + contentOrderOffset);
                 if (pageContentBudget.HasProjectedTransparencyGroup(formOrderPrefix)) continue;
                 bool effectiveArtifactContent = inheritedArtifactContent || invocation.IsArtifactContent;
@@ -1482,7 +1501,7 @@ public sealed partial class PdfReadPage {
                     invocation.StrokeColor,
                     invocation.StrokeColorSpace,
                     invocation.FillOpacity,
-                    invocation.StrokeOpacity,
+                    GetFormStrokeOpacity(formDict, invocation.FillOpacity, invocation.StrokeOpacity),
                     invocation.TextRenderingMode,
                     invocation.ClipPath,
                     invocation.HasUnsupportedEffect || HasTransparencyGroupForTextEditing(formDict),
@@ -1598,6 +1617,7 @@ public sealed partial class PdfReadPage {
                       initialClipPath,
                      maxOperations: _limits.MaxContentOperations,
                      maxNestingDepth: _limits.MaxContentNestingDepth,
+                     isForm: name => TryGetFormStream(resources, name, out _),
                      maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
                      maxOperands: _limits.MaxContentOperands,
                      initialBlendMode: initialBlendMode,
@@ -1721,10 +1741,11 @@ public sealed partial class PdfReadPage {
                     optionalContentVisibility.IsHidden(formOptionalContent)) {
                     continue;
                 }
-                var formResources = ResolveDictionary(formDict.Items.TryGetValue("Resources", out var resObj) ? resObj : null) ?? resources;
+                PdfDictionary? formResources = ResolveFormResources(formStream, resources);
+                if (IsRepeatedFormWithout(FormContents.Images, formStream, formResources, pageContentBudget)) continue;
                 Matrix2D formTransform = ApplyFormMatrix(invocationTransform, formDict);
                 cancellationCheck?.Invoke();
-                PdfContentSource formContent = WrapFormForReading(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), formDict);
+                PdfContentSource formContent = pageContentBudget.ReadForm(formStream, contentNestingDepth);
                 cancellationCheck?.Invoke();
                 CollectImagePlacementsAndForms(
                     formContent,
@@ -1761,6 +1782,7 @@ public sealed partial class PdfReadPage {
                     inheritedMarkedContentId: effectiveMarkedContentId,
                     inheritedMarkedContentStreamObjectNumber: effectiveMarkedContentStreamObjectNumber,
                     inheritedArtifactContent: effectiveArtifactContent,
+                    invokedResourceNames: consumeWork is null ? pageContentBudget.GetFormResourceNames(formStream, formResources, formContent) : null,
                     maximumPlacements: maximumPlacements, placementLimitName: placementLimitName,
                     consumeWork: consumeWork,
                     cancellationCheck: cancellationCheck);
@@ -2141,7 +2163,7 @@ public sealed partial class PdfReadPage {
         string prefix = FormatTransformPrefix(transform);
         const string Suffix = " Q";
         contentOffset = prefix.Length;
-        PdfContentSource source = PdfContentSource.FromWrappedBytes(prefix, content.Bytes!, content.Length, Suffix).WithWrapperDepth(1);
+        PdfContentSource source = PdfContentSource.FromWrappedBytes(prefix, content.Bytes!, content.Length, Suffix).WithWrapperDepth(content.WrapperDepth + 1);
         return content.OperationReplay is { } replay && IsFinite(transform.A) && IsFinite(transform.B) &&
             IsFinite(transform.C) && IsFinite(transform.D) && IsFinite(transform.E) && IsFinite(transform.F)
             ? source.WithOperationReplay(replay, prefix)
@@ -2164,6 +2186,17 @@ public sealed partial class PdfReadPage {
     private PdfContentSource WrapFormForReading(string content, PdfDictionary? formDict) {
         string? prefix = FormatBoundingBoxClipPrefix(formDict);
         return prefix is null ? content : ((PdfContentSource)(prefix + content + " Q")).WithWrapperDepth(1);
+    }
+
+    private PdfContentSource WrapFormBytes(byte[] content, PdfDictionary formDict) {
+        string? prefix = FormatBoundingBoxClipPrefix(formDict);
+        if (prefix is null) return PdfContentSource.FromBytes(content);
+        const string Suffix = " Q";
+        var wrapped = new byte[checked(prefix.Length + content.Length + Suffix.Length)];
+        int offset = WriteLatin1(prefix, wrapped, 0);
+        Buffer.BlockCopy(content, 0, wrapped, offset, content.Length);
+        WriteLatin1(Suffix, wrapped, offset + content.Length);
+        return PdfContentSource.FromBytes(wrapped).WithWrapperDepth(1);
     }
 
     private string? FormatBoundingBoxClipPrefix(PdfDictionary? formDict) {
@@ -2207,11 +2240,11 @@ public sealed partial class PdfReadPage {
         if (clipPrefix is not null) offset = WriteLatin1(Suffix, wrapped, offset);
         WriteLatin1(Suffix, wrapped, offset);
         return PdfContentSource.FromBytes(wrapped).WithWrapperDepth(clipPrefix is null ? 1 : 2);
+    }
 
-        static int WriteLatin1(string value, byte[] destination, int start) {
-            for (int index = 0; index < value.Length; index++) destination[start + index] = (byte)value[index];
-            return start + value.Length;
-        }
+    private static int WriteLatin1(string value, byte[] destination, int start) {
+        for (int index = 0; index < value.Length; index++) destination[start + index] = (byte)value[index];
+        return start + value.Length;
     }
 
     private Matrix2D ApplyFormMatrix(Matrix2D invocationTransform, PdfDictionary? formDict) {
@@ -2361,6 +2394,7 @@ public sealed partial class PdfReadPage {
     private void ReadAnnotationAppearanceMetadata(
         PdfDictionary annotation,
         string subtype,
+        PdfTextStreamReader textStreams,
         out string? defaultAppearance,
         out string? defaultStyle,
         out string? richContents,
@@ -2377,8 +2411,13 @@ public sealed partial class PdfReadPage {
         effectiveFontSize = null;
         effectiveTextColor = null;
         effectiveTextAlign = null;
-        TryGetString(annotation.Items.TryGetValue("RC", out PdfObject? richContentsObject) ? richContentsObject : null, out richContents);
-        richContentsPlainText = PdfFreeTextStyleParser.ExtractPlainText(richContents, cancellationToken);
+        PdfObject? richContentsObject = annotation.Items.TryGetValue("RC", out PdfObject? richContentsEntry) ? ResolveObject(richContentsEntry) : null;
+        if (richContentsObject is PdfStream richContentsStream) {
+            (richContents, richContentsPlainText) = textStreams.ReadRich(richContentsStream, cancellationToken);
+        } else {
+            TryGetString(richContentsObject, out richContents);
+            richContentsPlainText = PdfFreeTextStyleParser.ExtractPlainText(richContents, cancellationToken);
+        }
         if (!string.Equals(subtype, "FreeText", StringComparison.Ordinal)) {
             return;
         }
@@ -3133,10 +3172,18 @@ public sealed partial class PdfReadPage {
             }
         }
 
-        internal byte[] Decode(PdfStream stream) {
+        /// <summary>
+        /// Decodes a form that the content being read draws. Only draws from the page itself count by their length alone.
+        /// </summary>
+        internal byte[] DecodeForm(PdfStream form, int drawnAtDepth) => Decode(form, isNestedDraw: drawnAtDepth > 0 || ReadsContentApartFromPage);
+
+        internal byte[] Decode(PdfStream stream) => Decode(stream, isNestedDraw: false);
+
+        private byte[] Decode(PdfStream stream, bool isNestedDraw) {
             CancellationToken.ThrowIfCancellationRequested();
             if (_decodedStreams is not null && _decodedStreams.TryGetValue(stream, out byte[]? cached)) {
-                Charge(cached.LongLength);
+                Charge(isNestedDraw ? GetRepeatedNestedCharge(cached.LongLength) : cached.LongLength);
+                CountRepeatedRead();
                 return cached;
             }
 
@@ -3201,7 +3248,7 @@ public sealed partial class PdfReadPage {
 
         /// <summary>
         /// Charges page streams that another pass decoded under the same fresh-budget limits, in the
-        /// order and amounts <see cref="Decode"/> would have charged them.
+        /// order and amounts <see cref="Decode(PdfStream)"/> would have charged them.
         /// </summary>
         internal void ChargeReusedDecodes(KeyValuePair<PdfStream, byte[]>[] decodedStreams) {
             for (int index = 0; index < decodedStreams.Length; index++) {

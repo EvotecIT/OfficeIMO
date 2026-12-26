@@ -45,15 +45,15 @@ public sealed class MalformedEmailCorpusTests {
                             ? "diagnostic-or-rejection" : "bounded-result";
                 case "pst": case "ost":
                     using (var stream = new MemoryStream(bytes, false))
-                        return new EmailStoreReader().Read(stream, format + ".pst", token).HasErrors
+                        return EmailStore.ReadAll(stream, format + ".pst", cancellationToken: token).HasErrors
                             ? "diagnostic-or-rejection" : "bounded-result";
                 case "olm":
                     using (var stream = new MemoryStream(bytes, false))
-                        return new EmailStoreReader().Read(stream, "broken.olm", token).HasErrors
+                        return EmailStore.ReadAll(stream, "broken.olm", cancellationToken: token).HasErrors
                             ? "diagnostic-or-rejection" : "bounded-result";
                 case "oab":
                     using (var stream = new MemoryStream(bytes, false))
-                    using (OfflineAddressBookSession.Open(stream, "broken.oab", cancellationToken: token))
+                    using (OfflineAddressBook.Open(stream, "broken.oab", cancellationToken: token))
                         return "bounded-result";
                 case "ics":
                     using (var stream = new MemoryStream(bytes, false))

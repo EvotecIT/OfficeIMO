@@ -8,12 +8,13 @@ $SiteRoot = (Resolve-Path -LiteralPath $SiteRoot).Path
 $producers = [ordered]@{
     'static/data/aot-compatibility.json' = '../Build/Test-AotProjectCoverage.ps1 -JsonOutputPath ./static/data/aot-compatibility.json'
     'content/docs/capabilities/packages/index.md' = './scripts/Build-CapabilityCatalog.ps1'
+    'data/office_conversion_routes.json' = './scripts/Build-CapabilityCatalog.ps1'
     'data/api_links.json' = './scripts/Build-ApiCrossLinks.ps1'
 }
 $missing = @($producers.Keys | Where-Object { -not (Test-Path -LiteralPath (Join-Path $SiteRoot $_) -PathType Leaf) })
 if ($missing.Count -gt 0) {
     throw "The website build generates $($missing -join ', '), and this checkout does not have $(if ($missing.Count -eq 1) { 'it' } else { 'them' }) yet. " +
-        "In the Website folder run ./scripts/Build-DocumentationCatalog.ps1, then $(@($missing | ForEach-Object { $producers[$_] }) -join ', then '), and run this check again."
+        "In the Website folder run ./scripts/Build-DocumentationCatalog.ps1, then $(@($missing | ForEach-Object { $producers[$_] } | Select-Object -Unique) -join ', then '), and run this check again."
 }
 $null = & (Join-Path $PSScriptRoot 'Test-PSWriteOfficeCatalog.ps1') -SiteRoot $SiteRoot
 . (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Checkout.ps1')

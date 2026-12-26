@@ -118,6 +118,9 @@ public sealed class PdfHeadingStyle {
     /// <summary>When true, the heading moves to the next page when it would otherwise be separated from the following paragraph.</summary>
     public bool KeepWithNext { get; set; } = true;
 
+    /// <summary>The imported paragraph's rules for splitting between pages; a heading without them moves to the next page whole.</summary>
+    internal PdfParagraphStyle? LinePagination { get; set; }
+
     /// <summary>Imported paragraph left indent, in points, applied to the heading text frame.</summary>
     internal double LeftIndent { get; set; }
 
@@ -164,7 +167,8 @@ public sealed class PdfHeadingStyle {
             FontFamily = FontFamily,
             Bold = Bold,
             ApplySpacingBeforeAtTop = ApplySpacingBeforeAtTop,
-            KeepWithNext = KeepWithNext
+            KeepWithNext = KeepWithNext,
+            LinePagination = LinePagination
         };
         foreach (PdfTabStop stop in _tabStops) clone._tabStops.Add(stop.Clone());
         return clone;

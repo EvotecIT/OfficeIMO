@@ -16,7 +16,7 @@ slug: index
 - [Generated output gallery](/showcase/) shows committed document previews tied to examples and tests.
 - [Reports across PowerShell modules](/docs/integrations/) turns HTML tables and event snapshots into editable reports and local email packages.
 - [PSWriteOffice benchmarks](/docs/workflows/powershell-benchmarks/) explains the comparison contract and provides reproducible commands.
-- [OfficeIMO roadmap](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/ROADMAP.md) lists open product work; package and workflow pages describe the current source contract.
+- [OfficeIMO roadmap](/roadmap/) lists open product work; package and workflow pages describe the current source contract.
 
 ## Package feeds
 

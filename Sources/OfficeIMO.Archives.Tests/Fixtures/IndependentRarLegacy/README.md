@@ -65,3 +65,13 @@ relative calls, record tables, tones and gradients; the password is `secret`.
 and RAR's own test command rejects them. `transforms.json` lists raw and final
 bytes for each transform; RAR accepted a constructed archive for every case. The
 rules are in the [filter notes](../../../../Build/Archives/RarLegacy/RAR4-FILTERS.md).
+
+`ppmd/` holds small constructed archives with PPMd blocks. `solid.rar` is a solid
+group that uses every escape code, a filter command among them, goes on with
+a model in a second block and in the next member, changes to the LZ block of
+`levels/level3.rar` and starts a second model of order 22. `password.rar` holds the same members
+encrypted (`secret`) and `split.part1.rar` to `split.part3.rar` split across volumes.
+In `keep-table.rar` an LZ block after PPMd asks to keep a table that doesn't exist
+yet. 7-Zip 26.01 and SharpCompress 0.50.12 decode them to the same bytes, except that the
+split set was checked with 7-Zip only. The rules are in the
+[PPMd block notes](../../../../Build/Archives/RarLegacy/RAR4-PPMD.md).

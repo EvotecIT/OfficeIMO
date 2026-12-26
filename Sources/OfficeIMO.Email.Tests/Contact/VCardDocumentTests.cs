@@ -60,12 +60,12 @@ public sealed class VCardDocumentTests {
         card.AddProperty("EMAIL", "ada@example.com").SetParameter("PREF", "101");
         card.AddProperty("X-FUTURE-PROPERTY", "retained");
 
-        IReadOnlyList<ContentLineValidationIssue> issues = document.Validate();
+        IReadOnlyList<EmailDiagnostic> issues = document.Validate();
 
         Assert.Contains(issues, issue => issue.Code == "VCARD4_PREF_INVALID" &&
             issue.Severity == OfficeDiagnosticSeverity.Error);
-        Assert.Contains(issues, issue => issue.Code == "VCARD_PROPERTY_REQUIRED" && issue.PropertyName == "N");
-        Assert.DoesNotContain(issues, issue => issue.PropertyName == "X-FUTURE-PROPERTY");
+        Assert.Contains(issues, issue => issue.Code == "VCARD_PROPERTY_REQUIRED" && issue.Location!.EndsWith("/N", StringComparison.Ordinal));
+        Assert.DoesNotContain(issues, issue => issue.Location!.EndsWith("/X-FUTURE-PROPERTY", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -102,16 +102,16 @@ public sealed class VCardDocumentTests {
         email.Parameters.Add(new ContentLineParameter("PREF", "1"));
         email.Parameters.Add(new ContentLineParameter("PREF", "101"));
 
-        IReadOnlyList<ContentLineValidationIssue> issues = document.Validate();
+        IReadOnlyList<EmailDiagnostic> issues = document.Validate();
 
         Assert.Contains(issues, issue => issue.Code == "VCARD4_ENCODING_FORBIDDEN" &&
-            issue.PropertyName == "NOTE");
+            issue.Location!.EndsWith("/NOTE", StringComparison.Ordinal));
         Assert.Contains(issues, issue => issue.Code == "VCARD4_ENCODING_FORBIDDEN" &&
-            issue.PropertyName == "PHOTO");
+            issue.Location!.EndsWith("/PHOTO", StringComparison.Ordinal));
         Assert.Contains(issues, issue => issue.Code == "VCARD4_PREF_CARDINALITY" &&
-            issue.PropertyName == "EMAIL");
+            issue.Location!.EndsWith("/EMAIL", StringComparison.Ordinal));
         Assert.Contains(issues, issue => issue.Code == "VCARD4_PREF_INVALID" &&
-            issue.PropertyName == "EMAIL");
+            issue.Location!.EndsWith("/EMAIL", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -126,7 +126,7 @@ public sealed class VCardDocumentTests {
         card.AddProperty("PHOTO", "legacy-photo").SetParameter("ENCODING", encoding);
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "VCARD4_ENCODING_FORBIDDEN" && issue.PropertyName == "PHOTO");
+            issue.Code == "VCARD4_ENCODING_FORBIDDEN" && issue.Location!.EndsWith("/PHOTO", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -142,7 +142,7 @@ public sealed class VCardDocumentTests {
         card.AddProperty("KIND", kind);
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "VCARD4_KIND_INVALID" && issue.PropertyName == "KIND");
+            issue.Code == "VCARD4_KIND_INVALID" && issue.Location!.EndsWith("/KIND", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -160,7 +160,7 @@ public sealed class VCardDocumentTests {
         card.AddProperty("KIND", kind);
 
         Assert.DoesNotContain(document.Validate(), issue =>
-            issue.Code == "VCARD4_KIND_INVALID" && issue.PropertyName == "KIND");
+            issue.Code == "VCARD4_KIND_INVALID" && issue.Location!.EndsWith("/KIND", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed class VCardDocumentTests {
 
         Assert.Contains(document.Validate(), issue =>
             issue.Code == "VCARD_COMPONENT_NESTING_INVALID" &&
-            issue.ComponentName == "X-VENDOR-COMPONENT");
+            issue.Location!.Split('/')[0] == "X-VENDOR-COMPONENT");
         Assert.Same(nested, Assert.Single(card.Components));
         Assert.Contains("BEGIN:X-VENDOR-COMPONENT", document.ToVCard(), StringComparison.Ordinal);
     }
@@ -208,7 +208,7 @@ public sealed class VCardDocumentTests {
         if (valueType != null) property.SetParameter("VALUE", valueType);
 
         Assert.Contains(document.Validate(), issue => issue.Code == "VCARD_DATE_VALUE_INVALID" &&
-            issue.PropertyName == propertyName);
+            issue.Location!.EndsWith("/" + propertyName, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -244,7 +244,7 @@ public sealed class VCardDocumentTests {
         if (valueType != null) property.SetParameter("VALUE", valueType);
 
         Assert.DoesNotContain(document.Validate(), issue => issue.Code == "VCARD_DATE_VALUE_INVALID" &&
-            issue.PropertyName == propertyName);
+            issue.Location!.EndsWith("/" + propertyName, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -270,7 +270,7 @@ public sealed class VCardDocumentTests {
         if (valueType != null) revision.SetParameter("VALUE", valueType);
 
         Assert.Contains(document.Validate(), issue => issue.Code == "VCARD_REV_VALUE_INVALID" &&
-            issue.PropertyName == "REV");
+            issue.Location!.EndsWith("/REV", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -297,7 +297,7 @@ public sealed class VCardDocumentTests {
         if (valueType != null) revision.SetParameter("VALUE", valueType);
 
         Assert.DoesNotContain(document.Validate(), issue => issue.Code == "VCARD_REV_VALUE_INVALID" &&
-            issue.PropertyName == "REV");
+            issue.Location!.EndsWith("/REV", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -341,9 +341,9 @@ public sealed class VCardDocumentTests {
         v3.Cards.Single().AddProperty("FN", "Second name");
 
         Assert.DoesNotContain(v4.Validate(), issue =>
-            issue.Code == "VCARD_PROPERTY_CARDINALITY" && issue.PropertyName == "FN");
+            issue.Code == "VCARD_PROPERTY_CARDINALITY" && issue.Location!.EndsWith("/FN", StringComparison.Ordinal));
         Assert.Contains(v3.Validate(), issue =>
-            issue.Code == "VCARD_PROPERTY_CARDINALITY" && issue.PropertyName == "FN");
+            issue.Code == "VCARD_PROPERTY_CARDINALITY" && issue.Location!.EndsWith("/FN", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -487,7 +487,7 @@ public sealed class VCardDocumentTests {
             "TEL;" + parameter + ":+12025550123\r\nEND:VCARD\r\n");
 
         Assert.Contains(document.Validate(), issue =>
-            issue.Code == "VCARD_PARAMETER_VALUE_REQUIRED" && issue.PropertyName == "TEL");
+            issue.Code == "VCARD_PARAMETER_VALUE_REQUIRED" && issue.Location!.EndsWith("/TEL", StringComparison.Ordinal));
     }
 
     [Fact]

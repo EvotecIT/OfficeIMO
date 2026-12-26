@@ -247,6 +247,7 @@ internal static partial class PdfWriter {
                         textProfile,
                         value => measurer.MeasureWidth(value, measurementStyle) * 72D / measurementStyle.Dpi,
                         preferredSegments);
+                if (automaticImportedPreferences) measuredTextWidth = Math.Min(measuredTextWidth, MaximumImportedLineWidth);
                 double measuredPoints = System.Math.Max(
                     measuredTextWidth,
                     MeasureTableCellObjectWidth(cell));
@@ -264,6 +265,8 @@ internal static partial class PdfWriter {
                 double requestedWidth = Math.Max(1D, measuredPoints + horizontalPadding);
                 if (useSourceTextWidthUnits)
                     requestedWidth = Math.Ceiling(requestedWidth * 20D - 1e-9D) / 20D;
+                // Document lengths are whole EMUs. Rounding the column and its two paddings must not leave less room than the text takes.
+                if (style.AutoFitWidthUsesContentMinimum) requestedWidth += 3D / 12700D;
                 double requestedPerColumn = requestedWidth / cell.ColumnSpan;
                 for (int c = cell.Column; c < cell.Column + cell.ColumnSpan && c < cols &&
                     (!automaticImportedPreferences || cell.ColumnSpan == 1); c++) {
@@ -502,6 +505,9 @@ internal static partial class PdfWriter {
         return new AutoFitTableMeasurements(profiles, preferredWidths, minimumWidths, paddingWidths,
             sourcePreferredWidths, physicalMinimumWidths);
     }
+
+    /// <summary>Word measures the unwrapped text of a cell up to its widest page, 22 inches; longer text asks for no more room.</summary>
+    private const double MaximumImportedLineWidth = 1584D;
 
     private static double IntrinsicBorderHalfWidth(bool enabled, PdfCellBorderSide? side, PdfCellBorder border) {
         PdfCellBorderSide? resolved = enabled ? ResolveCellBorderSide(side, border) : null;

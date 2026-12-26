@@ -577,6 +577,8 @@ namespace OfficeIMO.Visio {
                     loadedShapesByElement[shapeElement] = shape;
                 }
 
+                var theme = new VisioThemeResolver(document._loadedThemes, pageSheet);
+                theme.Apply(page.ShapeList, cancellationToken);
                 HydrateContainerRelationships(page, shapeMap);
 
                 XElement? connectsRoot = pageDoc.Root?.Element(vNs + "Connects");
@@ -648,6 +650,7 @@ namespace OfficeIMO.Visio {
                         ids.toId != null && !shapeMap.TryGetValue(ids.toId, out toShape)) continue;
                     VisioConnector? connector = LoadConnector(connectorElement, vNs, masters, faceNamesById, page, fromShape, toShape, ids.fromCell, ids.toCell, textBackgroundColors, paintStyles);
                     if (connector == null) continue;
+                    theme.Apply(connector);
                     connector.NativeCellMetadata = VisioNativeCellMetadata.Bind(connectorElement, VisioNativeCellMetadata.PageScope(pageId), nativeCells);
                     if (hasConnections) {
                         CopyPreservedAttributes(ids.beginAttributes, connector.PreservedBeginConnectAttributes);

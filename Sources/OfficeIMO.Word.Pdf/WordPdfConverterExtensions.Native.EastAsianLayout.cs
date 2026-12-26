@@ -19,6 +19,36 @@ namespace OfficeIMO.Word.Pdf {
                     .WChild("rPr").WChild("lang").WAttr("eastAsia")) != null;
         }
 
+        /// <summary>
+        /// States the direction of every run once the paragraph is right-to-left or a run is marked so. Word orders text by these
+        /// marks: a run without one reads left-to-right, whatever its letters.
+        /// </summary>
+        private static List<PdfCore.PdfTextRun> StateNativeTextDirections(WordParagraph paragraph, List<PdfCore.PdfTextRun> runs) {
+            runs = JoinNativeArabicLetters(runs);
+            bool rightToLeft = IsNativeBiDiParagraph(paragraph);
+            if (!rightToLeft && !runs.Any(run => run.Embedding.HasValue)) return runs;
+            foreach (PdfCore.PdfTextRun run in runs)
+                if (run.InlineElement == null) run.Embedding = new PdfCore.PdfTextEmbedding(run.Embedding?.RightToLeft == true, rightToLeft);
+            return runs;
+        }
+
+        /// <summary>Arabic letters connect across runs of the same format, so a word that editing split is set as one.</summary>
+        private static List<PdfCore.PdfTextRun> JoinNativeArabicLetters(List<PdfCore.PdfTextRun> runs) {
+            static bool IsArabic(char character) => character is >= '\u0600' and <= '\u08FF';
+            static bool Connects(PdfCore.PdfTextRun previous, PdfCore.PdfTextRun run) =>
+                previous.InlineElement == null && run.InlineElement == null && previous.Text.Length > 0 && run.Text.Length > 0 &&
+                IsArabic(previous.Text[previous.Text.Length - 1]) && IsArabic(run.Text[0]) && CanMergeNativeCellTextRuns(previous, run);
+            List<PdfCore.PdfTextRun>? joined = null;
+            for (int start = 0, end; start < runs.Count; start = end) {
+                for (end = start + 1; end < runs.Count && Connects(runs[end - 1], runs[end]); end++) { }
+                if (end - start > 1) {
+                    joined ??= runs.GetRange(0, start);
+                    joined.Add(WithNativeCellText(runs[start], string.Concat(runs.Skip(start).Take(end - start).Select(run => run.Text))));
+                } else joined?.Add(runs[start]);
+            }
+            return joined ?? runs;
+        }
+
         /// <summary>Adds the space of autoSpaceDE (letters) and autoSpaceDN (digits) where East Asian and Latin text meet.</summary>
         private static List<PdfCore.PdfTextRun> ApplyNativeEastAsianSpacing(WordParagraph paragraph, List<PdfCore.PdfTextRun> runs,
             NativeDocumentDefaults nativeDefaults, NativeTableStyleDefaults? table = null) {
@@ -75,8 +105,10 @@ namespace OfficeIMO.Word.Pdf {
                 int last = NativeLastCharacterStart(text, text.Length);
                 if (last > 0) result.Insert(index++, run.WithText(text.Substring(0, last)));
                 double fontSize = run.FontSize?.ToPoints() ?? nativeDefaults.FontSize;
-                result.Insert(index, run.WithText(text.Substring(last)).WithCharacterSpacing(
-                    global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + fontSize * NativeEastAsianTextSpacing)));
+                PdfCore.PdfTextRun spaced = run.WithText(text.Substring(last)).WithCharacterSpacing(
+                    global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + fontSize * NativeEastAsianTextSpacing));
+                spaced.LineBreakRules = (spaced.LineBreakRules ?? PdfCore.PdfTextLineBreakRules.Default).EndingWithGap;
+                result.Insert(index, spaced);
             }
         }
 

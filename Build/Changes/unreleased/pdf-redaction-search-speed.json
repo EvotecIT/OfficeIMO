@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4782,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Searching a PDF for text to redact reads each page once instead of several times. It allocates 9 to 40% less memory on ordinary documents and 40 to 60% less on pages that repeat a form 100,000 times, and finds and removes the same text."
+}

@@ -1,11 +1,12 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-Regenerates the encrypted ZIP fixtures with Info-ZIP zip and 7-Zip.
+Regenerates the encrypted ZIP fixtures with Info-ZIP zip, 7-Zip and libarchive's bsdtar.
 
 .DESCRIPTION
 Writes deterministic inputs, archives them with traditional ZipCrypto (Info-ZIP zip and 7-Zip) and WinZip AES
-(7-Zip, 128, 192 and 256-bit keys), checks every archive with the producing tool's test mode, and records the tool
+(7-Zip, 128, 192 and 256-bit keys), adds bzip2, Deflate64, LZMA, PPMd and XZ members from 7-Zip and Zstandard and
+bzip2 members from bsdtar, checks every archive with the producing tool's test mode, and records the tool
 versions, commands, passwords and SHA-256 hashes in manifest.json. WinZip AES salts are random, so regenerated
 archives differ byte for byte while decoding to the same inputs.
 #>
@@ -13,7 +14,8 @@ archives differ byte for byte while decoding to the same inputs.
 param(
     [string] $Destination = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption'),
     [string] $Zip = 'zip',
-    [string] $SevenZip = '7zz'
+    [string] $SevenZip = '7zz',
+    [string] $Tar = 'bsdtar'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -45,12 +47,12 @@ Get-ChildItem $inputs -File | ForEach-Object { $_.LastWriteTime = $stamp }
 $password = 'correct horse'
 $members = @('text.txt', 'mixed.bin', 'tiny.txt', 'empty.bin')
 
-function Invoke-Producer([string] $Tool, [string[]] $Arguments, [string] $Output) {
+function Invoke-Producer([string] $Tool, [string[]] $Arguments, [string] $Output, [string[]] $InputNames = $members) {
     $path = Join-Path $Destination $Output
     Remove-Item -LiteralPath $path -ErrorAction SilentlyContinue
     Push-Location $inputs
     try {
-        & $Tool @Arguments $path @members | Out-Null
+        & $Tool @Arguments $path @InputNames | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "$Tool failed for $Output." }
     } finally {
         Pop-Location
@@ -84,13 +86,32 @@ $fixtures = @(
     @{ File = 'aes256-7zip-stored.zip'; Tool = $SevenZip; Arguments = @('a', '-tzip', "-p$password", '-mem=AES256', '-mx=0'); Password = $password }
 )
 
+# These cover each compression method, so three members are enough.
+$methodMembers = @('text.txt', 'tiny.txt', 'empty.bin')
+foreach ($entry in @(
+    @('BZip2', 'ZipCrypto'), @('BZip2', 'AES128'), @('Deflate64', 'ZipCrypto'), @('Deflate64', 'AES256'), @('LZMA', 'ZipCrypto'),
+    @('LZMA', 'AES192'), @('PPMd', 'AES128'), @('XZ', 'ZipCrypto'), @('XZ', 'AES256'))) {
+    $fixtures += @{
+        File = "$($entry[0].ToLowerInvariant())-$($entry[1].ToLowerInvariant())-7zip.zip"; Tool = $SevenZip; Members = $methodMembers
+        Arguments = @('a', '-tzip', "-p$password", "-mm=$($entry[0])", "-mem=$($entry[1])"); Password = $password
+    }
+}
+foreach ($entry in @(@('bzip2', 'aes256'), @('zstd', 'zipcrypt'), @('zstd', 'aes128'), @('zstd', 'aes256'))) {
+    $fixtures += @{
+        File = "$($entry[0])-$($entry[1] -replace '^zipcrypt$', 'zipcrypto')-libarchive.zip"; Tool = $Tar; Members = $methodMembers
+        Arguments = @('--format', 'zip', '--options', "zip:compression=$($entry[0]),zip:encryption=$($entry[1])", '--passphrase', $password, '-cf')
+        Password = $password
+    }
+}
+
 $records = foreach ($fixture in $fixtures) {
-    Invoke-Producer $fixture.Tool $fixture.Arguments $fixture.File
+    $inputNames = $fixture.Members ?? $members
+    Invoke-Producer $fixture.Tool $fixture.Arguments $fixture.File $inputNames
     $shown = $fixture.Arguments | ForEach-Object { $_ -replace [regex]::Escape($fixture.Password), '<password>' }
     [ordered]@{
         file = $fixture.File
         password = $fixture.Password
-        command = "$([System.IO.Path]::GetFileName($fixture.Tool)) $($shown -join ' ') $($fixture.File) $($members -join ' ')"
+        command = "$([System.IO.Path]::GetFileName($fixture.Tool)) $($shown -join ' ') $($fixture.File) $($inputNames -join ' ')"
     }
 }
 Invoke-ZipFromStdin 'zipcrypto-infozip-descriptor.zip'
@@ -104,8 +125,8 @@ foreach ($record in $records) {
 }
 
 $manifest = [ordered]@{
-    producers = @(((& $Zip -v) | Select-Object -Skip 1 -First 1).Trim(), ((& $SevenZip) | Select-Object -Skip 1 -First 1).Trim())
-    sources = @('https://infozip.sourceforge.net/', 'https://www.7-zip.org/')
+    producers = @(((& $Zip -v) | Select-Object -Skip 1 -First 1).Trim(), ((& $SevenZip) | Select-Object -Skip 1 -First 1).Trim(), ((& $Tar --version) | Select-Object -First 1).Trim())
+    sources = @('https://infozip.sourceforge.net/', 'https://www.7-zip.org/', 'https://www.libarchive.org/')
     verification = '7-Zip test mode (7zz t) with the recorded password applied to each fixture.'
     fixtures = $records
 }

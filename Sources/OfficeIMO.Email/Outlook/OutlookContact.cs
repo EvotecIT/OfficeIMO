@@ -18,6 +18,24 @@ public sealed class OutlookPostalAddress {
     public string? PostOfficeBox { get; set; }
     /// <summary>Country code when Outlook supplies one.</summary>
     public string? CountryCode { get; set; }
+
+    /// <summary>Whether both hold the same place. The composed text and the country code are not compared, and an empty address matches nothing.</summary>
+    internal bool HasSameLocation(OutlookPostalAddress other) =>
+        new[] { Street, City, StateOrProvince, PostalCode, Country, PostOfficeBox }.Any(value => !string.IsNullOrWhiteSpace(value)) &&
+        Same(Street, other.Street) && Same(City, other.City) && Same(StateOrProvince, other.StateOrProvince) &&
+        Same(PostalCode, other.PostalCode) && Same(Country, other.Country) && Same(PostOfficeBox, other.PostOfficeBox);
+
+    internal void CopyLocationFrom(OutlookPostalAddress other) {
+        Formatted = other.Formatted;
+        Street = other.Street;
+        City = other.City;
+        StateOrProvince = other.StateOrProvince;
+        PostalCode = other.PostalCode;
+        Country = other.Country;
+        PostOfficeBox = other.PostOfficeBox;
+    }
+
+    private static bool Same(string? left, string? right) => string.Equals(left ?? string.Empty, right ?? string.Empty, StringComparison.Ordinal);
 }
 
 /// <summary>An electronic address slot on an Outlook contact.</summary>
@@ -119,15 +137,15 @@ public sealed class OutlookContact {
     public string? Location { get; set; }
     /// <summary>Office location.</summary>
     public string? OfficeLocation { get; set; }
-    /// <summary>Birthday.</summary>
+    /// <summary>Birthday. The year 1604 means that the year is not known.</summary>
     public DateTimeOffset? Birthday { get; set; }
-    /// <summary>Wedding anniversary.</summary>
+    /// <summary>Wedding anniversary. The year 1604 means that the year is not known.</summary>
     public DateTimeOffset? WeddingAnniversary { get; set; }
     /// <summary>Whether Outlook marks the contact private.</summary>
     public bool? IsPrivate { get; set; }
     /// <summary>Whether the contact has a picture attachment.</summary>
     public bool? HasPicture { get; set; }
-    /// <summary>Business address.</summary>
+    /// <summary>Business address. For a contact read from an Outlook format this is the mailing address, which can repeat the home or other address.</summary>
     public OutlookPostalAddress BusinessAddress { get; } = new OutlookPostalAddress();
     /// <summary>Home address.</summary>
     public OutlookPostalAddress HomeAddress { get; } = new OutlookPostalAddress();

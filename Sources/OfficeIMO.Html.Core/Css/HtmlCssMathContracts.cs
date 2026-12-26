@@ -91,7 +91,9 @@ public enum HtmlCssMathExpressionKind {
     /// <summary>A max() comparison.</summary>
     Max,
     /// <summary>A clamp() comparison.</summary>
-    Clamp
+    Clamp,
+    /// <summary>A constant, or a rounding, trigonometric, exponential or sign function.</summary>
+    Function
 }
 
 /// <summary>An immutable, provider-independent CSS numeric expression.</summary>
@@ -102,7 +104,11 @@ public sealed class HtmlCssMathExpression {
         string canonicalText,
         double? value = null,
         HtmlCssLengthUnit? unit = null,
-        IReadOnlyList<HtmlCssMathExpression>? children = null) {
+        IReadOnlyList<HtmlCssMathExpression>? children = null,
+        bool isAngle = false,
+        string? functionName = null) {
+        IsAngle = isAngle;
+        FunctionName = functionName;
         Kind = kind;
         Type = type;
         CanonicalText = canonicalText;
@@ -126,6 +132,10 @@ public sealed class HtmlCssMathExpression {
     public HtmlCssLengthUnit? Unit { get; }
     /// <summary>Child expressions in source order.</summary>
     public IReadOnlyList<HtmlCssMathExpression> Children { get; }
+    /// <summary>Whether a number is an angle in radians.</summary>
+    internal bool IsAngle { get; }
+    /// <summary>The lower-case name of a <see cref="HtmlCssMathExpressionKind.Function"/>, with the strategy of round().</summary>
+    internal string? FunctionName { get; }
     /// <summary>Whether the expression contains a CSS math function or arithmetic operator.</summary>
     public bool IsCalculated => Kind != HtmlCssMathExpressionKind.Literal;
 }

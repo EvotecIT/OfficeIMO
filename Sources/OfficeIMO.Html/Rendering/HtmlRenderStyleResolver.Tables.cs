@@ -32,7 +32,7 @@ internal sealed partial class HtmlRenderStyleResolver {
                 _viewportWidth, _viewportHeight, style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN,
                 out double height, out bool calculated, style.CharacterAdvance,
                 (style.WritingMode is "vertical-rl" or "vertical-lr") && style.TextOrientation == "upright")) return null;
-        return height >= 0D ? height : calculated ? 0D : null;
+        return height >= 0D ? HtmlRenderCssValues.LayoutLength(height) : calculated ? 0D : null;
     }
 
     private void ApplyTableDefaults(IElement element, HtmlComputedStyle computed, HtmlRenderBoxStyle? parent, HtmlRenderBoxStyle style) {
@@ -42,7 +42,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         style.TableVerticalAlignment = computed.IsInheritedValue("vertical-align")
             ? parent?.TableVerticalAlignment ?? "baseline"
             : alignment.Length == 0 || computed.IsResetValue("vertical-align") ? "baseline" : alignment;
-        if (_options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Browser
+        if ((_options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Browser || _options.UsesBrowserBlockSpacing)
             && !HasAuthoredValue(computed, "vertical-align")) {
             // HTML row groups default to middle; rows and cells inherit the
             // group or row value through their user-agent declarations.

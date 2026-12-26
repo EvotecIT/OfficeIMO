@@ -6100,34 +6100,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void LegacyDoc_SaveDocPath_WritesNativeDocSingleScriptFontFamilyAndReloadsThroughLegacyReader() {
-            string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-
-            try {
-                using (WordDocument document = WordDocument.Create()) {
-                    WordParagraph run = document.AddParagraph("Font");
-                    run.EditRun(r => {
-                        r.RunProperties ??= new RunProperties();
-                        r.RunProperties.RunFonts = new RunFonts {
-                            ComplexScript = "Courier New"
-                        };
-                    });
-
-                    document.Save(docPath);
-                }
-
-                using WordDocument reloaded = WordDocument.Load(docPath);
-
-                Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
-                WordParagraph reloadedRun = Assert.Single(reloaded.Paragraphs);
-                Assert.Equal("Font", reloadedRun.Text);
-                Assert.Equal("Courier New", reloadedRun.FontFamily);
-            } finally {
-                DeleteIfExists(docPath);
-            }
-        }
-
-        [Fact]
         public void LegacyDoc_SaveDocPath_WritesNativeDocMatchingScriptFontFamiliesAndReloadsThroughLegacyReader() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
 
@@ -10882,30 +10854,6 @@ namespace OfficeIMO.Tests {
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
                 Assert.Contains("font size", exception.Message.ToLowerInvariant());
-                Assert.False(File.Exists(docPath));
-            } finally {
-                DeleteIfExists(docPath);
-            }
-        }
-
-        [Fact]
-        public void LegacyDoc_SaveDocPath_BlocksConflictingScriptFontFamiliesBeforeCreatingFile() {
-            string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-
-            try {
-                using WordDocument document = WordDocument.Create();
-                WordParagraph formatted = document.AddParagraph("Formatted");
-                formatted.EditRun(r => {
-                    r.RunProperties ??= new RunProperties();
-                    r.RunProperties.RunFonts = new RunFonts {
-                        Ascii = "Courier New",
-                        ComplexScript = "Arial"
-                    };
-                });
-
-                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
-
-                Assert.Contains("single font family", exception.Message.ToLowerInvariant());
                 Assert.False(File.Exists(docPath));
             } finally {
                 DeleteIfExists(docPath);

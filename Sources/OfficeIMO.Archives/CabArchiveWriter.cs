@@ -4,11 +4,25 @@ using OfficeIMO.Core.Internal.Cabinet;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>Settings for a single cabinet. CAB stores DOS timestamps with two-second precision.
-/// Unix execute permissions cannot be carried by this writer.</summary>
-internal sealed class CabArchiveWriterOptions : ArchiveWriterOptions {
+/// <summary>Settings for writing a cabinet with <see cref="ArchiveWriter.Create(Stream, ArchiveFormat, ArchiveWriterOptions?)"/>.
+/// CAB stores DOS timestamps with two-second precision and no Unix permissions.</summary>
+[PowerForge.Fluent.Fluent]
+public sealed class CabArchiveWriterOptions : ArchiveWriterOptions {
+    /// <summary>Folder compression: <see cref="ArchiveCompression.MsZip"/>, the default, or <see cref="ArchiveCompression.Lzx"/>.</summary>
+    public ArchiveCompression Compression { get; set; } = ArchiveCompression.MsZip;
+
+    /// <summary>Creates an independent copy.</summary>
+    public new CabArchiveWriterOptions Clone() => (CabArchiveWriterOptions)CloneCore();
+
     /// <inheritdoc />
-    protected override OfficeOutputOptions CloneCore() => CopySharedTo(new CabArchiveWriterOptions());
+    protected override OfficeOutputOptions CloneCore() => CopySharedTo(new CabArchiveWriterOptions { Compression = Compression });
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        base.ValidateCore();
+        if (Compression is not (ArchiveCompression.MsZip or ArchiveCompression.Lzx))
+            throw new ArgumentOutOfRangeException(nameof(Compression), "CAB archives use MSZIP or LZX compression.");
+    }
 }
 
 /// <summary>Creates a deterministic, standalone Microsoft cabinet with one folder.</summary>
@@ -91,7 +105,7 @@ internal sealed class CabArchiveWriter : ArchiveWriter {
 
         using var fileTable = new MemoryStream();
         using var fileRecords = new BinaryWriter(fileTable, Encoding.UTF8, leaveOpen: true);
-        using var folder = new Folder(options.CabCompression ?? ArchiveCompression.MsZip, level);
+        using var folder = new Folder(options.Compression, level);
         foreach (Member member in members) {
             token.ThrowIfCancellationRequested();
             int offset = folder.ExpandedBytes;

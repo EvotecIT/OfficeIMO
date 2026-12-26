@@ -45,7 +45,12 @@ internal static class RtfTableTraversalGuard {
             cells += row.Cells.Count;
             columns = Math.Max(columns, row.Cells.Count);
         }
-        if (columns * table.Rows.Count - cells > MaxMissingCells)
+        EnsureGridSize(columns, table.Rows.Count, cells);
+    }
+
+    /// <summary>The same limit for a grid made from cell edges, which can have many more columns than any row has cells.</summary>
+    internal static void EnsureGridSize(long columns, long rows, long cells) {
+        if (columns * rows - cells > MaxMissingCells)
             throw new InvalidDataException($"RTF table rows leave out more than the supported maximum of {MaxMissingCells} cells.");
     }
 

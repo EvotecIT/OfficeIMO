@@ -79,7 +79,7 @@ internal sealed class TarSparseMap {
                 || attributes.HasActiveField("numblocks") || attributes.HasActiveField("size"))
                 throw ArchiveCorruption.Create("A GNU sparse PAX 1.0 header contains a second map.");
             name = attributes.Require("name");
-            logicalSize = TarArchiveContent.ParseDecimal(attributes.Require("realsize"), "GNU sparse real size");
+            logicalSize = OfficeTarFormat.ParseDecimal(attributes.Require("realsize"), "GNU sparse real size");
             var map = new BodyMapReader(source, dataOffset, bodySize, limits.Metadata, token);
             int count = CheckCount(map.Number(ref metadata));
             if (count > bodySize / 4) throw BadMap();
@@ -91,8 +91,8 @@ internal sealed class TarSparseMap {
             mapBytes = map.Finish();
         } else {
             if (attributes.HasActiveField("realsize")) throw BadMap();
-            logicalSize = TarArchiveContent.ParseDecimal(attributes.Require("size"), "GNU sparse logical size");
-            int count = CheckCount(TarArchiveContent.ParseDecimal(attributes.Require("numblocks"), "GNU sparse region count"));
+            logicalSize = OfficeTarFormat.ParseDecimal(attributes.Require("size"), "GNU sparse logical size");
+            int count = CheckCount(OfficeTarFormat.ParseDecimal(attributes.Require("numblocks"), "GNU sparse region count"));
             // A named 0.1 member may explicitly encode zero regions as an empty map.
             if (fields.TryGetValue("map", out string? map)
                 && (map.Length != 0 || count == 0 && attributes.HasActiveField("name"))) {
@@ -113,8 +113,8 @@ internal sealed class TarSparseMap {
                     var offset = attributes.Pairs[i];
                     var length = attributes.Pairs[i + 1];
                     if (offset.Key != "offset" || length.Key != "numbytes") throw BadMap();
-                    regions.Add(new Region(TarArchiveContent.ParseDecimal(offset.Value, "GNU sparse offset"),
-                        TarArchiveContent.ParseDecimal(length.Value, "GNU sparse region length")));
+                    regions.Add(new Region(OfficeTarFormat.ParseDecimal(offset.Value, "GNU sparse offset"),
+                        OfficeTarFormat.ParseDecimal(length.Value, "GNU sparse region length")));
                 }
             }
         }
@@ -142,7 +142,7 @@ internal sealed class TarSparseMap {
             AddOldGnu(block, 0, 21, regions, ref ended);
             extended = block[504] != 0;
         }
-        long logicalSize = TarArchiveContent.ParseNumber(header, 483, 12, "GNU sparse real size");
+        long logicalSize = OfficeTarFormat.ParseNumber(header, 483, 12, "GNU sparse real size");
         if (logicalSize < 0) throw BadMap();
         return new TarSparseMap(logicalSize, 0, Validate(regions, logicalSize, bodySize, token), null, regions);
     }
@@ -153,8 +153,8 @@ internal sealed class TarSparseMap {
             if (block[offset + 12] == 0) { ended = true; continue; }
             if (ended) throw BadMap();
             CheckCount(regions.Count + 1L);
-            regions.Add(new Region(TarArchiveContent.ParseNumber(block, offset, 12, "GNU sparse offset"),
-                TarArchiveContent.ParseNumber(block, offset + 12, 12, "GNU sparse region length")));
+            regions.Add(new Region(OfficeTarFormat.ParseNumber(block, offset, 12, "GNU sparse offset"),
+                OfficeTarFormat.ParseNumber(block, offset + 12, 12, "GNU sparse region length")));
         }
     }
 
@@ -163,7 +163,7 @@ internal sealed class TarSparseMap {
         if ((comma < 0) != final) throw BadMap();
         int end = final ? map.Length : comma;
         if (end - position is < 1 or > 19) throw BadMap();
-        long value = TarArchiveContent.ParseDecimal(map.Substring(position, end - position), "GNU sparse map number");
+        long value = OfficeTarFormat.ParseDecimal(map.Substring(position, end - position), "GNU sparse map number");
         position = final ? end : end + 1;
         return value;
     }

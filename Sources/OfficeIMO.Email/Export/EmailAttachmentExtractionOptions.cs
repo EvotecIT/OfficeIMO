@@ -1,18 +1,28 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Bounds attachment export without following linked attachment paths. Embedded messages are exported as EML.</summary>
+/// <summary>Settings for saving attachments to a directory. Linked attachment paths are never opened, and embedded messages are written as EML.</summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers all attachments, including failed attempts, and is 256 MiB by default.
+/// An attachment that isn't saved is an entry in the result. Under <see cref="OfficeLossPolicy.Fail"/> the call throws an
+/// <see cref="OfficeConversionException"/> for one that was selected and could not be saved, after it has tried the others.
+/// Existing files are never replaced.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class EmailAttachmentExtractionOptions {
+public sealed class EmailAttachmentExtractionOptions : OfficeOutputOptions {
     private IReadOnlyList<int>? _selectedAttachmentIndexes;
+
+    /// <summary>Creates options with the defaults.</summary>
+    public EmailAttachmentExtractionOptions() {
+        FileConflict = OfficeFileConflictPolicy.Fail;
+        MaxOutputBytes = 256L * 1024 * 1024;
+    }
 
     /// <summary>Maximum operation-wide attachment visits, including skipped entries and embedded-message serialization.</summary>
     public int MaxAttachments { get; set; } = 1000;
     /// <summary>Maximum decoded or serialized bytes for one exported attachment.</summary>
     public long MaxAttachmentBytes { get; set; } = 64L * 1024 * 1024;
-    /// <summary>Maximum bytes consumed across attachments, including failed attempts.</summary>
-    public long MaxTotalBytes { get; set; } = 256L * 1024 * 1024;
     /// <summary>Maximum embedded-message nesting depth, up to 32; direct attachments have depth zero.</summary>
-    public int MaxDepth { get; set; } = 4;
+    public int MaxNestedMessageDepth { get; set; } = 4;
     /// <summary>Whether to visit attachments inside embedded messages as well as exporting their EML.</summary>
     public bool RecurseEmbeddedMessages { get; set; }
     /// <summary>Whether to export inline resources.</summary>
@@ -28,16 +38,42 @@ public sealed class EmailAttachmentExtractionOptions {
             _selectedAttachmentIndexes = selected == null ? null : Array.AsReadOnly(selected);
         }
     }
+    /// <summary>
+    /// Whether files keep the names the message gives them, such as <c>report.pdf</c>, instead of names that start with an index
+    /// and a hash. Characters that Windows, macOS or Linux does not allow become an underscore, and a name that is already taken
+    /// gets a number, as in <c>report (2).pdf</c>. Names that differ only in case or in how an accented letter is encoded count as
+    /// the same name on every system, so the folder can be copied to Windows or macOS.
+    /// </summary>
+    public bool UseOriginalNames { get; set; }
     /// <summary>Optional portable prefix for saving several messages into one directory.</summary>
     public string? FileNamePrefix { get; set; }
 
-    internal EmailAttachmentExtractionOptions Validated() {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAttachments);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAttachmentBytes);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTotalBytes);
-        ArgumentOutOfRangeException.ThrowIfNegative(MaxDepth);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(MaxDepth, 32);
-        return this;
+    /// <summary>Creates an independent copy, including nested settings.</summary>
+    public EmailAttachmentExtractionOptions Clone() => (EmailAttachmentExtractionOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = (EmailAttachmentExtractionOptions)MemberwiseClone();
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Attachment");
+        if (FileConflict != OfficeFileConflictPolicy.Fail)
+            throw new ArgumentException("Attachment extraction never replaces a file, so FileConflict must stay Fail.", nameof(FileConflict));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAttachments, nameof(MaxAttachments));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAttachmentBytes, nameof(MaxAttachmentBytes));
+        ArgumentOutOfRangeException.ThrowIfNegative(MaxNestedMessageDepth, nameof(MaxNestedMessageDepth));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(MaxNestedMessageDepth, 32, nameof(MaxNestedMessageDepth));
+    }
+
+    /// <summary>The validated copy one operation works with.</summary>
+    internal static EmailAttachmentExtractionOptions Snapshot(EmailAttachmentExtractionOptions? options) {
+        EmailAttachmentExtractionOptions copy = options?.Clone() ?? new EmailAttachmentExtractionOptions();
+        copy.Validate();
+        return copy;
     }
 }
 

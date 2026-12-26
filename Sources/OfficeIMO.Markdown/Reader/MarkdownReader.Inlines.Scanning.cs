@@ -64,7 +64,7 @@ internal static partial class MarkdownReader {
         return position;
     }
 
-    private static bool IsBackslashEscapable(char c) {
+    internal static bool IsBackslashEscapable(char c) {
         // CommonMark backslash-escapable ASCII punctuation.
         return c switch {
             '\\' => true,
@@ -123,12 +123,12 @@ internal static partial class MarkdownReader {
         return false;
     }
 
-    // The next character that can matter to ContainsPotentialInlineSyntax, or the text length. Plain text, the
+    // The next character that can matter to ContainsPotentialInlineSyntax, or the end. Plain text, the
     // usual case, is passed over many characters at a time where the platform can.
-    private static int NextPotentialInlineSyntax(string text, int start) {
+    private static int NextPotentialInlineSyntax(string text, int start, int end) {
 #if NET8_0_OR_GREATER
-        int offset = text.AsSpan(start).IndexOfAny(PotentialInlineSyntaxValues);
-        return offset < 0 ? text.Length : start + offset;
+        int offset = text.AsSpan(start, end - start).IndexOfAny(PotentialInlineSyntaxValues);
+        return offset < 0 ? end : start + offset;
 #else
         return start;
 #endif
@@ -153,8 +153,17 @@ internal static partial class MarkdownReader {
         string text,
         MarkdownLoadOptions options,
         bool allowLinks,
+        bool allowImages) =>
+        ContainsPotentialInlineSyntax(text, 0, text.Length, options, allowLinks, allowImages);
+
+    private static bool ContainsPotentialInlineSyntax(
+        string text,
+        int start,
+        int end,
+        MarkdownLoadOptions options,
+        bool allowLinks,
         bool allowImages) {
-        for (int i = NextPotentialInlineSyntax(text, 0); i < text.Length; i = NextPotentialInlineSyntax(text, i + 1)) {
+        for (int i = NextPotentialInlineSyntax(text, start, end); i < end; i = NextPotentialInlineSyntax(text, i + 1, end)) {
             char value = text[i];
             if (value == '\\' || value == '&' || value == '\n' ||
                 IsPotentialInlineStart(value, options.InlineHtml, allowLinks, allowImages)) {
@@ -166,15 +175,29 @@ internal static partial class MarkdownReader {
             }
         }
 
-        return allowLinks && ContainsPotentialBareAutolinkSyntax(text, options);
+        return allowLinks && ContainsPotentialBareAutolinkSyntax(text, start, end, options);
+    }
+
+    // Whether the text of a bracketed label without a definition can hold inlines of its own. A "!" that opens no
+    // image and an "@" on its own, as in "[!NOTE]" and "[@]", cannot, so such a label stays one piece of text.
+    private static bool LabelMayContainInlines(string label, MarkdownLoadOptions options) {
+        if (!ContainsPotentialInlineSyntax(label, options, allowLinks: true, allowImages: true)) {
+            return false;
+        }
+
+        bool isLoneMarker = label.Length > 0 && label[0] is '!' or '@' && (label.Length == 1 || label[1] != '[');
+        return !isLoneMarker || ContainsPotentialInlineSyntax(label.Substring(1), options, allowLinks: true, allowImages: true);
     }
 
     private static readonly char[] BareAutolinkMarkerCharacters = { ':', '.', '@' };
 
     // One pass over the text: every bare autolink form contains ':' (schemes), '.' (www.) or '@' (email),
     // so only those positions are compared against the enabled prefixes.
-    private static bool ContainsPotentialBareAutolinkSyntax(string text, MarkdownLoadOptions options) {
-        if (string.IsNullOrEmpty(text)) {
+    private static bool ContainsPotentialBareAutolinkSyntax(string text, MarkdownLoadOptions options) =>
+        !string.IsNullOrEmpty(text) && ContainsPotentialBareAutolinkSyntax(text, 0, text.Length, options);
+
+    private static bool ContainsPotentialBareAutolinkSyntax(string text, int start, int end, MarkdownLoadOptions options) {
+        if (start >= end) {
             return false;
         }
 
@@ -192,7 +215,7 @@ internal static partial class MarkdownReader {
         var schemeComparison = options.AutolinkRequireLowercaseBareSchemePrefix
             ? StringComparison.Ordinal
             : StringComparison.OrdinalIgnoreCase;
-        for (int index = text.IndexOfAny(BareAutolinkMarkerCharacters); index >= 0; index = text.IndexOfAny(BareAutolinkMarkerCharacters, index + 1)) {
+        for (int index = text.IndexOfAny(BareAutolinkMarkerCharacters, start, end - start); index >= 0; index = text.IndexOfAny(BareAutolinkMarkerCharacters, index + 1, end - index - 1)) {
             char value = text[index];
             if (value == '@') {
                 if (emails) {
@@ -203,7 +226,7 @@ internal static partial class MarkdownReader {
             }
 
             if (value == '.') {
-                if (www && EndsWithAt(text, index, "www", wwwComparison)) {
+                if (www && index > start && (text[index - 1] is 'w' or 'W') && EndsWithAt(text, index, "www", wwwComparison)) {
                     return true;
                 }
 

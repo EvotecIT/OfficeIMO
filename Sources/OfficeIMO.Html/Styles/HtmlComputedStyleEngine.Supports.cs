@@ -161,9 +161,13 @@ public static partial class HtmlComputedStyleEngine {
         if (propertyName.StartsWith("--", StringComparison.Ordinal)) {
             return !string.IsNullOrWhiteSpace(value);
         }
+        propertyName = GetCanonicalPropertyName(propertyName);
         if (!SupportedProperties.Contains(propertyName) || string.IsNullOrWhiteSpace(value)) {
             return false;
         }
+        if (HtmlCssValueFunctions.ContainsLightDark(value)
+            && !HtmlCssValueFunctions.TryResolveLightDark(value, dark: false, out value)) return false;
+        value = HtmlCssValueFunctions.FoldNumericMath(value);
         if (HtmlCssCustomPropertyResolver.HasValidVarFunctionSyntax(value)
             || IsCssWideKeyword(value.Trim().ToLowerInvariant())) {
             return true;
@@ -436,6 +440,7 @@ public static partial class HtmlComputedStyleEngine {
             && (string.Equals(owned.Definition.Name, "display", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(owned.Definition.Name, "visibility", StringComparison.OrdinalIgnoreCase))) return false;
         string normalized = rawNormalized;
+        if (IsSupportedPaintDeclarationValue(propertyName.ToLowerInvariant(), value) is bool supportedPaint) return supportedPaint;
         switch (propertyName.ToLowerInvariant()) {
             case "overflow-wrap":
             case "word-wrap":
@@ -446,11 +451,27 @@ public static partial class HtmlComputedStyleEngine {
             case "place-self":
             case "place-content":
                 return TryExpandAlignmentShorthand(propertyName.ToLowerInvariant(), value, out _);
+            case "top":
+            case "right":
+            case "bottom":
+            case "left":
+                return IsInsetSideSyntax(value);
+            case "grid-auto-rows":
+            case "grid-auto-columns":
+                return IsGridAutoTrackSyntax(value);
+            case "inset":
+                return IsInsetSyntax(value);
             case "gap":
+            case "grid-gap":
                 return TryExpandGapShorthand(value, out _);
             case "row-gap":
             case "column-gap":
+            case "grid-row-gap":
+            case "grid-column-gap":
                 return IsGapComponentSyntax(value);
+            case "grid-template":
+            case "grid":
+                return TryExpandGridTemplateShorthand(propertyName.ToLowerInvariant(), value, out _);
             case "grid-template-columns":
             case "grid-template-rows":
             case "grid-template-areas":
@@ -666,7 +687,7 @@ public static partial class HtmlComputedStyleEngine {
         return false;
     }
 
-    private static bool IsInheritedProperty(
+    internal static bool IsInheritedProperty(
         string propertyName,
         IReadOnlyDictionary<string, CustomPropertyRegistration>? customPropertyRegistrations = null) {
         if (!propertyName.StartsWith("--", StringComparison.Ordinal)) return InheritedProperties.Contains(propertyName);
@@ -684,6 +705,7 @@ public static partial class HtmlComputedStyleEngine {
         out HashSet<string> specifiedProperties,
         out Dictionary<string, HtmlCssCascadePriority> cascadePriorities,
         out Dictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace>? cascadeTraces,
+        out HtmlRelativeFontKeywords relativeFont,
         bool includeCascadeTraces,
         IReadOnlyDictionary<string, CustomPropertyRegistration>? customPropertyRegistrations = null,
         bool enforceResolutionLimits = true) {
@@ -700,9 +722,7 @@ public static partial class HtmlComputedStyleEngine {
                 if (!IsInheritedProperty(pair.Key, customPropertyRegistrations)) continue;
                 raw[pair.Key] = pair.Value;
                 inherited.Add(pair.Key);
-                priorities[pair.Key] = new HtmlCssCascadePriority(
-                    inherited: true, important: false, inline: false, layerOrder: null,
-                    ids: -1, classes: -1, elements: -1, ruleOrder: -1, declarationOrder: -1);
+                priorities[pair.Key] = HtmlCssCascadePriority.ImplicitInheritance;
             }
         }
         foreach (KeyValuePair<string, CascadedProperty> pair in properties) {
@@ -731,9 +751,7 @@ public static partial class HtmlComputedStyleEngine {
                   && parentProperties != null
                   && parentProperties.TryGetValue(pair.Key, out string? inheritedValue)) {
                 raw[pair.Key] = inheritedValue;
-                priorities[pair.Key] = new HtmlCssCascadePriority(
-                    inherited: true, important: false, inline: false, layerOrder: null,
-                    ids: -1, classes: -1, elements: -1, ruleOrder: -1, declarationOrder: -1);
+                priorities[pair.Key] = HtmlCssCascadePriority.ImplicitInheritance;
                 inherited.Add(pair.Key);
                 reset.Remove(pair.Key);
                 originReverted.Add(pair.Key);
@@ -768,7 +786,8 @@ public static partial class HtmlComputedStyleEngine {
         ExpandResolvedCascadeShorthands(resolved, priorities, inherited, reset, specified);
         MaterializeBackgroundResets(resolved, reset);
         NormalizeOwnedComputedValues(resolved);
-        ResolveRelativeComputedFontWeight(resolved, parentProperties);
+        relativeFont = new HtmlRelativeFontKeywords(ResolveRelativeComputedFontWeight(resolved, parentProperties),
+            ResolveRelativeComputedFontStretch(resolved, parentProperties));
 
         inherited.IntersectWith(resolved.Keys);
         inheritedProperties = inherited;

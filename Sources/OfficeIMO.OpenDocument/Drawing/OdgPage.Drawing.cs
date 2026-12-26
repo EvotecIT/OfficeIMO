@@ -37,11 +37,12 @@ public sealed partial class OdgPage {
             ProjectShapes(new OdgShapes(_document, master), drawing, report, EffectiveLayers, forPrint, OfficeTransform.Identity, cancellationToken, fields, layoutMetrics);
         }
         ProjectShapes(Shapes, drawing, report, EffectiveLayers, forPrint, OfficeTransform.Identity, cancellationToken, fields, layoutMetrics);
+        ReportComments(report);
         return new OdfConversionResult<OfficeDrawing>(drawing, report).ApplyPolicy(lossPolicy);
     }
 
     private static void ProjectShapes(OdgShapes shapes, OfficeDrawing drawing, OdfConversionReport report, OdgLayers layers, bool forPrint, OfficeTransform parentTransform, CancellationToken cancellationToken, DrawingFieldContext fields, OfficeDrawingTextMetrics? layoutMetrics) {
-        foreach (OdgShape shape in shapes) {
+        foreach (OdgShape shape in shapes.InPaintOrder()) {
             cancellationToken.ThrowIfCancellationRequested();
             string feature = "shape:" + shape.Name;
             try {
@@ -89,6 +90,10 @@ public sealed partial class OdgPage {
                     OfficeRect bounds = shape.ReadDeclaredBounds();
                     x = bounds.Left.ToPoints(); y = bounds.Top.ToPoints(); w = bounds.Width.ToPoints(); h = bounds.Height.ToPoints();
                     report.Add(feature, OdfConversionMappingStatus.Skipped, message: "Native " + shape.ElementName + " geometry is preserved in ODG but not projected; supported text is projected separately.");
+                } else if (shape.ElementName == "a") {
+                    ProjectShapes(new OdgShapes(fields.Document, shape.Element), drawing, report, layers, forPrint, transform, cancellationToken, fields, layoutMetrics); continue;
+                } else if (TryProjectFallbackText(fields.Document, shape, drawing, transform, cancellationToken)) {
+                    report.Add(feature, OdfConversionMappingStatus.Approximated, message: "Only the text of native " + shape.ElementName + " is drawn; its layout is preserved in ODG but not projected."); continue;
                 } else {
                     report.Add(feature, OdfConversionMappingStatus.Skipped, message: "Native " + shape.ElementName + " is preserved in ODG but not projected."); continue;
                 }

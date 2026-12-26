@@ -145,6 +145,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Applies pending deletions in one pass; the result matches applying them one call at a time.</summary>
         internal void ApplyPendingRowDeletes(ExcelDocument.PendingRowDeletes pending) {
+            _excelDocument.NoteMovedXlsbCells(this);
             using ExcelWorksheetScan.FormulaScope formulaScope = ExcelWorksheetScan.BeginFormulaScope();
             int[] deleted = pending.DeletedRows.ToArray();
             ExcelWorksheetGrid sheetData = GetOrCreateSheetData();

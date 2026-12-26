@@ -78,7 +78,7 @@ public partial class Word {
             var rendered = OfficeIMO.Pdf.PdfDocument.Load(bytes).Render.Pages(new OfficeIMO.Pdf.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = OfficePageSelector.From(1) })[0];
             Assert.True(OfficePngReader.TryDecode(rendered.Bytes!, out OfficeRasterImage? bitmap));
             byte[] pixels = bitmap!.GetPixels();
-            int index = (450 * bitmap.Width + 480) * 4;
+            int index = (410 * bitmap.Width + 480) * 4;
             Assert.False(pixels[index] > 250 && pixels[index + 1] > 250 && pixels[index + 2] > 250, "The theme fill the style names is painted.");
         }
     }

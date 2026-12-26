@@ -15,7 +15,8 @@ These optional packages add capabilities that several document formats share. No
 | OCR contracts | `OfficeIMO.Ocr` | Engine-neutral request, result, geometry, and review contracts | None |
 | External OCR process | `OfficeIMO.Ocr.Process` | Runs a caller-configured executable through a versioned JSON protocol | Your OCR executable |
 | Tesseract OCR | `OfficeIMO.Ocr.Tesseract` | `IOcrEngine` backed by an installed Tesseract command-line executable | Tesseract, installed separately |
-| C2PA provenance | `OfficeIMO.Provenance.C2pa` | Content Credential verification and signing through `c2patool` | `c2patool`, supplied by the host |
+| C2PA verification | `OfficeIMO.Security` | Offline Content Credential verification | None |
+| C2PA signing | `OfficeIMO.Provenance.C2pa` | Content Credential signing, and verification, through `c2patool` | `c2patool`, supplied by the host |
 
 ## Charts and diagrams with ChartForgeX
 
@@ -171,6 +172,8 @@ Hosted or in-process recognizers can implement `IOcrEngine` directly or wrap an 
 Limits: confidence values and review thresholds are starting settings, not calibrated accuracy; high-confidence output can still omit text or misorder columns. Tesseract TSV has no character boxes, so the Tesseract provider returns line and word spans only. Executable paths, arguments, and provider options are trusted host configuration and must not come from document content. See the READMEs for [OfficeIMO.Ocr](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Ocr/README.md), [OfficeIMO.Ocr.Process](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Ocr.Process/README.md), and [OfficeIMO.Ocr.Tesseract](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Ocr.Tesseract/README.md).
 
 ## C2PA Content Credentials
+
+To verify Content Credentials, use `OfficeC2paVerifier` from `OfficeIMO.Security`; it needs no other program. See [Content Credentials and AI labels](/docs/before-sharing/provenance/).
 
 `OfficeIMO.Provenance.C2pa` connects OfficeIMO's provider-neutral provenance contracts to the official `c2patool` command-line application for cryptographic C2PA verification and signing. Structural inspection and provenance policy stay in `OfficeIMO.Core` and the format packages; ordinary format packages do not depend on this adapter.
 

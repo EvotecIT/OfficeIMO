@@ -74,5 +74,5 @@ internal partial class HtmlToWordConverter {
     }
 
     private static double Pixels(OfficeLength value) => value.ToInches() * HtmlRenderOptions.CssPixelsPerInch;
-    private static OfficeLength Length(double pixels) => OfficeLength.Inches(pixels / HtmlRenderOptions.CssPixelsPerInch);
+    private static OfficeLength Length(double pixels) => OfficeLength.Inches(Math.Min(100_000D, pixels) / HtmlRenderOptions.CssPixelsPerInch);
 }

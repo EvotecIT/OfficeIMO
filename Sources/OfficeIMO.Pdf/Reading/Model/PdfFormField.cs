@@ -100,6 +100,9 @@ public sealed class PdfFormField {
 
     internal bool HasDefaultValueEntry { get; }
 
+    /// <summary>Whether the value is a text stream that is too large or damaged, so it is unknown rather than empty.</summary>
+    internal bool HasUnreadableValue { get; set; }
+
     internal int? RichValueOwnerKey { get; }
 
     internal bool HasRichValueEntry { get; }

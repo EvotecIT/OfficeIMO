@@ -21,6 +21,7 @@ public sealed partial class RtfDocument {
         NoteSettings.EndnotePlacement = RetainMergeSetting(NoteSettings.EndnotePlacement, source.NoteSettings.EndnotePlacement, hasDestinationContent, "NoteSettings.EndnotePlacement", flattened);
         // Encoding, default font and primary language are handled by semantic decoding/resource remapping.
         Settings.DefaultTabWidthTwips = RetainMergeSetting(Settings.DefaultTabWidthTwips, from.DefaultTabWidthTwips, hasDestinationContent, nameof(Settings.DefaultTabWidthTwips), flattened);
+        Settings.CollapsesParagraphSpacing = RetainMergeSetting(Settings.CollapsesParagraphSpacing, from.CollapsesParagraphSpacing, hasDestinationContent, nameof(Settings.CollapsesParagraphSpacing), flattened);
         Settings.DefaultFarEastLanguageId = RetainMergeSetting(Settings.DefaultFarEastLanguageId, from.DefaultFarEastLanguageId, hasDestinationContent, nameof(Settings.DefaultFarEastLanguageId), flattened);
         Settings.DefaultAlternateLanguageId = RetainMergeSetting(Settings.DefaultAlternateLanguageId, from.DefaultAlternateLanguageId, hasDestinationContent, nameof(Settings.DefaultAlternateLanguageId), flattened);
         Settings.ViewKind = RetainMergeSetting(Settings.ViewKind, from.ViewKind, hasDestinationContent, nameof(Settings.ViewKind), flattened);

@@ -51,7 +51,7 @@ public sealed partial class JupyterOutput {
     /// <summary>Gets the saved traceback entries in source order.</summary>
     public IReadOnlyList<string> Traceback => _tracebackLines ??= Array.AsReadOnly(
         _traceback.ValueKind == JsonValueKind.Array
-            ? _traceback.EnumerateArray().Where(static part => part.ValueKind == JsonValueKind.String).Select(static part => part.GetString()!).ToArray()
+            ? _traceback.EnumerateArray().Where(static part => part.ValueKind == JsonValueKind.String).Select(JupyterJson.Text).ToArray()
             : Array.Empty<string>());
 
     /// <summary>Gets the execution count associated with an execution result.</summary>

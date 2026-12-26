@@ -364,8 +364,13 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static string? ResolveNativeParagraphJustification(WordParagraph paragraph) =>
-            ResolveNativeVisualJustification(NativeJustificationToken(paragraph.Justification) ?? GetNativeParagraphStyleDefaults(paragraph).Alignment,
-                IsNativeBiDiParagraph(paragraph));
+            ResolveNativeVisualJustification(NativeJustificationToken(paragraph.Justification) ?? GetNativeNumberingLevelJustification(paragraph) ??
+                GetNativeParagraphStyleDefaults(paragraph).Alignment, IsNativeBiDiParagraph(paragraph));
+
+        /// <summary>The justification of a numbering level goes before that of the style when the paragraph itself is numbered.</summary>
+        private static string? GetNativeNumberingLevelJustification(WordParagraph paragraph) =>
+            paragraph.Node().WChild("pPr").WChild("numPr").WChild("numId").Exists
+                ? WordDocumentTraversal.GetListInfo(paragraph)?.ParagraphJustification : null;
 
         /// <summary>
         /// Word reads start and end, and also left and right, as the logical sides of the paragraph: a

@@ -139,7 +139,7 @@ internal sealed class PackageArchiveIndex {
         ArchiveEntry entry = _entries[_entries.Count - 1];
         _entries[entry.Ordinal] = CreateEntry(entry.Ordinal, entry.RawName, entry.Length, entry.Kind, entry.LastWriteTime,
             entry.UnixMode!.Value, entry.LinkTarget, entry.CompressedLength,
-            new ArchiveInspectionDiagnostic(LinkChecksumDiagnostic, "The link target does not match its cpio checksum."));
+            new ArchiveDiagnostic(LinkChecksumDiagnostic, "The link target does not match its cpio checksum.", OfficeDiagnosticSeverity.Error));
         _entries[entry.Ordinal].Owner = entry.Owner;
     }
 
@@ -180,9 +180,9 @@ internal sealed class PackageArchiveIndex {
 
     internal static ArchiveEntry CreateEntry(int ordinal, string name, long length, ArchiveEntryKind kind,
         DateTimeOffset? time, int mode, string? linkTarget, long? compressedLength,
-        ArchiveInspectionDiagnostic? diagnostic = null) {
+        ArchiveDiagnostic? diagnostic = null) {
         diagnostic ??= kind is ArchiveEntryKind.File or ArchiveEntryKind.Directory ? null
-            : new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
+            : new ArchiveDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
         return new ArchiveEntry(ordinal, name, null, name, length, null, null, null,
             ArchiveCompression.Stored, null, null, null, null, null, null, diagnostic, compressedLength: compressedLength, lastWriteTime: time,
             kind: kind, linkTarget: linkTarget, unixMode: mode);

@@ -51,7 +51,7 @@ public sealed class ReaderEmailAttachmentOutcomeTests {
         Directory.CreateDirectory(root);
         try {
             File.WriteAllBytes(Path.Combine(root, "source.eml"), bytes);
-            using var session = OfficeIMO.Email.Store.EmailStoreSession.Open(root);
+            using var session = OfficeIMO.Email.Store.EmailStore.Open(root);
             OfficeIMO.Email.Store.EmailStoreItemId id = Assert.Single(session.EnumerateItems()).Id;
             var item = reader.ReadEmailStoreItem(root, id.Value);
             Assert.Contains(item.ItemDiagnostics, value => value.Code == "EMAIL_ATTACHMENT_READER_FAILED" && value.Location!.EndsWith("!/failed.outcome"));

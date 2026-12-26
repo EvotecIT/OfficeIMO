@@ -89,7 +89,7 @@ public partial class RtfDocumentReadWriteTests {
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Contains(@"\striked Double", rtf, StringComparison.Ordinal);
+        Assert.Contains(@"\striked1 Double", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\striked0", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\caps  Caps", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\caps0", rtf, StringComparison.Ordinal);

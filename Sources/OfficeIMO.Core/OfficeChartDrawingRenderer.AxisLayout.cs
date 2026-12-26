@@ -10,6 +10,7 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeChartLayout layout, bool horizontal, double plotLeft, double plotTop,
         double plotWidth, double plotHeight, bool minor, OfficeColor color,
         double lineWidth, OfficeStrokeDashStyle dashStyle) {
+        bool office = layout.PlotDetails?.OfficeAxisSteps == true;
         if (IsScatterChart(snapshot.ChartType)) {
             IReadOnlyList<double> xValues = GetScatterXValues(snapshot.Data.Categories);
             List<OfficeSeries> series = GetRenderableScatterSeries(snapshot).Select(item => item.Series).ToList();
@@ -17,7 +18,7 @@ public static partial class OfficeChartDrawingRenderer {
             IReadOnlyList<double> majorTicks = GetValueAxisMajorTicks(range, GetValueAxisMajorUnit(layout, horizontal: true));
             IReadOnlyList<double> ticks = minor
                 ? GetLogarithmicMinorTicks(layout, horizontal: true, range) ??
-                    GetValueAxisMinorTicks(range, GetValueAxisMinorUnit(layout, horizontal: true), majorTicks)
+                    GetValueAxisMinorTicks(range, GetValueAxisMinorUnit(layout, horizontal: true), majorTicks, office)
                 : majorTicks;
             AddVerticalValueGridLines(drawing, plotLeft, plotTop, plotWidth, plotHeight,
                 range, ticks, color, lineWidth, dashStyle);
@@ -26,6 +27,23 @@ public static partial class OfficeChartDrawingRenderer {
 
         int count = snapshot.Data.Categories.Count;
         if (count == 0) return;
+        if (GetDateTickFractions(snapshot, layout, horizontal ? plotHeight : plotWidth, horizontal, minor) is { } dateTicks) {
+            foreach (double tick in dateTicks.Where(tick => tick > 1E-6 && tick < 1D - 1E-6))
+                AddShape(drawing, horizontal ? OfficeShape.Line(0D, 0D, plotWidth, 0D) : OfficeShape.Line(0D, 0D, 0D, plotHeight),
+                    horizontal ? plotLeft : plotLeft + plotWidth * tick, horizontal ? plotTop + plotHeight * tick : plotTop, null, color, lineWidth, dashStyle);
+            return;
+        }
+        if (office) {
+            // Office draws major lines at the tick marks, both ends of the axis included, and minor ones halfway between.
+            int spans = UsesTickMarkCategoryPoints(snapshot, layout) ? count - 1 : count;
+            for (int index = 0; index < (minor ? spans : spans + 1); index++) {
+                double fraction = spans == 0 ? 0D : (index + (minor ? 0.5D : 0D)) / spans;
+                AddShape(drawing, horizontal ? OfficeShape.Line(0D, 0D, plotWidth, 0D) : OfficeShape.Line(0D, 0D, 0D, plotHeight),
+                    horizontal ? plotLeft : plotLeft + plotWidth * fraction, horizontal ? plotTop + plotHeight * fraction : plotTop,
+                    null, color, lineWidth, dashStyle);
+            }
+            return;
+        }
         bool pointsAtEdges = IsLineChart(snapshot.ChartType) || IsAreaChart(snapshot.ChartType) || UsesTickMarkCategoryPoints(snapshot, layout);
         int intervals = pointsAtEdges ? count - 1 : count;
         if (intervals <= 0) return;
@@ -55,7 +73,9 @@ public static partial class OfficeChartDrawingRenderer {
         bool percentDefault,
         bool horizontalValueAxis) {
         if (horizontalValueAxis) {
-            return MeasureCategoryAxisLabelBandWidth(snapshot.Data.Categories, layout);
+            return Math.Max(MeasureCategoryAxisLabelBandWidth(snapshot.Data.Categories, layout),
+                GetCategoryLevels(snapshot, layout) is { Joined: true } levels
+                    ? MeasureCategoryAxisLabelBandWidth(levels.Outer.SelectMany(level => level.Select(group => group.Name)).ToArray(), layout) : 0D);
         }
 
         return MeasureValueAxisLabelBandWidth(valueRange, valueTicks, layout, percentDefault, horizontalValueAxis: false);
@@ -65,15 +85,17 @@ public static partial class OfficeChartDrawingRenderer {
         ValueRange valueRange,
         IReadOnlyList<double> valueTicks,
         OfficeChartLayout layout,
-        bool percentDefault) =>
-        MeasureValueAxisLabelBandWidth(valueRange, valueTicks, layout, percentDefault, horizontalValueAxis: true);
+        bool percentDefault,
+        double minimumWidth = MinimumValueAxisLabelWidth) =>
+        MeasureValueAxisLabelBandWidth(valueRange, valueTicks, layout, percentDefault, horizontalValueAxis: true, minimumWidth);
 
     private static double MeasureValueAxisLabelBandWidth(
         ValueRange valueRange,
         IReadOnlyList<double> valueTicks,
         OfficeChartLayout layout,
         bool percentDefault,
-        bool horizontalValueAxis) {
+        bool horizontalValueAxis,
+        double minimumWidth = MinimumValueAxisLabelWidth) {
         string? numberFormat = horizontalValueAxis ? layout.HorizontalAxisNumberFormat : layout.VerticalAxisNumberFormat;
         double? displayUnitDivisor = horizontalValueAxis ? layout.HorizontalAxisDisplayUnitDivisor : layout.VerticalAxisDisplayUnitDivisor;
         double widest = 0D;
@@ -88,14 +110,14 @@ public static partial class OfficeChartDrawingRenderer {
                 MeasureAxisLabelWidth(FormatAxisValue(GetAxisSourceValue(valueRange.Max, layout, horizontalValueAxis), layout, percentDefault, numberFormat, displayUnitDivisor), layout));
         }
 
-        return ClampAxisLabelWidth(widest + AxisLabelHorizontalPadding);
+        return ClampAxisLabelWidth(widest + AxisLabelHorizontalPadding, minimumWidth);
     }
 
     private static double MeasureCategoryAxisLabelBandWidth(IReadOnlyList<string> categories, OfficeChartLayout layout) {
         double widest = 0D;
-        int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaxHorizontalCategoryAxisLabels));
+        int stride = GetCategoryLabelStride(categories.Count, horizontalBars: true, layout);
         for (int i = 0; i < categories.Count; i += stride) {
-            string label = categories[i] ?? string.Empty;
+            string label = FormatCategoryAxisLabel(categories[i] ?? string.Empty, layout, i);
             if (!string.IsNullOrWhiteSpace(label)) {
                 if (label.Length > MaximumMeasuredCategoryLabelCharacters) {
                     label = label.Substring(0, MaximumMeasuredCategoryLabelCharacters);
@@ -122,6 +144,6 @@ public static partial class OfficeChartDrawingRenderer {
         return measuredPixels * OfficeTextMeasurer.PointsPerInch / OfficeTextMeasurer.DefaultDpi;
     }
 
-    private static double ClampAxisLabelWidth(double width) =>
-        Math.Min(MaximumValueAxisLabelWidth, Math.Max(MinimumValueAxisLabelWidth, width));
+    private static double ClampAxisLabelWidth(double width, double minimumWidth = MinimumValueAxisLabelWidth) =>
+        Math.Min(MaximumValueAxisLabelWidth, Math.Max(minimumWidth, width));
 }

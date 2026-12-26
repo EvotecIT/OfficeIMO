@@ -2,14 +2,21 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Email;
 
-/// <summary>Supported Unix mailbox escaping conventions.</summary>
+/// <summary>Supported Unix mailbox conventions for escaping body lines and finding the end of a message.</summary>
 public enum MboxVariant {
-    /// <summary>Detect mboxo or mboxrd escaping while reading.</summary>
+    /// <summary>
+    /// Detect the convention of each message while reading. A Content-Length that ends exactly at the next separator frames the
+    /// message; a line inside it that looks like a dated separator still starts a new message, so no message is hidden.
+    /// </summary>
     Auto = 0,
     /// <summary>Escape only body lines that begin with "From ".</summary>
     Mboxo = 1,
     /// <summary>Escape every body line matching one or more angle brackets followed by "From ".</summary>
-    Mboxrd = 2
+    Mboxrd = 2,
+    /// <summary>Escape like <see cref="Mboxo"/> and give each message's stored body size in a Content-Length header.</summary>
+    Mboxcl = 3,
+    /// <summary>Leave body lines unescaped; only the Content-Length header tells where each message ends.</summary>
+    Mboxcl2 = 4
 }
 
 /// <summary>One message and its mbox envelope metadata.</summary>
@@ -135,6 +142,74 @@ public sealed class EmailMailbox : IDisposable {
         RequireMailbox(await reading.ConfigureAwait(false), options, path);
 
     private static EmailMailboxReader Reader(EmailMailboxLoadOptions? options) => new EmailMailboxReader(options ?? new EmailMailboxLoadOptions());
+
+    /// <summary>
+    /// Reads the messages of an mbox file one at a time, for a mailbox that is too large to load as a whole. The file stays open
+    /// while the sequence is enumerated.
+    /// </summary>
+    /// <param name="path">Source mbox file.</param>
+    /// <param name="options">Limits, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the enumeration.</param>
+    /// <returns>Each message with its envelope and what could not be read of it.</returns>
+    public static IEnumerable<EmailMailboxEntryReadResult> ReadMessages(string path, EmailMailboxLoadOptions? options = null,
+        CancellationToken cancellationToken = default) => Reader(options).ReadEntries(path, cancellationToken);
+
+    /// <summary>
+    /// Reads the messages of an mbox stream one at a time. The stream stays open, and one that can seek returns to its original
+    /// position when the enumeration ends.
+    /// </summary>
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Limits, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the enumeration.</param>
+    /// <returns>Each message with its envelope and what could not be read of it.</returns>
+    public static IEnumerable<EmailMailboxEntryReadResult> ReadMessages(Stream stream, EmailMailboxLoadOptions? options = null,
+        CancellationToken cancellationToken = default) => Reader(options).ReadEntries(stream, cancellationToken);
+
+    /// <summary>Writes messages to an mbox file one at a time. The file is replaced only after all of them are written.</summary>
+    /// <param name="messages">Messages to write, which are enumerated once.</param>
+    /// <param name="path">Destination path.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the write before the destination changes.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public static EmailSaveReport WriteMessages(IEnumerable<EmailMailboxEntry> messages, string path,
+        EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(messages);
+        ArgumentNullException.ThrowIfNull(path);
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "mailbox", new[] { ".mbox", ".mbx" }, null);
+        EmailMailboxSaveOptions effective = EmailMailboxSaveOptions.Snapshot(options);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), path);
+        string stagingPath = string.Empty;
+        try {
+            EmailSaveReport result;
+            using (FileStream staging = OfficeFileCommit.CreateTemporaryFile(path, FileOptions.SequentialScan, out stagingPath)) {
+                result = new EmailMailboxWriter(effective).WriteEntries(messages, staging, cancellationToken);
+                result.ThrowIfFailed("The mailbox could not be written");
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            OfficeFileCommit.CommitTemporaryFile(stagingPath, path, conflict);
+            stagingPath = string.Empty;
+            return result.At(Path.GetFullPath(path));
+        } finally {
+            if (stagingPath.Length > 0) File.Delete(stagingPath);
+        }
+    }
+
+    /// <summary>
+    /// Writes messages to an mbox stream one at a time, which stays open. A stream that can seek holds only these messages
+    /// afterwards and keeps its old content when a limit, a refused loss or an error stops the write. A stream that cannot seek
+    /// keeps the messages already written.
+    /// </summary>
+    /// <param name="messages">Messages to write, which are enumerated once.</param>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns>What was written and what could not be kept.</returns>
+    public static EmailSaveReport WriteMessages(IEnumerable<EmailMailboxEntry> messages, Stream stream,
+        EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        EmailSaveReport result = new EmailMailboxWriter(EmailMailboxSaveOptions.Snapshot(options)).WriteEntries(messages, stream, cancellationToken);
+        result.ThrowIfFailed("The mailbox could not be written");
+        return result;
+    }
 
     /// <summary>Saves the mailbox back to the file it was opened from.</summary>
     /// <param name="options">Save settings, or null for the defaults.</param>

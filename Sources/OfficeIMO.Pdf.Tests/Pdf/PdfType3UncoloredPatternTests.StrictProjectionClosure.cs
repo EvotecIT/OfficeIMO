@@ -361,7 +361,7 @@ public partial class PdfType3UncoloredPatternTests {
             glyphContent: "500 0 d0 0.00001 0 499.99999 700 re W n q 500 0 0 700 0 0 cm /Im1 Do Q",
             glyphResources: "<< /XObject << /Im1 8 0 R >> >>",
             extraObjects: new[] {
-                StreamObject(8, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ImageMask true /BitsPerComponent 1 /Decode [1 0]", "x")
+                StreamObject(8, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ImageMask true /BitsPerComponent 1 /Decode [0 1]", "x")
             });
 
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));

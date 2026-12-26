@@ -205,3 +205,9 @@ The supported grammar and static approximations belong to [ChartForgeX's Mermaid
 Core OfficeIMO converters can be used without the optional diagram adapter.
 
 For editable Visio output, connectors attached to a topology group stay glued to the group after saving. When a group has no members or group projection is disabled, an invisible shape retains the connection point. Native Visio shapes can differ from the original artwork. Check the conversion report for details.
+
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.MarkdownRenderer`.
+- External dependencies: `ChartForgeX.Markup.Mermaid` and `ChartForgeX.Drawio`.
+- License: MIT.

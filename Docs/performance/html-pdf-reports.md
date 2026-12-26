@@ -4,7 +4,7 @@ The [report-layout evidence](../../Build/Project/Evidence/2026-10-22/pdf-report-
 and [reuse evidence](../../Build/Project/Evidence/2026-10-22/pdf-render-reuse.json)
 record the dated source revisions, output checks and measurements below. Their
 numbers describe those revisions; they are not speed claims for later source.
-Open product work remains in the [roadmap](../ROADMAP.md#release-wide-quality).
+Open product work remains in the [roadmap](../Roadmap/conversion-quality.md#speed).
 
 ## Reuse contracts
 

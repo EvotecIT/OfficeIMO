@@ -8,7 +8,7 @@ public sealed partial class NativeAppleExportTests {
     [Fact]
     public void MailExportPreservesChildIdentityHtmlAndAttachmentBytesThroughEml() {
         VerifyFixtures("mail/");
-        using EmailStoreSession session = EmailStoreSession.Open(Path.Combine(FixtureRoot, "mail"));
+        using EmailStore session = EmailStore.Open(Path.Combine(FixtureRoot, "mail"));
         EmailStoreItemReference[] references = session.EnumerateItems().ToArray();
         Assert.Equal(2, references.Length);
         var documents = references.Select(reference => (reference, document: session.ReadItem(reference,

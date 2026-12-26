@@ -8,6 +8,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     private const uint SearchRootNid = 0x8042;
     private const uint DeletedItemsNid = 0x8062;
     private const uint SpamSearchFolderNid = 0x2223;
+    internal const string SpamSearchFolderName = "SPAM Search Folder 2";
 
     private readonly string _destinationPath;
     private readonly string _temporaryPath;
@@ -18,7 +19,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     private readonly PstWriterNodeJournal _nodes;
     private readonly PstWriterItemJournal _items;
     private readonly Dictionary<uint, FolderState> _folders = new Dictionary<uint, FolderState>();
-    private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
     private uint _nextFolderIndex = 0x10000;
     private uint _nextMessageIndex = 0x200000;
     private int _userFolderCount;
@@ -61,7 +62,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
             EmailStoreSpecialFolderKind.SearchRoot);
         AddSystemFolder(DeletedItemsNid, IpmSubtreeNid, "Deleted Items", "IPF.Note", false,
             EmailStoreSpecialFolderKind.DeletedItems);
-        AddSystemFolder(SpamSearchFolderNid, RootFolderNid, "SPAM Search Folder 2", "IPF.Note", true,
+        AddSystemFolder(SpamSearchFolderNid, RootFolderNid, SpamSearchFolderName, "IPF.Note", true,
             EmailStoreSpecialFolderKind.Unknown);
         ReportProgress(OfficeProgressStage.Rendering);
     }
@@ -105,13 +106,13 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         _folders.Remove(SpamSearchFolderNid);
     }
 
-    internal static bool IsWriterOwnedSearchFolderId(string id) => string.Equals(
+    internal static bool IsSpamSearchFolderId(string id) => string.Equals(
         id, FormatId(SpamSearchFolderNid), StringComparison.Ordinal);
 
     internal string AddFolder(string name, string? parentFolderId, string? containerClass,
         EmailStoreSpecialFolderKind specialFolderKind) {
         ThrowIfUnavailable();
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(name);
         if (_userFolderCount >= _options.MaxFolders) {
             throw EmailLimit.Exceeded(nameof(EmailStorePstWriterOptions.MaxFolders), _userFolderCount + 1L,
                 _options.MaxFolders);
@@ -147,7 +148,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
 
     internal void ConfigureFolderMetadata(string folderId, string name, string? containerClass) {
         ThrowIfUnavailable();
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(name);
         FolderState folder = _folders[ParseFolderId(folderId)];
         UnregisterFolder(folder);
         folder.Name = name;
@@ -197,7 +198,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         _itemCount++;
         ReportProgress(OfficeProgressStage.Rendering);
         if (_options.CheckpointPath != null &&
-            _itemCount - _lastCheckpointItemCount >= _options.CheckpointIntervalItems) {
+            _itemCount - _lastCheckpointItemCount >= _options.CheckpointInterval) {
             Checkpoint();
         }
         return FormatId(itemNid);
@@ -243,7 +244,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         _disposed = true;
         bool preserve = false;
         if (!_completed && !_abandon && _options.CheckpointPath != null &&
-            _options.RetainCheckpointOnDispose) {
+            _options.KeepCheckpoint) {
             if (!_finalizing) {
                 try { CheckpointCore(); }
                 catch (IOException) { }
@@ -325,7 +326,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         if (_completed) throw new InvalidOperationException("The PST writer has already completed.");
     }
 
-    private void Report(EmailStoreDiagnostic diagnostic) {
+    private void Report(EmailDiagnostic diagnostic) {
         // Diagnostics of an item count once the item is kept.
         if (_pendingDiagnostics != null) {
             // Held within the same bound and by the same rule: a full list gives up information, never a loss.
@@ -352,12 +353,12 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     private void NoteInformationOmitted() {
         if (_informationOmitted) return;
         _informationOmitted = true;
-        ReplaceInformation(new EmailStoreDiagnostic(InformationOmittedCode,
+        ReplaceInformation(EmailDiagnostic.ForStore(InformationOmittedCode,
             "The report reached its diagnostic limit, so some informational entries were left out.",
             OfficeDiagnosticSeverity.Information));
     }
 
-    private bool ReplaceInformation(EmailStoreDiagnostic replacement) {
+    private bool ReplaceInformation(EmailDiagnostic replacement) {
         int index = _diagnostics.FindLastIndex(existing =>
             existing.Code != InformationOmittedCode && !EmailStoreFidelityProjection.HasLoss(existing));
         if (index < 0) return false;

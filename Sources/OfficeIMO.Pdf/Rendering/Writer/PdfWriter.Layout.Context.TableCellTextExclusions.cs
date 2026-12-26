@@ -41,17 +41,28 @@ internal static partial class PdfWriter {
             /// <summary>The depth of the lowest drawing, which Word makes the row hold.</summary>
             internal double Depth { get; private set; }
 
-            internal void Add(PdfTableCellParagraph paragraph, int index, double lineDepth) {
+            internal void Add(PdfTableCellParagraph paragraph, int index, double lineDepth) =>
+                Add(paragraph.AnchoredCanvas, paragraph.SpacingBefore.ToPoints(), index, lineDepth);
+
+            /// <summary>Adds a table that floats beside the text, from the depth its anchor paragraph starts at.</summary>
+            internal void Add(TextExclusionBounds table, int index, double depth, double bottom) {
                 regions.RemoveAll(region => expected.Any(item => item.Paragraph == index && item.Region == region));
-                if (paragraph.AnchoredCanvas is not { } canvas) return;
+                regions.Add(table);
+                if (table.Top > -depth + .001D) rising.Add((index, table));
+                Depth = Math.Max(Depth, bottom);
+            }
+
+            internal void Add(PdfCanvasBlock? anchored, double spacingBefore, int index, double lineDepth) {
+                regions.RemoveAll(region => expected.Any(item => item.Paragraph == index && item.Region == region));
+                if (anchored is not { } canvas) return;
                 foreach (PdfCanvasAnchoredImageItem item in canvas.Items.OfType<PdfCanvasAnchoredImageItem>()) {
                     if (item.Exclusion == null) continue;
                     PdfAnchoredImagePosition position = item.Position;
-                    double top = -lineDepth + (position.FirstLineY ? 0D : paragraph.SpacingBefore.ToPoints() + canvas.SpaceAbove) - position.Y;
+                    double top = -lineDepth + (position.FirstLineY ? 0D : spacingBefore + canvas.SpaceAbove) - position.Y;
                     TextExclusionBounds region = GetPictureTextExclusion(new PictureAnchorPlacement(default, 0, 0D, true,
                         position.X - position.AuthoredLeftMargin, top, item.Width, item.Height, item.Exclusion));
                     regions.Add(region);
-                    if (index > 0 && region.Top > -lineDepth + paragraph.SpacingBefore.ToPoints() + .001D) rising.Add((index, region));
+                    if (index > 0 && region.Top > -lineDepth + spacingBefore + .001D) rising.Add((index, region));
                     Depth = Math.Max(Depth, item.Height - top);
                 }
             }
@@ -59,10 +70,12 @@ internal static partial class PdfWriter {
             /// <summary>The free room of each row of a paragraph that starts at this depth, or null when nothing is beside or below it.</summary>
             internal RichRowLayout? CreateRowLayout((double X, double Width, double FirstLineX, double FirstLineWidth) frame, double lineDepth) =>
                 !regions.Any(region => region.Bottom < -lineDepth) ? null : (row, completed, height, minimumWidth, clearance) => {
-                    double left = row == 0 ? frame.FirstLineX : frame.X, width = row == 0 ? frame.FirstLineWidth : frame.Width;
+                    double indent = row == 0 ? Math.Max(0D, frame.FirstLineX - frame.X) : 0D;
+                    double left = row == 0 ? frame.FirstLineX - indent : frame.X, width = row == 0 ? frame.FirstLineWidth + indent : frame.Width;
                     double flowTop = -lineDepth - completed;
                     double top = clearance == PdfFloatClearance.None ? flowTop : ClearTextRowOfFloats(left, width, flowTop, height, clearance, regions);
-                    RichTextRowFrame free = ResolveTextRowFrame(left, width, top, height, minimumWidth > 0D ? minimumWidth : MinimumWrappedLineWidth, regions);
+                    RichTextRowFrame free = IndentFirstRow(ResolveTextRowFrame(left, width, top, height,
+                        minimumWidth > 0D ? minimumWidth : MinimumWrappedLineWidth, regions, minimumWidth > 0D ? indent : 0D), indent);
                     return new RichTextRowFrame(free.Intervals.Select(slot => new RichTextInterval(slot.X - frame.X, slot.Width)).ToArray(), free.Gap + flowTop - top);
                 };
         }

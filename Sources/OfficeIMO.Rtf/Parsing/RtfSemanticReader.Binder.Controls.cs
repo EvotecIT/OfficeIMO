@@ -358,7 +358,7 @@ internal static partial class RtfSemanticReader {
                     state.VerticalPosition = RtfVerticalPosition.Baseline;
                     return;
                 case "fs":
-                    if (control.Parameter.HasValue) {
+                    if (control.Parameter is > 0) {
                         state.FontSize = control.Parameter.Value / 2d;
                     }
                     return;
@@ -492,6 +492,12 @@ internal static partial class RtfSemanticReader {
                 case "brdrr":
                     BeginParagraphBorder(state, RtfParagraphBorderSide.Right);
                     return;
+                case "brdrbtw":
+                    BeginParagraphBorder(state, RtfParagraphBorderSide.Between);
+                    return;
+                case "box":
+                    BeginParagraphBorder(state, RtfParagraphBorderSide.Top, RtfParagraphBorderSide.Left, RtfParagraphBorderSide.Bottom, RtfParagraphBorderSide.Right);
+                    return;
                 case "brdrs":
                     ApplyCurrentBorderStyle(state, RtfBorderStyle.Single);
                     return;
@@ -510,6 +516,8 @@ internal static partial class RtfSemanticReader {
                     return;
                 case "brdrw":
                     ApplyCurrentBorderWidth(state, control.Parameter);
+                    return;
+                case "brsp" when !state.CurrentPageBorderSide.HasValue && state.UpdateCurrentParagraphBorders(border => border.SpaceTwips = control.Parameter):
                     return;
                 case "brdrcf":
                     ApplyCurrentBorderColor(state, control.Parameter);

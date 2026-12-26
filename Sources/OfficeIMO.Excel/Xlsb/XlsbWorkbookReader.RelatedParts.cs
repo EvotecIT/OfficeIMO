@@ -72,6 +72,73 @@ internal static partial class XlsbWorkbookReader {
         ReadRelatedGraph(parts, partName, options, workbook, 0);
     }
 
+    // Custom XML data (document properties, content types, add-in state) is plain XML in both formats.
+    private static void ReadCustomXmlGraphs(XlsbPackagePartReader parts, string workbookPartName,
+        IReadOnlyDictionary<string, XlsbPackageRelationship> relationships, XlsbImportOptions options, XlsbWorkbook workbook) {
+        foreach (var relationship in relationships.Values) {
+            if (relationship.Type != Write.XlsbWorkbookRelatedPartWriter.CustomXmlRelationshipType || relationship.IsExternal) continue;
+            string partName = XlsbPackagePartReader.ResolveTarget(workbookPartName, relationship.Target);
+            ReadRelatedGraph(parts, partName, options, workbook, 0);
+            workbook.CustomXmlParts.Add(partName);
+        }
+    }
+
+    /// <summary>Reads the related parts that are the same XML in both formats and that no record names.</summary>
+    private static void ReadLinkedParts(XlsbPackagePartReader parts, string ownerPartName, IReadOnlyDictionary<string, XlsbPackageRelationship> relationships,
+        string relationshipType, List<(string Id, string PartName)> found, XlsbImportOptions options, XlsbWorkbook workbook) {
+        foreach (XlsbPackageRelationship relationship in relationships.Values) {
+            if (relationship.Type != relationshipType || relationship.IsExternal) continue;
+            string partName = XlsbPackagePartReader.ResolveTarget(ownerPartName, relationship.Target);
+            ReadRelatedGraph(parts, partName, options, workbook, 0);
+            found.Add((relationship.Id, partName));
+        }
+    }
+
+    /// <summary>Decodes the links to other workbooks before the formulas that refer to them. A link that can't be decoded stays in its native part.</summary>
+    private static void ReadExternalLinks(XlsbPackagePartReader parts, string workbookPartName, IReadOnlyDictionary<string, XlsbPackageRelationship> relationships,
+        XlsbImportOptions options, XlsbWorkbook workbook, XlsbRecordReadBudget recordBudget) {
+        foreach (string? id in workbook.SupportingLinkIds) {
+            if (id == null || workbook.ExternalLinks.Exists(link => link.RelationshipId == id)) continue;
+            string partName = workbookPartName;
+            try {
+                if (!relationships.TryGetValue(id, out XlsbPackageRelationship? relationship) || relationship.IsExternal || relationship.Type != XlsbExternalLinkCodec.RelationshipType) {
+                    throw new InvalidDataException($"the relationship '{id}' is missing or of another type.");
+                }
+                partName = XlsbPackagePartReader.ResolveTarget(workbookPartName, relationship.Target);
+                XlsbExternalLink link = XlsbExternalLinkCodec.Read(ReadRecords(parts.ReadPart(partName, options.CancellationToken), options, recordBudget), options);
+                link.PartName = partName;
+                link.RelationshipId = id;
+                link.Number = workbook.ExternalLinks.Count + 1;
+                link.Relationships = parts.ReadRelationships(partName, options.CancellationToken).Values.ToArray();
+                workbook.ExternalLinks.Add(link);
+            } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException or ArgumentException) {
+                workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-external-link-preserved", OfficeDiagnosticSeverity.Warning,
+                    $"Kept external link part '{partName}' native because it could not be decoded: {exception.Message}", partName));
+            }
+        }
+    }
+
+    private static void ReadPrinterSettings(XlsbPackagePartReader parts, string sheetPartName, XlsbSheet sheet, XlsbImportOptions options, XlsbWorkbook workbook) {
+        if (sheet.PageSetup?.PrinterSettingsRelationshipId is not string id) return;
+        sheet.PrinterSettingsPartName = XlsbPackagePartReader.ResolveTarget(sheetPartName, sheet.Relationships[id].Target);
+        ReadRelatedGraph(parts, sheet.PrinterSettingsPartName, options, workbook, 0);
+    }
+
+    private static void ReadHeaderPictures(XlsbPackagePartReader parts, string sheetPartName, XlsbSheet sheet, XlsbImportOptions options, XlsbWorkbook workbook) {
+        if (sheet.HeaderPicturesRelationshipId is not string id) return;
+        sheet.HeaderPicturesPartName = XlsbPackagePartReader.ResolveTarget(sheetPartName, sheet.Relationships[id].Target);
+        ReadRelatedGraph(parts, sheet.HeaderPicturesPartName, options, workbook, 0);
+    }
+
+    private static void ReadDynamicArrayMetadata(XlsbPackagePartReader parts, string workbookPartName,
+        IReadOnlyDictionary<string, XlsbPackageRelationship> relationships, XlsbImportOptions options, XlsbWorkbook workbook, XlsbRecordReadBudget recordBudget) {
+        XlsbPackageRelationship? relationship = relationships.Values.FirstOrDefault(item => item.Type == XlsbDynamicArrayMetadata.RelationshipType && !item.IsExternal);
+        if (relationship == null) return;
+        string partName = XlsbPackagePartReader.ResolveTarget(workbookPartName, relationship.Target);
+        if (parts.GetContentType(partName) != XlsbDynamicArrayMetadata.ContentType) return;
+        workbook.DynamicArrayBlocks = XlsbDynamicArrayMetadata.Read(ReadRecords(parts.ReadPart(partName, options.CancellationToken), options, recordBudget), options);
+    }
+
     /// <summary>
     /// Decodes the worksheet's Comments part and loads the VML drawing its BrtLegacyDrawing record names, with that
     /// drawing's own related parts, for projection.

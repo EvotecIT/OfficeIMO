@@ -21,6 +21,14 @@ internal static partial class PdfWriter {
         return id;
     }
 
+    /// <summary>Writes the bitmap of the CIDs that a font subset holds, which PDF/A-1 requires.</summary>
+    private static int AddCidSet(IList<byte[]> list, IEnumerable<int> cids) {
+        int[] present = new SortedSet<int>(cids) { 0 }.ToArray();
+        var bits = new byte[present[present.Length - 1] / 8 + 1];
+        foreach (int cid in present) bits[cid >> 3] |= (byte)(0x80 >> (cid & 7));
+        return AddFlateStreamObject(list, bits);
+    }
+
     private static int AddOpenTypeCffFontFileObject(IList<byte[]> list, PdfOpenTypeCffFontProgram fontProgram,
         PdfOpenTypeCffCompactFontFile plan, bool compress, PdfCreateOptions options, string source, CancellationToken cancellationToken) {
         byte[] data = compress ? DeflateZlib(plan.Data, cancellationToken) : plan.Data;

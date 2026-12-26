@@ -24,6 +24,21 @@ public class PdfFloatingTableLayoutTests {
     }
 
     [Fact]
+    public void KeptTableMovesWithAChainOfVerySmallLines() {
+        var line = new PdfParagraphStyle {
+            FontSize = global::OfficeIMO.OfficeLength.Points(1D), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(1.5D)), KeepWithNext = true,
+            SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D)
+        };
+        var style = Floating(); style.Position = null; style.KeepWithNext = true;
+        var document = PdfDocument.Create(Options(2000)).Paragraph(p => p.AddText("top")).Spacer(1200).Table(new[] { new[] { "table" } }, style: style);
+        for (int index = 0; index < 300; index++) document.Paragraph(p => p.AddText("x"), style: line);
+        var end = Floating(120, 400); end.Position = null;
+        using var pdf = PdfPigDocument.Open(document.Table(new[] { new[] { "end" } }, style: end).ToBytes());
+        foreach (string text in new[] { "table", "end" })
+            Assert.Equal(new[] { 2 }, pdf.GetPages().SelectMany(page => page.GetWords().Where(word => word.Text == text).Select(_ => page.Number)));
+    }
+
+    [Fact]
     public void OuterKeptFlowAccountsForNestedKeptFlowClearance() {
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(240)).Canvas(c => c.Text("before", global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20))).Spacer(60).Flow(flow => {
             flow.Table(new[] { new[] { "floating" } }, new PdfTableOptions { Style = Floating(100, 70) });
@@ -279,6 +294,20 @@ public class PdfFloatingTableLayoutTests {
         HeaderRowCount = 0, ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(width) }, MinRowHeight = global::OfficeIMO.OfficeLength.Points(height),
         Position = new PdfTablePosition()
     };
+
+    // Tables that may not overlap keep their borders apart as well. The later table moves below the earlier one, which stands 150 to 230 points down the page.
+    [Theory]
+    [InlineData(228, 6, 0)]
+    [InlineData(68, 0, 6)]
+    public void FloatingTableMovesWhereOnlyItsBorderReachesIntoAnEarlierOne(double offset, double top, double bottom) {
+        double Place(double from) {
+            var first = Floating(); first.Position = new PdfTablePosition(verticalAnchor: PdfTableAnchor.Page, verticalOffset: OfficeLength.Points(150), allowOverlap: false);
+            var second = Floating(); second.Position = new PdfTablePosition(verticalAnchor: PdfTableAnchor.Page, verticalOffset: OfficeLength.Points(from), allowOverlap: false).WithBorderOutsets(top, bottom);
+            using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Table(new[] { new[] { "first" } }, style: first).Table(new[] { new[] { "second" } }, style: second).ToBytes());
+            return pdf.GetPage(1).GetWords().Single(word => word.Text == "second").BoundingBox.Bottom;
+        }
+        Assert.Equal(Place(230), Place(offset), 2);
+    }
 
     [Fact]
     public void FloatingTableDoesNotSplitKeptParagraph() {

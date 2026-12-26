@@ -71,21 +71,61 @@ public partial class Word {
         Assert.True(report.HasLoss);
     }
 
-    [Fact]
-    public void SaveAsPdf_DrawsSymbolFontCharactersAsUnicode() {
+    [Theory]
+    [InlineData("Symbol", "F061", "α")]
+    [InlineData("Wingdings", "F09F", "•")]
+    [InlineData("Wingdings", "9F", "•")]
+    public void SaveAsPdf_DrawsSymbolFontCharactersAsUnicode(string font, string code, string expected) {
         string body = "<w:p><w:r><w:t xml:space=\"preserve\">Angle </w:t></w:r>" +
-            "<w:r><w:sym w:font=\"Symbol\" w:char=\"F061\"/></w:r><w:r><w:t xml:space=\"preserve\"> end</w:t></w:r></w:p>";
+            "<w:r><w:sym w:font=\"" + font + "\" w:char=\"" + code + "\"/></w:r><w:r><w:t xml:space=\"preserve\"> end</w:t></w:r></w:p>";
 
         string text = ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
 
-        Assert.Contains("Angleαend", text, StringComparison.Ordinal);
+        Assert.Contains("Angle" + expected + "end", text, StringComparison.Ordinal);
         Assert.DoesNotContain(report.Diagnostics, item => item.Code == "content-omitted");
+    }
+
+    [Theory]
+    [InlineData("Wingdings")]
+    [InlineData("Arial")]
+    public void SaveAsPdf_DrawsSymbolOfARunInTheSymbolFontOnce(string ascii) {
+        // The character is code B7 of Wingdings too, a clock.
+        string body = "<w:p><w:r><w:rPr><w:rFonts w:ascii=\"" + ascii + "\" w:hAnsi=\"Wingdings\"/></w:rPr>" +
+            "<w:sym w:font=\"Wingdings\" w:char=\"F09E\"/></w:r></w:p>";
+
+        Assert.Equal("\u00B7", ConvertSilentOmissionDocument(body, out _).Trim());
+    }
+
+    [Fact]
+    public void SaveAsPdf_KeepsCodesTypedBesideASymbolInTheSymbolFont() {
+        // Codes D2 and D3 of Symbol are the registered and copyright signs, which every text font has.
+        string body = "<w:p><w:r><w:rPr><w:rFonts w:ascii=\"Symbol\" w:hAnsi=\"Symbol\"/></w:rPr>" +
+            "<w:t>\u00D2</w:t><w:sym w:font=\"Symbol\" w:char=\"F0B4\"/><w:t>\u00D3</w:t></w:r></w:p>";
+
+        Assert.Equal("\u00AE\u00D7\u00A9", ConvertSilentOmissionDocument(body, out _).Trim());
+    }
+
+    [Theory]
+    [InlineData("<w:rFonts w:ascii=\"Symbol\" w:hAnsi=\"Symbol\"/>", "", "\u00AE\u00A9")]
+    [InlineData("", "<w:rFonts w:ascii=\"Symbol\" w:hAnsi=\"Symbol\"/>", "\u00AE\u00A9")]
+    // Word draws a complex-script run with its complex-script font, so its letters are no codes.
+    [InlineData("<w:rFonts w:ascii=\"Symbol\" w:hAnsi=\"Symbol\" w:cs=\"Arial\"/><w:cs/>", "", "\u00D2\u00D3")]
+    public void SaveAsPdf_MapsTypedCodesWhenTheSymbolFontIsNotAvailable(string run, string style, string expected) {
+        using WordDocument document = LoadSilentOmissionDocument(
+            "<w:p><w:pPr><w:pStyle w:val=\"Codes\"/></w:pPr><w:r><w:rPr>" + run + "</w:rPr><w:t>\u00D2\u00D3</w:t></w:r></w:p>", "", null, null,
+            "<w:style w:type=\"paragraph\" w:styleId=\"Codes\"><w:name w:val=\"Codes\"/><w:rPr>" + style + "</w:rPr></w:style>");
+        var options = new WordPdfExportOptions { PdfOptions = new PdfCreateOptions { EmbedDefaultFonts = false } };
+        options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding = false;
+
+        using var output = document.ToPdf(options, out _);
+        using PdfPigDocument pdf = PdfPigDocument.Open(output.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        Assert.Equal(expected, string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)));
     }
 
     [Fact]
     public void SaveAsPdf_ReportsSymbolsWithoutUnicodeEquivalent() {
         string body = "<w:p><w:r><w:t xml:space=\"preserve\">Tick </w:t></w:r>" +
-            "<w:r><w:sym w:font=\"Wingdings\" w:char=\"F0FC\"/></w:r></w:p>";
+            "<w:r><w:sym w:font=\"Wingdings 2\" w:char=\"F050\"/></w:r></w:p>";
 
         ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
 
@@ -95,7 +135,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_DoesNotReportSymbolsInHiddenText() {
         string body = "<w:p><w:r><w:t xml:space=\"preserve\">Tick </w:t></w:r>" +
-            "<w:r><w:rPr><w:vanish/></w:rPr><w:sym w:font=\"Wingdings\" w:char=\"F0FC\"/></w:r></w:p>";
+            "<w:r><w:rPr><w:vanish/></w:rPr><w:sym w:font=\"Wingdings 2\" w:char=\"F050\"/></w:r></w:p>";
 
         ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
 
@@ -149,7 +189,7 @@ public partial class Word {
             "fillcolor=\"silver\" stroked=\"f\"><v:fill opacity=\".5\"/>" +
             "<v:textpath style=\"font-family:&quot;Calibri&quot;;font-size:1pt\" string=\"DRAFTCOPY\"/></v:shape></w:pict></w:r></w:p></w:hdr>";
 
-        string text = ConvertSilentOmissionDocument("<w:p><w:r><w:t>Body under watermark</w:t></w:r></w:p>", out _, headerXml: header);
+        string text = ConvertSilentOmissionDocument("<w:p><w:r><w:t>Body under watermark</w:t></w:r></w:p>", out _, headerXml: header, inDrawingOrder: true);
 
         Assert.Contains("DRAFTCOPY", text, StringComparison.Ordinal);
     }
@@ -176,9 +216,22 @@ public partial class Word {
         }
         string header = "<w:hdr " + SilentOmissionNamespaces + ">" + paragraph + "</w:hdr>";
 
-        string text = ConvertSilentOmissionDocument("<w:p><w:r><w:t>Body under watermark</w:t></w:r></w:p>", out _, headerXml: header);
+        string text = ConvertSilentOmissionDocument("<w:p><w:r><w:t>Body under watermark</w:t></w:r></w:p>", out _, headerXml: header, inDrawingOrder: true);
 
         Assert.Equal(drawn, text.Contains("DRAFTCOPY", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void SaveAsPdf_DrawsTheVisibleWatermarkBehindAHiddenOne() {
+        string Watermark(string text, string style) => "<w:pict><v:shape id=\"PowerPlusWaterMarkObject1\" type=\"#_x0000_t136\" " +
+            "style=\"position:absolute;width:400pt;height:100pt;z-index:-251657216;" + style + "mso-position-horizontal:center;mso-position-vertical:center\" " +
+            "fillcolor=\"silver\" stroked=\"f\"><v:textpath style=\"font-family:&quot;Calibri&quot;;font-size:1pt\" string=\"" + text + "\"/></v:shape></w:pict>";
+        string header = "<w:hdr " + SilentOmissionNamespaces + "><w:p><w:r>" + Watermark("HIDDENMARK", "visibility:hidden;") + Watermark("DRAFTCOPY", "") + "</w:r></w:p></w:hdr>";
+
+        string text = ConvertSilentOmissionDocument("<w:p><w:r><w:t>Body under watermark</w:t></w:r></w:p>", out _, headerXml: header, inDrawingOrder: true);
+
+        Assert.Contains("DRAFTCOPY", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("HIDDENMARK", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -244,6 +297,58 @@ public partial class Word {
         AssertSilentOmissionReported(report, "content-omitted", OfficeConversionLossKind.Omission);
     }
 
+    [Theory]
+    [InlineData("inside")]
+    [InlineData("around")]
+    [InlineData("deleted")]
+    public void SaveAsPdf_MarksTrackedRubyBaseText(string scenario) {
+        string revision = scenario == "deleted" ? "del" : "ins";
+        string Track(string content) => "<w:" + revision + " w:id=\"7\" " + ReviewMarkupRevision + ">" + content + "</w:" + revision + ">";
+        string text = scenario == "deleted" ? "<w:r><w:delText>TRACKED</w:delText></w:r>" : "<w:r><w:t>TRACKED</w:t></w:r>";
+        string ruby = RubyRun(scenario == "around" ? text : Track(text));
+
+        using PdfPigDocument pdf = RenderBalloons("<w:p><w:r><w:t xml:space=\"preserve\">Plain </w:t></w:r>" + (scenario == "around" ? Track(ruby) : ruby) + "</w:p>", string.Empty);
+
+        var words = pdf.GetPage(1).GetWords().ToList();
+        Assert.Equal(new[] { "Plain", "TRACKED" }, words.Select(word => word.Text));
+        Assert.NotEqual(words[0].Letters[0].Color.ToRGBValues(), words[1].Letters[0].Color.ToRGBValues());
+        Assert.Single(ChangeBars(pdf.GetPage(1)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_LinksRubyBaseText(bool inside) {
+        string Link(string content) => "<w:hyperlink w:anchor=\"Target\">" + content + "</w:hyperlink>";
+        const string text = "<w:r><w:t>BASE</w:t></w:r>";
+        using WordDocument document = LoadReviewMarkupDocument("<w:p>" + (inside ? RubyRun(Link(text)) : Link(RubyRun(text))) +
+            "</w:p><w:p><w:bookmarkStart w:id=\"1\" w:name=\"Target\"/><w:r><w:t>END</w:t></w:r><w:bookmarkEnd w:id=\"1\"/></w:p>");
+
+        byte[] bytes = document.ToPdf().ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
+
+        Assert.Equal("Target", Assert.Single(PdfInspector.Inspect(bytes).LinkAnnotations).DestinationName);
+    }
+
+    private static string RubyRun(string baseText) =>
+        "<w:r><w:ruby><w:rubyPr><w:hps w:val=\"10\"/><w:hpsRaise w:val=\"18\"/><w:hpsBaseText w:val=\"20\"/><w:lid w:val=\"ja-JP\"/></w:rubyPr>" +
+        "<w:rt><w:r><w:t>GUIDE</w:t></w:r></w:rt><w:rubyBase>" + baseText + "</w:rubyBase></w:ruby></w:r>";
+
+    // Direction marks and a field in ruby base text only wrap the runs in them.
+    [Theory]
+    [InlineData("<w:bdo w:val=\"ltr\"><w:r><w:t>WRAPPED</w:t></w:r></w:bdo>")]
+    [InlineData("<w:dir w:val=\"ltr\"><w:r><w:t>WRAPPED</w:t></w:r></w:dir>")]
+    [InlineData("<w:r><w:ruby><w:rubyPr><w:hps w:val=\"10\"/><w:hpsRaise w:val=\"18\"/><w:hpsBaseText w:val=\"20\"/><w:lid w:val=\"ja-JP\"/></w:rubyPr>" +
+        "<w:rt><w:r><w:t>GUIDE</w:t></w:r></w:rt><w:rubyBase><w:fldSimple w:instr=\" QUOTE WRAPPED \"><w:r><w:t>WRAPPED</w:t></w:r></w:fldSimple></w:rubyBase></w:ruby></w:r>")]
+    public void SaveAsPdf_DrawsWrappedTextBetweenOtherRuns(string wrapped) {
+        string Paragraph(string before, string after) =>
+            "<w:p><w:r><w:t>" + before + "</w:t></w:r>" + wrapped + "<w:r><w:t>" + after + "</w:t></w:r></w:p>";
+
+        string text = ConvertSilentOmissionDocument(Paragraph("BODY", "END"), out _, headerXml: "<w:hdr " + SilentOmissionNamespaces + ">" + Paragraph("HEAD", "TAIL") + "</w:hdr>");
+
+        Assert.Contains("BODYWRAPPEDEND", text, StringComparison.Ordinal);
+        Assert.Contains("HEADWRAPPEDTAIL", text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void SaveAsPdf_ReportsVerticalAndCombinedEastAsianRuns() {
         string body = "<w:p><w:r><w:rPr><w:eastAsianLayout w:id=\"1\" w:vert=\"1\"/></w:rPr><w:t>Upright</w:t></w:r>" +
@@ -281,14 +386,14 @@ public partial class Word {
 
     /// <summary>Converts the document and returns its first page's words joined without spaces.</summary>
     private static string ConvertSilentOmissionDocument(string bodyXml, out OfficeConversionReport report,
-        string sectionProperties = "", string? headerXml = null, string? footnotesXml = null) {
+        string sectionProperties = "", string? headerXml = null, string? footnotesXml = null, bool inDrawingOrder = false) {
         using WordDocument document = LoadSilentOmissionDocument(bodyXml, sectionProperties, headerXml, footnotesXml);
         using var output = document.ToPdf(null, out report);
         using PdfPigDocument pdf = PdfPigDocument.Open(output.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
-        return string.Concat(pdf.GetPage(1).GetWords().Select(word => word.Text));
+        return inDrawingOrder ? pdf.GetPage(1).Text : string.Concat(pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
-    private static WordDocument LoadSilentOmissionDocument(string bodyXml, string sectionProperties, string? headerXml, string? footnotesXml) {
+    private static WordDocument LoadSilentOmissionDocument(string bodyXml, string sectionProperties, string? headerXml, string? footnotesXml, string? styleXml = null) {
         var package = new MemoryStream();
         using (WordDocument template = WordDocument.Create()) {
             template.AddParagraph("placeholder");
@@ -301,6 +406,11 @@ public partial class Word {
                 "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document " + SilentOmissionNamespaces + "><w:body>" +
                 bodyXml + "<w:sectPr>" + headerReference + sectionProperties +
                 "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>");
+            if (styleXml != null) {
+                string styles;
+                using (var reader = new StreamReader(archive.GetEntry("word/styles.xml")!.Open())) styles = reader.ReadToEnd();
+                ReplaceReviewMarkupEntry(archive, "word/styles.xml", styles.Replace("</w:styles>", styleXml + "</w:styles>"));
+            }
             if (headerXml != null) {
                 AddSilentOmissionPart(archive, "header1.xml", "rIdSilentHeader", headerXml,
                     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/header",

@@ -13,8 +13,8 @@ public sealed class SevenZipArchiveWriterTests {
 
         using var first = new MemoryStream();
         using var second = new MemoryStream();
-        TestArchives.Write(ArchiveFormat.SevenZip, first, entries);
-        TestArchives.Write(ArchiveFormat.SevenZip, second, entries);
+        TestArchives.Write(ArchiveFormat.SevenZip, first, entries, new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Stored });
+        TestArchives.Write(ArchiveFormat.SevenZip, second, entries, new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Stored });
         Assert.Equal(first.ToArray(), second.ToArray());
         Assert.True(first.CanWrite);
 
@@ -59,7 +59,8 @@ public sealed class SevenZipArchiveWriterTests {
     /// <summary>libarchive and SharpCompress reject a header without SubStreamsInfo, although the format marks it as optional.</summary>
     [Fact]
     public void IndependentFoldersStoreTheirDigestsInSubStreamsInfoAsSevenZipDoes() {
-        byte[] encoded = Write(new[] { ArchiveWriteEntry.File("a", new byte[] { 65 }), ArchiveWriteEntry.File("b", new byte[] { 66 }) }, new());
+        byte[] encoded = Write(new[] { ArchiveWriteEntry.File("a", new byte[] { 65 }), ArchiveWriteEntry.File("b", new byte[] { 66 }) },
+            new() { Compression = ArchiveCompression.Stored });
         byte[] streams = {
             0x01, 0x04, // Header, MainStreamsInfo
             0x06, 0, 2, 0x09, 1, 1, 0, // PackInfo: two one-byte streams

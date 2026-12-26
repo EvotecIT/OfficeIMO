@@ -81,7 +81,7 @@ public sealed class VisioDrawingPdfFidelityTests {
         Assert.Empty(LabelBackings(unset.ToDrawingsResult().Value[0], "auth"));
 
         System.Xml.Linq.XElement styledLabel = SvgConnector(styled.Pages[0], connector.Id);
-        Assert.Contains(styledLabel.Elements(), element => (string?)element.Attribute("data-officeimo-connector-label-background") == "true"
+        Assert.Contains(styledLabel.Descendants(), element => (string?)element.Attribute("data-officeimo-connector-label-background") == "true"
             && string.Equals((string?)element.Attribute("fill"), "#FFFFFF", StringComparison.OrdinalIgnoreCase) && element.Attribute("fill-opacity") == null);
         Assert.DoesNotContain("data-officeimo-connector-label-background", unset.Pages[0].ToSvgText(), StringComparison.Ordinal);
 

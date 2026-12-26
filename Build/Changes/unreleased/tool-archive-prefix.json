@@ -1,0 +1,11 @@
+{
+  "kind": "changed",
+  "pr": 4878,
+  "packages": [
+    "OfficeIMO.Tool"
+  ],
+  "breaking": [
+    "tool/archive-prefix-option"
+  ],
+  "description": "`officeimo archive` takes `--max-prefix-bytes` for bytes before a ZIP or 7z archive, such as a self-extractor, instead of `--max-zip-prefix-bytes` for ZIP only."
+}

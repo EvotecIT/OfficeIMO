@@ -249,7 +249,7 @@ enum DocumentActions {
     static func text(of input: URL, named name: String) async throws -> String {
         let document = try await open(input, named: name)
         let facts = try await document.facts()
-        guard facts.canExtractText else { throw IntentProblem.message(String(localized: "“\(name)” doesn’t allow its text to be copied.")) }
+        guard facts.canExtractContent else { throw IntentProblem.message(String(localized: "“\(name)” doesn’t allow its text to be copied.")) }
         var pages: [String] = []
         for page in facts.pages.map(\.number) {
             try Task.checkCancellation()

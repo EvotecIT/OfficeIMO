@@ -49,12 +49,47 @@ internal static class WordInlineCollections {
         }
     }
 
+    /// <summary>
+    /// The paragraphs, tables and other blocks in reading order. Block <c>w:customXml</c> only marks its content, so the
+    /// blocks it holds take its place; with <paramref name="expandControls"/> so do the blocks of a content control.
+    /// </summary>
+    internal static IEnumerable<OfficeXmlNode> FlattenBlocks(IEnumerable<OfficeXmlNode> blocks, bool expandControls, int depth = 0) {
+        if (depth >= 128) throw new InvalidDataException("Word block containers exceed the supported depth.");
+        foreach (OfficeXmlNode block in blocks) {
+            OfficeXmlNode content = default;
+            if (block.IsModelElement()) {
+                if (block.Is(WordXml.W, "customXml")) content = block;
+                else if (expandControls && block.Is(WordXml.W, "sdt") && !WordWatermark.IsBuildingBlock(block)) content = block.WChild("sdtContent");
+            }
+            if (content.IsNone) {
+                yield return block;
+                continue;
+            }
+            foreach (OfficeXmlNode nested in FlattenBlocks(content.SelectedChildren(), expandControls, depth + 1)) yield return nested;
+        }
+    }
+
+    /// <summary>
+    /// The paragraphs that hold the text of a story in reading order, including the ones inside content controls,
+    /// <c>w:customXml</c> and table cells. For outputs whose notes or running text hold paragraphs only.
+    /// </summary>
+    internal static IEnumerable<OfficeXmlNode> TextParagraphs(OfficeXmlNode story, int depth = 0) {
+        if (depth >= 128) throw new InvalidDataException("Word tables exceed the supported depth.");
+        foreach (OfficeXmlNode block in FlattenBlocks(story.SelectedChildren(), expandControls: true)) {
+            if (!block.IsModelElement()) continue;
+            if (block.Is(WordXml.W, "p")) yield return block;
+            else if (block.Is(WordXml.W, "tbl"))
+                foreach (OfficeXmlNode cell in TableCells(block, includeNestedTables: false))
+                    foreach (OfficeXmlNode paragraph in TextParagraphs(cell, depth + 1)) yield return paragraph;
+        }
+    }
+
     internal static IEnumerable<OfficeXmlNode> InlineElements(OfficeXmlNode paragraph, string name, int depth = 0) {
         if (depth >= 256) throw new InvalidDataException("Word inline content exceeds the supported depth.");
         foreach (OfficeXmlNode child in paragraph.SelectedChildren()) {
             if (child.NamespaceId != WordXml.W) continue;
             if (child.LocalName == name) yield return child;
-            if (child.LocalName is "ins" or "moveTo" or "customXml" or "smartTag")
+            if (child.LocalName is "ins" or "moveTo" or "customXml" or "smartTag" or "bdo" or "dir")
                 foreach (OfficeXmlNode nested in InlineElements(child, name, depth + 1)) yield return nested;
         }
     }

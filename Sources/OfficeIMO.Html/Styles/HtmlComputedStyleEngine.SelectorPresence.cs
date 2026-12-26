@@ -9,11 +9,13 @@ public static partial class HtmlComputedStyleEngine {
         private readonly HashSet<string> _ids = new(StringComparer.Ordinal);
         private readonly HashSet<string> _classes = new(StringComparer.Ordinal);
         private readonly bool _quirksMode;
+        internal bool HasShadowTrees { get; }
 
         internal DocumentSelectorPresence(IHtmlDocument document) {
             _quirksMode = UsesQuirksIdClassMatching(document);
             foreach (IElement element in document.QuerySelectorAll("*")) {
                 _tags.Add(element.LocalName ?? element.TagName ?? string.Empty);
+                HasShadowTrees |= element.HasAttribute(HtmlShadowScope.HostAttribute);
                 string id = element.Id ?? string.Empty;
                 if (id.Length > 0) _ids.Add(SelectorIdentityKey(id, _quirksMode));
                 foreach (string name in element.ClassList) _classes.Add(SelectorIdentityKey(name, _quirksMode));

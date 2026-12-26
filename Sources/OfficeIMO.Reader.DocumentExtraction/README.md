@@ -150,3 +150,10 @@ property are rejected with `NotSupportedException`, as the abstraction requires 
   HTML). PDF links and spreadsheet cell links appear in `officeimo.links` only. Readers report a link's text but
   not its position, so a link whose text also appears unlinked in the same paragraph is left in `officeimo.links`
   rather than attached to the wrong words.
+
+## Targets and dependencies
+
+- Target: `net10.0`.
+- OfficeIMO dependencies: `OfficeIMO.Reader.Core`.
+- External dependencies: the preview packages `Microsoft.Extensions.DocumentExtraction` and `Microsoft.Extensions.DocumentExtraction.Abstractions`, which bring in `Microsoft.Extensions.AI.Abstractions`.
+- License: MIT.

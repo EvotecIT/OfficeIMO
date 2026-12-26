@@ -136,8 +136,8 @@ internal static class MimeSmimeExtractor {
             headers,
             diagnostics,
             "message");
-        MimeValue contentType = MimeValueParser.Parse(
-            MimeHeaderParser.GetValue(headers, "Content-Type"),
+        MimeValue contentType = MimeValueParser.ParseContentType(
+            headers,
             "text/plain",
             diagnostics,
             "message");

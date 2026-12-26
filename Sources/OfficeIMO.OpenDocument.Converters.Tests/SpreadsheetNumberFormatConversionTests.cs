@@ -304,8 +304,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
 
         Assert.Equal(OdsDataStyleKind.Number, style.Kind);
         Assert.Equal(2, style.DecimalPlaces);
-        Assert.Contains(conversion.Report.Mappings, mapping =>
-            mapping.Feature == "cell-format-details" && mapping.Status == OdfConversionMappingStatus.Unsupported);
+        Assert.Equal("0.00\"%\"", style.ToExcelNumberFormatCode());
     }
 
     [Fact]

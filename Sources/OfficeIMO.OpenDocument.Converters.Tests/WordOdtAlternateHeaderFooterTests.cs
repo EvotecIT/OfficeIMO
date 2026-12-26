@@ -90,6 +90,29 @@ public sealed class WordOdtAlternateHeaderFooterTests {
             mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Count == 1);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PageMarginsStayWhenOnlyAFirstOrEvenPageHasAHeaderAndFooter(bool firstPage) {
+        using WordDocument word = WordDocument.Create();
+        word.AddParagraph("Body");
+        WordPageSetup setup = word.Sections[0].PageSetup;
+        setup.Margins.Top = OfficeLength.Points(72);
+        setup.Margins.Bottom = OfficeLength.Points(90);
+        setup.Margins.HeaderDistance = setup.Margins.FooterDistance = OfficeLength.Points(36);
+        if (firstPage) setup.DifferentFirstPage = true; else setup.DifferentOddAndEvenPages = true;
+        (firstPage ? setup.FirstPageHeader : setup.EvenPageHeader).AddParagraph("Header");
+        (firstPage ? setup.FirstPageFooter : setup.EvenPageFooter).AddParagraph("Footer");
+        OdtDocument odt = word.ToOdt();
+        // Other programs turn the default header and footer off instead of leaving them empty.
+        odt.PageLayout.Header.IsDisplayed = odt.PageLayout.Footer.IsDisplayed = false;
+
+        using WordDocument result = odt.ToWord();
+
+        Assert.Equal(new[] { 72D, 90D, 36D, 36D }, new[] { result.Sections[0].PageSetup.Margins.Top, result.Sections[0].PageSetup.Margins.Bottom,
+            result.Sections[0].PageSetup.Margins.HeaderDistance, result.Sections[0].PageSetup.Margins.FooterDistance }.Select(length => length!.Value.ToPoints()));
+    }
+
     [Fact]
     public void WordFirstAndEvenStoriesRoundTripThroughNativeOdt() {
         using WordDocument word = WordDocument.Create();
@@ -152,7 +175,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
     }
 
     [Fact]
-    public void AlternateHeaderTableIsReportedAsLossBeforeWordConversion() {
+    public void AlternateHeaderKeepsItsTableInWord() {
         OdtDocument odt = OdtDocument.Create();
         odt.AddParagraph("Body");
         odt.PageLayout.EnsureFirstHeader().AddParagraph("Visible first header");
@@ -161,17 +184,14 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         firstHeader.Add(new XElement(OdfNamespaces.Table + "table",
             new XElement(OdfNamespaces.Table + "table-row",
                 new XElement(OdfNamespaces.Table + "table-cell",
-                    new XElement(OdfNamespaces.Text + "p", "Unmapped table text")))));
+                    new XElement(OdfNamespaces.Text + "p", "Table text")))));
         odt.Package.MarkXmlDirty("styles.xml");
 
         OdfConversionResult<WordDocument> conversion = odt.ConvertToWordWithEvidence();
         using WordDocument word = conversion.Value;
         Assert.Equal("Visible first header", Assert.Single(word.Sections[0].PageSetup.FirstPageHeader.Paragraphs).Text);
-        Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "header-footer-blocks" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-        Assert.Throws<OdfConversionLossException>(() => odt.ConvertToWordWithEvidence(new OdtWordExportOptions {
-            LossPolicy = OfficeLossPolicy.Fail
-        }));
+        Assert.Equal("Table text", Assert.Single(word.Sections[0].PageSetup.FirstPageHeader.Tables).Rows[0].Cells[0].Paragraphs[0].Text);
+        Assert.False(conversion.Report.HasLoss);
     }
 
     [Fact]

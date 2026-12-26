@@ -12,7 +12,7 @@ public sealed partial class HtmlRenderPage {
         // do not redefine the region's local layout rectangle.
         var content = region.Visuals.Select(visual => visual is HtmlRenderEffectGroup effect && effect.Source == region.Source
             ? new HtmlRenderEffectGroup(effect.X, effect.Y, effect.Width, effect.Height, OfficeTransform.Identity,
-                effect.Opacity, effect.Visuals, effect.PaintOrder, effect.Source, effect.LayoutY)
+                effect.Opacity, effect.Visuals, effect.PaintOrder, effect.Source, effect.LayoutY, effect.Effects)
             : visual);
         return new HtmlRenderPage(PageNumber, region.Width, region.Height,
             content.Select((visual, index) => visual.Translate(-region.X, -region.Y, index)), fonts: _fonts);

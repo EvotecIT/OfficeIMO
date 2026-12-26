@@ -46,7 +46,7 @@ namespace OfficeIMO.Word {
                     return false;
                 }
 
-                if (!TryResolveTableAddressRange(rows, startAddress, endAddress, out IReadOnlyList<decimal> values, out diagnostic)) {
+                if (!TryResolveTableAddressRange(candidate, rows, startAddress, endAddress, out IReadOnlyList<decimal> values, out diagnostic)) {
                     return false;
                 }
 

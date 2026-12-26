@@ -488,7 +488,8 @@ internal sealed partial class StudioNativeDocument : IDisposable {
             } else {
                 PdfStandardPermissions allowed = PdfStandardPermissions.All;
                 if (!request.AllowPrinting) allowed &= ~(PdfStandardPermissions.Print | PdfStandardPermissions.HighQualityPrint);
-                if (!request.AllowCopying) allowed &= ~(PdfStandardPermissions.CopyContents | PdfStandardPermissions.Accessibility);
+                // Screen readers keep their access: PDF 2.0 deprecates taking it away.
+                if (!request.AllowCopying) allowed &= ~PdfStandardPermissions.CopyContents;
                 if (!request.AllowChanges) {
                     allowed &= ~(PdfStandardPermissions.ModifyContents | PdfStandardPermissions.ModifyAnnotations |
                         PdfStandardPermissions.FillForms | PdfStandardPermissions.AssembleDocument);

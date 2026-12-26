@@ -22,7 +22,7 @@ public sealed class EmailAsyncReaderProjectionTests {
         if (kind == "mbox") bytes = Encoding.ASCII.GetBytes("From sender@example.test Wed Sep 30 12:00:00 2026\r\n").Concat(bytes).ToArray();
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandler(new ReaderEmailOptions {
             MessageOptions = new EmailLoadOptions { IncludeEmbeddedMessages = kind == "mbox" },
-            MailboxOptions = new EmailMailboxLoadOptions { MessageOptions = new EmailLoadOptions { IncludeEmbeddedMessages = false } }
+            MailboxOptions = new EmailMailboxLoadOptions { LoadOptions = new EmailLoadOptions { IncludeEmbeddedMessages = false } }
         }).Build();
         using var source = new MemoryStream(bytes);
         var result = asynchronous ? await reader.ReadDocumentAsync(source, "parent." + kind)

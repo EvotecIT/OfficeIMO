@@ -9,7 +9,7 @@ public sealed class PdfRedactionVerificationOptions : IPdfOperationCancellation 
     private readonly List<string> _retainedTextMarkers = new List<string>();
     private readonly List<IPdfRedactionExternalValidator> _externalValidators = new List<IPdfRedactionExternalValidator>();
 
-    /// <summary>Text markers that must not remain extractable after redaction.</summary>
+    /// <summary>Text markers that must not remain in the page text, annotation contents or form field values after redaction.</summary>
     public IList<string> RemovedTextMarkers => _removedTextMarkers;
 
     /// <summary>Text markers that must remain extractable after redaction.</summary>

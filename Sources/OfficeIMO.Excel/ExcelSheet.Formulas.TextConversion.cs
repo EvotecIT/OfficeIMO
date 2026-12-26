@@ -7,7 +7,13 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateTextConversion(string function, IReadOnlyList<string> tokens, out FormulaArgumentValue result) {
             result = default;
             if (tokens.Count == 0 || tokens.Count > (function == "NUMBERVALUE" ? 3 : 1)) return false;
-            if (!TryResolveFormulaArgument(tokens[0], out FormulaArgumentValue value) || value.IsUnresolvedFormula) return false;
+            // T reads the first cell of a range.
+            FormulaArgumentValue value;
+            if (function == "T" && MayBeRange(tokens[0])
+                && TryResolveFormulaRangeReferenceWithError(tokens[0], out ExcelSheet sheet, out int top, out int left, out _, out _, out _))
+                value = ResolveFormulaDependency(sheet, top, left);
+            else if (!TryResolveFormulaArgument(tokens[0], out value)) return false;
+            if (value.IsUnresolvedFormula) return false;
             if (function == "NUMBERVALUE") return TryEvaluateNumberValue(value, tokens, out result);
             if (value.IsError) {
                 result = value;

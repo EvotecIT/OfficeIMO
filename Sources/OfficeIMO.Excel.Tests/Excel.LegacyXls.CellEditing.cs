@@ -70,6 +70,15 @@ public sealed class ExcelLegacyCellEditingTests {
         }
     }
     [Fact]
+    public void Rows_added_by_an_edit_get_the_default_height_of_the_sheet() {
+        using var seed = ExcelDocument.Create(); seed.AddSheet("Data").Cell(1, 1).Value("First");
+        using var document = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+        document.Sheets[0].Cell(5, 1).Value("Added");
+        Assert.True(OfficeCompoundFileReader.TryRead(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }), out OfficeCompoundFile? compound, out _));
+        var rows = BiffRecordReader.ReadRecords(compound!.Streams["Workbook"], new()).Where(record => record.Type == 0x0208);
+        Assert.Equal(new[] { 300, 300 }, rows.Select(record => (int)BiffRecordReader.ReadUInt16(record.Payload, 6)));
+    }
+    [Fact]
     public void New_RGB_styles_reuse_only_unreferenced_native_palette_slots() {
         using var seed = ExcelDocument.Create(); var sheet = seed.AddSheet("Data");
         sheet.Cell(1, 1).Value("Original"); sheet.Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));

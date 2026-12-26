@@ -2,7 +2,7 @@ namespace OfficeIMO.Email;
 
 internal static partial class MimeWriter {
     private static string? FormatSubjectHeader(string? subject) =>
-        string.IsNullOrWhiteSpace(subject) ? null : string.Concat("Subject: ", EncodeHeaderText(subject!));
+        string.IsNullOrWhiteSpace(subject) ? null : FormatHeaderField("Subject", subject!);
 
     internal static byte[] SerializeSubjectHeader(string? subject) {
         string? header = FormatSubjectHeader(subject);
@@ -27,9 +27,7 @@ internal static partial class MimeWriter {
             WriteRecipientHeader(output, document, EmailRecipientKind.ReplyTo, "Reply-To");
         }
         if (document.Date.HasValue) {
-            WriteLine(output, string.Concat("Date: ",
-                document.Date.Value.ToString("ddd, dd MMM yyyy HH:mm:ss ", CultureInfo.InvariantCulture),
-                FormatTimeZoneOffset(document.Date.Value.Offset)));
+            WriteLine(output, string.Concat("Date: ", FormatDate(document.Date.Value)));
         } else if (document.Headers.FirstOrDefault(header => string.Equals(header.Name, "Date", StringComparison.OrdinalIgnoreCase))
                    is { } unreadable && !string.IsNullOrWhiteSpace(unreadable.Value) &&
                    !MimeDateParser.TryParse(unreadable.Value, out _, out _)) {
@@ -41,6 +39,12 @@ internal static partial class MimeWriter {
         }
         WriteThreadingHeader(output, document, "References", document.MessageMetadata.InternetReferences);
         WriteThreadingHeader(output, document, "In-Reply-To", document.MessageMetadata.InReplyToId);
+        if (!document.Headers.Any(header => header.Name.Equals("Accept-Language", StringComparison.OrdinalIgnoreCase) ||
+            header.Name.Equals("X-Accept-Language", StringComparison.OrdinalIgnoreCase))) {
+            WriteThreadingHeader(output, document, "Accept-Language",
+                document.Mapi.GetValueOrDefault(MapiKnownProperties.PidName.AcceptLanguage));
+        }
+        HashSet<string> conversationHeaders = WriteConversationHeaders(output, document);
         EmailHeader[] projectedMetadataHeaders = MimeMessageMetadataProjection.CreateHeaders(document,
             preserveRawReceiptAddressList: options.RequirePortableMailboxAddresses).ToArray();
         foreach (EmailHeader header in projectedMetadataHeaders) {
@@ -49,7 +53,8 @@ internal static partial class MimeWriter {
         var projectedMetadataNames = new HashSet<string>(
             projectedMetadataHeaders.Select(header => header.Name), StringComparer.OrdinalIgnoreCase);
         foreach (EmailHeader header in document.Headers) {
-            if (projectedMetadataNames.Contains(header.Name) || EmailTransportIntegrity.ShouldOmit(header.Name, options)) continue;
+            if (projectedMetadataNames.Contains(header.Name) || conversationHeaders.Contains(header.Name) ||
+                EmailTransportIntegrity.ShouldOmit(header.Name, options)) continue;
             if (options.RequirePortableMailboxAddresses && MimeMessageMetadataProjection.IsReceiptHeader(header.Name)) {
                 WriteProjectedMetadataHeader(output, header, options);
             } else if (!ManagedHeaders.Contains(header.Name)) {
@@ -57,6 +62,9 @@ internal static partial class MimeWriter {
             }
         }
     }
+
+    private static string FormatDate(DateTimeOffset date) => string.Concat(
+        date.ToString("ddd, dd MMM yyyy HH:mm:ss ", CultureInfo.InvariantCulture), FormatTimeZoneOffset(date.Offset));
 
     private static void WriteRetainedHeader(Stream output, EmailHeader header) {
         string name = MimeHeaderSafety.SanitizeName(header.Name);
@@ -66,12 +74,12 @@ internal static partial class MimeWriter {
             return;
         }
 
-        WriteLine(output, string.Concat(name, ": ", EncodeHeaderText(header.Value)));
+        WriteLine(output, FormatHeaderField(name, header.Value));
     }
 
     private static void WriteProjectedMetadataHeader(Stream output, EmailHeader header, EmailSaveOptions options) {
         if (!MimeMessageMetadataProjection.IsReceiptHeader(header.Name)) {
-            WriteLine(output, string.Concat(header.Name, ": ", EncodeHeaderText(header.Value)));
+            WriteLine(output, FormatHeaderField(header.Name, header.Value));
             return;
         }
 
@@ -81,8 +89,9 @@ internal static partial class MimeWriter {
         if (options.RequirePortableMailboxAddresses) addressesToWrite = addressesToWrite.Where(IsPortableAddress);
         string[] addresses = addressesToWrite.Select(FormatAddress).ToArray();
         if (options.RequirePortableMailboxAddresses && addresses.Length == 0) return;
-        string value = addresses.Length == 0 ? EncodeHeaderText(header.Value) : string.Join(",\r\n ", addresses);
-        WriteLine(output, string.Concat(header.Name, ": ", value));
+        WriteLine(output, addresses.Length == 0
+            ? FormatHeaderField(header.Name, header.Value)
+            : string.Concat(header.Name, ": ", string.Join(",\r\n ", addresses)));
     }
 
     private static void WriteFoldedRawHeader(Stream output, string name, string value) {
@@ -204,6 +213,26 @@ internal static partial class MimeWriter {
     }
 
     private static bool IsPortableAddress(EmailAddress address) => EmailSmtpAddress.NormalizeValue(address.Address) != null;
+
+    // Outlook sends its conversation in these headers. A message that has none keeps its retained ones.
+    private static HashSet<string> WriteConversationHeaders(Stream output, EmailDocument document) {
+        var written = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string? topic = document.MessageMetadata.ConversationTopic;
+        if (!string.IsNullOrWhiteSpace(topic)) {
+            WriteLine(output, FormatHeaderField("Thread-Topic", topic!, MimeTextCodec.ContainsEncodedWord(topic!)));
+            written.Add("Thread-Topic");
+        }
+        if (document.MessageMetadata.ConversationIndex is { Length: > 0 } index) {
+            string encoded = System.Convert.ToBase64String(index);
+            // Long conversations exceed the line limit. Folding whitespace is not part of the base64 value.
+            for (int offset = 0; offset < encoded.Length; offset += 64) {
+                WriteLine(output, string.Concat(offset == 0 ? "Thread-Index: " : " ",
+                    encoded.Substring(offset, Math.Min(64, encoded.Length - offset))));
+            }
+            written.Add("Thread-Index");
+        }
+        return written;
+    }
 
     private static void WriteThreadingHeader(Stream output, EmailDocument document, string name, string? fallbackValue) {
         EmailHeader? retained = document.Headers.FirstOrDefault(header =>

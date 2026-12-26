@@ -31,7 +31,7 @@ internal static partial class PdfWriter {
             double baselineOffset = prepared.Program is IOfficeFontBaselineMetrics metrics
                 ? metrics.BaselineOffset(size) : prepared.Program.LineHeight(size) * .8D;
             const int MaximumOutlinePoints = 1_000_000;
-            List<List<OfficePoint>> contours = prepared.GetContours(0D, -baselineOffset, size,
+            List<List<OfficePoint>> contours = prepared.GetStyledContours(baselineOffset, size,
                 MaximumOutlinePoints, cancellationToken, preparedDrawingCffBudget ??= new OfficeCffOperationBudget());
             var commands = new List<OfficePathCommand>();
             foreach (List<OfficePoint> contour in contours) {

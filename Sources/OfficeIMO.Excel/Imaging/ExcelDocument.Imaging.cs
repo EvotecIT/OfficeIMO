@@ -54,6 +54,17 @@ namespace OfficeIMO.Excel {
                 cancellationToken.ThrowIfCancellationRequested();
                 pages.AddRange(sheet.PlanImagePages(sheetOptions, applyPageSelector: false, cancellationToken));
             }
+            if (resolved.PageSelector == null && pages.Count > 0) {
+                List<OfficeDiagnostic> chartSheets = ChartSheets
+                    .Where(chartSheet => !chartSheet.Hidden || resolved.IncludesHidden(ExcelHiddenContent.Sheets))
+                    .Select(chartSheet => ExcelImageExportDiagnosticClassifier.Create(OfficeDiagnosticSeverity.Warning,
+                        OfficeDiagnosticCodes.UnsupportedChart, "Chart sheet '" + chartSheet.Name + "' is not drawn.", chartSheet.Name)).ToList();
+                if (chartSheets.Count > 0) {
+                    ExcelSheet.ExcelWorksheetImagePage first = pages[0];
+                    pages[0] = new ExcelSheet.ExcelWorksheetImagePage(first.Sheet, first.Range.WithDiagnostics(chartSheets), first.Options,
+                        first.HeaderFooter, first.PageNumber, first.PageCount);
+                }
+            }
             return pages.AsReadOnly();
         }
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
@@ -39,12 +40,14 @@ public sealed partial class ExcelChart {
         if (bar != null) {
             OfficeXmlNode layer = plot.Child(C, "barChart");
             if (layer.Exists) {
+                // BIFF counts the space between bars: bars that overlap have a negative number.
+                int bars = -bar.OverlapPercentage;
                 OfficeXmlNode gapWidth = layer.Child(C, "gapWidth");
                 if (gapWidth.Exists) gapWidth.SetVal(bar.GapWidthPercentage.ToString(CultureInfo.InvariantCulture));
                 OfficeXmlNode overlap = layer.Child(C, "overlap");
-                if (overlap.Exists) overlap.SetVal(bar.OverlapPercentage.ToString(CultureInfo.InvariantCulture));
-                else if (bar.OverlapPercentage != 0 && gapWidth.Exists)
-                    gapWidth.InsertAfterSelf(layer.NewVal(C, "overlap", bar.OverlapPercentage.ToString(CultureInfo.InvariantCulture)));
+                if (overlap.Exists) overlap.SetVal(bars.ToString(CultureInfo.InvariantCulture));
+                else if (bars != 0 && gapWidth.Exists)
+                    gapWidth.InsertAfterSelf(layer.NewVal(C, "overlap", bars.ToString(CultureInfo.InvariantCulture)));
             }
         }
         if (properties != null) {
@@ -54,6 +57,32 @@ public sealed partial class ExcelChart {
         }
         if (!hasLegend) chart.RemoveChildren(C, "legend");
         ApplyLegacyChartAnchor(anchor);
+        Save();
+    }
+
+    /// <summary>Gives single columns, bars or slices of a series their own fill colors.</summary>
+    internal void SetLegacyPointColors(int seriesIndex, IReadOnlyDictionary<int, string> colors) {
+        if (colors.Count == 0) return;
+        ApplySeriesByIndex(seriesIndex, (OfficeXmlNode series) => {
+            foreach (KeyValuePair<int, string> point in colors) {
+                if (OfficeColor.TryParse(point.Value, out OfficeColor color))
+                    OfficeOpenXmlChartPointStyles.ApplyPoint(series, (uint)point.Key, new OfficeChartPointStyle(fillColor: color));
+            }
+        });
+        Save();
+    }
+
+    /// <summary>Draws the line of a line or scatter series as a curve.</summary>
+    internal void SetSeriesSmooth(int seriesIndex) {
+        ApplySeriesByIndex(seriesIndex, (OfficeXmlNode series) => {
+            OfficeXmlNode smooth = series.Child(C, "smooth");
+            if (smooth.IsNone) {
+                smooth = series.NewVal(C, "smooth", "1");
+                series.InsertBefore(smooth, series.Child(C, "extLst"));
+            } else {
+                smooth.SetVal("1");
+            }
+        });
         Save();
     }
 

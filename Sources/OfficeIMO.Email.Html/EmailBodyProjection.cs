@@ -132,6 +132,8 @@ public sealed class EmailBodyProjectionResult {
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>Bounded evidence for the selected body, without private text or decoded payloads. Null when inspection was not requested.</summary>
     public EmailBodyContentSafetyReport? ContentSafety { get; }
+    /// <summary>Whether the message declares that it runs from right to left. <see cref="Html"/> has only what is in its body, so it does not say it.</summary>
+    internal bool IsRightToLeft { get; init; }
 
     /// <summary>Resolves CID, content-location, resolved absolute URI, or filename without opening content.</summary>
     public EmailBodyResource? ResolveResource(string? reference, Uri? resolvedUri = null) =>
@@ -139,7 +141,7 @@ public sealed class EmailBodyProjectionResult {
 }
 
 /// <summary>Builds the canonical dependency-isolated safe email body projection.</summary>
-public static class EmailBodyProjection {
+internal static class EmailBodyProjection {
     /// <summary>Projects HTML, RTF, or text and indexes embedded resources under one policy.</summary>
     public static EmailBodyProjectionResult Create(EmailDocument source,
         EmailBodyProjectionOptions? options = null) {
@@ -224,6 +226,19 @@ public static class EmailBodyProjection {
         htmlOptions.BaseUri = baseUri;
         string safeHtml = CreateSafeEmailHtml(sourceDocument, keepDoctype: true);
         HtmlConversionDocument document = HtmlConversionDocument.Parse(safeHtml, htmlOptions);
+        // Invalid nesting around SVG, MathML and lists can parse into other elements once it is written out again.
+        // Repeat until the output reads back as itself, and leave those elements out of a message that never does.
+        for (int pass = 1; pass <= MaxReparsePasses && document.ProjectSourceDocument(EmailHtmlActiveContent.CanReparseDifferently); pass++) {
+            string repeated = CreateSafeEmailHtml(document, keepDoctype: true, removeReparsedContent: pass == MaxReparsePasses);
+            if (string.Equals(repeated, safeHtml, StringComparison.Ordinal)) break;
+            safeHtml = repeated;
+            if (pass == MaxReparsePasses) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_BODY_UNSTABLE_CONTENT_REMOVED",
+                    "SVG, MathML or selection list content was left out because its invalid nesting reads differently each time.",
+                    OfficeDiagnosticSeverity.Warning, "message/body"));
+            }
+            document = HtmlConversionDocument.Parse(safeHtml, htmlOptions);
+        }
         long declaredResourceBytes = 0;
         foreach (EmailBodyResource resource in projectedResources) {
             if (resource.Length <= 0) continue;
@@ -237,7 +252,10 @@ public static class EmailBodyProjection {
             declaredResourceBytes += resource.Length;
         }
         return new EmailBodyProjectionResult(sourceKind, safeHtml, source.Body.Text,
-            document, projectedResources, diagnostics.AsReadOnly(), baseUri, resourceIdentity, contentSafety);
+            document, projectedResources, diagnostics.AsReadOnly(), baseUri, resourceIdentity, contentSafety) {
+            IsRightToLeft = sourceDocument.ProjectSourceDocument(html => string.Equals(
+                (html.Body?.GetAttribute("dir") ?? html.DocumentElement?.GetAttribute("dir"))?.Trim(), "rtl", StringComparison.OrdinalIgnoreCase))
+        };
     }
 
     private static string PlainTextHtml(string text) =>
@@ -279,14 +297,17 @@ public static class EmailBodyProjection {
     private static Uri? ResolveBaseUri(string? value) =>
         Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) ? uri : null;
 
-    internal static string CreateSafeEmailHtml(HtmlConversionDocument document, bool keepDoctype = false) {
+    private const int MaxReparsePasses = 4;
+
+    internal static string CreateSafeEmailHtml(HtmlConversionDocument document, bool keepDoctype = false, bool removeReparsedContent = false) {
         AngleSharp.Html.Dom.IHtmlDocument safe = document.CreateNativeDocumentForConversion();
         EmailHtmlActiveContent.Remove(safe);
+        if (removeReparsedContent) EmailHtmlActiveContent.RemoveReparsedContent(safe);
         string styles = string.Concat(safe.Head?.QuerySelectorAll("style")
             .Select(element => element.OuterHtml) ?? Enumerable.Empty<string>());
         // The doctype selects the browser rendering mode, so a standards-mode message has to keep it.
         string doctype = keepDoctype && !document.ProjectSourceDocument(HtmlComputedStyleEngine.UsesQuirksRendering)
             ? "<!DOCTYPE html>" : string.Empty;
-        return doctype + styles + (safe.Body?.InnerHtml ?? safe.DocumentElement?.InnerHtml ?? string.Empty);
+        return doctype + styles + (safe.Body?.InnerHtml ?? string.Empty);
     }
 }

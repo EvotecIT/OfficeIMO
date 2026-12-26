@@ -331,7 +331,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                 source.Highlight,
                 source.FontSizeHalfPoints,
                 source.ColorHex,
-                source.FontFamily,
+                source.Fonts,
                 source.CharacterPositions,
                 fieldKind: source.FieldKind,
                 fieldInstruction: source.FieldInstruction,

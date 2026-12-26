@@ -184,7 +184,7 @@ namespace OfficeIMO.Excel.Pdf {
                             preserveWorksheetNoWrap: true,
                             dateSystem: dateSystem,
                             culture: options.Culture,
-                            textOverrides: textPlan?.TextOverrides, formattedTexts: textPlan?.FormattedTexts),
+                            textOverrides: textPlan?.TextOverrides, formattedTexts: textPlan?.FormattedTexts, richText: data.RichText),
                         OfficeLength.Points(tableX),
                         OfficeLength.Points(tableY),
                         OfficeLength.Points(tableWidth * scale),
@@ -192,6 +192,8 @@ namespace OfficeIMO.Excel.Pdf {
                         tableStyle);
                     if (textPlan != null) {
                         AddWorksheetSceneTextOverflows(target, plan, data, textPlan, tableStyle, rowHeights, options,
+                            sheetDestinations, cellDestinations, defaultFontFamily, tableX, tableY, scale, dateSystem);
+                        AddWorksheetSceneRotatedTexts(target, plan, data, textPlan, tableStyle, paintColumnWidths, rowHeights, options,
                             sheetDestinations, cellDestinations, defaultFontFamily, tableX, tableY, scale, dateSystem);
                     }
                     AddWorksheetSceneConditionalIcons(target, data, paintColumnWidths, rowHeights, tableX, tableY, scale);

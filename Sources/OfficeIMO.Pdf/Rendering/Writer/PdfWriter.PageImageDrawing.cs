@@ -72,6 +72,7 @@ internal static partial class PdfWriter {
                 .RestoreState();
         }
 
+        sb.Append(img.SearchableTextContent);
         if (hasAlternativeText || !img.SuppressAccessibilityWrapper && img.IsDecorativeArtifact) {
             sb.Append("EMC\n");
         }

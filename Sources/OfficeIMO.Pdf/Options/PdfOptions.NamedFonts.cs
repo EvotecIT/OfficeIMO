@@ -119,13 +119,12 @@ public sealed partial class PdfCreateOptions {
 
     internal bool TryResolveNamedFontFace(string? familyName, bool bold, bool italic, out PdfNamedFontFace face,
         bool allowSubstitution = true) {
-        if (!TryGetNamedFontFamily(familyName, out PdfEmbeddedFontFamily? family, allowSubstitution) || family == null) {
+        if (!TryGetNamedFontFamily(familyName, out PdfEmbeddedFontFamily? family, out string? key, allowSubstitution)) {
             face = default;
             return false;
         }
 
-        string key = NormalizeNamedFontFamilyKey(family.FamilyName);
-        face = new PdfNamedFontFace(key, family.FamilyName, bold, italic);
+        face = new PdfNamedFontFace(key!, family!.FamilyName, bold, italic);
         return true;
     }
 
@@ -151,7 +150,7 @@ public sealed partial class PdfCreateOptions {
 
     internal bool TryGetNamedFontProgram(PdfNamedFontFace face, out PdfTrueTypeFontProgram? fontProgram) {
         if (_namedFontPrograms != null && _namedFontPrograms.TryGetValue(face, out PdfTrueTypeFontProgram? cached)) {
-            fontProgram = cached;
+            fontProgram = cached.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -185,7 +184,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         if (_namedFontPrograms != null && _namedFontPrograms.TryGetValue(face, out PdfTrueTypeFontProgram? cached)) {
-            fontProgram = cached;
+            fontProgram = cached.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -204,11 +203,13 @@ public sealed partial class PdfCreateOptions {
     internal bool TryGetNamedOpenTypeCffFontProgram(PdfNamedFontFace face, out PdfOpenTypeCffFontProgram? fontProgram) {
         if (_namedOpenTypeCffFontPrograms != null &&
             _namedOpenTypeCffFontPrograms.TryGetValue(face, out PdfOpenTypeCffFontProgram? cached)) {
-            fontProgram = cached;
+            fontProgram = cached.WithTextPlacement(TextPlacement);
             return true;
         }
 
-        if (_namedFontProgramFailures?.Contains(face) == true ||
+        // A face already parsed as TrueType holds no CFF outlines.
+        if (_namedFontPrograms?.ContainsKey(face) == true ||
+            _namedFontProgramFailures?.Contains(face) == true ||
             !TryGetNamedFontData(face, out byte[]? data, out string? fontName) ||
             data == null ||
             !IsOpenTypeCffFontData(data)) {
@@ -239,7 +240,7 @@ public sealed partial class PdfCreateOptions {
 
         if (_namedOpenTypeCffFontPrograms != null &&
             _namedOpenTypeCffFontPrograms.TryGetValue(face, out PdfOpenTypeCffFontProgram? cached)) {
-            fontProgram = cached;
+            fontProgram = cached.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -270,13 +271,57 @@ public sealed partial class PdfCreateOptions {
     }
 
     private bool TryGetNamedFontFamily(string? familyName, out PdfEmbeddedFontFamily? family,
-        bool allowSubstitution = true) {
+        bool allowSubstitution = true) => TryGetNamedFontFamily(familyName, out family, out _, allowSubstitution);
+
+    private bool TryGetNamedFontFamily(string? familyName, out PdfEmbeddedFontFamily? family,
+        out string? familyKey, bool allowSubstitution) {
         family = null;
-        if (string.IsNullOrWhiteSpace(familyName) || _namedFontFamilies == null) {
+        familyKey = null;
+        if (string.IsNullOrEmpty(familyName) || _namedFontFamilies == null) {
             return false;
         }
 
-        foreach (string candidate in EnumerateOfficeFontFamilyCandidates(familyName!)) {
+        // Most documents configure no substitutions, so the name needs no quoting to look one up.
+        allowSubstitution &= _fontFamilySubstitutions is { Count: > 0 };
+        if (allowSubstitution) {
+            if (!FindNamedFontFamily(familyName!, allowSubstitution: true, out family)) return false;
+            familyKey = NormalizeNamedFontFamilyKey(family!.FamilyName);
+            return true;
+        }
+
+        // Without substitutions the answer depends only on the registered families. Measuring and writing text ask
+        // for the same few names again for every word, so those answers are kept until a registration changes.
+        long stamp = _namedFontFamilies.Stamp;
+        NamedFontFamilyLookups? lookups = _namedFontFamilyLookups;
+        NamedFontFamilyLookup[] entries = lookups != null && lookups.Stamp == stamp ? lookups.Entries : Array.Empty<NamedFontFamilyLookup>();
+        foreach (NamedFontFamilyLookup entry in entries) {
+            if (!string.Equals(entry.Name, familyName, StringComparison.Ordinal)) continue;
+            familyKey = entry.Key;
+            return familyKey != null && _namedFontFamilies.TryGetValue(familyKey, out family);
+        }
+        if (FindNamedFontFamily(familyName!, allowSubstitution: false, out family)) familyKey = NormalizeNamedFontFamilyKey(family!.FamilyName);
+        if (entries.Length < MaximumNamedFontFamilyLookups && familyName!.Length <= 256) {
+            var grown = new NamedFontFamilyLookup[entries.Length + 1];
+            Array.Copy(entries, grown, entries.Length);
+            grown[entries.Length] = new NamedFontFamilyLookup(familyName, familyKey);
+            _namedFontFamilyLookups = new NamedFontFamilyLookups(stamp, grown);
+        }
+        return family != null && familyKey != null;
+    }
+
+    // Replaced as a whole and never changed, so copies of these options can share it.
+    // It holds keys only, because a family that is no longer registered must not stay in memory.
+    private NamedFontFamilyLookups? _namedFontFamilyLookups;
+    private const int MaximumNamedFontFamilyLookups = 16;
+
+    private readonly record struct NamedFontFamilyLookup(string Name, string? Key);
+
+    private sealed record NamedFontFamilyLookups(long Stamp, NamedFontFamilyLookup[] Entries);
+
+    private bool FindNamedFontFamily(string familyName, bool allowSubstitution, out PdfEmbeddedFontFamily? family) {
+        family = null;
+        if (string.IsNullOrWhiteSpace(familyName)) return false;
+        foreach (string candidate in EnumerateOfficeFontFamilyCandidates(familyName)) {
             if (_renderingProfileOwnedNamedFamilyNames?.Contains(candidate) == true
                 && TryGetNamedFontFamilyDirect(candidate, out family)) {
                 return true;

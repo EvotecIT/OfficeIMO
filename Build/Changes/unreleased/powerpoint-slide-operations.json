@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4844,
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Adding, copying, moving, removing and importing slides one at a time stays fast in large decks: copying 1,600 slides takes about a tenth of the time."
+}

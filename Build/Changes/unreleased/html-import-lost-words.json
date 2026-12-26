@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Html", "OfficeIMO.PowerPoint.Html", "OfficeIMO.Html"],
+  "description": "Importing HTML into Word or PowerPoint keeps words that were dropped: `<menu>` lists, which stopped a Word import, text between list items, the words in inline SVG drawings, navigation links, values in form fields, `noscript` text and the text CSS adds with `::before` and `::after` on slides. List items and table cells with several lines keep each line once.",
+  "pr": 4806
+}

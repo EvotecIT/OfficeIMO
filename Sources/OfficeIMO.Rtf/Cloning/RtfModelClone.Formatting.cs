@@ -89,6 +89,7 @@ public sealed partial class RtfStyle : IRtfCloneable {
         clone.LeftBorder = context.Clone(LeftBorder)!;
         clone.BottomBorder = context.Clone(BottomBorder)!;
         clone.RightBorder = context.Clone(RightBorder)!;
+        clone.BetweenBorder = context.Clone(BetweenBorder)!;
         clone.LegacyNumbering = context.Clone(LegacyNumbering)!;
         clone.Frame = context.Clone(Frame)!;
         clone.TableRowFormat = context.Clone(TableRowFormat)!;

@@ -497,7 +497,8 @@ namespace OfficeIMO.Excel {
 
             barChart.Append(CreateDefaultDataLabels(barChart));
             barChart.Append(barChart.NewVal(C, "gapWidth", (uint)OfficeTheme.Default.ChartStyle.BarGapPercent));
-            barChart.Append(barChart.NewVal(C, "overlap", -27));
+            // Stacked bars sit on top of each other only when they overlap completely.
+            barChart.Append(barChart.NewVal(C, "overlap", grouping == "clustered" ? -27 : 100));
             barChart.Append(NewAxisId(barChart, categoryAxisId));
             barChart.Append(NewAxisId(barChart, valueAxisId));
             return barChart;

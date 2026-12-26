@@ -27,13 +27,14 @@ internal static partial class PdfAcroFormEditor {
         var flattenNames = new List<string>();
         var operations = new List<string>(session.Commands.Count);
         int[] pageObjectNumbers = source.Pages.Select(static page => page.ObjectNumber).ToArray();
+        PdfFileVersion writtenVersion = default;
         byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(pdf, readOptions, null, (objects, security) => {
             int firstGeneratedObject = objects.Keys.Max() + 1;
             ApplyCommands(objects, security, pageObjectNumbers, session.Commands, refillValues, flattenNames, operations,
                 appearanceOptions, source.ReadOptions.Limits, cancellationToken);
             generatedGrowth = PdfFormFiller.GetFilledAppearanceGrowth(objects, firstGeneratedObject, cancellationToken);
             return security.InfoObjectNumber.HasValue && objects.ContainsKey(security.InfoObjectNumber.Value) ? security.InfoObjectNumber : null;
-        }, cancellationToken: cancellationToken, getGeneratedOutputGrowth: () => generatedGrowth);
+        }, cancellationToken: cancellationToken, getGeneratedOutputGrowth: () => generatedGrowth, captureFileVersion: version => writtenVersion = version);
 
         PdfLoadOptions savedReadOptions = PdfLoadOptions.ForGeneratedOutput(source.ReadOptions, pdf, output, generatedGrowth);
         _ = PdfReadDocument.Open(output, savedReadOptions, cancellationToken).FormWidgetJavaScriptCount;
@@ -65,6 +66,7 @@ internal static partial class PdfAcroFormEditor {
         ValidateReadback(saved, calculationOrder, session.Commands);
         bool requiresDocumentVersionUpgrade = RequiresDocumentVersionUpgrade(pdf, savedDocument);
         var preservationOptions = new PdfRewritePreservationOptions {
+            WriterFileVersion = writtenVersion,
             OriginalReadOptions = source.ReadOptions,
             RewrittenReadOptions = savedReadOptions,
             PreserveForms = false,

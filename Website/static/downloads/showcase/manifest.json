@@ -4585,6 +4585,438 @@
       "sha256": "8eb9e5b3a5fe43ea3322032071c2330e8104dd61ff280888141dc3529d69a693",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId reporting-monthly-sales",
       "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "template-invoice-template.docx",
+      "path": "/downloads/showcase/workflows/template-invoice/template.docx",
+      "bytes": 18440,
+      "sha256": "a2de61716cecd30c7982f64057b529c28ee0f9b43dc9fad7e0430acc9f520f08",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-invoice",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-invoice-example.docx",
+      "path": "/downloads/showcase/workflows/template-invoice/example.docx",
+      "bytes": 18503,
+      "sha256": "95699eb72142a876be6117d18dfee1e2328b473825ac608f84eb39b4840c86c0",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-invoice",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-invoice-preview.pdf",
+      "path": "/downloads/showcase/workflows/template-invoice/preview.pdf",
+      "bytes": 22988,
+      "sha256": "cae8b9ba8b892904405e4fe3f08bf5ed8f270d7523d7d4226690dd0f572226cf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-invoice",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-invoice-preview.png",
+      "path": "/downloads/showcase/workflows/template-invoice/preview.png",
+      "bytes": 73317,
+      "sha256": "183dbb5e97ddc4837047b650b009db6c1fa3683ca684c88fac988a9b08d91b5b",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-invoice-source",
+      "path": "/downloads/showcase/workflows/template-invoice/InvoiceTemplate.cs.txt",
+      "bytes": 3197,
+      "sha256": "b0f3752c1b0e2eb82f54eccb0494a9417cf9a7da2bbdaf9b436c48af8abfe6d0",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-quote-template.docx",
+      "path": "/downloads/showcase/workflows/template-quote/template.docx",
+      "bytes": 18718,
+      "sha256": "8911a5d685057e453519097af83960f889451b5f3e78aff955798dec2fd29638",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-quote",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-quote-example.docx",
+      "path": "/downloads/showcase/workflows/template-quote/example.docx",
+      "bytes": 18829,
+      "sha256": "6dfd51fb08a4d915050b8f3605aa5aeefb63615fe7a1d2dfb549e6d5744e6f77",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-quote",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-quote-preview.pdf",
+      "path": "/downloads/showcase/workflows/template-quote/preview.pdf",
+      "bytes": 23107,
+      "sha256": "003ce87ec1834ae7e998a6d037c1be6ab960c55fa84fd65f03398cf4d2392705",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-quote",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-quote-preview.png",
+      "path": "/downloads/showcase/workflows/template-quote/preview.png",
+      "bytes": 94868,
+      "sha256": "48b5c757ef897acc9b7b36be9c2b46839ac17b0d79ba604be0daff2dfadadf9b",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-quote-source",
+      "path": "/downloads/showcase/workflows/template-quote/QuoteTemplate.cs.txt",
+      "bytes": 3480,
+      "sha256": "d2e7c556f064803ef4cb2ede2efae20f81e76e644886e63d5031ac2197c1e055",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-letter-template.docx",
+      "path": "/downloads/showcase/workflows/template-letter/template.docx",
+      "bytes": 17616,
+      "sha256": "42113a21eb5a8787471f0da08580b4bbf626995f347409f227611181b3307cfd",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-letter",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-letter-example.docx",
+      "path": "/downloads/showcase/workflows/template-letter/example.docx",
+      "bytes": 17797,
+      "sha256": "f7ddef5a614bef1e7eeae06d7db4fce4882e25717c093f954e64716d253148ad",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-letter",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-letter-preview.pdf",
+      "path": "/downloads/showcase/workflows/template-letter/preview.pdf",
+      "bytes": 19799,
+      "sha256": "f7961365da718bef1876a190a5edd18fcee9dd7865cc0c6035b3412a7abc409a",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-letter",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-letter-preview.png",
+      "path": "/downloads/showcase/workflows/template-letter/preview.png",
+      "bytes": 66803,
+      "sha256": "0c1d41ea4b4745e866c7deed5adb7d23ea49eb0f0a70c086780b3352fc71aebc",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-letter-source",
+      "path": "/downloads/showcase/workflows/template-letter/LetterTemplate.cs.txt",
+      "bytes": 2698,
+      "sha256": "79097ce4105bb48295809227b51ddf3f851b916fc572b4b07ac9f53629b5fcff",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-cv-template.docx",
+      "path": "/downloads/showcase/workflows/template-cv/template.docx",
+      "bytes": 18028,
+      "sha256": "8da95291f952e4d1278e63588bf59e65827c03515da35319d8a9097e0c8e70eb",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-cv",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-cv-example.docx",
+      "path": "/downloads/showcase/workflows/template-cv/example.docx",
+      "bytes": 18545,
+      "sha256": "1ceecf6453a0ad1bf95af8eb25f7efe05330a2cb13b312db6a48b46beefeda16",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-cv",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-cv-preview.pdf",
+      "path": "/downloads/showcase/workflows/template-cv/preview.pdf",
+      "bytes": 22122,
+      "sha256": "311293d91974ffb87c09cbe5a379af5507773fd9c2a018b0583666f5038a2e07",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-cv",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-cv-preview.png",
+      "path": "/downloads/showcase/workflows/template-cv/preview.png",
+      "bytes": 96105,
+      "sha256": "e4f9e98decfa4606c2650eef238aeef2da5da1b08109b93b11dcbecc1b687299",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-cv-source",
+      "path": "/downloads/showcase/workflows/template-cv/CvTemplate.cs.txt",
+      "bytes": 3399,
+      "sha256": "8c0cc21def6702b90dcae9fb2e2ff6f3de5a3be4f286efffd656ae7d6aad33ac",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-meeting-minutes-template.docx",
+      "path": "/downloads/showcase/workflows/template-meeting-minutes/template.docx",
+      "bytes": 18180,
+      "sha256": "d006f8fff0af1d41184510dd942500567062ad7cf7ddb0b49e3751d5f73a7f29",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-meeting-minutes",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-meeting-minutes-example.docx",
+      "path": "/downloads/showcase/workflows/template-meeting-minutes/example.docx",
+      "bytes": 18513,
+      "sha256": "b4a37e6f6bcc5a0da418ab1d99e8b8e182ef651529ff5be7903b80ed3cd98928",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-meeting-minutes",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-meeting-minutes-preview.pdf",
+      "path": "/downloads/showcase/workflows/template-meeting-minutes/preview.pdf",
+      "bytes": 21488,
+      "sha256": "0092e017090bce7b15287ad4a1d8d0371ee3930c1de8e1f2742c21365e6b2872",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-meeting-minutes",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-meeting-minutes-preview.png",
+      "path": "/downloads/showcase/workflows/template-meeting-minutes/preview.png",
+      "bytes": 98437,
+      "sha256": "36c2ba085f848101b0fc72c847d916831b447e1a0ad091caa4beff9036897214",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-meeting-minutes-source",
+      "path": "/downloads/showcase/workflows/template-meeting-minutes/MinutesTemplate.cs.txt",
+      "bytes": 3277,
+      "sha256": "17b25c2a251f5f9dd779f801a009583ddab9819d19f20adcda4cdd0f15a28f13",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-project-report-template.docx",
+      "path": "/downloads/showcase/workflows/template-project-report/template.docx",
+      "bytes": 18234,
+      "sha256": "e6c00a7c985e9b9ac0263f990170d47afa902235e22259f9220503410b12cfc8",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-project-report",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-project-report-example.docx",
+      "path": "/downloads/showcase/workflows/template-project-report/example.docx",
+      "bytes": 18583,
+      "sha256": "a5a9c8cdcb3a5a5cf26150abbe2dc19b0508bbba6f975cdf649ca57b88bc16d8",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-project-report",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-project-report-preview.pdf",
+      "path": "/downloads/showcase/workflows/template-project-report/preview.pdf",
+      "bytes": 22485,
+      "sha256": "84688601e5ae6706b39d9c613574222847b22638e89dbd7f878a8027708677fa",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-project-report",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-project-report-preview.png",
+      "path": "/downloads/showcase/workflows/template-project-report/preview.png",
+      "bytes": 100021,
+      "sha256": "d982d7b499fff57fe92f34dc2e5406c7d6c315f4762aaf1097710823a494fd20",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-project-report-source",
+      "path": "/downloads/showcase/workflows/template-project-report/ProjectReportTemplate.cs.txt",
+      "bytes": 3645,
+      "sha256": "0abc016aad5b08d14b3985c984892881f0a257cedd1c5ae5e0e0ed5f4b6ec36e",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-timesheet-template.xlsx",
+      "path": "/downloads/showcase/workflows/template-timesheet/template.xlsx",
+      "bytes": 7891,
+      "sha256": "3aa659eb6a2683cbea3e06e9b43490d4278346a9118217217a83e2dc85e403e5",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-timesheet",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-timesheet-example.xlsx",
+      "path": "/downloads/showcase/workflows/template-timesheet/example.xlsx",
+      "bytes": 8528,
+      "sha256": "c734f9212ac2b8b8ae4fc88a2137cf4ee052890e8ae8e23dc193d7646b153208",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-timesheet",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-timesheet-preview.pdf",
+      "path": "/downloads/showcase/workflows/template-timesheet/preview.pdf",
+      "bytes": 80841,
+      "sha256": "be0da1d1a73a64ce28ba9686382328cb04d08895b3e9bc5c81cc8a14fa9350df",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-timesheet",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-timesheet-preview.png",
+      "path": "/downloads/showcase/workflows/template-timesheet/preview.png",
+      "bytes": 45955,
+      "sha256": "db2da7a9013db82ed5728a998ddb7633ba486beae636624a771b9cbf823902cc",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-timesheet",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-timesheet-source",
+      "path": "/downloads/showcase/workflows/template-timesheet/TimesheetTemplate.cs.txt",
+      "bytes": 2270,
+      "sha256": "12d5b950cde304c997b56a17aefe6a4454b71227b91f90a99929cdb66c80768d",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-budget-template.xlsx",
+      "path": "/downloads/showcase/workflows/template-budget/template.xlsx",
+      "bytes": 8093,
+      "sha256": "6beb508cf5fcb296fd89b162589e2466e62ab7e21e64821c113e1ab9783dd554",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-budget",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-budget-example.xlsx",
+      "path": "/downloads/showcase/workflows/template-budget/example.xlsx",
+      "bytes": 8734,
+      "sha256": "3d78aae065765f5ffd77ebcf95d64d9317648682ebe84bf1e41734eed8e46b58",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-budget",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-budget-preview.pdf",
+      "path": "/downloads/showcase/workflows/template-budget/preview.pdf",
+      "bytes": 82692,
+      "sha256": "377c743ab8cef9e56ad0b9d9a1025dd94301c1f7c3786315ce87bc8eb60fa529",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-budget",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-budget-preview.png",
+      "path": "/downloads/showcase/workflows/template-budget/preview.png",
+      "bytes": 42640,
+      "sha256": "0570007602e1e2475d6a043609c9e748c72ec8e63af261ea6fbd5db0c71ee009",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-budget",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-budget-source",
+      "path": "/downloads/showcase/workflows/template-budget/BudgetTemplate.cs.txt",
+      "bytes": 2426,
+      "sha256": "e25e4e103fd1d7bd948d59e7a4b6aebeb81e333822cf4cd02a4a6763b7460749",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-expense-claim-template.xlsx",
+      "path": "/downloads/showcase/workflows/template-expense-claim/template.xlsx",
+      "bytes": 7919,
+      "sha256": "6c00da97800c56be34835d6b8414541bb39b466b77a18557c4eecdece116065b",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-expense-claim",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-expense-claim-example.xlsx",
+      "path": "/downloads/showcase/workflows/template-expense-claim/example.xlsx",
+      "bytes": 8471,
+      "sha256": "9076241a2a654d515d97f7d4f32d4a189d5f01b6a78d6c5c0039064206104728",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-expense-claim",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-expense-claim-preview.pdf",
+      "path": "/downloads/showcase/workflows/template-expense-claim/preview.pdf",
+      "bytes": 81723,
+      "sha256": "38225261350d0471c47516802059566aad5dadfbec4f098d6f7d24f1c4b115f6",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-expense-claim",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-expense-claim-preview.png",
+      "path": "/downloads/showcase/workflows/template-expense-claim/preview.png",
+      "bytes": 40682,
+      "sha256": "39322bc617e1576e05bf4c1de4479fb257bb526c8b4db452f232e2a61c22d4ae",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-expense-claim",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-expense-claim-source",
+      "path": "/downloads/showcase/workflows/template-expense-claim/ExpenseClaimTemplate.cs.txt",
+      "bytes": 2307,
+      "sha256": "d9a476a2ce358911e643266f1c8a36f53096706ea3f450b407531d44f727332e",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-slide-deck-template.pptx",
+      "path": "/downloads/showcase/workflows/template-slide-deck/template.pptx",
+      "bytes": 40878,
+      "sha256": "d9871df280b375f7c7c428360b0a41d134ba675f03883b46c9a01ae7d98ac449",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-example.pptx",
+      "path": "/downloads/showcase/workflows/template-slide-deck/example.pptx",
+      "bytes": 41092,
+      "sha256": "38d78d455aac0edd332ef46c73d0802fba2907afd4277f79df694693bd744a75",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-preview.pdf",
+      "path": "/downloads/showcase/workflows/template-slide-deck/preview.pdf",
+      "bytes": 30940,
+      "sha256": "900c1c6df1e8e67ee6fb25b958db60490f41949fcf55610e1c8390ef822a28aa",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-preview.png",
+      "path": "/downloads/showcase/workflows/template-slide-deck/preview.png",
+      "bytes": 36574,
+      "sha256": "75dfa7e6c751be23b58cab4ec34b6b23cbbdcd0bd3b252011dd8dfb6fb5f8eac",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-slide-2.png",
+      "path": "/downloads/showcase/workflows/template-slide-deck/slide-2.png",
+      "bytes": 49951,
+      "sha256": "89611c14e32c5c25786f3bff7ef33cb90a95f1ddb8b376aaeb1812a8765b0591",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-slide-3.png",
+      "path": "/downloads/showcase/workflows/template-slide-deck/slide-3.png",
+      "bytes": 59894,
+      "sha256": "bd4925d211fc0aefa861a524afa8ce03aeab4f66734132871230f0e2888d454a",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-slide-4.png",
+      "path": "/downloads/showcase/workflows/template-slide-deck/slide-4.png",
+      "bytes": 35953,
+      "sha256": "940569191b9bb517d6dfe57a42c71ff34e240bc43e795ffebb3a527b1427f15c",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-slide-5.png",
+      "path": "/downloads/showcase/workflows/template-slide-deck/slide-5.png",
+      "bytes": 50170,
+      "sha256": "a9de98aaf5b45fc2bd15d8800e365b7cc35d6285db81f5d7c581e75451822222",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-source",
+      "path": "/downloads/showcase/workflows/template-slide-deck/SlideDeckTemplate.cs.txt",
+      "bytes": 4444,
+      "sha256": "77937a75d1e4567aef3877a903991e0df392d4baf155f4d5db99eac58e43dddb",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
     }
   ],
   "generations": [

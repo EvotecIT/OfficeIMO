@@ -10,7 +10,7 @@ internal static partial class EmailReaderProjection {
         attachment.ContentType?.Equals("application/ms-tnef", StringComparison.OrdinalIgnoreCase) == true ||
         attachment.ContentType?.Equals("application/mbox", StringComparison.OrdinalIgnoreCase) == true ||
         TryExtension(name)?.ToLowerInvariant() is ".eml" or ".msg" or ".oft" or ".tnef" or ".emlx" or
-            ".mbox" or ".mbx" or ".pst" or ".ost" or ".olm" or ".dbx";
+            ".mbox" or ".mbx" or ".pst" or ".ost" or ".olm" or ".dbx" or ".nsf";
 
     private static void AddEmbeddedMessage(EmailAttachment attachment, string attachmentPath,
         Projection parent, ReaderOptions options, EmailDocumentProjectionCursor cursor, int depth,
@@ -79,7 +79,7 @@ internal static partial class EmailReaderProjection {
                 string.Equals(attachment.ContentType, "application/rtf", StringComparison.OrdinalIgnoreCase);
             bool text = !rtf && (plainText || attachment.ContentType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true);
             EmailAttachmentTextResult? decoded = text
-                ? EmailAttachmentTextReader.Read(attachment, options.MaxInputBytes ?? 16L * 1024L * 1024L, cancellationToken)
+                ? attachment.ReadText(options.MaxInputBytes ?? 16L * 1024L * 1024L, cancellationToken)
                 : null;
             if (decoded != null) {
                 foreach (EmailDiagnostic diagnostic in decoded.Diagnostics) {

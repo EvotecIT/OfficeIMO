@@ -587,7 +587,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains("prefix", markdown, StringComparison.Ordinal);
             Assert.Contains("suffix", markdown, StringComparison.Ordinal);
-            Assert.Contains("  \n", markdown.Replace("\r\n", "\n"), StringComparison.Ordinal);
+            Assert.Contains("\\\n[suffix]", markdown.Replace("\r\n", "\n"), StringComparison.Ordinal);
             Assert.Contains("```math", markdown, StringComparison.Ordinal);
             Assert.Equal(1, markdown.Split(new[] { "linked" }, StringSplitOptions.None).Length - 1);
         }
@@ -616,6 +616,15 @@ namespace OfficeIMO.Tests {
             int equation = markdown.IndexOf("selected-equation", StringComparison.Ordinal);
             int selected = markdown.IndexOf("Selected", StringComparison.Ordinal);
             Assert.True(prefix >= 0 && prefix < equation && equation < selected, markdown);
+        }
+
+        [Fact]
+        public void WordToMarkdown_KeepsThePictureOfAnInlinePictureControl() {
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            using var doc = WordDocument.Create();
+            doc.AddParagraph("Logo: ").AddPictureControl(imagePath, tag: "Logo");
+
+            Assert.Matches(@"Logo:\s*!\[[^\]]*\]\(data:image/png;base64,", doc.ToMarkdown().ToMarkdown());
         }
 
         [Fact]
@@ -1057,13 +1066,51 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             doc.AddParagraph().AddLinkedImage(new Uri("cid:86dec9c7-5eda-46b3-b8fb-2e2b7b0d6fb8"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { AltText = "Linked image" });
 
+            // The Markdown keeps the link the document has, so nothing is lost.
             string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
-                ImageExportMode = OfficeImageExportMode.Files
+                ImageExportMode = OfficeImageExportMode.Files,
+                LossPolicy = OfficeLossPolicy.Fail
             }, out OfficeConversionReport report).ToMarkdown();
             string[] warnings = report.Diagnostics.Select(diagnostic => diagnostic.Message).ToArray();
 
             Assert.Contains("![Linked image](cid:86dec9c7-5eda-46b3-b8fb-2e2b7b0d6fb8)", markdown);
             Assert.Contains(warnings, warning => warning.Contains("Externally linked image", StringComparison.Ordinal));
+
+            doc.Images[0].CropLeftRatio = 0.25;
+            Assert.ThrowsAny<OfficeConversionException>(() => doc.ToMarkdown(new WordMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        }
+
+        [Fact]
+        public void WordToMarkdown_ReportsOnlyPicturesShownInAnotherSize() {
+            byte[] png = OfficeIMO.Drawing.OfficePngWriter.Encode(new OfficeIMO.Drawing.OfficeRasterImage(20, 10, OfficeColor.Red));
+            var options = new WordMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+
+            Assert.Contains("](data:image/png;base64,", Export(20, 10), StringComparison.Ordinal);
+            Assert.ThrowsAny<OfficeConversionException>(() => Export(100, 50));
+
+            string Export(double width, double height) {
+                using var doc = WordDocument.Create();
+                doc.AddParagraph("Text ").AddImage(png, OfficeLength.Pixels(width), OfficeLength.Pixels(height));
+                return doc.ToMarkdown(options).ToMarkdown();
+            }
+        }
+
+        [Fact]
+        public void WordToMarkdown_KeepsTheTypeOfSvgPictures() {
+            byte[] svg = System.Text.Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"10\"><rect width=\"20\" height=\"10\"/></svg>");
+            using var doc = WordDocument.Create();
+            using (var stream = new MemoryStream(svg)) {
+                doc.AddParagraph().AddImage(stream, OfficeLength.Pixels(20), OfficeLength.Pixels(10), new WordImageOptions { FileName = "drawing.svg" });
+            }
+
+            Assert.Contains("](data:image/svg+xml;base64," + Convert.ToBase64String(svg), doc.ToMarkdown().ToMarkdown(), StringComparison.Ordinal);
+            string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-word-svg-" + Guid.NewGuid().ToString("N"))).FullName;
+            try {
+                doc.SaveAsMarkdown(Path.Combine(directory, "notes.md"));
+                Assert.Equal(svg, File.ReadAllBytes(Assert.Single(Directory.GetFiles(directory, "*.svg"))));
+            } finally {
+                Directory.Delete(directory, recursive: true);
+            }
         }
 
         [Fact]

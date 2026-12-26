@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4886,
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Word", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export breaks and places more lines where Word does: right-to-left paragraphs, lists and cells count their indents from the right, and justified East Asian lines squeeze, stretch or hang their punctuation. Superscripts, wide spaces, tabs and first-line indents beside pictures follow Word too."
+}

@@ -100,8 +100,9 @@ internal sealed class ManagedBrotliReadStream : Stream {
             }
 
             if (_block == null) {
-                int read = _input.ReadAligned(output, offset, Math.Min(_remaining, end - offset));
+                int read = _input.NextAligned(Math.Min(_remaining, end - offset));
                 _chargeOutput?.Invoke(read);
+                _input.ReadAligned(output, offset, read);
                 Remember(output, offset, read);
                 offset += read;
             } else if (_pending != 0) {

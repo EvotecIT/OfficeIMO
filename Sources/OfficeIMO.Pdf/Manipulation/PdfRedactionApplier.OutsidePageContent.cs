@@ -145,7 +145,7 @@ internal static partial class PdfRedactionApplier {
     // listed. Pruning keeps anything listed, so its pixels would stay in the file unless the entry goes too.
     // A source file can also arrive with an unpainted form holding searched text. Nothing shows it and
     // nothing would ever need it, so it goes the same way.
-    private static bool RemoveUnpaintedRedactedResources(Dictionary<int, PdfIndirectObject> objects, IEnumerable<int> imageObjectNumbers, PdfRedactionArea[] areas, PdfReadLimits limits, HashSet<PdfStream> sourceStreamIdentities) {
+    private static bool RemoveUnpaintedRedactedResources(Dictionary<int, PdfIndirectObject> objects, IEnumerable<int> imageObjectNumbers, PdfRedactionArea[] areas, PdfReadLimits limits, HashSet<PdfStream> sourceStreamIdentities, System.Threading.CancellationToken cancellationToken) {
         var images = new HashSet<int>(imageObjectNumbers);
         PdfRedactionSearchCriteria[] criteria = GetSearchCriteria(areas);
         if (images.Count == 0 && criteria.Length == 0) return false;
@@ -160,6 +160,7 @@ internal static partial class PdfRedactionApplier {
         // Content that can't be read may paint any entry, so nothing can be called unpainted.
         if (hasUnreadableOwner) return false;
         var holds = new Dictionary<PdfStream, bool>();
+        var searchedForms = new Dictionary<(PdfStream Form, PdfDictionary Resources), bool>();
         bool changed = false;
         foreach (KeyValuePair<PdfDictionary, HashSet<string>> owner in paintedNames) {
             if (ResolveDictionary(objects, owner.Key.Items.TryGetValue("XObject", out PdfObject? value) ? value : null) is not PdfDictionary xObjects) continue;
@@ -184,13 +185,27 @@ internal static partial class PdfRedactionApplier {
             }
         }
 
+        // Each scrubbed copy of a form lists the copies made before it, and resources can lead back to themselves.
+        // Every form and every resource dictionary is therefore looked at once, not once for each path to it.
         bool HoldsSearched(PdfObject value, PdfDictionary ownerResources) {
-            if (criteria.Length == 0 || anyPage is null || PdfObjectLookup.Resolve(objects, value) is not PdfStream form ||
-                !string.Equals(form.Dictionary.Get<PdfName>("Subtype")?.Name, "Form", StringComparison.Ordinal)) return false;
-            PdfDictionary formResources = ResolveDictionary(objects, form.Dictionary.Items.TryGetValue("Resources", out PdfObject? own) ? own : null) ?? ownerResources;
-            return StreamHoldsSearchedText(objects, form, formResources, anyPage, criteria, limits) ||
-                ResolveDictionary(objects, formResources.Items.TryGetValue("XObject", out PdfObject? nested) ? nested : null) is PdfDictionary xObjects &&
-                !ReferenceEquals(formResources, ownerResources) && xObjects.Items.Values.Any(child => HoldsSearched(child, formResources));
+            if (criteria.Length == 0 || anyPage is null) return false;
+            var expanded = new HashSet<PdfDictionary>();
+            var pending = new Stack<(PdfObject Value, PdfDictionary OwnerResources)>();
+            pending.Push((value, ownerResources));
+            while (pending.Count > 0) {
+                cancellationToken.ThrowIfCancellationRequested();
+                (PdfObject next, PdfDictionary nextOwner) = pending.Pop();
+                if (PdfObjectLookup.Resolve(objects, next) is not PdfStream form ||
+                    !string.Equals(form.Dictionary.Get<PdfName>("Subtype")?.Name, "Form", StringComparison.Ordinal)) continue;
+                PdfDictionary formResources = ResolveDictionary(objects, form.Dictionary.Items.TryGetValue("Resources", out PdfObject? own) ? own : null) ?? nextOwner;
+                if (!searchedForms.TryGetValue((form, formResources), out bool found))
+                    searchedForms[(form, formResources)] = found = StreamHoldsSearchedText(objects, form, formResources, anyPage, criteria, limits);
+                if (found) return true;
+                if (ReferenceEquals(formResources, nextOwner) || !expanded.Add(formResources) ||
+                    ResolveDictionary(objects, formResources.Items.TryGetValue("XObject", out PdfObject? nested) ? nested : null) is not PdfDictionary xObjects) continue;
+                foreach (PdfObject child in xObjects.Items.Values) pending.Push((child, formResources));
+            }
+            return false;
         }
 
         bool HoldsRedactedImage(PdfObject value) {

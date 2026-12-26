@@ -50,7 +50,7 @@
         <div class="{{ card.class }}">
           {{ if card.badge }}<span class="pricing-badge">{{ card.badge }}</span>{{ end }}
           <div class="pricing-icon">{{ card.icon_svg }}</div>
-          <h3 class="pricing-title">{{ card.title }}</h3>
+          <h2 class="pricing-title">{{ card.title }}</h2>
           <span class="pricing-tag">{{ card.tag }}</span>
           <div class="pricing-amount">{{ card.amount }}</div>
           <p class="pricing-description">{{ card.description }}</p>
@@ -66,7 +66,7 @@
 
       {{ if data.pricing.note }}
       <div class="imo-pricing-note">
-        <h3>{{ data.pricing.note.title }}</h3>
+        <h2>{{ data.pricing.note.title }}</h2>
         {{ for p in data.pricing.note.paragraphs }}
         {{ p }}
         {{ end }}

@@ -295,6 +295,36 @@ public sealed class ReaderDocumentReadResultAssetTests {
     }
 
     [Fact]
+    public void DocumentReader_ReadDocument_ReadsExcelHeaderPictureWhoseVmlUsesAnUndeclaredPrefix() {
+        byte[] png = File.ReadAllBytes(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "EvotecLogo.png"));
+        using var package = new MemoryStream();
+        using (ExcelDocument document = ExcelDocument.Create()) {
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).Value("Value");
+            sheet.PageSetup.Header.Center.Image(png);
+            document.Save(package);
+        }
+        using (var archive = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            System.IO.Compression.ZipArchiveEntry entry = Assert.Single(archive.Entries, candidate => candidate.Name.EndsWith(".vml", StringComparison.Ordinal));
+            string path = entry.FullName;
+            string vml;
+            using (var reader = new StreamReader(entry.Open())) vml = reader.ReadToEnd();
+            entry.Delete();
+            string undeclared = System.Text.RegularExpressions.Regex.Replace(vml, "\\s+xmlns:r=\"[^\"]*\"", string.Empty)
+                .Replace("</v:shape>", "<v:fill r:id=\"rId1\"/></v:shape>");
+            Assert.Contains("<v:fill r:id=", undeclared);
+            using var writer = new StreamWriter(archive.CreateEntry(path).Open());
+            writer.Write(undeclared);
+        }
+        package.Position = 0;
+
+        OfficeDocumentReadResult result = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(package, "header.xlsx");
+
+        Assert.Equal("image/png", Assert.Single(result.Assets).MediaType);
+        Assert.Contains(result.Chunks, chunk => chunk.Text.Contains("Value", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void DocumentReader_ReadDocument_EmitsPlainExcelImageAssetsWhenOpenPasswordOptionIsSet() {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=");

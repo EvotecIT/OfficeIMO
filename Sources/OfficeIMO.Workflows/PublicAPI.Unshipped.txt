@@ -587,6 +587,20 @@ static OfficeIMO.Workflows.BookManuscriptConverterExtensions.ToEpubAsync(this Of
 static OfficeIMO.Workflows.BookManuscriptConverterExtensions.ToEpubAsync(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Epub.EpubManuscriptOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Epub.EpubPublication!, OfficeIMO.Epub.EpubManuscriptReport!>!>!
 static OfficeIMO.Workflows.BookManuscriptImporter.LoadAsync(System.IO.Stream! stream, string! sourceName, OfficeIMO.Epub.EpubManuscriptOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Epub.EpubPublication!, OfficeIMO.Epub.EpubManuscriptReport!>!>!
 static OfficeIMO.Workflows.BookManuscriptImporter.LoadAsync(string! path, OfficeIMO.Epub.EpubManuscriptOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Epub.EpubPublication!, OfficeIMO.Epub.EpubManuscriptReport!>!>!
+OfficeIMO.Workflows.OfficeWorkflowOperation.AddPageNumbers = 15 -> OfficeIMO.Workflows.OfficeWorkflowOperation
+OfficeIMO.Workflows.OfficeWorkflowOperation.AddWatermark = 16 -> OfficeIMO.Workflows.OfficeWorkflowOperation
+OfficeIMO.Workflows.OfficeWorkflowOperation.CropPages = 17 -> OfficeIMO.Workflows.OfficeWorkflowOperation
+OfficeIMO.Workflows.OfficeWorkflowRequest.PageCrop.get -> OfficeIMO.Pdf.PdfPageAttributeEdit?
+OfficeIMO.Workflows.OfficeWorkflowRequest.PageCrop.set -> void
+OfficeIMO.Workflows.OfficeWorkflowRequest.PageNumbers.get -> OfficeIMO.Pdf.PdfPageNumberOptions?
+OfficeIMO.Workflows.OfficeWorkflowRequest.PageNumbers.set -> void
+OfficeIMO.Workflows.OfficeWorkflowRequest.Watermark.get -> OfficeIMO.Pdf.PdfWatermarkOptions?
+OfficeIMO.Workflows.OfficeWorkflowRequest.Watermark.set -> void
+static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PageCrop(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Pdf.PdfPageAttributeEdit? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
+static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PageNumbers(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Pdf.PdfPageNumberOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
+static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PageNumbers(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, System.Action<OfficeIMO.Pdf.PdfPageNumberOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
+static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.Watermark(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Pdf.PdfWatermarkOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
+static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.Watermark(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, System.Action<OfficeIMO.Pdf.PdfWatermarkOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
 OfficeIMO.Workflows.OfficeWorkflowRequest.PdfOptimization.get -> OfficeIMO.Pdf.PdfOptimizationOptions?
 OfficeIMO.Workflows.OfficeWorkflowRequest.PdfOptimization.set -> void
 static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PdfOptimization(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Pdf.PdfOptimizationOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!

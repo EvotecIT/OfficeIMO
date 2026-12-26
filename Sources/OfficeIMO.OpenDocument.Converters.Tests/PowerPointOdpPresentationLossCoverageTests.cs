@@ -449,19 +449,6 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     }
 
     [Fact]
-    public void ShapeDescriptionIsExplicitAccessibilityLoss() {
-        using PowerPointDocument source = CreateBlankPowerPoint();
-        source.Slides[0].AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50));
-        using var fixture = new PowerPointPptxFixture(source);
-        Shape shape = fixture.Package.PresentationPart!.SlideParts.First().Slide!
-            .Descendants<Shape>().Single();
-        shape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Description = "Forecast chart";
-
-        using PowerPointDocument loaded = fixture.Load();
-        AssertLoss(loaded, "shape-accessibility");
-    }
-
-    [Fact]
     public void DecorativeShapeIsExplicitAccessibilityLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50)).Decorative = true;
@@ -607,7 +594,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     }
 
     [Fact]
-    public void OdpBasicShapeTextIsExplicitLoss() {
+    public void OdpBasicShapesKeepTheirText() {
         OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
         slide.AddRectangle(OdfTestGeometry.Cm(1, 1, 4, 2));
@@ -626,9 +613,8 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "shape-text" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 3);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new OdpPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 3);
+        Assert.Equal(new[] { "Rectangle label", "Ellipse label", "Line label" }, target.Slides.Single().TextBoxes.Select(box => box.Text));
     }
 
     [Fact]

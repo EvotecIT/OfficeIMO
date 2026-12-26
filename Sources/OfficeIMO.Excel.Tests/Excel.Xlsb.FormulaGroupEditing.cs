@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests;
 public sealed class ExcelXlsbFormulaGroupEditingTests {
     [Fact]
     public void Array_projection_counts_implicit_members_against_the_import_cell_limit() {
-        var workbook = new XlsbWorkbook(Array.Empty<byte>(), 1024, 1024);
+        var workbook = new XlsbWorkbook(Array.Empty<byte>(), 1024, 1024, 1024);
         var sheet = new XlsbSheet("Data", "rId1", 1, 0);
         sheet.AddCell(new XlsbCell(1, 1, XlsbCellValueKind.Number, 1D, 0) { FormulaText = "1" });
         byte[] group = new byte[28];
@@ -157,13 +157,12 @@ public sealed class ExcelXlsbFormulaGroupEditingTests {
         using (var target = new ZipArchive(changed, ZipArchiveMode.Create, true)) foreach (var entry in archive.Entries) {
             var output = target.CreateEntry(entry.FullName); using var destination = output.Open(); using var source = entry.Open();
             if (!entry.FullName.StartsWith("xl/worksheets/", StringComparison.Ordinal) || !entry.FullName.EndsWith(".bin", StringComparison.Ordinal)) { source.CopyTo(destination); continue; }
-            var records = XlsbRecordReader.ReadAll(source); bool declaration = false; uint currentRow = 0;
+            var records = XlsbRecordReader.ReadAll(source); bool declaration = false;
             foreach (var record in records) {
-                if (record.Type == 0) currentRow = XlsbFormulaGroup.Read(record.Data, 0);
                 if (record.Type != 9) { XlsbRecordWriter.Write(destination, record.Type, record.Data); continue; }
                 byte[] payload = new byte[35]; Buffer.BlockCopy(record.Data, 0, payload, 0, 16);
-                payload[18] = 5; payload[22] = 1; // PtgExp
-                XlsbFormulaGroup.Put(payload, 23, currentRow); XlsbFormulaGroup.Put(payload, 27, 4); XlsbFormulaGroup.Put(payload, 31, 1);
+                payload[18] = 5; payload[22] = 1; // PtgExp names the first cell, B1
+                XlsbFormulaGroup.Put(payload, 23, 0); XlsbFormulaGroup.Put(payload, 27, 4); XlsbFormulaGroup.Put(payload, 31, 1);
                 XlsbRecordWriter.Write(destination, 9, payload);
                 if (!declaration) {
                     byte[] definition = new byte[36]; XlsbFormulaGroup.Put(definition, 4, 2); XlsbFormulaGroup.Put(definition, 8, 1); XlsbFormulaGroup.Put(definition, 12, 1);

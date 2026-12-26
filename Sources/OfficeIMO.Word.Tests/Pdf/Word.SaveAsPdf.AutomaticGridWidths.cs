@@ -167,7 +167,7 @@ public partial class Word {
         var words = Assert.Single(pdf.GetPages()).GetWords().ToList();
         double gap = Assert.Single(words, word => word.Text == "Span1").BoundingBox.Left
             - Assert.Single(words, word => word.Text == "Span0").BoundingBox.Left;
-        Assert.InRange(gap, 99.75D, 100.25D);
+        Assert.InRange(gap, 79.75D, 80.25D);
         Assert.Contains(words, word => word.Text == "Merged");
     }
 

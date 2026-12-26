@@ -18,6 +18,8 @@ public static class OfficeImageExportFormatExtensions {
         OfficeImageExportFormat.Pbm => OfficeImageFormat.PortableMap,
         OfficeImageExportFormat.Tga => OfficeImageFormat.Tga,
         OfficeImageExportFormat.Icon => OfficeImageFormat.Icon,
+        OfficeImageExportFormat.Gif => OfficeImageFormat.Gif,
+        OfficeImageExportFormat.Avif => OfficeImageFormat.Avif,
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     };
     /// <summary>Returns the conventional file extension, including the leading dot.</summary>
@@ -31,6 +33,8 @@ public static class OfficeImageExportFormatExtensions {
         OfficeImageExportFormat.Pbm => ".pbm",
         OfficeImageExportFormat.Tga => ".tga",
         OfficeImageExportFormat.Icon => ".ico",
+        OfficeImageExportFormat.Gif => ".gif",
+        OfficeImageExportFormat.Avif => ".avif",
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     };
 
@@ -45,6 +49,8 @@ public static class OfficeImageExportFormatExtensions {
         OfficeImageExportFormat.Pbm => "image/x-portable-bitmap",
         OfficeImageExportFormat.Tga => "image/x-tga",
         OfficeImageExportFormat.Icon => "image/vnd.microsoft.icon",
+        OfficeImageExportFormat.Gif => "image/gif",
+        OfficeImageExportFormat.Avif => "image/avif",
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     };
 
@@ -64,6 +70,8 @@ public static class OfficeImageExportFormatExtensions {
             OfficeImageExportFormat.Pbm => normalized.Equals(".pbm", StringComparison.OrdinalIgnoreCase),
             OfficeImageExportFormat.Tga => normalized.Equals(".tga", StringComparison.OrdinalIgnoreCase),
             OfficeImageExportFormat.Icon => normalized.Equals(".ico", StringComparison.OrdinalIgnoreCase),
+            OfficeImageExportFormat.Gif => normalized.Equals(".gif", StringComparison.OrdinalIgnoreCase),
+            OfficeImageExportFormat.Avif => normalized.Equals(".avif", StringComparison.OrdinalIgnoreCase),
             _ => throw new ArgumentOutOfRangeException(nameof(format))
         };
     }
@@ -74,7 +82,7 @@ public static class OfficeImageExportFormatExtensions {
         OfficeImageExportFormat.Jpeg => true,
         OfficeImageExportFormat.Tiff => true,
         OfficeImageExportFormat.Webp => true,
-        OfficeImageExportFormat.Bmp or OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon => true,
+        OfficeImageExportFormat.Bmp or OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon or OfficeImageExportFormat.Gif or OfficeImageExportFormat.Avif => true,
         OfficeImageExportFormat.Svg => false,
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     };

@@ -86,8 +86,12 @@ public static partial class WordOdtConverterExtensions {
                 // Independent continuations can reference the same list, each starting at its next counter.
                 WordList targetList = createList(ordered);
                 createdList = true;
-                if (ordered) Configure(native, targetList, level, restart, report);
+                if (ordered) Configure(native, targetList, level, restart, ReadOuterNumbers(native, list, block.Paragraph.Document), report);
                 else if (restart != null) ReportLoss(report, "A bullet cannot display a counter restart.");
+                if (native.Level is { } layout && targetList.Numbering.Levels.FirstOrDefault(value => value.LevelIndex == level) is { } placed) {
+                    ApplyLevelLayout(layout, placed);
+                    if (!ordered) ApplyBullet(layout, placed, block.Paragraph.Document);
+                }
                 int start = targetList.Numbering.Levels.FirstOrDefault(value => value.LevelIndex == level)?.StartNumberingValue ?? 1;
                 sequence = new Sequence(targetList, start, native.StyleName, level);
                 _lists[list] = sequence;
@@ -102,6 +106,37 @@ public static partial class WordOdtConverterExtensions {
             return paragraph;
         }
 
+        /// <summary>
+        /// The numbers of the outer items that a level shows before its own, as in 1.2. All items of a nested list are
+        /// inside the same outer items. Null when they are not known.
+        /// </summary>
+        private string? ReadOuterNumbers(OdtList native, XElement list, OdtDocument document) {
+            if (!int.TryParse((string?)native.Level?.Attribute(OdfNamespaces.Text + "display-levels"), System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out int shown) || shown < 2) return null;
+            string numbers = string.Empty;
+            foreach (XElement outer in OdtList.ContainingLists(list).Skip(1).Take(shown - 1)) {
+                var definition = new OdtList(document, outer);
+                if (string.IsNullOrEmpty((string?)definition.Level?.Attribute(OdfNamespaces.Style + "num-format"))) continue;
+                if (definition.NumberFormat is not { } format || !_lists.TryGetValue(outer, out Sequence? sequence) || sequence.Next is < 1 or > MaximumWordCounter) return null;
+                string number = WordDocumentTraversal.FormatNumber((int)sequence.Next - 1, MapNumberFormat(format));
+                // A percent sign or a long number would read as a counter of its own.
+                if (number.Length is 0 or > 12) return null;
+                numbers = number + "." + numbers;
+            }
+            return numbers;
+        }
+
+        // Word counts no further.
+        private const int MaximumWordCounter = 32767;
+
+        private static WordNumberFormat MapNumberFormat(OdtNumberFormat? format) => format switch {
+            OdtNumberFormat.UpperLetter => WordNumberFormat.UpperLetter,
+            OdtNumberFormat.LowerLetter => WordNumberFormat.LowerLetter,
+            OdtNumberFormat.UpperRoman => WordNumberFormat.UpperRoman,
+            OdtNumberFormat.LowerRoman => WordNumberFormat.LowerRoman,
+            _ => WordNumberFormat.Decimal
+        };
+
         private static void ReportLoss(OdfConversionReport report, string message) =>
             report.Add("list-numbering", OdfConversionMappingStatus.Approximated, 1, message);
 
@@ -109,28 +144,22 @@ public static partial class WordOdtConverterExtensions {
         private static bool FitsMarker(WordListLevel definition, int index) =>
             WordDocumentTraversal.FitsSingleCounter(index, definition.NumberFormat, definition.LevelText, 2);
 
-        private static void Configure(OdtList native, WordList list, int level, string? restart, OdfConversionReport report) {
+        private static void Configure(OdtList native, WordList list, int level, string? restart, string? outerNumbers, OdfConversionReport report) {
             var definition = list.Numbering.Levels.FirstOrDefault(value => value.LevelIndex == level);
             var source = native.Level;
             if (definition == null || source == null || native.NumberFormat == null) {
                 ReportLoss(report, "The list level or counter format has no matching Word definition.");
                 return;
             }
-            definition.NumberFormat = native.NumberFormat switch {
-                OdtNumberFormat.UpperLetter => WordNumberFormat.UpperLetter,
-                OdtNumberFormat.LowerLetter => WordNumberFormat.LowerLetter,
-                OdtNumberFormat.UpperRoman => WordNumberFormat.UpperRoman,
-                OdtNumberFormat.LowerRoman => WordNumberFormat.LowerRoman,
-                _ => WordNumberFormat.Decimal
-            };
-            string prefix = native.Prefix, suffix = native.Suffix;
+            definition.NumberFormat = MapNumberFormat(native.NumberFormat);
+            string prefix = native.Prefix + outerNumbers, suffix = native.Suffix;
             string marker = "%" + (level + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             string pattern = prefix + marker + suffix;
             string? displayLevels = (string?)source.Attribute(OdfNamespaces.Text + "display-levels");
             bool singleLevel = displayLevels == null || (int.TryParse(displayLevels, System.Globalization.NumberStyles.Integer,
                 System.Globalization.CultureInfo.InvariantCulture, out int levels) && levels == 1);
             bool singleCounter = SingleCounter(pattern, level) != null;
-            if (!singleCounter || !singleLevel ||
+            if (!singleCounter || !singleLevel && outerNumbers == null ||
                 (string?)source.Attribute(OdfNamespaces.Style + "num-letter-sync") is "true" or "1") {
                 ReportLoss(report, "Compound counters, synchronized letters and ambiguous counter references may change the label.");
             }

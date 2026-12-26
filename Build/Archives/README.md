@@ -58,7 +58,7 @@ Native Windows Explorer creation of Polish filenames, newer MSI producer
 families and Windows runtime execution remain distinct qualification outcomes.
 Compilation for `net472`, macOS execution, a package signature and green managed
 fixtures must not be reported as those outcomes. Keep current coverage in
-`Sources/OfficeIMO.Archives/SUPPORT.md` and open acceptance work in `Docs/ROADMAP.md`.
+`Sources/OfficeIMO.Archives/SUPPORT.md` and open acceptance work in `Docs/Roadmap/archives.md`.
 
 The [2026-10-17 qualification record](Evidence/2026-10-17.json) records the
 independent input identities, private package hashes, executed runtimes and

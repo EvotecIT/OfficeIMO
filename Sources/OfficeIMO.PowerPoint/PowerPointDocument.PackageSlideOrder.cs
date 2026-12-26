@@ -22,6 +22,13 @@ namespace OfficeIMO.PowerPoint {
             internal int List { get; }
             internal List<(int Node, string Relationship, string Part)> Entries { get; } = new();
 
+            // What the list was read from. While all of it stays the same the entries are still right.
+            private OfficeXmlTree? _relationships;
+            private int _presentationVersion, _relationshipsVersion, _partDeletions;
+            private bool _consistentNamespaces, _hasBlankEntries;
+            private List<uint>? _ids;
+            private List<string>? _masters;
+
             internal string SlideRelationshipType => IsStrict ? StrictRelationships + "/slide" : OfficeOpcPackage.SlideRelationshipType;
 
             internal int GetOrCreateList() {
@@ -51,6 +58,50 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlTree presentation = package.GetXml(main);
                 return new PackageSlideList(main, presentation, presentation.FindChild(presentation.Root, OfficeXmlNamespaces.PresentationML, "sldIdLst"));
             }
+
+            /// <summary>Whether reading the list again would give the same entries.</summary>
+            internal bool IsCurrent(OfficeOpcEditablePackage package, bool requireConsistentNamespaces, bool skipBlankEntries) {
+                if (_relationships == null || !ReferenceEquals(Presentation.Package, package) || _partDeletions != package.PartDeletions ||
+                    _presentationVersion != Presentation.Version || _relationshipsVersion != _relationships.Version ||
+                    requireConsistentNamespaces && !_consistentNamespaces || _hasBlankEntries && !skipBlankEntries) return false;
+                string mainRelationships = OfficeOpcPartNames.GetRelationshipsPartName(Main);
+                return FirstRelated(package, null, OfficeOpcPackage.OfficeDocumentRelationshipType, out _) == Main
+                    && ReferenceEquals(package.GetXml(Main), Presentation)
+                    && package.PartExists(mainRelationships) && ReferenceEquals(package.GetXml(mainRelationships), _relationships);
+            }
+
+            /// <summary>Records that the entries match the package as it is now.</summary>
+            internal void MarkCurrent(OfficeOpcEditablePackage package, bool mastersChanged = false) {
+                if (mastersChanged) _masters = null;
+                string mainRelationships = OfficeOpcPartNames.GetRelationshipsPartName(Main);
+                _relationships = List != OfficeXmlTree.NoNode && package.PartExists(mainRelationships) ? package.GetXml(mainRelationships) : null;
+                _relationshipsVersion = _relationships?.Version ?? 0;
+                _presentationVersion = Presentation.Version;
+                _partDeletions = package.PartDeletions;
+            }
+
+            /// <summary>Adds a slide the caller has just written to the package at a position in the list.</summary>
+            internal void Insert(int index, int node, string relationship, string part, uint id) {
+                Entries.Insert(index, (node, relationship, part));
+                _ids?.Insert(index, id);
+            }
+
+            /// <summary>Moves an entry the caller has just moved in the package.</summary>
+            internal void Move(int from, int to) {
+                (int, string, string) entry = Entries[from];
+                Entries.RemoveAt(from);
+                Entries.Insert(to, entry);
+                _ids = null;
+            }
+
+            /// <summary>Drops an entry the caller has just removed from the package.</summary>
+            internal void Remove(int index) {
+                Entries.RemoveAt(index);
+                _ids?.RemoveAt(index);
+            }
+
+            /// <summary>The slide masters in relationship order.</summary>
+            internal List<string> Masters(OfficeOpcEditablePackage package) => _masters ??= RelatedParts(package, Main, SlideMasterRelationshipType);
 
             // Null when an entry's slide is missing, external or listed twice.
             internal static PackageSlideList? Read(OfficeOpcEditablePackage package, bool requireConsistentNamespaces = false,
@@ -93,23 +144,40 @@ namespace OfficeIMO.PowerPoint {
                     } else {
                         id = presentation.GetAttribute(entry, OfficeXmlNamespaces.Relationships, "id");
                     }
-                    if (skipBlankEntries && string.IsNullOrEmpty(id)) continue;
+                    if (skipBlankEntries && string.IsNullOrEmpty(id)) {
+                        slides._hasBlankEntries = true;
+                        continue;
+                    }
                     string? slide = id != null && targets.TryGetValue(id, out string? target) ? target : null;
                     if (slide == null || !package.PartExists(slide) || !seen.Add(PartIdentity(slide))) return null;
                     slides.Entries.Add((entry, id!, slide));
                 }
+                slides._consistentNamespaces = requireConsistentNamespaces;
+                slides.MarkCurrent(package);
                 return slides;
             }
 
             // The slide ids in list order, or null when one is missing or not a number.
             internal List<uint>? ReadIds() {
+                if (_ids != null) return new List<uint>(_ids);
                 var ids = new List<uint>(Entries.Count);
                 foreach ((int node, _, _) in Entries) {
                     if (!PowerPointTreeSections.TryReadId(Presentation, node, out uint id)) return null;
                     ids.Add(id);
                 }
+                _ids = new List<uint>(ids);
                 return ids;
             }
+        }
+
+        // The slide list as the last operation read or left it, so editing slides one after another doesn't read every
+        // slide's entry and relationship again each time.
+        private PackageSlideList? _slideList;
+
+        private PackageSlideList? ReadSlideList(OfficeOpcEditablePackage package, bool requireConsistentNamespaces = false,
+            bool skipBlankEntries = false) {
+            if (_slideList?.IsCurrent(package, requireConsistentNamespaces, skipBlankEntries) == true) return _slideList;
+            return _slideList = PackageSlideList.Read(package, requireConsistentNamespaces, skipBlankEntries);
         }
 
         /// <summary>Moves a slide record and updates section order, preserving other slide-list markup.</summary>
@@ -117,7 +185,7 @@ namespace OfficeIMO.PowerPoint {
             EnsureWritableForSave();
             OfficeOpcEditablePackage package = EditablePackage
                 ?? throw new InvalidOperationException("The presentation does not have an editable package.");
-            PackageSlideList slides = PackageSlideList.Read(package, skipBlankEntries: true)
+            PackageSlideList slides = ReadSlideList(package, skipBlankEntries: true)
                 ?? throw new InvalidDataException("The presentation's slide relationships could not be read.");
             List<uint> ids = slides.ReadIds()
                 ?? throw new InvalidDataException("The presentation contains an invalid slide ID.");
@@ -139,6 +207,8 @@ namespace OfficeIMO.PowerPoint {
             presentation.InsertAfterAdjacentMarkup(slides.List, moving, reference);
             if (sections != null) PowerPointTreeSections.Apply(sections);
             if (!plannedSections) SyncSectionsWithSlides(PowerPointPartRef.Package(this, slides.Main));
+            slides.Move(fromIndex, toIndex);
+            slides.MarkCurrent(package);
             PackageSlidesChanged();
             MarkPackageEdited();
         }
@@ -172,7 +242,7 @@ namespace OfficeIMO.PowerPoint {
         private bool TryRemovePackageSlide(int index) {
             if (GetPackage(edit: true) is not { } package) return false;
             try {
-                PackageSlideList? slides = PackageSlideList.Read(package, requireConsistentNamespaces: true);
+                PackageSlideList? slides = ReadSlideList(package, requireConsistentNamespaces: true);
                 if (slides == null || index < 0 || index >= slides.Entries.Count) return false;
                 OfficeXmlTree presentation = slides.Presentation;
                 (int entry, string relationship, string slide) = slides.Entries[index];
@@ -231,6 +301,8 @@ namespace OfficeIMO.PowerPoint {
                 if (classicComments != null) ApplyPackageSlideClassicCommentRemoval(package, classicComments);
                 if (sections != null) PowerPointTreeSections.Apply(sections);
                 _deferredSlideCount = ids.Count;
+                slides.Remove(index);
+                slides.MarkCurrent(package);
                 // The model searches for new slide relationship ids from the start again after a removal.
                 _slideRelationshipSearchStart = 1;
                 _rootedAuthoringTargets |= rootedTargets;

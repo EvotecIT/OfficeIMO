@@ -55,9 +55,16 @@ public static partial class OfficeMarkupParser {
         IList<OfficeMarkupBlock> target,
         OfficeMarkupProfile profile,
         IList<OfficeMarkupDiagnostic> diagnostics,
-        MarkdownLoadOptions markdownOptions) {
+        MarkdownLoadOptions markdownOptions,
+        Func<IMarkdownBlock, IReadOnlyList<IMarkdownBlock>?>? expand = null) {
         foreach (var markdownBlock in markdownBlocks) {
-            var mapped = MapMarkdownBlock(markdownBlock, profile, diagnostics, markdownOptions);
+            // A caller can write a block that has no markup of its own as blocks that do.
+            if (expand?.Invoke(markdownBlock) is { } replacement) {
+                MapMarkdownBlocks(replacement, target, profile, diagnostics, markdownOptions, expand);
+                continue;
+            }
+
+            var mapped = MapMarkdownBlock(markdownBlock, profile, diagnostics, markdownOptions, expand);
             if (mapped != null) {
                 target.Add(mapped);
             }
@@ -68,7 +75,8 @@ public static partial class OfficeMarkupParser {
         IMarkdownBlock markdownBlock,
         OfficeMarkupProfile profile,
         IList<OfficeMarkupDiagnostic> diagnostics,
-        MarkdownLoadOptions markdownOptions) {
+        MarkdownLoadOptions markdownOptions,
+        Func<IMarkdownBlock, IReadOnlyList<IMarkdownBlock>?>? expand) {
         switch (markdownBlock) {
             case HeadingBlock heading:
                 return WithLazySourceText(new OfficeMarkupHeadingBlock(heading.Level, heading.Text), markdownBlock);
@@ -77,10 +85,10 @@ public static partial class OfficeMarkupParser {
                 return WithLazySourceText(new OfficeMarkupParagraphBlock(ToPlainText(paragraph.Inlines)), markdownBlock);
 
             case UnorderedListBlock unordered:
-                return MapList(unordered.Items, ordered: false, start: 1, profile, diagnostics, markdownBlock, markdownOptions);
+                return MapList(unordered.Items, ordered: false, start: 1, profile, diagnostics, markdownBlock, markdownOptions, expand);
 
             case OrderedListBlock ordered:
-                return MapList(ordered.Items, ordered: true, start: ordered.Start, profile, diagnostics, markdownBlock, markdownOptions);
+                return MapList(ordered.Items, ordered: true, start: ordered.Start, profile, diagnostics, markdownBlock, markdownOptions, expand);
 
             case CodeBlock code when IsMermaid(code.Language):
                 return WithLazySourceText(new OfficeMarkupDiagramBlock("mermaid", code.Content), markdownBlock);
@@ -115,12 +123,13 @@ public static partial class OfficeMarkupParser {
         OfficeMarkupProfile profile,
         IList<OfficeMarkupDiagnostic> diagnostics,
         IMarkdownBlock sourceBlock,
-        MarkdownLoadOptions markdownOptions) {
+        MarkdownLoadOptions markdownOptions,
+        Func<IMarkdownBlock, IReadOnlyList<IMarkdownBlock>?>? expand) {
         var list = WithLazySourceText(new OfficeMarkupListBlock(ordered, start), sourceBlock);
 
         foreach (var item in source) {
             var astItem = new OfficeMarkupListItem(ToPlainText(item.Content), item.IsTask, item.Checked);
-            MapMarkdownBlocks(item.ChildBlocks, astItem.BlockList, profile, diagnostics, markdownOptions);
+            MapMarkdownBlocks(item.ChildBlocks, astItem.BlockList, profile, diagnostics, markdownOptions, expand);
             list.ItemList.Add(astItem);
         }
 

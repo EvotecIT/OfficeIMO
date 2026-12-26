@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "pr": 4771,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "PDF pages that repeat small forms, such as symbols on maps and plans, draw much faster: a page with 100,000 visible symbols takes about 1.5 seconds instead of 23. Each draw of a form now counts as 16 operations towards `MaxContentOperations`, so about 1,000,000 draws are allowed by default and about 62,500 with `PdfLoadOptions.UntrustedDefaults`; a page with more stops with an `OfficeLimitExceededException` that names `MaxContentOperations`, the limit to raise."
+}

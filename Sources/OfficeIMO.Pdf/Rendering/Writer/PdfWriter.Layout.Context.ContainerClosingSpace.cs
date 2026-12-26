@@ -29,7 +29,7 @@ internal static partial class PdfWriter {
         // Intermediate fragments keep their full capacity; an inset may already
         // reserve some or all of the final padding without changing its advance.
         private static double GetUnreservedClosingPadding(PdfPanelStyle? style) =>
-            RequiresFullContainerClosingAdvance(style)
+            RequiresFullContainerClosingAdvance(style) || style?.ContinuationPaddingBottomOverride != null
                 ? Math.Max(0D, style!.BottomPadding - style!.FragmentBottomInset.ToPoints()) : 0D;
 
         private double GetClosingContainerPadding(int? pendingSequenceDepth = null) =>
@@ -61,6 +61,8 @@ internal static partial class PdfWriter {
                         requiresFullAdvance = true;
                         padding += closing + trailingSpacing;
                         trailingSpacing = 0D;
+                    } else {
+                        padding += closing;
                     }
                     trailingSpacing += style.SpacingAfter.ToPoints();
                 }

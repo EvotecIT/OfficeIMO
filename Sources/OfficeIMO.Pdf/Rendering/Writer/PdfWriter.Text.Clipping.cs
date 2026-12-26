@@ -35,7 +35,8 @@ internal static partial class PdfWriter {
             double y1 = Math.Max(annotation.Y1, clipY);
             double x2 = Math.Min(annotation.X2, clipRight);
             double y2 = Math.Min(annotation.Y2, clipTop);
-            if (x2 <= x1 || y2 <= y1) {
+            // The anchor of an empty line has no width.
+            if (x2 < x1 || x2 == x1 && annotation.LayoutAnchor == null || y2 <= y1) {
                 annots.RemoveAt(index);
                 continue;
             }

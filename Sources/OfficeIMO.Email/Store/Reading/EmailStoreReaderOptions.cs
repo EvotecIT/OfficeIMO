@@ -38,37 +38,59 @@ public sealed class EmailStoreReaderOptions {
     /// </summary>
     public string? SourceName { get; set; }
 
+    /// <summary>
+    /// Convention of an mbox source. Detected for each message by default; set it when messages contain whole mailboxes, or
+    /// quoted "From " lines that detection cannot tell apart.
+    /// </summary>
+    public MboxVariant MboxVariant { get; set; } = MboxVariant.Auto;
+
     /// <summary>Maximum seekable source length.</summary>
     public long MaxInputBytes { get; set; } = 1L * 1024 * 1024 * 1024 * 1024;
-    /// <summary>Maximum NDB nodes and blocks visited.</summary>
+    /// <summary>
+    /// Maximum index entries and blocks visited by one lookup or one pass over a tree of a PST, OST or DBX file. It is not
+    /// used up by earlier reads, so a session can stay open for any number of items.
+    /// </summary>
     public int MaxNodeCount { get; set; } = 25_000_000;
     /// <summary>Maximum tree traversal depth.</summary>
     public int MaxBTreeDepth { get; set; } = 32;
     /// <summary>Maximum PST/OST B-tree pages retained by the bounded random-access cache.</summary>
-    public int MaxCachedBTreePages { get; set; } = 512;
+    internal int MaxCachedBTreePages { get; set; } = 512;
     /// <summary>Maximum folders materialized.</summary>
-    public int MaxFolderCount { get; set; } = 100_000;
-    /// <summary>Maximum items materialized.</summary>
-    public int MaxItemCount { get; set; } = 1_000_000;
+    public int MaxFolders { get; set; } = 100_000;
+    /// <summary>
+    /// Maximum items kept in memory together. Every format but PST and OST lists its items when it opens, so a store with
+    /// more does not open. A PST or OST has an index of its own and is read item by item, so the limit applies only when
+    /// a document reader loads the whole store at once, and one with more items can still be searched and exported.
+    /// </summary>
+    public int MaxItems { get; set; } = 1_000_000;
     /// <summary>Maximum MAPI properties decoded per item.</summary>
     public int MaxPropertiesPerItem { get; set; } = 16_384;
     /// <summary>Maximum decoded property bytes per item.</summary>
-    public long MaxDecodedPropertyBytesPerItem { get; set; } = 128L * 1024 * 1024;
+    public long MaxDecodedPropertyBytes { get; set; } = 128L * 1024 * 1024;
     /// <summary>Maximum attachments per item.</summary>
-    public int MaxAttachmentsPerItem { get; set; } = 10_000;
+    public int MaxAttachments { get; set; } = 10_000;
     /// <summary>Maximum decoded bytes in one attachment.</summary>
     public long MaxAttachmentBytes { get; set; } = 512L * 1024 * 1024;
-    /// <summary>Maximum decoded attachment bytes across the read.</summary>
+    /// <summary>
+    /// Maximum decoded attachment bytes that one call returns: those of one item and its nested messages for
+    /// <see cref="EmailStore.ReadItem(EmailStoreItemReference, EmailStoreItemReadOptions, CancellationToken)"/>, and
+    /// those of the whole store when a document reader loads it at once. Exports,
+    /// conversions and merges read one item at a time, so the size of the store does not matter to them. It has the same
+    /// meaning in every format. Except for a PST or OST, attachments read with
+    /// <see cref="EmailStoreItemReadOptions.PreferStreamingAttachmentContent"/> stay in temporary files until the session
+    /// closes. All of them together can take this limit or the decoded size of the source, whichever is larger, and belong
+    /// to at most <see cref="MaxItems"/> items.
+    /// </summary>
     public long MaxTotalAttachmentBytes { get; set; } = 4L * 1024 * 1024 * 1024;
-    /// <summary>Whether attachment payloads are retained in memory.</summary>
+    /// <summary>Whether a document reader that loads the whole store keeps attachment content in memory.</summary>
     public bool RetainAttachmentContent { get; set; } = true;
     /// <summary>Password to validate when PidTagPstPassword is nonzero. The value is never logged or retained by results.</summary>
     public string? PstPassword { get; set; }
     /// <summary>Byte encoding used for the legacy PST password checksum. Defaults to ASCII.</summary>
     public Encoding PstPasswordEncoding { get => _pstPasswordEncoding; set => _pstPasswordEncoding = value ?? Encoding.ASCII; }
-    /// <summary>Whether folder-associated information items are materialized separately from visible items.</summary>
+    /// <summary>Whether a document reader also returns folder-associated information items.</summary>
     public bool IncludeAssociatedItems { get; set; }
-    /// <summary>Whether NBT item nodes absent from folder contents tables are recovered using their parent links.</summary>
+    /// <summary>Whether a document reader also returns PST/OST items that no folder lists, recovered through their parent links.</summary>
     public bool IncludeOrphanedItems { get; set; }
     /// <summary>Maximum embedded-message recursion depth. Zero preserves the attachment without projecting its item.</summary>
     public int MaxNestedMessageDepth { get; set; } = 16;
@@ -76,9 +98,12 @@ public sealed class EmailStoreReaderOptions {
     public int MaxArchiveEntries { get; set; } = 500_000;
     /// <summary>Maximum decoded size declared by one compressed archive entry.</summary>
     public long MaxArchiveEntryBytes { get; set; } = 512L * 1024 * 1024;
-    /// <summary>Maximum total decoded size declared by all compressed archive entries.</summary>
+    /// <summary>
+    /// Maximum total decoded size declared by all compressed archive entries. Recovery of a damaged OLM archive also limits it
+    /// to 256 MB plus 100 times the size of the file.
+    /// </summary>
     public long MaxArchiveDecodedBytes { get; set; } = 8L * 1024 * 1024 * 1024;
-    /// <summary>Maximum XML characters parsed from one archive item.</summary>
+    /// <summary>Maximum XML characters parsed from one archive item. The property list of an EMLX file is limited to 4 MB.</summary>
     public long MaxXmlCharactersPerItem { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum RFC 5322/MIME message bytes accepted from one store item.</summary>
     public long MaxMessageBytes { get; set; } = 256L * 1024 * 1024;
@@ -92,15 +117,16 @@ public sealed class EmailStoreReaderOptions {
     public int MaxDirectoryEntryCount { get; set; } = 2_000_000;
 
     internal EmailStoreReaderOptions Validated() {
+        if (MboxVariant is < MboxVariant.Auto or > MboxVariant.Mboxcl2) throw new ArgumentOutOfRangeException(nameof(MboxVariant));
         Positive(MaxInputBytes, nameof(MaxInputBytes));
         Positive(MaxNodeCount, nameof(MaxNodeCount));
         Positive(MaxBTreeDepth, nameof(MaxBTreeDepth));
         Positive(MaxCachedBTreePages, nameof(MaxCachedBTreePages));
-        Positive(MaxFolderCount, nameof(MaxFolderCount));
-        Positive(MaxItemCount, nameof(MaxItemCount));
+        Positive(MaxFolders, nameof(MaxFolders));
+        Positive(MaxItems, nameof(MaxItems));
         Positive(MaxPropertiesPerItem, nameof(MaxPropertiesPerItem));
-        Positive(MaxDecodedPropertyBytesPerItem, nameof(MaxDecodedPropertyBytesPerItem));
-        Positive(MaxAttachmentsPerItem, nameof(MaxAttachmentsPerItem));
+        Positive(MaxDecodedPropertyBytes, nameof(MaxDecodedPropertyBytes));
+        Positive(MaxAttachments, nameof(MaxAttachments));
         Positive(MaxAttachmentBytes, nameof(MaxAttachmentBytes));
         Positive(MaxTotalAttachmentBytes, nameof(MaxTotalAttachmentBytes));
         Positive(MaxArchiveEntries, nameof(MaxArchiveEntries));

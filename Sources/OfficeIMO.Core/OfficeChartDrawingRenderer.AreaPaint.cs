@@ -1,8 +1,18 @@
 namespace OfficeIMO.Drawing;
 
 public static partial class OfficeChartDrawingRenderer {
+    // Edges that only cut the area at the limits of a date axis have no outline.
+    private static void AddDateLimitedAreaRun(OfficeDrawing drawing, List<OfficePoint> topPoints, List<OfficePoint> bottomPoints, double plotLeft, double plotWidth,
+        OfficeChartLayout layout, OfficeColor color, double strokeWidth, OfficeStrokeDashStyle dashStyle, bool showStroke, OfficeChartPointStyle? paint,
+        ChartPlotBounds? plotBounds, ValueRange? valueRange) {
+        List<OfficePoint> top = ClipToDateLimits(topPoints, plotLeft, plotWidth, layout), bottom = ClipToDateLimits(bottomPoints, plotLeft, plotWidth, layout);
+        if (top.Count < 2) return;
+        AddAreaRun(drawing, top, bottom, color, strokeWidth, dashStyle, showStroke, paint, plotBounds, valueRange,
+            openStart: top[0].X != topPoints[0].X, openEnd: top[top.Count - 1].X != topPoints[topPoints.Count - 1].X);
+    }
+
     private static void AddAreaRun(OfficeDrawing drawing, IReadOnlyList<OfficePoint> topPoints, IReadOnlyList<OfficePoint> bottomPoints, OfficeColor color, double strokeWidth, OfficeStrokeDashStyle dashStyle, bool showStroke, OfficeChartPointStyle? paint,
-        ChartPlotBounds? plotBounds = null, ValueRange? valueRange = null) {
+        ChartPlotBounds? plotBounds, ValueRange? valueRange, bool openStart, bool openEnd) {
         if (topPoints.Count < 2 || bottomPoints.Count != topPoints.Count) {
             return;
         }
@@ -19,16 +29,27 @@ public static partial class OfficeChartDrawingRenderer {
         List<OfficePoint> boundary = areaPoints;
         if (clipped)
             areaPoints = ClipValuePolygon(areaPoints, range, bounds);
-        OfficeColor? outline = paint?.ShowOutline == false || !showStroke ? null : paint?.OutlineColor ?? color;
+        OfficeColor? outline = paint?.ShowOutline == false || !showStroke ? null :
+            paint?.OutlineColor ?? (paint?.FillGradient == null || paint.ShowOutline == true ? color : null);
         double width = paint?.OutlineWidth?.ToPoints() ?? strokeWidth;
         if (areaPoints.Count >= 3) {
             // Paint only the original boundary below: clipping an area must not invent an outline on the clip edge.
-            var fillPaint = new OfficeChartPointStyle(paint?.FillColor, paint?.NoFill ?? false,
-                paint?.Hatch, paint?.HatchColor, showOutline: false);
+            OfficeChartPointStyle fillPaint = paint?.FillOnly() ?? new OfficeChartPointStyle(showOutline: false);
             AddStyledPointPolygon(drawing, areaPoints, color, fillPaint, null, 0);
         }
         if (outline.HasValue) {
-            if (paint?.OutlineJoin is OfficeStrokeLineJoin join) {
+            if (openStart || openEnd) {
+                IEnumerable<OfficePoint> back = bottomPoints.Reverse();
+                List<OfficePoint>[] lines = openStart && openEnd ? new[] { topPoints.ToList(), bottomPoints.ToList() }
+                    : new[] { (openStart ? topPoints.Concat(back) : back.Concat(topPoints)).ToList() };
+                foreach (List<OfficePoint> line in lines) {
+                    if (paint?.OutlineJoin is OfficeStrokeLineJoin lineJoin)
+                        AddJoinedSeriesOutline(drawing, line, outline.Value, width, dashStyle, lineJoin,
+                            plotBounds: clipped ? bounds : null, valueRange: clipped ? range : null);
+                    else if (clipped) AddClippedValueLine(drawing, line, outline.Value, width, dashStyle, range, bounds);
+                    else AddPointLine(drawing, line, outline.Value, width, dashStyle);
+                }
+            } else if (paint?.OutlineJoin is OfficeStrokeLineJoin join) {
                 AddJoinedSeriesOutline(drawing, boundary, outline.Value, width, dashStyle, join,
                     closed: true, plotBounds: clipped ? bounds : null, valueRange: clipped ? range : null);
             } else if (clipped) {

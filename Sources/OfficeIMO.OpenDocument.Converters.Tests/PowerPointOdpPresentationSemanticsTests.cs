@@ -710,27 +710,30 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
     }
 
     [Fact]
-    public void ExplicitNoFillShapeIsReportedInBothDirections() {
+    public void ShapesWithoutFillStayEmptyAndGradientsKeepAColor() {
         using PowerPointDocument powerPoint = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
-        powerPoint.AddSlide(PowerPointSlideLayoutType.Blank).AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50));
+        PowerPointSlide slide = powerPoint.AddSlide(PowerPointSlideLayoutType.Blank);
+        for (int index = 0; index < 2; index++)
+            slide.AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20 + 60 * index), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50));
         using var fixture = new PowerPointPptxFixture(powerPoint);
-        ShapeProperties properties = fixture.Package.PresentationPart!.SlideParts.First().Slide!
-            .Descendants<ShapeProperties>().Single();
-        properties.RemoveAllChildren<A.SolidFill>();
-        properties.Append(new A.NoFill());
+        ShapeProperties[] properties = fixture.Package.PresentationPart!.SlideParts.First().Slide!.Descendants<ShapeProperties>().ToArray();
+        foreach (ShapeProperties item in properties) item.RemoveAllChildren<A.SolidFill>();
+        properties[0].Append(new A.NoFill());
+        properties[1].Append(new A.GradientFill(new A.GradientStopList(
+            new A.GradientStop(new A.RgbColorModelHex { Val = "112233" }) { Position = 0 }, new A.GradientStop(new A.RgbColorModelHex { Val = "445566" }) { Position = 100000 })));
 
         using PowerPointDocument loaded = fixture.Load();
         OdfConversionResult<OdpDocument> fromPowerPoint = loaded.ConvertToOdpWithEvidence();
-        Assert.Contains(fromPowerPoint.Report.Mappings, mapping => mapping.Feature == "shape-appearance" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
-            new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        // Only the gradient is reported.
+        Assert.Equal(1, Assert.Single(fromPowerPoint.Report.Mappings, mapping => mapping.Feature == "shape-appearance").Count);
+        OdpShape[] shapes = fromPowerPoint.Value.Slides[0].Shapes.ToArray();
+        Assert.Equal("none", shapes[0].ReadGraphicProperty(OdfNamespaces.Draw + "fill"));
+        Assert.Equal("none", shapes[0].ReadGraphicProperty(OdfNamespaces.Draw + "stroke"));
+        Assert.Equal(OfficeColor.FromRgb(0x11, 0x22, 0x33), shapes[1].FillColor);
 
-        OdpDocument odf = OdpDocument.Create();
-        odf.AddSlide().AddRectangle(OdfTestGeometry.Cm(1, 1, 5, 3)).FillColor = null;
-        OdfConversionResult<PowerPointDocument> fromOdp = odf.ConvertToPowerPointWithEvidence();
-        using PowerPointDocument converted = fromOdp.Value;
-        Assert.Contains(fromOdp.Report.Mappings, mapping => mapping.Feature == "shape-appearance" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported);
+        OdfConversionResult<PowerPointDocument> back = fromPowerPoint.Value.ConvertToPowerPointWithEvidence();
+        using PowerPointDocument converted = back.Value;
+        Assert.DoesNotContain(back.Report.Mappings, mapping => mapping.Feature == "shape-appearance");
+        Assert.Null(converted.Slides[0].Shapes[0].FillColor);
     }
 }

@@ -375,9 +375,10 @@ namespace OfficeIMO.Tests {
             StyleRunProperties runProperties = Assert.IsType<StyleRunProperties>(customStyle.GetFirstChild<StyleRunProperties>());
             RunFonts runFonts = Assert.IsType<RunFonts>(runProperties.GetFirstChild<RunFonts>());
             Assert.Equal("Courier New", runFonts.Ascii?.Value);
-            Assert.Equal("Courier New", runFonts.HighAnsi?.Value);
-            Assert.Equal("Courier New", runFonts.ComplexScript?.Value);
-            Assert.Equal("Courier New", runFonts.EastAsia?.Value);
+            // The style names the font of ASCII text only; other scripts inherit theirs.
+            Assert.Null(runFonts.HighAnsi);
+            Assert.Null(runFonts.ComplexScript);
+            Assert.Null(runFonts.EastAsia);
         }
 
         [Fact]
@@ -400,9 +401,10 @@ namespace OfficeIMO.Tests {
             StyleRunProperties runProperties = Assert.IsType<StyleRunProperties>(headingStyle.GetFirstChild<StyleRunProperties>());
             RunFonts runFonts = Assert.IsType<RunFonts>(runProperties.GetFirstChild<RunFonts>());
             Assert.Equal("Courier New", runFonts.Ascii?.Value);
-            Assert.Equal("Courier New", runFonts.HighAnsi?.Value);
-            Assert.Equal("Courier New", runFonts.ComplexScript?.Value);
-            Assert.Equal("Courier New", runFonts.EastAsia?.Value);
+            // The style names the font of ASCII text only; other scripts inherit theirs.
+            Assert.Null(runFonts.HighAnsi);
+            Assert.Null(runFonts.ComplexScript);
+            Assert.Null(runFonts.EastAsia);
         }
 
         [Fact]

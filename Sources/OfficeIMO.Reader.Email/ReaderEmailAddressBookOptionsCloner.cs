@@ -7,7 +7,7 @@ internal static class ReaderEmailAddressBookOptionsCloner {
         new ReaderEmailAddressBookOptions {
             AddressBookOptions = options?.AddressBookOptions,
             AddressListId = options?.AddressListId,
-            Query = options?.Query,
+            Query = options?.Query?.Clone(),
             MaxEntries = options?.MaxEntries ?? 10_000,
             ContinueOnEntryError = options?.ContinueOnEntryError ?? true,
             IncludeMembershipValues = options?.IncludeMembershipValues ?? false,
@@ -39,18 +39,10 @@ internal static class ReaderEmailAddressBookOptionsCloner {
     }
 
     internal static OfflineAddressBookSearchQuery CreateEffectiveQuery(
-        OfflineAddressBookSearchQuery query, ReaderEmailAddressBookOptions options) =>
-        new OfflineAddressBookSearchQuery(
-            query.Terms,
-            query.Fields,
-            query.MatchMode,
-            options.AddressListId ?? query.AddressListId,
-            query.ObjectType,
-            query.MaxEntriesScanned,
-            Math.Min(query.MaxResults, options.MaxEntries),
-            query.MaxSearchableCharactersPerEntry,
-            query.SnippetCharacters,
-            query.ProgressInterval,
-            query.ContinueOnEntryError,
-            query.ResumeFrom);
+        OfflineAddressBookSearchQuery query, ReaderEmailAddressBookOptions options) {
+        OfflineAddressBookSearchQuery copy = query.Clone();
+        copy.AddressListId = options.AddressListId ?? query.AddressListId;
+        copy.MaxResults = Math.Min(query.MaxResults, options.MaxEntries);
+        return copy;
+    }
 }

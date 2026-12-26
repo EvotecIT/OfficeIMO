@@ -5,9 +5,9 @@ internal static partial class RtfPdfConverter {
     private static void RecordParagraphFrameDiagnostic(RtfDocument document, RtfParagraph paragraph,
         RtfPdfExportOptions options, string source) {
         if (!options.DiagnosedFrameParagraphs.Add(paragraph) ||
-            !document.GetParagraphFormatting(paragraph).Frame.HasAnyValue) return;
+            !document.GetParagraphFormatting(paragraph).Frame.IsPlaced) return;
         AddConversionWarning(options, "ParagraphFrameFlattened", source,
-            "RTF paragraph frame positioning, dimensions and wrapping are not supported by PDF conversion; its visible content is placed in ordinary flow.",
+            "RTF paragraph frames in table cells, notes and columns, or with a page or column break inside, are placed in ordinary flow.",
             RtfConversionAction.Flattened);
     }
 
@@ -27,11 +27,12 @@ internal static partial class RtfPdfConverter {
         }
         void Record(RtfHeaderFooter? story, bool isFooter) {
             if (story == null) return;
+            bool plain = HasRunningStoryPresentationOverrides(options.PdfOptions, isFooter);
             foreach (RtfParagraph paragraph in story.Paragraphs)
             {
-                RecordParagraphFrameDiagnostic(document, paragraph, options, "HeaderFooter/Paragraph/Frame");
+                if (plain) RecordParagraphFrameDiagnostic(document, paragraph, options, "HeaderFooter/Paragraph/Frame");
                 RecordParagraphBarTabDiagnostic(document, paragraph, options,
-                    omittedSource: HasRunningStoryPresentationOverrides(options.PdfOptions, isFooter) ? "HeaderFooter/Paragraph/Tabs" : null);
+                    omittedSource: plain ? "HeaderFooter/Paragraph/Tabs" : null);
             }
         }
     }

@@ -20,6 +20,8 @@ internal static partial class PdfWriter {
         }
 
         double frameWidth = containerWidth - style.IndentStart.ToPoints();
+        // A table with widths of its own can stand entirely in the margin.
+        if (style.AllowWidthBeyondFrame) frameWidth = Math.Max(frameWidth, 0.01D);
         if (frameWidth <= 0.001 || double.IsNaN(frameWidth) || double.IsInfinity(frameWidth)) {
             throw new ArgumentException("Table left indent must leave a positive table width.");
         }
@@ -218,6 +220,8 @@ internal static partial class PdfWriter {
     }
 
     private static TableColumnLayout ResolveTableColumnLayout(TableBlock table, PdfCreateOptions options, PdfTableStyle style, int columns, double frameWidth, double fontSize, int headerRowCount, int footerStartRowIndex) {
+        if (style.AutomaticColumnFit is { } automaticFit)
+            return ResolveAutomaticColumnFit(table, options, style, automaticFit, columns, frameWidth, fontSize, headerRowCount, footerStartRowIndex);
         AutoFitTableMeasurements? autoFit = style.AutoFitColumns
             ? MeasureAutoFitTableColumns(table, options, style, fontSize, headerRowCount, footerStartRowIndex)
             : null;
@@ -370,7 +374,7 @@ internal static partial class PdfWriter {
     }
 
     private static double ResolveTableX(OfficeAlignment alignment, PdfTableStyle style, double containerLeft, double containerWidth, double tableWidth) {
-        double frameLeft = containerLeft + style.IndentStart.ToPoints() + style.HorizontalOffset.ToPoints();
+        double frameLeft = containerLeft + (style.IsRightToLeft ? 0D : style.IndentStart.ToPoints()) + style.HorizontalOffset.ToPoints();
         double frameWidth = ResolveTableFrameWidth(style, containerWidth);
         double alignmentSpace = frameWidth - tableWidth;
         if (!style.AllowWidthBeyondFrame && style.StoredColumnWidths == null) alignmentSpace = Math.Max(0D, alignmentSpace);

@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4859,
+  "packages": ["OfficeIMO.Excel", "PSWriteOffice"],
+  "description": "Far more workbooks save as `.xlsb` without losing content. Formulas keep whole rows and columns, `SUMIFS`, `XLOOKUP` and other newer functions, structured references and dynamic arrays; references past row 65,536 are no longer shortened. Macros, custom XML, printer settings, header and footer pictures, gradients, custom table styles, color filters, sort orders, automatic row heights, table alternative text and the window position are kept too, and so is the setting that makes `LEN` and similar functions count an emoji as one character. When one defined name, validation rule or number format cannot be stored, only that one is left out and named in the report. Cell styles and fit-to-page settings are stored the way Excel reads them, and data validation messages keep their line breaks in every Excel format."
+}

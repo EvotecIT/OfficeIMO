@@ -107,6 +107,9 @@ namespace OfficeIMO.Word.Pdf {
             return drawing;
         }
 
+        private static bool HasNativeWordNestedCategories(IEnumerable<OfficeXmlNode> charts) =>
+            charts.SelectMany(chart => chart.Children(C, "ser").ToList()).Any(series => series.Child(C, "cat").Child(C, "multiLvlStrRef").Exists);
+
         // Error bars and trendlines belong to a series (c:ser/c:errBars, c:ser/c:trendline); the same names nested in
         // producer markup elsewhere are not chart content.
         private static bool HasNativeWordChartSeriesChild(IEnumerable<OfficeXmlNode> chartElements, string localName) =>
@@ -139,24 +142,32 @@ namespace OfficeIMO.Word.Pdf {
                 .Where(IsNativeWordChartElement)
                 .ToList();
             // The shared reader owns qualified legend-frame appearance, including its native
-            // fill and outline. Keep the PDF chart on that same projection when it is styled. Error bars and
-            // trendlines on a flat chart without a data table go to the shared reader too, which draws or reports
-            // them; 3-D charts and data tables keep this path, which reports them below.
+            // fill and outline. Keep the PDF chart on that same projection when it is styled. Error bars,
+            // trendlines, data tables and nested categories of a flat chart go to the shared reader too; 3-D charts
+            // keep this path, which reports them below.
             bool seriesErrorBars = HasNativeWordChartSeriesChild(allChartElements, "errBars");
             bool seriesTrendlines = HasNativeWordChartSeriesChild(allChartElements, "trendline");
             bool seriesExtras = seriesErrorBars || seriesTrendlines;
-            bool sharedReadsExtras = plotArea.Child(C, "dTable").IsNone &&
-                !allChartElements.Any(element => element.LocalName.EndsWith("3DChart", StringComparison.Ordinal));
+            bool flat = !allChartElements.Any(element => element.LocalName.EndsWith("3DChart", StringComparison.Ordinal));
             if (allChartElements.Count > 1 || allChartElements.Any(element => element.Is(C, "bubbleChart")) ||
-                seriesExtras && sharedReadsExtras ||
+                flat && (seriesExtras || plotArea.Child(C, "dTable").Exists || HasNativeWordNestedCategories(allChartElements)) ||
                 HasMaterialNativeLegendFrame(openXmlChart) ||
                 (plotArea.Child(C, "dTable").IsNone &&
                  (HasNativeExplicitValueAxisScale(plotArea) || HasMaterialNativeChartAreaShape(chartSpace)))) {
                 return TryCreateSharedNativeWordChartSnapshot(chart, out snapshot, out warning);
             }
+            // The shared reader knows Office's automatic look, so other flat charts use it too. The simple projection below
+            // stays for the ones it cannot read and for a chart area stored inside c:chart.
+            if (flat && openXmlChart.Child(C, "spPr").IsNone) {
+                int checkpoint = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.Checkpoint;
+                if (TryCreateSharedNativeWordChartSnapshot(chart, out snapshot, out warning)) return true;
+                OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
+            }
+            snapshot = null;
+            warning = null;
             if (seriesExtras) {
                 if (!OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
-                    warning = "Error bars and trendlines on 3-D charts or charts with a data table cannot be projected.";
+                    warning = "Error bars and trendlines on 3-D charts cannot be projected.";
                     return false;
                 }
                 if (seriesErrorBars)
@@ -191,7 +202,7 @@ namespace OfficeIMO.Word.Pdf {
                 string? title = GetNativeWordChartTitle(openXmlChart);
                 string name = GetNativeWordChartName(chart, title);
                 OfficeChartStyle? style = CreateNativeWordChartStyle(openXmlChart, chartElement, plotArea, chartKind, categories.Count, series.Count, themeColors, pointColorScheme);
-                OfficeChartLayout? layout = CreateNativeWordChartLayout(openXmlChart, chartElement, plotArea, chartKind, categories.Count);
+                OfficeChartLayout layout = CreateNativeWordChartLayout(openXmlChart, chartElement, plotArea, chartKind, categories.Count, pointColorScheme);
                 OfficeChartRadialLayout radialLayout;
                 try {
                     radialLayout = chart.RadialLayout;
@@ -244,7 +255,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static bool IsNativeSupportedWordChartElement(OfficeXmlNode element) =>
-            element.LocalName is "barChart" or "bar3DChart" or "lineChart" or "line3DChart" or "stockChart" or "areaChart" or "area3DChart" or "pieChart" or "pie3DChart" or "doughnutChart" or "scatterChart" or "radarChart";
+            element.LocalName is "barChart" or "bar3DChart" or "lineChart" or "line3DChart" or "stockChart" or "areaChart" or "area3DChart" or "pieChart" or "pie3DChart" or "ofPieChart" or "doughnutChart" or "scatterChart" or "radarChart";
 
         private static bool IsNativeWordChartElement(OfficeXmlNode element) =>
             element.LocalName.EndsWith("Chart", StringComparison.Ordinal);
@@ -270,6 +281,7 @@ namespace OfficeIMO.Word.Pdf {
                     return true;
                 case "pieChart":
                 case "pie3DChart":
+                case "ofPieChart":
                     kind = OfficeChartType.Pie;
                     return true;
                 case "doughnutChart":
@@ -416,6 +428,11 @@ namespace OfficeIMO.Word.Pdf {
                         throw new NativeWordChartLimitException("Word chart contains unsupported slice explosion metadata.");
                     projected = projected with { PointExplosions = explosions };
                 }
+                OfficeSeriesLineDetails? lineDetails = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartPlotDetails.ReadLineDetails(seriesElement);
+                projected = (projected with {
+                    PointStyles = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(seriesElement, values,
+                        projected.PointStyles, pointColorScheme, projected.Name)
+                }).WithLineDetails(lineDetails);
                 series.Add(projected);
                 seriesIndex++;
             }
@@ -723,6 +740,10 @@ namespace OfficeIMO.Word.Pdf {
                     : null);
                 palette.Add(automatic ?? OfficeChartStyle.Default.GetSeriesColor(index));
             }
+            // The slice that stands for the second plot of a pie-of-pie chart takes the next colour.
+            if (automaticPoints != null && chartElement.LocalName == "ofPieChart" &&
+                OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.ResolvePoints(chart.Parent, paletteCount + 1, scheme) is { } extended)
+                palette.Add(extended[paletteCount]);
 
             if (IsNativeWordPieLikeChart(chartKind)) {
                 OfficeXmlNode seriesElement = chartElement.Elements().FirstOrDefault(element => element.LocalName == "ser" && IsNativeWordChartSeriesRenderable(element, chartKind));
@@ -1001,7 +1022,7 @@ namespace OfficeIMO.Word.Pdf {
             return anyColor ? colors : null;
         }
 
-        private static OfficeChartLayout? CreateNativeWordChartLayout(OfficeXmlNode chart, OfficeXmlNode chartElement, OfficeXmlNode plotArea, OfficeChartType chartKind, int categoryCount) {
+        private static OfficeChartLayout CreateNativeWordChartLayout(OfficeXmlNode chart, OfficeXmlNode chartElement, OfficeXmlNode plotArea, OfficeChartType chartKind, int categoryCount, OfficeXmlNode scheme) {
             NativeWordChartDataLabelState dataLabels = GetNativeWordChartDataLabels(chartElement, chartKind);
             OfficeXmlNode labels = dataLabels.Labels;
             bool showValue = dataLabels.ShowValue || HasNativeWordChartDataLabelFlag(NativeWordChartShowValue, labels);
@@ -1060,31 +1081,6 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            if (showLegend &&
-                legendPosition == OfficeChartLegendPosition.Right &&
-                !overlayLegend &&
-                !showDataLabels &&
-                !maximumCategoryAxisLabels.HasValue &&
-                !maximumHorizontalCategoryAxisLabels.HasValue &&
-                !maximumRadarCategoryLabels.HasValue &&
-                string.IsNullOrWhiteSpace(axisNumberFormat) &&
-                string.IsNullOrWhiteSpace(horizontalAxisNumberFormat) &&
-                string.IsNullOrWhiteSpace(verticalAxisNumberFormat) &&
-                string.IsNullOrWhiteSpace(categoryAxisTitle) &&
-                string.IsNullOrWhiteSpace(valueAxisTitle) &&
-                connectScatterPoints &&
-                fillRadarSeries &&
-                showCategoryAxis &&
-                showValueAxis &&
-                showCategoryAxisLine &&
-                showValueAxisLine &&
-                showCategoryAxisLabels &&
-                showValueAxisLabels &&
-                !overlayTitle &&
-                !titleTopPadding.HasValue) {
-                return null;
-            }
-
             string? separator = labels.IsNone ? null : labels.Child(C, "separator") is { IsNone: false } separatorElement ? separatorElement.InnerText : null;
             HashSet<uint> hiddenLegendIndexes = GetNativeWordHiddenLegendIndexes(chart);
             int[]? hiddenCategoryLegendIndexes = IsNativeWordPieLikeChart(chartKind) && hiddenLegendIndexes.Count > 0
@@ -1111,6 +1107,7 @@ namespace OfficeIMO.Word.Pdf {
                 AxisNumberFormat = axisNumberFormat,
                 CategoryAxisTitle = categoryAxisTitle,
                 ValueAxisTitle = valueAxisTitle,
+                CategoryAxisNumberFormat = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartCategoryDetails.ReadPrimaryNumberFormat(plotArea),
                 HorizontalAxisNumberFormat = horizontalAxisNumberFormat,
                 VerticalAxisNumberFormat = verticalAxisNumberFormat,
                 ConnectScatterPoints = connectScatterPoints,
@@ -1130,7 +1127,7 @@ namespace OfficeIMO.Word.Pdf {
                 OverlayLegend = overlayLegend
             };
 
-            return OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartCategoryGeometry.WithCategoryGeometry(layout, plotArea);
+            return OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartCategoryGeometry.WithCategoryGeometry(layout, plotArea, scheme);
         }
 
         private static bool IsNativeWordMarkerOnlyScatter(OfficeXmlNode chartElement, OfficeChartType chartKind) =>
@@ -1319,8 +1316,8 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static string? GetNativeWordChartAxisNumberFormat(OfficeXmlNode axis) {
-            string? format = GetNativeWordChartChild(axis, "numFmt").Attr("formatCode");
-            return string.IsNullOrWhiteSpace(format) ? null : format;
+            if (axis.IsNone) return null;
+            return OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(axis) ?? "General";
         }
 
         private static string? GetNativeWordChartValueAxisNumberFormat(OfficeXmlNode chartElement, OfficeXmlNode plotArea) {
@@ -1412,8 +1409,9 @@ namespace OfficeIMO.Word.Pdf {
             GetNativeWordChartMarkerSymbol(seriesElement) == "none";
 
         private static string? GetNativeWordChartDataLabelNumberFormat(OfficeXmlNode labels) {
-            string? formatCode = GetNativeWordChartChild(labels, "numFmt").Attr("formatCode");
-            return string.IsNullOrWhiteSpace(formatCode) ? null : formatCode;
+            // Labels linked to their cells have no format of their own.
+            return labels.IsNone || OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSourceFormats.FollowsCells(labels) ? null
+                : OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(labels, "data label") ?? "General";
         }
 
         private static OfficeChartDataLabelPosition GetNativeWordChartDataLabelPosition(OfficeXmlNode labels) =>

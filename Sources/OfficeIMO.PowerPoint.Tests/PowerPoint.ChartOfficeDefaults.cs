@@ -42,6 +42,124 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         AssertDrawn(diagnostics);
     }
 
+    [Fact]
+    public void ScatterAxisTitlesOfSeveralLinesAreDrawnInStrictMode() {
+        const string title = "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\"/><a:t>Speed</a:t></a:r></a:p><a:p><a:r><a:rPr lang=\"en-US\"/><a:t>per hour</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title>";
+
+        string svg = RenderSvg(ScatterChart(title), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+
+        AssertDrawn(diagnostics);
+        Assert.Contains("Speed", svg, StringComparison.Ordinal);
+        Assert.Contains("per hour", svg, StringComparison.Ordinal);
+    }
+
+    // The renderer cannot express these, but they never kept a scatter chart out of a strict export.
+    [Theory]
+    [InlineData("<c:roundedCorners val=\"0\"/>", "<c:roundedCorners val=\"1\"/>")]
+    [InlineData("<c:crossAx val=\"2\"/>", "<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz=\"1400\"/></a:pPr><a:endParaRPr lang=\"en-US\"/></a:p></c:txPr><c:crossAx val=\"2\"/>")]
+    public void ScatterFormattingThatCannotBeDrawnIsReportedInStrictMode(string plain, string formatted) {
+        RenderSvg(ScatterChart(string.Empty).Replace(plain, formatted), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+
+        AssertDrawn(diagnostics);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    // Office leaves the choice of a date axis to c:auto, which can differ between the two category axes of a chart.
+    [Fact]
+    public void AutomaticDatesOnOneOfTwoOrdinaryAxesAreDrawnInStrictMode() {
+        string dates = "<c:cat><c:numRef><c:f>Sheet1!$A$2:$A$3</c:f><c:numCache><c:formatCode>m/d/yyyy</c:formatCode><c:ptCount val=\"2\"/><c:pt idx=\"0\"><c:v>45352</c:v></c:pt><c:pt idx=\"1\"><c:v>45355</c:v></c:pt></c:numCache></c:numRef></c:cat>";
+        string chart = CategoryChart("lineChart", "<c:grouping val=\"standard\"/>", string.Empty).Replace(Categories(), dates);
+        string Pick(string start, string end) => chart.Substring(chart.IndexOf(start, StringComparison.Ordinal), chart.IndexOf(end, StringComparison.Ordinal) + end.Length - chart.IndexOf(start, StringComparison.Ordinal));
+        string Secondary(string xml) => xml.Replace("Id val=\"1\"", "Id val=\"3\"").Replace("Id val=\"2\"", "Id val=\"4\"").Replace("crossAx val=\"1\"", "crossAx val=\"3\"").Replace("crossAx val=\"2\"", "crossAx val=\"4\"");
+        string group = Pick("<c:lineChart>", "</c:lineChart>"), axes = Pick("<c:catAx>", "</c:valAx>");
+        string both = chart.Replace(group, group + Secondary(group).Replace("idx val=\"0\"/><c:order val=\"0\"", "idx val=\"1\"/><c:order val=\"1\""))
+            .Replace(axes, axes + Secondary(axes).Replace("delete val=\"0\"/><c:axPos val=\"b\"", "delete val=\"1\"/><c:axPos val=\"b\"").Replace("axPos val=\"l\"", "axPos val=\"r\"").Replace("auto val=\"1\"", "auto val=\"0\""));
+
+        // The points after the last date have no place on the axis, which keeps the days between the two dates.
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+        AssertDrawn(diagnostics);
+        Assert.Contains("3/2/2024", svg, StringComparison.Ordinal);
+        Assert.DoesNotContain("Category 3", svg, StringComparison.Ordinal);
+
+        RenderSvg(both, OfficeChartFidelity.Strict, out diagnostics);
+        AssertDrawn(diagnostics);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Message.Contains("primary category axis"));
+    }
+
+    // PowerPoint labels a missing point drawn as zero with General, and General numbers from 1E11 on in scientific notation.
+    [Theory]
+    [InlineData("0.00", "0.3", "0.6", "0.60", "0")]
+    [InlineData("General", "123456789012", "99999999999", "99999999999", "1.23457E+11")]
+    public void LinkedDataLabelsShowLargeAndMissingPointsLikeOffice(string format, string first, string last, string expected, string other) {
+        string source = "<c:val><c:numRef><c:f>Sheet1!$B$2:$B$4</c:f><c:numCache><c:formatCode>" + format + "</c:formatCode><c:ptCount val=\"3\"/><c:pt idx=\"0\"><c:v>" + first +
+            "</c:v></c:pt><c:pt idx=\"2\"><c:v>" + last + "</c:v></c:pt></c:numCache></c:numRef></c:val>";
+        string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty).Replace(Values(), source)
+            .Replace("<c:plotVisOnly val=\"1\"/>", "<c:plotVisOnly val=\"1\"/><c:dispBlanksAs val=\"zero\"/>").Replace("<c:cat>",
+            "<c:dLbls><c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbls><c:cat>");
+        int axis = chart.IndexOf("<c:valAx>", StringComparison.Ordinal);
+        chart = chart.Substring(0, axis) + System.Text.RegularExpressions.Regex.Replace(chart.Substring(axis), "<c:numFmt [^>]*/>", "<c:numFmt formatCode=\"0.000\" sourceLinked=\"0\"/>");
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+        AssertDrawn(diagnostics);
+        Assert.Contains(">" + expected + "<", svg, StringComparison.Ordinal);
+        Assert.Contains(">" + other + "<", svg, StringComparison.Ordinal);
+    }
+
+    // PowerPoint takes the format of point 0 wherever it is stored, and General when the points have none, whatever the axis stores.
+    [Theory]
+    [InlineData("<c:formatCode>0.00</c:formatCode>", " formatCode=\"0%\"", "20%")]
+    [InlineData("", "", "0.2")]
+    public void LinkedValueAxesFollowTheFirstPoint(string common, string first, string expected) {
+        string source = "<c:val><c:numRef><c:f>Sheet1!$B$2:$B$3</c:f><c:numCache>" + common + "<c:ptCount val=\"2\"/><c:pt idx=\"1\"><c:v>0.4</c:v></c:pt><c:pt idx=\"0\"" + first +
+            "><c:v>0.3</c:v></c:pt></c:numCache></c:numRef></c:val>";
+        string chart = CategoryChart("lineChart", "<c:grouping val=\"standard\"/>", string.Empty).Replace(Values(), source);
+        int axis = chart.IndexOf("<c:valAx>", StringComparison.Ordinal);
+        chart = chart.Substring(0, axis) + System.Text.RegularExpressions.Regex.Replace(chart.Substring(axis), "<c:numFmt [^>]*/>", "<c:numFmt formatCode=\"0.000\" sourceLinked=\"1\"/>");
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+        AssertDrawn(diagnostics);
+        Assert.Contains(">" + expected + "<", svg, StringComparison.Ordinal);
+    }
+
+    // Titles that name the heading font of the theme for only some of their text were always drawn in it.
+    [Fact]
+    public void ScatterTitlesThatPartlyNameTheHeadingFontAreDrawnInStrictMode() {
+        const string title = "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\"/><a:t>Speed </a:t></a:r><a:r><a:rPr lang=\"en-US\"><a:latin typeface=\"+mj-lt\"/></a:rPr><a:t>per hour</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title>";
+        string chart = ScatterChart(string.Empty).Replace("<c:autoTitleDeleted val=\"1\"/>", title + "<c:autoTitleDeleted val=\"0\"/>");
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, headingFont: "Cambria");
+
+        AssertDrawn(diagnostics);
+        Assert.Contains("Speed per hour", svg, StringComparison.Ordinal);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    [Fact]
+    public void AxisTitlesThatOnlyDifferInAutomaticFormattingAreDrawnInStrictMode() {
+        static string Title(string text, string paragraph) => "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p>" + paragraph + "<a:r><a:rPr lang=\"en-US\"/><a:t>" + text + "</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title>";
+        string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty)
+            .Replace("<c:axPos val=\"b\"/>", "<c:axPos val=\"b\"/>" + Title("Region", string.Empty))
+            .Replace("<c:axPos val=\"l\"/>", "<c:axPos val=\"l\"/>" + Title("Revenue", "<a:pPr><a:defRPr/></a:pPr>"));
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+
+        AssertDrawn(diagnostics);
+        Assert.Contains("Region", svg, StringComparison.Ordinal);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    [Fact]
+    public void EmptyTitleRunsDoNotChangeTheTitleFont() {
+        string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty)
+            .Replace("<c:autoTitleDeleted val=\"1\"/>", "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\"><a:latin typeface=\"Georgia\"/></a:rPr><a:t>Sales</a:t></a:r><a:r><a:t></a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title><c:autoTitleDeleted val=\"0\"/>")
+            .Replace("</c:chartSpace>", "<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr><a:latin typeface=\"Georgia\"/></a:defRPr></a:pPr><a:endParaRPr lang=\"en-US\"/></a:p></c:txPr></c:chartSpace>");
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+
+        AssertDrawn(diagnostics);
+        Assert.Contains(">Sales<", svg, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("#,##0;[Red]#,##0", "4")]
     [InlineData("#,##0;-#,##0;\\-", ">-<")]
@@ -136,7 +254,8 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         AssertDrawn(diagnostics);
         Assert.Contains(">4.3<", svg, StringComparison.Ordinal);
         Assert.Contains(">4.5<", svg, StringComparison.Ordinal);
-        Assert.DoesNotContain(">3.5<", svg, StringComparison.Ordinal);
+        // The value axis has its own 3.5; the deleted label of the 3.5 column would be a second one.
+        Assert.Equal(2, svg.Split(new[] { ">3.5<" }, StringSplitOptions.None).Length);
     }
 
     [Fact]
@@ -283,40 +402,16 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "First", "Second" }, new[] { new OfficeSeries("Values", new[] { 2D, 4D }) }));
-        IOfficeChartEmbeddedPackage workbook = OfficeOpenXmlChartWriter.GetSharedEmbeddedWorkbook(chart.SharedChartPart)!;
-        using Stream input = workbook.OpenRead();
-        using OfficeOpcEditablePackage edited = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
-        const string worksheetName = "/xl/worksheets/sheet1.xml";
-        XNamespace x = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-        XElement worksheet = XElement.Parse(Encoding.UTF8.GetString(edited.ReadPartBytes(worksheetName)));
-        worksheet.Add(new XElement(x + "extLst", new XElement(x + "ext",
-            new XAttribute("uri", "{AAC0C1A8-CA2B-44C5-8AE8-3EA77D6FF202}"),
-            new XElement(x + "row", new XAttribute("r", "3"), new XAttribute("hidden", "1")))));
-        if (hideDataRow) worksheet.Element(x + "sheetData")!.Elements(x + "row").Last().SetAttributeValue("hidden", "1");
-        byte[] xml = Encoding.UTF8.GetBytes(worksheet.ToString(System.Xml.Linq.SaveOptions.DisableFormatting));
-        edited.ReplacePart(worksheetName, xml, xml.Length);
-        using var output = new MemoryStream();
-        edited.Save(output);
-        workbook.Replace(output.ToArray());
+        EditWorksheet(chart, (worksheet, x) => {
+            worksheet.Add(new XElement(x + "extLst", new XElement(x + "ext",
+                new XAttribute("uri", "{AAC0C1A8-CA2B-44C5-8AE8-3EA77D6FF202}"),
+                new XElement(x + "row", new XAttribute("r", "3"), new XAttribute("hidden", "1")))));
+            if (hideDataRow) worksheet.Element(x + "sheetData")!.Elements(x + "row").Last().SetAttributeValue("hidden", "1");
+        });
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(hideDataRow ? new[] { "First" } : new[] { "First", "Second" }, snapshot.Data.Categories);
         Assert.Equal(hideDataRow ? new[] { 2D } : new[] { 2D, 4D }, Assert.Single(snapshot.Data.Series).Values);
-    }
-
-    [Fact]
-    public void UnresolvedWorkbookLinkedAxisFormatIsReported() {
-        string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty)
-            .Replace("sourceLinked=\"0\"", "sourceLinked=\"1\"").Replace("<c:formatCode>General</c:formatCode>", "<c:formatCode>0.0</c:formatCode>")
-            .Replace("</c:chartSpace>", "<c:externalData r:id=\"rIdMissing\"><c:autoUpdate val=\"0\"/></c:externalData></c:chartSpace>")
-            // Hidden cells are not left out, so the chart needs its workbook only for the linked format.
-            .Replace("<c:plotVisOnly val=\"1\"/>", "<c:plotVisOnly val=\"0\"/>");
-
-        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
-
-        AssertDrawn(diagnostics);
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation &&
-            diagnostic.Message.IndexOf("could not be resolved", StringComparison.Ordinal) >= 0);
     }
 
     [Fact]
@@ -473,11 +568,112 @@ public sealed class PowerPointChartOfficeDefaultsTests {
     private static string TextProperties(string runProperties) =>
         "<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr>" + runProperties + "</a:pPr><a:endParaRPr lang=\"en-US\"/></a:p></c:txPr>";
 
+    // Office lists X, Y and size, each in the format of its cell unless the label has its own, to the right of the bubble.
+    [Theory]
+    [InlineData("<c:numFmt formatCode=\"General\" sourceLinked=\"1\"/>", "", "2.0; 30%; $4.00")]
+    [InlineData("<c:numFmt formatCode=\"0.000\" sourceLinked=\"0\"/>", "", "2.000; 0.300; 4.000")]
+    [InlineData("", "<c:separator> | </c:separator>", "2.0 | 30% | $4.00")]
+    public void BubbleLabelsShowTheirPartsInStrictMode(string format, string separator, string expected) {
+        string svg = RenderSvg(BubbleChart("Bubbles", format, separator), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
+
+        AssertDrawn(diagnostics);
+        // The label may take several lines.
+        Assert.Contains(expected, string.Join(" ", System.Text.RegularExpressions.Regex.Matches(svg, ">([^<>]+)</text>")
+            .Cast<System.Text.RegularExpressions.Match>().Select(line => line.Groups[1].Value)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void HiddenBubbleSeriesDoNotDecideTheLabels() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Bubble, new OfficeChartData(new[] { "1", "2" }, new[] {
+            OfficeSeries.CreateBubble("Hidden", new[] { 1D, 2D }, new[] { 3D, 4D }, new[] { 5D, 6D }),
+            OfficeSeries.CreateBubble("Drawn", new[] { 1D, 2D }, new[] { 4D, 3D }, new[] { 6D, 5D })
+        }));
+        C.ChartSpace space = PowerPointPackageFixture.ReadChartSpace(chart);
+        C.BubbleChartSeries[] series = space.Descendants<C.BubbleChartSeries>().ToArray();
+        foreach (C.BubbleChartSeries item in series) item.RemoveAllChildren<C.DataLabels>();
+        series[0].AddChild(new C.DataLabels(new C.ShowBubbleSize { Val = true }), true);
+        series[1].AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
+        PowerPointPackageFixture.WriteChartSpace(chart, space);
+        Assert.False(chart.TryGetOfficeSnapshot(out _));
+
+        // Each series has three columns of its own.
+        EditWorksheet(chart, (worksheet, x) => worksheet.Element(x + "sheetData")!.AddBeforeSelf(new XElement(x + "cols",
+            new XElement(x + "col", new XAttribute("min", "1"), new XAttribute("max", "3"), new XAttribute("width", "9"), new XAttribute("hidden", "1")))));
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        Assert.Equal("Drawn", Assert.Single(snapshot.Data.Series).Name);
+        Assert.True(snapshot.Layout.ShowDataLabelValues);
+        Assert.False(snapshot.Layout.ShowDataLabelBubbleSizes);
+        Assert.Null(snapshot.Layout.DataLabelSeriesIndexes);
+    }
+
+    [Fact]
+    public void BubblesKeepTheirLabelsAndColoursWhenAnEarlierRowIsHidden() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Bubble, new OfficeChartData(new[] { "1", "2", "3" }, new[] {
+            OfficeSeries.CreateBubble("Bubbles", new[] { 1D, 2D, 3D }, new[] { 3D, 4D, 5D }, new[] { 5D, 6D, 7D })
+        }));
+        C.ChartSpace space = PowerPointPackageFixture.ReadChartSpace(chart);
+        C.BubbleChartSeries series = space.Descendants<C.BubbleChartSeries>().Single();
+        series.RemoveAllChildren<C.DataLabels>();
+        series.AddChild(new C.DataPoint(new C.Index { Val = 1U }, new C.ChartShapeProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }))), true);
+        series.AddChild(new C.DataLabels(new C.DataLabel(new C.Index { Val = 1U }, new C.Delete { Val = true }), new C.ShowValue { Val = true }), true);
+        PowerPointPackageFixture.WriteChartSpace(chart, space);
+        EditWorksheet(chart, (worksheet, x) => worksheet.Element(x + "sheetData")!.Elements(x + "row").ElementAt(1).SetAttributeValue("hidden", "1"));
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        OfficeSeries drawn = Assert.Single(snapshot.Data.Series);
+        Assert.Equal(new[] { 4D, 5D }, drawn.Values);
+        Assert.Equal(new OfficeColor?[] { OfficeColor.FromRgb(255, 0, 0), null }, drawn.PointColors);
+        Assert.Equal(new[] { 0 }, snapshot.Layout.HiddenDataLabelPointIndexes![0]);
+    }
+
+    private static void EditWorksheet(PowerPointChart chart, Action<XElement, XNamespace> edit) {
+        IOfficeChartEmbeddedPackage workbook = OfficeOpenXmlChartWriter.GetSharedEmbeddedWorkbook(chart.SharedChartPart)!;
+        using Stream input = workbook.OpenRead();
+        using OfficeOpcEditablePackage edited = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
+        const string worksheetName = "/xl/worksheets/sheet1.xml";
+        XElement worksheet = XElement.Parse(Encoding.UTF8.GetString(edited.ReadPartBytes(worksheetName)));
+        edit(worksheet, "http://schemas.openxmlformats.org/spreadsheetml/2006/main");
+        byte[] xml = Encoding.UTF8.GetBytes(worksheet.ToString(System.Xml.Linq.SaveOptions.DisableFormatting));
+        edited.ReplacePart(worksheetName, xml, xml.Length);
+        using var output = new MemoryStream();
+        edited.Save(output);
+        workbook.Replace(output.ToArray());
+    }
+
+    [Fact]
+    public void LongBubbleLabelsWrapWithoutLosingText() {
+        const string name = "alpha bravo charlie delta echo foxtrot golf hotel india juliett kilo lima";
+        string chart = BubbleChart(name, string.Empty, string.Empty).Replace("showSerName val=\"0\"", "showSerName val=\"1\"")
+            .Replace("<c:legend><c:legendPos val=\"b\"/><c:overlay val=\"0\"/></c:legend>", string.Empty);
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out _);
+
+        Assert.DoesNotContain(name + ";", svg, StringComparison.Ordinal);
+        Assert.Contains(name + "; 2.0; 30%; $4.00", string.Join(" ", System.Text.RegularExpressions.Regex.Matches(svg, ">([^<>]+)</text>")
+            .Cast<System.Text.RegularExpressions.Match>().Select(line => line.Groups[1].Value)), StringComparison.Ordinal);
+    }
+
+    private static string BubbleChart(string name, string labelFormat, string separator) {
+        string Source(string role, string column, string code, string first, string second) => "<c:" + role + "><c:numRef><c:f>Sheet1!$" + column + "$2:$" + column + "$3</c:f><c:numCache><c:formatCode>" + code +
+            "</c:formatCode><c:ptCount val=\"2\"/><c:pt idx=\"0\"><c:v>" + first + "</c:v></c:pt><c:pt idx=\"1\"><c:v>" + second + "</c:v></c:pt></c:numCache></c:numRef></c:" + role + ">";
+        string labels = "<c:dLbls>" + labelFormat + "<c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/><c:showCatName val=\"1\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"1\"/>" + separator + "</c:dLbls>";
+        string series = "<c:bubbleChart><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/><c:tx><c:strRef><c:f>Sheet1!$B$1</c:f><c:strCache><c:ptCount val=\"1\"/><c:pt idx=\"0\"><c:v>" + name + "</c:v></c:pt></c:strCache></c:strRef></c:tx>" +
+            "<c:spPr><a:solidFill><a:srgbClr val=\"336699\"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr><c:invertIfNegative val=\"0\"/>" + labels +
+            Source("xVal", "A", "0.0", "2", "6") + Source("yVal", "B", "0%", "0.3", "0.6") + Source("bubbleSize", "C", "\"$\"0.00".Replace("\"", "&quot;"), "4", "9") +
+            "<c:bubble3D val=\"0\"/></c:ser><c:bubbleScale val=\"100\"/><c:axId val=\"1\"/><c:axId val=\"2\"/></c:bubbleChart>";
+        string scatter = ScatterChart(string.Empty);
+        int start = scatter.IndexOf("<c:scatterChart>", StringComparison.Ordinal), end = scatter.IndexOf("</c:scatterChart>", StringComparison.Ordinal) + "</c:scatterChart>".Length;
+        return scatter.Substring(0, start) + series + scatter.Substring(end).Replace(ExcelChartArea, string.Empty).Replace("<c:axPos val=\"l\"/>",
+            "<c:axPos val=\"l\"/><c:majorGridlines><c:spPr><a:ln w=\"9525\"><a:solidFill><a:srgbClr val=\"D9D9D9\"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>");
+    }
+
     private static void AssertDrawn(IReadOnlyList<OfficeDiagnostic> diagnostics) =>
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart);
 
-    private static string RenderSvg(string chartXml, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics) {
-        using MemoryStream stream = CreateDeck(chartXml);
+    private static string RenderSvg(string chartXml, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics, string? headingFont = null) {
+        using MemoryStream stream = CreateDeck(chartXml, headingFont);
         using PowerPointDocument presentation = PowerPointDocument.Load(stream);
         OfficeImageExportResult image = presentation.Slides[0].ToImage(new PowerPointImageExportOptions {
             Format = OfficeImageExportFormat.Svg,
@@ -487,9 +683,10 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         return Encoding.UTF8.GetString(image.Bytes);
     }
 
-    private static MemoryStream CreateDeck(string chartXml) {
+    private static MemoryStream CreateDeck(string chartXml, string? headingFont = null) {
         var stream = new MemoryStream();
         using (PowerPointDocument deck = PowerPointDocument.Create(stream, new PowerPointCreateOptions())) {
+            if (headingFont != null) deck.SetThemeLatinFonts(headingFont, "Calibri");
             PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank, 0);
             slide.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "a" }, new[] { new OfficeSeries("Value", new[] { 1d }) }));
             deck.Save();
@@ -516,6 +713,14 @@ public sealed class PowerPointChartOfficeDefaultsTests {
             "<c:valAx><c:axId val=\"2\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"l\"/><c:numFmt formatCode=\"" +
             System.Security.SecurityElement.Escape(valueFormat) + "\" sourceLinked=\"0\"/><c:majorTickMark val=\"none\"/><c:minorTickMark val=\"none\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"1\"/><c:crosses val=\"autoZero\"/><c:crossBetween val=\"between\"/></c:valAx>",
             ExcelChartArea);
+
+    private static string ScatterChart(string horizontalTitle) {
+        string Axis(int id, int other, string position, string title) => "<c:valAx><c:axId val=\"" + id + "\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"" + position +
+            "\"/>" + title + "<c:numFmt formatCode=\"General\" sourceLinked=\"0\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"" + other + "\"/><c:crosses val=\"autoZero\"/></c:valAx>";
+        return ChartSpace("<c:scatterChart><c:scatterStyle val=\"lineMarker\"/><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/>" + SeriesName() +
+            Values().Replace("c:val>", "c:xVal>") + Values().Replace("c:val>", "c:yVal>") + "<c:smooth val=\"0\"/></c:ser><c:axId val=\"1\"/><c:axId val=\"2\"/></c:scatterChart>" +
+            Axis(1, 2, "b", horizontalTitle) + Axis(2, 1, "l", string.Empty), ExcelChartArea);
+    }
 
     private static string ChartSpace(string plotArea, string chartArea) =>
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +

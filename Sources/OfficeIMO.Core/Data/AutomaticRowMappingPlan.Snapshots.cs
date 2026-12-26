@@ -36,6 +36,22 @@ internal sealed partial class AutomaticRowMappingPlan<T> {
             : null;
     }
 
+    /// <summary>Whether every mapped column of our own typed readers holds its property's type, or a number for a number.</summary>
+    internal bool ColumnsMatchProperties(DbDataReader reader) {
+        if (reader is not IDataReaderFastMappingValues && reader is not IDataReaderMappingRowSource) return false;
+        foreach (MappingBinding binding in _bindings) {
+            Type property = binding.Property.ValueType;
+            Type column = reader.GetFieldType(binding.ColumnIndex);
+            column = Nullable.GetUnderlyingType(column) ?? column;
+            // A reader may reuse the array it returns for the next row, and only a snapshot copies it.
+            if (column.IsArray || column != property && !(IsNumber(column) && IsNumber(property))) return false;
+        }
+        return true;
+
+        static bool IsNumber(Type type) => type == typeof(double) || type == typeof(int) || type == typeof(long)
+            || type == typeof(decimal) || type == typeof(float) || type == typeof(short) || type == typeof(byte);
+    }
+
     private static Func<int, SnapshotColumn>? CreateTypedSnapshotColumnFactory(MappingBinding binding) {
         if (!binding.Property.SupportsTypedSnapshot) return null;
         Type type = binding.Property.ValueType;

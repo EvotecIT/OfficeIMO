@@ -1,13 +1,13 @@
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Aggregate result of an item-by-item store export.</summary>
+/// <summary>Result of exporting a store to separate messages, a mail directory or one mbox file, with one entry per message.</summary>
 public sealed class EmailStoreExportReport : OfficeConversionReport {
     private readonly IReadOnlyList<OfficeDiagnostic> _fidelityDiagnostics;
 
-    internal EmailStoreExportReport(string destinationDirectory, bool wasTruncated,
+    internal EmailStoreExportReport(string? destinationPath, bool wasTruncated,
         string? manifestPath, IReadOnlyList<EmailStoreExportEntry> entries,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
-        DestinationDirectory = destinationDirectory;
+        IReadOnlyList<EmailDiagnostic> diagnostics, bool isMbox = false) {
+        DestinationPath = destinationPath;
         WasTruncated = wasTruncated;
         ManifestPath = manifestPath;
         Entries = entries;
@@ -17,16 +17,18 @@ public sealed class EmailStoreExportReport : OfficeConversionReport {
             diagnostics,
             entries.Select(static entry => entry.Diagnostics),
             wasTruncated,
-            "EMAIL_STORE_EXPORT_SELECTION_TRUNCATED",
-            "The configured item bound stopped export before every selected source item was attempted.",
+            isMbox ? "EMAIL_STORE_MBOX_SELECTION_TRUNCATED" : "EMAIL_STORE_EXPORT_SELECTION_TRUNCATED",
+            isMbox ? "The configured item bound stopped mbox export before every selected source item was attempted."
+                : "The configured item bound stopped export before every selected source item was attempted.",
             failedCount,
-            "EMAIL_STORE_EXPORT_ITEMS_OMITTED",
-            failedCount + " selected source item(s) did not produce a destination artifact.",
-            destinationDirectory);
+            isMbox ? "EMAIL_STORE_MBOX_ITEMS_OMITTED" : "EMAIL_STORE_EXPORT_ITEMS_OMITTED",
+            failedCount + (isMbox ? " selected source item(s) were not appended to the mbox artifact."
+                : " selected source item(s) did not produce a destination artifact."),
+            destinationPath);
     }
 
-    /// <summary>Absolute export root.</summary>
-    public string DestinationDirectory { get; }
+    /// <summary>Absolute path of the written directory or mbox file, or null when nothing was published.</summary>
+    public string? DestinationPath { get; }
 
     /// <summary>Whether export stopped at the configured item bound.</summary>
     public bool WasTruncated { get; }
@@ -38,7 +40,7 @@ public sealed class EmailStoreExportReport : OfficeConversionReport {
     public IReadOnlyList<EmailStoreExportEntry> Entries { get; }
 
     /// <summary>Session-level and manifest diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> NativeDiagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
 
     /// <summary>Number of successfully written artifacts.</summary>
     public int SucceededCount => Entries.Count(item => item.Succeeded);
@@ -50,7 +52,7 @@ public sealed class EmailStoreExportReport : OfficeConversionReport {
     public long BytesWritten => Entries.Sum(item => item.BytesWritten);
 
     /// <summary>Whether any session, manifest, or item error was reported.</summary>
-    public bool HasErrors => NativeDiagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error) ||
+    public bool HasErrors => DestinationPath == null || NativeDiagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error) ||
         Entries.Any(item => !item.Succeeded);
 
     /// <summary>Category-preserving session, item, truncation, and publication diagnostics.</summary>

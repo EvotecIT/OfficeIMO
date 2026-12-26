@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
             section = SpreadsheetNumberFormatDisplay.CapitalizeMeridiem(section);
             DateTime date;
             try {
-                date = SpreadsheetNumberFormatDisplay.HasFractionalSecondToken(section)
+                date = SpreadsheetNumberFormatDisplay.HasSecondToken(section)
                     ? ExcelDateSystemConverter.FromSerialForDisplay(serial, dateSystem)
                     : ExcelDateSystemConverter.FromSerial(serial, dateSystem);
             } catch (ArgumentException) {

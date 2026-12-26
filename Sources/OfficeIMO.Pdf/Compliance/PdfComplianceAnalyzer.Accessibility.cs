@@ -19,7 +19,7 @@ internal static partial class PdfComplianceAnalyzer {
                 "pdfua-validation",
                 "PDF/UA validator evidence",
                 PdfComplianceRequirementStatus.Unsupported,
-                "External PDF/UA validator evidence has not been supplied. Use PdfComplianceAnalyzer.AssessProof(...) with a passing PDF/UA validator result before claiming " + GetDisplayName(profile) + "."));
+                "External PDF/UA validator evidence has not been supplied. Use PdfComplianceAnalyzer.AssessProof(...) with a passing PDF/UA validator result before claiming " + profile.DisplayName() + "."));
         }
 
         requirements.Add(BuildDocumentLanguageRequirement(options));
@@ -263,8 +263,8 @@ internal static partial class PdfComplianceAnalyzer {
         int expectedPart = profile == PdfComplianceProfile.PdfUa2 ? 2 : 1;
         Add(requirements, "pdfua-identification", "PDF/UA identification XMP",
             identification != null && identification.Part == expectedPart,
-            "PDF/UA identification metadata matches " + GetDisplayName(profile) + ".",
-            "Set PdfOptions.SetPdfUaIdentification(" + expectedPart.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") before claiming " + GetDisplayName(profile) + ".");
+            "PDF/UA identification metadata matches " + profile.DisplayName() + ".",
+            "Set PdfOptions.SetPdfUaIdentification(" + expectedPart.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") before claiming " + profile.DisplayName() + ".");
     }
 
     private static PdfComplianceRequirement BuildDocumentTitleRequirement(PdfCreateOptions options, string? documentTitle, bool hasDocumentMetadataEvidence) {

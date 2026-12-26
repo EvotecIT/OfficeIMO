@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             List<XlsImportDiagnostic> diagnostics,
             LegacyXlsImportOptions options,
             LegacyXlsDecodedImageBudget? decodedImageBudget = null) {
@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             List<XlsImportDiagnostic> diagnostics,
             LegacyXlsImportOptions options,
             LegacyXlsDecodedImageBudget? decodedImageBudget) {

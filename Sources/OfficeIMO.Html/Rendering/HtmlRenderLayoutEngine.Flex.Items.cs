@@ -65,7 +65,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return true;
         }
         if (style.Position != "static" && style.Position != "relative" && style.Position != "sticky") return false;
-        items.Add(new FlexItem(element, BlockifyFlexItemStyle(style), sourceIndex++) { SemanticSourceOrder = GetSemanticSourceOrder(element) });
+        items.Add(new FlexItem(element, BlockifyFlexItemStyle(style), sourceIndex++) {
+            SemanticSourceOrder = GetSemanticSourceOrder(element),
+            ParentStyle = parentStyle
+        });
         return true;
     }
 
@@ -76,16 +79,26 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle parentStyle,
         ref int sourceIndex,
         ICollection<FlexItem> items) {
-        if (!_generatedContent.TryGet(element, kind, out string content)
+        // An empty string still generates a box, such as the lines of a divider. Content without text, such as an image, has no item yet.
+        if (!_generatedContent.TryGetContent(element, kind, out HtmlGeneratedContent generated)
+            || generated.Text.Length == 0 && generated.Fragments.Any(fragment => fragment.Kind != HtmlGeneratedContentFragmentKind.Text)
             || !_styleResolver.TryResolvePseudo(element, kind, containingWidth, parentStyle, out HtmlRenderBoxStyle style)
             || style.Display == "none") {
             return;
         }
+        // An out-of-flow box never takes space from the real items. Text without a nearby containing block stays readable in the flow.
+        if (CanPositionGeneratedContentLocally(style, parentStyle)
+            || style.Position is "absolute" or "fixed" && generated.Text.Length == 0) return;
 
         string source = DescribePseudoSource(element, kind);
-        ReportUnsupportedGeneratedLayout(style, source);
+        if (generated.Fragments.Any(fragment => fragment.Kind == HtmlGeneratedContentFragmentKind.Image)) {
+            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexLayoutPending, "A generated flex item with an image and text keeps only its text.",
+                OfficeDiagnosticSeverity.Warning, source, null, OfficeConversionLossKind.Omission);
+        } else {
+            ReportUnsupportedGeneratedLayout(style, generated, source);
+        }
         items.Add(new FlexItem(
-            content,
+            generated.Text,
             element,
             source,
             ResolveAncestorLink(element),
@@ -95,7 +108,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private HtmlRenderFlowBlock LayoutFlexItem(FlexItem item, double containingWidth, HtmlRenderBoxStyle parentStyle, int depth,
-        PagedFloatBoundary? pageBoundary = null, bool retainsPageBoundaries = false) {
+        PagedFloatBoundary? pageBoundary = null, bool retainsPageBoundaries = true) {
         using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries);
         HtmlRenderFlowBlock block = item.Element != null
             ? LayoutElement(item.Element, containingWidth, item.Style, parentStyle, depth, pageBoundary: pageBoundary)
@@ -108,10 +121,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private void ApplyRowFlexMainSize(FlexItem item) {
-        if (item.Element == null) return;
+        if (item.Element == null && !item.PaintAnonymousBox) return;
         HtmlRenderBoxStyle style = item.Style.Clone();
         double targetBoxWidth = Math.Max(0.01D, item.MainSize - style.MarginLeft - style.MarginRight);
-        double horizontalInsets = IsFormControlElement(item.TagName) && !IsInputType(item.Element, "image")
+        double horizontalInsets = item.Element != null && IsFormControlElement(item.TagName) && !IsInputType(item.Element, "image")
             ? CreateFormControlStyle(item.Element, style).HorizontalInsets
             : style.HorizontalInsets;
         style.ExplicitWidth = style.BorderBox
@@ -135,13 +148,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlInlineRun> runs = style.Font.Size <= 0D
             ? Array.Empty<HtmlInlineRun>()
             : CreateAnonymousTextRuns(ApplyTextTransform(item.AnonymousText, style), style, item.Link, item.Source);
-        HtmlInlineLayout inline = LayoutInlineRuns(runs, contentWidth, style);
+        double itemOffset = 0D;
+        HtmlInlineLayout inline = item.PaintAnonymousBox
+            ? LayoutGeneratedBoxContent(runs, contentWidth, style, null, out itemOffset)
+            : LayoutInlineRuns(runs, contentWidth, style);
         double boxHeight = ResolveBoxHeight(inline.Height, boxWidth, style);
         double outerHeight = Math.Max(0.01D, style.MarginTop + boxHeight + style.MarginBottom);
         var visuals = new List<HtmlRenderVisual>();
         if (item.PaintAnonymousBox) AddGeneratedBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, item.SourceElement, item.Source);
-        double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
-        double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop;
+        double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft + itemOffset;
+        double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop
+            + (item.PaintAnonymousBox ? ResolveGeneratedFlexCrossOffset(style, boxHeight - style.VerticalInsets - inline.Height) : 0D);
         foreach (HtmlRenderVisual visual in inline.Visuals) visuals.Add(visual.Translate(contentX, contentY, visuals.Count));
         if (item.PaintAnonymousBox) AddGeneratedBoxOutlinePaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, item.SourceElement, item.Source);
         IEnumerable<double> breakOffsets = inline.BreakOffsets.Select(offset => contentY + offset).Concat(new[] { outerHeight });
@@ -242,6 +259,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HyphenateLimitLast = parentStyle.HyphenateLimitLast,
         HyphenateLimitZone = parentStyle.HyphenateLimitZone,
         TextShadows = parentStyle.TextShadows,
+        TextPaint = parentStyle.TextPaint,
         TextShadowLayerCount = parentStyle.TextShadowLayerCount,
         UnsupportedTextShadow = parentStyle.UnsupportedTextShadow,
         BorderCollapse = parentStyle.BorderCollapse,
@@ -255,8 +273,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         switch (style.Display) {
             case "inline-flex": display = "flex"; break;
             case "inline-grid": display = "grid"; break;
+            // The margins of the content stay inside a box that lays out its own flow.
+            case "block":
             case "inline":
-            case "inline-block": display = "block"; break;
+            case "inline-block": display = "flow-root"; break;
             default: return style;
         }
 

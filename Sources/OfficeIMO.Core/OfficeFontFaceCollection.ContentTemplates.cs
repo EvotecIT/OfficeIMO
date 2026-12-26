@@ -19,7 +19,7 @@ public sealed partial class OfficeFontFaceCollection {
             || string.IsNullOrWhiteSpace(familyName) || data == null || data.Length == 0
             || data.LongLength > MaximumContentTemplateBytes) {
             return TryAddBounded(familyName, data, descriptor, ranges, maximumDecodedBytes,
-                out decodedBytes, out error, applyDescriptorWeight: true);
+                out decodedBytes, out error, applyDescriptorAxes: true);
         }
 
         string normalizedFamily = familyName!.Trim();
@@ -39,7 +39,7 @@ public sealed partial class OfficeFontFaceCollection {
         }
 
         if (!TryAddBounded(familyName, data, descriptor, ranges, maximumDecodedBytes,
-                out decodedBytes, out error, applyDescriptorWeight: true)) return false;
+                out decodedBytes, out error, applyDescriptorAxes: true)) return false;
         OfficeFontFace? added = _faces.FindLast(candidate => candidate.FamilyName == normalizedFamily
             && candidate.ResourceFamilyName == resourceFamily && candidate.Descriptor == descriptor);
         if (added != null && IsStaticNativeTemplateCandidate(added)) {

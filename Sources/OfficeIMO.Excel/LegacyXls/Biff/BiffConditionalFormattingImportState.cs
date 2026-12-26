@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private readonly IReadOnlyList<BiffExternSheetReference> _externSheets;
         private readonly IReadOnlyList<LegacyXlsExternalReference> _externalReferences;
         private readonly IReadOnlyList<string> _sheetNames;
-        private readonly IReadOnlyList<string?> _definedNames;
+        private readonly IReadOnlyList<BiffDefinedNameEntry> _definedNames;
         private readonly IReadOnlyList<LegacyXlsDifferentialFormat> _differentialFormats;
         private readonly Dictionary<ushort, List<LegacyXlsConditionalFormatting>> _rulesByHeaderId = new();
         private IReadOnlyList<string> _ranges = Array.Empty<string>();
@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             IReadOnlyList<LegacyXlsDifferentialFormat> differentialFormats) {
             _workbook = workbook;
             _sheet = sheet;

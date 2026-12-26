@@ -594,5 +594,32 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("#" + expectedHex, strokeAttr);
             }
         }
+
+        // WordArt centred behind the text belongs to the control's other content, which removing a watermark would delete.
+        [Fact]
+        public void Test_ContentControlWithTextAndCentredWordArtIsNoWatermark() {
+            using WordDocument document = WordDocument.Create();
+            WordHeader header = (WordHeader)document.PageSetup.Header;
+            header.Edit(document, root => root.PrependChild(new SdtBlock(
+                "<w:sdt xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:v=\"urn:schemas-microsoft-com:vml\"><w:sdtPr/><w:sdtContent><w:p><w:r><w:t>Heading</w:t></w:r>" +
+                "<w:r><w:pict><v:shape id=\"WordArt1\" style=\"position:absolute;width:50pt;height:50pt;z-index:-1;mso-position-horizontal:center;mso-position-vertical:center\">" +
+                "<v:textpath string=\"Decoration\"/></v:shape></w:pict></w:r></w:p></w:sdtContent></w:sdt>")));
+            Assert.Empty(header.Watermarks);
+        }
+
+        // A logo that a content control keeps in the fallback of a drawing is no watermark, and removing watermarks leaves it.
+        [Theory]
+        [InlineData("Logo", 0)]
+        [InlineData("PowerPlusWaterMarkObject1", 1)]
+        public void Test_ContentControlPictureIsAWatermarkOnlyWhenItLooksLikeOne(string shapeId, int expected) {
+            using WordDocument document = WordDocument.Create();
+            WordHeader header = (WordHeader)document.PageSetup.Header;
+            header.Edit(document, root => root.PrependChild(new SdtBlock(
+                "<w:sdt xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" " +
+                "xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><w:sdtPr/><w:sdtContent><w:p><w:r><mc:AlternateContent>" +
+                "<mc:Choice xmlns:none=\"urn:none\" Requires=\"none\"/><mc:Fallback><w:pict><v:shape id=\"" + shapeId + "\" style=\"width:50pt;height:50pt\"><v:imagedata r:id=\"rId1\"/></v:shape></w:pict>" +
+                "</mc:Fallback></mc:AlternateContent></w:r></w:p></w:sdtContent></w:sdt>")));
+            Assert.Equal(expected, header.Watermarks.Count);
+        }
     }
 }

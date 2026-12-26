@@ -53,10 +53,37 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return;
         }
 
+        if (TryAddMiteredBorderPaint(visuals, style.Borders, x, y, width, height, radii, sourceDescription)) return;
         AddBorderSidePaint(visuals, HtmlBorderEdge.Top, style.Borders.Top, x, y, width, height, radii, sourceDescription, style.BorderInsets);
         AddBorderSidePaint(visuals, HtmlBorderEdge.Right, style.Borders.Right, x, y, width, height, radii, sourceDescription, style.BorderInsets);
         AddBorderSidePaint(visuals, HtmlBorderEdge.Bottom, style.Borders.Bottom, x, y, width, height, radii, sourceDescription, style.BorderInsets);
         AddBorderSidePaint(visuals, HtmlBorderEdge.Left, style.Borders.Left, x, y, width, height, radii, sourceDescription, style.BorderInsets);
+    }
+
+    /// <summary>
+    /// Cuts solid sides diagonally where they meet a transparent side. The shape is visible then,
+    /// and pages draw arrows and carets with it.
+    /// </summary>
+    private static bool TryAddMiteredBorderPaint(ICollection<HtmlRenderVisual> visuals, HtmlRenderBorderEdges borders,
+        double x, double y, double width, double height, HtmlResolvedBorderRadii radii, string sourceDescription) {
+        HtmlRenderBorderSide[] sides = { borders.Top, borders.Right, borders.Bottom, borders.Left };
+        if (!radii.IsZero || !sides.Any(side => side.ParticipatesInLayout && !side.IsPainted)
+            || sides.Any(side => side.IsPainted && side.Style != "solid")) return false;
+        double top = borders.Top.LayoutWidth, right = borders.Right.LayoutWidth;
+        double bottom = borders.Bottom.LayoutWidth, left = borders.Left.LayoutWidth;
+        OfficePoint[] outer = { new(0D, 0D), new(width, 0D), new(width, height), new(0D, height) };
+        OfficePoint[] inner = { new(left, top), new(width - right, top), new(width - right, height - bottom), new(left, height - bottom) };
+        for (int index = 0; index < sides.Length; index++) {
+            if (!sides[index].IsPainted) continue;
+            int next = (index + 1) % sides.Length;
+            OfficePoint[] points = { outer[index], outer[next], inner[next], inner[index] };
+            double originX = points.Min(point => point.X), originY = points.Min(point => point.Y);
+            var shape = OfficeShape.Polygon(points.Select(point => new OfficePoint(point.X - originX, point.Y - originY)));
+            shape.FillColor = sides[index].Color;
+            shape.StrokeWidth = 0D;
+            visuals.Add(new HtmlRenderShape(shape, x + originX, y + originY, visuals.Count, source: sourceDescription));
+        }
+        return true;
     }
 
     private void AddOutlinePaint(
@@ -167,6 +194,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double innerWidth = width - inset * 2D;
         double innerHeight = height - inset * 2D;
         if (innerWidth <= 0.01D || innerHeight <= 0.01D) return;
+        if (StrokesShapedContour(radii, style, strokeWidth, inset)) {
+            inset = 0D;
+            innerWidth = width;
+            innerHeight = height;
+            strokeWidth *= 2D;
+        }
         HtmlResolvedBorderRadii innerRadii = radii.Inset(inset, inset, inset, inset, innerWidth, innerHeight);
         IReadOnlyList<OfficePathCommand> commands = innerRadii.IsZero
             ? new[] {
@@ -319,6 +352,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double insetFraction = 0D) {
         OfficeShape shape;
         if (boxBorderInsets.HasValue) {
+            if (StrokesShapedContour(radii, style, strokeWidth, strokeWidth * insetFraction)) {
+                insetFraction = 0D;
+                strokeWidth *= 2D;
+            }
             // CSS borders occupy the border box. Stroke paths run through each band's
             // center; unrelated edges with no border leave their axis unchanged.
             HtmlRenderBorderInsets insets = boxBorderInsets.Value;
@@ -350,6 +387,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double width,
         double height,
         HtmlResolvedBorderRadii radii) {
+        if (radii.HasCornerShapes) return CreateShapedBorderSidePath(edge, width, height, radii);
         const double kappa = 0.5522847498307936D;
         SplitCubic(new CubicSegment(
             new OfficePoint(0D, radii.TopLeftY),
@@ -390,6 +428,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 AppendSide(commands, bottomLeftSecond, topLeftFirst);
                 break;
         }
+        return commands;
+    }
+
+    /// <summary>
+    /// Whether a solid border follows a shaped corner best as twice its width along the outer contour, where the box clip
+    /// removes the outer half: a bevel, scoop or notch then keeps the border width all the way around.
+    /// </summary>
+    private static bool StrokesShapedContour(HtmlResolvedBorderRadii radii, string style, double strokeWidth, double inset) =>
+        radii.HasCornerShapes && style == "solid" && Math.Abs(inset - strokeWidth / 2D) <= 0.0001D;
+
+    private static List<OfficePathCommand> CreateShapedBorderSidePath(HtmlBorderEdge edge, double width, double height, HtmlResolvedBorderRadii radii) {
+        int first = (int)edge;
+        OfficePoint[] start = radii.CreateCorner(first, width, height), end = radii.CreateCorner((first + 1) % 4, width, height);
+        var commands = new List<OfficePathCommand> { OfficePathCommand.MoveTo(0D, 0D), OfficePathCommand.MoveTo(width, height) };
+        for (int index = start.Length / 2; index < start.Length; index++)
+            commands.Add(index == start.Length / 2 ? OfficePathCommand.MoveTo(start[index].X, start[index].Y) : OfficePathCommand.LineTo(start[index].X, start[index].Y));
+        for (int index = 0; index <= end.Length / 2; index++) commands.Add(OfficePathCommand.LineTo(end[index].X, end[index].Y));
         return commands;
     }
 

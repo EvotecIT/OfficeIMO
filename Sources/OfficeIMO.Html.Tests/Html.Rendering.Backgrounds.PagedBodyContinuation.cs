@@ -62,7 +62,7 @@ public sealed partial class HtmlRenderingTests {
               @page { size: 200px 100px; margin: 0; }
               html { background: #222; }
               body { margin: 0; height: 100vh; background: #fff; }
-              section { height: 80px; }
+              section { height: 80px; break-inside: avoid; }
             </style>
             <section>First block</section><section>Second block</section>
             """;

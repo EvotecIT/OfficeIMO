@@ -60,7 +60,7 @@ internal static partial class PdfSyntax {
         return null;
     }
 
-    private static bool TryGetTrailerRootReference(string? trailerRaw, out PdfReference reference, CancellationToken cancellationToken) {
+    internal static bool TryGetTrailerRootReference(string? trailerRaw, out PdfReference reference, CancellationToken cancellationToken) {
         return TryGetTrailerReference(trailerRaw, "Root", limits: null, out reference, cancellationToken);
     }
 

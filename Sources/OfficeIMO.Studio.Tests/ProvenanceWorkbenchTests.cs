@@ -164,7 +164,7 @@ public sealed class ProvenanceWorkbenchTests {
             Assert.False(workspace.CanCreateCopy);
             await workspace.AssessCommand.ExecuteAsync(null);
             Assert.Contains(workspace.Findings, item => item.Contains("U+202E"));
-            Assert.Contains("Verification: NotConfigured", workspace.Checks);
+            Assert.Contains("Verification: Completed", workspace.Checks);
             workspace.RemoveReferences = true;
             Assert.True(workspace.CanCreateCopy);
             var view = new ProvenanceWorkbenchView { DataContext = model };

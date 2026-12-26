@@ -132,57 +132,14 @@ public readonly partial struct OfficeColor {
         IReadOnlyList<string> parts = SplitTopLevelCommas(arguments);
         if (parts.Count != 3) return false;
 
-        string interpolation = parts[0].Trim().ToLowerInvariant();
-        string[] interpolationTokens = SplitWhitespace(interpolation);
-        if (interpolationTokens.Length != 2 || interpolationTokens[0] != "in") return false;
-        string space = interpolationTokens[1];
-        if (space != "srgb" && space != "srgb-linear" && space != "oklab") return false;
-
+        if (!CssMixMethod.TryParse(parts[0], out CssMixMethod method)) return false;
         if (!TryParseColorStop(parts[1], depth, out CssMixColor first, out double? firstPercentage)
             || !TryParseColorStop(parts[2], depth, out CssMixColor second, out double? secondPercentage)
             || !ResolveMixWeights(firstPercentage, secondPercentage, out double firstWeight, out double secondWeight, out double alphaMultiplier)) {
             return false;
         }
 
-        double firstAlpha = first.Alpha;
-        double secondAlpha = second.Alpha;
-        double weightedFirstAlpha = firstAlpha * firstWeight;
-        double weightedSecondAlpha = secondAlpha * secondWeight;
-        double mixedAlpha = weightedFirstAlpha + weightedSecondAlpha;
-        if (mixedAlpha <= 0D) {
-            color = new CssMixColor(0D, 0D, 0D, 0D);
-            return true;
-        }
-
-        double firstRed;
-        double firstGreen;
-        double firstBlue;
-        double secondRed;
-        double secondGreen;
-        double secondBlue;
-        if (space == "srgb") {
-            first.ToEncodedSrgb(out firstRed, out firstGreen, out firstBlue);
-            second.ToEncodedSrgb(out secondRed, out secondGreen, out secondBlue);
-        } else if (space == "srgb-linear") {
-            first.ToLinearSrgb(out firstRed, out firstGreen, out firstBlue);
-            second.ToLinearSrgb(out secondRed, out secondGreen, out secondBlue);
-        } else {
-            first.ToOklab(out firstRed, out firstGreen, out firstBlue);
-            second.ToOklab(out secondRed, out secondGreen, out secondBlue);
-        }
-
-        double red = PremultipliedMix(firstRed, secondRed, weightedFirstAlpha, weightedSecondAlpha, mixedAlpha);
-        double green = PremultipliedMix(firstGreen, secondGreen, weightedFirstAlpha, weightedSecondAlpha, mixedAlpha);
-        double blue = PremultipliedMix(firstBlue, secondBlue, weightedFirstAlpha, weightedSecondAlpha, mixedAlpha);
-        double alpha = mixedAlpha * alphaMultiplier;
-        if (space == "srgb") {
-            color = CssMixColor.FromEncodedSrgb(red, green, blue, alpha);
-        } else if (space == "srgb-linear") {
-            color = new CssMixColor(red, green, blue, alpha);
-        } else {
-            OfficeColorSpaceConverter.ToLinearSrgbFromOklab(red, green, blue, out double linearRed, out double linearGreen, out double linearBlue);
-            color = new CssMixColor(linearRed, linearGreen, linearBlue, alpha);
-        }
+        color = method.Mix(first, second, firstWeight, secondWeight, alphaMultiplier);
         return true;
     }
 
@@ -527,7 +484,7 @@ public readonly partial struct OfficeColor {
     private static double SignedPower(double value, double exponent) =>
         value < 0D ? -Math.Pow(-value, exponent) : Math.Pow(value, exponent);
 
-    private readonly struct CssMixColor {
+    private readonly partial struct CssMixColor {
         internal CssMixColor(double red, double green, double blue, double alpha) {
             Red = red;
             Green = green;
@@ -582,14 +539,6 @@ public readonly partial struct OfficeColor {
                 ToByte(EncodedGreen * 255D),
                 ToByte(EncodedBlue * 255D),
                 ToByte(Alpha * 255D));
-
-        internal void ToLinearSrgb(out double red, out double green, out double blue) {
-            red = Red; green = Green; blue = Blue;
-        }
-
-        internal void ToEncodedSrgb(out double red, out double green, out double blue) {
-            red = EncodedRed; green = EncodedGreen; blue = EncodedBlue;
-        }
 
         internal void ToOklab(out double lightness, out double a, out double b) {
             double l = (0.4122214708D * Red) + (0.5363325363D * Green) + (0.0514459929D * Blue);

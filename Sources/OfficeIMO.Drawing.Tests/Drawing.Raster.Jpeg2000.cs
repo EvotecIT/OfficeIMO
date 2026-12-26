@@ -39,6 +39,22 @@ public sealed class Jpeg2000DecoderTests {
     }
 
     [Fact]
+    public void ComponentWithoutSamplesIsRejected() {
+        // An image offset and subsampling can leave a component no sample position of its own.
+        byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "red-rgb.jp2"));
+        int size = Enumerable.Range(0, bytes.Length - 3).First(index =>
+            bytes[index] == 0xFF && bytes[index + 1] == 0x4F && bytes[index + 2] == 0xFF && bytes[index + 3] == 0x51) + 2;
+        Assert.True(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions(), out OfficeJpeg2000Image? whole));
+        int width = whole!.Width;
+        bytes[size + 9] = (byte)(width + 1); // Xsiz
+        bytes[size + 17] = 1;                // XOsiz
+        bytes[size + 25] = (byte)(width + 1); // XTsiz
+        bytes[size + 44] = 255;              // XRsiz of the second component
+        Assert.False(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions(), out _, out string? failure));
+        Assert.NotNull(failure);
+    }
+
+    [Fact]
     public void RasterDecoderUsesManagedSamplesAndPalettes() {
         byte[] indexed = File.ReadAllBytes(Path.Combine(Folder, "openjpeg-lossless-indexed-u8-rgb-u8.jp2"));
         // The raster pipeline admits JP2 files whose headers pass the bounded opaque-subset inspection.
@@ -67,6 +83,25 @@ public sealed class Jpeg2000DecoderTests {
         Assert.False(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions { MaxWorkingBytes = 64 * 1024 }, out _));
         Assert.ThrowsAny<OperationCanceledException>(() => OfficeJpeg2000Decoder.TryDecode(bytes,
             new OfficeJpeg2000DecodeOptions { CancellationToken = new CancellationToken(true) }, out _));
+    }
+
+    // With memory to spare the code-blocks of this image are decoded by several threads, otherwise by one.
+    [Fact]
+    public void MemoryLimitDoesNotChangeTheDecodedSamples() {
+        byte[] bytes = File.ReadAllBytes(Path.Combine(Folder, "kakadu-lossless-rgba-u16-prog1-layers1-res6.jp2"));
+        Assert.True(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions(), out OfficeJpeg2000Image? roomy));
+        Assert.True(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions { MaxWorkingBytes = 1_100_000 }, out OfficeJpeg2000Image? tight,
+            out string? failure), failure);
+        Assert.Equal(roomy!.Samples, tight!.Samples);
+    }
+
+    // Two components without coded data, the first 32 times narrower. The larger row buffers that decoding ahead gives the
+    // first one leave too little for the second under this limit, where decoding on one thread fits.
+    [Fact]
+    public void DecodingAheadDoesNotRaiseTheMemoryAnImageNeeds() {
+        byte[] bytes = Convert.FromBase64String("/0//UQAsAAAAAACAAAAAgAAAAAAAAAAAAAAAgAAAAIAAAAAAAAAAAAACByABBwEB/1IADAAAAAEAAAAAAAH/XAAEQED/kAAKAAAAAAAQAAH/kwAA/9k=");
+        Assert.True(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions { MaxWorkingBytes = 246_000 }, out _, out string? failure), failure);
+        Assert.False(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions { MaxWorkingBytes = 240_000 }, out _));
     }
 
     // Untrusted input: truncations and byte corruptions must fail closed or decode, never throw or run away.

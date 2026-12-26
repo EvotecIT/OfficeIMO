@@ -141,7 +141,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void CollectExternalLinkIndexes(string? formula, HashSet<int> used) {
+        internal static void CollectExternalLinkIndexes(string? formula, HashSet<int> used) {
             if (string.IsNullOrEmpty(formula) || formula!.IndexOf('[') < 0) return;
             ExcelFormulaReferenceRewriter.RewriteOutsideStrings(formula, segment => {
                 for (int position = 0; position < segment.Length; position++) {
@@ -330,14 +330,14 @@ namespace OfficeIMO.Excel {
         private static OfficeXmlNode FirstExisting(OfficeXmlNode first, OfficeXmlNode second) => first.Exists ? first : second;
 
         /// <summary>The <c>[n]Sheet!</c> qualifier Excel stores, quoted when the sheet name needs it.</summary>
-        private static string StoredSheetQualifier(int index, string sheet) {
+        internal static string StoredSheetQualifier(int index, string sheet) {
             string number = index.ToString(CultureInfo.InvariantCulture);
             return SheetNameNeedsQuotes(sheet)
                 ? "'[" + number + "]" + EscapeQuoted(sheet) + "'!"
                 : "[" + number + "]" + sheet + "!";
         }
 
-        private static bool SheetNameNeedsQuotes(string sheet) {
+        internal static bool SheetNameNeedsQuotes(string sheet) {
             if (sheet.Length == 0 || !(char.IsLetter(sheet[0]) || sheet[0] == '_')) return true;
             foreach (char character in sheet) {
                 if (!char.IsLetterOrDigit(character) && character != '_' && character != '.') return true;

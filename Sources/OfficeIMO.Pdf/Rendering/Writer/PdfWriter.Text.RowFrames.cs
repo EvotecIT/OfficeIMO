@@ -142,7 +142,7 @@ internal static partial class PdfWriter {
             if (scalarStart == 0 && scalars.Count == full.Length) continue;
             var slice = new byte[scalars.Count];
             Array.Copy(full, scalarStart, slice, 0, slice.Length);
-            result[index] = new BidiParagraphLine(line.Level, slice);
+            result[index] = line with { ScalarLevels = slice };
             scalarStart += slice.Length;
         }
         return result;

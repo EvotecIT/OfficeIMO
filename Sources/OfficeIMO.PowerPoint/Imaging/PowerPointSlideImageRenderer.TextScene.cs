@@ -23,7 +23,7 @@ namespace OfficeIMO.PowerPoint {
         private static void ReportCharacterSpacing(PowerPointTextBox textBox, List<OfficeDiagnostic> diagnostics,
             CancellationToken cancellationToken) {
             var inheritedSpacingByLevel = new Dictionary<int, int?>();
-            if (!textBox.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => {
+            if (!textBox.Paragraphs.Any(paragraph => paragraph.ShownInlineNodes.Any(node => {
                 cancellationToken.ThrowIfCancellationRequested();
                 return node.Run is { } run && !string.IsNullOrEmpty(run.Text)
                     && PowerPointEffectiveRunStyleResolver.ResolveCharacterSpacingPoints(run, paragraph, textBox,
@@ -37,28 +37,34 @@ namespace OfficeIMO.PowerPoint {
 
         private static IEnumerable<OfficeRichTextRun> CreateEffectiveTextRuns(string text, PowerPointTextRun? run,
             PowerPointTextBox textBox, PowerPointParagraph paragraph, OfficeXmlNode colors,
-            PowerPointShapeBoundsMapping mapping, string? defaultFontFamily = null, CancellationToken cancellationToken = default) {
+            PowerPointShapeBoundsMapping mapping, string? defaultFontFamily = null, CancellationToken cancellationToken = default,
+            bool equation = false) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (run == null) {
+            if (run == null && !equation) {
                 yield return CreateRichTextRun(text, run, textBox, paragraph, colors, mapping, defaultFontFamily: defaultFontFamily);
                 yield break;
             }
-            foreach (PowerPointEffectiveTextSegment part in ResolveTextSegments(run, paragraph, textBox)) {
+            IReadOnlyList<PowerPointEffectiveTextSegment> parts = run != null ? ResolveTextSegments(run, paragraph, textBox)
+                : new[] { new PowerPointEffectiveTextSegment(text, PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph,
+                    PowerPointEffectiveRunStyleResolver.TextBoxListStyle(textBox), PowerPointEffectiveRunStyleResolver.TextBoxMasterStyle(textBox))) };
+            // The text box falls back to its first run, which says nothing about an equation beside it.
+            PowerPointTextBox? defaults = equation ? null : textBox;
+            foreach (PowerPointEffectiveTextSegment part in parts) {
                 cancellationToken.ThrowIfCancellationRequested();
                 PowerPointEffectiveRunStyle style = part.Style;
                 string value = style.Capitalization is OfficeCapitalization.AllCaps or OfficeCapitalization.SmallCaps
                     ? OfficeTextCaseTransformer.Apply(part.Text, OfficeTextCase.Uppercase, ResolvePowerPointRunCulture(style.Language)) : part.Text;
                 OfficeColor color = PowerPointEffectiveRunStyleResolver.ResolveTextColorForExport(run, paragraph, textBox)
                     ?? OfficeColor.Black;
-                string? link = run.Hyperlink is { IsAbsoluteUri: true } uri ? uri.AbsoluteUri : null;
-                string? destination = PowerPointHyperlinkResolver.TryParseSlideFragment(run.Hyperlink, out int targetSlide)
+                string? link = run?.Hyperlink is { IsAbsoluteUri: true } uri ? uri.AbsoluteUri : null;
+                string? destination = PowerPointHyperlinkResolver.TryParseSlideFragment(run?.Hyperlink, out int targetSlide)
                     ? PowerPointHyperlinkResolver.GetSlideDestinationName(targetSlide) : null;
                 var underline = MapUnderlineStyle(style.UnderlineStyle?.ToOfficeStyle());
                 if (link != null && underline == OfficeTextDecorationStyle.None) underline = OfficeTextDecorationStyle.Single;
                 yield return new OfficeRichTextRun(value,
-                    OfficeLength.Points(mapping.MapFontSize(style.FontSizePoints ?? textBox.FontSize?.ToPoints() ?? PowerPointTextDefaults.DefaultFontSizePoints)),
-                    color, style.Bold ?? textBox.Bold, style.Italic ?? textBox.Italic,
-                    underline != OfficeTextDecorationStyle.None, style.FontName ?? textBox.FontFamily ?? ResolveTextBoxFallbackFont(textBox, defaultFontFamily),
+                    OfficeLength.Points(mapping.MapFontSize(style.FontSizePoints ?? defaults?.FontSize?.ToPoints() ?? PowerPointTextDefaults.DefaultFontSizePoints)),
+                    color, style.Bold ?? defaults?.Bold ?? false, style.Italic ?? defaults?.Italic ?? false,
+                    underline != OfficeTextDecorationStyle.None, style.FontName ?? defaults?.FontFamily ?? ResolveTextBoxFallbackFont(textBox, defaultFontFamily),
                     style.StrikeStyle is { } strike && strike != OfficeTextDecorationStyle.None,
                     ResolveTextRunBackgroundColor(run, textBox, colors, paragraph), underline, MapStrikeStyle(style.StrikeStyle),
                     MapBaseline(style.BaselinePercent)) { LinkUri = link, LinkDestinationName = destination };

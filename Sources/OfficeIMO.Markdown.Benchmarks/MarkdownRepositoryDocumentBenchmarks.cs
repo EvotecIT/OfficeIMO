@@ -1,4 +1,6 @@
 using BenchmarkDotNet.Attributes;
+using Markdig;
+using Markdig.Extensions.EmphasisExtras;
 using OfficeIMO.Html;
 using OfficeIMO.Markdown.Html;
 
@@ -12,6 +14,7 @@ namespace OfficeIMO.Markdown.Benchmarks;
 public class MarkdownRepositoryDocumentBenchmarks {
     private MarkdownLoadOptions _gfmOptions = null!;
     private MarkdownHtmlExportOptions _htmlOptions = null!;
+    private Markdig.MarkdownPipeline _markdigPipeline = null!;
     private string _markdown = string.Empty;
 
     [Params("README.md", "Docs/officeimo.pdf-guide.md")]
@@ -23,20 +26,42 @@ public class MarkdownRepositoryDocumentBenchmarks {
         _htmlOptions = new MarkdownHtmlExportOptions {
             Style = OfficeHtmlStyle.Plain,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
+            // As Markdig writes it.
+            AutoHeadingIdentifiers = false,
+            EscapeNonAsciiText = false,
             ArticleClass = null
         };
+        // The same extensions the GitHub profile turns on.
+        _markdigPipeline = new MarkdownPipelineBuilder()
+            .UsePipeTables()
+            .UseAutoLinks()
+            .UseTaskLists()
+            .UseFootnotes()
+            .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough)
+            .Build();
         _markdown = File.ReadAllText(Path.Combine(RepositoryFiles.Root, Document));
         string html = Gfm_ParseAndToHtml();
         if (html.Length < _markdown.Length / 2 || html.IndexOf("<h1", StringComparison.Ordinal) < 0) {
             throw new InvalidOperationException($"Rendering {Document} produced unexpected HTML ({html.Length} characters).");
         }
+
+        MarkdownBenchmarkValidation.ValidateMeasuredLanes(Document, "GitHub profile", Normalize(html), ("Markdig", Normalize(Markdig_ParseAndToHtml())));
     }
+
+    // Differences in how the same HTML is written: quotes in text, column alignment and a line break between inline elements.
+    private static string Normalize(string html) =>
+        System.Text.RegularExpressions.Regex.Replace(html, "(</(?:a|code|strong|em)>)\n(?=<(?:a|code|strong|em|img)\\b)", "$1 ")
+            .Replace("&#39;", "'")
+            .Replace("text-align: right;", "text-align:right").Replace("text-align: center;", "text-align:center").Replace("text-align: left;", "text-align:left");
 
     [Benchmark(Baseline = true)]
     public string Gfm_ParseAndToHtml() => MarkdownDocument.Parse(_markdown, _gfmOptions).ToHtml(_htmlOptions);
 
     [Benchmark]
     public MarkdownDocument Gfm_Parse() => MarkdownDocument.Parse(_markdown, _gfmOptions);
+
+    [Benchmark]
+    public string Markdig_ParseAndToHtml() => Markdig.Markdown.ToHtml(_markdown, _markdigPipeline);
 }
 
 /// <summary>

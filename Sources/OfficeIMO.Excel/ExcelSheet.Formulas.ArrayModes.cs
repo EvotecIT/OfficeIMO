@@ -123,6 +123,12 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
+        /// <summary>Whether an argument is a range of several cells or a calculation that an ordinary formula does with one of its cells.</summary>
+        private bool ReadsRange(string expression) =>
+            LosesArray(expression, constantsKeepRanges: false)
+            || MayBeRange(StripReferenceParentheses(expression)) && TryResolveFormulaRangeReferenceWithError(StripReferenceParentheses(expression), out _,
+                out int top, out int left, out int bottom, out int right, out _) && (top != bottom || left != right);
+
         // The reference syntax takes everything before the last "!" as a sheet name, so Data!A1:A3+Data!B1:B3 reads as a
         // range too. Text with an operator, a space or a quote is left to the full analysis.
         private static bool IsPlainReferenceText(string text) {
@@ -160,7 +166,16 @@ namespace OfficeIMO.Excel {
         /// <summary>Evaluates a formula cell that is not an array formula. A range as the whole formula gives one of its cells.</summary>
         private bool TryEvaluateOrdinaryFormula(string formula, out FormulaArgumentValue result) =>
             TryEvaluateFormulaValue(formula, out result)
-            || _formulaEvaluationGuardState?.Suspended == null && TryIntersectRange(formula.TrimStart().TrimStart('='), out result, out _);
+            || _formulaEvaluationGuardState?.Suspended == null && (TryIntersectRange(formula.TrimStart().TrimStart('='), out result, out _)
+                || TryReadFirstConstantElement(formula.TrimStart().TrimStart('='), out result));
+
+        /// <summary>Reads the first element of an array constant such as <c>{1;2}</c>, the one an ordinary formula takes.</summary>
+        private static bool TryReadFirstConstantElement(string expression, out FormulaArgumentValue value) {
+            int budget = MaxFormulaArrayCells;
+            bool constant = TryResolveFormulaArrayConstant(expression, ref budget, out FormulaArrayValue array);
+            value = constant ? array.First : default;
+            return constant;
+        }
 
         /// <summary>Evaluates an operand that takes one value, so a range in an ordinary formula gives one of its cells.</summary>
         private bool TryEvaluateArrayOperand(string expression, int depth, out FormulaArrayValue array) {
@@ -192,18 +207,35 @@ namespace OfficeIMO.Excel {
         private bool TryIntersectRange(string expression, out FormulaArgumentValue value, out bool isRange) {
             value = FormulaArgumentValue.UnresolvedFormula();
             isRange = false;
-            if (expression.Length > 0 && expression[0] == '(' && expression.IndexOf(',') >= 0 && TryReduceUnion(expression, out value)) return isRange = true;
+            if (expression.Length > 0 && expression[0] == '(') {
+                if (expression.IndexOf(',') >= 0 && TryReduceUnion(expression, out value)) return isRange = true;
+                expression = StripReferenceParentheses(expression);
+            }
             if (!MayBeRange(expression) || _formulaEvaluationCellReference == null
-                || !TryParseCellReference(_formulaEvaluationCellReference, out int row, out int column)
-                || !TryResolveFormulaRangeReferenceWithError(expression, out ExcelSheet sheet,
-                    out int r1, out int c1, out int r2, out int c2, out _)
-                || r1 == r2 && c1 == c2) return false;
+                || !TryParseCellReference(_formulaEvaluationCellReference, out int row, out int column)) return false;
+            if (!TryResolveFormulaRangeReferenceWithError(expression, out ExcelSheet sheet,
+                    out int r1, out int c1, out int r2, out int c2, out FormulaArgumentValue error)) {
+                // Blocks without a common cell have no value to intersect with.
+                if (error.ErrorCode != "#NULL!" || !HasReferenceOperator(expression)) return false;
+                value = error;
+                return isRange = true;
+            }
+            if (r1 == r2 && c1 == c2) return false;
             isRange = true;
             if (c1 == c2) column = c1;
             else if (r1 == r2) row = r1;
             value = row >= r1 && row <= r2 && column >= c1 && column <= c2
                 ? ResolveFormulaDependency(sheet, row, column) : FormulaArgumentValue.Error("#VALUE!");
             return !value.IsUnresolvedFormula;
+        }
+
+        /// <summary>Resolves an argument that takes one value, reading the cell beside the formula from a range in an ordinary formula.</summary>
+        private bool TryResolveSingleValueArgument(string token, out FormulaArgumentValue value) {
+            if (t_formulaArrayMode == FormulaArrayMode.Ordinary && TryIntersectRange(token, out value, out bool isRange) | isRange) {
+                value = NormalizeLookupResult(value);
+                return !value.IsUnresolvedFormula;
+            }
+            return TryResolveFormulaValueArgument(token, out value);
         }
 
         /// <summary>A list of several references, as in (A1,C1)+1, has no value where one belongs, only an error.</summary>
@@ -235,13 +267,17 @@ namespace OfficeIMO.Excel {
                 && TrySelectBranch(call!, out branch);
         }
 
-        /// <summary>Finds the argument an IF or CHOOSE with a single condition or number hands on.</summary>
+        /// <summary>Finds the argument an IF, CHOOSE, IFS or SWITCH with a single condition or number hands on.</summary>
         private bool TrySelectBranch(ExcelFormulaFunctionCallSyntax call, out string branch) {
             branch = string.Empty;
             IReadOnlyList<string> tokens = SplitFormulaArguments(call.Arguments, preserveEmpty: true);
             int selected;
             if (GetArrayFunctionName(call.Name) == "CHOOSE") {
                 if (!TryGetLookupIntegerArgument(tokens[0], out selected, out FormulaArgumentValue error) || error.IsError) return false;
+            } else if (GetArrayFunctionName(call.Name) is "IFS" or "SWITCH") {
+                bool found = GetArrayFunctionName(call.Name) == "IFS" ? TrySelectIfsBranch(tokens, out selected, out FormulaArgumentValue error)
+                    : TrySelectSwitchBranch(tokens, out selected, out error);
+                if (!found || error.IsError) return false;
             } else {
                 if (!TryResolveFormulaArgument(tokens[0], out FormulaArgumentValue operand) || operand.IsUnresolvedFormula) return false;
                 FormulaArgumentValue condition = CoerceIfCondition(operand);

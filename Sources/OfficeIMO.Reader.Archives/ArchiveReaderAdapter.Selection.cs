@@ -60,11 +60,11 @@ internal static partial class ArchiveReaderAdapter {
         private bool _truncated;
 
         internal void Add(string path, string message, ReadContext context) {
-            int limit = Math.Max(1, context.Traversal.MaxWarnings);
+            int limit = Math.Max(1, context.Traversal.MaxDiagnostics);
             if (_items.Count < limit) _items.Add((path, message));
             else if (!_truncated) {
                 _items[limit - 1] = (string.Empty,
-                    $"Further archive entry warnings were omitted after MaxWarnings ({limit}) was reached.");
+                    $"Further archive entry warnings were omitted after MaxDiagnostics ({limit}) was reached.");
                 _truncated = true;
             }
         }

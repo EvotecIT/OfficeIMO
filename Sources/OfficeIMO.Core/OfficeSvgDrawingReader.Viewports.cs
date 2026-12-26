@@ -161,7 +161,9 @@ public static partial class OfficeSvgDrawingReader {
             ref unsupported,
             out OfficeBlendMode blendMode,
             out OfficeDrawingSoftMask? softMask,
+            out bool objectMask,
             out SvgFilterEffect? filterEffect);
+        if (objectMask) unsupported++;
         if (softMask != null && !references.TryChargeIntermediateSurface(width, height, 3)) {
             references.RestoreSurfaceBudget(viewportBudget);
             return false;
@@ -172,6 +174,7 @@ public static partial class OfficeSvgDrawingReader {
         // The caller already resolved the viewport element's own transform into the incoming
         // viewport transform. Its local child coordinate system therefore always starts at identity.
         OfficeTransform childTransform = OfficeTransform.Identity;
+        long chargedTiles = references.NestedPatternTiles;
         style.DashPercentageReference = NormalizedSvgDiagonal(childViewWidth, childViewHeight);
         AddChildren(
             element, scene, style, paintServers, references, childTransform, childViewX, childViewY,
@@ -201,7 +204,7 @@ public static partial class OfficeSvgDrawingReader {
         clipped.AddClippedDrawing(viewport, 0D, 0D, OfficeClipPath.Rectangle(width, height));
         OfficeDrawing content = clipped;
         if (hasEffects) {
-            TryApplySvgFilter(content, filterEffect, references, OfficeTransform.Identity, maximumElements,
+            TryApplySvgFilter(content, filterEffect, references, references.NestedPatternTiles - chargedTiles, OfficeTransform.Identity, maximumElements,
                 ref visited, ref unsupported, out content);
         }
         drawing.AddEffectDrawing(

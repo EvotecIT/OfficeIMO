@@ -63,12 +63,12 @@ public abstract class OfficeEmailMigrationSourceCmdlet : OfficeCmdlet, IDisposab
         }
 
         string destination = ResolveOutputDirectory(OutputDirectory);
-        var options = new EmailStoreMailboxMigrationOptions { LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail, MaxItems = MaxItems, Resume = Resume.IsPresent, CheckpointInterval = CheckpointInterval };
+        var options = new EmailStoreThunderbirdMigrationOptions { LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail, MaxItems = MaxItems, Resume = Resume.IsPresent, CheckpointInterval = CheckpointInterval };
         ProcessSource(sources[0], destination, options, _stop.Token);
     }
 
     /// <summary>Executes the command against the resolved source and output.</summary>
-    protected abstract void ProcessSource(string source, string destination, EmailStoreMailboxMigrationOptions options, CancellationToken token);
+    protected abstract void ProcessSource(string source, string destination, EmailStoreThunderbirdMigrationOptions options, CancellationToken token);
 
     /// <inheritdoc />
     protected override void StopProcessing() => _stop.Cancel();

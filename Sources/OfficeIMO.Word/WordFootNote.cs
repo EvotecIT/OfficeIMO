@@ -23,6 +23,9 @@ namespace OfficeIMO.Word {
         /// </summary>
         public IReadOnlyList<WordParagraph>? Paragraphs => _note.Paragraphs;
 
+        /// <summary>The note's paragraphs with the ones inside its content controls and tables, for outputs whose notes hold paragraphs only.</summary>
+        internal IReadOnlyList<WordParagraph>? ContentParagraphs => _note.ContentParagraphs;
+
         /// <summary>
         /// Gets visible text for each top-level paragraph of the referenced ordinary footnote,
         /// or null when its body cannot be resolved. Preserves empty paragraphs, whitespace and

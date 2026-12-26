@@ -36,8 +36,7 @@ internal static partial class PowerPointRichMapping {
             var slideBlocks = new List<OfficeDocumentBlock>();
             var slideTables = new List<ReaderTable>();
             var slideLinks = new List<OfficeDocumentLink>();
-            PowerPointShape[] slideShapes = slide.EnumerateShapesDeep(
-                slide.Shapes, includeHidden: options.IncludeHiddenShapes).ToArray();
+            PowerPointShape[] slideShapes = slide.EnumerateShownShapes(options.IncludeHiddenShapes).ToArray();
             for (int shapeIndex = 0; shapeIndex < slideShapes.Length; shapeIndex++) {
                 PowerPointShape shape = slideShapes[shapeIndex];
                 shapeCount++;
@@ -49,7 +48,7 @@ internal static partial class PowerPointRichMapping {
                 if (shape is PowerPointTextBox textBox) {
                     ProjectPowerPointTextBox(textBox, location, region, slideBlocks, slideLinks, ref linkIndex);
                 } else if (shape is PowerPointTable table) {
-                    ReaderTable mapped = MapPowerPointTable(table, location, tableIndex++, readerOptions.MaxTableRows);
+                    ReaderTable mapped = MapPowerPointTable(slide, table, location, tableIndex++, readerOptions.MaxTableRows);
                     tables.Add(mapped);
                     slideTables.Add(mapped);
                     slideBlocks.Add(new OfficeDocumentBlock {
@@ -62,10 +61,11 @@ internal static partial class PowerPointRichMapping {
                     AddPowerPointTableLinks(table, location, region, slideLinks, ref linkIndex);
                 } else if (shape is PowerPointChart chart) {
                     chartCount++;
+                    PowerPointGraphicText? chartWords = PowerPointGraphicText.Read(shape);
                     string chartText = shape.Name ?? "Chart";
                     if (readerOptions.Projection == ReaderProjection.Full && chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot)) {
                         chartText = snapshot.Title ?? snapshot.Name;
-                        string payload = BuildPowerPointChartPayload(snapshot);
+                        string payload = BuildPowerPointChartPayload(snapshot, chartWords?.AxisTitles);
                         visuals.Add(new ReaderVisual {
                             Kind = "chart",
                             Language = "officeimo-powerpoint-chart",
@@ -84,12 +84,13 @@ internal static partial class PowerPointRichMapping {
                             Location = BuildPowerPointLocation(result.Source.Path, slideNumber, shapeIndex, "chart", shapeAnchor)
                         });
                     }
-                    slideBlocks.Add(new OfficeDocumentBlock { Id = shapeAnchor, Kind = "chart", Text = chartText, Location = location, Region = region });
+                    slideBlocks.Add(new OfficeDocumentBlock { Id = shapeAnchor, Kind = "chart", Text = GraphicText(chartWords) ?? chartText, Location = location, Region = region });
                 } else {
                     slideBlocks.Add(new OfficeDocumentBlock {
                         Id = shapeAnchor,
                         Kind = ResolvePowerPointShapeKind(shape),
-                        Text = shape.AltText ?? shape.Name ?? shape.ShapeContentType.ToString(),
+                        Text = GraphicText(PowerPointGraphicText.Read(shape))
+                            ?? shape.AltText ?? shape.Name ?? shape.ShapeContentType.ToString(),
                         Location = location,
                         Region = region
                     });
@@ -289,8 +290,12 @@ internal static partial class PowerPointRichMapping {
         return new OfficeDocumentLink { Id = id, Kind = "uri", Uri = uri, Text = text, Location = location, Region = region };
     }
 
-    private static ReaderTable MapPowerPointTable(PowerPointTable table, ReaderLocation location, int tableIndex, int maxRows) {
-        IReadOnlyList<IReadOnlyList<string>> cellTexts = table.Rows
+    // What a chart or SmartArt diagram says, one text per line; null when it has no words.
+    private static string? GraphicText(PowerPointGraphicText? graphic) =>
+        graphic != null && graphic.Lines.Any() ? string.Join(Environment.NewLine, graphic.Lines) : null;
+
+    private static ReaderTable MapPowerPointTable(PowerPointSlide slide, PowerPointTable table, ReaderLocation location, int tableIndex, int maxRows) {
+        IReadOnlyList<IReadOnlyList<string>> cellTexts = PowerPointSlideContentProjection.ProjectTable(table, slide.PartRef).Rows
             .Select(row => (IReadOnlyList<string>)row.Cells.Select(static cell => cell.Text).ToArray())
             .ToArray();
         return MapPowerPointTable(table.Name, table.ColumnCount, table.FirstRow, cellTexts, location, tableIndex, maxRows);
@@ -328,13 +333,19 @@ internal static partial class PowerPointRichMapping {
         return row[index];
     }
 
-    private static string BuildPowerPointChartPayload(OfficeChartSnapshot snapshot) {
+    private static string BuildPowerPointChartPayload(OfficeChartSnapshot snapshot, IReadOnlyList<string>? axisTitles) {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream)) {
             writer.WriteStartObject();
             writer.WriteString("name", snapshot.Name);
             writer.WriteString("title", snapshot.Title);
             writer.WriteString("kind", OfficeIMO.Internal.OfficeChartTypeName.Format(snapshot.ChartType));
+            if (axisTitles is { Count: > 0 }) {
+                writer.WritePropertyName("axisTitles");
+                writer.WriteStartArray();
+                foreach (string axisTitle in axisTitles) writer.WriteStringValue(axisTitle);
+                writer.WriteEndArray();
+            }
             writer.WritePropertyName("categories");
             writer.WriteStartArray();
             foreach (string category in snapshot.Data.Categories) writer.WriteStringValue(category);

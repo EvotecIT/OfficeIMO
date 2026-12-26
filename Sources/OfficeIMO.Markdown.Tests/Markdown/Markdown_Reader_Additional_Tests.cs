@@ -975,11 +975,11 @@ Term: Intro
         }
 
         [Fact]
-        public void Double_Backslash_End_Of_Line_Keeps_One_Backslash_And_Breaks() {
+        public void Escaped_Backslash_At_The_End_Of_A_Line_Is_Not_A_Hard_Break() {
             string md = "First\\\\\nSecond";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
             var html = doc.ToHtml();
-            Assert.Contains("First\\<br/>Second", html);
+            Assert.Contains("First\\ Second", html);
         }
 
         [Theory]

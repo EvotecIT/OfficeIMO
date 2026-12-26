@@ -150,7 +150,8 @@ internal static partial class PdfWriter {
             internal RichFontUse(PdfCreateOptions options) => Options = options;
 
             internal PdfCreateOptions Options { get; }
-            internal HashSet<(PdfStandardFont Font, PdfNamedFontFace? Named)> Fonts { get; } = new();
+            // A paragraph uses a few fonts at most, so a short list is searched instead of hashed.
+            internal List<(PdfStandardFont Font, PdfNamedFontFace? Named)> Fonts { get; } = new(1);
             internal bool HasBold { get; set; }
             internal bool HasItalic { get; set; }
             internal bool HasBoldItalic { get; set; }
@@ -163,17 +164,24 @@ internal static partial class PdfWriter {
 
         /// <summary>Marks the fonts of runs that can continue over many pages. Keep <paramref name="use"/> between the pages, so the runs are read once.</summary>
         private void MarkRichFonts(System.Collections.Generic.IEnumerable<PdfTextRun> runs, ref RichFontUse? use, bool forceBold = false) {
-            if (!ReferenceEquals(use?.Options, currentOpts)) use = CollectRichFonts(runs, forceBold);
-            foreach ((PdfStandardFont font, PdfNamedFontFace? named) in use!.Fonts) MarkPageRichTextFont(currentPage!, currentOpts, font, named);
+            if (!ReferenceEquals(use?.Options, currentOpts))
+                use = CollectRichFonts(NormalizeFallbackRuns(runs, GetTableRowFont(currentOpts, forceBold), currentOpts), forceBold);
+            MarkRichFontUse(use!);
+        }
+
+        /// <summary>Marks the fonts of runs whose fallback fonts are already resolved for the current options.</summary>
+        private void MarkResolvedRichFonts(System.Collections.Generic.IReadOnlyList<PdfTextRun> resolvedRuns) =>
+            MarkRichFontUse(CollectRichFonts(resolvedRuns, forceBold: false));
+
+        private void MarkRichFontUse(RichFontUse use) {
+            foreach ((PdfStandardFont font, PdfNamedFontFace? named) in use.Fonts) MarkPageRichTextFont(currentPage!, currentOpts, font, named);
             if (use.HasBold) { currentPage!.UsedBold = true; usedBold = true; }
             if (use.HasItalic) { currentPage!.UsedItalic = true; usedItalic = true; }
             if (use.HasBoldItalic) { currentPage!.UsedBoldItalic = true; usedBoldItalic = true; }
         }
 
-        private RichFontUse CollectRichFonts(System.Collections.Generic.IEnumerable<PdfTextRun> runs, bool forceBold) {
+        private RichFontUse CollectRichFonts(System.Collections.Generic.IReadOnlyList<PdfTextRun> effectiveRuns, bool forceBold) {
             var use = new RichFontUse(currentOpts);
-            System.Collections.Generic.IReadOnlyList<PdfTextRun> effectiveRuns = NormalizeFallbackRuns(runs,
-                GetTableRowFont(currentOpts, forceBold), currentOpts);
             for (int runIndex = 0; runIndex < effectiveRuns.Count; runIndex++) {
                 PdfTextRun run = effectiveRuns[runIndex];
                 // An ascent-only strut sits beside the painted text it raises, such as a list marker
@@ -196,9 +204,10 @@ internal static partial class PdfWriter {
                         : run.Italic
                             ? ChooseItalic(runBaseFont)
                             : runBaseFont;
-                use.Fonts.Add(currentOpts.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace namedFont)
+                (PdfStandardFont, PdfNamedFontFace?) face = currentOpts.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace namedFont)
                     ? (runFont, namedFont)
-                    : (runFont, null));
+                    : (runFont, null);
+                if (!use.Fonts.Contains(face)) use.Fonts.Add(face);
             }
             return use;
         }

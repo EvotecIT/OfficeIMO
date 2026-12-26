@@ -63,7 +63,7 @@ internal static partial class MarkdownReader {
         softBreaks = null;
         if (lines.Count == 1) {
             return GetParagraphLineJoinInfo(
-                lines[0] ?? string.Empty,
+                TrimParagraphLineStart(lines[0] ?? string.Empty),
                 absoluteLine: 1,
                 startColumn: 1,
                 options,
@@ -78,7 +78,8 @@ internal static partial class MarkdownReader {
         bool previousPreserveLineBreak = false;
         for (int i = 0; i < lines.Count; i++) {
             var raw = lines[i] ?? string.Empty;
-            if (previousHardBreak) raw = raw.TrimStart(' ', '\t');
+            // White space at the start of a line is not part of the paragraph.
+            raw = TrimParagraphLineStart(raw);
             var joinInfo = GetParagraphLineJoinInfo(
                 raw,
                 absoluteLine: 1,
@@ -164,8 +165,8 @@ internal static partial class MarkdownReader {
             }
 
             var raw = lines[i] ?? string.Empty;
-            if (previousJoinInfo?.HardBreak == true) {
-                var trimmedStart = raw.TrimStart(' ', '\t');
+            if (raw.Length > 0 && raw[0] is ' ' or '\t') {
+                var trimmedStart = TrimParagraphLineStart(raw);
                 lineStartColumn = AdvanceParagraphSourceColumn(lineStartColumn, raw, raw.Length - trimmedStart.Length);
                 raw = trimmedStart;
             }
@@ -221,7 +222,7 @@ internal static partial class MarkdownReader {
         }
 
         if (lines.Count == 1 && state?.SourceTextMap != null) {
-            var line = lines[0];
+            var line = TrimParagraphLineStart(lines[0]);
             var joinInfo = GetParagraphLineJoinInfo(
                 line.Text,
                 line.AbsoluteLine,
@@ -257,13 +258,7 @@ internal static partial class MarkdownReader {
         ParagraphLineJoinInfo? previousJoinInfo = null;
 
         for (var i = 0; i < lines.Count; i++) {
-            var slice = lines[i];
-            if (previousJoinInfo?.HardBreak == true) {
-                var trimmedStart = slice.Text.TrimStart(' ', '\t');
-                slice = new MarkdownSourceLineSlice(trimmedStart, slice.AbsoluteLine,
-                    AdvanceParagraphSourceColumn(slice.StartColumn, slice.Text, slice.Text.Length - trimmedStart.Length),
-                    slice.IsLazyQuoteContinuation, slice.IsQuoteContainerLine);
-            }
+            var slice = TrimParagraphLineStart(lines[i]);
             if (previousLine.HasValue && previousJoinInfo.HasValue) {
                 var softLazyQuoteBreak = IsLazyQuoteSoftBreak(previousLine.Value, slice) &&
                     !previousJoinInfo.Value.HardBreak;
@@ -334,7 +329,7 @@ internal static partial class MarkdownReader {
 
         if (lines.Count == 1) {
             return GetParagraphLineJoinInfo(
-                lines[0].Text,
+                TrimParagraphLineStart(lines[0].Text),
                 lines[0].AbsoluteLine,
                 lines[0].StartColumn,
                 options,
@@ -347,13 +342,7 @@ internal static partial class MarkdownReader {
         ParagraphLineJoinInfo? previousJoinInfo = null;
         MarkdownSourceLineSlice? previousLine = null;
         for (int i = 0; i < lines.Count; i++) {
-            var slice = lines[i];
-            if (previousJoinInfo?.HardBreak == true) {
-                var trimmedStart = slice.Text.TrimStart(' ', '\t');
-                slice = new MarkdownSourceLineSlice(trimmedStart, slice.AbsoluteLine,
-                    AdvanceParagraphSourceColumn(slice.StartColumn, slice.Text, slice.Text.Length - trimmedStart.Length),
-                    slice.IsLazyQuoteContinuation, slice.IsQuoteContainerLine);
-            }
+            var slice = TrimParagraphLineStart(lines[i]);
             if (previousLine.HasValue && previousJoinInfo.HasValue) {
                 if (!previousJoinInfo.Value.HardBreak && (previousJoinInfo.Value.PreserveLineBreak || IsLazyQuoteSoftBreak(previousLine.Value, slice))) {
                     (softBreaks ??= new List<int>()).Add(sb.Length);
@@ -465,13 +454,11 @@ internal static partial class MarkdownReader {
         return Math.Max(startColumn, sourceColumn - 1);
     }
 
-    private static string ConsumeTrailingBackslashHardBreak(string trimmed, MarkdownLoadOptions options, out bool hardBreak) {
-        hardBreak = false;
-        if (options == null || !options.BackslashHardBreaks) return trimmed ?? string.Empty;
-        if (string.IsNullOrEmpty(trimmed)) return string.Empty;
-        if (trimmed[trimmed.Length - 1] != '\\') return trimmed;
-        hardBreak = true;
-        return trimmed.Substring(0, trimmed.Length - 1);
+    // "\\" before a line ending is an escaped backslash, so only an odd run breaks the line.
+    private static bool EndsWithUnescapedBackslash(string line) {
+        int start = line.Length;
+        while (start > 0 && line[start - 1] == '\\') start--;
+        return ((line.Length - start) & 1) != 0;
     }
 
     private static ParagraphLineJoinInfo GetParagraphLineJoinInfo(
@@ -489,11 +476,13 @@ internal static partial class MarkdownReader {
         }
 
         bool spaceHardBreak = EndsWithTwoSpacesLine(raw);
-        var trimmed = raw.TrimEnd();
-        bool backslashHardBreak = false;
-        var text = hasFollowingLine
-            ? ConsumeTrailingBackslashHardBreak(trimmed, options, out backslashHardBreak)
-            : trimmed;
+        // Only spaces and tabs are layout here; a no-break space is content.
+        var trimmed = raw.TrimEnd(' ', '\t');
+        bool backslashHardBreak = hasFollowingLine
+            && options?.BackslashHardBreaks == true
+            && trimmed.Length == raw.Length
+            && EndsWithUnescapedBackslash(raw);
+        var text = backslashHardBreak ? trimmed.Substring(0, trimmed.Length - 1) : trimmed;
 
         if (backslashHardBreak) {
             var markerColumn = AdvanceParagraphSourceColumn(startColumn, trimmed, Math.Max(0, trimmed.Length - 1));
@@ -522,6 +511,16 @@ internal static partial class MarkdownReader {
 
         return new ParagraphLineJoinInfo(text, hardBreak: false, hardBreakMarker: null, hardBreakMarkerSpan: null,
             preserveLineBreak: preserveSoftLineBreakBeforeHtml);
+    }
+
+    private static string TrimParagraphLineStart(string line) => line.TrimStart(' ', '\t');
+
+    private static MarkdownSourceLineSlice TrimParagraphLineStart(MarkdownSourceLineSlice line) {
+        if (line.Text.Length == 0 || line.Text[0] is not (' ' or '\t')) return line;
+        var trimmed = TrimParagraphLineStart(line.Text);
+        return new MarkdownSourceLineSlice(trimmed, line.AbsoluteLine,
+            AdvanceParagraphSourceColumn(line.StartColumn, line.Text, line.Text.Length - trimmed.Length),
+            line.IsLazyQuoteContinuation, line.IsQuoteContainerLine);
     }
 
     private static int AdvanceParagraphSourceColumn(int startColumn, string? text, int endExclusive) {

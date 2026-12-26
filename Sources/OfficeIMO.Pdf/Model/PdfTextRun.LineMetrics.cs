@@ -30,10 +30,26 @@ public sealed partial class PdfTextRun {
         set { if (_rare != null || value != null) EditRare().Hyphenation = value; }
     }
 
-    /// <summary>Stated size of imported superscript or subscript text set at its reduced size, or 0.</summary>
-    /// <remarks>Word-processor line boxes measure script text at its stated size, so a line set only in it keeps its baseline.
-    /// <see cref="double.Epsilon"/> marks a glyph that adds no height, such as a fallback glyph of a numbering label.</remarks>
-    internal double ScriptLineBoxSize { get; set; }
+    /// <summary>Where the words of imported text may end a line, or null for the usual rules of the document's text layout.</summary>
+    internal PdfTextLineBreakRules? LineBreakRules {
+        get => _rare?.LineBreakRules;
+        set { if (_rare != null || value != null) EditRare().LineBreakRules = value; }
+    }
+
+    /// <summary>The directions that imported text states for itself and its paragraph, or null to read them from its characters.</summary>
+    internal PdfTextEmbedding? Embedding {
+        get => _rare?.Embedding;
+        set { if (_rare != null || value != null) EditRare().Embedding = value; }
+    }
+
+    /// <summary>The box, outline and shadow of the text, or null for plain text.</summary>
+    internal PdfRunEffects? Effects {
+        get => _rare?.Effects;
+        set { if (_rare != null || value != null) EditRare().Effects = value; }
+    }
+
+    /// <summary>The line box of imported superscript or subscript text that is set at its reduced size.</summary>
+    internal PdfScriptLineBox ScriptLineBox { get; set; }
 
     /// <summary>Copies this run as baseline text at an explicit size, raised or lowered by <paramref name="baselineShift"/>.</summary>
     internal PdfTextRun WithScriptGeometry(double fontSize, double baselineShift) {
@@ -42,7 +58,20 @@ public sealed partial class PdfTextRun {
             LinkDestinationName, TabLeader, TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikethroughStyle, DecorationColor));
         // A raised or lowered run keeps its own offset on top of the script offset.
         copy.BaselineShift = BaselineShift + baselineShift;
-        copy.ScriptLineBoxSize = FontSize?.ToPoints() ?? 0D;
+        copy.ScriptLineBox = new PdfScriptLineBox(FontSize?.ToPoints() ?? 0D, baselineShift);
         return copy;
     }
 }
+
+/// <summary>
+/// The stated directions of imported text. Neighbouring runs of one direction are ordered on their own and take their place in
+/// the paragraph as a whole.
+/// </summary>
+internal readonly record struct PdfTextEmbedding(bool RightToLeft, bool ParagraphRightToLeft);
+
+/// <summary>How imported superscript or subscript text takes part in its line.</summary>
+/// <param name="FontSize">The stated size of the text, or 0 for ordinary text. Word-processor line boxes measure script text at
+/// this size, so a line set only in it keeps its baseline. <see cref="double.Epsilon"/> marks a glyph that adds no height, such as
+/// a fallback glyph of a numbering label.</param>
+/// <param name="Rise">The part of the run's baseline shift that comes from the script itself and does not make the line taller.</param>
+internal readonly record struct PdfScriptLineBox(double FontSize, double Rise);

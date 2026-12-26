@@ -37,7 +37,7 @@ public sealed class EmailShareCopyOptions {
     /// <summary>Replacement names for selected attachments, keyed by original index.</summary>
     public IDictionary<int, string> AttachmentNames { get; } = new Dictionary<int, string>();
     /// <summary>Maximum source or replacement text field length, before any artifact is created.</summary>
-    public int MaxTextChars { get; set; } = 2 * 1024 * 1024;
+    public int MaxTextCharacters { get; set; } = 2 * 1024 * 1024;
     /// <summary>Maximum original recipients considered.</summary>
     public int MaxRecipients { get; set; } = 1000;
     /// <summary>Maximum original headers considered.</summary>
@@ -53,7 +53,7 @@ public sealed class EmailShareCopyOptions {
     public EmailShareCopyOptions Clone() {
         var clone = new EmailShareCopyOptions { RetainedFields = RetainedFields, ReplacementSubject = ReplacementSubject,
             ReplacementBodyText = ReplacementBodyText, KeepDisplayNames = KeepDisplayNames, KeepAttachmentNames = KeepAttachmentNames,
-            MaxTextChars = MaxTextChars, MaxRecipients = MaxRecipients, MaxHeaders = MaxHeaders, MaxAttachments = MaxAttachments,
+            MaxTextCharacters = MaxTextCharacters, MaxRecipients = MaxRecipients, MaxHeaders = MaxHeaders, MaxAttachments = MaxAttachments,
             MaxAttachmentBytes = MaxAttachmentBytes, MaxTotalAttachmentBytes = MaxTotalAttachmentBytes };
         foreach (var entry in AddressReplacements) clone.AddressReplacements.Add(entry.Key, entry.Value);
         foreach (string name in RetainedHeaderNames) clone.RetainedHeaderNames.Add(name);

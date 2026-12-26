@@ -30,8 +30,8 @@ internal static partial class HtmlPdfRenderedConverter {
             Text = prepared.Text;
             Face = null;
             PreparedShaping = prepared;
-            SimulateBold = false;
-            SimulateItalic = false;
+            SimulateBold = (prepared.SynthesizedStyle & OfficeFontStyle.Bold) != 0;
+            SimulateItalic = (prepared.SynthesizedStyle & OfficeFontStyle.Italic) != 0;
             Advance = advance;
             ShapedText = prepared.Text;
             ShapingResult = prepared.Result;

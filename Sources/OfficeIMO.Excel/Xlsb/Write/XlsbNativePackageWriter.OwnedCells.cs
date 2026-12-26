@@ -36,7 +36,6 @@ internal static partial class XlsbNativePackageWriter {
                 ?? throw new InvalidDataException($"The source XLSB worksheet part '{partName}' is missing.");
             byte[] original = ReadEntry(entry, (int)Math.Min(maximumBytes, MaxWorksheetPartBytes));
             byte[] updated = XlsbWorksheetPartWriter.Rewrite(original, cells,
-                Array.Empty<XlsbGeneratedRecord>(), rewriteAutoFilter: false,
                 Array.Empty<XlsbGeneratedRecord>(), rewriteHyperlinks: false, maximumBytes);
             if (!original.AsSpan().SequenceEqual(updated)) replacements.Add(partName, updated);
         }

@@ -2,7 +2,7 @@ namespace OfficeIMO.Markdown;
 
 public partial class MarkdownDocument {
     /// <summary>All blocks added to the document (excluding front matter).</summary>
-    public IReadOnlyList<IMarkdownBlock> Blocks => _blocks;
+    public IReadOnlyList<IMarkdownBlock> Blocks => BoundBlocks;
     /// <summary>Document-level front matter/header block when present.</summary>
     public FrontMatterBlock? DocumentHeader => _frontMatter as FrontMatterBlock;
     /// <summary>Structured document front matter entries when present.</summary>
@@ -41,14 +41,15 @@ public partial class MarkdownDocument {
 
     /// <summary>Adds blocks a converter created, without the snapshot <see cref="AddRange"/> returns.</summary>
     internal void AppendBlocks(IReadOnlyList<IMarkdownBlock> added) {
+        CompletePendingBinding();
         // Only the first append sizes the list exactly; doing so for each of many would copy it every time.
-        if (_blocks.Count == 0 && _blocks.Capacity < added.Count) _blocks.Capacity = added.Count;
+        if (BoundBlocks.Count == 0 && BoundBlocks.Capacity < added.Count) BoundBlocks.Capacity = added.Count;
         for (int i = 0; i < added.Count; i++) {
             IMarkdownBlock block = added[i];
             if (block is IFrontMatterMarkdownBlock frontMatter) {
                 _frontMatter = frontMatter;
             } else {
-                _blocks.Add(block);
+                BoundBlocks.Add(block);
                 _lastBlock = block;
             }
         }
@@ -58,10 +59,11 @@ public partial class MarkdownDocument {
 
     private MarkdownDocument Append(IMarkdownBlock block) {
         ArgumentNullException.ThrowIfNull(block);
+        CompletePendingBinding();
         if (block is IFrontMatterMarkdownBlock frontMatter) {
             _frontMatter = frontMatter;
         } else {
-            _blocks.Add(block);
+            BoundBlocks.Add(block);
             _lastBlock = block;
         }
         ClearParseOwnedState();

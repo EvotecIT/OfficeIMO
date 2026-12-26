@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -19,6 +21,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private readonly HashSet<int> _reservedPaletteSlots = new();
         private readonly LegacyXlsThemeColorResolver? _themeColors;
         private List<string>? _paletteColors;
+        private bool _ownsPalette;
+        private string?[] _indexedColors = [];
+        private OfficeXmlNode _stylesheet;
+        private readonly Dictionary<uint, ushort> _cellFontIndexes = new();
 
         private LegacyXlsFontTable() => AddRequiredDefaultFonts();
 
@@ -27,23 +33,52 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (addDefaults) AddRequiredDefaultFonts();
         }
 
+        /// <summary>The formats that conditional formatting rules refer to by position.</summary>
+        internal IReadOnlyList<OfficeXmlNode> DifferentialFormats { get; private init; } = Array.Empty<OfficeXmlNode>();
+
         internal IReadOnlyList<byte[]> FontRecords => _entries.Select(BuildFontPayload).ToArray();
 
         internal byte[]? PaletteRecord => _paletteColors == null ? null : BuildPalettePayload(_paletteColors);
 
         internal static LegacyXlsFontTable Create(ExcelDocument document) {
-            return new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document));
+            OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document));
+            return new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document)) {
+                _ownsPalette = true,
+                _stylesheet = stylesheet,
+                _indexedColors = ExcelStylesheet.StyleChildren(ExcelStylesheet.IndexedPalette(stylesheet), "rgbColor")
+                    .Select(color => NormalizeArgb(color.Attribute("rgb") ?? string.Empty)).ToArray(),
+                DifferentialFormats = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "dxfs"), "dxf").ToArray()
+            };
         }
 
-        internal bool TryGetRichTextFontIndex(OfficeXmlNode properties, out ushort fontIndex, out string? reason) =>
-            TryGetFontIndex(properties, richText: true, out fontIndex, out reason);
+        /// <summary>
+        /// The font of a run. A run without properties has the font of its cell, and one without a typeface or size takes
+        /// those from it.
+        /// </summary>
+        internal bool TryGetRichTextFontIndex(OfficeXmlNode properties, out ushort fontIndex, out string? reason, ushort? cellFont = null) =>
+            TryGetFontIndex(properties, richText: true, out fontIndex, out reason, cellFont);
+
+        /// <summary>The font of a cell style, which text without its own run formatting is shown in.</summary>
+        internal ushort GetCellFontIndex(uint? styleIndex) {
+            uint style = styleIndex ?? 0U;
+            if (_cellFontIndexes.TryGetValue(style, out ushort known)) return known;
+            OfficeXmlNode Item(string collection, string element, uint? index) => index is uint position && position < int.MaxValue
+                ? ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(_stylesheet, collection), element).Skip((int)position).FirstOrDefault()
+                : default;
+            OfficeXmlNode format = Item("cellXfs", "xf", style);
+            uint? font = format.UInt32Attribute("fontId")
+                ?? Item("cellStyleXfs", "xf", format.UInt32Attribute("xfId")).UInt32Attribute("fontId");
+            if (!TryGetFontIndex(Item("fonts", "font", font), out ushort index, out _)) index = 0;
+            _cellFontIndexes.Add(style, index);
+            return index;
+        }
 
         internal bool TryGetFontIndex(OfficeXmlNode font, out ushort fontIndex, out string? reason) =>
             TryGetFontIndex(font, richText: false, out fontIndex, out reason);
 
-        private bool TryGetFontIndex(OfficeXmlNode font, bool richText, out ushort fontIndex, out string? reason) {
+        private bool TryGetFontIndex(OfficeXmlNode font, bool richText, out ushort fontIndex, out string? reason, ushort? cellFont = null) {
             reason = null;
-            fontIndex = 0;
+            fontIndex = cellFont ?? 0;
             if (font.IsNone) {
                 return true;
             }
@@ -57,7 +92,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            string fontName = ExcelStylesheet.StyleCollection(font, richText ? "rFont" : "name").Attribute("val") ?? DefaultFontName;
+            // External font indexes skip number 4.
+            FontKey? inherited = richText && cellFont is ushort index ? _entries[index < 4 ? index : index - 1] : null;
+            string? ownName = ExcelStylesheet.StyleCollection(font, richText ? "rFont" : "name").Attribute("val");
+            string fontName = ownName ?? inherited?.Name ?? DefaultFontName;
             if (string.IsNullOrWhiteSpace(fontName)) {
                 fontName = DefaultFontName;
             }
@@ -75,7 +113,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            double fontSize = parsedSize ?? DefaultFontSize;
+            double fontSize = parsedSize ?? inherited?.SizeTwips / 20D ?? DefaultFontSize;
             if (fontSize <= 0 || fontSize * 20d > ushort.MaxValue) {
                 reason = richText ? "rich-text comment font sizes outside BIFF8 limits" : "cell font sizes outside BIFF8 limits";
                 return false;
@@ -85,8 +123,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (!TryGetFontByteProperty(font, context, "family", "font family", 0, out byte family, out reason)
-                || !TryGetFontByteProperty(font, context, "charset", "font character set", 1, out byte characterSet, out reason)
+            if (!TryGetFontByteProperty(font, context, "family", "font family", ownName == null ? inherited?.Family ?? 0 : (byte)0, out byte family, out reason)
+                || !TryGetFontByteProperty(font, context, "charset", "font character set", ownName == null ? inherited?.CharacterSet ?? 1 : (byte)1, out byte characterSet, out reason)
                 || !TryGetUnderlineStyle(ExcelStylesheet.StyleCollection(font, "u"), context, out byte underlineStyle, out reason)
                 || !TryGetFontEscapement(ExcelStylesheet.StyleCollection(font, "vertAlign"), context, out LegacyXlsFontEscapement escapement, out reason)) {
                 return false;
@@ -183,7 +221,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 colorIndex = checked((ushort)indexedColor);
-                return true;
+                return !_ownsPalette || TryMapIndexedColor(ref colorIndex, out reason);
             }
 
             string? rgb = color.Attribute("rgb");
@@ -210,6 +248,56 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
+            return true;
+        }
+
+        /// <summary>The palette index of a chart color, or of the closest color when the palette has no room for another one.</summary>
+        internal ushort GetNearestColorIndex(OfficeColor color, out bool isExact) {
+            isExact = TryMapArgbColor(NormalizeArgb(color.ToRgbHex()), out ushort index, out _);
+            if (isExact) return index;
+            int Distance(string argb) => OfficeColor.TryParse("#" + argb.Substring(2), out OfficeColor other)
+                ? (other.R - color.R) * (other.R - color.R) + (other.G - color.G) * (other.G - color.G) + (other.B - color.B) * (other.B - color.B) : int.MaxValue;
+            return checked((ushort)(8 + Enumerable.Range(0, _paletteColors!.Count).OrderBy(slot => Distance(_paletteColors[slot])).First()));
+        }
+
+        /// <summary>The index of a font that only charts use. The scheme is "major" or "minor" for a theme font.</summary>
+        internal ushort GetChartFontIndex(string name, string? scheme, double size, ushort colorIndex, bool bold, bool italic, byte underlineStyle, bool strikeout) {
+            name = _themeColors?.ResolveFontName(name, scheme) ?? name;
+            if (name.Length > byte.MaxValue) name = DefaultFontName;
+            return GetOrAddRichTextFont(new FontKey(name, ToTwips(size), colorIndex, bold, italic, underlineStyle, strikeout, outline: false,
+                shadow: false, condense: false, extend: false, LegacyXlsFontEscapement.None, family: 0, characterSet: 1));
+        }
+
+        internal readonly record struct PaletteState(string[]? Colors, int[] ReservedSlots);
+
+        internal PaletteState SavePalette() => new(_paletteColors?.ToArray(), _reservedPaletteSlots.ToArray());
+
+        /// <summary>Gives back the palette slots taken since the state was saved, for content that is left out after all.</summary>
+        internal void RestorePalette(PaletteState state) {
+            _reservedPaletteSlots.Clear();
+            _reservedPaletteSlots.UnionWith(state.ReservedSlots);
+            _paletteColors = state.Colors?.ToList();
+            IndexPaletteColors();
+        }
+
+        /// <summary>
+        /// Keeps the color an index stands for: the workbook can redefine the indexed colors, and the palette slot of the
+        /// index can already hold another color.
+        /// </summary>
+        private bool TryMapIndexedColor(ref ushort colorIndex, out string? reason) {
+            reason = null;
+            if (colorIndex < _indexedColors.Length && _indexedColors[colorIndex] is string redefined) {
+                return TryMapArgbColor(redefined, out colorIndex, out reason);
+            }
+
+            int slot = colorIndex - 8;
+            if (slot < 0 || slot >= BiffColorPalette.DefaultPaletteColors.Count) return true;
+            string argb = BiffColorPalette.DefaultPaletteColors[slot];
+            if (_paletteColors != null && !string.Equals(_paletteColors[slot], argb, StringComparison.OrdinalIgnoreCase)) {
+                return TryMapArgbColor(argb, out colorIndex, out reason);
+            }
+
+            _reservedPaletteSlots.Add(slot);
             return true;
         }
 
@@ -270,7 +358,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private void ReplacePaletteColor(int slot, string argb) {
             _paletteColors![slot] = argb;
+            IndexPaletteColors();
+        }
+
+        private void IndexPaletteColors() {
             _customColorIndexes.Clear();
+            if (_paletteColors == null) return;
             for (int index = 0; index < _paletteColors.Count; index++)
                 if (!_customColorIndexes.ContainsKey(_paletteColors[index]))
                     _customColorIndexes.Add(_paletteColors[index], checked((ushort)(index + 8)));

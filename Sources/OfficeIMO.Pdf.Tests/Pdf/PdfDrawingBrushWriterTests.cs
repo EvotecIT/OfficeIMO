@@ -70,8 +70,10 @@ public sealed class PdfDrawingBrushWriterTests {
 
     [Fact]
     public void UnsupportedMaskInterpretationsFailExplicitly() {
+        // PDF weighs the colors of a mask differently than CSS and SVG, so only gray masks have the same result.
+        var shape = OfficeShape.Rectangle(10, 10); shape.FillColor = OfficeColor.Red;
         var drawing = new OfficeDrawing(10, 10).AddEffectDrawing(new OfficeDrawing(10, 10), OfficeTransform.Identity,
-            OfficeBlendMode.Normal, new OfficeDrawingSoftMask(new OfficeDrawing(10, 10), OfficeSoftMaskMode.Luminosity));
+            OfficeBlendMode.Normal, new OfficeDrawingSoftMask(new OfficeDrawing(10, 10).AddShape(shape, 0, 0), OfficeSoftMaskMode.Luminosity));
         Assert.Throws<NotSupportedException>(() => Write(drawing));
     }
 

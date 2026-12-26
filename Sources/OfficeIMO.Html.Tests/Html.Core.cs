@@ -897,6 +897,50 @@ public sealed class HtmlCoreTests {
         Assert.Equal("https://cdn.example.test/app.png", resolved);
     }
 
+    // The expected addresses are what headless Chromium makes of the same text.
+    [Theory]
+    [InlineData("/\\cdn.test/a", "https://cdn.test/a")]
+    [InlineData("\\/cdn.test/a", "https://cdn.test/a")]
+    [InlineData("\\\\cdn.test/a", "https://cdn.test/a")]
+    [InlineData("///cdn.test/a", "https://cdn.test/a")]
+    [InlineData("/\t/cdn.test/a", "https://cdn.test/a")]
+    [InlineData(" \u0001//cdn.test/a", "https://cdn.test/a")]
+    [InlineData("https:\\\\cdn.test\\a", "https://cdn.test/a")]
+    [InlineData("ht\ntps://cdn.test/a", "https://cdn.test/a")]
+    [InlineData("http:/cdn.test/a", "http://cdn.test/a")]
+    [InlineData("https:/a", "https://example.test/a")]
+    [InlineData("https:a:b", "https://example.test/news/a:b")]
+    public void HtmlUrlPolicyEvaluator_JudgesTheAddressABrowserUses(string rawUrl, string expected) {
+        var page = new Uri("https://example.test/news/page.html");
+        string? judged = null;
+        var web = HtmlUrlPolicy.CreateWebResourceProfile();
+        web.ResolvedUrlTransform = value => judged = value;
+
+        Assert.Equal(expected, HtmlUrlPolicyEvaluator.ResolveUrl(rawUrl, page, web));
+        Assert.Equal(expected, judged);
+
+        var embedded = HtmlUrlPolicy.CreateEmbeddedResourceProfile();
+        Assert.False(HtmlUrlPolicyEvaluator.IsAllowed(rawUrl, embedded));
+        if (!expected.StartsWith("https://example.test/", StringComparison.Ordinal))
+            Assert.Equal(string.Empty, HtmlUrlPolicyEvaluator.ResolveUrl(rawUrl, page, embedded));
+    }
+
+    [Theory]
+    [InlineData("images\\a.png")]
+    [InlineData("a//b?x=\\\\c")]
+    [InlineData("/a/\\b")]
+    [InlineData("./a:b")]
+    [InlineData("?q=//a")]
+    public void HtmlUrlPolicyEvaluator_KeepsOrdinaryRelativeUrlsAsWritten(string rawUrl) =>
+        Assert.Equal(rawUrl, HtmlUrlPolicyEvaluator.ResolveUrl(rawUrl, null, HtmlUrlPolicy.CreateEmbeddedResourceProfile()));
+
+    [Fact]
+    public void BaseElementsResolveTheAddressABrowserUses() {
+        HtmlConversionDocument document = HtmlConversionDocument.Parse("<base href=\"/\\cdn.test/a/\"><p>a</p>",
+            new HtmlLoadOptions { BaseUri = new Uri("https://example.test/") });
+        Assert.Equal("https://cdn.test/a/", document.BaseUri!.AbsoluteUri);
+    }
+
     [Theory]
     [InlineData("java\nscript:alert(1)")]
     [InlineData("vb\rscript:msgbox(1)")]

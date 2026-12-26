@@ -50,10 +50,30 @@ public sealed class EmailBody {
     internal MimeUndecodedBody? UndecodedText => UndecodedTextSource?.IfUnchanged(Text);
     internal MimeUndecodedBody? UndecodedHtml => UndecodedHtmlSource?.IfUnchanged(Html);
     internal MimeUndecodedBody? UndecodedRtf => UndecodedRtfSource?.IfUnchanged(Rtf);
+
+    /// <summary>
+    /// Copies the bodies into a new message. The retained part headers and source bytes of the HTML part describe the
+    /// original part, so they are left out and the copy is written as a new one.
+    /// </summary>
+    internal void CopyTo(EmailBody target) {
+        target.Text = Text;
+        target.Html = Html;
+        target.Rtf = Rtf;
+        target.TextCharset = TextCharset;
+        target.HtmlCharset = HtmlCharset;
+        target.HtmlContentId = HtmlContentId;
+        target.HtmlContentLocation = HtmlContentLocation;
+        target.IsHtmlRelatedRoot = IsHtmlRelatedRoot;
+        target.UndecodedTextSource = UndecodedTextSource;
+        target.UndecodedHtmlSource = UndecodedHtmlSource;
+        target.UndecodedRtfSource = UndecodedRtfSource;
+        foreach (KeyValuePair<string, string> parameter in _relatedContentTypeParameters)
+            target._relatedContentTypeParameters[parameter.Key] = parameter.Value;
+    }
 }
 
 /// <summary>Represents a file, inline resource, or embedded item attachment.</summary>
-public sealed class EmailAttachment {
+public sealed partial class EmailAttachment {
     private readonly List<MapiProperty> _mapiProperties = new List<MapiProperty>();
     private MapiPropertyBag? _mapi;
     private readonly Dictionary<string, string> _contentTypeParameters = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -61,17 +81,145 @@ public sealed class EmailAttachment {
     private readonly List<TnefAttribute> _tnefAttributes = new List<TnefAttribute>();
     private readonly List<EmailHeader> _mimeHeaders = new List<EmailHeader>();
     internal bool IsProjectedSemanticContent { get; set; }
+    /// <summary>Whether this is the picture that the vCard of the document holds.</summary>
+    internal bool IsReadFromVCard { get; set; }
     internal bool IsMimeAttachment { get; set; }
     internal bool IsMimeBodyPart { get; set; }
+    // Location of the multipart entity that holds this part; null for sources without a MIME structure.
+    internal string? MimeContainerLocation { get; set; }
+    // Location of the part itself while its message is being read.
+    internal string? MimeLocation { get; set; }
     internal IList<EmailHeader> MimeHeaders => _mimeHeaders;
     internal string? MimeTransferEncoding { get; set; }
     internal bool MimeDecodingWasAmbiguous { get; set; }
     internal bool PreserveMimeHeadersOnWrite { get; set; }
+    /// <summary>Whether this is the second part of a multipart/signed entity, which holds the signature of the first.</summary>
+    internal bool IsDetachedSignature { get; set; }
+    private byte[]? _originalMessageState;
+    private byte[]? _originalContentHash;
+    private byte[]? _content;
     private byte[]? _undecodedContent;
     private byte[]? _undecodedHash;
     private IEmailContentSource? _undecodedSource;
     private EmailDocument? _undecodedMessage;
     private byte[]? _undecodedMessageState;
+
+    /// <summary>Copies the attachment. Content, content sources and embedded messages are shared, not duplicated.</summary>
+    internal EmailAttachment CreateCopy() {
+        var copy = new EmailAttachment {
+            IsProjectedSemanticContent = IsProjectedSemanticContent,
+            IsReadFromVCard = IsReadFromVCard,
+            IsMimeAttachment = IsMimeAttachment,
+            IsMimeBodyPart = IsMimeBodyPart,
+            MimeTransferEncoding = MimeTransferEncoding,
+            MimeDecodingWasAmbiguous = MimeDecodingWasAmbiguous,
+            PreserveMimeHeadersOnWrite = PreserveMimeHeadersOnWrite,
+            IsDetachedSignature = IsDetachedSignature,
+            _originalMessageState = _originalMessageState,
+            _originalContentHash = _originalContentHash,
+            FileName = FileName,
+            ContentType = ContentType,
+            ContentId = ContentId,
+            ContentLocation = ContentLocation,
+            IsInline = IsInline,
+            IsMimeRelated = IsMimeRelated,
+            IsHidden = IsHidden,
+            IsContactPhoto = IsContactPhoto,
+            RenderingPosition = RenderingPosition,
+            CreatedDate = CreatedDate,
+            ModifiedDate = ModifiedDate,
+            LinkedPath = LinkedPath,
+            Content = Content,
+            Length = Length,
+            ContentSource = ContentSource,
+            EmbeddedDocument = EmbeddedDocument,
+            MapiAttachMethod = MapiAttachMethod,
+            _undecodedContent = _undecodedContent,
+            _undecodedHash = _undecodedHash,
+            _undecodedSource = _undecodedSource,
+            _undecodedMessage = _undecodedMessage,
+            _undecodedMessageState = _undecodedMessageState
+        };
+        copy._mimeHeaders.AddRange(_mimeHeaders.Select(header => new EmailHeader(header.Name, header.Value, header.RawValue)));
+        copy._mapiProperties.AddRange(_mapiProperties.Select(Store.MapiPropertySnapshot.Clone));
+        copy._tnefAttributes.AddRange(_tnefAttributes);
+        foreach (KeyValuePair<string, string> parameter in _contentTypeParameters) copy._contentTypeParameters[parameter.Key] = parameter.Value;
+        foreach (KeyValuePair<string, byte[]> stream in _structuredStorageStreams) copy._structuredStorageStreams[stream.Key] = stream.Value;
+        return copy;
+    }
+
+    /// <summary>
+    /// Lets MIME output write <see cref="Content"/> as the attached message, when <see cref="HoldsOriginalMessage"/> is true.
+    /// Content that a message part cannot carry unchanged is kept only for a signed message, which cannot be written again.
+    /// Either way a later replacement of the content is noticed.
+    /// </summary>
+    /// <param name="source">The attachment this one shares its content with. What is known about its content also holds here.</param>
+    internal void KeepOriginalMessage(EmailAttachment? source = null) {
+        if (EmbeddedDocument == null || Content == null) return;
+        if (source?._originalContentHash != null) {
+            _originalMessageState = source._originalMessageState;
+            _originalContentHash = source._originalContentHash;
+            return;
+        }
+        _originalContentHash = ComputeHash(Content);
+        byte[]? state = GetOriginalMessageState(out bool isSigned);
+        if (state != null && (isSigned || MimeWriter.CarriesMessageUnchanged(Content))) _originalMessageState = state;
+    }
+
+    /// <summary>
+    /// True when the content is the EML source of the attached message as it is now, so that using it keeps signatures valid.
+    /// An edited message, or one with a Bcc field that regeneration would leave out, does not count.
+    /// </summary>
+    internal bool HoldsOriginalMessage => GetOriginalMessageState(out _) != null;
+
+    private byte[]? GetOriginalMessageState(out bool isSigned) {
+        isSigned = false;
+        if (EmbeddedDocument == null || Content == null || !CanComeFromEml(EmbeddedDocument, out bool hasBcc, out isSigned) || hasBcc) return null;
+        byte[]? state = EmailDocumentStateFingerprint.TryCompute(EmbeddedDocument);
+        if (state == null) return null;
+        try {
+            using EmailDocument original = EmailDocument.Load(Content);
+            return original.Format == EmailFileFormat.Eml && EmailDocumentStateFingerprint.Matches(original, state) ? state : null;
+        } catch (Exception exception) when (exception is IOException or InvalidDataException) {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Looks at the message and the messages in it without recursion. A cycle, a shared message or nesting beyond the read
+    /// limit cannot come from EML, and must not reach the recursive fingerprint.
+    /// </summary>
+    private static bool CanComeFromEml(EmailDocument message, out bool hasBcc, out bool isSigned) {
+        hasBcc = isSigned = false;
+        var visited = new HashSet<EmailDocument>();
+        var pending = new Stack<(EmailDocument Document, int Depth)>();
+        pending.Push((message, 0));
+        while (pending.Count > 0) {
+            (EmailDocument document, int depth) = pending.Pop();
+            if (depth > EmailLoadOptions.Defaults.MaxNestedMessageDepth || !visited.Add(document) ||
+                document.TaskCommunication?.EmbeddedTask != null) return false;
+            isSigned |= document.Protection.Kind != EmailProtectionKind.None;
+            foreach (EmailHeader header in document.Headers) {
+                hasBcc |= string.Equals(header.Name, "Bcc", StringComparison.OrdinalIgnoreCase);
+                isSigned |= EmailTransportIntegrity.IsBodySignature(header.Name);
+            }
+            foreach (EmailAttachment attachment in document.Attachments) {
+                if (attachment.EmbeddedDocument != null) pending.Push((attachment.EmbeddedDocument, depth + 1));
+                // An attached message that was not read can have a Bcc field too.
+                else hasBcc |= attachment.MapiAttachMethod == 5;
+            }
+        }
+        return true;
+    }
+
+    /// <summary>True when the content is written as the attached message. An edit of the message or the content turns this off.</summary>
+    internal bool WritesOriginalMessage => _originalMessageState != null && EmbeddedDocument != null && Content != null &&
+        !HasReplacedOriginalContent && CanComeFromEml(EmbeddedDocument, out _, out _) &&
+        EmailDocumentStateFingerprint.Matches(EmbeddedDocument, _originalMessageState);
+
+    /// <summary>True when the content was changed after <see cref="KeepOriginalMessage"/>, so it is no longer the attached message.</summary>
+    internal bool HasReplacedOriginalContent => _originalContentHash != null && EmbeddedDocument != null && Content != null &&
+        !ComputeHash(Content).AsSpan().SequenceEqual(_originalContentHash);
 
     /// <summary>Records that the current content is the encoded source, because it could not be decoded.</summary>
     internal void MarkContentUndecoded() {
@@ -144,11 +292,19 @@ public sealed class EmailAttachment {
     /// <summary>Linked attachment path for by-reference attachment methods.</summary>
     public string? LinkedPath { get; set; }
 
-    /// <summary>Decoded payload length.</summary>
+    /// <summary>
+    /// Decoded payload length. Setting <see cref="Content"/> updates it. A reader that leaves the content out still sets the length.
+    /// </summary>
     public long Length { get; set; }
 
-    /// <summary>Decoded content when requested by reader options.</summary>
-    public byte[]? Content { get; set; }
+    /// <summary>Decoded content when requested by reader options. Setting it also sets <see cref="Length"/>.</summary>
+    public byte[]? Content {
+        get => _content;
+        set {
+            _content = value;
+            if (value != null) Length = value.LongLength;
+        }
+    }
 
     /// <summary>
     /// Reopenable decoded content used when retaining a byte array is undesirable. Writers prefer

@@ -8,7 +8,10 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static void AppendNativeVisibleRunContent(List<WordParagraph> runs, WordParagraph source) {
-            source = ProjectNativeSymbolRun(source);
+            foreach (WordParagraph part in ProjectNativeSymbolRun(source)) AppendNativeProjectedRunContent(runs, part);
+        }
+
+        private static void AppendNativeProjectedRunContent(List<WordParagraph> runs, WordParagraph source) {
             if (!source.IsImage) {
                 runs.Add(source);
                 return;

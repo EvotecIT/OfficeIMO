@@ -5,7 +5,6 @@ public static partial class OfficeChartDrawingRenderer {
         double plotTop, double plotWidth, double plotHeight, OfficeChartStyle style, OfficeChartLayout layout,
         ValueRange? sharedValueAxisRange = null, OfficeChartAxisGroup? axisGroup = null) {
         IReadOnlyList<string> categories = snapshot.Data.Categories;
-        IReadOnlyList<OfficeSeries> series = snapshot.Data.Series;
         List<(OfficeSeries Series, int SourceIndex, OfficeChartType Kind)> lineSeries = GetRenderableLineSeries(snapshot);
         if (axisGroup.HasValue) lineSeries = lineSeries.Where(item =>
             item.Series.AxisGroup == axisGroup.Value).ToList();
@@ -14,12 +13,35 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         ValueRange range = sharedValueAxisRange ?? ApplyValueAxisScale(GetLineSeriesRenderRange(snapshot, lineSeries, categories.Count, layout), layout, horizontal: false);
+        if (layout.PlotDetails?.LineGroups is not { } groups) {
+            AddLineGroup(drawing, snapshot, lineSeries, plotLeft, plotTop, plotWidth, plotHeight, style, layout, range, axisGroup, layout.PlotDetails?.ForAxisGroup(axisGroup));
+            return;
+        }
+        // Every group draws its own lines, then its bars, below the next group.
+        foreach (var group in lineSeries.GroupBy(item => item.Series.LineDetails?.LineGroup).OrderBy(group => group.Key))
+            AddLineGroup(drawing, snapshot, group.ToList(), plotLeft, plotTop, plotWidth, plotHeight, style, layout, range, axisGroup,
+                group.Key is int key && groups.TryGetValue(key, out OfficeChartPlotDetails? found) ? found : null);
+    }
+
+    private static void AddLineGroup(OfficeDrawing drawing, OfficeChartSnapshot snapshot, List<(OfficeSeries Series, int SourceIndex, OfficeChartType Kind)> lineSeries,
+        double plotLeft, double plotTop, double plotWidth, double plotHeight, OfficeChartStyle style, OfficeChartLayout layout,
+        ValueRange range, OfficeChartAxisGroup? axisGroup, OfficeChartPlotDetails? details) {
+        IReadOnlyList<string> categories = snapshot.Data.Categories;
+        IReadOnlyList<OfficeSeries> series = snapshot.Data.Series;
         bool clipPlot = HasExplicitValueBounds(layout, axisGroup, IsBarChart(snapshot.ChartType));
         var plotBounds = new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight);
         OfficeDrawing geometry = clipPlot ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         OfficeDrawing labels = clipPlot ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
-        if (layout.ShowHighLowLines) {
-            AddHighLowLines(geometry, snapshot, lineSeries, plotLeft, plotTop, plotWidth, plotHeight, range, style, layout);
+        // Drop lines go under the lines and up/down bars over them, but their ends are only known once all lines are stacked.
+        bool decorated = details?.LineDropLines != null || details?.UpDownBars != null;
+        OfficeDrawing plot = geometry;
+        if (decorated) {
+            geometry = new OfficeDrawing(drawing.Width, drawing.Height);
+            if (!clipPlot) labels = new OfficeDrawing(drawing.Width, drawing.Height);
+        }
+        CategoryValues? plottedValues = decorated ? new CategoryValues(categories.Count) : null;
+        if (layout.ShowHighLowLines && details?.HighLowLines != false) {
+            AddHighLowLines(plot, snapshot, lineSeries, plotLeft, plotTop, plotWidth, plotHeight, range, style, layout);
         }
         var positiveCumulativeByKind = new Dictionary<OfficeChartType, double[]>();
         var negativeCumulativeByKind = new Dictionary<OfficeChartType, double[]>();
@@ -58,6 +80,9 @@ public static partial class OfficeChartDrawingRenderer {
                     clipPlot ? plottedValue
                         : ToPlotY(plottedValue, range.Min, range.Max, plotTop, plotHeight));
                 plotted[i] = true;
+                if (!IsVisibleCategory(i, layout)) continue;
+                plottedValues?.Add(i, plottedValue, sourceSeriesIndex == lineSeries[0].SourceIndex,
+                    sourceSeriesIndex == lineSeries[lineSeries.Count - 1].SourceIndex);
                 if (!currentPercentStacked && currentSeries.ErrorBars != null) {
                     OfficeSeries barSeries = currentSeries;
                     int point = i;
@@ -70,12 +95,23 @@ public static partial class OfficeChartDrawingRenderer {
             if (currentSeries.ConnectLine && currentSeries.SeriesStyle?.ShowOutline != false) {
                 OfficePoint[] outlinePoints = points;
                 bool[] outlinePlotted = plotted;
+                if (layout.PlotDetails?.DateSlots is { } dates) {
+                    outlinePoints = Array.ConvertAll(dates.Order, index => points[index]);
+                    outlinePlotted = Array.ConvertAll(dates.Order, index => plotted[index]);
+                }
                 if (layout.BlankDisplay == OfficeChartBlankDisplay.Span)
-                    CompactPlottedPoints(points, plotted, out outlinePoints, out outlinePlotted);
-                if (currentSeries.SeriesStyle?.OutlineJoin is OfficeStrokeLineJoin join) {
-                    AddJoinedSeriesOutline(geometry, outlinePoints, currentSeries.SeriesStyle.OutlineColor ?? color,
+                    CompactPlottedPoints(outlinePoints, outlinePlotted, out outlinePoints, out outlinePlotted);
+                OfficeStrokeLineJoin? lineJoin = currentSeries.SeriesStyle?.OutlineJoin;
+                if (currentSeries.LineDetails?.Smooth == true) {
+                    outlinePoints = CreateSmoothLine(outlinePoints, outlinePlotted, out List<bool> visible).ToArray();
+                    outlinePlotted = visible.ToArray();
+                    lineJoin = OfficeStrokeLineJoin.Round;
+                }
+                ClipToDateLimits(ref outlinePoints, ref outlinePlotted, plotLeft, plotWidth, layout, currentSeries.LineDetails?.Smooth == true);
+                if (lineJoin is OfficeStrokeLineJoin join) {
+                    AddJoinedSeriesOutline(geometry, outlinePoints, currentSeries.SeriesStyle?.OutlineColor ?? color,
                         strokeWidth, dashStyle, join, outlinePlotted, plotBounds: clipPlot ? plotBounds : null,
-                        valueRange: clipPlot ? range : null, cap: currentSeries.SeriesStyle.OutlineCap);
+                        valueRange: clipPlot ? range : null, cap: currentSeries.SeriesStyle?.OutlineCap);
                 } else {
                     for (int i = 1; i < outlinePoints.Length; i++) {
                         if (!outlinePlotted[i - 1] || !outlinePlotted[i]) {
@@ -99,7 +135,7 @@ public static partial class OfficeChartDrawingRenderer {
             }
 
             for (int i = 0; i < categories.Count; i++) {
-                if (!plotted[i]) {
+                if (!plotted[i] || !IsVisibleCategory(i, layout)) {
                     continue;
                 }
 
@@ -144,6 +180,16 @@ public static partial class OfficeChartDrawingRenderer {
             }
         }
         foreach (Action draw in errorBars) draw();
+        if (plottedValues != null) {
+            if (details!.LineDropLines != null)
+                AddDropLines(plot, snapshot, details.LineDropLines, plottedValues.Highest, plotLeft, plotTop, plotWidth, plotHeight, range, style, layout);
+            plot.AddDrawing(geometry, 0D, 0D);
+            if (details.UpDownBars != null && lineSeries.Count > 1)
+                AddUpDownBars(plot, snapshot, details.UpDownBars, plottedValues, plotLeft, plotTop, plotWidth, plotHeight, range, layout,
+                    axisGroup == OfficeChartAxisGroup.Secondary ? layout.SecondaryValueAxis?.IsReversed == true : layout.ReverseVerticalValueAxis);
+            geometry = plot;
+            if (!clipPlot) drawing.AddDrawing(labels, 0D, 0D);
+        }
         if (clipPlot) AddClippedPlotGeometry(drawing, geometry, labels, plotBounds);
     }
 

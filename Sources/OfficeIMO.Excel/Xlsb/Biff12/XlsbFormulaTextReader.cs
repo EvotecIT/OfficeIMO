@@ -157,7 +157,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                         if (name.LocalSheetIndex != uint.MaxValue && name.LocalSheetIndex != sheetIndex) return false;
                         if (name.LocalSheetIndex == uint.MaxValue && workbook.HasLocalNameShadow(name.Name, sheetIndex)) return false;
                         stack.Push(new FormulaExpression(name.Name, AtomPrecedence,
-                            futureFunction: XlsbFutureFunctions.IsFutureFunctionName(name.Flags, name.FormulaTokens)));
+                            futureFunction: XlsbFutureFunctions.IsFutureFunctionName(name.Flags, name.FormulaTokens),
+                            callable: name.IsSimpleName || XlsbFutureFunctions.IsLambdaNameRecord(name)));
                         break;
                     case 0x3A:
                     case 0x5A:
@@ -167,16 +168,36 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     case 0x7B:
                         if (!TryReadUInt16(tokens, ref offset, out ushort externalId) || workbook == null || externalId >= workbook.ExternalSheetReferences.Count) return false;
                         var external = workbook.ExternalSheetReferences[externalId];
-                        if (external.SupportingLinkIndex >= workbook.SelfSupportingLinks.Count || !workbook.SelfSupportingLinks[(int)external.SupportingLinkIndex]) return false;
+                        XlsbExternalLink? link = workbook.FindExternalLink(external);
+                        if (link == null && (external.SupportingLinkIndex >= workbook.SelfSupportingLinks.Count || !workbook.SelfSupportingLinks[(int)external.SupportingLinkIndex])) return false;
                         string? local;
                         if (!((token & 0x1F) == 0x1B ? TryReadArea(tokens, ref offset, out local) : TryReadReference(tokens, ref offset, out local))) return false;
                         if (external.FirstSheetIndex == -1 || external.LastSheetIndex == -1) {
                             stack.Push(new FormulaExpression("#REF!", AtomPrecedence)); break;
                         }
+                        if (link != null) {
+                            if (link.SheetQualifier(external.FirstSheetIndex, external.LastSheetIndex) is not string qualifier) return false;
+                            stack.Push(new FormulaExpression(qualifier + local, AtomPrecedence)); break;
+                        }
                         if (external.FirstSheetIndex < 0 || external.LastSheetIndex < 0 || external.FirstSheetIndex >= workbook.Sheets.Count || external.LastSheetIndex >= workbook.Sheets.Count) return false;
                         string sheetName = workbook.Sheets[external.FirstSheetIndex].Name;
                         if (external.FirstSheetIndex != external.LastSheetIndex) sheetName += ":" + workbook.Sheets[external.LastSheetIndex].Name;
                         stack.Push(new FormulaExpression("'" + sheetName.Replace("'", "''") + "'!" + local, AtomPrecedence));
+                        break;
+                    case 0x39:
+                    case 0x59:
+                    case 0x79:
+                        // PtgNameX: a name of another workbook, or an item of a DDE or OLE link.
+                        if (!TryReadUInt16(tokens, ref offset, out ushort linkId) || !TryReadUInt32(tokens, ref offset, out uint itemId)
+                            || workbook == null || linkId >= workbook.ExternalSheetReferences.Count
+                            || workbook.FindExternalLink(workbook.ExternalSheetReferences[linkId])?.NameText(itemId) is not string item) return false;
+                        stack.Push(new FormulaExpression(item, AtomPrecedence));
+                        break;
+                    case 0x29:
+                    case 0x49:
+                    case 0x69:
+                        // PtgMemFunc only announces the length of the reference expression behind it.
+                        if (!TrySkip(tokens, ref offset, 2)) return false;
                         break;
                     case 0x24:
                     case 0x44:
@@ -262,6 +283,15 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             int firstColumn = firstColumnBits & 0x3FFF;
             int lastColumn = lastColumnBits & 0x3FFF;
             if (firstColumn >= 16_384 || lastColumn >= 16_384) return false;
+            bool absoluteRows = ((firstColumnBits | lastColumnBits) & 0x8000) == 0, absoluteColumns = ((firstColumnBits | lastColumnBits) & 0x4000) == 0;
+            if (absoluteRows && firstRow == 0 && lastRow == 1_048_575) {
+                area = FormatWhole(ExcelA1.ColumnIndexToLetters(firstColumn + 1), firstColumnBits) + ":" + FormatWhole(ExcelA1.ColumnIndexToLetters(lastColumn + 1), lastColumnBits);
+                return true;
+            }
+            if (absoluteColumns && firstColumn == 0 && lastColumn == 16_383) {
+                area = FormatWhole((firstRow + 1).ToString(CultureInfo.InvariantCulture), firstColumnBits) + ":" + FormatWhole((lastRow + 1).ToString(CultureInfo.InvariantCulture), lastColumnBits);
+                return true;
+            }
             string first = FormatReference(
                 checked((int)firstRow),
                 firstColumn,
@@ -275,6 +305,9 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             area = first + ":" + last;
             return true;
         }
+
+        // Only one of the two relative flags can be set on a whole column or row.
+        private static string FormatWhole(string coordinate, ushort columnBits) => (columnBits & 0xC000) != 0 ? coordinate : "$" + coordinate;
 
         private static string FormatReference(int zeroBasedRow, int zeroBasedColumn, bool rowRelative, bool columnRelative) {
             int columnNumber = zeroBasedColumn + 1;
@@ -292,7 +325,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         }
 
         private static bool ApplyFixedFunction(Stack<FormulaExpression> stack, ushort functionId) {
-            if (!BiffFormulaFunctionMetadata.TryGetFixedFunctionMetadata(functionId, out string? name, out int count)
+            if (!XlsbFunctions.TryGetFixed(functionId, out string? name, out int count)
                 || stack.Count < count) return false;
             return ApplyFunction(stack, name!, count);
         }
@@ -300,20 +333,21 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         private static bool ApplyVariableFunction(Stack<FormulaExpression> stack, byte count, ushort functionBits) {
             if ((functionBits & 0x8000) != 0) return false;
             ushort functionId = (ushort)(functionBits & 0x7FFF);
-            if (functionId == 0x00FF) return ApplyFutureFunction(stack, count & 0x7F);
-            if (!BiffFormulaFunctionMetadata.TryGetFunctionName(functionId, out string? name)
-                || !BiffFormulaFunctionMetadata.IsSupportedArgumentCount(functionId, count)
+            if (functionId == 0x00FF) return ApplyFutureFunction(stack, count);
+            if (!XlsbFunctions.TryGetName(functionId, out string? name)
+                || !XlsbFunctions.IsSupportedArgumentCount(functionId, count)
                 || stack.Count < count) return false;
             return ApplyFunction(stack, name!, count);
         }
 
-        // future-function (2.5.98.10, iftab 0x00FF): the first parameter is the PtgName of a future-function BrtName.
+        // user-defined-or-future-function (2.5.98.10, iftab 0x00FF): the first parameter is the PtgName of a future-function
+        // BrtName, or of a name that holds a lambda.
         private static bool ApplyFutureFunction(Stack<FormulaExpression> stack, int count) {
             if (count < 1 || stack.Count < count) return false;
             FormulaExpression[] arguments = new FormulaExpression[count];
             for (int index = count - 1; index >= 0; index--) arguments[index] = stack.Pop();
-            if (!arguments[0].IsFutureFunctionName || arguments.Skip(1).Any(argument => argument.IsFutureFunctionName)) return false;
-            stack.Push(new FormulaExpression(arguments[0].Text + "(" + string.Join(",", arguments.Skip(1).Select(argument =>
+            if (!arguments[0].IsFutureFunctionName && !arguments[0].IsCallable || arguments.Skip(1).Any(argument => argument.IsFutureFunctionName)) return false;
+            stack.Push(new FormulaExpression(XlsbFunctions.ToSpreadsheetName(arguments[0].Text) + "(" + string.Join(",", arguments.Skip(1).Select(argument =>
                 argument.HasUngroupedUnion ? "(" + argument.Text + ")" : argument.Text)) + ")", AtomPrecedence));
             return true;
         }
@@ -447,12 +481,16 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         }
 
         private readonly struct FormulaExpression {
-            internal FormulaExpression(string text, int precedence, bool hasUngroupedUnion = false, bool futureFunction = false) {
+            internal FormulaExpression(string text, int precedence, bool hasUngroupedUnion = false, bool futureFunction = false, bool callable = false) {
                 Text = text;
                 Precedence = precedence;
                 HasUngroupedUnion = hasUngroupedUnion;
                 IsFutureFunctionName = futureFunction;
+                IsCallable = callable;
             }
+
+            /// <summary>A defined name or parameter, which holds a lambda when a formula calls it.</summary>
+            internal bool IsCallable { get; }
 
             /// <summary>A future-function name, which is valid only as the first parameter of iftab 0x00FF.</summary>
             internal bool IsFutureFunctionName { get; }

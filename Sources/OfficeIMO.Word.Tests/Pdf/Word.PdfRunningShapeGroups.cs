@@ -10,12 +10,14 @@ public partial class Word {
     private const string RunningGroupNamespaces = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" " +
         "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"";
 
-    // Text of a header goes on below a shape group that wraps it, and a group shares its paragraph with separate boxes.
-    [Fact]
-    public void SaveAsPdf_HeaderTextClearsAWrappingShapeGroup() {
+    // Text of a header goes on below a shape or a shape group that wraps it, and a group shares its paragraph with separate boxes.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_HeaderTextClearsAWrappingShape(bool group) {
         using WordDocument document = WordDocument.Create();
         document.PageSetup.Header.AddParagraph("HEADING").Edit(p => p.PrependChild(new W.Run(
-            RunningGroupDrawing(72, 36, 468, 60, "<wp:wrapSquare wrapText=\"bothSides\"/>", RunningGroupBar))));
+            RunningGroupDrawing(72, 36, 468, 60, "<wp:wrapSquare wrapText=\"bothSides\"/>", RunningGroupBar, group))));
         document.AddParagraph("BODY");
 
         var words = RunningGroupWords(document, out double[] bars);
@@ -37,6 +39,34 @@ public partial class Word {
         Assert.InRange(words["SEPARATE"], 792D - 240D, 792D - 200D);
         // Neither drawing takes room in the header, so the body starts at the top margin.
         Assert.InRange(words["BODY"], 792D - 72D - 20D, 792D - 72D);
+    }
+
+    // The text of a shape in a group keeps its font, size, insets and vertical alignment, in headers and in the body. The inner
+    // group's own coordinates start at -100 points, so the shape at -50 stands 50 points into it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_TextInAGroupedShapeIsLaidOutInItsShape(bool header) {
+        const int point = 12700;
+        string inner = $"<wpg:grpSp><wpg:cNvPr id=\"8\" name=\"Inner\"/><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{300 * point}\" cy=\"{100 * point}\"/>" +
+            $"<a:chOff x=\"{-100 * point}\" y=\"0\"/><a:chExt cx=\"{300 * point}\" cy=\"{100 * point}\"/></a:xfrm></wpg:grpSpPr><wps:wsp><wps:cNvPr id=\"7\" name=\"Box\"/><wps:cNvSpPr/><wps:spPr><a:xfrm>" +
+            $"<a:off x=\"{-50 * point}\" y=\"{20 * point}\"/><a:ext cx=\"{200 * point}\" cy=\"{60 * point}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></wps:spPr>" +
+            "<wps:txbx><w:txbxContent><w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\"/><w:sz w:val=\"36\"/></w:rPr><w:t>GROUPED</w:t></w:r></w:p></w:txbxContent></wps:txbx>" +
+            $"<wps:bodyPr lIns=\"{10 * point}\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"b\"/></wps:wsp></wpg:grpSp>";
+        using WordDocument document = WordDocument.Create();
+        WordParagraph anchor = header ? document.PageSetup.Header.AddParagraph() : document.AddParagraph();
+        anchor.Edit(p => p.Append(new W.Run(RunningGroupDrawing(100, 200, 300, 100, "<wp:wrapNone/>", inner))));
+        document.AddParagraph("BODY");
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+
+        var page = pdf.GetPage(1);
+        UglyToad.PdfPig.Core.PdfRectangle shape = Assert.Single(page.Paths, path => path.IsFilled).GetBoundingRectangle()!.Value;
+        Assert.Equal(150D, shape.Left, 1);
+        var letters = page.Letters.Where(letter => letter.PointSize > 17D).ToList();
+        Assert.Equal("GROUPED", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.All(letters, letter => Assert.Matches("Arial|LiberationSans", letter.FontName));
+        Assert.Equal(160D, letters[0].StartBaseLine.X, 1);
+        Assert.InRange(letters[0].StartBaseLine.Y - shape.Bottom, 3D, 5D);
     }
 
     // A group placed on the page over the footer's line moves that line out of its way without failing the export.

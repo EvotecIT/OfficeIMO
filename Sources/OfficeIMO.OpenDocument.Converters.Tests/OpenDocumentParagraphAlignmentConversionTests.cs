@@ -21,7 +21,8 @@ public sealed class OpenDocumentParagraphAlignmentConversionTests {
         WordParagraphInfo converted = Assert.Single(target.Inspect().Sections
             .SelectMany(section => section.Elements).OfType<WordParagraphInfo>());
 
-        Assert.Equal(alignment, converted.Alignment);
+        // Word shows a right-to-left paragraph that is stored as left aligned at the right.
+        Assert.Equal(alignment == OfficeAlignment.Left ? OfficeAlignment.Right : OfficeAlignment.Left, converted.Alignment);
         Assert.True(converted.IsRightToLeft);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping =>
             mapping.Feature == "paragraph-formatting" &&

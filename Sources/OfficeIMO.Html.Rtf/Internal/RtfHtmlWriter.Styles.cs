@@ -105,6 +105,7 @@ internal static partial class RtfHtmlWriter {
         AddBorder(values, prefix + ".border.left", style.LeftBorder);
         AddBorder(values, prefix + ".border.bottom", style.BottomBorder);
         AddBorder(values, prefix + ".border.right", style.RightBorder);
+        AddBorder(values, prefix + ".border.between", style.BetweenBorder);
         AddParagraphFrame(values, prefix + ".frame", style.Frame);
         AddTabStops(values, prefix + ".tab", style.TabStops);
     }
@@ -128,6 +129,7 @@ internal static partial class RtfHtmlWriter {
 
         AddEnum(values, prefix + ".style", border.DirectStyle);
         AddNullableInt(values, prefix + ".width", border.WidthTwips);
+        AddNullableInt(values, prefix + ".space", border.SpaceTwips);
         AddNullableInt(values, prefix + ".color", border.ColorIndex);
     }
 

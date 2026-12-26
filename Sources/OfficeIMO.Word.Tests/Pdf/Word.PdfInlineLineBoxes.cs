@@ -32,18 +32,23 @@ public partial class Word {
     }
 
     // Word sizes and places superscript and subscript text from the font's OS/2 script metrics: the
-    // size rounded to half a point, the offset limited to 35% (super) or 8% (sub) of the run size.
+    // size rounded to half a point, the offset limited so that the text stays between the line's own ascent (8 pt) and descent (5 pt).
     [Theory]
-    [InlineData(OfficeTextBaseline.Superscript, 6D, 3D)]
-    [InlineData(OfficeTextBaseline.Subscript, 6D, -0.5D)]
-    public void SaveAsPdf_ShiftedRunTakesItsSizeAndOffsetFromTheFont(OfficeTextBaseline position, double size, double offset) {
+    [InlineData(OfficeTextBaseline.Superscript, 300, 6D, 3D)]
+    [InlineData(OfficeTextBaseline.Superscript, 500, 6D, 3D)]
+    // A font that states no superscript offset takes 60% of the size and 40% of the offset, within the same limit.
+    [InlineData(OfficeTextBaseline.Superscript, 0, 6D, 3D)]
+    [InlineData(OfficeTextBaseline.Subscript, 50, 6D, -0.5D)]
+    [InlineData(OfficeTextBaseline.Subscript, 150, 6D, -1.5D)]
+    [InlineData(OfficeTextBaseline.Subscript, 300, 6D, -2D)]
+    public void SaveAsPdf_ShiftedRunTakesItsSizeAndOffsetFromTheFont(OfficeTextBaseline position, int fontOffset, double size, double offset) {
         using WordDocument document = CreateInlineLineBoxDocument(out WordParagraph paragraph);
         paragraph.AddText("Beta x");
         paragraph.AddText("2").Baseline = position;
 
-        // Script size 0.6 em; superscript offset 0.3 em; subscript offset 0.05 em.
+        // Script size 0.6 em.
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -500, 0, 500, Enumerable.Range(32, 95).ToArray());
-        ManagedTextShapingTestAssets.WithScriptMetrics(font, subscriptSize: 600, subscriptOffset: 50, superscriptSize: 600, superscriptOffset: 300);
+        ManagedTextShapingTestAssets.WithScriptMetrics(font, subscriptSize: 600, subscriptOffset: (short)fontOffset, superscriptSize: 600, superscriptOffset: (short)fontOffset);
         using var pdf = PdfPigDocument.Open(RenderInlineLineBoxes(document, font));
 
         var letters = pdf.GetPage(1).Letters;
@@ -179,7 +184,7 @@ public partial class Word {
         var options = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Body Face", font));
         return document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false,
+            IncludePageNumbers = false, WordEdition = WordPdfWordEdition.WordForWindows,
             PdfOptions = (options).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
     }

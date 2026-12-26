@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 4890,
+  "packages": ["OfficeIMO.Excel", "PSWriteOffice"],
+  "description": "A workbook loaded from `.xlsb` can be edited and saved as `.xlsb` again after everyday changes that used to be refused: column widths, row heights, hidden and grouped rows and columns, frozen panes, zoom and gridlines, merged cells, tab colors, page setup, margins, headers and footers, sheet and workbook protection, inserted and deleted rows, columns and cells, formatted cell text, and AutoFilters that are added, resized or removed. Settings that did not change keep their original records. Workbooks made by Numbers accept new number formats. A cell that changes from `FALSE` or a number to another type is no longer kept at its old value, and hiding one column in any Excel format no longer hides the columns that share its settings."
+}

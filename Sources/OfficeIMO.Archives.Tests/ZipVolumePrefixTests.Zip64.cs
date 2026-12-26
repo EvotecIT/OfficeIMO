@@ -193,7 +193,7 @@ public sealed partial class ZipVolumePrefixTests {
         writer.Write((ushort)0);
 
         using var archive = ArchiveReader.Open(file, new ArchiveReaderOptions {
-            MaxZipPrefixBytes = PrefixBytes, MaxInputBytes = file.Length, MaxTemporaryBytes = file.Length,
+            MaxPrefixBytes = PrefixBytes, MaxInputBytes = file.Length, MaxTemporaryBytes = file.Length,
             MaxEntryBytes = StoredLength, MaxExpandedBytes = StoredLength + 6642,
             MaxDecompressionWorkBytes = (StoredLength + 6642) * 3
         });

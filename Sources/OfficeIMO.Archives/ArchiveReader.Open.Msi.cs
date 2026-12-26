@@ -3,20 +3,20 @@ namespace OfficeIMO.Archives;
 public sealed partial class ArchiveReader {
     /// <summary>Reads the authored Property table and optionally the summary and CustomAction rows of an MSI.
     /// This operation reads the database as data without opening external media or invoking Windows Installer.</summary>
-    public static MsiPackageMetadata ReadMsiMetadata(string path, ArchiveReaderOptions? options = null,
+    public static MsiPackageInfo ReadMsiPackageInfo(string path, ArchiveReaderOptions? options = null,
         bool includeSummary = true, bool includeCustomActions = true, CancellationToken cancellationToken = default) {
         try {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             cancellationToken.ThrowIfCancellationRequested();
             using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return ReadMsiMetadata(source, options, includeSummary, includeCustomActions, cancellationToken);
+            return ReadMsiPackageInfo(source, options, includeSummary, includeCustomActions, cancellationToken);
         } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Reads inert metadata without decoding CAB payloads. Seekable inputs are read from their beginning
     /// and restored to their original position. Nonseekable inputs are snapshotted from their current position.</summary>
     /// <remarks>The stream remains open. Keep seekable input bytes unchanged for the duration of this call.</remarks>
-    public static MsiPackageMetadata ReadMsiMetadata(Stream stream, ArchiveReaderOptions? options = null,
+    public static MsiPackageInfo ReadMsiPackageInfo(Stream stream, ArchiveReaderOptions? options = null,
         bool includeSummary = true, bool includeCustomActions = true, CancellationToken cancellationToken = default) {
         try {
             ArgumentNullException.ThrowIfNull(stream);
@@ -37,9 +37,9 @@ public sealed partial class ArchiveReader {
             try { return Read(stream); }
             finally { stream.Position = position; }
 
-            MsiPackageMetadata Read(Stream input) {
+            MsiPackageInfo Read(Stream input) {
                 using var database = new MsiPackageReader(input, limits, cancellationToken, directoryRecords);
-                return database.ReadMetadata(includeSummary, includeCustomActions);
+                return database.ReadPackageInfo(includeSummary, includeCustomActions);
             }
         } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }

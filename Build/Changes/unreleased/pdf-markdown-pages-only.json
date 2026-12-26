@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4820,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "PdfDocument.ExtractMarkdown takes 2 to 15% less time for one-page files and 6% less for a long tagged report. The Markdown is unchanged."
+}

@@ -43,10 +43,10 @@ public sealed partial class RtfImage : IRtfBlock, IRtfInline {
     /// <summary>Available decoded byte length without materializing a deferred source payload.</summary>
     public long Length => _data?.LongLength ?? _deferredPayload!.ActualLength;
 
-    /// <summary>Original width in pixels when present.</summary>
+    /// <summary>Original width in pixels, or in hundredths of a millimeter for a metafile, when present.</summary>
     public int? SourceWidth { get; set; }
 
-    /// <summary>Original height in pixels when present.</summary>
+    /// <summary>Original height in pixels, or in hundredths of a millimeter for a metafile, when present.</summary>
     public int? SourceHeight { get; set; }
 
     /// <summary>Desired width when present.</summary>

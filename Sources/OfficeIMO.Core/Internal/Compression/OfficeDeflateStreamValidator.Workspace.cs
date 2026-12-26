@@ -7,6 +7,21 @@ namespace OfficeIMO.Core.Internal {
         private static int[] RentHeaderArray(int length, DeflateWorkspace? workspace) =>
             workspace == null ? new int[length] : workspace.RentCleared(length);
 
+        // Rented arrays can be longer than requested and hold earlier content, so users keep their own length.
+        private static byte[] RentBytes(int length) =>
+#if NET8_0_OR_GREATER
+            ArrayPool<byte>.Shared.Rent(length);
+#else
+            new byte[length];
+#endif
+
+        // Cleared, because decoded content can come from an encrypted archive.
+        private static void ReturnBytes(byte[] buffer) {
+#if NET8_0_OR_GREATER
+            ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
+#endif
+        }
+
         /// <summary>Owns only integer Huffman metadata until its block has been fully decoded.</summary>
         private sealed class DeflateWorkspace : IDisposable {
             private readonly int[][] _arrays;

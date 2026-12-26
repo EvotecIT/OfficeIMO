@@ -21,6 +21,16 @@ namespace OfficeIMO.OpenXml.Internal {
                 return visible;
             }
 
+            /// <summary>The positions of a source's drawn points in its cache, or null when all of them are drawn.</summary>
+            internal static int[]? VisibleOffsets(SourceVisibility? visibility, OfficeXmlNode source) =>
+                visibility != null && !source.IsNone && visibility._visible.TryGetValue(source, out int[]? offsets) ? offsets : null;
+
+            /// <summary>Reads the number formats of the visible points; null when nothing is hidden.</summary>
+            internal static OfficeOpenXmlChartSourceFormats.CellReader? Formats(SourceVisibility? visibility) => visibility == null ? null
+                : new OfficeOpenXmlChartSourceFormats.CellReader(
+                    source => visibility._visible.TryGetValue(source, out int[]? offsets) ? OfficeOpenXmlChartSourceFormats.Read(source)?.Select(offsets) : null,
+                    source => visibility._visible.TryGetValue(source, out int[]? offsets) && offsets.Length == 0);
+
             internal static bool Filters(SourceVisibility? visibility, OfficeXmlNode source) =>
                 visibility != null && !source.IsNone && visibility._visible.ContainsKey(source);
         }

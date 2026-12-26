@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private const uint ShowErrorMessageFlag = 0x00080000;
 
         internal static bool TryRead(byte[] payload, out LegacyXlsDataValidation? validation) {
-            return TryRead(payload, Array.Empty<BiffExternSheetReference>(), Array.Empty<LegacyXlsExternalReference>(), Array.Empty<string>(), Array.Empty<string?>(), out validation, out _);
+            return TryRead(payload, Array.Empty<BiffExternSheetReference>(), Array.Empty<LegacyXlsExternalReference>(), Array.Empty<string>(), Array.Empty<BiffDefinedNameEntry>(), out validation, out _);
         }
 
         internal static bool TryReadCollectionHeader(BiffRecord record, string sheetName, out LegacyXlsDataValidationCollectionRecord? collectionRecord) {
@@ -34,7 +34,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return true;
         }
 
-        internal static bool TryRead(byte[] payload, IReadOnlyList<string?> definedNames, out LegacyXlsDataValidation? validation) {
+        internal static bool TryRead(byte[] payload, IReadOnlyList<BiffDefinedNameEntry> definedNames, out LegacyXlsDataValidation? validation) {
             return TryRead(payload, Array.Empty<BiffExternSheetReference>(), Array.Empty<LegacyXlsExternalReference>(), Array.Empty<string>(), definedNames, out validation, out _);
         }
 
@@ -42,7 +42,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             byte[] payload,
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             out LegacyXlsDataValidation? validation) {
             return TryRead(payload, externSheets, Array.Empty<LegacyXlsExternalReference>(), sheetNames, definedNames, out validation, out _);
         }
@@ -52,7 +52,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             out LegacyXlsDataValidation? validation) {
             return TryRead(payload, externSheets, externalReferences, sheetNames, definedNames, out validation, out _);
         }
@@ -62,7 +62,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             out LegacyXlsDataValidation? validation,
             out BiffFormulaReadFailure? formulaFailure) {
             validation = null;
@@ -222,7 +222,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             out string? formula,
             out BiffDataValidationFormulaLayout? formulaLayout,
             out BiffFormulaReadFailure? formulaFailure) {
@@ -309,7 +309,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             out string? formula,
             out BiffFormulaReadFailure? formulaFailure) {
             formula = null;
@@ -344,7 +344,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             out string? formula,
             out BiffFormulaReadFailure? formulaFailure,
             out int parsedOffset) {

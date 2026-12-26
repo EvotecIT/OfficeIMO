@@ -202,18 +202,7 @@ namespace OfficeIMO.Excel {
             // Worksheet serials count linearly from their epoch in both systems, as FromSerial does.
             DateTime epoch = dateSystem == ExcelDateSystem.NineteenFour ? Epoch1904
                 : serial < 60d ? Early1900Epoch : OleAutomationEpoch;
-            double whole = Math.Floor(serial);
-            long ticks = (long)Math.Round((serial - whole) * TimeSpan.TicksPerDay);
-            // DateTime-authored millisecond boundaries can land a few ticks below
-            // the intended clock value when encoded in a double day serial. Recover
-            // only boundaries within half one representable serial step; retain
-            // genuinely submillisecond values rather than rounding all inputs to ms.
-            double magnitude = Math.Abs(serial);
-            double next = BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(magnitude) + 1);
-            double tolerance = (next - magnitude) * TimeSpan.TicksPerDay / 2;
-            long millisecondTicks = (long)Math.Round(ticks / (double)TimeSpan.TicksPerMillisecond) * TimeSpan.TicksPerMillisecond;
-            if (Math.Abs(ticks - millisecondTicks) <= tolerance) ticks = millisecondTicks;
-            return epoch.AddTicks((long)whole * TimeSpan.TicksPerDay + ticks);
+            return OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.AddSerialDays(epoch, serial);
         }
     }
 }

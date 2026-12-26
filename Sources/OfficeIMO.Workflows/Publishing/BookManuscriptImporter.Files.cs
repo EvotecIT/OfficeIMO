@@ -105,8 +105,14 @@ public static partial class BookManuscriptImporter {
                 maximumXmlCharactersInPart, routeSettings, sourcePassword, cancellationToken).ConfigureAwait(false);
         if (extension is ".md" or ".markdown") {
             using var reader = new StreamReader(stream, new System.Text.UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: true);
+            string markdown;
+            try {
+                markdown = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+            } catch (System.Text.DecoderFallbackException exception) {
+                throw new InvalidDataException("The Markdown manuscript is not valid UTF-8 text.", exception);
+            }
             // The manuscript is rendered to HTML once, so the syntax tree is not captured.
-            using MarkdownDocument parsed = MarkdownDocument.Parse(await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false),
+            using MarkdownDocument parsed = MarkdownDocument.Parse(markdown,
                 new MarkdownLoadOptions { CaptureSyntaxTree = false });
             if (!forWrite && string.IsNullOrWhiteSpace(MarkdownFrontMatterText.Get(parsed, "title"))) operation.Title ??= fallbackTitle;
             return await ImportMarkdownCoreAsync(parsed, operation, htmlOptions, forWrite ? fallbackTitle ?? "Book" : null,

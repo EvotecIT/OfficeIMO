@@ -180,24 +180,24 @@ public sealed class PdfConversionTypographyTests {
     [InlineData("markdown-to-pdf", "OfficeIMO.Markdown.Pdf")]
     [InlineData("powerpoint-to-pdf", "OfficeIMO.PowerPoint.Pdf")]
     public void ConversionAdapters_ReportScriptSpecificLineBreakingWarningsForGeneratedText(string conversionPath, string expectedConverter) {
-        const string khmerText = "ភាសាខ្មែរ";
+        const string newTaiLueText = "\u1985\u19BA\u1991";
         PdfCore.PdfConversionReport report = conversionPath switch {
-            "word-to-pdf" => CreateWordComplexScriptReport(khmerText, allowMissingGlyphFailure: true),
-            "excel-to-pdf" => CreateExcelComplexScriptReport(khmerText, allowMissingGlyphFailure: true),
-            "markdown-to-pdf" => CreateMarkdownComplexScriptReport(khmerText, allowMissingGlyphFailure: true),
-            "powerpoint-to-pdf" => CreatePowerPointComplexScriptReport(khmerText, allowMissingGlyphFailure: true),
+            "word-to-pdf" => CreateWordComplexScriptReport(newTaiLueText, allowMissingGlyphFailure: true),
+            "excel-to-pdf" => CreateExcelComplexScriptReport(newTaiLueText, allowMissingGlyphFailure: true),
+            "markdown-to-pdf" => CreateMarkdownComplexScriptReport(newTaiLueText, allowMissingGlyphFailure: true),
+            "powerpoint-to-pdf" => CreatePowerPointComplexScriptReport(newTaiLueText, allowMissingGlyphFailure: true),
             _ => throw new ArgumentOutOfRangeException(nameof(conversionPath), conversionPath, null)
         };
 
         Assert.True(report.Warnings.Any(item => item.Code == "unsupported-script-specific-line-breaking"),
-            "Expected Khmer line-breaking diagnostics. Actual: " + string.Join("; ", report.Warnings.Select(item => item.ToString())));
+            "Expected New Tai Lue line-breaking diagnostics. Actual: " + string.Join("; ", report.Warnings.Select(item => item.ToString())));
 
         PdfCore.PdfConversionWarning warning = Assert.Single(report.Warnings.Where(item =>
             item.Code == "unsupported-script-specific-line-breaking" &&
             item.Converter == expectedConverter).Take(1));
         Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
-        Assert.Equal("Khmer", warning.Details["script"]);
-        Assert.Equal("U+1797", warning.Details["codePoint"]);
+        Assert.Equal("New Tai Lue", warning.Details["script"]);
+        Assert.Equal("U+1985", warning.Details["codePoint"]);
     }
 
     private static PdfCore.PdfCreateOptions CreatePdfOptions(string fontPath) =>

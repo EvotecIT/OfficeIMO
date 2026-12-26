@@ -7,6 +7,10 @@ namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private long _formulaInputMutationVersion;
         private long _formulaAuthoredMutationVersion;
+        // The versions when the workbook finished loading: projecting a binary workbook writes its cells one by one.
+        private long _loadedFormulaInputVersion;
+        private long _loadedFormulaAuthoredVersion;
+        private bool _requestedCalculationForStaleResults;
         private readonly ConcurrentDictionary<Uri, long> _formulaRecalculationVersions = new();
         private readonly ConcurrentDictionary<Uri, long> _formulaAuthoredRecalculationVersions = new();
         // Authoring a formula records both versions at once, so one entry per cell holds them.
@@ -32,6 +36,49 @@ namespace OfficeIMO.Excel {
 
         internal void MarkFormulaInputMutation() {
             Interlocked.Increment(ref _formulaInputMutationVersion);
+        }
+
+        /// <summary>Treats the formula results stored in the loaded file as current until a cell changes.</summary>
+        private void MarkFormulaCachesLoaded() {
+            _loadedFormulaInputVersion = Interlocked.Read(ref _formulaInputMutationVersion);
+            _loadedFormulaAuthoredVersion = Interlocked.Read(ref _formulaAuthoredMutationVersion);
+        }
+
+        /// <summary>Whether a value or formula changed since loading, so a stored result that was not calculated may be out of date.</summary>
+        internal bool HasFormulaMutationsSinceLoad =>
+            Interlocked.Read(ref _formulaInputMutationVersion) > _loadedFormulaInputVersion
+            || Interlocked.Read(ref _formulaAuthoredMutationVersion) > _loadedFormulaAuthoredVersion;
+
+        /// <summary>
+        /// Whether the only calculation request in the workbook is the one <see cref="UpdateStaleResultRequest"/> added, which
+        /// concerns the cells that depend on a formula without a calculated result and not every formula.
+        /// </summary>
+        internal bool RequestedCalculationForStaleResults => _requestedCalculationForStaleResults;
+
+        /// <summary>
+        /// Asks the next application to calculate the workbook when results were calculated from a stored value that may be
+        /// out of date, and withdraws that request once a workbook pass finds none.
+        /// </summary>
+        internal void UpdateStaleResultRequest(bool hasStaleResults, bool wholeWorkbook) {
+            if (hasStaleResults == _requestedCalculationForStaleResults || !hasStaleResults && !wholeWorkbook) return;
+            EditWorkbookMarkup(workbook => {
+                const int ns = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode properties = workbook.Child(ns, "calcPr");
+                if (!hasStaleResults) {
+                    _requestedCalculationForStaleResults = false;
+                    if (properties.IsNone) return false;
+                    properties.SetBooleanAttribute("fullCalcOnLoad", null);
+                    return true;
+                }
+                if (properties.BooleanAttribute("fullCalcOnLoad") == true || properties.BooleanAttribute("forceFullCalc") == true) return false;
+                if (properties.IsNone) {
+                    properties = workbook.CreateElement(ns, "calcPr");
+                    OpenXmlWorkbookElementOrder.InsertInOrder(workbook, properties);
+                }
+                properties.SetBooleanAttribute("fullCalcOnLoad", true);
+                _requestedCalculationForStaleResults = true;
+                return true;
+            }, preserveCalculationChain: true);
         }
 
         internal long CaptureFormulaInputMutationVersion() =>
@@ -334,6 +381,7 @@ namespace OfficeIMO.Excel {
                     if (pendingSheet != null && string.Equals(sheet.Name, pendingSheet.Name, StringComparison.OrdinalIgnoreCase)) continue;
                     count += sheet.Calculate(context);
                 }
+                UpdateStaleResultRequest(context.HasStaleResults, wholeWorkbook: true);
                 if (count > 0) RefreshStoredChartValues();
                 return count;
             });
@@ -376,6 +424,7 @@ namespace OfficeIMO.Excel {
         /// Requests a full workbook recalculation when the file is opened.
         /// </summary>
         public void ConfigureFullCalculationOnOpen() => EditWorkbookMarkup(workbook => {
+            _requestedCalculationForStaleResults = false;
             const int ns = OfficeXmlNamespaces.SpreadsheetML;
             OfficeXmlNode properties = workbook.Child(ns, "calcPr");
             if (properties.Exists) properties.Remove();

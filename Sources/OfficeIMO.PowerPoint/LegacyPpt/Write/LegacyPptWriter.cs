@@ -94,7 +94,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 OmitOrRefuse(PptFeature.BulletsAndNumbering, "ppt-write-picture-bullet", pictureBulletReason);
             }
             if (!TryReadPictureCatalog(view, presentation,
-                    CreateFontCatalogForWrite(), pictureBullets,
+                    CreateFontCatalogForWrite(view), pictureBullets,
                     convertUnsupportedTables: OmitsLoss,
                     omitUnsupported: OmitsLoss,
                     out LegacyPptWriterPictureCatalog pictureCatalog,
@@ -276,7 +276,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 new LegacyPptWriterMediaCatalog(),
                 new LegacyPptWriterOleObjectCatalog(),
                 new LegacyPptWriterPictureCatalog(),
-                CreateFontCatalogForWrite(),
+                CreateFontCatalogForWrite(view),
                 LegacyPptWriterPictureBulletCatalog.Empty);
         }
 
@@ -647,11 +647,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             ArgumentNullException.ThrowIfNull(shapes);
             var result = new byte[8];
             foreach (PowerPointShape shape in shapes) {
-                if (!TryReadPlaceholderForWrite(shape, shapeContext,
-                        out LegacyPptWriterPlaceholder? placeholder,
-                        out string? reason)) {
-                    throw new NotSupportedException(reason);
-                }
+                LegacyPptWriterPlaceholder? placeholder = ReadPlaceholderOmittingLoss(shape, shapeContext);
                 if (placeholder == null) continue;
                 int index = placeholder.Position >= 0
                     && placeholder.Position < result.Length

@@ -12,13 +12,18 @@ internal static partial class Jbig2Decoder {
     private const int MaximumSegments = 100_000;
     private const int MaximumSymbols = 1_000_000;
     private const long MaximumBitmapPixels = 256L * 1024 * 1024;
+    // A full-page region needs about 20 units per pixel, so a page can have several of them. The base covers small images
+    // that refer to large symbol dictionaries.
+    private const long BaseWork = 64L * 1024 * 1024;
+    private const long WorkPerPixel = 128;
+    private const long WorkPerEncodedByte = 1024;
 
     /// <summary>Decodes page 1 to packed 1-bit rows where 0 is black, the PDF JBIG2Decode convention.</summary>
     internal static byte[] Decode(byte[] data, byte[]? globals, int width, int height, int maximumBytes, CancellationToken cancellationToken) {
         if (width <= 0 || height <= 0) throw new InvalidDataException("JBIG2 images require positive dimensions.");
         long stride = ((long)width + 7) / 8;
         if (stride * height > maximumBytes || (long)width * height > MaximumBitmapPixels) throw new InvalidDataException("JBIG2 image exceeds the decoded byte limit.");
-        var context = new DecodingContext(width, height, maximumBytes, cancellationToken);
+        var context = new DecodingContext(width, height, (long)data.Length + (globals?.Length ?? 0), maximumBytes, cancellationToken);
         if (globals != null && globals.Length > 0) context.ProcessSegments(globals);
         context.ProcessSegments(data);
         Bitmap page = context.Page ?? context.CreateBitmap(width, height);
@@ -108,9 +113,12 @@ internal static partial class Jbig2Decoder {
             return new List<Bitmap>(count);
         }
 
-        internal DecodingContext(int width, int height, int maximumBytes, CancellationToken cancellationToken) {
+        internal DecodingContext(int width, int height, long encodedLength, int maximumBytes, CancellationToken cancellationToken) {
             _maximumBytes = maximumBytes;
-            _maximumWork = Math.Min(MaximumBitmapPixels * 4, Math.Max(1_000_000L, maximumBytes * 32L));
+            // Work follows the image size and the data that describes it, so many small images in one file can't each use the
+            // largest budget, while a small image with thousands of symbols of its own still decodes.
+            long imageWork = BaseWork + (long)width * height * WorkPerPixel + encodedLength * WorkPerEncodedByte;
+            _maximumWork = Math.Min(Math.Min(MaximumBitmapPixels * 4, imageWork), Math.Max(1_000_000L, maximumBytes * 32L));
             _width = width;
             _height = height;
             _cancellationToken = cancellationToken;
@@ -210,18 +218,13 @@ internal static partial class Jbig2Decoder {
             int flags = ReadByte(segment.Data, ref position, segment.DataEnd);
             int height = heightValue == 0xFFFFFFFF ? _height : (int)Math.Min(heightValue, (uint)_height * 2);
             Page = CreateBitmap(Math.Min(Math.Max(width, 0), _width * 2), Math.Max(height, 0));
-            Charge((long)Page.Width * Page.Height);
             Page.Fill((flags >> 2) & 1);
             _pageDefaultCombination = (flags >> 3) & 3;
             _pageCombinationOverrideAllowed = (flags & 0x40) != 0;
         }
 
         private Bitmap EnsurePage() {
-            if (Page == null) {
-                Page = CreateBitmap(_width, _height);
-                Charge((long)_width * _height);
-            }
-            return Page;
+            return Page ??= CreateBitmap(_width, _height);
         }
 
         private static (int Width, int Height, int X, int Y, int Operator) ReadRegionInfo(Segment segment, ref int position) {
@@ -258,7 +261,6 @@ internal static partial class Jbig2Decoder {
             bool typicalPrediction = (flags & 8) != 0;
             sbyte[] at = Array.Empty<sbyte>();
             if (!mmr) at = ReadAt(segment.Data, ref position, template == 0 ? 4 : 1, segment.DataEnd);
-            Charge((long)info.Width * info.Height);
             Bitmap region;
             if (mmr) {
                 int end = segment.DataEnd;
@@ -363,7 +365,6 @@ internal static partial class Jbig2Decoder {
         // Generic refinement region decoding procedure (6.3.5.6).
         private Bitmap DecodeRefinement(ArithmeticDecoder decoder, byte[] contexts, int width, int height, int template, Bitmap reference,
             int referenceDx, int referenceDy, bool typicalPrediction, sbyte[] at) {
-            Charge((long)width * height);
             var region = CreateBitmap(width, height);
             var coding = new List<(int X, int Y)>(RefinementCoding[template]);
             var referencePixels = new List<(int X, int Y)>(RefinementReference[template]);

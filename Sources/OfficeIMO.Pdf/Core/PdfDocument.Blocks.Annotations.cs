@@ -3,19 +3,19 @@ namespace OfficeIMO.Pdf;
 public sealed partial class PdfDocument {
     /// <summary>Adds a PDF text annotation at the current flow position.</summary>
     internal PdfDocument TextAnnotation(string contents, double width = 18D, double height = 18D, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, PdfTextAnnotationIcon icon = PdfTextAnnotationIcon.Comment, global::OfficeIMO.OfficeColor? color = null, bool open = false) {
-        AddBlock(CreateTextAnnotationBlock(contents, width, height, alignment, spacingBefore, spacingAfter, icon, color, open));
+        AddBlock(CreateTextAnnotationBlock(contents, width, height, Directed(alignment ?? OfficeAlignment.Start), spacingBefore, spacingAfter, icon, color, open));
         return this;
     }
 
     /// <summary>Adds a PDF free-text annotation at the current flow position.</summary>
     internal PdfDocument FreeTextAnnotation(string contents, double width, double height, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, double fontSize = 10D, global::OfficeIMO.OfficeColor? textColor = null, global::OfficeIMO.OfficeColor? borderColor = null, double borderWidth = 1D, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment textAlignment = OfficeAlignment.Left, double padding = 3D, double? lineHeight = null) {
-        AddBlock(CreateFreeTextAnnotationBlock(contents, width, height, alignment, spacingBefore, spacingAfter, fontSize, textColor, borderColor, borderWidth, fillColor, textAlignment, padding, lineHeight));
+        AddBlock(CreateFreeTextAnnotationBlock(contents, width, height, Directed(alignment ?? OfficeAlignment.Start), spacingBefore, spacingAfter, fontSize, textColor, borderColor, borderWidth, fillColor, textAlignment, padding, lineHeight));
         return this;
     }
 
     /// <summary>Adds a PDF highlight annotation rectangle at the current flow position.</summary>
     internal PdfDocument HighlightAnnotation(string contents, double width, double height, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, global::OfficeIMO.OfficeColor? color = null) {
-        AddBlock(CreateHighlightAnnotationBlock(contents, width, height, alignment, spacingBefore, spacingAfter, color));
+        AddBlock(CreateHighlightAnnotationBlock(contents, width, height, Directed(alignment ?? OfficeAlignment.Start), spacingBefore, spacingAfter, color));
         return this;
     }
 

@@ -25,12 +25,27 @@
     <ProjectReference Include="..\OfficeIMO.Rtf\OfficeIMO.Rtf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Email\OfficeIMO.Email.csproj" />
     <ProjectReference Include="..\OfficeIMO.Archives\OfficeIMO.Archives.csproj" />
+    <ProjectReference Include="..\OfficeIMO.BrowserData\OfficeIMO.BrowserData.csproj" />
     <ProjectReference Include="..\OfficeIMO.Html\OfficeIMO.Html.csproj" />
     <ProjectReference Include="..\OfficeIMO.Markdown\OfficeIMO.Markdown.csproj" />
     <ProjectReference Include="..\OfficeIMO.Epub\OfficeIMO.Epub.csproj" />
     <ProjectReference Include="..\OfficeIMO.OpenDocument\OfficeIMO.OpenDocument.csproj" />
     <ProjectReference Include="..\OfficeIMO.OneNote\OfficeIMO.OneNote.csproj" />
     <ProjectReference Include="..\OfficeIMO.Visio\OfficeIMO.Visio.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Reader.All\OfficeIMO.Reader.All.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Mhtml.Pdf\OfficeIMO.Mhtml.Pdf.csproj" />
+    <!-- Registers every conversion route with OfficeConverter. -->
+    <ProjectReference Include="..\OfficeIMO.Workflows\OfficeIMO.Workflows.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Seeds for formats whose samples exist only as code. -->
+    <Compile Include="..\OfficeIMO.LegacyImport.Tests\LegacyFixtureFactory.cs" Link="Seeds\LegacyFixtureFactory.cs" />
+    <Compile Include="..\OfficeIMO.Chm.Tests\ChmFixture.cs" Link="Seeds\ChmFixture.cs" />
+    <Compile Include="..\OfficeIMO.Email.Tests\Store\Nsf\NsfTestDatabase.cs" Link="Seeds\NsfTestDatabase.cs" />
+    <Compile Include="..\OfficeIMO.Email.Tests\Store\Nsf\NsfSampleDatabases.cs" Link="Seeds\NsfSampleDatabases.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\HeicTestFixture.cs" Link="Seeds\HeicTestFixture.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\Jbig2EmbeddedStream.cs" Link="Seeds\Jbig2EmbeddedStream.cs" />
   </ItemGroup>
 
 </Project>

@@ -34,10 +34,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         internal int CellFormatCount { get; }
 
+        /// <param name="document">The workbook being saved.</param>
+        /// <param name="sourceWorkbook">The workbook as it was loaded.</param>
+        /// <param name="sourcePartBytes">The source style table.</param>
+        /// <param name="maximumBytes">The most bytes the new style table may take.</param>
+        /// <param name="textFonts">Fonts of formatted text, added after the workbook's own.</param>
+        /// <param name="keepSource">Adds only <paramref name="textFonts"/>, for a save that leaves the new formatting out.</param>
         internal static XlsbStylesheetRewritePlan Create(
             ExcelDocument document,
             XlsbWorkbook sourceWorkbook,
-            byte[]? sourcePartBytes, long maximumBytes = int.MaxValue) {
+            byte[]? sourcePartBytes, long maximumBytes = int.MaxValue, IReadOnlyList<OfficeXmlNode>? textFonts = null, bool keepSource = false) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(sourceWorkbook);
 
@@ -56,7 +62,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             OfficeXmlNode expected = XlsbStylesheetProjector.Create(sourceWorkbook.Stylesheet).Root;
-            if (XlsbProjectionXmlComparer.SameContent(current, expected)) {
+            if (keepSource) current = expected;
+            if (textFonts is not { Count: > 0 } && XlsbProjectionXmlComparer.SameContent(current, expected)) {
                 return new XlsbStylesheetRewritePlan(
                     sourceWorkbook.StylesheetPartName,
                     replacement: null,
@@ -70,6 +77,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode[] formats = GetAppendedItems(current, expected, "numFmts", "numFmt", "number formats");
             OfficeXmlNode[] xfs = GetAppendedItems(current, expected, "cellXfs", "xf", "cell formats");
             OfficeXmlNode[] dxfs = GetAppendedItems(current, expected, "dxfs", "dxf", "differential formats");
+            if (textFonts != null) fonts = fonts.Concat(textFonts).ToArray();
             foreach (OfficeXmlNode font in fonts) ValidateAddedFont(font);
             int fontCount = checked(sourceWorkbook.Stylesheet.Fonts.Count + fonts.Length);
             int fillCount = checked(sourceWorkbook.Stylesheet.Fills.Count + fills.Length);

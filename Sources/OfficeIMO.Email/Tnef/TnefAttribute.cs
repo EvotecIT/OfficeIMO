@@ -11,17 +11,26 @@ public enum TnefAttributeLevel : byte {
 /// <summary>Raw, ordered TNEF attribute retained for diagnostics and regeneration.</summary>
 public sealed class TnefAttribute {
     private readonly byte[] _data;
+    private readonly int _offset;
+    private readonly int _count;
 
     /// <summary>Creates an attribute.</summary>
     public TnefAttribute(TnefAttributeLevel level, uint tag, byte[] data, bool checksumIsValid = true)
-        : this(level, tag, data, checksumIsValid, ownsData: false) { }
+        : this(level, tag, CopyOf(data), checksumIsValid) { }
 
-    internal TnefAttribute(TnefAttributeLevel level, uint tag, byte[] data, bool checksumIsValid, bool ownsData) {
+    /// <summary>Keeps a payload in place. Nothing outside this library may be able to change its bytes.</summary>
+    internal TnefAttribute(TnefAttributeLevel level, uint tag, ArraySegment<byte> ownedData, bool checksumIsValid) {
         Level = level;
         Tag = tag;
-        ArgumentNullException.ThrowIfNull(data);
-        _data = ownsData ? data : (byte[])data.Clone();
+        _data = ownedData.Array!;
+        _offset = ownedData.Offset;
+        _count = ownedData.Count;
         ChecksumIsValid = checksumIsValid;
+    }
+
+    private static ArraySegment<byte> CopyOf(byte[] data) {
+        ArgumentNullException.ThrowIfNull(data);
+        return new ArraySegment<byte>((byte[])data.Clone());
     }
 
     /// <summary>Message or attachment level.</summary>
@@ -29,7 +38,7 @@ public sealed class TnefAttribute {
     /// <summary>Combined TNEF attribute identifier and type.</summary>
     public uint Tag { get; }
     /// <summary>Attribute payload.</summary>
-    public byte[] Data => (byte[])_data.Clone();
+    public byte[] Data => MsgBinary.Slice(_data, _offset, _count);
     /// <summary>Whether the stored checksum matched the payload.</summary>
     public bool ChecksumIsValid { get; }
 }

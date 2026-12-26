@@ -33,11 +33,17 @@ internal static partial class MarkdownReader {
                     syntaxNodes: null,
                     lineOffset: 0,
                     transformDiagnostics: null);
+                bool hasAbbreviations = SnapshotAbbreviationDefinitions(state).Count != 0;
+                if (!hasAbbreviations && !effectiveOptions.GenericAttributes && document.DocumentHeader == null) {
+                    document.DeferBinding(markdown, options == null ? null : effectiveOptions.Clone());
+                    return document;
+                }
+
                 var objects = new MarkdownObjectSequence();
                 MarkdownObjectTreeBinder.BindDocument(document, syntaxTree: null, objects);
                 // Writing abbreviation definitions reads their source lines, so those documents
                 // capture source information during the parse.
-                if (SnapshotAbbreviationDefinitions(state).Count == 0
+                if (!hasAbbreviations
                     && MarkdownDeferredSourceCapture.TryDefer(
                         document,
                         markdown,
@@ -275,6 +281,9 @@ internal static partial class MarkdownReader {
         bool applyDocumentTransforms = true,
         string[]? preparedLines = null) {
         var doc = MarkdownDocument.Create();
+        doc.ReadWithCjkFriendlyEmphasis = options.CjkFriendlyEmphasis;
+        doc.ReadWithoutBareAddresses = !options.AutolinkUrls;
+        doc.ReadWithoutTags = !options.InlineHtml;
         state.CaptureSyntaxTree = syntaxNodes != null;
         syntaxTree = syntaxNodes != null ? BuildDocumentSyntaxTree(syntaxNodes, doc) : null;
         normalizedSourceText = string.Empty;

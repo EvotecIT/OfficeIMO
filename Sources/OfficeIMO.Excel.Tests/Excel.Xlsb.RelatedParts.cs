@@ -27,8 +27,8 @@ public sealed class ExcelXlsbRelatedPartsTests {
         byte[] saved = destination.ToArray();
         using var before = new ZipArchive(new MemoryStream(original), ZipArchiveMode.Read);
         using var after = new ZipArchive(new MemoryStream(saved), ZipArchiveMode.Read);
-        Assert.Equal(before.Entries.Select(item => item.FullName).OrderBy(item => item), after.Entries.Select(item => item.FullName).OrderBy(item => item));
-        foreach (var entry in before.Entries.Where(item => item.FullName != "xl/worksheets/sheet1.bin"))
+        Assert.Equal(Unedited(before).Select(item => item.FullName).OrderBy(item => item), Unedited(after).Select(item => item.FullName).OrderBy(item => item));
+        foreach (var entry in Unedited(before))
             Assert.Equal(Read(entry), Read(after.GetEntry(entry.FullName)!));
         Assert.NotEqual(Read(before.GetEntry("xl/worksheets/sheet1.bin")!), Read(after.GetEntry("xl/worksheets/sheet1.bin")!));
         using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
@@ -36,6 +36,8 @@ public sealed class ExcelXlsbRelatedPartsTests {
         Assert.Equal(4, ExcelPartRef.ChartsheetParts(reloaded).Count());
         Assert.True(reloaded.HasVbaProject);
         Assert.Equal(saved, document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+
+        static IEnumerable<ZipArchiveEntry> Unedited(ZipArchive archive) => archive.Entries.Where(item => !Excel.PartsOfAnEditedCellTable.Contains(item.FullName));
     }
 
     [Theory]
@@ -54,7 +56,7 @@ public sealed class ExcelXlsbRelatedPartsTests {
     }
 
     [Fact]
-    public void A_left_out_drawing_edit_still_reports_a_retained_part_change() {
+    public void A_picture_added_beside_a_removed_macro_project_is_written_and_the_removal_reported() {
         using var document = ExcelDocument.Load(Fixture);
         var image = new OfficeIMO.Drawing.OfficeRasterImage(4, 2, OfficeIMO.OfficeColor.Transparent);
         image.Fill(OfficeIMO.OfficeColor.Blue);
@@ -62,11 +64,12 @@ public sealed class ExcelXlsbRelatedPartsTests {
         document.RemoveVbaProject();
         var reports = new List<OfficeIMO.OfficeConversionReport>();
 
-        document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeIMO.OfficeLossPolicy.Report, OnReport = reports.Add });
+        int pictures = document.Sheets[0].Images.Count();
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeIMO.OfficeLossPolicy.Report, OnReport = reports.Add });
 
-        var findings = Assert.Single(reports).Diagnostics;
-        Assert.Single(findings, finding => finding.Code == "xlsb-write-drawing");
-        Assert.Single(findings, finding => finding.Code == "xlsb-write-package-part");
+        Assert.Equal("xlsb-write-package-part", Assert.Single(Assert.Single(reports).Diagnostics, finding => finding.LossKind == OfficeIMO.OfficeConversionLossKind.Omission).Code);
+        using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
+        Assert.Equal(pictures, reloaded.Sheets[0].Images.Count());
     }
 
     [Fact]

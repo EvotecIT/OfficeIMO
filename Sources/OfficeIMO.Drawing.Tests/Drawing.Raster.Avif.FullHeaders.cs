@@ -58,7 +58,7 @@ public sealed class DrawingAvifFullHeaderTests {
             var (sizeOffset, payloadOffset) = FindSequence(bytes, item);
             foreach (int mask in new[] { 4, 1, 16 }) { // Timing model, multiple operating points, non-still sequence.
                 byte[] unsupported = (byte[])bytes.Clone(); unsupported[payloadOffset] ^= (byte)mask;
-                Assert.False(OfficeAvifCodec.TryDecode(unsupported, options, out _, out bool unsupportedEligible));
+                Assert.False(OfficeAvifCodec.TryDecode(unsupported, options, out _, out bool unsupportedEligible, out _));
                 Assert.False(unsupportedEligible);
             }
             for (int truncated = 0; truncated < bytes[sizeOffset]; truncated++) {
@@ -68,7 +68,7 @@ public sealed class DrawingAvifFullHeaderTests {
             Assert.True(OfficeAv1StillFrameReader.TryRead(bytes, item, sequence, options, out var frame));
             foreach (int mask in new[] { 128, 32, 16 }) { // show_existing_frame, inter-frame type, hidden frame.
                 byte[] malformed = (byte[])bytes.Clone(); malformed[sequence.FrameOffset] ^= (byte)mask;
-                Assert.False(OfficeAvifCodec.TryDecode(malformed, options, out _, out bool eligible));
+                Assert.False(OfficeAvifCodec.TryDecode(malformed, options, out _, out bool eligible, out _));
                 Assert.False(eligible);
             }
             int length = sequence.FrameLength;
@@ -80,9 +80,9 @@ public sealed class DrawingAvifFullHeaderTests {
         }
         Assert.False(OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { MaxEncodedBytes = bytes.Length - 1 }, out _, out _));
         Assert.False(OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { MaxDecodedPixels = 1616 }, out _, out _));
-        Assert.False(OfficeAvifCodec.TryDecode(bytes, new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - 1 }, out _, out bool retainedEligible));
+        Assert.False(OfficeAvifCodec.TryDecode(bytes, new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - 1 }, out _, out bool retainedEligible, out _));
         Assert.False(retainedEligible);
-        Assert.False(OfficeAvifCodec.TryDecode(bytes, new OfficeRasterDecodeOptions { MaximumInspectionWorkPixels = 1 }, out _, out bool workEligible));
+        Assert.False(OfficeAvifCodec.TryDecode(bytes, new OfficeRasterDecodeOptions { MaximumInspectionWorkPixels = 1 }, out _, out bool workEligible, out _));
         Assert.False(workEligible);
         Assert.Throws<OperationCanceledException>(() => OfficeRasterImageDecoder.TryDecode(bytes,
             new OfficeRasterDecodeOptions { CancellationToken = new System.Threading.CancellationToken(true) }, out _, out _));

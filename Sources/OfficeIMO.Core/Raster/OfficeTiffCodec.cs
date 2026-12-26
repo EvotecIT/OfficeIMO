@@ -112,22 +112,21 @@ internal static partial class OfficeTiffCodec {
         return output;
     }
 
-    /// <summary>Reads the number of top-level images from a bounded classic TIFF IFD chain.</summary>
+    /// <summary>Reads the number of top-level images from a bounded TIFF or BigTIFF IFD chain.</summary>
     public static bool TryGetPageCount(byte[]? encodedBytes, out int pageCount) {
         pageCount = 0;
-        if (!IsTiff(encodedBytes) || encodedBytes == null ||
+        if (!IsTiffOrBigTiff(encodedBytes) || encodedBytes == null ||
             encodedBytes.Length > OfficeRasterGuards.MaxEncodedBytes) {
             return false;
         }
 
         try {
-            bool littleEndian = encodedBytes[0] == (byte)'I';
-            if (ReadUInt16(encodedBytes, 2, littleEndian) != 42) return false;
-            int ifdOffset = ReadOffset(encodedBytes, 4, littleEndian);
+            var layout = new TiffLayout(encodedBytes);
+            int ifdOffset = layout.FirstDirectory;
             int firstIfdOffset = ifdOffset;
             System.Collections.Generic.HashSet<int>? visitedIfds = null;
             while (ifdOffset != 0) {
-                if (pageCount >= MaximumIfdCount || ifdOffset < 8 || !HasBytes(encodedBytes, ifdOffset, 2)) {
+                if (pageCount >= MaximumIfdCount) {
                     pageCount = 0;
                     return false;
                 }
@@ -138,14 +137,12 @@ internal static partial class OfficeTiffCodec {
                         return false;
                     }
                 }
-                int entryCount = ReadUInt16(encodedBytes, ifdOffset, littleEndian);
-                if (entryCount <= 0 || !HasBytes(encodedBytes, ifdOffset + 2, checked(entryCount * 12 + 4))) {
+                if (!layout.TryMeasureDirectory(ifdOffset, out _, out int nextIfdOffset)) {
                     pageCount = 0;
                     return false;
                 }
                 pageCount++;
-                int nextIfdPointerOffset = checked(ifdOffset + 2 + entryCount * 12);
-                ifdOffset = ReadOffset(encodedBytes, nextIfdPointerOffset, littleEndian);
+                ifdOffset = nextIfdOffset;
             }
             return pageCount > 0;
         } catch (ArgumentException) {
@@ -611,23 +608,21 @@ internal static partial class OfficeTiffCodec {
         out int[] values) {
         values = Array.Empty<int>();
         if (!entries.TryGetValue(tag, out TiffEntry entry) ||
-            (entry.Type != 3 && entry.Type != 4) ||
+            (entry.Type != 3 && entry.Type != 4 && entry.Type != 16) ||
             entry.Count != expectedCount) {
             return false;
         }
-        int itemSize = entry.Type == 3 ? 2 : 4;
-        int byteCount = checked(entry.Count * itemSize);
-        int valueOffset = byteCount <= 4
-            ? entry.ValueFieldOffset
-            : ReadOffset(data, entry.ValueFieldOffset, littleEndian);
-        if (!HasBytes(data, valueOffset, byteCount)) return false;
+        // The directory reader has already checked that every value lies inside the file.
+        int valueOffset = entry.ValueOffset;
         values = new int[entry.Count];
         for (int index = 0; index < values.Length; index++) {
             if ((index & 0x3FF) == 0) cancellationToken.ThrowIfCancellationRequested();
             if (entry.Type == 3) {
                 values[index] = ReadUInt16(data, valueOffset + index * 2, littleEndian);
             } else {
-                uint value = ReadUInt32(data, valueOffset + index * 4, littleEndian);
+                ulong value = entry.Type == 4
+                    ? ReadUInt32(data, valueOffset + index * 4, littleEndian)
+                    : ReadUInt64(data, valueOffset + index * 8, littleEndian);
                 if (value > int.MaxValue) return false;
                 values[index] = (int)value;
             }
@@ -639,46 +634,6 @@ internal static partial class OfficeTiffCodec {
         uint value = ReadUInt32(data, offset, littleEndian);
         if (value > int.MaxValue) throw new FormatException("TIFF offset exceeds supported integer bounds.");
         return (int)value;
-    }
-
-    private static bool HasValidEntryValueRange(
-        byte[] data,
-        int type,
-        int count,
-        int valueFieldOffset,
-        bool littleEndian) {
-        int itemSize;
-        switch (type) {
-            case 1:  // BYTE
-            case 2:  // ASCII
-            case 6:  // SBYTE
-            case 7:  // UNDEFINED
-                itemSize = 1;
-                break;
-            case 3:  // SHORT
-            case 8:  // SSHORT
-                itemSize = 2;
-                break;
-            case 4:  // LONG
-            case 9:  // SLONG
-            case 11: // FLOAT
-            case 13: // IFD
-                itemSize = 4;
-                break;
-            case 5:  // RATIONAL
-            case 10: // SRATIONAL
-            case 12: // DOUBLE
-                itemSize = 8;
-                break;
-            default:
-                return false;
-        }
-
-        long byteCount = (long)count * itemSize;
-        if (byteCount <= 4) return HasBytes(data, valueFieldOffset, 4);
-        if (byteCount > int.MaxValue) return false;
-        int valueOffset = ReadOffset(data, valueFieldOffset, littleEndian);
-        return HasBytes(data, valueOffset, (int)byteCount);
     }
 
     private static int ReadUInt16(byte[] data, int offset, bool littleEndian) {
@@ -697,18 +652,6 @@ internal static partial class OfficeTiffCodec {
 
     private static bool HasBytes(byte[] data, int offset, int count) =>
         offset >= 0 && count >= 0 && offset <= data.Length - count;
-
-    private readonly struct TiffEntry {
-        internal TiffEntry(int type, int count, int valueFieldOffset) {
-            Type = type;
-            Count = count;
-            ValueFieldOffset = valueFieldOffset;
-        }
-
-        internal int Type { get; }
-        internal int Count { get; }
-        internal int ValueFieldOffset { get; }
-    }
 
     private static void WriteEntry(byte[] output, ref int offset, int tag, int type, int count, int value) {
         WriteUInt16(output, offset, tag);

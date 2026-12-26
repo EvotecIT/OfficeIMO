@@ -3,8 +3,9 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives.Compression;
 
-/// <summary>Decodes PPMd variant H (7z) and variant I revision 1 (ZIP method 98). The model depends on where its memory
-/// manager places every record, so both variants keep the exact block layout and restart or trim at the exact same symbol.</summary>
+/// <summary>Decodes PPMd variant H (7z and RAR 2.9 to 4) and variant I revision 1 (ZIP method 98). The model depends on where its
+/// memory manager places every record, so both variants keep the exact block layout and restart or trim at the exact same symbol.
+/// RAR combines the model of 7z with the carryless range coder of ZIP.</summary>
 internal sealed partial class PpmdDecoder {
     internal const int SevenZipPropertySize = 5;
     private const int ZipHeaderSize = 2, MinimumZipStream = 4, MinimumSevenZipStream = 5;
@@ -13,26 +14,31 @@ internal sealed partial class PpmdDecoder {
     private const uint MinimumArena = 2048, MaximumArena = uint.MaxValue - 36;
     private const int EndMark = -1;
 
-    private readonly Stream _source;
+    private readonly Stream? _source;
     private readonly ArchiveBlockBudget _budget;
     private readonly CancellationToken _token;
     private readonly bool _variantI;
+    private readonly bool _carryless;
     private readonly bool _trimsWhenFull;
     private readonly int _order;
+    private readonly uint _arenaBytes;
     private readonly byte[] _input;
+    private Func<int>? _nextByte;
     private long _unread;
     private int _inputNext, _inputEnd;
     private uint _low, _range = uint.MaxValue, _code;
 
-    private PpmdDecoder(Stream source, bool variantI, int order, uint arenaSize, bool trimsWhenFull, ArchiveBlockBudget budget,
+    private PpmdDecoder(Stream? source, bool variantI, int order, uint arenaSize, bool trimsWhenFull, ArchiveBlockBudget budget,
         CancellationToken token) {
         _source = source;
         _variantI = variantI;
+        _carryless = variantI || source == null;
         _order = order;
+        _arenaBytes = arenaSize;
         _trimsWhenFull = trimsWhenFull;
         _budget = budget;
         _token = token;
-        _unread = source.Length - source.Position;
+        _unread = source == null ? 0 : source.Length - source.Position;
         _input = new byte[(int)Math.Max(1, Math.Min(_unread, InputSize))];
         _single = new ushort[(variantI ? VariantISingleRows : VariantHSingleRows) * SingleColumns];
         _escapes = new EscapeEstimator[variantI ? VariantIEscapeRows * VariantIEscapeColumns : VariantHEscapeRows * VariantHEscapeColumns];
@@ -71,6 +77,31 @@ internal sealed partial class PpmdDecoder {
         return length;
     }
 
+    /// <summary>Creates the model of a RAR block. The model outlives the block: later blocks of the member or its solid group can
+    /// continue it. RAR mixes such blocks with others, so the input is taken byte by byte and never read ahead.</summary>
+    internal static PpmdDecoder CreateForRar(int order, uint arenaSize, ArchiveBlockBudget budget, CancellationToken token) {
+        ArchiveLimits.Check(arenaSize, budget.MaximumWindow, nameof(ArchiveDecompressionOptions.MaxWindowBytes));
+        return new PpmdDecoder(null, variantI: false, order, arenaSize, trimsWhenFull: false, budget, token);
+    }
+
+    internal bool HasParameters(int order, uint arenaSize) => _order == order && _arenaBytes == arenaSize;
+
+    /// <summary>Starts the range coder of a RAR block and, when the block asks for it, a new model.</summary>
+    internal void StartRarBlock(Func<int> nextByte, bool restart) {
+        _nextByte = nextByte;
+        _low = 0;
+        _code = 0;
+        _range = uint.MaxValue;
+        StartRange();
+        if (restart) Restart();
+    }
+
+    /// <summary>Reads the next byte value of a RAR block. The format has its own end codes, so an escaped root is damage.</summary>
+    internal int ReadRarSymbol() {
+        int symbol = DecodeSymbol();
+        return symbol != EndMark ? symbol : throw Damaged();
+    }
+
     private void Decode(long length, Action<byte[], int, int> emit) {
         StartRange();
         Restart();
@@ -95,14 +126,14 @@ internal sealed partial class PpmdDecoder {
     private bool Finished => _code == 0 && _unread == 0 && _inputNext == _inputEnd;
 
     private void StartRange() {
-        if (!_variantI && ReadInput() != 0) throw ArchiveCorruption.Create("The PPMd range stream has an invalid prefix.");
+        if (!_carryless && ReadInput() != 0) throw ArchiveCorruption.Create("The PPMd range stream has an invalid prefix.");
         for (int i = 0; i < 4; i++) _code = _code << 8 | ReadInput();
         if (_code == uint.MaxValue) throw ArchiveCorruption.Create("The PPMd range stream has an invalid initial value.");
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void Refill() {
-        if (_variantI) RefillCarryless();
+        if (_carryless) RefillCarryless();
         else while (_range < 1u << 24) {
             _code = _code << 8 | ReadInput();
             _range <<= 8;
@@ -128,8 +159,14 @@ internal sealed partial class PpmdDecoder {
     }
 
     private void FillInput() {
+        if (_nextByte != null) {
+            _input[0] = (byte)_nextByte();
+            _inputNext = 0;
+            _inputEnd = 1;
+            return;
+        }
         if (_unread == 0) throw Truncated();
-        int read = _source.Read(_input, 0, (int)Math.Min(_unread, _input.Length));
+        int read = _source!.Read(_input, 0, (int)Math.Min(_unread, _input.Length));
         if (read <= 0) throw Truncated();
         _unread -= read;
         _inputNext = 0;
@@ -140,7 +177,7 @@ internal sealed partial class PpmdDecoder {
     /// which takes them from the escape.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private uint Share(uint total) {
-        if (_variantI && total > _range) total = _range;
+        if (_carryless && total > _range) total = _variantI ? _range : 0;
         if (total == 0) throw Damaged();
         _range /= total;
         return total;
@@ -149,7 +186,7 @@ internal sealed partial class PpmdDecoder {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void Take(uint start, uint width) {
         uint skipped = unchecked(start * _range);
-        if (_variantI) _low = unchecked(_low + skipped);
+        if (_carryless) _low = unchecked(_low + skipped);
         _code -= skipped;
         _range *= width;
         Refill();

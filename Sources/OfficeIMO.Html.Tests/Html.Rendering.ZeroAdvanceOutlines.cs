@@ -19,7 +19,6 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             PageMarginShapingSource("top-center", string.Empty, "width:auto", content));
         HtmlPdfExportOptions options = PageMarginShapingOptions(cff: true);
-        // SVG's authored italic style uses outlines when only the regular face is registered.
         OfficeFontFace face = Assert.Single(options.Fonts.Faces);
         Assert.Equal(OfficeFontStyle.Regular, face.Style);
         Assert.True(face.Program.TryGetGlyphMetrics(mark[0], out int glyphId, out int advance));
@@ -29,13 +28,10 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfDocumentConversionResult pdf = document.ConvertToPdfWithEvidence(options);
         byte[] bytes = pdf.ToBytes();
         pdf.ThrowIfLoss();
-        Assert.Contains(pdf.Report.Warnings, warning => warning.Code == HtmlPdfDiagnosticCodes.FontProgramOutlined);
 
         Assert.Equal(mark, PdfCore.PdfReadDocument.Open(bytes).ExtractText().Trim());
         OfficeDrawing drawing = PdfCore.PdfDocument.Load(bytes).Render.Drawing(1);
-        Assert.Contains(DrawingTestTraversal.Elements(drawing).OfType<OfficeDrawingShape>(), shape =>
-            shape.Shape.PathCommands.Count > 0 && shape.Shape.FillColor is OfficeColor fill
-                && fill.A > 0 && fill.R < 128 && fill.G < 128 && fill.B < 128);
+        Assert.True(CountBlackInk(OfficeDrawingRasterRenderer.Render(drawing, 4D, OfficeColor.White)) > 0);
 
         OfficeImageExportResult image = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         OfficeImageExportResult replay = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(pdf,

@@ -6,7 +6,10 @@ public sealed partial class OfficeTrueTypeFont {
     private sealed class FixedGlyphTables {
         internal readonly int VerticalHeader, VerticalHeaderLength, VerticalMetrics, VerticalMetricsLength;
         internal readonly int Os2, Os2Length, GlyphLength, LocationLength, HorizontalLength;
+        internal readonly IReadOnlyDictionary<string, int> Offsets, Lengths;
         internal FixedGlyphTables(Dictionary<string, int> offsets, IReadOnlyDictionary<string, int> lengths) {
+            Offsets = offsets;
+            Lengths = lengths;
             VerticalHeader = offsets.TryGetValue("vhea", out int vh) ? vh : -1;
             VerticalHeaderLength = lengths.TryGetValue("vhea", out int vl) ? vl : 0;
             VerticalMetrics = offsets.TryGetValue("vmtx", out int vm) ? vm : -1;
@@ -57,6 +60,8 @@ public sealed partial class OfficeTrueTypeFont {
         originY = top * scale;
         return advance * scale;
     }
+    /// <summary>The number of glyphs in the font.</summary>
+    internal int GlyphCount => _numGlyphs;
     /// <summary>Reads the native horizontal advance for an already resolved glyph index.</summary>
     internal double FixedGlyphAdvance(int glyphId, double fontSize) {
         ArgumentOutOfRangeException.ThrowIfNegative(glyphId);

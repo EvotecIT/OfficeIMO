@@ -31,13 +31,13 @@ internal static partial class OfficeTiffCodec {
 
         internal void ConvertPixel(byte[] pixels, int offset, int sampleBytes, int samples, bool littleEndian,
             int alphaIndex, int alphaKind, double[]? colorComponents,
-            out byte red, out byte green, out byte blue, out byte alpha) {
+            int scale, out int red, out int green, out int blue, out int alpha) {
             int sample = offset / sampleBytes;
             int fraction = sample / samples * 2;
             double cbFraction = ChromaFractions == null ? 0D : ChromaFractions[fraction] / 64D;
             double crFraction = ChromaFractions == null ? 0D : ChromaFractions[fraction + 1] / 64D;
             int a = alphaIndex < 0 ? _maximum : ReadTiffJpegSample(pixels, sample + alphaIndex, sampleBytes, littleEndian);
-            alpha = QuantizeUnsigned16Component(a / (double)_maximum);
+            alpha = QuantizeUnsigned16Component(a / (double)_maximum, scale);
             double y = (ReadTiffJpegSample(pixels, sample, sampleBytes, littleEndian) - _reference[0]) * _maximum / (_reference[1] - _reference[0]);
             double cb = (ReadTiffJpegSample(pixels, sample + 1, sampleBytes, littleEndian) + cbFraction - _reference[2]) * (_maximum / 2) / (_reference[3] - _reference[2]);
             double cr = (ReadTiffJpegSample(pixels, sample + 2, sampleBytes, littleEndian) + crFraction - _reference[4]) * (_maximum / 2) / (_reference[5] - _reference[4]);
@@ -50,9 +50,9 @@ internal static partial class OfficeTiffCodec {
             if (colorComponents != null) {
                 colorComponents[0] = r; colorComponents[1] = g; colorComponents[2] = b;
             }
-            red = QuantizeUnsigned16Component(r);
-            green = QuantizeUnsigned16Component(g);
-            blue = QuantizeUnsigned16Component(b);
+            red = QuantizeUnsigned16Component(r, scale);
+            green = QuantizeUnsigned16Component(g, scale);
+            blue = QuantizeUnsigned16Component(b, scale);
         }
     }
 }

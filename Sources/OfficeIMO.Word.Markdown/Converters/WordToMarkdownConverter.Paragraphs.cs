@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Markdown;
 
 namespace OfficeIMO.Word.Markdown {
     internal partial class WordToMarkdownConverter {
@@ -29,11 +30,11 @@ namespace OfficeIMO.Word.Markdown {
             bool isHeading = headingLevel.HasValue && headingLevel.Value > 0;
             if (isHeading) {
                 sb.Append(new string('#', headingLevel!.Value)).Append(' ');
-                sb.Append(GetHeadingNumber(paragraph));
+                sb.Append(RenderLabel(GetWrittenLabel(paragraph)));
             }
 
             var listInfo = isHeading ? null : WordDocumentTraversal.GetListInfo(paragraph);
-            if (listInfo != null && listInfo.Value.MarkerVisible) {
+            if (listInfo != null && IsListItem(listInfo.Value)) {
                 int level = ValidateListLevel(listInfo.Value.Level, options.MaxListNestingDepth);
                 sb.Append(new string(' ', checked(level * 2)));
                 sb.Append(listInfo.Value.Ordered ? "1. " : "- ");
@@ -46,6 +47,13 @@ namespace OfficeIMO.Word.Markdown {
                     } catch { /* best-effort */ }
                 }
                 if (hasCheckbox) sb.Append(done ? "[x] " : "[ ] ");
+            } else if (listInfo != null) {
+                string? label = GetWrittenLabel(paragraph);
+                if (!string.IsNullOrEmpty(label)) {
+                    // Without a separator, the label can form a Markdown marker with the text behind it.
+                    sb.Append(MarkdownEscaper.EscapeRenderedListItemLineStarts(RenderLabel(label) + RenderRuns(paragraph, options)));
+                    return sb.ToString();
+                }
             }
 
             sb.Append(RenderRuns(paragraph, options));
@@ -102,7 +110,7 @@ namespace OfficeIMO.Word.Markdown {
                     continue;
                 }
 
-                foreach ((string? text, WordImage? image, WordNoteMark? note) in run.GetOrderedContent()) {
+                foreach ((string? text, WordImage? image, WordNoteMark? note) in OrderedContent(run)) {
                     if (image != null) sb.Append(RenderImage(image, options));
                     if (note is { } reference) sb.Append("[^").Append(NoteLabel(reference.Id, reference.IsEndnote)).Append(']');
                     if (text == null) continue;
@@ -168,63 +176,8 @@ namespace OfficeIMO.Word.Markdown {
             return text;
         }
 
-        internal string RenderNote(IReadOnlyList<WordParagraph>? paragraphs, WordMarkdownExportOptions options) {
-            if (paragraphs == null || paragraphs.Count == 0) return string.Empty;
-            var sb = new StringBuilder();
-            for (int i = 0; i < paragraphs.Count; i++) {
-                if (i > 0) sb.Append(' ');
-                sb.Append(RenderRuns(paragraphs[i], options));
-            }
-            return sb.ToString();
-        }
-
-        internal string RenderImage(WordImage image, WordMarkdownExportOptions options) {
-            if (image == null) {
-                return string.Empty;
-            }
-
-            string alt = image.AltText ?? string.Empty;
-            if (image.IsExternal && options.FallbackExternalImagesToLinks) {
-                string source = image.ExternalUri?.ToString() ?? image.FilePath;
-                if (string.IsNullOrWhiteSpace(source)) {
-                    source = image.ExternalRelationshipId ?? string.Empty;
-                }
-
-                options.Warn($"Externally linked image '{source}' was emitted as a Markdown image reference because the binary payload is not stored in the Word package.");
-                return $"![{alt}]({source})";
-            }
-
-            if (!image.IsExternal && !image.HasContent) {
-                options.Warn(MissingImageWarning);
-                return $"![{alt}]()";
-            }
-
-            if (options.ImageExportMode == OfficeImageExportMode.Files) {
-                string directory = options.ImageDirectory ?? Directory.GetCurrentDirectory();
-                string extension = Path.GetExtension(image.FilePath);
-                if (string.IsNullOrEmpty(extension)) {
-                    extension = ".png";
-                }
-                string fileName = BuildSafeImageFileName(image.FileName, extension, options.ImageFileNamePrefix);
-
-                string targetPath = Path.Combine(directory, fileName);
-                WriteImageFile(image, targetPath);
-
-                return $"![{alt}]({BuildImageLink(fileName, options)})";
-            } else {
-                byte[] bytes = ReadEmbeddedImageBytes(image, options);
-                string extension = Path.GetExtension(image.FilePath);
-                string mime = extension switch {
-                    ".jpg" => "image/jpeg",
-                    ".jpeg" => "image/jpeg",
-                    ".gif" => "image/gif",
-                    ".bmp" => "image/bmp",
-                    _ => "image/png"
-                };
-                string base64 = System.Convert.ToBase64String(bytes);
-                return $"![{alt}](data:{mime};base64,{base64})";
-            }
-        }
+        internal string RenderImage(WordImage image, WordMarkdownExportOptions options) =>
+            image == null ? string.Empty : $"![{image.AltText ?? string.Empty}]({BuildImageSource(image, options)})";
 
         private const int MaximumBlockquoteDepth = 64;
 
@@ -273,8 +226,12 @@ namespace OfficeIMO.Word.Markdown {
                 fileName = Guid.NewGuid().ToString("N");
             }
 
+            // A name can come from the document's text, so its extension may be missing or that of another picture type.
+            OfficeImageFormat named = OfficeImageReader.FromExtension(Path.GetExtension(fileName));
             if (string.IsNullOrEmpty(Path.GetExtension(fileName))) {
                 fileName += extension;
+            } else if (named != OfficeImageFormat.Unknown && named != OfficeImageReader.FromExtension(extension)) {
+                fileName = Path.ChangeExtension(fileName, extension);
             }
 
             fileName = prefix + fileName;
@@ -325,20 +282,7 @@ namespace OfficeIMO.Word.Markdown {
 
         private static string BuildImageLink(string fileName, WordMarkdownExportOptions options) {
             string prefix = NormalizeMarkdownPath(options.ImagePathPrefix);
-            return string.IsNullOrEmpty(prefix) ? EncodeLinkPath(fileName) : prefix + "/" + EncodeLinkPath(fileName);
-        }
-
-        /// <summary>Encodes the characters of a file path that would end or change a Markdown link.</summary>
-        internal static string EncodeLinkPath(string path) {
-            var encoded = new StringBuilder(path.Length);
-            foreach (char character in path) {
-                if (character <= ' ' || "%()<>[]#?\"".IndexOf(character) >= 0) {
-                    encoded.Append('%').Append(((int)character).ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
-                } else {
-                    encoded.Append(character);
-                }
-            }
-            return encoded.ToString();
+            return string.IsNullOrEmpty(prefix) ? OfficeMarkdownLinkPath.Encode(fileName) : prefix + "/" + OfficeMarkdownLinkPath.Encode(fileName);
         }
 
         private static void WriteImageFile(WordImage image, string targetPath) {

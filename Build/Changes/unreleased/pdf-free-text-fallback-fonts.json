@@ -2,5 +2,5 @@
   "kind": "fixed",
   "pr": 4701,
   "packages": ["OfficeIMO.Pdf"],
-  "description": "Free text annotations keep text outside WinAnsi, such as Greek, Cyrillic, Chinese, Arabic or Hindi, when OfficeIMO draws their appearance to render, flatten, add or edit them or to save PDF/A. The text uses embedded installed fonts. Characters that no installed font shows are reported in the new `TextDiagnostics` of `PdfAnnotationEditResult` and `PdfInteractiveContentFlattenResult`, as `render.annotation.text-without-font` when rendering, and as an omission in PDF/A conversion."
+  "description": "Free text annotations keep text outside WinAnsi, such as Greek, Cyrillic, Chinese, Arabic or Hindi, when OfficeIMO draws their appearance to render, flatten, add or edit them or to save PDF/A. The text uses embedded installed fonts. Characters that no installed font shows are reported in the new `TextEncodingDiagnostics` of `PdfAnnotationEditResult` and `PdfInteractiveContentFlattenResult`, as `render.annotation.text-without-font` when rendering, and as an omission in PDF/A conversion."
 }

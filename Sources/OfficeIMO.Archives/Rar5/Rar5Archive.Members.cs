@@ -2,8 +2,7 @@ namespace OfficeIMO.Archives.Rar5;
 
 internal sealed partial class Rar5Archive {
     private sealed class Member {
-        internal Member(FileFields fields, FileExtras extras, string path, ArchiveEntryKind kind, int ordinal, long dictionaryLimit) {
-            DictionaryLimit = dictionaryLimit;
+        internal Member(FileFields fields, FileExtras extras, string path, ArchiveEntryKind kind, int ordinal) {
             Fields = fields;
             Extras = extras;
             Path = path;
@@ -11,7 +10,6 @@ internal sealed partial class Rar5Archive {
             Ordinal = ordinal;
         }
 
-        private long DictionaryLimit { get; }
         internal FileFields Fields { get; }
         internal FileExtras Extras { get; }
         internal string Path { get; }
@@ -38,8 +36,6 @@ internal sealed partial class Rar5Archive {
                     return "Only RAR5 compression methods 1 through 5 are supported.";
                 if (Fields.Dictionary > Rar5Decoder.MaxDictionarySize)
                     return "The RAR5 compression dictionary exceeds the supported 1 GiB profile.";
-                if (Fields.Dictionary > DictionaryLimit)
-                    return "The RAR5 compression dictionary exceeds MaxRar5DictionaryBytes (default 64 MiB). Raise MaxRar5DictionaryBytes and ensure MaxWindowBytes covers the declaration.";
                 return SolidIssue;
             }
         }
@@ -104,11 +100,11 @@ internal sealed partial class Rar5Archive {
             not null => ArchiveEntryKind.Special,
             _ => GetKind(fields.Host, fields.Attributes, (fields.Flags & 1) != 0)
         };
-        if (!limits.DeferRar5EntrySizeLimitUntilRead) limits.CheckEntry(fields.Size);
+        if (!limits.DeferSizeLimitsUntilRead) limits.CheckEntry(fields.Size);
         ChargePathWork(fields.Name, kind == ArchiveEntryKind.Directory, budget);
         string path = paths == null ? fields.Name
             : kind == ArchiveEntryKind.Directory ? paths.AddDirectory(fields.Name) : paths.Add(fields.Name);
-        return new Member(fields, extras, path, kind, ordinal, limits.Rar5Dictionary);
+        return new Member(fields, extras, path, kind, ordinal);
     }
 
     private static void ChargePathWork(string name, bool directory, ArchiveBlockBudget budget) {

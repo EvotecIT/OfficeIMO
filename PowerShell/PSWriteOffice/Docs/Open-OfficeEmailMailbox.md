@@ -26,7 +26,7 @@ Reads a native mbox mailbox with bounded per-message diagnostics.
 
 ### EXAMPLE 1
 ```powershell
-$mailbox = Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions @{ MaxMessageCount = 5000 } -ReportVariable report
+$mailbox = Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions @{ MaxItems = 5000 } -ReportVariable report
 $mailbox.Messages.Count
 ```
 

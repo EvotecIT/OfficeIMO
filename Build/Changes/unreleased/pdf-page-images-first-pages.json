@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 4825,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Drawing PDF pages as images takes less time, most of all for the first pages a program draws, for text in CFF fonts and for charts with drawn letters. The images are unchanged."
+}

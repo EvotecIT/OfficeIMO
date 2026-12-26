@@ -167,6 +167,30 @@ public sealed class PdfAnchoredPictureWrappingTests {
         }
     }
 
+    // The indent takes its room beside the left edge, where the word does not fit, and not to the right of the picture.
+    [Fact]
+    public void FirstLineIndentTakesNoRoomBehindThePicture() {
+        PdfParagraphStyle style = PictureStyle(PdfImageTextWrapKind.Square);
+        style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(20D);
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Paragraph(p => p.AddText(new string('W', 9)), style: style).ToBytes());
+        Assert.True(pdf.GetPage(1).Letters.Min(letter => letter.StartBaseLine.X) > 216D);
+    }
+
+    // The line no page has room for below its picture is laid over it, and its bookmark goes with it.
+    [Fact]
+    public void BookmarkOfALineLaidOverATallPicturePointsAtTheLine() {
+        PdfParagraphStyle style = TextStyle();
+        style.LayoutLineSpacing = PdfLineSpacing.Multiple(1.15D).WithFontLineBoxBaseline(1.15D);
+        var content = new PdfPageCanvas().ForegroundImage(PdfPngTestImages.CreateRgbPng(2, 2), 0D, 0D, 300D, 65D);
+        style.AnchoredCanvas = new PdfCanvasBlock(new PdfCanvasItem[] { new PdfCanvasAnchoredImageItem(new object(), new PdfCanvasBlock(content.Items), 300D, 65D,
+            new PdfAnchoredImagePosition(30D, 0D, false, 30D, true), new PdfImageTextExclusion(PdfImageTextWrapKind.TopAndBottom, PdfImageTextWrapSide.BothSides, 0D, 0D, 0D, 0D)) });
+        byte[] bytes = PdfDocument.Create(Options(120D)).Bookmark("target").Paragraph(p => p.AddText("LINE"), style: style).ToBytes();
+        using var pdf = PdfPigDocument.Open(bytes);
+        var line = pdf.GetPages().SelectMany(page => page.GetWords()).Single(word => word.Text == "LINE");
+        var target = Assert.Single(PdfInspector.Inspect(bytes).NamedDestinations, item => item.Name == "target");
+        Assert.InRange(target.DestinationTop!.Value - line.Letters[0].StartBaseLine.Y, 5D, 20D);
+    }
+
     [Fact]
     public void HardBreakAdvancesPhysicalRowInsteadOfFillingTheNextInterval() {
         var document = PdfDocument.Create(Options()).Paragraph(p => { p.AddText("ALPHA"); p.AddLineBreak(); p.AddText("BETA"); },
@@ -216,6 +240,73 @@ public sealed class PdfAnchoredPictureWrappingTests {
         Assert.Equal(noneEnd.Letters[0].StartBaseLine.Y, squareEnd.Letters[0].StartBaseLine.Y, 3);
         AssertTokensOnce(squarePage.GetWords(), Tokens);
         AssertTokensOnce(nonePage.GetWords(), Tokens);
+    }
+
+    // The room left of the picture is 114 points wide. A table of 70 points fits there with an indent of 30 and goes below the
+    // picture with one of 60, where the page has no room for it. The group then has to move whole.
+    [Theory]
+    [InlineData(30D, 1)]
+    [InlineData(60D, 2)]
+    public void KeptGroupCountsTheIndentOfATableBesideAPicture(double indent, int expectedPage) {
+        var style = new PdfTableStyle {
+            HeaderRowCount = 0, IndentStart = OfficeLength.Points(indent), MinRowHeight = OfficeLength.Points(20D),
+            ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(70D) }, FontSize = OfficeLength.Points(8D),
+            SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero
+        };
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(190D)).Spacer(60D)
+            .Paragraph(p => p.AddText("ANCHOR"), style: PictureStyle(PdfImageTextWrapKind.Square))
+            .Flow(flow => flow.Paragraph(p => p.AddText("GROUP"), style: TextStyle())
+                .Table(new[] { new[] { new PdfTableCell("CELL") } }, new PdfTableOptions { Style = style }), new PdfFlowOptions { KeepTogether = true }).ToBytes());
+
+        foreach (string token in new[] { "GROUP", "CELL" })
+            Assert.Equal(expectedPage, Assert.Single(pdf.GetPages(), page => page.GetWords().Any(word => word.Text == token)).Number);
+    }
+
+    // The table goes below the picture, from 114 to 134 points, and the text after it goes on beside the picture. The
+    // text area of 140 points holds that, but not the text below the table.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KeptGroupContinuesAboveATableThatTakesNoRoom(bool keepWithNext) {
+        var tableStyle = new PdfTableStyle {
+            HeaderRowCount = 0, ConsumesVerticalFlow = false, KeepWithNext = keepWithNext, MinRowHeight = OfficeLength.Points(20D),
+            FontSize = OfficeLength.Points(8D), SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero
+        };
+        PdfParagraphStyle Text(bool keep) { PdfParagraphStyle style = TextStyle(); style.KeepWithNext = keepWithNext && keep; return style; }
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(200D)).Spacer(60D)
+            .Paragraph(p => p.AddText("ANCHOR"), style: PictureStyle(PdfImageTextWrapKind.Square))
+            .Flow(flow => flow.Paragraph(p => p.AddText("GROUP"), style: Text(true))
+                .Table(new[] { new[] { new PdfTableCell("CELL") } }, new PdfTableOptions { Style = tableStyle })
+                .Paragraph(p => p.AddText("A1"), style: Text(true)).Paragraph(p => p.AddText("A2"), style: Text(true))
+                .Paragraph(p => p.AddText("A3"), style: Text(false)), new PdfFlowOptions { KeepTogether = !keepWithNext }).ToBytes());
+
+        var page = Assert.Single(pdf.GetPages());
+        double Baseline(string text) => Assert.Single(page.GetWords(), word => word.Text == text).Letters[0].StartBaseLine.Y;
+        Assert.Equal(45D, Baseline("GROUP") - Baseline("A3"), 1);
+        Assert.True(Baseline("CELL") < 200D - 30D - 114D);
+    }
+
+    // Half of the ten-point border stands above the first row, so the table goes that much lower below the picture.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TableWithThePagesDefaultStyleKeepsItsBorderClearOfAPicture(bool keepTogether) {
+        double Top(bool defaultStyle) {
+            var style = new PdfTableStyle {
+                HeaderRowCount = 0, BorderColor = OfficeColor.Black, BorderWidth = OfficeLength.Points(10D), FontSize = OfficeLength.Points(8D),
+                SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero
+            };
+            var options = Options();
+            if (defaultStyle) options.DefaultTableStyle = style;
+            PdfTableStyle? own = defaultStyle ? null : style;
+            using var pdf = PdfPigDocument.Open(PdfDocument.Create(options)
+                .Paragraph(p => p.AddText("ANCHOR"), style: PictureStyle(PdfImageTextWrapKind.Square))
+                .Flow(flow => flow.Table(new[] { new[] { new PdfTableCell("CELL") } }, new PdfTableOptions { Style = own })
+                    .Paragraph(p => p.AddText("AFTER"), style: TextStyle()), new PdfFlowOptions { KeepTogether = keepTogether }).ToBytes());
+            return Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "CELL").Letters[0].StartBaseLine.Y;
+        }
+
+        Assert.Equal(Top(defaultStyle: false), Top(defaultStyle: true), 3);
     }
 
     [Fact]

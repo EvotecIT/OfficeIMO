@@ -13,6 +13,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
     internal static class XlsbDifferentialFormatCodec {
         internal const int BrtDXF = 507;
         private const int MaximumFontNameLength = 32;
+        private const ushort NewBorder = 0x8000;
 
         // xfPropType values (MS-XLSB 2.5.159).
         private const ushort FillPattern = 0x00;
@@ -22,6 +23,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
         private const ushort GradientStop = 0x04;
         private const ushort TextColor = 0x05;
         private const ushort TopBorder = 0x06;
+        private const ushort VerticalBorder = 0x0B;
         private const ushort HorizontalBorder = 0x0C;
         private const ushort DiagonalUp = 0x0D;
         private const ushort DiagonalDown = 0x0E;
@@ -82,8 +84,8 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
 
             using var payload = new MemoryStream();
             // The first two bytes hold 15 unused bits and fNewBorder in the most significant bit; fNewBorder allows the
-            // internal (vertical and horizontal) borders and is always set, as Excel writes it.
-            XlsbPayloadWriter.WriteUInt16(payload, 0x8000);
+            // internal (vertical and horizontal) borders. A border with outline="0" states its four sides for every cell instead.
+            XlsbPayloadWriter.WriteUInt16(payload, IsCellBorder(format) ? (ushort)0 : NewBorder);
             XlsbPayloadWriter.WriteUInt16(payload, 0);
             XlsbPayloadWriter.WriteUInt16(payload, (ushort)properties.Count);
             foreach ((ushort type, byte[] data) in properties) {
@@ -93,6 +95,11 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 payload.Write(data, 0, data.Length);
             }
             return new XlsbGeneratedRecord(BrtDXF, payload.ToArray());
+        }
+
+        private static bool IsCellBorder(OfficeXmlNode format) {
+            OfficeXmlNode border = ContentChildren(format).FirstOrDefault(static child => child.Is(Spreadsheet, "border"));
+            return border.Exists && XlsbWorkbookMarkup.ReadBoolean(border, "outline") == false;
         }
 
         private static void AddFont(List<(ushort, byte[])> properties, OfficeXmlNode font) {
@@ -239,11 +246,12 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 Require(!ExcelBinaryMarkup.HasUnsupportedFormattingCollectionContent(node), "extension or unknown content"));
 
         private static void AddBorder(List<(ushort, byte[])> properties, OfficeXmlNode border) {
-            Require(XlsbWorkbookMarkup.UnsupportedAttribute(border, new[] { "diagonalUp", "diagonalDown", "outline" }) == null
-                && XlsbWorkbookMarkup.ReadBoolean(border, "outline") != false, "border attributes");
+            Require(XlsbWorkbookMarkup.UnsupportedAttribute(border, new[] { "diagonalUp", "diagonalDown", "outline" }) == null, "border attributes");
+            bool cellBorder = XlsbWorkbookMarkup.ReadBoolean(border, "outline") == false;
             foreach (OfficeXmlNode side in ContentChildren(border)) {
                 int index = Array.IndexOf(BorderSides, side.LocalName);
                 Require(index >= 0 && side.NamespaceId == Spreadsheet, $"border element '{side.LocalName}'");
+                Require(!cellBorder || TopBorder + index < VerticalBorder, "internal borders on a cell border");
                 OfficeXmlNode[] colors = ContentChildren(side).ToArray();
                 Require(XlsbWorkbookMarkup.UnsupportedAttribute(side, new[] { "style" }) == null
                     && colors.All(item => item.Is(Spreadsheet, "color")), "border side content");
@@ -263,7 +271,8 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
         /// <summary>Decodes the projected XFProps into a detached dxf. Reports properties retained only in the native part.</summary>
         internal static void Read(OfficeXmlNode format, byte[] payload, Action<ushort> unprojected) {
             var cursor = new XlsbBinaryCursor(payload);
-            cursor.Skip(4);
+            bool cellBorder = (cursor.ReadUInt16() & NewBorder) == 0;
+            cursor.Skip(2);
             ushort count = cursor.ReadUInt16();
             OfficeXmlNode font = default;
             OfficeXmlNode numberFormat = default;
@@ -348,6 +357,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
             if (alignment.Exists) format.Append(alignment);
             if (protection.Exists) format.Append(protection);
             if (border.Exists) {
+                if (cellBorder) border.SetBooleanAttribute("outline", false);
                 // Automatic and unset colors leave the side empty. Set the final color once even if the record repeats a side.
                 if (borderColors != null) {
                     for (int index = 0; index < borderColors.Length; index++) {

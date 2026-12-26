@@ -105,6 +105,9 @@ internal sealed partial class PublisherPageProjector {
             _context.Add(OfficeImageExportDiagnosticCodes.SourceImageStaticFrameSelected,
                 "Picture-effect projection retains the selected first image frame; remaining frames or pages are omitted from the scene. Images retains the complete native payload.",
                 OfficeConversionLossKind.Omission, location);
+        if (info.HdrToneMapped)
+            _context.Add(global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated, OfficeRasterDecodeInfo.HdrToneMappedMessage,
+                OfficeConversionLossKind.Approximation, location);
         if (info.OrientationNormalized)
             _context.Add("PUB_PICTURE_ORIENTATION_NORMALIZED", "Picture-effect decoding applies the encoded image orientation before native cropping. Publisher's orientation and crop interaction is not qualified.",
                 OfficeConversionLossKind.Approximation, location);

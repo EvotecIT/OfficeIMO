@@ -167,7 +167,7 @@ public sealed class EmailBodyResourceConcurrencyTests {
                 Length = 0
             });
         }
-        return EmailBodyProjection.Create(document,
+        return document.ProjectBody(
             new EmailBodyProjectionOptions {
                 MaxResourceBytes = maxResourceBytes,
                 MaxTotalResourceBytes = maxTotalResourceBytes

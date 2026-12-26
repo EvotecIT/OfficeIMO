@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4793,
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "`SaveAsMessages` and the EMLX export of `SaveAsMailDirectory` report OST items that Outlook cached only as headers, as the other exports already do. With `LossPolicy.Fail` they no longer write such an item."
+}

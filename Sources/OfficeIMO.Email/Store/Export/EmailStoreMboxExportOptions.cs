@@ -16,11 +16,14 @@ public sealed class EmailStoreMboxExportOptions : OfficeOutputOptions {
         MaxOutputBytes = long.MaxValue;
     }
 
-    /// <summary>Which source items are exported.</summary>
-    public EmailStoreSelection Selection { get; set; } = new EmailStoreSelection();
+    /// <summary>Items to export. Defaults to the normal items of every folder.</summary>
+    public EmailStoreScope Scope { get; set; } = new EmailStoreScope();
+
+    /// <summary>Maximum items attempted. There is no limit by default; an export that stops at the limit reports that it was truncated.</summary>
+    public int MaxItems { get; set; } = int.MaxValue;
 
     /// <summary>Escaping convention to write. Defaults to <see cref="MboxVariant.Mboxrd"/>.</summary>
-    public MboxVariant Variant { get; set; } = MboxVariant.Mboxrd;
+    public MboxVariant MboxVariant { get; set; } = MboxVariant.Mboxrd;
 
     /// <summary>Whether later items are attempted after one fails to read or convert. Defaults to true.</summary>
     public bool ContinueOnError { get; set; } = true;
@@ -37,8 +40,9 @@ public sealed class EmailStoreMboxExportOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
         var copy = new EmailStoreMboxExportOptions {
-            Selection = Selection?.Clone()!,
-            Variant = Variant,
+            Scope = Scope?.Clone()!,
+            MaxItems = MaxItems,
+            MboxVariant = MboxVariant,
             ContinueOnError = ContinueOnError,
             MessageOptions = MessageOptions?.Clone()!
         };
@@ -50,9 +54,9 @@ public sealed class EmailStoreMboxExportOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("Mailbox");
         OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
-        EmailMailboxSaveOptions.ValidateVariant(Variant, nameof(Variant));
-        ArgumentNullException.ThrowIfNull(Selection, nameof(Selection));
-        Selection.Validate();
+        EmailMailboxSaveOptions.ValidateVariant(MboxVariant, nameof(MboxVariant));
+        EmailStoreScope.Require(Scope, "Store export");
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems, nameof(MaxItems));
         ArgumentNullException.ThrowIfNull(MessageOptions, nameof(MessageOptions));
         MessageOptions.Validate();
     }

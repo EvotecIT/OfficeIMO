@@ -22,7 +22,8 @@ internal static class OfficeOpenXmlChartSecondaryAxis {
         return axes.Count == 1 ? axes[0] : default;
     }
 
-    internal static OfficeChartValueAxisLayout? Read(OfficeXmlNode plot, Func<string>? resolveSourceLinkedFormat = null) {
+    internal static OfficeChartValueAxisLayout? Read(OfficeXmlNode plot, OfficeOpenXmlChartSourceFormats.CellReader? cells = null,
+        Func<OfficeXmlNode, bool>? keepsStoredFormat = null) {
         OfficeXmlNode axis = Resolve(plot);
         if (axis.IsNone) return null;
         OfficeXmlNode scaling = axis.Child(NsC, "scaling");
@@ -31,9 +32,7 @@ internal static class OfficeOpenXmlChartSecondaryAxis {
             maximum: scaling.Child(NsC, "max").DoubleVal(),
             majorUnit: axis.Child(NsC, "majorUnit").DoubleVal(),
             minorUnit: axis.Child(NsC, "minorUnit").DoubleVal(),
-            numberFormat: IsWorkbookLinked(axis) && resolveSourceLinkedFormat != null
-                    ? ResolveLinkedFormat(axis, resolveSourceLinkedFormat)
-                    : ReadDrawableNumberFormat(axis, "secondary axis"),
+            numberFormat: ReadDrawableNumberFormat(axis, "secondary axis", cells, keepsStoredFormat),
             majorTickMark: ReadTick(axis.ChildVal(NsC, "majorTickMark")),
             minorTickMark: ReadTick(axis.ChildVal(NsC, "minorTickMark")));
         double? logBase = scaling.Child(NsC, "logBase").DoubleVal();
@@ -41,20 +40,6 @@ internal static class OfficeOpenXmlChartSecondaryAxis {
             .WithReversedScale(scaling.ChildVal(NsC, "orientation") == "maxMin");
         string? title = ReadTitle(axis.Child(NsC, "title"));
         return title == null ? layout : layout.WithTitle(title);
-    }
-
-    private static string? ResolveLinkedFormat(OfficeXmlNode axis, Func<string> resolveSourceLinkedFormat) {
-        try {
-            return resolveSourceLinkedFormat();
-        } catch (NotSupportedException) {
-            RecordLinkedFormatFallback("secondary axis");
-            return ReadDrawableNumberFormat(axis, "secondary axis");
-        }
-    }
-
-    /// <summary>Reports that a workbook-linked format could not be read from the workbook, so the chart's cached code is used.</summary>
-    internal static void RecordLinkedFormatFallback(string role) {
-        OfficeOpenXmlChartFidelityScope.Record("The " + role + " number format linked to the workbook could not be resolved; the format cached in the chart is used.");
     }
 
     internal static void Apply(OfficeXmlNode chart, OfficeChartValueAxisLayout layout) {
@@ -143,103 +128,26 @@ internal static class OfficeOpenXmlChartSecondaryAxis {
             throw new NotSupportedException("The secondary numeric axis requires an unsupported projection.");
     }
 
-    internal static bool HasUnsupportedSharedAxisNumberFormat(OfficeXmlNode axis) {
-        OfficeXmlNode numbering = axis.Child(NsC, "numFmt");
-        // Source-linked formats can differ from formatCode only when a workbook is attached.
-        if (IsWorkbookLinked(axis)) return true;
-        return !IsDrawableNumberFormat(numbering.Attribute("formatCode"));
-    }
-
     /// <summary>
-    /// Returns the number format the shared renderer draws for an axis or label set: its own code when the
-    /// renderer reproduces it, otherwise null (General) after recording the fallback.
+    /// Returns the number format the shared renderer draws for a value axis or label set: its own code, or that of the
+    /// plotted cells for an axis linked to them. A format the renderer does not reproduce is reported and null (General).
     /// </summary>
-    internal static string? ReadDrawableNumberFormat(OfficeXmlNode owner, string role = "axis") {
-        string? format = owner.Child(NsC, "numFmt").Attribute("formatCode");
-        // A linked axis shows the plotted cells' format, which the value or category caches record.
-        if (IsWorkbookLinked(owner) && owner.IsChart("valAx")) format = ReadCachedValueFormat(owner) ?? format;
-        if (IsWorkbookLinked(owner) && (owner.IsChart("catAx") || owner.IsChart("dateAx"))) format = ReadCachedCategoryFormat(owner) ?? format;
-        if (!IsDrawableNumberFormat(format)) {
-            OfficeOpenXmlChartFidelityScope.Record("The " + role + " number format '" + format + "' is drawn as General.");
-            return null;
-        }
-        // Office keeps a linked code in step with the plotted cells when it saves the chart.
-        if (IsWorkbookLinked(owner) && !IsGeneral(format))
-            OfficeOpenXmlChartFidelityScope.Record("The source-linked " + role + " number format uses the code cached in the chart, '" + format + "'.");
-        return format;
-    }
-
-    private static string? ReadCachedCategoryFormat(OfficeXmlNode axis) {
-        uint? id = axis.Child(NsC, "axId").UIntVal();
-        OfficeXmlNode plot = axis.Parent;
-        if (!id.HasValue || !plot.IsChart("plotArea")) return null;
-        foreach (OfficeXmlNode layer in plot.Children()) {
-            if (!layer.LocalName.EndsWith("Chart", StringComparison.Ordinal) || !ReferencesAxis(layer, id.Value)) continue;
-            foreach (OfficeXmlNode series in layer.Children()) {
-                if (series.LocalName != "ser") continue;
-                OfficeXmlNode source = series.Child(NsC, "cat");
-                if (source.IsNone) source = series.Child(NsC, "xVal");
-                string? code = source.Child(NsC, "numRef").Child(NsC, "numCache").ChildText(NsC, "formatCode");
-                if (!string.IsNullOrWhiteSpace(code)) return code;
-            }
-        }
+    internal static string? ReadDrawableNumberFormat(OfficeXmlNode owner, string role = "axis", OfficeOpenXmlChartSourceFormats.CellReader? cells = null,
+        Func<OfficeXmlNode, bool>? keepsStoredFormat = null) {
+        string? stored = owner.Child(NsC, "numFmt").Attribute("formatCode");
+        string? format = owner.IsChart("valAx") && OfficeOpenXmlChartSourceFormats.FollowsCells(owner)
+            ? OfficeOpenXmlChartSourceFormats.ReadValueAxis(owner, cells) ?? (keepsStoredFormat?.Invoke(owner) == true ? stored : "General")
+            : stored;
+        if (IsDrawableNumberFormat(format)) return format;
+        OfficeOpenXmlChartFidelityScope.Record("The " + role + " number format '" + format + "' is drawn as General.");
         return null;
     }
-
-    private static bool ReferencesAxis(OfficeXmlNode layer, uint id) {
-        foreach (OfficeXmlNode reference in layer.Children(NsC, "axId")) {
-            if (reference.UIntVal() == id) return true;
-        }
-        return false;
-    }
-
-    private static string? ReadCachedValueFormat(OfficeXmlNode axis) =>
-        ReadCachedValueFormats(axis).FirstOrDefault(code => !string.IsNullOrWhiteSpace(code));
-
-    /// <summary>
-    /// The cached format codes of the values a value axis plots: the X values for the horizontal axis of a scatter or
-    /// bubble group, otherwise the series values.
-    /// </summary>
-    internal static IEnumerable<string?> ReadCachedValueFormats(OfficeXmlNode axis) {
-        uint? id = axis.Child(NsC, "axId").UIntVal();
-        OfficeXmlNode plot = axis.Parent;
-        if (!id.HasValue || !plot.IsChart("plotArea")) return Enumerable.Empty<string?>();
-        string? position = axis.ChildVal(NsC, "axPos");
-        bool horizontal = position == "b" || position == "t";
-        return ReadCachedValueFormats(plot, id.Value, horizontal);
-    }
-
-    private static IEnumerable<string?> ReadCachedValueFormats(OfficeXmlNode plot, uint id, bool horizontal) {
-        foreach (OfficeXmlNode layer in plot.Children()) {
-            if (!layer.LocalName.EndsWith("Chart", StringComparison.Ordinal) || !ReferencesAxis(layer, id)) continue;
-            bool xValues = horizontal && (layer.IsChart("scatterChart") || layer.IsChart("bubbleChart"));
-            foreach (OfficeXmlNode series in layer.Children()) {
-                if (series.LocalName != "ser") continue;
-                OfficeXmlNode values;
-                if (xValues) {
-                    values = series.Child(NsC, "xVal");
-                } else {
-                    values = series.Child(NsC, "val");
-                    if (values.IsNone) values = series.Child(NsC, "yVal");
-                }
-                OfficeXmlNode code = values.IsNone ? default : values.FirstDescendant(NsC, "formatCode");
-                yield return code.IsNone ? null : code.InnerText;
-            }
-        }
-    }
-
-    internal static bool IsWorkbookLinked(OfficeXmlNode owner) =>
-        owner.Child(NsC, "numFmt").BoolAttr("sourceLinked") == true &&
-        !owner.Ancestor(NsC, "chartSpace").Child(NsC, "externalData").IsNone;
-
-    private static bool IsGeneral(string? format) =>
-        string.IsNullOrWhiteSpace(format) || string.Equals(format, "General", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Whether the spreadsheet cell formatter the chart renderer uses can display values with this format.
     /// </summary>
     internal static bool IsDrawableNumberFormat(string? format) {
-        if (IsGeneral(format)) return true;
+        if (OfficeOpenXmlChartSourceFormats.IsGeneral(format)) return true;
         if (format!.Length > OfficeChartLayout.MaxNumberFormatLength) return false;
         if (!OfficeIMO.Spreadsheet.SpreadsheetNumberFormatSyntax.Parse(format).IsValid) return false;
         // Sample a value from each numeric section; the text section never formats a chart value, and a

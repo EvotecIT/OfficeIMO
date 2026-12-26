@@ -1,6 +1,6 @@
 # Archive codecs and containers design
 
-`OfficeIMO.Archives` reads ZIP, 7z, CAB, MSI, TAR and gzip, writes deterministic ZIP, MSZIP and LZX CAB, TAR and gzip, and owns extraction safety, budgets, read plans and verified copies. This page sets the target codec and container set beyond that, where each piece lives, the order it lands in and how it is proved. Open work lives in the [roadmap](ROADMAP.md#archive-containers); delivered behaviour moves to the [archive support matrix](../Sources/OfficeIMO.Archives/SUPPORT.md).
+`OfficeIMO.Archives` reads ZIP, 7z, CAB, MSI, TAR and gzip, writes deterministic ZIP, MSZIP and LZX CAB, TAR and gzip, and owns extraction safety, budgets, read plans and verified copies. This page sets the target codec and container set beyond that, where each piece lives, the order it lands in and how it is proved. Open work lives in the [roadmap](Roadmap/archives.md); delivered behaviour moves to the [archive support matrix](../Sources/OfficeIMO.Archives/SUPPORT.md).
 
 ## Goals
 
@@ -25,7 +25,7 @@ ZIP and gzip use a managed Deflate decoder with 32 KiB of history. CAB and other
 Core consumers retain their own qualified paths. The 7z reader supports
 Copy, LZMA and LZMA2 with an optional final Delta filter, and BZip2 in simple
 data folders. Managed writers cover ZIP, CAB, ar, cpio, TAR, gzip, Zstandard,
-LZ4, bzip2 and the Copy profile of 7z.
+xz, lzip, LZ4, bzip2, Brotli, ISO 9660, and 7z with Copy, LZMA or LZMA2.
 
 New readers enter through signature detection, passive inventory, planning,
 verified member reads and staged extraction. The Reader adapter uses the engine
@@ -67,7 +67,7 @@ No new packages. Codecs live in `OfficeIMO.Archives` and `OfficeIMO.Core`:
 | 7z, AES | `7zFormat.txt`; [independent AES wire specification](../Build/Archives/SevenZipAes/7Z-AES-WIRE.md) | Qualified AES payload and encrypted-header reader profiles |
 | bzip2 | Published format descriptions and reference binaries | [Qualified wire specification](officeimo.bzip2-wire-specification.md) |
 | Deflate64 | APPNOTE names method 9; [independent wire evidence](../Build/Archives/SevenZipDeflate/README.md) | Qualified ZIP method 9 and 7z data folders |
-| PPMd H and I | Independent description checked against 7-Zip output | ZIP method 98 and 7z data folders, read-only |
+| PPMd H and I | Independent description checked against 7-Zip output; [block notes for legacy RAR](../Build/Archives/RarLegacy/RAR4-PPMD.md) | ZIP method 98, 7z data folders and legacy RAR members, read-only |
 | BCJ/branch filters | Named in xz and 7z formats; [independent branch-filter evidence](../Build/Archives/SevenZipBranchFilters/README.md) | All eight simple filters qualified for 7z data folders and xz blocks |
 | Quantum (CAB) | No Microsoft specification; only independent descriptions of the format | Planned; which description counts as the source is part of the open specification decision |
 | CAB creation | [MS-CAB] for the container and MSZIP; for LZX, the LZX data compression format document from Microsoft's Cabinet SDK ([MS-PATCH] LZX DELTA is a derivative, not the CAB format itself) | Written specifications. The CAB LZX writer follows [LZXFMT.DOC](https://am.net/lib/tools/Microsoft/cab-sdk/DOCS/LZXFMT.DOC) for verbatim and uncompressed blocks. |
@@ -96,7 +96,7 @@ checks. Larger dictionaries and algorithm version 1 require separate evidence.
 
 ## Delivery evidence
 
-The [roadmap](ROADMAP.md#archive-containers) tracks open archive work. New format
+The [roadmap](Roadmap/archives.md) tracks open archive work. New format
 profiles use fixtures from independent producers, stable resource limits and
 structured corruption diagnostics where the parser can name a byte offset.
 Validate written archives with an independent decoder and compare exact bytes

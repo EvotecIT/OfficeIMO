@@ -24,6 +24,17 @@ internal static class SpreadsheetAddressConverter {
         return parsed!.Format(SpreadsheetAddressDialect.OpenDocument);
     }
 
+    /// <summary>
+    /// The base cell a named range records when its OpenDocument address is a whole row or column: its first cell. Null
+    /// when the address starts at a cell, which then is the base.
+    /// </summary>
+    internal static string? WholeRangeBaseCellAddress(string address) {
+        SpreadsheetCellReference start = SpreadsheetRangeReference.Parse(address, SpreadsheetAddressDialect.OpenDocument).Start;
+        if (start.IsCell) return null;
+        string sheet = start.SheetName == null ? string.Empty : "$'" + start.SheetName.Replace("'", "''") + "'";
+        return sheet + "." + ToA1(checked((int)(start.Row ?? 1)), start.Column ?? 1);
+    }
+
     internal static string OpenAddressToExcel(string address) =>
         SpreadsheetRangeReference.TryParse(address, SpreadsheetAddressDialect.OpenDocument,
             out SpreadsheetRangeReference? parsed)

@@ -59,7 +59,8 @@ public static partial class WordPdfConverterExtensions {
                         groupStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
                         RenderNativeParagraphShapeGroups(pdf, paragraph, new[] { view },
                             ResolveNativeParagraphAlign(paragraph, allowJustify: false), options, groupStyle, ref imageCount, null,
-                            runningStory: defaults.RunningContentContext != null);
+                            runningStory: defaults.RunningContentContext != null,
+                            layOutText: CreateNativeGroupTextLayout(pdf, defaults.RunningContentSection ?? paragraph.GetBodySection(), getMarker, notes, options, defaults, fontMap));
                         if (groupStyle.AnchoredCanvas != null) {
                             pdf.Paragraph(builder => builder.AddLineBreak().FontSize(global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphFontSize(paragraph,
                                 defaults, GetNativeParagraphStyleDefaults(paragraph)))), style: groupStyle);
@@ -69,7 +70,7 @@ public static partial class WordPdfConverterExtensions {
                     }
                     if (view.Shape is WordShape shape) {
                         Flush();
-                        if (RenderNativeShape(pdf, shape, spacingAfter: 0D)) ReportNativeLineEnds(shape, options, child);
+                        if (RenderNativeShape(pdf, shape, options, ref imageCount, spacingAfter: 0D)) ReportNativeLineEnds(shape, options, child);
                         else if (options != null)
                             AddNativeExportWarning(options, "native-mixed-drawable-unsupported", "mixed text-box paragraph",
                                 "A sibling shape could not be mapped by the shared drawing renderer.");

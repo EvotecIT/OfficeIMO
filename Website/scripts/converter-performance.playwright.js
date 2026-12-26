@@ -293,7 +293,64 @@ async (page) => {
   if (await projectDownload.getAttribute('download') !== 'schedule.mpp' || !(await projectPreview.innerText()).includes('Install'))
     throw new Error('Project XML did not produce the requested MPP14 copy.');
 
+  // Every tool in the directory runs its sample once with only the engine files its page declares. A shared class that
+  // needs an engine the page doesn't load fails here, even when the tools that do load it keep working.
+  const typePages = pages => page.locator('.bt-grid-picker__field input').fill(pages);
+  const settings = {
+    'extract-pages': () => typePages('1-2'),
+    'delete-pages': () => typePages('2'),
+    'rotate-pages': () => typePages('1'),
+    'reorder-pages': () => typePages('6,1-5'),
+    'fill-pdf-form': () => page.locator('[data-bt-stage]').getByLabel('Inspector').fill('Anna Nowak'),
+    'sign-pdf': async () => {
+      await page.locator('[data-bt-stage] [data-way="type"]').click();
+      await page.locator('[data-bt-stage]').getByLabel('Your name').fill('Anna Nowak');
+    },
+    'protect-pdf': async () => {
+      await page.locator('input[name="userPassword"]').fill('officeimo-sample');
+      await page.locator('input[name="userPassword__confirm"]').fill('officeimo-sample');
+    }
+  };
+  const lazyEngines = await page.evaluate(async () => {
+    const loader = await (await fetch('/apps/officeimo-converter/_framework/dotnet.js')).text();
+    const list = loader.match(/"lazyAssembly":\s*(\[[^\]]*\])/);
+    return list ? JSON.parse(list[1]).map(asset => ({ file: asset.name, assembly: asset.virtualPath })) : [];
+  });
+  if (!lazyEngines.length) throw new Error('The published engine lists no on-demand files.');
+  await page.goto(`${origin}/convert/`, { waitUntil: 'domcontentloaded' });
+  const toolIds = await page.locator('.imo-browser-tools a[data-tool]').evaluateAll(links => [...new Set(links.map(link => link.getAttribute('data-tool')))]);
+  const toolFailures = [];
+  for (const toolId of toolIds) {
+    requests.length = 0;
+    try {
+      await page.goto(`${origin}/browser/${toolId}/`, { waitUntil: 'domcontentloaded' });
+      const tool = page.locator('[data-browser-tool]');
+      const output = page.locator('[data-bt-output]');
+      const run = page.locator('[data-bt-run]');
+      const finished = () => page.waitForFunction(() => document.querySelector('[data-bt-output]')?.hasAttribute('data-result-state'), null, { timeout: 60000 });
+      if (await page.locator('[data-bt-sample]').count()) {
+        await page.locator('[data-bt-sample]').click();
+        await page.locator('[data-bt-files] li').first().waitFor({ state: 'visible', timeout: 60000 });
+      }
+      if (settings[toolId]) await settings[toolId]();
+      if (!await tool.getAttribute('data-auto') && !await tool.getAttribute('data-live')) {
+        await page.waitForFunction(() => !document.querySelector('[data-bt-run]').disabled, null, { timeout: 60000 });
+        await run.click();
+      }
+      await finished();
+      if (await output.getAttribute('data-result-state') !== 'ok') throw new Error((await page.locator('.bt-verdict').innerText()).replace(/\s+/g, ' '));
+      // The preview brings its own fonts; everything else has to be declared by the page.
+      const declared = (await tool.getAttribute('data-assemblies')).split(',').concat('OfficeIMO.Web.Fonts.wasm', 'OfficeIMO.Web.Fonts.Fallback.wasm');
+      const undeclared = lazyEngines.filter(engine => !declared.includes(engine.assembly) && requests.some(url => url.endsWith('/' + engine.file)));
+      if (undeclared.length) throw new Error('loaded undeclared engine files: ' + undeclared.map(engine => engine.assembly).join(', '));
+    } catch (error) {
+      toolFailures.push(`${toolId}: ${error.message.split('\n')[0]}`);
+    }
+  }
+  if (!toolIds.length || toolFailures.length) throw new Error(`${toolFailures.length} of ${toolIds.length} browser tools failed on their sample. ${toolFailures.join(' | ')}`);
+
   return JSON.stringify({
+    toolsRun: toolIds.length,
     directoryMilliseconds,
     interactiveMilliseconds,
     startupMilliseconds,

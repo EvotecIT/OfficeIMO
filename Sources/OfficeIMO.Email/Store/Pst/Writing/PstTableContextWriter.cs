@@ -23,12 +23,12 @@ internal static class PstTableContextWriter {
     internal static PstWriterContextResult Write(PstWriterFile file,
         IEnumerable<PstWriterTableRow> sourceRows, int codePage,
         IReadOnlyCollection<MapiProperty> requiredColumns,
-        Action<EmailStoreDiagnostic>? reportDiagnostic, string location) =>
+        Action<EmailDiagnostic>? reportDiagnostic, string location) =>
         Write(file, sourceRows, codePage, new PstWriterTableLayout(requiredColumns), reportDiagnostic, location);
 
     internal static PstWriterContextResult Write(PstWriterFile file,
         IEnumerable<PstWriterTableRow> sourceRows, int codePage, PstWriterTableLayout layout,
-        Action<EmailStoreDiagnostic>? reportDiagnostic, string location) {
+        Action<EmailDiagnostic>? reportDiagnostic, string location) {
         PstWriterTableLayout.Column[] columns = layout.Columns;
         if (columns.Length > MaxColumns) {
             throw new NotSupportedException("A PST Table Context cannot contain more than 255 columns.");
@@ -85,7 +85,7 @@ internal static class PstTableContextWriter {
                         } catch (Exception exception) when (exception is ArgumentException ||
                             exception is InvalidCastException || exception is FormatException ||
                             exception is OverflowException || exception is NotSupportedException) {
-                            reportDiagnostic?.Invoke(new EmailStoreDiagnostic(
+                            reportDiagnostic?.Invoke(EmailDiagnostic.ForStore(
                                 "EMAIL_STORE_PST_WRITE_TABLE_CELL_OMITTED",
                                 string.Concat("Table property 0x",
                                     property.PropertyTag.ToString("X8", CultureInfo.InvariantCulture),

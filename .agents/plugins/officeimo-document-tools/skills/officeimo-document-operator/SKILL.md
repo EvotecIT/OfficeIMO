@@ -18,6 +18,8 @@ Use the plugin's declared `officeimo_*` MCP tools. They return compact structure
 5. Call `officeimo_list_capabilities` only when format support is uncertain; filter by extension.
 6. Before a document is shared, call `officeimo_inspect_hidden_data`, then `officeimo_remove_hidden_data` to a new output path. Keep the default kinds unless the user chooses otherwise; add `provenance` only when the user wants Content Credentials and AI-generated declarations removed, and `hidden-content` or `tracked-changes` only when they accept changes to visible content.
 
+Use `officeimo_check_accessibility` for accessibility issues in Word, Excel and PowerPoint files. For Crystal, RDL and RDLC files, call `officeimo_inspect_report` before `officeimo_export_report`. For Access databases, `officeimo_export_access` writes a table or its attachments to new files, and `officeimo_edit_access` previews row edits; save them only after the user confirms the preview.
+
 `officeimo_convert` writes Markdown or Reader JSON, or runs a catalog conversion route chosen by the source and output extensions, such as `pdf` from DOCX, ODT, Markdown, HTML, EML, MSG, EPUB or Visio, `docx` from Markdown, HTML, RTF or ODT, and `odt`, `ods` or `odp` from Office files. Email PDF renders the message with its header, body, inline images and attachment list. The output extension selects the format; pass `format` only to confirm it or to ask for `reader-json`, and a format that does not fit the extension is refused. `json` from YAML, TOML, CSV, TSV, XML, JSONL or XLSX is the data itself; `reader-json` is the Reader document. If a pair is rejected, call `officeimo_list_capabilities` with `operation: "convert"` for the source extension instead of guessing another format.
 
 For iWork ZIP files and directory packages, `officeimo_convert` also accepts the matching `docx`, `xlsx`, or `pptx` destination and `pdf`. Keep default strict acceptance unless the user explicitly accepts partial Office reconstruction. PDF always requires complete editable content; embedded previews and partial output are rejected. Retain `sourceSha256`, the workflow publication status, and per-stage fidelity diagnostics. Directory packages use the same allowed-root checks and captured source identity as file inputs.
@@ -32,6 +34,17 @@ pages, `officeimo_decrypt_pdf` decrypts with host-provided owner credentials,
 and `officeimo_sanitize_pdf` write smaller or inert copies. Flattening omits native text, forms, links, signatures and
 attachments; explain that result and use `acknowledgeRasterOutput=true` only when
 the user's requested raster copy covers that loss.
+
+Use `officeimo_add_pdf_page_numbers`, `officeimo_add_pdf_watermark` and
+`officeimo_crop_pdf` for page edits. Cropping hides content and keeps it in the
+file, so never present it as removal. `officeimo_protect_pdf` and
+`officeimo_sign_pdf` take the names of environment variables the host admitted,
+never a password; ask the user to set one when none is admitted. Sign last, and
+only with the certificate the user named: page edits, protection and repair refuse
+a signed PDF. A visible signature needs `page`, `position` or `imagePath`; ask where
+it goes when the user didn't say. Pass `timestampServer` only when the user asked for
+a timestamp and the host admitted that server. For a damaged PDF, call `officeimo_plan_pdf_repair` before
+`officeimo_repair_pdf`.
 
 Use `officeimo_convert_pdf_to_pdfa` for an archival PDF/A copy. Keep the default
 `profile` unless the user chose otherwise. Pass `attachments=refuse` unless the user

@@ -174,8 +174,9 @@ internal static partial class WordRunFormatting {
             ColumnCount = declaredColumns > 0 ? declaredColumns : maximumColumns;
         }
 
+        // Word paints no bands when the style leaves their size out.
         private int ReadBandSize(string name) =>
-            Chain.Select(style => style.WChild("tblPr").WChild(name).WInt32("val")).FirstOrDefault(size => size.HasValue) ?? 1;
+            Chain.Select(style => style.WChild("tblPr").WChild(name).WInt32("val")).FirstOrDefault(size => size.HasValue) ?? 0;
 
         private static bool HasFormatting(OfficeXmlNode conditional) =>
             conditional.WChild("rPr").FirstChild.Exists || conditional.WChild("pPr").FirstChild.Exists ||

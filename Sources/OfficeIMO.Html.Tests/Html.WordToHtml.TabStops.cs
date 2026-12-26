@@ -402,14 +402,14 @@ namespace OfficeIMO.Tests {
             Assert.Contains("text-indent:0", centred.GetAttribute("style"), StringComparison.Ordinal);
         }
 
-        // Word stops a tab at the left indent of a paragraph with a hanging indent, unless an older layout's
-        // compatibility option turns that stop off.
+        // Word stops a typed tab at the left indent of a paragraph with a hanging indent. The compatibility option
+        // about indents as tab stops only covers the tab after a list number.
         [Theory]
-        [InlineData(false, 720, "18pt")]
-        [InlineData(true, 2880, "126pt")]
-        public void WordToHtml_HangingIndent_AddsAStopAtTheLeftIndent(bool turnedOff, int position, string width) {
+        [InlineData(false)]
+        [InlineData(true)]
+        public void WordToHtml_HangingIndent_AddsAStopAtTheLeftIndent(bool numberingIgnoresIndent) {
             using WordDocument document = WordDocument.Create();
-            if (turnedOff) {
+            if (numberingIgnoresIndent) {
                 document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
                 document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = true;
             }
@@ -422,8 +422,8 @@ namespace OfficeIMO.Tests {
 
             IElement box = TabBoxes(document).First();
 
-            Assert.Equal(position.ToString(System.Globalization.CultureInfo.InvariantCulture), box.GetAttribute("data-word-tab-position"));
-            Assert.Contains("min-width:" + width, box.GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Equal("720", box.GetAttribute("data-word-tab-position"));
+            Assert.Contains("min-width:18pt", box.GetAttribute("style"), StringComparison.Ordinal);
         }
 
         // A positional tab relative to the indents goes to the indented edge: the right one for a right tab.

@@ -50,6 +50,7 @@ namespace OfficeIMO.Word {
                 WordCustomProperties.Write(this);
                 if (_documentVariables != null) WordDocumentVariables.Write(this);
                 _bibliography?.Write(this);
+                FillPropertyFields();
             }
             return owned.CurrentBytes();
         }

@@ -79,6 +79,38 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         return FormatDateTimeValue(sample, formatCode, sectionValue);
     }
 
+    /// <summary>
+    /// Whether any section of a format shows a day, month, year or era year. Times, quoted letters and scientific
+    /// notation are not dates.
+    /// </summary>
+    internal static bool HasCalendarDate(string? formatCode) {
+        if (string.IsNullOrWhiteSpace(formatCode)) return false;
+        var syntax = SpreadsheetNumberFormatSyntax.Parse(formatCode!);
+        return syntax.IsValid && !string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase) &&
+            (RequiresCalendarDate(syntax) || syntax.Tokens.Where((token, index) => IsEraYear(syntax.Tokens, index)).Any());
+    }
+
+    /// <summary>Writes a year given as e, which Office shows like yyyy outside East Asian calendars, as yyyy.</summary>
+    internal static string ReplaceEraYears(string formatCode) {
+        if (formatCode.IndexOfAny(new[] { 'e', 'E' }) < 0) return formatCode;
+        var syntax = SpreadsheetNumberFormatSyntax.Parse(formatCode);
+        return !syntax.IsValid ? formatCode
+            : string.Concat(syntax.Tokens.Select((token, index) => IsEraYear(syntax.Tokens, index) ? "yyyy" : token.Text));
+    }
+
+    // An e that no digit placeholder precedes and no sign follows, as in "e/m/d" but not in "0.00E+00" or "General".
+    private static bool IsEraYear(IReadOnlyList<SpreadsheetNumberFormatToken> tokens, int index) =>
+        IsLetterE(tokens[index]) &&
+        (index == 0 || tokens[index - 1].Kind != SpreadsheetNumberFormatTokenKind.Placeholder &&
+            tokens[index - 1].Kind != SpreadsheetNumberFormatTokenKind.DecimalSeparator && !IsLetter(tokens[index - 1])) &&
+        (index + 1 >= tokens.Count || !IsLetter(tokens[index + 1]) && tokens[index + 1].Text is not ("+" or "-"));
+
+    private static bool IsLetterE(SpreadsheetNumberFormatToken token) =>
+        token.Kind == SpreadsheetNumberFormatTokenKind.Other && token.Text is "e" or "E";
+
+    private static bool IsLetter(SpreadsheetNumberFormatToken token) =>
+        token.Kind == SpreadsheetNumberFormatTokenKind.Other && char.IsLetter(token.Text[0]) && !IsLetterE(token);
+
     private static bool RequiresCalendarDate(SpreadsheetNumberFormatSyntax syntax) {
         for (int index = 0; index < syntax.Tokens.Count; index++) {
             if (TryReadMeridiem(syntax, index, out _, out int lastIndex)) { index = lastIndex; continue; }
@@ -123,12 +155,14 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         return syntax.IsValid && syntax.Tokens.Any(token => ElapsedUnit(token) != '\0');
     }
 
-    /// <summary>Recognizes fractional-second placeholders without treating literals as precision.</summary>
-    internal static bool HasFractionalSecondToken(string formatCode) {
+    /// <summary>Whether a format shows seconds, whose rounding needs the time as stored rather than rounded to milliseconds.</summary>
+    internal static bool HasSecondToken(string formatCode) {
         var syntax = SpreadsheetNumberFormatSyntax.Parse(formatCode);
-        return syntax.IsValid && syntax.Tokens.Select((_, index) => index)
-            .Any(index => IsFractionalSecond(syntax.Tokens, index));
+        return syntax.IsValid && syntax.Tokens.Any(IsSecond);
     }
+
+    private static bool IsSecond(SpreadsheetNumberFormatToken token) => ElapsedUnit(token) == 's'
+        || token.Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol && token.Text[0] is 's' or 'S';
 
     /// <summary>Formats Excel-style elapsed time from a serial measured in days.</summary>
     internal static bool TryFormatElapsedValue(double value, string formatCode, out string text, IFormatProvider? provider = null) {
@@ -212,11 +246,14 @@ internal static partial class SpreadsheetNumberFormatDisplay {
     // the seconds, minutes, hours and calendar date instead of printing an inconsistent tail.
     private static bool TryRoundTemporalTicks(long ticks, IReadOnlyList<SpreadsheetNumberFormatToken> tokens, out long rounded) {
         rounded = ticks;
-        int precision = 7;
+        // Seconds shown without a fraction round too, while a format that stops at minutes cuts them off.
+        int precision = tokens.Any(IsSecond) ? 0 : 7;
+        bool fraction = false;
         for (int index = 0; index < tokens.Count; index++) {
             if (!IsFractionalSecond(tokens, index)) continue;
             if (tokens[index].Text.Length > 7) return false;
-            precision = Math.Min(precision, tokens[index].Text.Length);
+            precision = fraction ? Math.Min(precision, tokens[index].Text.Length) : tokens[index].Text.Length;
+            fraction = true;
         }
         long quantum = 1;
         for (int index = precision; index < 7; index++) quantum *= 10;

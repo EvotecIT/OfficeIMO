@@ -230,9 +230,9 @@ internal sealed partial class OlmStoreReader {
 
     private void AddAttachment(EmailDocument document, string? sourcePath, string? fileName,
         string? contentType, string? contentId, string location) {
-        if (document.Attachments.Count >= _options.MaxAttachmentsPerItem) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem),
-                document.Attachments.Count + 1L, _options.MaxAttachmentsPerItem);
+        if (document.Attachments.Count >= _options.MaxAttachments) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachments),
+                document.Attachments.Count + 1L, _options.MaxAttachments);
         }
 
         var attachment = new EmailAttachment {
@@ -245,7 +245,7 @@ internal sealed partial class OlmStoreReader {
         };
         document.AttachmentList.Add(attachment);
         if (sourcePath == null || sourcePath.Trim().Length == 0) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_OLM_ATTACHMENT_PATH_MISSING",
                 "An attachment has no archive entry path.",
                 OfficeDiagnosticSeverity.Warning,
@@ -253,7 +253,7 @@ internal sealed partial class OlmStoreReader {
             return;
         }
         if (!TryNormalizeArchivePath(sourcePath, out string normalized)) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_OLM_ATTACHMENT_PATH_UNSAFE",
                 "An attachment path was rejected because it is not archive-root relative.",
                 OfficeDiagnosticSeverity.Warning,
@@ -261,7 +261,7 @@ internal sealed partial class OlmStoreReader {
             return;
         }
         if (!_entries.TryGetValue(normalized, out ZipArchiveEntry? entry)) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_OLM_ATTACHMENT_MISSING",
                 "The attachment entry referenced by the item is absent from the archive.",
                 OfficeDiagnosticSeverity.Warning,
@@ -399,12 +399,18 @@ internal sealed partial class OlmStoreReader {
 
     private static void PreserveScalarProperties(EmailDocument document, XElement item) {
         if (item.HasAttributes) {
-            document.Properties["Olm:ItemAttributes"] = new XElement(item.Name, item.Attributes()).ToString(SaveOptions.DisableFormatting);
+            var attributes = new XElement(item.Name, item.Attributes());
+            // Without the prefix that the collection declares, the name can need the default namespace the item declares otherwise.
+            if (item.Parent != null) _ = new XElement(item.Parent.Name, item.Parent.Attributes().Where(attribute => attribute.IsNamespaceDeclaration), attributes);
+            document.Properties["Olm:ItemAttributes"] = attributes.ToString(SaveOptions.DisableFormatting);
         }
         var repeatedNames = new HashSet<string>(item.Elements().GroupBy(element => element.Name.LocalName,
             StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1).Select(group => group.Key), StringComparer.OrdinalIgnoreCase);
-        string[] structured = item.Elements().Where(element => element.HasElements || element.HasAttributes ||
-            repeatedNames.Contains(element.Name.LocalName)).Select(element => element.ToString(SaveOptions.DisableFormatting)).ToArray();
+        // Outlook marks a body with xml:space, which says nothing about the message. A second copy of the text would double
+        // what a long message takes.
+        string[] structured = item.Elements().Where(element => element.HasElements || repeatedNames.Contains(element.Name.LocalName) ||
+            element.HasAttributes && !(IsProjectedLargeBody(element.Name.LocalName, document.OutlookItemKind) &&
+                element.Attributes().All(attribute => attribute.Name == XNamespace.Xml + "space"))).Select(element => element.ToString(SaveOptions.DisableFormatting)).ToArray();
         if (structured.Length > 0) document.Properties["Olm:StructuredProperties"] = structured;
         foreach (XElement element in item.Elements().Where(element => !element.HasElements)) {
             string name = element.Name.LocalName;

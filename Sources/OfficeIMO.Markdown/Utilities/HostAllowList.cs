@@ -13,12 +13,13 @@ internal static class HostAllowList {
             h = h.Substring(1, h.Length - 2);
         }
 
-        // Best-effort IDN normalization. For typical ASCII hosts, this is a no-op.
-        if (NeedsIdn(h)) {
-            try { h = Idn.GetAscii(h); } catch { /* best-effort */ }
-        }
+        return ToAscii(h).ToLowerInvariant();
+    }
 
-        return h.ToLowerInvariant();
+    // Best-effort IDN normalization. For typical ASCII hosts, this is a no-op.
+    internal static string ToAscii(string host) {
+        if (!NeedsIdn(host)) return host;
+        try { return Idn.GetAscii(host); } catch { return host; }
     }
 
     private static bool NeedsIdn(string s) {

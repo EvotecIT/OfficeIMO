@@ -343,10 +343,20 @@ OfficeConversionReport webpPages = source.SaveAsImages("status-pages", imageOpti
 
 HTML image export uses the PDF page scenes. SVG keeps proven PDF glyph contours and the logical source as accessibility labels, including admitted finite zero-advance text. See the [PDF image-export contract](../Docs/officeimo.pdf-guide.md#export-pdf-pages-as-images) for the supported spans and text-fallback limits.
 
-The default style mode keeps OfficeIMO's established document layout: an
-uninset body and Arial fallback. Select the bounded browser user-agent defaults
-when a screen or application capture should begin with the conventional
-eight-pixel body margin and generic serif family:
+The default style mode keeps OfficeIMO's established document layout in images
+and editable output: an uninset body and Arial fallback. PDF output made with
+`new HtmlPdfExportOptions()` keeps the Arial fallback but takes a browser's
+default spacing, so an unstyled page breaks much like the browser's own print
+output: an eight-pixel body margin, 40-pixel indents for lists, descriptions,
+quotes and figures, separate margins for each heading level, no extra gap
+between list items or below tables, and table cells centered vertically. Author
+styles and the `valign` attribute win over all of these. Options created from
+existing ones, as in `new HtmlPdfExportOptions(renderOptions)`, keep the spacing
+of the options they are given.
+
+Select the bounded browser user-agent defaults when a screen or application
+capture should begin with the conventional eight-pixel body margin and generic
+serif family:
 
 ```csharp
 var browserOptions = new HtmlRenderOptions {
@@ -558,6 +568,10 @@ CSS `display: table`, `inline-table`, `table-row`, `table-cell`, and table row g
 
 In-flow `::before` and `::after` text on tables, rows, row groups, cells and captions participates in layout. Printed link destinations such as `content: attr(href)` retain their text and link actions. Generated blocks include their authored widths, padding, borders and margins.
 
+Absolutely positioned `::before` and `::after` boxes whose own element is their containing block use all four insets: opposite insets stretch an automatic width or height, percentages resolve against the containing box, and automatic margins centre a sized box. Generated boxes with a flex or grid display align their text inside the box, and an empty `content` string still creates a flex item, such as a divider line. A generated flex or grid box that mixes images with text keeps normal flow, a generated flex item with an image and text keeps only the text, and explicit tracks on a generated grid box are not sized. These cases report `HtmlRenderFlexLayoutPending` or `HtmlRenderGridLayoutPending`.
+
+A horizontal rule is an ordinary block. An authored border style replaces the default one-pixel line on its side, an authored background replaces the line altogether, and `height` and `width` size the box. `<center>` and the `align` attribute on `div` and table parts also move child tables and sized blocks, while text inside a nested table returns to its own alignment.
+
 Preformatted blocks preserve spaces and line breaks through nested styled text and generated content. Set `white-space: normal` when that text should use ordinary whitespace.
 
 Paged tables use the same layout and retained scene for PDF, SVG, and raster output. Tables fragment at legal row boundaries unless whole-table `break-inside:avoid` is authored. Ordinary scroll containers with `overflow:auto` or `scroll` flow across pages at legal boundaries. Use `break-inside:avoid` to keep a panel together; authored clipping and bounded scroll snapshots still apply. The final repeated footer completes the table; a following authored page break, page-name change or page-side request does not generate another table continuation. Distinct empty successor boundaries remain separate.
@@ -572,7 +586,9 @@ Column sets outside the ordinary auto-fill and terminal spanning-set subsets des
 
 Generated content on table, row and row-group boxes that is floated, absolutely or fixed positioned, or uses another table display is omitted with `HtmlRenderTableValueUnsupported`; in-flow inline and block generated content on those boxes participates in layout, as described above. CSS-only column boxes, `display: contents` within a table boundary and orphan internal table boxes inside inline flow receive an approximation diagnostic. Additional captions receive an omission diagnostic. `ThrowIfLoss` rejects these losses.
 
-Floated tables retain row breaks and repetition metadata through anonymous, inline and list wrappers. In one horizontal nowrap flex row or one ordinary auto grid row, top-aligned, auto-height items paginate their tables independently. Each item reserves space for its own repeated header and footer; the shorter flow stops repeating when it ends, and following content stays after its final row. PDF, PNG and SVG consume the same paged scene.
+Floated tables retain row breaks and repetition metadata through anonymous, inline and list wrappers. In one horizontal nowrap flex row or one ordinary auto grid row, top-aligned or stretched auto-height items paginate their tables independently. Each item reserves space for its own repeated header and footer; the shorter flow stops repeating when it ends, and following content stays after its final row. Stretched neighbors extend to the end of the row. A table alone in its grid or flex row repeats its groups as in block flow. PDF, PNG and SVG consume the same paged scene.
+
+Forced breaks before or after a grid or flex item start its whole row on a new page. A break inside an item applies when the items beside it have ended; otherwise it is ignored. `break-before` and `break-after: avoid` keep neighboring rows together. A grid or flex row on `body` uses the same rules, but its children are stacked when the arrangement would drop a forced break or a repeated table group, or when it uses named pages, page sizes that differ, or generated images.
 
 This parallel subset requires constant page geometry and reserved body space. Nested parallel regions, wrapped/reversed or cross-aligned flex rows, multi-row/spanning grids, bounded heights, transformed/clipped items and internal forced page breaks retain their existing fragmentation limits. Changing page geometry retains source layout with `HtmlRenderPagePseudoGeometryPending`. Outside the subset, source groups may remain unrepeated. Detached table groups retain their source occurrences when repetition cannot preserve ancestor opacity, transforms or paint clipping. Fragmentation reports the same repetition-suppression diagnostics as shared-offset conflicts: `HtmlRenderTableHeaderRepeatSuppressed` or `HtmlRenderTableFooterRepeatSuppressed`. `ThrowIfLoss` rejects those approximations.
 
@@ -696,8 +712,16 @@ In ordinary horizontal flow, `::first-letter` selects its original in-flow lette
 before suppressing text at `font-size:0`, including generated `::before` text.
 A font size that resolves above zero restores only the selected fragment; the
 remaining zero-size text stays suppressed. Font and color properties not overridden
-by the pseudo-element retain the selected descendant's values. Intrinsic min/max
+by the pseudo-element retain the selected descendant's values, including the bold or
+italics of an inline element. Inline elements in the first line, and the first letter,
+inherit from `::first-line`, and their own declarations win over it. Intrinsic min/max
 sizing measures the same restored content used by the shared scene and PDF output.
+
+A `::first-letter` with `float:left` or `float:right` becomes a drop cap: the letter gets
+its own shrink-to-fit box with its margins, borders, padding and background, and the
+first lines start at the top of the paragraph and wrap beside it. At a page break the
+letter stays with its first lines, so the start of the paragraph moves to the next page
+instead of the letter alone.
 
 Supported inline SVG font and paint presentation attributes participate in the CSS cascade before layout. A label's `font-family`, `font-size` and `font-weight` attributes can override inherited HTML fonts, while author CSS and inline declarations retain their cascade priority. Relative font weights resolve once before inheritance, and nested text adds a baseline shift only when that element declares one.
 
@@ -812,7 +836,18 @@ Horizontal block flow shares float exclusions across ordinary nested and sibling
 blocks. Side-specific `clear` advances the following block; independent formatting
 contexts fit beside a float or move below it when their width cannot fit. Block
 backgrounds paint below floats, and normal text paints above them. Float paint
-metadata survives page fragmentation without repeating its text label. A float can move whole to the next page; browser-style float splitting and placement beside adjacent tables are not qualified.
+metadata survives page fragmentation without repeating its text label.
+
+Floats follow the CSS placement order: a float never starts above an earlier one,
+one that doesn't fit the current line waits for the next, and negative margins,
+clearfix pseudo-elements and `<br clear>` work as in browsers. `align="left"` and
+`align="right"` on images, tables and iframes float them, with `hspace` and
+`vspace` around images. Gallery rows fill the rest of a page before continuing on
+the next. A small float that doesn't fit there moves whole. A float taller than
+half a page starts on the current page when it may break there, without
+`break-inside: avoid` and with a safe break past the middle of the free space;
+otherwise it moves whole too.
+Splitting a small float and placement beside adjacent tables are not qualified.
 
 ## Optional bridges
 

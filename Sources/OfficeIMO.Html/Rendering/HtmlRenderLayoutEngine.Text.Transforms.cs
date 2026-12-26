@@ -77,8 +77,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (CanUseFontSmallCaps(run.Text, run.Style, capitals)) {
                 fontStyles ??= new Dictionary<HtmlRenderBoxStyle, HtmlRenderBoxStyle>();
                 if (!fontStyles.TryGetValue(run.Style, out HtmlRenderBoxStyle? fontStyle)) {
-                    fontStyle = run.Style.Clone();
-                    fontStyle.TextFeatureSettings = OfficeOpenTypeSmallCaps.WithSmallCaps(run.Style.TextFeatureSettings, capitals);
+                    fontStyle = HtmlRenderStyleOrigin.Adjust(run.Style, style =>
+                        style.TextFeatureSettings = OfficeOpenTypeSmallCaps.WithSmallCaps(style.TextFeatureSettings, capitals));
                     fontStyles.Add(run.Style, fontStyle);
                 }
                 runs[index] = run.CloneText(run.Text, run.LogicalText, fontStyle, run.IsFirstLetter);
@@ -134,6 +134,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private readonly HashSet<object> _reportedSyntheticSmallCaps = new HashSet<object>();
 
+    private static HtmlRenderBoxStyle CreateSyntheticSmallCapsStyle(HtmlRenderBoxStyle style) =>
+        HtmlRenderStyleOrigin.Adjust(style, static small => small.Font = small.Font.WithSize(small.Font.Size * SyntheticSmallCapsScale));
+
     // Synthesized pieces keep their source case as logical text, so extraction returns what the author wrote.
     private static int SynthesizeSmallCaps(IList<HtmlInlineRun> runs, int index, HtmlInlineRun run, bool capitals, bool split) {
         string text = run.Text;
@@ -157,8 +160,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         pieces.Add((text.Substring(pieceStart), small ?? false));
 
         int inserted = 0;
-        HtmlRenderBoxStyle smallStyle = run.Style.Clone();
-        smallStyle.Font = run.Style.Font.WithSize(run.Style.Font.Size * SyntheticSmallCapsScale);
+        HtmlRenderBoxStyle smallStyle = CreateSyntheticSmallCapsStyle(run.Style);
         for (int piece = 0; piece < pieces.Count; piece++) {
             (string upper, string logical) = Uppercase(pieces[piece].Text, culture);
             if (piece == 0) {

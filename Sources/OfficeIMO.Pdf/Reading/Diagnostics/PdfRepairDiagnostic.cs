@@ -29,6 +29,12 @@ public sealed class PdfRepairDiagnostic {
     /// <summary>Whether the reader recovered the issue or only reported it.</summary>
     public PdfRepairDisposition Disposition { get; }
 
+    /// <summary>The pages that this damage took away, as far as a readable /Count tells; zero when that is unknown.</summary>
+    internal int MissingPages { get; private set; }
+
+    internal void SetMissingPages(double? declared, int found) =>
+        MissingPages = declared > found ? (int)Math.Min(int.MaxValue, Math.Ceiling(declared.Value - found)) : 0;
+
     /// <summary>True when the lenient reader applied a deterministic recovery.</summary>
     public bool WasRecovered => Disposition == PdfRepairDisposition.Recovered;
 }

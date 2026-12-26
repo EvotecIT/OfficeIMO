@@ -37,9 +37,14 @@ internal static class ExcelDrawingMarkup {
     internal static OfficeXmlNode Child(OfficeXmlNode parent, int ns, string name) =>
         Children(parent).FirstOrDefault(child => child.Is(ns, name));
 
-    // Excel reads only ECMA-376 markup in drawings, so an Office-extension choice falls back.
-    private static OfficeXmlNode SelectedBranch(OfficeXmlNode alternate) =>
-        alternate.Tree is { } tree
-            ? new OfficeXmlNode(tree, OfficeMarkupCompatibility.SelectBranch(tree, alternate.Node, OfficeMarkupCompatibility.IsEcma376))
-            : default;
+    // Drawings are read as ECMA-376 markup, so an Office-extension choice falls back. Excel leaves that fallback empty
+    // for objects older versions cannot show; the extension choice is then the only copy of the object.
+    private static OfficeXmlNode SelectedBranch(OfficeXmlNode alternate) {
+        if (alternate.Tree is not { } tree) return default;
+        var branch = new OfficeXmlNode(tree, OfficeMarkupCompatibility.SelectBranch(tree, alternate.Node, OfficeMarkupCompatibility.IsEcma376));
+        return branch.FirstChild.Exists ? branch
+            : new OfficeXmlNode(tree, OfficeMarkupCompatibility.SelectBranch(tree, alternate.Node, static required =>
+                OfficeMarkupCompatibility.IsEcma376(required)
+                || required?.StartsWith("http://schemas.microsoft.com/office/", StringComparison.Ordinal) == true));
+    }
 }

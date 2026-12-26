@@ -23,7 +23,8 @@ public sealed class PowerPointChartAppearanceIntegrityTests {
         });
         using var bytes = new MemoryStream(document.ToBytes());
         using var reopened = PowerPointDocument.Load(bytes);
-        Assert.Equal(overrideWithStraightLine, reopened.Slides.Single().Charts.Single().TryGetOfficeSnapshot(out _));
+        Assert.True(reopened.Slides.Single().Charts.Single().TryGetOfficeSnapshot(out var snapshot));
+        Assert.Equal(!overrideWithStraightLine, snapshot.Data.Series.Single().LineDetails?.Smooth == true);
         Assert.Empty(reopened.ValidateWithSchema());
     }
 

@@ -25,12 +25,25 @@ public sealed class FastTransferMessage {
 
     internal int CodePage { get; }
 
-    /// <summary>Projects this message to the common email model and returns any projection diagnostics.</summary>
-    public EmailReadResult ToEmailDocument(CancellationToken cancellationToken = default) {
+    /// <summary>Reads one framed MS-OXCFXICS FastTransfer message from concatenated transfer buffers, with all its subobjects.</summary>
+    /// <param name="stream">Readable source stream, which stays open.</param>
+    /// <param name="options">Limits and code page, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <exception cref="InvalidDataException">The content is malformed or unsupported.</exception>
+    public static FastTransferMessage Load(Stream stream, FastTransferLoadOptions? options = null,
+        CancellationToken cancellationToken = default) => Core.Internal.OfficeReportDelivery.LoadValue("FastTransfer", options?.OnReport,
+            () => FastTransferMessageReader.Read(stream, options, cancellationToken));
+
+    /// <summary>Converts this message to the common email model.</summary>
+    /// <param name="options">Property limits and the callback that receives the findings of the conversion, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the conversion.</param>
+    public EmailDocument ToEmailDocument(EmailLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        EmailLoadOptions effective = (options ?? EmailLoadOptions.Defaults).Validated();
         var diagnostics = new List<EmailDiagnostic>();
-        var state = new MsgParserState(EmailLoadOptions.Defaults, diagnostics, cancellationToken);
+        var state = new MsgParserState(effective, diagnostics, cancellationToken);
         EmailDocument document = Project(state, "fast-transfer");
-        return new EmailReadResult(document, diagnostics, 0);
+        effective.OnReport?.Invoke(new EmailLoadReport(document.Format, diagnostics.AsReadOnly(), 0, 1));
+        return document;
     }
 
     private EmailDocument Project(MsgParserState state, string location) {

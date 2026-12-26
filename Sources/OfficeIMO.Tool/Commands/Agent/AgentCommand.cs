@@ -1,4 +1,5 @@
 using OfficeIMO.Tool.Agent;
+using OfficeIMO.Tool.Commands.Reader;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool.Commands.Agent;
@@ -121,9 +122,12 @@ Output is one compact JSON object. Inspect or search first, then fetch selected 
         } catch (NotSupportedException exception) {
             await standardError.WriteLineAsync(exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.UnsupportedInput;
+        } catch (Exception exception) when (exception is ReaderToolOutputException or KeyNotFoundException) {
+            await standardError.WriteLineAsync("Agent operation failed: " + exception.Message).ConfigureAwait(false);
+            return (int)OfficeImoToolExitCode.OperationFailed;
         } catch (Exception exception) {
-            await standardError.WriteLineAsync(
-                "Agent operation failed: " + exception.GetType().Name + ": " + exception.Message)
+            await standardError.WriteLineAsync("Agent operation failed: " + (OfficeIMO.Workflows.WorkflowFailureText.Describe(exception)
+                ?? "An unexpected error occurred (" + exception.GetType().Name + ")."))
                 .ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OperationFailed;
         }

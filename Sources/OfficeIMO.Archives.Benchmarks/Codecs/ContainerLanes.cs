@@ -57,7 +57,7 @@ internal static class ContainerLanes {
     internal static IReadOnlyList<CreateLane> Creators() => new CreateLane[] {
         new("zip-stored", "OfficeIMO", input => OfficeWrite(input, OfficeArchiveFormat.Zip, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Stored })),
         new("zip-stored", "System.IO.Compression", input => SioZip(input, CompressionLevel.NoCompression)),
-        new("zip-stored", "SharpCompress", input => ScWrite(input, ScArchiveType.Zip, new ScZipWriterOptions(CompressionType.None, SharpCompress.Compressors.Deflate.CompressionLevel.Default))),
+        new("zip-stored", "SharpCompress", input => ScWrite(input, ScArchiveType.Zip, new ScZipWriterOptions(CompressionType.None))),
         new("zip-stored", "SharpZipLib", input => SzlZip(input, stored: true)),
         new("zip-stored", "OneArchive", input => OneWrite(input, new ArchiveCreateOptions { LeaveOpen = true, Format = RecursiveAI.OneArchive.ArchiveFormat.Zip, Zip = new() { Method = RecursiveAI.OneArchive.Zip.ZipMethod.Store } })),
         new("zip-stored", "Meziantou", input => MzZip(input, Mz.ZipCompressionMethod.Stored)),
@@ -78,7 +78,7 @@ internal static class ContainerLanes {
 
         new("tar.gz", "OfficeIMO", input => OfficeWrite(input, OfficeArchiveFormat.TarGZip)),
         new("tar.gz", "System.Formats.Tar + GZipStream", input => DotnetTar(input, stream => new GZipStream(stream, CompressionLevel.Optimal, leaveOpen: true))),
-        new("tar.gz", "SharpCompress", input => ScWrite(input, ScArchiveType.Tar, new SharpCompress.Writers.Tar.TarWriterOptions(CompressionType.GZip, true, default))),
+        new("tar.gz", "SharpCompress", input => ScWrite(input, ScArchiveType.Tar, new SharpCompress.Writers.Tar.TarWriterOptions(CompressionType.GZip, true))),
         new("tar.gz", "SharpZipLib", SzlTarGz),
         new("tar.gz", "OneArchive", input => OneWrite(input, new ArchiveCreateOptions { LeaveOpen = true, Format = RecursiveAI.OneArchive.ArchiveFormat.Tar, Compression = RecursiveAI.OneArchive.ArchiveCompression.Gzip })),
 
@@ -163,7 +163,7 @@ internal static class ContainerLanes {
                 return archive.Entries.Where(static entry => !entry.IsDirectory).Select(static entry => (entry.FullName, entry.Length)).ToList();
             }));
             lanes.Add(new(format, "SharpCompress", static data => {
-                using var archive = ScArchiveFactory.Open(new MemoryStream(data, writable: false), new ScReaderOptions());
+                using var archive = ScArchiveFactory.OpenArchive(new MemoryStream(data, writable: false), new ScReaderOptions());
                 return archive.Entries.Where(static entry => !entry.IsDirectory).Select(static entry => (entry.Key!, entry.Size)).ToList();
             }));
         }
@@ -222,16 +222,16 @@ internal static class ContainerLanes {
         return files;
     }
 
-    private static byte[] ScWrite(ContainerInput input, ScArchiveType type, WriterOptions options) {
+    private static byte[] ScWrite(ContainerInput input, ScArchiveType type, SharpCompress.Common.Options.IWriterOptions options) {
         using var output = new MemoryStream();
-        using (IWriter writer = WriterFactory.Open(output, type, options)) {
+        using (IWriter writer = WriterFactory.OpenWriter(output, type, options)) {
             foreach ((string path, byte[] data) in input.Files) writer.Write(path, new MemoryStream(data, writable: false), Timestamp.UtcDateTime);
         }
         return output.ToArray();
     }
 
     private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> ScArchiveRead(byte[] data) {
-        using var archive = ScArchiveFactory.Open(new MemoryStream(data, writable: false), new ScReaderOptions());
+        using var archive = ScArchiveFactory.OpenArchive(new MemoryStream(data, writable: false), new ScReaderOptions());
         var files = new List<(string, ReadOnlyMemory<byte>)>();
         if (archive.IsSolid) {
             using IReader reader = archive.ExtractAllEntries();
@@ -252,7 +252,7 @@ internal static class ContainerLanes {
     }
 
     private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> ScReaderRead(byte[] data) {
-        using IReader reader = ReaderFactory.Open(new MemoryStream(data, writable: false), new ScReaderOptions());
+        using IReader reader = ReaderFactory.OpenReader(new MemoryStream(data, writable: false), new ScReaderOptions());
         var files = new List<(string, ReadOnlyMemory<byte>)>();
         while (reader.MoveToNextEntry()) {
             if (reader.Entry.IsDirectory) continue;

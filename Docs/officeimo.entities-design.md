@@ -480,4 +480,4 @@ The scheme metadata links to the format or checksum documentation. Where a schem
 
 ## Integration roadmap
 
-The [entity recognition roadmap](ROADMAP.md#entity-recognition) tracks open document, host and country-pack work. Core provides the scheme catalog, finder and masker. Invoicing and PDF use the same Core IBAN implementation and registry table.
+The [entity recognition roadmap](Roadmap/entities.md) tracks open document, host and country-pack work. Core provides the scheme catalog, finder and masker. Invoicing and PDF use the same Core IBAN implementation and registry table.

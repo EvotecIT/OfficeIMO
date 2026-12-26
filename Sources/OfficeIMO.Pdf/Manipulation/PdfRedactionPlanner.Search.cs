@@ -39,9 +39,11 @@ internal static partial class PdfRedactionPlanner {
         readOptions = PdfLoadOptions.WithArtifactText(readOptions);
         PdfReadDocument readDocument = PdfReadDocument.Open(pdf, readOptions, search.CancellationToken);
         search = search.BindPages(readDocument.Pages.Count);
+        var reading = new PdfRedactionSearchReading(readDocument);
         if (search.TextSelection == PdfRedactionTextSelection.MatchedGlyphs)
-            return SearchMatchedGlyphs(pdf, readDocument, search, expressions, layoutOptions, readOptions);
+            return SearchMatchedGlyphs(pdf, reading, search, expressions, layoutOptions, readOptions);
         PdfDocumentReadResult logical = PdfDocumentReadResult.From(readDocument, layoutOptions, search.CancellationToken);
+        reading.Logical = logical;
         search.CancellationToken.ThrowIfCancellationRequested();
         StringComparison comparison = search.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         var areas = new List<PdfRedactionArea>(); var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -78,10 +80,13 @@ internal static partial class PdfRedactionPlanner {
             .Where(page => search.SearchedPages.Count == 0 || search.SearchedPages.Contains(page))
             .Distinct().ToArray();
         var embeddedBreakSpans = new Dictionary<int, PdfTextSpan[]>();
-        if (search.LiteralText.Count > 0) {
+        var letterSpacedPages = new List<int>();
+        if (search.LiteralText.Count > 0 || expressions.Length > 0 || search.EntitySearch != null) {
             for (int pageNumber = 1; pageNumber <= readDocument.Pages.Count; pageNumber++) {
                 if (search.SearchedPages.Count > 0 && !search.SearchedPages.Contains(pageNumber)) continue;
-                PdfTextSpan[] withBreaks = readDocument.Pages[pageNumber - 1].GetTextSpans()
+                IReadOnlyList<PdfTextSpan> pageSpans = readDocument.Pages[pageNumber - 1].GetTextSpans(search.CancellationToken);
+                if (PdfTextEditor.HasLetterSpacedWords(pageSpans)) letterSpacedPages.Add(pageNumber);
+                PdfTextSpan[] withBreaks = pageSpans
                     .Where(static span => span.EmbeddedLineBreakCounts?.Any(static count => count > 0) == true).ToArray();
                 if (withBreaks.Length > 0) embeddedBreakSpans[pageNumber] = withBreaks;
             }
@@ -91,7 +96,8 @@ internal static partial class PdfRedactionPlanner {
             var nativeOptions = new PdfTextSearchOptions { MatchCase = search.MatchCase, IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(nativePages) };
             foreach (string literal in search.LiteralText) {
                 search.CancellationToken.ThrowIfCancellationRequested();
-                foreach ((PdfTextMatch hit, PdfTextSpan[][] hitLines) in PdfTextEditor.FindMatchedLines(pdf, literal, nativeOptions, readOptions, workBudget, search.CancellationToken)) {
+                foreach ((PdfTextMatch hit, PdfTextSpan[][] hitLines, bool isLetterSpaced) in PdfTextEditor.FindMatchedLines(pdf, literal, nativeOptions, readOptions, workBudget, readDocument, search.CancellationToken)) {
+                    if (isLetterSpaced) continue;
                     PdfReadPage page = readDocument.Pages[hit.PageNumber - 1];
                     PdfSelectionQuad visual = hit.VisualBounds;
                     PdfVisualBounds whole = page.TransformVisualBoundsToUser(visual.Left, visual.Top, visual.Right, visual.Bottom);
@@ -110,13 +116,16 @@ internal static partial class PdfRedactionPlanner {
                 }
             }
         }
-        foreach (PdfRedactionBlockCandidate hidden in PdfTextEditor.FindHiddenLayerBlockCandidates(pdf, search, expressions, readOptions, workBudget)) AddBlock(hidden);
+        if (letterSpacedPages.Count > 0) {
+            foreach (PdfRedactionBlockCandidate spaced in PdfTextEditor.FindLetterSpacedBlockCandidates(pdf, search, expressions, letterSpacedPages.ToArray(), readOptions, workBudget, readDocument)) AddBlock(spaced);
+        }
+        foreach (PdfRedactionBlockCandidate hidden in PdfTextEditor.FindHiddenLayerBlockCandidates(pdf, readDocument, search, expressions, readOptions, workBudget)) AddBlock(hidden);
         IReadOnlyList<PdfDiagnosticFinding> selectionFindings = Array.Empty<PdfDiagnosticFinding>();
         if (blocks.Count > 0) {
             if (search.EntitySearch != null) {
                 foreach (var block in blocks) block.CombineLabels(search.EntitySearch);
             }
-            foreach (PdfRedactionArea area in PdfTextEditor.SelectBlockGlyphs(pdf, blocks, search, readOptions, workBudget, out selectionFindings)) {
+            foreach (PdfRedactionArea area in PdfTextEditor.SelectBlockGlyphs(reading, blocks, search, workBudget, out selectionFindings)) {
                 AddArea(areas, keys, area, search.MaxCandidates, area.ContentScope);
             }
         }
@@ -133,10 +142,14 @@ internal static partial class PdfRedactionPlanner {
             for (int index = 0; index < areas.Count; index++) areas[index] = areas[index].WithSearchCriteria(textCriteria);
         }
         if (areas.Count == 0) return new PdfRedactionPlan(PdfInspector.Preflight(pdf, readOptions, search.CancellationToken), Array.Empty<PdfRedactionArea>(), Array.Empty<PdfRedactionMatch>(), NoMatchFindings(pdf, readDocument, search).Concat(selectionFindings).ToArray(), DescribeCriteria(search), PdfRedactionPlan.ComputeSourceSha256(pdf), PdfRedactionPlan.CapturePageIdentities(readDocument, Array.Empty<PdfRedactionArea>()), searchMatchCase: search.MatchCase, searchRegexOptions: search.RegexOptions, searchRegexTimeout: search.RegexTimeout, searchPageNumbers: search.SearchedPages.ToArray(), entitySearch: search.EntitySearch);
-        PdfRedactionPlan planned = Plan(pdf, areas.Select(area => area.WithSearchCriteria(textCriteria)), layoutOptions, readOptions, search.CancellationToken);
+        PdfRedactionPlan planned = PlanSearched(pdf, areas.Select(area => area.WithSearchCriteria(textCriteria)), layoutOptions, readOptions, reading, search.CancellationToken);
         search.CancellationToken.ThrowIfCancellationRequested();
         return new PdfRedactionPlan(planned.Preflight, planned.Areas, planned.Matches, planned.Findings.Concat(selectionFindings).ToArray(), DescribeCriteria(search), planned.SourceSha256, planned.PageIdentities, planned.ReviewedTextObjectScopes, search.MatchCase, search.RegexOptions, search.RegexTimeout, alternateTextSections: planned.AlternateTextSections, alternateTextPlacements: planned.AlternateTextPlacements) { ClearedFields = planned.ClearedFields };
     }
+
+    private static PdfRedactionPlan PlanSearched(byte[] pdf, IEnumerable<PdfRedactionArea> areas, PdfTextLayoutOptions? layoutOptions,
+        PdfLoadOptions? readOptions, PdfRedactionSearchReading reading, CancellationToken cancellationToken) =>
+        Plan(pdf, areas, layoutOptions, readOptions, includeHiddenOptionalContentText: false, excludeGeneratedRedactionMarks: false, cancellationToken, reading);
 
     // A note on a page with no text match can still hold the searched word. The area gives that page a place
     // in the plan, so the annotation is listed for review, without painting anything or touching page content.

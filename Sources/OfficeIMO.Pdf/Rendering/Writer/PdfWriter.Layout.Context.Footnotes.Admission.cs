@@ -12,7 +12,10 @@ internal static partial class PdfWriter {
             double spacingAfter, bool closesContainer = true) {
             double closing = closesContainer ? GetClosingTextPadding(spacingAfter) : 0D;
             if (paintingFootnotes || spacingAfter <= 0D || closing >= spacingAfter) return closing;
-            return HasPageFootnotes || HasUnscheduledFootnote(lines.Skip(start).SelectMany(line => line))
+            // Where the space below a line may run into the notes, the paragraph's own space does too, except under a
+            // reference whose note is still to be placed.
+            return currentOpts.LineSpaceMayRunIntoFootnotes ? (lines.Count > 0 && HasUnscheduledFootnote(lines[lines.Count - 1]) ? spacingAfter : closing)
+                : HasPageFootnotes || HasUnscheduledFootnote(lines.Skip(start).SelectMany(line => line))
                 ? spacingAfter : closing;
         }
 
@@ -45,7 +48,9 @@ internal static partial class PdfWriter {
                 double advance = 0D;
                 for (int line = start; line < mandatoryEnd; line++) advance += heights[line];
                 double bottom = y - before - advance - (mandatoryEnd == lines.Count ? closingPadding : 0D);
-                if (!TryReserveFootnotes(lines, start, mandatoryEnd - start, bottom, commit: false)) {
+                // A line moves along with its note where the paragraph may break before it.
+                bool breaksBefore = index - start >= Math.Max(1, minimumLines) && lines.Count - index >= minimumTailLines;
+                if (!TryReserveFootnotes(lines, start, mandatoryEnd - start, bottom, commit: false, mayLeaveNotes: !breaksBefore)) {
                     // Paint only body preceding the reference. The reference and its first legal
                     // note fragment move together; previews have not consumed either identity.
                     take = minimumLines >= lines.Count - start ? 0 : index - start;

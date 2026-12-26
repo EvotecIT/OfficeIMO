@@ -174,7 +174,7 @@ public sealed class EmailConversationGraph {
         IReadOnlyList<EmailConversationEdge> edges, IReadOnlyList<EmailConversation> conversations,
         IReadOnlyList<EmailConversationDuplicateMessageId> duplicateMessageIds,
         IReadOnlyList<EmailConversationOrphanReply> orphanReplies,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics, int itemsScanned, int itemMetadataReads,
+        IReadOnlyList<EmailDiagnostic> diagnostics, int itemsScanned, int itemMetadataReads,
         bool itemLimitReached, bool edgeLimitReached, bool isComplete) {
         Nodes = nodes;
         Edges = edges;
@@ -207,7 +207,7 @@ public sealed class EmailConversationGraph {
     /// <summary>Replies with a missing or ambiguous declared Internet parent.</summary>
     public IReadOnlyList<EmailConversationOrphanReply> OrphanReplies { get; }
     /// <summary>Build, limit, malformed-identity, and recoverable-read diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>Items retained in the graph.</summary>
     public int ItemsScanned { get; }
     /// <summary>Successful selective metadata reads.</summary>

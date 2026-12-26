@@ -25,14 +25,23 @@ public partial class MarkdownDocument : MarkdownObject {
         }
     }
 
-    private readonly List<IMarkdownBlock> _blocks = new();
+    private readonly List<IMarkdownBlock> _blockItems = new();
     private IMarkdownBlock? _lastBlock;
     private IFrontMatterMarkdownBlock? _frontMatter;
     private MarkdownParseInfo? _parseResult;
 
+    /// <summary>The document was read with rules that let emphasis marks work between punctuation and CJK letters.</summary>
+    internal bool ReadWithCjkFriendlyEmphasis { get; set; }
+
+    // An address in the text is ordinary text to the reader of this document, not a link.
+    internal bool ReadWithoutBareAddresses { get; set; }
+
+    // A tag in the text is ordinary text to the reader of this document.
+    internal bool ReadWithoutTags { get; set; }
+
     /// <summary>Makes room for a parse that expects about <paramref name="count"/> blocks.</summary>
     internal void ReserveBlocks(int count) {
-        if (_blocks.Capacity < count) _blocks.Capacity = count;
+        if (_blockItems.Capacity < count) _blockItems.Capacity = count;
     }
 
     /// <summary>Creates a new, empty Markdown document.</summary>
@@ -68,7 +77,7 @@ public partial class MarkdownDocument : MarkdownObject {
     }
 
     internal void ReplaceBlocks(IEnumerable<IMarkdownBlock>? blocks) {
-        _blocks.Clear();
+        BoundBlocks.Clear();
         _lastBlock = null;
         ClearParseOwnedState();
         if (blocks == null) {
@@ -81,7 +90,7 @@ public partial class MarkdownDocument : MarkdownObject {
                 continue;
             }
 
-            _blocks.Add(block);
+            BoundBlocks.Add(block);
             _lastBlock = block;
         }
 
@@ -324,13 +333,13 @@ public partial class MarkdownDocument : MarkdownObject {
     private IReadOnlyList<IMarkdownBlock> BuildTopLevelBlocks() {
         MarkdownObjectTreeBinder.BindDocument(this);
         if (_frontMatter == null) {
-            return _blocks;
+            return BoundBlocks;
         }
 
-        var blocks = new List<IMarkdownBlock>(_blocks.Count + 1) {
+        var blocks = new List<IMarkdownBlock>(BoundBlocks.Count + 1) {
             (IMarkdownBlock)_frontMatter
         };
-        blocks.AddRange(_blocks);
+        blocks.AddRange(BoundBlocks);
         return blocks;
     }
 
@@ -390,6 +399,7 @@ public partial class MarkdownDocument : MarkdownObject {
     /// </summary>
     [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Uses reflection over an arbitrary runtime type. For NativeAOT, call FrontMatter<T> or pass a dictionary.")]
     public MarkdownDocument FrontMatter(object data) {
+        CompletePendingBinding();
         _frontMatter = FrontMatterBlock.FromObject(data);
         MarkdownObjectTreeBinder.BindDocument(this);
         return this;
@@ -398,6 +408,7 @@ public partial class MarkdownDocument : MarkdownObject {
     /// <summary>Sets YAML front matter from a type known at publish time. See <see cref="FrontMatterBlock.FromObject{T}(T)"/>.</summary>
     public MarkdownDocument FrontMatter<
         [System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties)] T>(T data) {
+        CompletePendingBinding();
         _frontMatter = FrontMatterBlock.FromObject(data);
         MarkdownObjectTreeBinder.BindDocument(this);
         return this;
@@ -406,6 +417,7 @@ public partial class MarkdownDocument : MarkdownObject {
     /// <summary>Sets the caption of the last block when it takes one (an image or code block).</summary>
     /// <exception cref="InvalidOperationException">The last block does not take a caption.</exception>
     public MarkdownDocument Caption(string caption) {
+        CompletePendingBinding();
         if (_lastBlock is not ICaptionable captionable) {
             throw new InvalidOperationException("The last block does not take a caption. Captions apply to image and code blocks.");
         }
@@ -449,16 +461,16 @@ public partial class MarkdownDocument : MarkdownObject {
         if (opts.IncludeTitle) {
             var heading = new HeadingBlock(opts.TitleLevel, opts.Title);
             if (opts.PlaceAtTop) {
-                _blocks.Insert(0, heading);
-                _blocks.Insert(1, placeholder);
+                BoundBlocks.Insert(0, heading);
+                BoundBlocks.Insert(1, placeholder);
             } else {
-                _blocks.Add(heading);
-                _blocks.Add(placeholder);
+                BoundBlocks.Add(heading);
+                BoundBlocks.Add(placeholder);
             }
         } else if (opts.PlaceAtTop) {
-            _blocks.Insert(0, placeholder);
+            BoundBlocks.Insert(0, placeholder);
         } else {
-            _blocks.Add(placeholder);
+            BoundBlocks.Add(placeholder);
         }
         _lastBlock = placeholder;
         MarkdownObjectTreeBinder.BindDocument(this);
@@ -469,7 +481,7 @@ public partial class MarkdownDocument : MarkdownObject {
         MarkdownHeadingIdentifierStyle headingIdentifierStyle, System.Threading.CancellationToken cancellationToken) {
         // A snapshot of the blocks: an extension that adds blocks while the document is written
         // does not change what this pass renders.
-        var realized = new System.Collections.Generic.List<IMarkdownBlock>(_blocks);
+        var realized = new System.Collections.Generic.List<IMarkdownBlock>(BoundBlocks);
         var headingCatalog = MarkdownHeadingCatalog.Create(realized, headingIdentifierStyle, cancellationToken);
         bool hasTocPlaceholder = false;
         for (int i = 0; i < realized.Count && !hasTocPlaceholder; i++) {

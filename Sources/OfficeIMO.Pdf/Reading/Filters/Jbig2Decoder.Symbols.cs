@@ -249,7 +249,6 @@ internal static partial class Jbig2Decoder {
                 coding.Integers = new IntegerContexts(CreateContexts);
                 coding.IdContexts = CreateContexts(1 << (codeLength + 1));
             }
-            Charge((long)info.Width * info.Height);
             Bitmap region = DecodeTextRegion(coding, info.Width, info.Height, instances, symbols, stripLog, referenceCorner, transposed,
                 combination, defaultPixel, dsOffset, refine, refinementTemplate, refinementAt);
             Place(segment, region, info);

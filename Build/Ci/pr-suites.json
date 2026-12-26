@@ -5,6 +5,7 @@
     "Build/Project/Evidence/2026-09-16/html-h4-visual-acceptance/macos/html-corpus-acceptance.md",
     "Build/Project/Evidence/2026-09-16/html-h4-visual-acceptance/windows/html-corpus-acceptance.md",
     "Docs/ROADMAP.md",
+    "Docs/Roadmap/*.md",
     "Docs/building-and-releasing.md",
     "Docs/officeimo.html-engine-design.md"
   ],
@@ -31,6 +32,7 @@
     "global.json",
     "Directory.Build.*",
     "Directory.Packages.*",
+    "Build/Ci/Save-CheckDownload.ps1",
     "Build/Ci/Save-PowerShellTools.ps1",
     "Build/Ci/powershell-tools.json",
     "Build/Test-AotProjectCoverage.ps1",
@@ -43,6 +45,13 @@
     "Build/CompatibilityCatalog/**",
     "Assets/**",
     "Sources/OfficeIMO.TestAssets/**"
+  ],
+  "native_aot_inputs": [
+    "Build/Test-AotProjectCoverage.ps1",
+    "Build/Test-AotScenarios.ps1",
+    "Directory.Build.*",
+    "Sources/OfficeIMO.Studio.Native/Test-NativeEngine.ps1",
+    "global.json"
   ],
   "shared_inputs": [
     ".github/actions/contract-selection/**",
@@ -64,6 +73,8 @@
   "path_suites": {
     "studio-apple": [
       ".github/workflows/studio-apple.yml",
+      "Build/Ci/Save-CheckDownload.ps1",
+      "Build/Studio/Apple/add-engine-stand-ins.sh",
       "Apple/**",
       "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-high-resolution-image.pdf"
     ],
@@ -71,6 +82,7 @@
       ".github/workflows/powershell-dotnet.yml",
       ".github/workflows/powershell-tests.yml",
       ".github/actions/powershell-modules/**",
+      "Build/Ci/Save-CheckDownload.ps1",
       "Build/Ci/Save-PowerShellTools.ps1",
       "Build/Ci/powershell-tools.json",
       "PowerShell/PSWriteOffice/PSWriteOffice.*",
@@ -313,6 +325,7 @@
       "OfficeIMO.AsciiDoc.Markdown.Tests",
       "OfficeIMO.AsciiDoc.Tests",
       "OfficeIMO.Bibliography.Tests",
+      "OfficeIMO.BrowserData.Tests",
       "OfficeIMO.Csv.Tests",
       "OfficeIMO.ChartForgeX.Markdown.Tests",
       "OfficeIMO.ChartForgeX.Tests",
@@ -392,6 +405,10 @@
     {
       "name": "Bibliography",
       "project": "Sources/OfficeIMO.Bibliography.Tests/OfficeIMO.Bibliography.Tests.csproj"
+    },
+    {
+      "name": "BrowserData",
+      "project": "Sources/OfficeIMO.BrowserData.Tests/OfficeIMO.BrowserData.Tests.csproj"
     },
     {
       "name": "CSV",

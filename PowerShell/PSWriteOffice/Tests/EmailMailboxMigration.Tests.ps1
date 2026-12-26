@@ -36,7 +36,7 @@ Describe 'Outlook mailbox migration commands' {
             AllowLoss = $true
         }
         $plan = Get-OfficeEmailMigrationPlan @migrationInput
-        $plan.GetType().FullName | Should -Be 'OfficeIMO.Email.Store.EmailStoreMailboxMigrationPlan'
+        $plan.GetType().FullName | Should -Be 'OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationPlan'
         $plan.CanMigrate | Should -BeTrue
         Test-Path -LiteralPath $destination | Should -BeFalse
         Test-Path -LiteralPath $plan.CheckpointDirectory | Should -BeFalse
@@ -46,10 +46,10 @@ Describe 'Outlook mailbox migration commands' {
         Test-Path -LiteralPath $plan.CheckpointDirectory | Should -BeFalse
 
         $migration = Convert-OfficeEmailStore @migrationInput
-        $migration.GetType().FullName | Should -Be 'OfficeIMO.Email.Store.EmailStoreMailboxMigrationReport'
+        $migration.GetType().FullName | Should -Be 'OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport'
         $migration.IsCommitted | Should -BeTrue
         $verification = Test-OfficeEmailMigration -LiteralPath $destination
-        $verification.GetType().FullName | Should -Be 'OfficeIMO.Email.Store.EmailStoreMailboxMigrationVerification'
+        $verification.GetType().FullName | Should -Be 'OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationVerification'
         $verification.IsSuccessful | Should -BeTrue
         $verification.ItemCount | Should -Be 1
     }

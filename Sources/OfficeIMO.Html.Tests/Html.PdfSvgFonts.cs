@@ -45,4 +45,27 @@ public sealed class HtmlPdfSvgFontTests {
             && diagnostic.LossKind == OfficeConversionLossKind.Failure
             && diagnostic.Message.Contains("U+0119", StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData(850)]
+    [InlineData(550)]
+    public void SvgTextUsesTheSameNumericWeightFaceAsHtmlText(int weight) {
+        string data = Convert.ToBase64String(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", "RobotoFlex.ttf")));
+        string faces = string.Concat(new[] { 400, 700, 850 }.Select(face =>
+            "@font-face{font-family:Variable;src:url('data:font/ttf;base64," + data + "');font-weight:" + face + "}"));
+        string svgText = "<text y='27' font-family='Variable' font-size='28' font-weight='" + weight + "'>Hamburg</text>";
+        string html = "<style>" + faces + "p{font:28px Variable}</style>"
+            + "<p style='font-weight:400'>Hamburg</p><p style='font-weight:" + weight + "'>Hamburg</p>"
+            + "<svg width='400' height='40'>" + svgText + "</svg>";
+
+        byte[] bytes = HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions()).ToBytes();
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        double[] widths = pdf.GetPage(1).GetWords().Where(word => word.Text == "Hamburg")
+            .OrderByDescending(word => word.BoundingBox.Bottom)
+            .Select(word => Math.Round(word.Letters.Sum(letter => letter.Width), 1)).ToArray();
+        Assert.Equal(3, widths.Length);
+        Assert.True(widths[1] > widths[0]);
+        Assert.Equal(widths[1], widths[2]);
+    }
 }

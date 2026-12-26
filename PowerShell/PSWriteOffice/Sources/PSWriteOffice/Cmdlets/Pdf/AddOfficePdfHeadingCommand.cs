@@ -55,7 +55,7 @@ public sealed class AddOfficePdfHeadingCommand : PSCmdlet
 
     /// <summary>Heading alignment.</summary>
     [Parameter]
-    public OfficeAlignment Alignment { get; set; } = OfficeAlignment.Left;
+    public OfficeAlignment Alignment { get; set; } = OfficeAlignment.Start;
 
     /// <summary>Optional heading color. Named colors and hexadecimal values are accepted.</summary>
     [Parameter]

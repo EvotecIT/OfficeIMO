@@ -1,0 +1,15 @@
+{
+  "kind": "fixed",
+  "pr": 4778,
+  "packages": [
+    "OfficeIMO.Reader.Word",
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.GoogleDocs",
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Word.Markdown",
+    "OfficeIMO.Word.OpenDocument",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Word.Rtf"
+  ],
+  "description": "Word exports keep text they used to leave out. In every output: paragraphs and tables inside block `w:customXml`. In every output except parts of PDF: text inside `w:bdo` and `w:dir` direction marks. In Google Docs, ODT, RTF and the Reader: block content controls, and tables and controls in footnotes and endnotes. In ODT and Google Docs: a cell after a horizontally merged one, which ODT dropped and Google Docs put in the wrong column. Google Docs also writes endnotes as footnotes and nested tables as paragraphs of their cell, reports both, and puts the text of notes in different cells of a table at the right marks. RTF keeps smart tags, inline `w:customXml`, header and note tables and the first line of a table of contents. HTML and Markdown keep the entries of an index and of a list of figures instead of the headings. ODT keeps nested tables and tables in headers and footers, and ODT and Google Docs write equations as text on one line, such as `(a)/(b)`, and report them; `UnsupportedFeatures.Equations` of the Google Docs options now defaults to `Flatten` for this. HTML keeps content controls in headers, fields and links in ruby text and one-line notes with a custom mark. The Reader keeps equations, and in chunks the notes of table cells. `ExtractMarkdownChunks` keeps block controls, text boxes, equations and nested tables, writes each note once, and drops the data of an oversized image before it cuts text. Markdown writes a text box once, also in code paragraphs, and keeps the text beside it. What follows a custom note mark in its run is kept."
+}

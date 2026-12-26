@@ -9,19 +9,21 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static readonly HashSet<string> Supported = new(StringComparer.Ordinal) {
             "sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData",
-            "sheetProtection", "autoFilter", "mergeCells", "conditionalFormatting", "dataValidations",
-            "hyperlinks", "printOptions", "pageMargins", "pageSetup", "headerFooter",
-            "rowBreaks", "colBreaks", "ignoredErrors", "legacyDrawing", "tableParts", "drawing",
+            "sheetProtection", "autoFilter", "sortState", "mergeCells", "conditionalFormatting", "dataValidations",
+            "phoneticPr", "hyperlinks", "printOptions", "pageMargins", "pageSetup", "headerFooter",
+            "rowBreaks", "colBreaks", "ignoredErrors", "legacyDrawing", "legacyDrawingHF", "tableParts", "drawing",
         };
 
-        // An extension list holding only Office 2010 validation rules is written with the ordinary validation records.
+        // Office 2010 validation rules are written with the ordinary validation records.
         internal static bool IsSupported(OfficeXmlNode element) =>
             element.NamespaceId == Spreadsheet
-            && (Supported.Contains(element.LocalName) || element.LocalName == "extLst" && IsValidationOnlyExtensionList(element));
+            && (Supported.Contains(element.LocalName) || element.LocalName == "extLst" && IsSupportedExtensionList(element));
 
-        private static bool IsValidationOnlyExtensionList(OfficeXmlNode extensionList) {
+        private static bool IsSupportedExtensionList(OfficeXmlNode extensionList) {
             foreach (OfficeXmlNode extension in extensionList.Children()) {
-                if (!extension.Is(Spreadsheet, "ext") || !ExcelSheet.IsDataValidationOnlyExtension(extension)) return false;
+                if (!extension.Is(Spreadsheet, "ext")) return false;
+                if (!ExcelSheet.IsDataValidationOnlyExtension(extension) && !extension.Children().ToList().All(static child => child.NamespaceUri == Biff12.XlsbFutureRecord.Excel2010
+                    && child.LocalName is XlsbExtendedConditionalFormattingWriter.ElementName or Biff12.XlsbSparklineCodec.ElementName)) return false;
             }
             return true;
         }
@@ -53,17 +55,22 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(sheet);
             string? legacyId = sheet.WorksheetMetadataRoot.Child(Spreadsheet, "legacyDrawing")
                 .Attribute(OfficeXmlNamespaces.Relationships, "id");
+            string? headerId = sheet.WorksheetMetadataRoot.Child(Spreadsheet, XlsbWorksheetHeaderPictures.ElementName)
+                .Attribute(OfficeXmlNamespaces.Relationships, "id");
             bool hasNotes = worksheet.FirstPartOfKind(ExcelPartKind.WorksheetComments).Exists;
             foreach (var (relationshipId, part) in worksheet.Parts) {
                 switch (part.Kind) {
                     case ExcelPartKind.WorksheetComments:
                     case ExcelPartKind.Table:
                     case ExcelPartKind.Drawings:
+                    case ExcelPartKind.PrinterSettings:
+                    case ExcelPartKind.ThreadedComments:
+                    case ExcelPartKind.Pivot:
                         continue;
                     case ExcelPartKind.VmlDrawing when legacyId != null && relationshipId == legacyId && hasNotes:
                         continue;
-                    case ExcelPartKind.ThreadedComments:
-                        return "threaded comments; legacy notes (SetComment) are supported";
+                    case ExcelPartKind.VmlDrawing when headerId != null && relationshipId == headerId:
+                        continue;
                     default:
                         return "relationship-backed content";
                 }

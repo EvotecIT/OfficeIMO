@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store.Tests;
@@ -10,8 +11,8 @@ public sealed class PstReaderTests {
         pst.Position = 7;
         ost.Position = 9;
 
-        Assert.Equal(EmailStoreFormat.Pst, EmailStoreReader.DetectFormat(pst, "wrong.ost"));
-        Assert.Equal(EmailStoreFormat.Ost, EmailStoreReader.DetectFormat(ost, "wrong.pst"));
+        Assert.Equal(EmailStoreFormat.Pst, EmailStore.DetectFormat(pst, "wrong.ost"));
+        Assert.Equal(EmailStoreFormat.Ost, EmailStore.DetectFormat(ost, "wrong.pst"));
         Assert.Equal(7, pst.Position);
         Assert.Equal(9, ost.Position);
     }
@@ -20,7 +21,7 @@ public sealed class PstReaderTests {
     public void ReadsUnicodePstHierarchyAndProjectsMessagesThroughOfficeImoEmail() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create());
 
-        EmailStoreReadResult result = new EmailStoreReader().Read(stream, "mailbox.pst");
+        EmailStoreReadResult result = EmailStore.ReadAll(stream, "mailbox.pst");
 
         Assert.False(result.HasErrors);
         Assert.Equal(EmailStoreFormat.Pst, result.Store.Format);
@@ -45,7 +46,7 @@ public sealed class PstReaderTests {
     [Fact]
     public void SummaryProjectionCountsFilteredPstPropertyRecordsAgainstTheScanLimit() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create());
-        using EmailStoreSession session = EmailStoreSession.Open(
+        using EmailStore session = EmailStore.Open(
             stream,
             "mailbox.pst",
             new EmailStoreReaderOptions { MaxPropertiesPerItem = 2 });
@@ -63,7 +64,7 @@ public sealed class PstReaderTests {
     public void ReadsAnsiPstHierarchyAndProjectsMessagesThroughOfficeImoEmail() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(ansi: true));
 
-        EmailStoreReadResult result = new EmailStoreReader().Read(stream, "mailbox.pst");
+        EmailStoreReadResult result = EmailStore.ReadAll(stream, "mailbox.pst");
 
         Assert.False(result.HasErrors);
         Assert.Equal("Test Store", result.Store.DisplayName);
@@ -84,7 +85,7 @@ public sealed class PstReaderTests {
             .Concat(new byte[] { 0x93, 0xFA, 0x96, 0x7B, 0x00 }).ToArray();
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             ansi: true, ansiSubject: (storedSubject, internetCodePage, messageCodePage)));
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst");
+        using EmailStore session = EmailStore.Open(stream, "mailbox.pst");
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
 
         string expected = prefix + "日本";
@@ -98,7 +99,7 @@ public sealed class PstReaderTests {
     public void ReadsCyclicEncodedPstDataBlocks() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(cryptMethod: 2));
 
-        EmailStoreReadResult result = new EmailStoreReader().Read(stream, "mailbox.pst");
+        EmailStoreReadResult result = EmailStore.ReadAll(stream, "mailbox.pst");
 
         Assert.False(result.HasErrors);
         EmailStoreItem message = Assert.Single(
@@ -113,7 +114,7 @@ public sealed class PstReaderTests {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             ost: true, fourK: true, compressBlocks: compressed));
 
-        EmailStoreReadResult result = new EmailStoreReader().Read(stream, "mailbox.ost");
+        EmailStoreReadResult result = EmailStore.ReadAll(stream, "mailbox.ost");
 
         Assert.False(result.HasErrors);
         Assert.Equal(EmailStoreFormat.Ost, result.Store.Format);
@@ -127,7 +128,7 @@ public sealed class PstReaderTests {
     public void ProjectsEmbeddedPstMessagesFromAttachmentSubnodes() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(includeEmbeddedMessage: true));
 
-        EmailStoreReadResult result = new EmailStoreReader().Read(stream, "mailbox.pst");
+        EmailStoreReadResult result = EmailStore.ReadAll(stream, "mailbox.pst");
 
         Assert.False(result.HasErrors);
         EmailStoreItem message = Assert.Single(
@@ -146,13 +147,13 @@ public sealed class PstReaderTests {
     public void EmbeddedPstObjectAttachmentsHonorAttachmentByteLimit() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             includeEmbeddedMessage: true));
-        var reader = new EmailStoreReader(new EmailStoreReaderOptions {
+        var options = new EmailStoreReaderOptions {
             MaxAttachmentBytes = 16,
             MaxTotalAttachmentBytes = 1024
-        });
+        };
 
         Assert.Throws<OfficeLimitExceededException>(() =>
-            reader.Read(stream, "mailbox.pst"));
+            EmailStore.ReadAll(stream, "mailbox.pst", options));
     }
 
     [Fact]
@@ -175,7 +176,7 @@ public sealed class PstReaderTests {
             MaxAttachmentBytes = 16,
             MaxTotalAttachmentBytes = 16
         };
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst", options);
+        using EmailStore session = EmailStore.Open(stream, "mailbox.pst", options);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
 
         EmailStoreItem item = session.ReadItem(reference,
@@ -188,7 +189,7 @@ public sealed class PstReaderTests {
 
     [Fact]
     public void StoreProjectionOptionsPreserveSelectiveDecodedPropertyLimit() {
-        var storeOptions = new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 4_096 };
+        var storeOptions = new EmailStoreReaderOptions { MaxDecodedPropertyBytes = 4_096 };
 
         EmailLoadOptions projectionOptions = EmailStoreMessageReader.CreateOptions(
             storeOptions,
@@ -201,9 +202,9 @@ public sealed class PstReaderTests {
     [Fact]
     public void PreservesEmbeddedAttachmentMetadataWhenDepthLimitIsZero() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(includeEmbeddedMessage: true));
-        var reader = new EmailStoreReader(new EmailStoreReaderOptions { MaxNestedMessageDepth = 0 });
+        var options = new EmailStoreReaderOptions { MaxNestedMessageDepth = 0 };
 
-        EmailStoreReadResult result = reader.Read(stream, "mailbox.pst");
+        EmailStoreReadResult result = EmailStore.ReadAll(stream, "mailbox.pst", options);
 
         EmailAttachment attachment = Assert.Single(
             Assert.Single(result.Store.Folders, folder => folder.Name == "Inbox").Items.Single().Document.Attachments);
@@ -213,10 +214,31 @@ public sealed class PstReaderTests {
     }
 
     [Fact]
+    public void AttachmentsThatShareBlocksCountAgainstOneItem() {
+        // Eight attachments with one long name in one block. Each fits the limit, all of them don't.
+        EmailStoreReaderOptions options = new() { MaxDecodedPropertyBytes = 16 * 1024 };
+        Assert.Equal(2, Read(attachments: 2, subnodes: 1, nameLength: 3000).Document.Attachments.Count);
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
+            () => Read(attachments: 8, subnodes: 1, nameLength: 3000));
+        Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes), exception.LimitName);
+
+        // Attachments that list the same subnodes, more than a file of this size can hold.
+        Assert.Throws<InvalidDataException>(() => Read(attachments: 150, subnodes: 150, nameLength: 1));
+
+        EmailStoreItem Read(int attachments, int subnodes, int nameLength) {
+            using var stream = new MemoryStream(PstTestFileBuilder.Create(attachmentContent: new byte[] { 1 },
+                string8AttachmentFileName: Encoding.ASCII.GetBytes(new string('n', nameLength)),
+                attachmentCount: attachments, attachmentSubnodeCount: subnodes));
+            using EmailStore session = EmailStore.Open(stream, "mailbox.pst", options);
+            return session.ReadItem(Assert.Single(session.EnumerateItems()));
+        }
+    }
+
+    [Fact]
     public void SelectiveReadsSkipBodiesRecipientsAndAttachments() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             attachmentContent: Encoding.UTF8.GetBytes("private payload")));
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst");
+        using EmailStore session = EmailStore.Open(stream, "mailbox.pst");
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
 
         EmailStoreItem item = session.ReadItem(reference,
@@ -230,9 +252,30 @@ public sealed class PstReaderTests {
     }
 
     [Fact]
+    public void RecipientValuesCountOnceAgainstTheLimitOfAnItem() {
+        const int count = 1000;
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-pst-recipients-" + Guid.NewGuid().ToString("N") + ".pst");
+        try {
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+                var message = new EmailDocument { Subject = "Many recipients" };
+                for (int index = 0; index < count; index++) {
+                    message.AddRecipient(EmailRecipientKind.To, new EmailAddress("person" + index.ToString(CultureInfo.InvariantCulture) + "@example.com", new string('n', 1400)));
+                }
+                writer.AddItem(writer.AddFolder("Inbox"), message);
+                writer.Complete();
+            }
+
+            using EmailStore session = EmailStore.Open(path, new EmailStoreReaderOptions { MaxDecodedPropertyBytes = new FileInfo(path).Length });
+            Assert.Equal(count, session.ReadItem(Assert.Single(session.EnumerateItems())).Document.Recipients.Count);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void PreservesFolderClassificationWhenASessionMaterializesTheStore() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create());
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst");
+        using EmailStore session = EmailStore.Open(stream, "mailbox.pst");
 
         EmailStoreReadResult result = session.ReadAll();
 
@@ -252,7 +295,7 @@ public sealed class PstReaderTests {
         var options = new EmailStoreReaderOptions { RetainAttachmentContent = false };
         using var stream = new MemoryStream(PstTestFileBuilder.Create(attachmentContent: expected));
         EmailAttachment attachment;
-        using (EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst", options)) {
+        using (EmailStore session = EmailStore.Open(stream, "mailbox.pst", options)) {
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
             EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions {
                 Parts = EmailStoreItemReadParts.Metadata |
@@ -287,7 +330,7 @@ public sealed class PstReaderTests {
         };
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             attachmentContent: content, attachmentDeclaredLength: 1));
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst", options);
+        using EmailStore session = EmailStore.Open(stream, "mailbox.pst", options);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions {
             Parts = EmailStoreItemReadParts.Metadata |
@@ -315,7 +358,7 @@ public sealed class PstReaderTests {
         };
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             attachmentContent: content, attachmentDeclaredLength: 1));
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst", options);
+        using EmailStore session = EmailStore.Open(stream, "mailbox.pst", options);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions {
             Parts = EmailStoreItemReadParts.Metadata |
@@ -334,7 +377,7 @@ public sealed class PstReaderTests {
     }
 
     [Fact]
-    public void MigrationAttachmentBudgetLimitsEachMessageIndependently() {
+    public void AttachmentBudgetLimitsEachMessageIndependently() {
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-pst-budget-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try {
@@ -349,10 +392,8 @@ public sealed class PstReaderTests {
             }
 
             var limits = new EmailStoreReaderOptions { MaxTotalAttachmentBytes = 6 };
-            var readOptions = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true,
-                UsePerItemAttachmentBudget = true
-            };
-            using EmailStoreSession session = EmailStoreSession.Open(path, limits);
+            var readOptions = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
+            using EmailStore session = EmailStore.Open(path, limits);
             EmailStoreItem[] messages = session.EnumerateItems()
                 .Select(reference => session.ReadItem(reference, readOptions)).ToArray();
             Assert.Equal(new[] { "First", "Over limit", "Last" }, messages.Select(item => item.Document.Subject));
@@ -392,7 +433,7 @@ public sealed class PstReaderTests {
         };
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             attachmentContent: content, attachmentDeclaredLength: 1));
-        using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst", options);
+        using EmailStore session = EmailStore.Open(stream, "mailbox.pst", options);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
@@ -408,7 +449,7 @@ public sealed class PstReaderTests {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             attachmentContent: new byte[] { 1, 2, 3, 4 }));
 
-        EmailStoreReadResult result = new EmailStoreReader(options).Read(stream, "mailbox.pst");
+        EmailStoreReadResult result = EmailStore.ReadAll(stream, "mailbox.pst", options);
         EmailStoreItem item = Assert.Single(result.Store.Folders.SelectMany(folder => folder.Items));
         EmailAttachment attachment = Assert.Single(item.Document.Attachments);
 
@@ -424,11 +465,11 @@ public sealed class PstReaderTests {
         using var stream = new MemoryStream(bytes);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
-            () => new EmailStoreReader(options).Read(stream, "mailbox.pst"));
+            () => EmailStore.ReadAll(stream, "mailbox.pst", options));
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxInputBytes), exception.LimitName);
         using var nonSeekable = new NonSeekableStream(bytes);
-        Assert.Throws<ArgumentException>(() => new EmailStoreReader().Read(nonSeekable, "mailbox.pst"));
+        Assert.Throws<ArgumentException>(() => EmailStore.ReadAll(nonSeekable, "mailbox.pst"));
     }
 
     private sealed class NonSeekableStream : MemoryStream {

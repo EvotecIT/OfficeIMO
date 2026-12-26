@@ -14,6 +14,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                 case "w":
                 case "J":
                 case "j":
+                case "M":
                 case "d":
                 case "gs":
                 case "ri":

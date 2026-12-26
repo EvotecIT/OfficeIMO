@@ -14,9 +14,9 @@ internal static partial class PdfWriter {
             var headingFont = GetHeadingFont(currentOpts, headingStyle);
             global::OfficeIMO.OfficeColor? headingColor = hb.Color ?? headingStyle?.Color;
             System.Collections.Generic.IReadOnlyList<PdfTextRun> headingRuns = CreateHeadingTextRuns(hb, headingStyle, headingColor);
-            // Paragraph indents narrow the heading's text frame, so an indented heading lines up with its body.
-            double headingIndentLeft = Math.Max(0D, headingStyle?.LeftIndent ?? 0D);
-            double headingIndentRight = Math.Max(0D, headingStyle?.RightIndent ?? 0D);
+            // Paragraph indents narrow (or, when negative, widen) the heading's text frame, so an indented heading lines up with its body.
+            double headingIndentLeft = headingStyle?.LeftIndent ?? 0D;
+            double headingIndentRight = headingStyle?.RightIndent ?? 0D;
             if (headingIndentLeft + headingIndentRight > width - 36D) {
                 headingIndentLeft = 0D;
                 headingIndentRight = 0D;
@@ -54,7 +54,7 @@ internal static partial class PdfWriter {
                         remainingStyle = headingStyle?.Clone();
                         if (remainingStyle != null) remainingStyle.AnchoredCanvas = null;
                         source = new HeadingBlock(hb.Level, hb.Text, hb.Alignment, hb.Color,
-                            hb.LinkUri, remainingStyle, hb.LinkContents, hb.LinkDestinationName, remainingRuns);
+                            hb.LinkUri, remainingStyle, hb.LinkContents, hb.LinkDestinationName, remainingRuns) { IsRightToLeft = hb.IsRightToLeft };
                     }
                     double before = firstLogicalLine && headingStyle?.ApplySpacingBeforeAtTop == true
                         ? headingStyle.SpacingBefore.GetValueOrDefault().ToPoints() : 0D;
@@ -81,7 +81,7 @@ internal static partial class PdfWriter {
             }
 
             double fitNeeded = spacingBefore + MeasureRichLinesFrameFitHeight(lines, lineHeights, leading, lineGaps) + spacingAfter;
-            if (y < frameStart - 0.001 && y - fitNeeded < FootnoteBodyBottom) {
+            if (headingStyle?.LinePagination == null && y < frameStart - 0.001 && y - fitNeeded < FootnoteBodyBottom) {
                 NewHeadingFrame();
                 spacingBefore = headingStyle?.ApplySpacingBeforeAtTop == true ? headingStyle.SpacingBefore.GetValueOrDefault().ToPoints() : 0D;
                 needed = spacingBefore + textHeight + spacingAfter;
@@ -114,7 +114,9 @@ internal static partial class PdfWriter {
                     heightSum += lineHeight;
                     take++;
                 }
-                bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex, 1, 0, 0D, GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), ref take, ref heightSum);
+                bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex,
+                    headingStyle?.LinePagination is { } split ? ResolveMinimumOrphanLines(split) : 1,
+                    headingStyle?.LinePagination is { } end ? ResolveMinimumWidowLines(end) : 0, 0D, GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), ref take, ref heightSum);
                 if (!noteSliceFits && TryLayPageOverPictures()) { WrapForCurrentFrame(); continue; }
                 if (!noteSliceFits && !HasCurrentPageBodyContent())
                     throw new ArgumentException("The heading reference and first footnote fragment exceed the available page body height.");
@@ -127,6 +129,10 @@ internal static partial class PdfWriter {
                             preserve => NewHeadingFrame(preserve))) continue;
                         throw new ArgumentException("Heading line height exceeds the available page content height.");
                     }
+                    NewHeadingFrame();
+                    continue;
+                }
+                if (TryApplyWidowControl(headingStyle?.LinePagination, lines.Count, lineIndex, ref take, ref heightSum, lineHeights, y < frameStart - 0.001)) {
                     NewHeadingFrame();
                     continue;
                 }
@@ -168,10 +174,12 @@ internal static partial class PdfWriter {
                 if (firstLogicalLine && currentOpts.CreateOutlineFromHeadings && currentPage!.Bookmarks.Count > 0)
                     currentPage.Bookmarks[currentPage.Bookmarks.Count - 1].StructureElement = logicalHeading ?? ResolveMarkedStructure(markedContentId);
                 AddHeadingLinkAnnotations(hb, sliceLines, headingFont, size, leading, HeadingLeft(), HeadingWidth(), firstBaseline, linkStructElementIndex, sliceHeights);
-                WriteRichParagraph(sb, new RichParagraphBlock(headingRuns, hb.Alignment, headingColor), sliceLines, sliceHeights, currentOpts, firstBaseline, size, leading, currentPage!.Annotations, HeadingLeft(), HeadingWidth(), structureType: markedStructureType, markedContentId: markedContentId, structurePage: currentPage, baselineFont: headingFont,
+                int annotationStart = currentPage!.Annotations.Count;
+                WriteRichParagraph(sb, new RichParagraphBlock(headingRuns, hb.Alignment, headingColor).InheritRightToLeft(hb.IsRightToLeft), sliceLines, sliceHeights, currentOpts, firstBaseline, size, leading, currentPage!.Annotations, HeadingLeft(), HeadingWidth(), structureType: markedStructureType, markedContentId: markedContentId, structurePage: currentPage, baselineFont: headingFont,
                     paragraphSpacingAfter: lineIndex + take == lines.Count ? spacingAfter : 0D,
                     paragraphSpacingBefore: firstLogicalLine ? appliedSpacingBefore : 0D,
                     lineTopGaps: lineGaps.GetRange(lineIndex, take), suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
+                SetLineFlow(annotationStart);
                 NumberLines(sliceLines, sliceHeights, firstBaseline, size, headingStyle?.SuppressLineNumbers == true, headingFont, lineGaps.GetRange(lineIndex, take));
                 MarkRichFonts(headingRuns);
                 if (GetHeadingBold(headingStyle)) {

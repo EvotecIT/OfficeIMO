@@ -4,6 +4,7 @@ internal static class MimeValueParser {
     internal const string DuplicateSecurityParameterDiagnosticCode = "EMAIL_MIME_PARAMETER_DUPLICATE";
     internal const string ParameterContinuationGapDiagnosticCode = "EMAIL_MIME_PARAMETER_CONTINUATION_GAP";
     internal const string InvalidExtendedParameterDiagnosticCode = "EMAIL_MIME_PARAMETER_EXTENDED_INVALID";
+    internal const string SyntaxRecoveredDiagnosticCode = "EMAIL_MIME_VALUE_SYNTAX_RECOVERED";
     private static readonly HashSet<string> SecurityRelevantParameters = new HashSet<string>(
         new[] {
             "boundary", "charset", "start", "type", "protocol", "micalg", "smime-type",
@@ -11,11 +12,44 @@ internal static class MimeValueParser {
         },
         StringComparer.OrdinalIgnoreCase);
 
-    internal static MimeValue Parse(string? input, string defaultValue, IList<EmailDiagnostic> diagnostics, string location) {
+    /// <summary>Reads the content type of an entity, including the short forms "text" and "html" that some mailers send.</summary>
+    internal static MimeValue ParseContentType(IReadOnlyList<EmailHeader> headers, string defaultValue,
+        IList<EmailDiagnostic> diagnostics, string location) {
+        MimeValue result = ParseHeader(headers, "Content-Type", defaultValue, diagnostics, location);
+        string? completed = result.Value switch {
+            "text" or "text/" or "plain" => "text/plain",
+            "html" => "text/html",
+            _ => null
+        };
+        if (completed == null) return result;
+        ReportRecoveredSyntax(completed, diagnostics, location);
+        return result.WithValue(completed);
+    }
+
+    internal static MimeValue ParseContentDisposition(IReadOnlyList<EmailHeader> headers, IList<EmailDiagnostic> diagnostics,
+        string location) => ParseHeader(headers, "Content-Disposition", string.Empty, diagnostics, location);
+
+    // The parameters are split before encoded words are decoded, because a decoded name can hold a quote or a semicolon.
+    private static MimeValue ParseHeader(IReadOnlyList<EmailHeader> headers, string name, string defaultValue,
+        IList<EmailDiagnostic> diagnostics, string location) {
+        string? raw = MimeHeaderParser.GetRawValue(headers, name);
+        if (raw == null || !MimeTextCodec.ContainsEncodedWord(raw)) return Parse(raw, defaultValue, diagnostics, location);
+        int word = raw.IndexOf("=?", StringComparison.Ordinal);
+        bool insideParameter = raw.LastIndexOfAny(new[] { ';', '=' }, Math.Max(0, word - 1)) >= 0 && word > 0;
+        return insideParameter
+            ? Parse(raw, defaultValue, diagnostics, location, decodeWords: true)
+            : Parse(MimeHeaderParser.GetValue(headers, name), defaultValue, diagnostics, location);
+    }
+
+    internal static MimeValue Parse(string? input, string defaultValue, IList<EmailDiagnostic> diagnostics, string location) =>
+        Parse(input, defaultValue, diagnostics, location, decodeWords: false);
+
+    private static MimeValue Parse(string? input, string defaultValue, IList<EmailDiagnostic> diagnostics, string location,
+        bool decodeWords) {
         if (string.IsNullOrWhiteSpace(input)) return new MimeValue(defaultValue);
-        List<string> segments = Split(input!);
-        MimeValue result = new MimeValue(segments[0].Trim().ToLowerInvariant());
-        if (segments.Count == 1) return result;
+        var reader = new MimeValueReader(input!);
+        string mainValue = reader.ReadValue().ToLowerInvariant();
+        MimeValue result = new MimeValue(mainValue.Length == 0 ? defaultValue : mainValue);
         // Few headers use extended or continued parameters, so their collections are created when one does.
         HashSet<string>? extendedParameters = null;
         Dictionary<string, SortedDictionary<int, ContinuationPart>>? continuations = null;
@@ -23,11 +57,7 @@ internal static class MimeValueParser {
         Dictionary<string, HashSet<int>>? continuationSegments = null;
         HashSet<string>? reportedDuplicates = null;
 
-        for (int i = 1; i < segments.Count; i++) {
-            int equals = segments[i].IndexOf('=');
-            if (equals <= 0) continue;
-            string name = segments[i].Substring(0, equals).Trim();
-            string value = Unquote(segments[i].Substring(equals + 1).Trim());
+        while (reader.TryReadParameter(out string name, out string value)) {
             bool encoded = name.EndsWith("*", StringComparison.Ordinal);
             string baseName = name.TrimEnd('*');
 
@@ -60,10 +90,11 @@ internal static class MimeValueParser {
                     result.Parameters[baseName] = DecodeExtended(value, baseName, diagnostics, location);
                     (extendedParameters ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(baseName);
                 } else if (extendedParameters?.Contains(baseName) != true) {
-                    result.Parameters[baseName] = value;
+                    result.Parameters[baseName] = decodeWords ? MimeTextCodec.DecodeHeader(value, diagnostics, location) : value;
                 }
             }
         }
+        if (reader.Recovered) ReportRecoveredSyntax(result.Value, diagnostics, location);
 
         if (continuations == null) return result;
         foreach (KeyValuePair<string, SortedDictionary<int, ContinuationPart>> continuation in continuations) {
@@ -110,11 +141,19 @@ internal static class MimeValueParser {
                 result.Parameters[continuation.Key] = builder.ToString();
                 (extendedParameters ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(continuation.Key);
             } else if (extendedParameters?.Contains(continuation.Key) != true) {
-                result.Parameters[continuation.Key] = builder.ToString();
+                string joined = builder.ToString();
+                result.Parameters[continuation.Key] = decodeWords ? MimeTextCodec.DecodeHeader(joined, diagnostics, location) : joined;
             }
         }
         return result;
     }
+
+    private static void ReportRecoveredSyntax(string value, IList<EmailDiagnostic> diagnostics, string location) =>
+        diagnostics.Add(new EmailDiagnostic(SyntaxRecoveredDiagnosticCode,
+            string.Concat("A MIME header value does not follow the syntax of its field; it was read as '", value, "'."),
+            OfficeDiagnosticSeverity.Information, location));
+
+    internal static bool IsKnownParameter(string name) => SecurityRelevantParameters.Contains(name);
 
     private static void AppendDecodedContinuationRun(
         StringBuilder output,
@@ -214,32 +253,6 @@ internal static class MimeValueParser {
             string.Concat("MIME parameter '", parameterName, "' has an invalid extended value."),
             OfficeDiagnosticSeverity.Warning,
             location));
-    }
-
-    private static List<string> Split(string input) {
-        List<string> segments = new List<string>();
-        int start = 0;
-        bool quoted = false;
-        for (int index = 0; index < input.Length; index++) {
-            char character = input[index];
-            if (character == '\\' && quoted) {
-                index++;
-            } else if (character == '"') {
-                quoted = !quoted;
-            } else if (character == ';' && !quoted) {
-                segments.Add(input.Substring(start, index - start));
-                start = index + 1;
-            }
-        }
-        segments.Add(input.Substring(start));
-        return segments;
-    }
-
-    private static string Unquote(string value) {
-        if (value.Length >= 2 && value[0] == '"' && value[value.Length - 1] == '"') {
-            return value.Substring(1, value.Length - 2).Replace("\\\"", "\"").Replace("\\\\", "\\");
-        }
-        return value;
     }
 
     private sealed class ContinuationPart {

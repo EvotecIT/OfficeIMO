@@ -129,7 +129,7 @@ internal static partial class RtfSemanticReader {
                     switch (child) {
                         case RtfGroup childGroup:
                             if (childGroup.Destination == "pict") {
-                                rtfObject.ResultImage = ReadPicture(childGroup);
+                                rtfObject.ResultImage = ReadPicture(childGroup, resultState);
                                 break;
                             }
 

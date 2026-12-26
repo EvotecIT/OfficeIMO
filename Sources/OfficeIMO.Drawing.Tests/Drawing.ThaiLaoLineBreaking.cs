@@ -19,6 +19,18 @@ public sealed class DrawingThaiLaoLineBreakingTests {
         Assert.Empty(OfficeTextLineBreaks.GetBreakPositions(text, allowCjkBreaks: false));
     }
 
+    [Theory]
+    [InlineData("ខ្ញុំស្រឡាញ់ភាសាខ្មែរ", "ខ្ញុំ|ស្រឡាញ់|ភាសាខ្មែរ")]
+    [InlineData("ប្រទេសកម្ពុជា", "ប្រទេស|កម្ពុជា")]
+    [InlineData("မြန်မာနိုင်ငံသည်", "မြန်မာနိုင်ငံ|သည်")]
+    [InlineData("မင်္ဂလာပါ", "မင်္ဂလာ|ပါ")]
+    public void BreaksKhmerAndBurmeseBetweenWordsAndNeverInsideSyllables(string text, string words) {
+        var expected = new List<int>();
+        foreach (string word in words.Split('|')) expected.Add((expected.Count == 0 ? 0 : expected[expected.Count - 1]) + word.Length);
+        expected.RemoveAt(expected.Count - 1);
+        Assert.Equal(expected, OfficeTextLineBreaks.GetBreakPositions(text));
+    }
+
     [Fact]
     public void KeepsThaiAndLaoBreaksInUtf16OrderBesideExplicitBreaks() {
         const string text = "😀 ช้างกินกล้วย ແມວກິນປາ";

@@ -201,10 +201,10 @@ internal readonly struct PdfPageVisualPrimitive {
     public OfficeStrokeLineJoin? StrokeLineJoin { get; }
 
     /// <summary>PDF miter limit in effect when the path was painted.</summary>
-    internal double StrokeMiterLimit { get; }
+    internal double StrokeMiterLimit { get; init; }
 
     /// <summary>True for a zero-width PDF line, which paints the thinnest line the device can render.</summary>
-    internal bool IsHairlineStroke { get; }
+    internal bool IsHairlineStroke { get; init; }
 
     public double? FillOpacity { get; }
 
@@ -214,7 +214,7 @@ internal readonly struct PdfPageVisualPrimitive {
 
     public PdfPageClipPath? ClipPath { get; }
 
-    public double PaintOrder { get; }
+    public double PaintOrder { get; init; }
 
     public PdfPageTilingPatternPaint? FillTilingPattern { get; }
 
@@ -226,9 +226,9 @@ internal readonly struct PdfPageVisualPrimitive {
     internal bool HasStrokePaint =>
         StrokeColor.HasValue || StrokeGradient != null || StrokeRadialGradient != null || StrokeTilingPattern != null;
 
-    internal int SourceOperatorIndex { get; }
+    internal int SourceOperatorIndex { get; init; }
 
-    internal PdfContentOrderKey? ContentOrderKey { get; }
+    internal PdfContentOrderKey? ContentOrderKey { get; init; }
 
     internal bool IsSelfColoredShading { get; }
 
@@ -288,67 +288,22 @@ internal readonly struct PdfPageVisualPrimitive {
             IsSelfColoredShading,
             StrokeDashPattern, FunctionPaint, StrokeMiterLimit, IsHairlineStroke);
 
-    internal PdfPageVisualPrimitive WithPaintOrder(double paintOrder) =>
-        new PdfPageVisualPrimitive(
-            Kind,
-            X,
-            Y,
-            Width,
-            Height,
-            X1,
-            Y1,
-            X2,
-            Y2,
-            PathCommands,
-            FillColor,
-            FillGradient,
-            FillRadialGradient,
-            StrokeColor,
-            StrokeGradient,
-            StrokeRadialGradient,
-            StrokeWidth,
-            StrokeDashStyle,
-            StrokeLineCap,
-            StrokeLineJoin,
-            FillOpacity,
-            StrokeOpacity,
-            FillRule,
-            ClipPath,
-            paintOrder,
-            FillTilingPattern,
-            StrokeTilingPattern,
-            SourceOperatorIndex,
-            ContentOrderKey,
-            IsSelfColoredShading,
-            StrokeDashPattern, FunctionPaint, StrokeMiterLimit, IsHairlineStroke);
+    internal PdfPageVisualPrimitive WithPaintOrder(double paintOrder) => this with { PaintOrder = paintOrder };
 
-    internal PdfPageVisualPrimitive WithSourceOperatorIndex(int sourceOperatorIndex) =>
-        new PdfPageVisualPrimitive(
-            Kind, X, Y, Width, Height, X1, Y1, X2, Y2, PathCommands,
-            FillColor, FillGradient, FillRadialGradient,
-            StrokeColor, StrokeGradient, StrokeRadialGradient,
-            StrokeWidth, StrokeDashStyle, StrokeLineCap, StrokeLineJoin,
-            FillOpacity, StrokeOpacity, FillRule, ClipPath, PaintOrder,
-            FillTilingPattern, StrokeTilingPattern, sourceOperatorIndex, ContentOrderKey, IsSelfColoredShading, StrokeDashPattern, FunctionPaint, StrokeMiterLimit, IsHairlineStroke);
+    internal PdfPageVisualPrimitive WithSourceOperatorIndex(int sourceOperatorIndex) => this with { SourceOperatorIndex = sourceOperatorIndex };
 
     internal PdfPageVisualPrimitive WithStrokeStyle(double strokeMiterLimit, bool isHairlineStroke) =>
-        strokeMiterLimit == StrokeMiterLimit && isHairlineStroke == IsHairlineStroke ? this : new PdfPageVisualPrimitive(
-            Kind, X, Y, Width, Height, X1, Y1, X2, Y2, PathCommands,
-            FillColor, FillGradient, FillRadialGradient,
-            StrokeColor, StrokeGradient, StrokeRadialGradient,
-            StrokeWidth, StrokeDashStyle, StrokeLineCap, StrokeLineJoin,
-            FillOpacity, StrokeOpacity, FillRule, ClipPath, PaintOrder,
-            FillTilingPattern, StrokeTilingPattern, SourceOperatorIndex, ContentOrderKey, IsSelfColoredShading, StrokeDashPattern, FunctionPaint,
-            strokeMiterLimit, isHairlineStroke);
+        this with { StrokeMiterLimit = strokeMiterLimit, IsHairlineStroke = isHairlineStroke };
 
-    internal PdfPageVisualPrimitive WithContentOrderKey(PdfContentOrderKey contentOrderKey) =>
-        new PdfPageVisualPrimitive(
-            Kind, X, Y, Width, Height, X1, Y1, X2, Y2, PathCommands,
-            FillColor, FillGradient, FillRadialGradient,
-            StrokeColor, StrokeGradient, StrokeRadialGradient,
-            StrokeWidth, StrokeDashStyle, StrokeLineCap, StrokeLineJoin,
-            FillOpacity, StrokeOpacity, FillRule, ClipPath, PaintOrder,
-            FillTilingPattern, StrokeTilingPattern, SourceOperatorIndex, contentOrderKey, IsSelfColoredShading, StrokeDashPattern, FunctionPaint, StrokeMiterLimit, IsHairlineStroke);
+    internal PdfPageVisualPrimitive WithContentOrderKey(PdfContentOrderKey contentOrderKey) => this with { ContentOrderKey = contentOrderKey };
+
+    /// <summary>Adds the stroke painted together with this fill, which it replaces where both paint.</summary>
+    internal PdfPageVisualPrimitive WithCompoundStroke(PdfPageVisualPrimitive stroke) => this with { CompoundStroke = new PdfPageCompoundStroke(stroke) };
+
+    internal PdfPageCompoundStroke? CompoundStroke { get; init; }
+
+    /// <summary>A pattern fill that covers the page for the text shown by the same operator; only its glyphs receive it.</summary>
+    internal bool IsTextPattern { get; init; }
 
     private static void Include(OfficePoint point, ref bool hasPoint, ref double left, ref double top, ref double right, ref double bottom) {
         if (!hasPoint) {
@@ -374,4 +329,11 @@ internal readonly struct PdfPageVisualPrimitive {
             bottom = point.Y;
         }
     }
+}
+
+/// <summary>The stroke half of a path that one operator fills and strokes with a translucent stroke.</summary>
+internal sealed class PdfPageCompoundStroke {
+    internal PdfPageCompoundStroke(PdfPageVisualPrimitive primitive) { Primitive = primitive; }
+
+    internal PdfPageVisualPrimitive Primitive { get; }
 }

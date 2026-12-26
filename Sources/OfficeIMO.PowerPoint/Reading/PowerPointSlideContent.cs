@@ -5,11 +5,12 @@ namespace OfficeIMO.PowerPoint {
     /// </summary>
     public sealed class PowerPointSlideContent {
         internal PowerPointSlideContent(int number, bool hidden, IReadOnlyList<PowerPointShapeContent> shapes,
-            string? notes) {
+            string? notes, IReadOnlyList<PowerPointShapeContent>? shownShapes = null) {
             Number = number;
             Hidden = hidden;
             Shapes = shapes;
             Notes = notes;
+            ShownShapes = shownShapes ?? shapes;
         }
 
         /// <summary>1-based slide number in presentation order.</summary>
@@ -26,6 +27,9 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Speaker notes text, or null when the slide has none or notes were not requested.</summary>
         public string? Notes { get; }
+
+        /// <summary><see cref="Shapes"/> and, in drawing order, the shapes of the markup-compatibility branch PowerPoint shows.</summary>
+        internal IReadOnlyList<PowerPointShapeContent> ShownShapes { get; }
 
         /// <summary>Text of the first visible title or centered-title placeholder, or null when the slide has none.</summary>
         public string? Title {
@@ -64,7 +68,7 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointShapeContent(PowerPointShapeContentType kind, uint? id, string? name, string? altText,
             bool hidden, bool isVisible, int depth, PowerPointPlaceholderType? placeholderType,
             IReadOnlyList<PowerPointParagraphContent> paragraphs, PowerPointTableContent? table,
-            PowerPointImageReference? image) {
+            PowerPointImageReference? image, Func<PowerPointGraphicText?>? graphicText = null) {
             Kind = kind;
             Id = id;
             Name = name;
@@ -76,6 +80,7 @@ namespace OfficeIMO.PowerPoint {
             Paragraphs = paragraphs;
             Table = table;
             Image = image;
+            _graphicText = graphicText;
         }
 
         /// <summary>Primary content carried by the shape.</summary>
@@ -110,6 +115,19 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Image reference for pictures and media posters.</summary>
         public PowerPointImageReference? Image { get; }
+
+        /// <summary>The words of a chart or SmartArt shape, or null. They are read from the graphic's part on first use, so
+        /// the presentation or reader must still be open.</summary>
+        internal PowerPointGraphicText? GraphicText {
+            get {
+                if (_graphicText == null) return _graphicTextValue;
+                _graphicTextValue = PowerPointGraphicText.Read(_graphicText);
+                _graphicText = null;
+                return _graphicTextValue;
+            }
+        }
+        private Func<PowerPointGraphicText?>? _graphicText;
+        private PowerPointGraphicText? _graphicTextValue;
 
         /// <summary>Whether the shape is a title or centered-title placeholder.</summary>
         public bool IsTitle => PlaceholderType is PowerPointPlaceholderType.Title or PowerPointPlaceholderType.CenteredTitle;

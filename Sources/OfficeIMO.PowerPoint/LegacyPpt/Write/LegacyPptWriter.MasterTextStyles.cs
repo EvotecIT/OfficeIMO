@@ -1,3 +1,4 @@
+using OfficeIMO.PowerPoint.Legacy;
 using System.Collections.ObjectModel;
 using System.Text;
 using OfficeIMO.OpenXml.Internal;
@@ -28,7 +29,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             out LegacyPptWriterMasterTextStyleCatalog catalog,
             out string? reason) {
             ArgumentNullException.ThrowIfNull(presentation);
-            var fonts = new LegacyPptWriterFontCatalog(templateDocument);
+            var fonts = new LegacyPptWriterFontCatalog(templateDocument) {
+                HasOneComplexScriptThemeFont = HasOneComplexScriptThemeFont(view)
+            };
             var records = new Dictionary<string, IReadOnlyList<byte[]>>(
                 StringComparer.Ordinal);
             var style9Records = new Dictionary<string,
@@ -75,6 +78,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             OfficeXmlNode titleStyle = styles.Child(Pml, "titleStyle");
             OfficeXmlNode bodyStyle = styles.Child(Pml, "bodyStyle");
             OfficeXmlNode otherStyle = styles.Child(Pml, "otherStyle");
+            if (OmitsLoss) {
+                titleStyle = Writable(titleStyle, (ushort)LegacyPptTextType.Title);
+                bodyStyle = Writable(bodyStyle, (ushort)LegacyPptTextType.Body);
+                otherStyle = Writable(otherStyle, (ushort)LegacyPptTextType.Other);
+            }
             if (!TryBuildMasterTextStyleRecord(source, titleStyle,
                     instance: (ushort)LegacyPptTextType.Title, fonts,
                     out byte[] title, out reason)
@@ -105,6 +113,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (body9 != null) style9Result.Add(body9);
             if (other9 != null) style9Result.Add(other9);
             return true;
+
+            OfficeXmlNode Writable(OfficeXmlNode style, ushort instance) {
+                if (style.IsNone || TryBuildMasterTextStyleRecord(source, style, instance, fonts, out _, out string? refusal)) {
+                    return style;
+                }
+                OmitOrRefuse(PptFeature.ParagraphFormatting, "ppt-write-master-text-style", refusal);
+                return CopySimplifiedMasterTextStyle(source, style, fonts, ref pictureBullets);
+            }
         }
 
         /// <summary>
@@ -382,6 +398,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             foreach (OfficeXmlNode child in style.Children()) {
                 int level = GetMasterTextStyleLevel(child);
+                if (IsUnusedMasterTextStyleChild(child)) continue;
                 if (level < 0 || levels.ContainsKey(level)) {
                     reason = $"The {style.LocalName} master text style contains unsupported or duplicate level content.";
                     return false;
@@ -472,11 +489,18 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         internal sealed class LegacyPptWriterFontCatalog {
-            private readonly Dictionary<string, ushort> _indices =
+            // A typeface can be listed once for each character set and pitch it is used with.
+            private readonly Dictionary<string, List<FontEntity>> _entities =
                 new(StringComparer.OrdinalIgnoreCase);
-            private readonly List<KeyValuePair<ushort, string>> _added = new();
+            private readonly List<byte[]> _added = new();
             private readonly int? _prototypeOffset;
             private int _nextIndex;
+
+            /// <summary>
+            /// Whether headings and body text of the presentation use one complex-script theme font, so that naming
+            /// either of them changes nothing.
+            /// </summary>
+            internal bool HasOneComplexScriptThemeFont { get; init; }
 
             internal LegacyPptWriterFontCatalog(LegacyPptRecord document) {
                 LegacyPptRecord? collection = document.DescendantsAndSelf()
@@ -492,15 +516,22 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     int terminator = typeface.IndexOf('\0');
                     if (terminator >= 0) typeface = typeface.Substring(0,
                         terminator);
-                    if (typeface.Length == 0 || _indices.ContainsKey(typeface)) {
-                        continue;
-                    }
-                    _indices.Add(typeface, atom.Instance);
+                    if (typeface.Length == 0) continue;
+                    AddEntity(typeface, new FontEntity(atom.Instance, atom.ReadByte(64), atom.ReadByte(67)));
                 }
             }
 
+            private void AddEntity(string typeface, FontEntity entity) {
+                if (!_entities.TryGetValue(typeface, out List<FontEntity>? entities)) {
+                    _entities.Add(typeface, entities = new List<FontEntity>(1));
+                }
+                entities.Add(entity);
+            }
+
+            private readonly record struct FontEntity(ushort Index, byte Charset, byte PitchFamily);
+
             internal bool TryGetOrAdd(string? typeface, out ushort index,
-                out string? reason) {
+                out string? reason, int? charset = null, int? pitchFamily = null) {
                 index = 0;
                 reason = null;
                 string value = typeface ?? string.Empty;
@@ -517,14 +548,24 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     reason = $"Typeface '{value}' does not fit the binary PowerPoint FontEntityAtom name field.";
                     return false;
                 }
-                if (_indices.TryGetValue(value, out index)) return true;
+                byte? charsetByte = charset is int set ? unchecked((byte)set) : null;
+                byte? pitchByte = pitchFamily is int pitch ? unchecked((byte)pitch) : null;
+                if (_entities.TryGetValue(value, out List<FontEntity>? entities)) {
+                    foreach (FontEntity entity in entities) {
+                        if ((charsetByte ?? entity.Charset) != entity.Charset
+                            || (pitchByte ?? entity.PitchFamily) != entity.PitchFamily) continue;
+                        index = entity.Index;
+                        return true;
+                    }
+                }
                 if (_nextIndex >= ushort.MaxValue) {
                     reason = "The binary PowerPoint font index space is exhausted.";
                     return false;
                 }
                 index = checked((ushort)_nextIndex++);
-                _indices.Add(value, index);
-                _added.Add(new KeyValuePair<ushort, string>(index, value));
+                var added = new FontEntity(index, charsetByte ?? 0, pitchByte ?? 0x20);
+                AddEntity(value, added);
+                _added.Add(BuildFontEntityRecord(value, added));
                 return true;
             }
 
@@ -562,30 +603,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
 
             internal byte[] BuildCollection() => BuildContainer(
-                RecordFontCollectionForWrite, instance: 0,
-                _added.Select(font => BuildFontEntityRecord(font.Key,
-                    font.Value)));
+                RecordFontCollectionForWrite, instance: 0, _added);
 
             internal byte[] BuildCollection(LegacyPptRecord prototype) {
                 var children = prototype.Children.Select(child =>
                     child.CopyRecordBytes()).ToList();
-                children.AddRange(_added.Select(font =>
-                    BuildFontEntityRecord(font.Key, font.Value)));
+                children.AddRange(_added);
                 return BuildContainer(RecordFontCollectionForWrite,
                     prototype.Instance, children);
             }
 
-            private static byte[] BuildFontEntityRecord(ushort index,
-                string typeface) {
+            private static byte[] BuildFontEntityRecord(string typeface, FontEntity entity) {
                 var payload = new byte[68];
                 byte[] name = Encoding.Unicode.GetBytes(typeface + "\0");
                 Buffer.BlockCopy(name, 0, payload, 0,
                     Math.Min(name.Length, 64));
-                payload[64] = 0;
+                payload[64] = entity.Charset;
                 payload[65] = 0;
                 payload[66] = 0x04;
-                payload[67] = 0x20;
-                return BuildRecord(version: 0, index,
+                payload[67] = entity.PitchFamily;
+                return BuildRecord(version: 0, entity.Index,
                     RecordFontEntityAtomForWrite, payload);
             }
         }

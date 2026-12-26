@@ -16,13 +16,13 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// Convert-OfficeEmailStore @migration -Resume</code>
 /// </example>
 [Cmdlet(VerbsData.Convert, "OfficeEmailStore", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
-[OutputType(typeof(EmailStoreMailboxMigrationReport))]
+[OutputType(typeof(EmailStoreThunderbirdMigrationReport))]
 public sealed class ConvertOfficeEmailStoreCommand : OfficeEmailMigrationSourceCmdlet {
     /// <inheritdoc />
-    protected override void ProcessSource(string source, string destination, EmailStoreMailboxMigrationOptions options, CancellationToken token) {
+    protected override void ProcessSource(string source, string destination, EmailStoreThunderbirdMigrationOptions options, CancellationToken token) {
         if (!ShouldProcess(destination, "Migrate and verify Outlook mailbox")) return;
 
-        EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(
+        EmailStoreThunderbirdMigrationReport report = EmailStore.MigrateToThunderbird(
             source, destination, options, cancellationToken: token);
         WriteObject(report);
         if (!report.IsCommitted) {

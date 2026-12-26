@@ -27,7 +27,9 @@ internal static partial class MarkdownReader {
             // A first line that only needed the table check has passed every check the loop makes.
             int j = mayInterrupt || first == '\0' ? i : i + 1;
             while (j < lines.Length && !lines.IsBlank(j) &&
-                   (MayStartParagraphInterrupter(lines.GetFirstNonWhiteSpaceCharacter(j), options)
+                   (j > i && options.StrictListIndentation && lines.GetIndentColumns(j) >= 4
+                   // Four columns of indentation after the first line are continuation text, never a new block.
+                   || (MayStartParagraphInterrupter(lines.GetFirstNonWhiteSpaceCharacter(j), options)
                    ? !IsAtxHeading(lines[j], out _, out _) &&
                    !IsCodeFenceOpen(lines[j], out _, out _, out _) &&
                    !StartsTable(lines, j, options, state) &&
@@ -42,8 +44,14 @@ internal static partial class MarkdownReader {
                    !IsAbbreviationDefinitionStarter(lines[j], options) &&
                    !IsFootnoteDefinitionStarter(lines[j], options) &&
                    !(options.StandaloneImageBlocks && IsImageLine(lines[j]))
-                   : !StartsTable(lines, j, options, state))) {
+                   : !StartsTable(lines, j, options, state)))) {
+                // The underline ends a heading of several lines; text after it is a new paragraph.
+                bool isUnderline = j > i && options.Headings
+                    && lines.GetFirstNonWhiteSpaceCharacter(j) is '=' or '-'
+                    && TryGetSetextHeadingUnderlineLevel(lines[j], out _)
+                    && !IsSetextHeadingUnderlineSuppressed(state, j);
                 j++;
+                if (isUnderline) break;
             }
             if (j == i) return false;
 
@@ -54,12 +62,17 @@ internal static partial class MarkdownReader {
                 // The joined text of a single line is the line without trailing white space, taken
                 // straight from the source rather than through a string of the whole line.
                 lines.GetSlice(i, out var lineText, out int lineStart, out int lineEnd);
+                while (lineStart < lineEnd && lineText[lineStart] is ' ' or '\t') lineStart++;
                 int trimmedEnd = lineEnd;
                 while (trimmedEnd > lineStart && char.IsWhiteSpace(lineText[trimmedEnd - 1])) trimmedEnd--;
-                var singleLineText = lineStart == 0 && trimmedEnd == lineText.Length
-                    ? lineText
-                    : lineText.Substring(lineStart, trimmedEnd - lineStart);
-                doc.Add(new ParagraphBlock(ParseInlines(singleLineText, options, state)));
+                if (!TryParseInlinesInPlace(lineText, lineStart, trimmedEnd, options, state, out InlineSequence inlines)) {
+                    var singleLineText = lineStart == 0 && trimmedEnd == lineText.Length
+                        ? lineText
+                        : lineText.Substring(lineStart, trimmedEnd - lineStart);
+                    inlines = ParseInlines(singleLineText, options, state);
+                }
+
+                doc.Add(new ParagraphBlock(inlines));
                 i = j;
                 return true;
             }
@@ -232,7 +245,7 @@ internal static partial class MarkdownReader {
             for (int index = start; index < end; index++) {
                 lines.GetSlice(index, out var line, out int lineStart, out int lineEnd);
                 capacity += lineEnd - lineStart;
-                if (line.IndexOf('<', lineStart, lineEnd - lineStart) >= 0 || !ClosesCodeSpans(line, lineStart, lineEnd)) {
+                if (!ClosesCodeSpans(line, lineStart, lineEnd, line.IndexOf('<', lineStart, lineEnd - lineStart) >= 0)) {
                     return false;
                 }
 
@@ -248,9 +261,7 @@ internal static partial class MarkdownReader {
             bool previousHardBreak = false;
             for (int index = start; index < end; index++) {
                 lines.GetSlice(index, out var line, out int lineStart, out int lineEnd);
-                if (previousHardBreak) {
-                    while (lineStart < lineEnd && line[lineStart] is ' ' or '\t') lineStart++;
-                }
+                while (lineStart < lineEnd && line[lineStart] is ' ' or '\t') lineStart++;
 
                 int trailingSpaces = 0;
                 while (trailingSpaces < 2 && lineEnd - trailingSpaces > lineStart && line[lineEnd - trailingSpaces - 1] == ' ') trailingSpaces++;

@@ -91,7 +91,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private bool RequiresRootBox(IElement root, HtmlRenderBoxStyle style) =>
-        style.Position != "static" || EstablishesTransformedContainingBlock(style) || style.HasBorderLayout || style.HorizontalInsets != 0D || style.VerticalInsets != 0D ||
+        style.Position != "static" || EstablishesTransformedContainingBlock(style) || style.HasGroupEffects || style.HasBorderLayout || style.HorizontalInsets != 0D || style.VerticalInsets != 0D ||
         style.MarginLeft != 0D || style.MarginRight != 0D || style.MarginTop != 0D || style.MarginBottom != 0D;
 
     private HtmlRenderFlowBlock LayoutRootBox(IElement root, double width, HtmlRenderBoxStyle style,
@@ -115,6 +115,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private HtmlRenderBoxStyle RootBoxStyle(IElement root, HtmlRenderBoxStyle style) {
         var boxStyle = style.Clone();
+        // The items follow each other when their arrangement would lose a break or a table header.
+        if (_stacksRootItems) boxStyle.Display = "block";
         // The canvas owns a propagated background. Paint the root border and content
         // without compositing a translucent background a second time over that canvas.
         if (ReferenceEquals(_surfaceRootElement, root)) {

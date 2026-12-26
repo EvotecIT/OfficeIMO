@@ -213,8 +213,8 @@ public sealed class PackageDependencyGuardrailTests {
                 Assert.DoesNotContain("..", relativePath, StringComparison.Ordinal);
                 Assert.True(File.Exists(GetRepositoryPath(relativePath)), "Workstream '" + id + "' evidence is missing: " + relativePath);
             });
-            Assert.False(workstream.TryGetProperty("status", out _), "Planning status belongs in Docs/ROADMAP.md, not the capability manifest.");
-            Assert.False(workstream.TryGetProperty("nextSlices", out _), "Open slices belong in Docs/ROADMAP.md, not the capability manifest.");
+            Assert.False(workstream.TryGetProperty("status", out _), "Planning status belongs in Docs/Roadmap, not the capability manifest.");
+            Assert.False(workstream.TryGetProperty("nextSlices", out _), "Open slices belong in Docs/Roadmap, not the capability manifest.");
         }
     }
 
@@ -556,6 +556,7 @@ public sealed class PackageDependencyGuardrailTests {
                 "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundFileReader.Stream.cs",
                 "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundFileWriter.cs",
                 "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundWriterLayout.cs",
+                "Sources/OfficeIMO.SharedSource/Html/HtmlWebAddress.cs",
                 "Sources/OfficeIMO.SharedSource/Invoicing/InvoicePreservedXml.cs",
                 "Sources/OfficeIMO.SharedSource/Invoicing/InvoiceProfile.cs",
                 "Sources/OfficeIMO.SharedSource/Invoicing/InvoiceProfileDeclaration.cs",
@@ -578,6 +579,7 @@ public sealed class PackageDependencyGuardrailTests {
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeChartOpenXmlViews.Generated.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeChartXml.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeDrawingColorTransforms.cs",
+                "Sources/OfficeIMO.SharedSource/OpenXml/OfficeMathText.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlThemeColorResolver.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeXmlNode.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeXmlThemeColors.cs",

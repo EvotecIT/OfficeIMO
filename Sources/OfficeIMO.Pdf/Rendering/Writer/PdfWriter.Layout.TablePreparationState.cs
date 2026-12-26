@@ -20,6 +20,7 @@ internal static partial class PdfWriter {
             Array.Copy(Sizes, copy.Sizes, Sizes.Length);
             Array.Copy(RunFontSizeScales, copy.RunFontSizeScales, RunFontSizeScales.Length);
             Array.Copy(Bold, copy.Bold, Bold.Length);
+            copy.KeepsSharedBoundary = KeepsSharedBoundary;
             return copy;
         }
 
@@ -31,5 +32,7 @@ internal static partial class PdfWriter {
         public double[] Sizes { get; }
         public double[] RunFontSizeScales { get; }
         public bool[] Bold { get; }
+        /// <summary>Whether a row that splits ends all its cells at the same line, as in columns that balance row lines.</summary>
+        public bool KeepsSharedBoundary { get; set; }
     }
 }

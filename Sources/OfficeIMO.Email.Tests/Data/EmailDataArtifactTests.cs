@@ -20,7 +20,7 @@ public sealed class EmailDataArtifactTests {
                 Store = new EmailStoreReaderOptions { MaxDirectoryFileCount = 10 }
             };
 
-            using EmailDataOpenResult result = EmailDataArtifact.Open(directory, options);
+            using EmailDataArtifact result = EmailDataArtifact.Open(directory, options);
 
             Assert.Equal(EmailDataArtifactKind.Store, result.Kind);
             Assert.Equal(4, result.Store!.EnumerateItems().Count());
@@ -37,7 +37,7 @@ public sealed class EmailDataArtifactTests {
             File.WriteAllText(Path.Combine(directory, "message.eml"),
                 "From: sender@example.test\r\nSubject: mailbox fallback\r\n\r\nBody\r\n");
 
-            using EmailDataOpenResult result = EmailDataArtifact.Open(directory);
+            using EmailDataArtifact result = EmailDataArtifact.Open(directory);
 
             Assert.Equal(EmailDataArtifactKind.Store, result.Kind);
             Assert.Single(result.Store!.EnumerateItems());
@@ -77,15 +77,15 @@ public sealed class EmailDataArtifactTests {
                 "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Ada Lovelace\r\nEND:VCARD\r\n",
                 new UTF8Encoding(false));
 
-            using (EmailDataOpenResult email = EmailDataArtifact.Open(emailPath)) {
+            using (EmailDataArtifact email = EmailDataArtifact.Open(emailPath)) {
                 Assert.Equal(EmailDataArtifactKind.EmailDocument, email.Kind);
-                Assert.Equal("Facade", email.EmailDocument!.Subject);
+                Assert.Equal("Facade", email.Email!.Subject);
             }
-            using (EmailDataOpenResult calendar = EmailDataArtifact.Open(calendarPath)) {
+            using (EmailDataArtifact calendar = EmailDataArtifact.Open(calendarPath)) {
                 Assert.Equal(EmailDataArtifactKind.Calendar, calendar.Kind);
                 Assert.Single(calendar.Calendar!.Calendars);
             }
-            using (EmailDataOpenResult contact = EmailDataArtifact.Open(contactPath)) {
+            using (EmailDataArtifact contact = EmailDataArtifact.Open(contactPath)) {
                 Assert.Equal(EmailDataArtifactKind.Contact, contact.Kind);
                 Assert.Single(contact.Contact!.Cards);
             }
@@ -108,14 +108,14 @@ public sealed class EmailDataArtifactTests {
             string oabPath = Path.Combine(directory, "udetails.oab");
             File.WriteAllBytes(oabPath, new OabV4Fixture().Build());
 
-            EmailDataOpenResult store = EmailDataArtifact.Open(pstPath);
+            EmailDataArtifact store = EmailDataArtifact.Open(pstPath);
             Assert.Equal(EmailDataArtifactKind.Store, store.Kind);
             Assert.Equal(EmailStoreFormat.Pst, store.Store!.Format);
             Assert.Single(store.Store.EnumerateItems());
             store.Dispose();
             Assert.Throws<ObjectDisposedException>(() => _ = store.Store.Format);
 
-            using EmailDataOpenResult addressBook = EmailDataArtifact.Open(oabPath);
+            using EmailDataArtifact addressBook = EmailDataArtifact.Open(oabPath);
             Assert.Equal(EmailDataArtifactKind.OfflineAddressBook, addressBook.Kind);
             Assert.Equal(3, addressBook.AddressBook!.DeclaredEntryCount);
         } finally {
@@ -133,7 +133,7 @@ public sealed class EmailDataArtifactTests {
                 new UTF8Encoding(false));
             var options = new EmailDataOpenOptions { ExpectedKind = EmailDataArtifactKind.Calendar };
 
-            using EmailDataOpenResult result = EmailDataArtifact.Open(path, options);
+            using EmailDataArtifact result = EmailDataArtifact.Open(path, options);
 
             Assert.Equal(EmailDataArtifactKind.Calendar, result.Kind);
             Assert.Null(result.Email);

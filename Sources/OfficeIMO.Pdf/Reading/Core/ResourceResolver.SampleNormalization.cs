@@ -13,7 +13,7 @@ internal static partial class ResourceResolver {
         int maskWidth = ReadImageInteger(softMask.Dictionary, "Width", objects);
         int maskHeight = ReadImageInteger(softMask.Dictionary, "Height", objects);
         int maskBits = ReadImageInteger(softMask.Dictionary, "BitsPerComponent", objects);
-        return maskWidth != width || maskHeight != height || maskBits != 8 ||
+        return maskWidth != width || maskHeight != height || maskBits != 8 || IsDctFilterChain(softMask.Dictionary, objects) ||
             softMask.Dictionary.Items.TryGetValue("Matte", out PdfObject? matte) && ResolveObject(matte, objects) is not PdfNull;
     }
 
@@ -141,7 +141,7 @@ internal static partial class ResourceResolver {
         int maskBits = ReadImageInteger(softMask.Dictionary, "BitsPerComponent", objects);
         string colorSpace = GetNameOrEmpty(softMask.Dictionary.Items.TryGetValue("ColorSpace", out PdfObject? colorSpaceObject) ? colorSpaceObject : null, objects);
         if (maskBits is not (1 or 2 or 4 or 8 or 16) || maskWidth <= 0 || maskHeight <= 0 || !string.Equals(colorSpace, "DeviceGray", StringComparison.Ordinal) ||
-            Filters.StreamDecoder.GetUnsupportedFilters(softMask.Dictionary, objects).Count != 0 ||
+            !IsDctFilterChain(softMask.Dictionary, objects) && Filters.StreamDecoder.GetUnsupportedFilters(softMask.Dictionary, objects).Count != 0 ||
             !PdfImageBufferLimits.TryGetScanlineBufferSize(maskWidth, maskHeight, 1, maximumBytes, out _, out _)) return false;
         byte[] maskSamples;
         if (IsDctFilterChain(softMask.Dictionary, objects)) {

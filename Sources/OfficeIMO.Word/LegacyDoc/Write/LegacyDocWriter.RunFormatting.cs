@@ -149,7 +149,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             byte? highlight = null;
             int? fontSizeHalfPoints = null;
             string? colorHex = null;
-            string? fontFamily = null;
+            LegacyDocFontSet? fonts = null;
             int? characterSpacingTwips = null;
             int? characterScalePercentage = null;
             int? kerningMinimumFontSizeHalfPoints = null;
@@ -240,7 +240,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                         break;
                     case "rFonts":
                         specified |= LegacyDocWritableFormattingProperties.FontFamily;
-                        fontFamily = ReadSupportedRunFontFamily(property);
+                        fonts = ReadRunFonts(property);
                         break;
                     case "kern":
                         specified |= LegacyDocWritableFormattingProperties.Kerning;
@@ -274,7 +274,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 }
             }
 
-            return new LegacyDocWritableFormatting(bold == true, italic == true, strike, doubleStrike, outline, shadow, emboss, imprint, hidden, noProof, false, caps, verticalPosition, underline, highlight, fontSizeHalfPoints, colorHex, fontFamily, specified, characterSpacingTwips: characterSpacingTwips, characterScalePercentage: characterScalePercentage, kerningMinimumFontSizeHalfPoints: kerningMinimumFontSizeHalfPoints, languageId: languageId, eastAsiaLanguageId: eastAsiaLanguageId);
+            return new LegacyDocWritableFormatting(bold == true, italic == true, strike, doubleStrike, outline, shadow, emboss, imprint, hidden, noProof, false, caps, verticalPosition, underline, highlight, fontSizeHalfPoints, colorHex, fonts, specified, characterSpacingTwips: characterSpacingTwips, characterScalePercentage: characterScalePercentage, kerningMinimumFontSizeHalfPoints: kerningMinimumFontSizeHalfPoints, languageId: languageId, eastAsiaLanguageId: eastAsiaLanguageId);
         }
 
         private static bool IsEnabled(LegacyDocElement property) {
@@ -426,36 +426,21 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             return hex;
         }
 
-        private static string? ReadSupportedRunFontFamily(LegacyDocElement runFonts) {
-            return ReadSupportedRunFontFamily(ResolveNativeThemeRunFonts(runFonts));
+        private static IEnumerable<string> FontNames(LegacyDocWritableFormatting formatting) =>
+            formatting.Fonts?.Names ?? Enumerable.Empty<string>();
+
+        private static void AddFontSprm(List<byte> grpprl, ushort sprm, string? font, IReadOnlyDictionary<string, int> fontFamilyIndexes) {
+            if (font == null) return;
+            if (!fontFamilyIndexes.TryGetValue(font, out int fontIndex)) {
+                throw new InvalidOperationException("The DOC font table does not contain a formatted run font family.");
+            }
+
+            AddUInt16Sprm(grpprl, sprm, checked((ushort)fontIndex));
         }
 
-        private static string? ReadSupportedRunFontFamily(LegacyDocRunFonts runFonts) {
-            string? ascii = NormalizeFontFamily(runFonts.Ascii);
-            string? highAnsi = NormalizeFontFamily(runFonts.HighAnsi);
-            string? eastAsia = NormalizeFontFamily(runFonts.EastAsia);
-            string? complexScript = NormalizeFontFamily(runFonts.ComplexScript);
-
-            string? fontFamily = ascii ?? highAnsi ?? eastAsia ?? complexScript;
-            if (fontFamily == null) {
-                return null;
-            }
-
-            if ((highAnsi != null && !string.Equals(fontFamily, highAnsi, StringComparison.OrdinalIgnoreCase))
-                || (eastAsia != null && !string.Equals(fontFamily, eastAsia, StringComparison.OrdinalIgnoreCase))
-                || (complexScript != null && !string.Equals(fontFamily, complexScript, StringComparison.OrdinalIgnoreCase))) {
-                throw new NotSupportedException("Native DOC saving currently supports a single font family per text run. Multiple script-specific font families are not supported yet.");
-            }
-
-            return fontFamily;
-        }
-
-        private static string? NormalizeFontFamily(string? value) {
-            if (string.IsNullOrWhiteSpace(value)) {
-                return null;
-            }
-
-            return value!.Trim();
+        private static LegacyDocFontSet? ReadRunFonts(LegacyDocElement runFonts) {
+            LegacyDocRunFonts names = ResolveNativeThemeRunFonts(runFonts);
+            return LegacyDocFontSet.Create(names.Ascii, names.HighAnsi, names.EastAsia, names.ComplexScript);
         }
 
         private static int ReadSupportedCharacterSpacing(LegacyDocElement spacing) {
@@ -655,12 +640,11 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 AddColorRefSprm(grpprl, formatting.ColorHex);
             }
 
-            if (formatting.FontFamily != null) {
-                if (!fontFamilyIndexes.TryGetValue(formatting.FontFamily, out int fontIndex)) {
-                    throw new InvalidOperationException("The DOC font table does not contain a formatted run font family.");
-                }
-
-                AddUInt16Sprm(grpprl, SprmCRgFtc0, checked((ushort)fontIndex));
+            if (formatting.Fonts != null) {
+                AddFontSprm(grpprl, SprmCRgFtc0, formatting.Fonts.Ascii, fontFamilyIndexes);
+                AddFontSprm(grpprl, SprmCRgFtc1, formatting.Fonts.EastAsia, fontFamilyIndexes);
+                AddFontSprm(grpprl, SprmCRgFtc2, formatting.Fonts.HighAnsi, fontFamilyIndexes);
+                AddFontSprm(grpprl, SprmCFtcBi, formatting.Fonts.ComplexScript, fontFamilyIndexes);
             }
 
             if (formatting.LanguageId != null) {

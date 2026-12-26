@@ -138,6 +138,11 @@ public sealed partial class HtmlRenderPage {
             // cannot intersect it instead of rejecting a valid HTML snapshot.
             if (text.X >= surfaceWidth || text.X + Math.Max(text.Width, text.TextPaintWidth ?? text.Width) <= 0D
                 || text.Y - text.PaintTopOverflow >= surfaceHeight || text.Y + text.Height <= 0D) return;
+            if (text.Outline is { BeforeFill: true } behind) {
+                AddVisual(drawing, text.WithOutlineOnly(behind), surfaceWidth, surfaceHeight, fonts, cancellationToken);
+                AddVisual(drawing, text.WithOutlineOnly(null), surfaceWidth, surfaceHeight, fonts, cancellationToken);
+                return;
+            }
             if (text.X < 0D || text.Y < 0D || text.X + text.Width > surfaceWidth || text.Y + text.Height > surfaceHeight) {
                 AddClipGroup(drawing, new HtmlRenderClipGroup(0D, 0D, surfaceWidth, surfaceHeight,
                     true, true, new[] { text }, text.PaintOrder, text.Source), surfaceWidth, surfaceHeight, fonts, cancellationToken);
@@ -208,6 +213,8 @@ public sealed partial class HtmlRenderPage {
             if (text.PreparedShaping is OfficePreparedTextShaping prepared)
                 drawing.MarkLastTextWithPreparedShaping(prepared);
             else if (text.PreservesPaintedGlyphs) drawing.MarkLastTextAsPaintedGlyphs();
+            if (text.Outline is { } outline)
+                drawing.SetLastTextOutlineStroke(outline.Color, outline.Width, fillSuppressed: text.Color.A == 0);
         } else if (visual is HtmlRenderImage image) {
             if (image.X >= surfaceWidth || image.X + image.Width <= 0D
                 || image.Y >= surfaceHeight || image.Y + image.Height <= 0D) return;
@@ -350,7 +357,19 @@ public sealed partial class HtmlRenderPage {
         }
         // The child buffer has a positive origin; restore its authored local
         // coordinates before applying the effect in the destination space.
-        drawing.AddEffectDrawing(nested, OfficeTransform.Translate(minimumLeft, minimumTop).Then(group.Transform), group.Opacity);
+        OfficeTransform placement = OfficeTransform.Translate(minimumLeft, minimumTop).Then(group.Transform);
+        if (group.Effects is not { CompositesAsGroup: true } effects) {
+            drawing.AddEffectDrawing(nested, placement, group.Opacity);
+            return;
+        }
+        OfficeDrawingSoftMask? mask = null;
+        if (effects.Mask != null) {
+            // The mask shares the buffer of the content, so both keep their relative position.
+            var maskDrawing = new OfficeDrawing(nested.Width, nested.Height);
+            foreach (HtmlRenderVisual visual in effects.Mask) AddVisual(maskDrawing, visual.Translate(shiftX, shiftY, visual.PaintOrder), nested.Width, nested.Height, fonts, cancellationToken);
+            mask = new OfficeDrawingSoftMask(maskDrawing, OfficeSoftMaskMode.Luminosity, null, OfficeColor.Transparent, OfficeSoftMaskLuminosityStandard.PdfDeviceRgb);
+        }
+        drawing.AddEffectDrawing(nested, placement, effects.BlendMode, mask, group.Opacity);
     }
 
     private static void AddClipGroup(

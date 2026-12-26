@@ -39,13 +39,15 @@ internal static partial class PdfSyntax {
         const int window = 65536;
         int index = 0;
         int checkedWindowEnd = 0;
+        bool seekable = pdf.IsSeekable;
+        var upperCaseNames = new PdfByteSearch.UpperCaseNames(seekable ? default : pdf.ReadRange(0, pdf.Length));
         while (index < pdf.Length) {
             int windowEnd = (int)Math.Min(pdf.Length, ((long)index / window + 1) * window);
             if (windowEnd != checkedWindowEnd) {
                 cancellationToken.ThrowIfCancellationRequested();
                 checkedWindowEnd = windowEnd;
             }
-            int found = pdf.IndexOfUpperCaseName(index, windowEnd - index);
+            int found = seekable ? pdf.IndexOfUpperCaseName(index, windowEnd - index) : upperCaseNames.Next(windowEnd);
             if (found < 0) {
                 index = windowEnd;
                 continue;

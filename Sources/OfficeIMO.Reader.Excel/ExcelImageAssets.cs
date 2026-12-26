@@ -40,10 +40,13 @@ internal static class ExcelImageAssets {
         foreach ((string id, ExcelPartRef part) in container.Parts) {
             cancellationToken.ThrowIfCancellationRequested();
             if (part.Kind == ExcelPartKind.Image) {
+                // VML refers to its pictures without DrawingML, and Office reads VML that is not namespace-well-formed XML,
+                // so its markup is not parsed for placements it cannot hold.
+                OfficeXmlNode markup = container.Kind == ExcelPartKind.VmlDrawing ? default : container.Root;
                 List<Placement> instances = container == drawing && placements.TryGetValue(id, out List<Placement>? anchors)
-                    ? anchors : ReadDrawingPlacements(container.Root, id, images, cancellationToken);
+                    ? anchors : ReadDrawingPlacements(markup, id, images, cancellationToken);
                 if (instances.Count == 0) {
-                    if (HasIgnoredImageReference(container.Root, id, cancellationToken)) continue;
+                    if (HasIgnoredImageReference(markup, id, cancellationToken)) continue;
                     instances.Add(default);
                 }
                 images.CheckPlacementCount(instances.Count, id);

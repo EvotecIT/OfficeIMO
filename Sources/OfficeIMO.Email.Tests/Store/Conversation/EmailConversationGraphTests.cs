@@ -44,7 +44,7 @@ public sealed class EmailConversationGraphTests {
             Item("heuristic-root", "inbox", "Quarterly notes", null, 10),
             Item("heuristic-reply", "archive", "RE:   Quarterly   notes", null, 11)
         });
-        using EmailStoreSession session = CreateSession(backend);
+        using EmailStore session = CreateSession(backend);
 
         EmailConversationGraph graph = session.BuildConversationGraph();
 
@@ -95,7 +95,7 @@ public sealed class EmailConversationGraphTests {
                     document.MessageMetadata.InternetReferences = "<fallback@example.test>";
                 })
         });
-        using EmailStoreSession session = CreateSession(backend);
+        using EmailStore session = CreateSession(backend);
 
         EmailConversationGraph graph = session.BuildConversationGraph();
 
@@ -121,7 +121,7 @@ public sealed class EmailConversationGraphTests {
             Item("c", "inbox", "Same", null, 3),
             Item("d", "inbox", "Same", null, 4)
         });
-        using EmailStoreSession session = CreateSession(backend);
+        using EmailStore session = CreateSession(backend);
 
         EmailConversationGraph itemBound = session.BuildConversationGraph(
             new EmailConversationGraphOptions { MaxItems = 2 });
@@ -146,7 +146,7 @@ public sealed class EmailConversationGraphTests {
             Item("broken", "inbox", "Broken", null, 1, document =>
                 document.MessageMetadata.ConversationIndex = new byte[] { 1, 2, 3 })
         });
-        using EmailStoreSession session = CreateSession(backend);
+        using EmailStore session = CreateSession(backend);
 
         EmailConversationGraph graph = session.BuildConversationGraph();
 
@@ -156,8 +156,8 @@ public sealed class EmailConversationGraphTests {
             diagnostic.Code == "EMAIL_STORE_CONVERSATION_INDEX_INVALID");
     }
 
-    private static EmailStoreSession CreateSession(IEmailStoreSessionBackend backend) {
-        System.Reflection.ConstructorInfo? constructor = typeof(EmailStoreSession).GetConstructor(
+    private static EmailStore CreateSession(IEmailStoreSessionBackend backend) {
+        System.Reflection.ConstructorInfo? constructor = typeof(EmailStore).GetConstructor(
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
             binder: null,
             new[] {
@@ -166,7 +166,7 @@ public sealed class EmailConversationGraphTests {
             },
             modifiers: null);
         Assert.NotNull(constructor);
-        return (EmailStoreSession)constructor!.Invoke(new object[] {
+        return (EmailStore)constructor!.Invoke(new object[] {
             Stream.Null, true, 0L, EmailStoreReaderOptions.Defaults, backend
         });
     }
@@ -207,7 +207,7 @@ public sealed class EmailConversationGraphTests {
         public string? DisplayName => "Conversation graph test";
         public long SourceLength => 0;
         public IReadOnlyList<EmailStoreFolderInfo> Folders => _folders;
-        public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => Array.Empty<EmailStoreDiagnostic>();
+        public IReadOnlyList<EmailDiagnostic> Diagnostics => Array.Empty<EmailDiagnostic>();
 
         public IEnumerable<EmailStoreItemReference> EnumerateItems(
             EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {

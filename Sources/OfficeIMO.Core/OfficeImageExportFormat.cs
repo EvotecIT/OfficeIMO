@@ -18,7 +18,7 @@ public enum OfficeImageExportFormat {
     /// <summary>Tagged Image File Format raster output.</summary>
     Tiff = 3,
 
-    /// <summary>Lossless WebP raster output.</summary>
+    /// <summary>WebP raster output, lossless by default.</summary>
     Webp = 4,
     /// <summary>Windows V4 bitmap with explicit alpha masks.</summary>
     Bmp = 5,
@@ -27,5 +27,9 @@ public enum OfficeImageExportFormat {
     /// <summary>Uncompressed 32-bit Truevision TGA with straight alpha.</summary>
     Tga = 7,
     /// <summary>Windows icon with a PNG-compressed entry.</summary>
-    Icon = 8
+    Icon = 8,
+    /// <summary>GIF with a palette of up to 256 colors per frame and full transparency only.</summary>
+    Gif = 9,
+    /// <summary>AVIF still image with lossy 8-bit 4:2:0 color and optional alpha.</summary>
+    Avif = 10
 }

@@ -5,6 +5,7 @@ namespace OfficeIMO.OpenDocument;
 public sealed class OdpMasterPage {
     private readonly OdpDocument _presentation;
     private readonly XElement _element;
+    internal XElement Element => _element;
     internal OdpMasterPage(OdpDocument presentation, XElement element) { _presentation = presentation; _element = element; }
     /// <summary>Master page name.</summary>
     public string Name => (string?)_element.Attribute(OdfNamespaces.Style + "name") ?? string.Empty;

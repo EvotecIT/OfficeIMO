@@ -20,7 +20,7 @@ public sealed partial class ArchiveReader {
                 using Stream numbered = ArchiveVolumeStream.Open(volumePaths[0], cancellationToken);
                 return Open(numbered, options, cancellationToken, options?.SourceName ?? ArchiveVolumeStream.NumberedSourceName(volumePaths[0]), null);
             }
-            return ArchiveVolumes.Detect(volumePaths, options?.MaxSevenZipPrefixBytes ?? 0, options?.MaxZipPrefixBytes ?? 0,
+            return ArchiveVolumes.Detect(volumePaths, options?.MaxPrefixBytes ?? 0,
                 cancellationToken) switch {
                 ArchiveFormatKind.Zip => OpenZipVolumes(volumePaths, options, cancellationToken),
                 ArchiveFormatKind.SevenZip => OpenSlices(volumePaths, options, cancellationToken, ArchiveFormatKind.SevenZip),
@@ -33,8 +33,8 @@ public sealed partial class ArchiveReader {
     }
 
     /// <summary>Snapshots one ordered volume set from caller-owned streams. ZIP, 7z, CAB, legacy RAR and RAR5 sets are
-    /// detected from the first volume, or from a signature within <see cref="ArchiveReaderOptions.MaxSevenZipPrefixBytes"/>
-    /// or <see cref="ArchiveReaderOptions.MaxZipPrefixBytes"/> when those allow a prefix; any other set is read as byte
+    /// detected from the first volume, or from a ZIP or 7z signature within
+    /// <see cref="ArchiveReaderOptions.MaxPrefixBytes"/> when that allows a prefix; any other set is read as byte
     /// slices of one archive. Seekable streams are read from their beginning and their positions restored on success or
     /// failure; nonseekable streams are consumed from their current positions. A single stream is opened as one archive of
     /// any supported format. All streams remain open.</summary>
@@ -48,8 +48,7 @@ public sealed partial class ArchiveReader {
             long[] positions = ArchiveVolumes.Rewind(volumes);
             try {
                 IReadOnlyList<Stream> ordered = volumes;
-                ArchiveFormatKind? format = ArchiveVolumes.Detect(ref ordered, options?.MaxSevenZipPrefixBytes ?? 0,
-                    options?.MaxZipPrefixBytes ?? 0, options?.MaxInputBytes ?? long.MaxValue, cancellationToken);
+                ArchiveFormatKind? format = ArchiveVolumes.Detect(ref ordered, options?.MaxPrefixBytes ?? 0, options?.MaxInputBytes ?? long.MaxValue, cancellationToken);
                 if (format is ArchiveFormatKind.Zip) return OpenZipVolumes(ordered, options, cancellationToken);
                 if (format is ArchiveFormatKind.Cab) return OpenCabinetVolumes(ordered, options, cancellationToken);
                 if (format is ArchiveFormatKind.RarLegacy) return OpenRarLegacyVolumes(ordered, options, cancellationToken);
@@ -67,7 +66,7 @@ public sealed partial class ArchiveReader {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         ArchiveFormatKind? format = ArchiveExtractor.DetectSignature(source, token,
-            options?.MaxSevenZipPrefixBytes ?? 0, options?.MaxZipPrefixBytes ?? 0);
+            options?.MaxPrefixBytes ?? 0);
         return Open(source, options, token, Path.GetFileName(path), format);
     }
 

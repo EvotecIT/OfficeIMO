@@ -16,6 +16,10 @@
     <ProjectReference Include="../OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
     <ProjectReference Include="../OfficeIMO.Workflows.IWork/OfficeIMO.Workflows.IWork.csproj" />
   </ItemGroup>
+  <!-- Studio's document templates are the ones the website's examples show, built from the same sources. -->
+  <ItemGroup>
+    <Compile Include="../OfficeIMO.Examples/Showcase/Templates/*.cs" LinkBase="Features/Templates/Shared" />
+  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Studio" />
     <InternalsVisibleTo Include="OfficeIMOStudioEngine" />

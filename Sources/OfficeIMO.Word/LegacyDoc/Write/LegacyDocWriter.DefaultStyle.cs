@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.LegacyDoc.Model;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word.LegacyDoc.Write {
@@ -29,18 +30,19 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             LegacyDocElement fonts = new LegacyDocElement(tree, runProperties).Child("rFonts");
             LegacyDocElement inherited = defaults.Child("rFonts");
             LegacyDocElement scheme = GetThemeFontScheme(source);
-            var effectiveFonts = new LegacyDocRunFonts(
+            LegacyDocFontSet? effectiveFonts = LegacyDocFontSet.Create(
                 ResolveDefaultFontSlot(scheme, fonts.Attr("ascii"), fonts.Attr("asciiTheme"), inherited.Attr("ascii"), inherited.Attr("asciiTheme")),
                 ResolveDefaultFontSlot(scheme, fonts.Attr("hAnsi"), fonts.Attr("hAnsiTheme"), inherited.Attr("hAnsi"), inherited.Attr("hAnsiTheme")),
                 ResolveDefaultFontSlot(scheme, fonts.Attr("eastAsia"), fonts.Attr("eastAsiaTheme"), inherited.Attr("eastAsia"), inherited.Attr("eastAsiaTheme")),
                 ResolveDefaultFontSlot(scheme, fonts.Attr("cs"), fonts.Attr("cstheme"), inherited.Attr("cs"), inherited.Attr("cstheme")));
-            string? family = ReadSupportedRunFontFamily(effectiveFonts);
             // A native DOC has no theme-based default font. Materialize the resolved default.
-            family = string.IsNullOrWhiteSpace(family) ? "Calibri" : family;
+            string family = effectiveFonts?.Names.First() ?? "Calibri";
             if (fonts.Exists) tree.Remove(fonts.Node);
             int materializedFonts = tree.CreateElement(LegacyDocElement.W, "rFonts");
-            tree.SetAttribute(materializedFonts, LegacyDocElement.W, "ascii", family!);
-            tree.SetAttribute(materializedFonts, LegacyDocElement.W, "hAnsi", family!);
+            tree.SetAttribute(materializedFonts, LegacyDocElement.W, "ascii", effectiveFonts?.Ascii ?? family);
+            tree.SetAttribute(materializedFonts, LegacyDocElement.W, "hAnsi", effectiveFonts?.HighAnsi ?? family);
+            if (effectiveFonts?.EastAsia != null) tree.SetAttribute(materializedFonts, LegacyDocElement.W, "eastAsia", effectiveFonts.EastAsia);
+            if (effectiveFonts?.ComplexScript != null) tree.SetAttribute(materializedFonts, LegacyDocElement.W, "cs", effectiveFonts.ComplexScript);
             tree.InsertBefore(runProperties, materializedFonts, tree.FirstChildOf(runProperties));
             return new LegacyDocElement(tree, normal);
         }

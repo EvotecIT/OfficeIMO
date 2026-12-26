@@ -75,10 +75,21 @@ internal sealed class PdfTextWatermark {
     /// <summary>Use the italic variant of <see cref="Font"/> when available.</summary>
     internal bool Italic { get; set; }
 
+    /// <summary>
+    /// Width the text is stretched to, in a box one font size tall that is centered between the page margins.
+    /// Without it the text keeps its own width in the middle of the page.
+    /// </summary>
+    internal double? BoxWidth { get; set; }
+
+    /// <summary>Whether the box is centered between the edges of the page instead of its margins, across and down.</summary>
+    internal (bool Across, bool Down) BoxOnPage { get; set; }
+
     /// <summary>Creates a deep copy of this watermark.</summary>
     internal PdfTextWatermark Clone() => new PdfTextWatermark(Text) {
         Font = Font,
         FontSize = FontSize,
+        BoxWidth = BoxWidth,
+        BoxOnPage = BoxOnPage,
         Color = Color,
         Opacity = Opacity,
         RotationAngle = RotationAngle,

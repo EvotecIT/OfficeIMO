@@ -219,8 +219,16 @@ internal static partial class PdfFormFiller {
             PdfTrueTypeFontProgram font = _trueTypeFont ?? throw new InvalidOperationException("The configured appearance font fallback candidate was not parsed.");
             PdfGlyphRun run = font.ShapeText(text, PdfTextShapingMode.OpenTypeLigatures);
             if (run.Glyphs.Any(glyph => font.IsUnpaintableColorGlyph(glyph.GlyphId))) return false;
-            command = font.ToTextShowCommand(text, run);
-            return command.ColorArt?.Any(static art => art?.Bitmap != null) != true;
+            PdfTextShowCommand shaped = font.ToTextShowCommand(text, run);
+            if (shaped.ColorArt is { } art && art.Any(static item => item?.Picture != null)) {
+                // An appearance has no page to hold a picture, so it paints the glyph's filled outlines.
+                PdfColorGlyphArt?[] flat = art.Select(static item => item?.Picture == null ? item : item.Flattened?.Invoke()).ToArray();
+                for (int index = 0; index < flat.Length; index++)
+                    if (flat[index] == null && art[index] != null) return false;
+                shaped = shaped.WithColorArt(flat);
+            }
+            command = shaped;
+            return true;
         }
 
         public string EncodeTextAsGlyphHex(string text) {

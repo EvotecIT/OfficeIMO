@@ -1,0 +1,15 @@
+{
+  "kind": "changed",
+  "pr": 4878,
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "breaking": [
+    "archives/archive-reader-settings",
+    "archives/archive-diagnostics",
+    "archives/cab-writer-options",
+    "archives/msi-package-info",
+    "archives/archive-internal-members"
+  ],
+  "description": "The archive API has fewer names for the same thing: one setting defers size limits and one allows bytes before the archive, whatever the format, CAB compression has its own `CabArchiveWriterOptions`, and `ArchiveDiagnostic` is the one diagnostic type."
+}

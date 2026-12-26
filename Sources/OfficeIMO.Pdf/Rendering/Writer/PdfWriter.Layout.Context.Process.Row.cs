@@ -33,8 +33,14 @@ internal static partial class PdfWriter {
             double columnAreaWidth = contentWidth - totalGap;
             double[] colXs = new double[ncols];
             double[] colWs = ResolveRowColumnWidths(rb, columnAreaWidth);
-            double xAcc = currentOpts.MarginLeft.ToPoints();
-            for (int i = 0; i < ncols; i++) { colXs[i] = xAcc; xAcc += colWs[i] + rowGap; }
+            void PlaceColumns() {
+                double offset = 0D;
+                for (int i = 0; i < ncols; i++) {
+                    colXs[i] = currentOpts.MarginLeft.ToPoints() + (rb.IsRightToLeft ? contentWidth - offset - colWs[i] : offset);
+                    offset += colWs[i] + rowGap;
+                }
+            }
+            PlaceColumns();
 
             void DrawRowColumnSeparators(double topY, double bottomY) {
                 if (ncols <= 1 || rowStyle?.ColumnSeparatorColor == null || rowStyle.ColumnSeparatorWidth.ToPoints() <= 0D || topY - bottomY <= 0.001D) {
@@ -42,7 +48,7 @@ internal static partial class PdfWriter {
                 }
 
                 for (int boundary = 0; boundary < ncols - 1; boundary++) {
-                    double separatorX = colXs[boundary] + colWs[boundary] + (rowGap / 2D);
+                    double separatorX = rb.IsRightToLeft ? colXs[boundary] - (rowGap / 2D) : colXs[boundary] + colWs[boundary] + (rowGap / 2D);
                     DrawVLine(sb, rowStyle.ColumnSeparatorColor.Value, rowStyle.ColumnSeparatorWidth.ToPoints(), separatorX, topY, bottomY, emitGeneratedStructure);
                 }
 
@@ -50,7 +56,11 @@ internal static partial class PdfWriter {
             }
 
             var colStates = CreateRowColumnStates(ncols);
+            bool paintedRowItems = paintsRowItems;
+            paintsRowItems = true;
             var colItems = BuildRowColumnItems(rb, colWs);
+            paintsRowItems = paintedRowItems;
+            var columnRepeats = Enumerable.Range(0, ncols).Select(_ => new List<RepeatedFlow>()).ToArray();
             var closingColumnSpaces = colItems.Select(items => BuildClosingColumnGroupSpaces(items, rowSpacingAfter)).ToArray();
             var columnGroups = Enumerable.Range(0, ncols).Select(_ => new List<ColumnGroup>()).ToArray();
             var columnListStructureElementIndexes = new int?[ncols];
@@ -139,8 +149,7 @@ internal static partial class PdfWriter {
 
                 double avail = y - currentOpts.MarginBottom.ToPoints();
                 if (avail <= 0.5) { NewPage(); avail = y - currentOpts.MarginBottom.ToPoints(); }
-                xAcc = currentOpts.MarginLeft.ToPoints();
-                for (int i = 0; i < ncols; i++) { colXs[i] = xAcc; xAcc += colWs[i] + rowGap; }
+                PlaceColumns();
 
                 int fragmentInsertionIndex = sb.Length;
                 double maxConsumed = 0;
@@ -155,6 +164,13 @@ internal static partial class PdfWriter {
                     double consumed = 0;
                     double remain = avail;
                     List<ColumnGroup> activeGroups = columnGroups[ci];
+                    activeColumnRepeats = columnRepeats[ci];
+                    if (columnRepeats[ci].Count > 0 && idx < items.Count) {
+                        double repeatedHeight = PrepareRepeatedCopies(columnRepeats[ci], xCol, wCol);
+                        EnsureRepeatedContentFits(repeatedHeight, remain);
+                        PaintRepeatedCopies(columnRepeats[ci], xCol, yCol, wCol);
+                        ConsumeColumnSpace(repeatedHeight, ref yCol, ref remain, ref consumed);
+                    }
                     ResumeColumnGroups(activeGroups, colXs[ci], ref yCol, ref remain, ref consumed);
                     while (idx < items.Count && (remain > 0.1 || items[idx] is ColGroupEnd)) {
                         if ((idx & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
@@ -201,7 +217,7 @@ internal static partial class PdfWriter {
                             if (paragraphStyle?.KeepWithNext == true && line == 0 && idx + 1 < items.Count) {
                                 double nextHeight = MeasureColKeepWithNextChainHeight(items, idx + 1);
                                 double keepHeight = spacingBefore + heights.Sum() + spacingAfter + nextHeight;
-                                double availableHeight = GetFullPageContentHeight() - activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D));
+                                double availableHeight = GetFullPageContentHeight() - GetColumnReservation(activeGroups);
                                 if (nextHeight > 0.001 && keepHeight <= availableHeight + 0.001 && keepHeight > remain + 0.001) {
                                     if (consumed > 0) break;
                                     remain = 0;
@@ -212,7 +228,7 @@ internal static partial class PdfWriter {
                             if (paragraphStyle?.KeepTogether == true && line == 0 &&
                                 !(lines.Count == 1 && CanOverflowImportedPictureLine(lines[0]))) {
                                 double paragraphHeight = spacingBefore + heights.Sum() + spacingAfter + closingPadding;
-                                double availableHeight = GetFullPageContentHeight() - activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D));
+                                double availableHeight = GetFullPageContentHeight() - GetColumnReservation(activeGroups);
                                 bool importedPictureOverflow = paragraphHeight > availableHeight + .001D &&
                                     lines.Any(HasImportedOverflowPicture);
                                 if (paragraphHeight > remain + 0.001 && !importedPictureOverflow) {
@@ -242,7 +258,7 @@ internal static partial class PdfWriter {
                                 hsum += hAdd; take++;
                             }
 
-                            double resumedTopPadding = activeGroups.Sum(group => group.Style?.GetFragmentTopPadding(isContinuation: true) ?? 0D);
+                            double resumedTopPadding = activeGroups.Sum(group => group.Style?.GetFragmentTopPadding(isContinuation: true) ?? 0D) + ActiveColumnRepeatHeight;
                             bool canMoveParagraph = consumed > resumedTopPadding + 0.001D || y < GetCurrentFramePageStartY() - 0.001D;
                             if (take == 0 && !canMoveParagraph && CanOverflowImportedPictureLine(lines[start])) {
                                 take = 1;
@@ -292,14 +308,14 @@ internal static partial class PdfWriter {
                             double spacingBefore = (consumed > 0.001 || ch.ApplySpacingBeforeAtTop) ? ch.SpacingBefore : 0D;
                             double textHeight = MeasureRichLinesHeight(heights, lines.Count, leading);
                             double needed = spacingBefore + textHeight + ch.SpacingAfter;
-                            double fullFrameHeight = GetFullPageContentHeight() - activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D));
+                            double fullFrameHeight = GetFullPageContentHeight() - GetColumnReservation(activeGroups);
                             double requiredAtFrameStart = (ch.ApplySpacingBeforeAtTop ? ch.SpacingBefore : 0D) + textHeight + ch.SpacingAfter;
                             if (requiredAtFrameStart > fullFrameHeight + 0.001D)
                                 throw new ArgumentException("Heading height exceeds the available column content height.");
                             if (ch.KeepWithNext && idx + 1 < items.Count) {
                                 double nextHeight = MeasureColKeepWithNextChainHeight(items, idx + 1);
                                 double keepHeight = needed + nextHeight;
-                                double availableHeight = GetFullPageContentHeight() - activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D));
+                                double availableHeight = GetFullPageContentHeight() - GetColumnReservation(activeGroups);
                                 if (nextHeight > 0.001 && keepHeight <= availableHeight + 0.001 && keepHeight > remain + 0.001) {
                                     if (consumed > 0) break;
                                     remain = 0;
@@ -340,7 +356,7 @@ internal static partial class PdfWriter {
                             AddHeadingLinkAnnotations(hb2, lines, headingFont, size, leading, xCol, wCol, firstBaseline, linkStructElementIndex, heights);
                             RecordFlowPlacement(yCol);
                             pageDirty = true;
-                            WriteRichParagraph(sb, new RichParagraphBlock(ch.Runs, hb2.Alignment, ch.Color), lines, heights, currentOpts, firstBaseline, size, leading, currentPage!.Annotations, xCol, wCol, structureType: markedStructureType, markedContentId: markedContentId, structurePage: currentPage, baselineFont: headingFont, paragraphSpacingAfter: ch.SpacingAfter,
+                            WriteRichParagraph(sb, new RichParagraphBlock(ch.Runs, hb2.Alignment, ch.Color).InheritRightToLeft(hb2.IsRightToLeft), lines, heights, currentOpts, firstBaseline, size, leading, currentPage!.Annotations, xCol, wCol, structureType: markedStructureType, markedContentId: markedContentId, structurePage: currentPage, baselineFont: headingFont, paragraphSpacingAfter: ch.SpacingAfter,
                                 paragraphSpacingBefore: spacingBefore, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                             MarkRichFonts(ch.Runs);
                             if (ch.Bold) {
@@ -373,7 +389,7 @@ internal static partial class PdfWriter {
                                 if (nextItemIndex < items.Count) {
                                     double nextHeight = MeasureColKeepWithNextChainHeight(items, nextItemIndex);
                                     double keepHeight = listItem.KeepWithNextGroupHeight - listItem.SpacingBefore + spacingBefore + nextHeight;
-                                    double availableHeight = GetFullPageContentHeight() - activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D));
+                                    double availableHeight = GetFullPageContentHeight() - GetColumnReservation(activeGroups);
                                     if (nextHeight > 0.001 && keepHeight <= availableHeight + 0.001 && keepHeight > remain + 0.001) {
                                         if (consumed > 0) break;
                                         remain = 0;
@@ -464,7 +480,7 @@ internal static partial class PdfWriter {
                             int? bodyMarkedContentId = line == 0 || listItem.StructureElement == null
                                 ? RegisterTextStructureElement("LBody", listItemElementIndex)
                                 : RegisterTextStructureElement("LBody", listItem.StructureElement);
-                            WriteRichParagraph(sb, new RichParagraphBlock(listItem.Runs, listItem.TextAlignment, listItem.Color, listItem.TextStyle), sliceLines, sliceHeights, currentOpts, baselineY, listItem.Size, leading, currentPage!.Annotations, xCol + listItem.TextXOffset, listItem.TextWidth, structureType: "LBody", markedContentId: bodyMarkedContentId, structurePage: currentPage,
+                            WriteRichParagraph(sb, new RichParagraphBlock(listItem.Runs, listItem.TextAlignment, listItem.Color, listItem.TextStyle).InheritRightToLeft(listItem.IsRightToLeft), sliceLines, sliceHeights, currentOpts, baselineY, listItem.Size, leading, currentPage!.Annotations, xCol + listItem.TextXOffset, listItem.TextWidth, structureType: "LBody", markedContentId: bodyMarkedContentId, structurePage: currentPage,
                                 hasFollowingParagraphLines: line + take < lines.Count, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                             MarkRichFonts(listItem.Runs);
                             yCol -= hsum;
@@ -487,7 +503,7 @@ internal static partial class PdfWriter {
                                 ? GetTableSpanRemainingLineCount(table.SpanFlow, table.PreparedRows, line) : 0;
                             var state = new ColumnTableCursor { Index = idx, Line = line, Subline = subline, Y = yCol, Remaining = remain, Consumed = consumed };
                             bool completed = RenderColumnTable(table, items, state, xCol, wCol,
-                                GetFullPageContentHeight() - activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D)),
+                                GetFullPageContentHeight() - GetColumnReservation(activeGroups),
                                 GetCurrentFramePageStartY() - activeGroups.Sum(group => group.Style?.GetFragmentTopPadding(group.Decoration?.IsContinuation == true) ?? 0D), activeGroups, closingSpace);
                             // A merged-cell tail can advance without changing the row cursor.
                             // Repainting only a repeated header consumes space but does not advance content.
@@ -502,11 +518,11 @@ internal static partial class PdfWriter {
                             ValidateHorizontalRule(hr2);
                             double spacingBefore = ResolveColumnSpacingBefore(hr2.SpacingBefore.ToPoints(), consumed);
                             double needed = spacingBefore + hr2.FrameHeight + hr2.SpacingAfter.ToPoints();
-                            EnsureFixedFlowBlockFits("Horizontal rule", wCol, needed, wCol, activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D)));
+                            EnsureFixedFlowBlockFits("Horizontal rule", wCol, needed, wCol, GetColumnReservation(activeGroups));
                             if (line == 0 && hr2.KeepWithNext && idx + 1 < items.Count) {
                                 double nextHeight = MeasureColKeepWithNextChainHeight(items, idx + 1);
                                 double keepHeight = needed + nextHeight;
-                                double availableHeight = GetFullPageContentHeight() - activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D));
+                                double availableHeight = GetFullPageContentHeight() - GetColumnReservation(activeGroups);
                                 if (nextHeight > 0.001 && keepHeight <= availableHeight + 0.001 && keepHeight > remain + 0.001) {
                                     if (consumed > 0) break;
                                     remain = 0;
@@ -529,18 +545,18 @@ internal static partial class PdfWriter {
                             PdfDocument.ValidateImageFitDimensions(ib2.Info, imageStyle.Fit, nameof(imageStyle.Fit));
                             double spacingBefore = ResolveColumnSpacingBefore(imageStyle.SpacingBefore.ToPoints(), consumed);
                             double imageReservation = activeGroups.Sum(group => group.Style is { } style
-                                ? style.GetFragmentTopPadding(group.Decoration?.IsContinuation == true) + Math.Max(style.BottomPadding, style.FragmentBottomInset.ToPoints()) : 0D);
+                                ? style.GetFragmentTopPadding(group.Decoration?.IsContinuation == true) + Math.Max(style.BottomPadding, style.FragmentBottomInset.ToPoints()) : 0D) + ActiveColumnRepeatHeight;
                             var imageBox = ResolveImageFlowBox(ib2, imageStyle, wCol, spacingBefore, imageStyle.SpacingAfter.ToPoints(), imageReservation);
                             ciimg.Width = imageBox.Width;
                             ciimg.Height = imageBox.Height;
                             double needed = spacingBefore + ciimg.Height + imageStyle.SpacingAfter.ToPoints();
                             double continuationImageReservation = activeGroups.Sum(group => group.Style is { } style
-                                ? style.GetFragmentTopPadding(isContinuation: true) + Math.Max(style.BottomPadding, style.FragmentBottomInset.ToPoints()) : 0D);
+                                ? style.GetFragmentTopPadding(isContinuation: true) + Math.Max(style.BottomPadding, style.FragmentBottomInset.ToPoints()) : 0D) + ActiveColumnRepeatHeight;
                             EnsureFixedFlowBlockFits("Image", ciimg.Width, needed, wCol, continuationImageReservation);
                             if (imageStyle.KeepWithNext && idx + 1 < items.Count) {
                                 double nextHeight = MeasureColKeepWithNextChainHeight(items, idx + 1);
                                 double keepHeight = needed + nextHeight;
-                                double availableHeight = GetFullPageContentHeight() - activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D));
+                                double availableHeight = GetFullPageContentHeight() - GetColumnReservation(activeGroups);
                                 if (nextHeight > 0.001 && keepHeight <= availableHeight + 0.001 && keepHeight > remain + 0.001) {
                                     if (consumed > 0) break;
                                     remain = 0;
@@ -571,11 +587,11 @@ internal static partial class PdfWriter {
                             PdfDocument.ValidateDrawingStyle(shapeStyle, "Shape");
                             double spacingBefore = ResolveColumnSpacingBefore(shapeStyle.SpacingBefore.ToPoints(), consumed);
                             double needed = spacingBefore + shape.Shape.Height + shapeStyle.SpacingAfter.ToPoints();
-                            EnsureFixedFlowBlockFits("Shape", shape.Shape.Width, needed, wCol, activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D)));
+                            EnsureFixedFlowBlockFits("Shape", shape.Shape.Width, needed, wCol, GetColumnReservation(activeGroups));
                             if (shapeStyle.KeepWithNext && idx + 1 < items.Count) {
                                 double nextHeight = MeasureColKeepWithNextChainHeight(items, idx + 1);
                                 double keepHeight = needed + nextHeight;
-                                double availableHeight = GetFullPageContentHeight() - activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D));
+                                double availableHeight = GetFullPageContentHeight() - GetColumnReservation(activeGroups);
                                 if (nextHeight > 0.001 && keepHeight <= availableHeight + 0.001 && keepHeight > remain + 0.001) {
                                     if (consumed > 0) break;
                                     remain = 0;
@@ -600,11 +616,11 @@ internal static partial class PdfWriter {
                             double spacingBefore = ResolveColumnSpacingBefore(drawingStyle.SpacingBefore.ToPoints(), consumed);
                             var drawingBox = ResolveDrawingFlowBox(drawing, drawingStyle, wCol);
                             double needed = spacingBefore + drawingBox.Height + drawingStyle.SpacingAfter.ToPoints();
-                            EnsureFixedFlowBlockFits("Drawing", drawingBox.Width, needed, wCol, activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D)));
+                            EnsureFixedFlowBlockFits("Drawing", drawingBox.Width, needed, wCol, GetColumnReservation(activeGroups));
                             if (drawingStyle.KeepWithNext && idx + 1 < items.Count) {
                                 double nextHeight = MeasureColKeepWithNextChainHeight(items, idx + 1);
                                 double keepHeight = needed + nextHeight;
-                                double availableHeight = GetFullPageContentHeight() - activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D));
+                                double availableHeight = GetFullPageContentHeight() - GetColumnReservation(activeGroups);
                                 if (nextHeight > 0.001 && keepHeight <= availableHeight + 0.001 && keepHeight > remain + 0.001) {
                                     if (consumed > 0) break;
                                     remain = 0;
@@ -622,13 +638,19 @@ internal static partial class PdfWriter {
                             remain -= needed;
                             consumed += needed;
                             idx++;
+                        } else if (it is ColTransform transform) {
+                            if (!TryRenderColumnTransform(transform, items, idx, activeGroups, xCol, closingPadding, ref yCol, ref remain, ref consumed)) break;
+                            idx++;
+                        } else if (it is ColRepeat repeat) {
+                            if (!TryRenderColumnRepeat(repeat, activeGroups, columnRepeats[ci], xCol, closingPadding, ref yCol, ref remain, ref consumed)) break;
+                            idx++;
                         } else if (it is ColForm form) {
                             double spacingBefore = ResolveColumnSpacingBefore(GetFormFieldSpacingBefore(form.Block), consumed);
                             double fieldWidth = GetFormFieldWidth(form.Block);
                             double fieldHeight = GetFormFieldHeight(form.Block);
                             double spacingAfter = GetFormFieldSpacingAfter(form.Block);
                             double needed = spacingBefore + fieldHeight + spacingAfter;
-                            EnsureFixedFlowBlockFits(GetFormFieldBlockName(form.Block), fieldWidth, needed, wCol, activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D)));
+                            EnsureFixedFlowBlockFits(GetFormFieldBlockName(form.Block), fieldWidth, needed, wCol, GetColumnReservation(activeGroups));
                             if (needed > remainingForFinalItem && consumed > 0) break;
                             if (needed > remainingForFinalItem && consumed == 0) { remain = 0; break; }
                             if (spacingBefore > 0) yCol -= spacingBefore;
@@ -645,7 +667,7 @@ internal static partial class PdfWriter {
                             double annotationHeight = GetAnnotationHeight(annotation.Block);
                             double spacingAfter = GetAnnotationSpacingAfter(annotation.Block);
                             double needed = spacingBefore + annotationHeight + spacingAfter;
-                            EnsureFixedFlowBlockFits("Annotation", annotationWidth, needed, wCol, activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D)));
+                            EnsureFixedFlowBlockFits("Annotation", annotationWidth, needed, wCol, GetColumnReservation(activeGroups));
                             if (needed > remainingForFinalItem && consumed > 0) break;
                             if (needed > remainingForFinalItem && consumed == 0) { remain = 0; break; }
                             if (spacingBefore > 0) yCol -= spacingBefore;
@@ -671,7 +693,7 @@ internal static partial class PdfWriter {
                             idx++;
                         } else if (it is ColSpacer spacerItem) {
                             double needed = spacerItem.Block.Height;
-                            double availableHeight = GetFullPageContentHeight() - activeGroups.Sum(group => (group.Style?.FullFragmentPaddingReservation ?? 0D));
+                            double availableHeight = GetFullPageContentHeight() - GetColumnReservation(activeGroups);
                             if (needed > availableHeight + 0.001) {
                                 throw new ArgumentException("Spacer height exceeds the available page content height.");
                             }
@@ -685,6 +707,7 @@ internal static partial class PdfWriter {
                         }
                     }
                     FinishColumnGroupsFragment(activeGroups, colXs[ci], ref yCol, ref remain, ref consumed);
+                    activeColumnRepeats = null;
                     colStates[ci] = (idx, line, subline);
                     if (colStates[ci] != startState) {
                         anyColumnAdvanced = true;

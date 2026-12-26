@@ -277,7 +277,7 @@ public abstract partial class OdfDocument {
 
     /// <summary>Resolves the style scope of an XML-backed drawing or text element.</summary>
     internal string GetPartPath(XElement element) => Package.ContainsEntry("styles.xml") &&
-        ReferenceEquals(element.Document, GetXml("styles.xml")) ? "styles.xml" : "content.xml";
+        ReferenceEquals(OdtDocument.DocumentOf(element), GetXml("styles.xml")) ? "styles.xml" : "content.xml";
 
     internal void MarkPartDirty(string partPath) {
         Package.MarkXmlDirtyFromDocument(partPath);

@@ -114,10 +114,11 @@ public static partial class PowerPointOdpConverterExtensions {
         properties.Children().ToList().Any(child => IsFillElement(child) || child.Is(Drawing, "highlight"));
 
     private static int CountUnmappedPowerPointShapeAccessibility(IReadOnlyList<PowerPointPartRef> slides) =>
-        CountInSlidesAndNotes(slides, root => root.ContentDescendants(Presentation, "cNvPr").Count(HasUnmappedDrawingMetadata));
+        CountInSlidesAndNotes(slides, root => root.ContentDescendants(Presentation, "cNvPr").Count(properties =>
+            HasUnmappedDrawingMetadata(properties, describedInOdp: root.LocalName == "sld")));
 
-    private static bool HasUnmappedDrawingMetadata(OfficeXmlNode properties) {
-        if (properties.HasAttribute("title") || properties.HasAttribute("descr")) return true;
+    private static bool HasUnmappedDrawingMetadata(OfficeXmlNode properties, bool describedInOdp) {
+        if (!describedInOdp && (properties.HasAttribute("title") || properties.HasAttribute("descr"))) return true;
         const string decorative = "http://schemas.microsoft.com/office/drawing/2017/decorative";
         OfficeXmlNode extensions = properties.Child(Drawing, "extLst");
         foreach (OfficeXmlNode extension in extensions.Children(Drawing, "ext")) {
@@ -129,8 +130,7 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool HasUnmappedPowerPointShapeAppearance(OfficeXmlNode properties) {
         if (properties.HasAttributes) return true;
         OfficeXmlNode[] fills = properties.Children().ToList().Where(IsFillElement).ToArray();
-        if (fills.Length > 1 || fills.Length == 1 && !IsDirectRgbFill(fills[0]) &&
-            !(fills[0].Is(Drawing, "noFill") && IsLineShape(properties))) return true;
+        if (fills.Length > 1 || fills.Length == 1 && !IsDirectRgbFill(fills[0]) && !fills[0].Is(Drawing, "noFill")) return true;
         OfficeXmlNode outline = properties.Child(Drawing, "ln");
         if (outline.Exists && !IsDirectRgbOutline(outline)) return true;
         return properties.Children().ToList().Any(child => child.LocalName is "effectLst" or "effectDag" or "scene3d" or "sp3d");
@@ -139,9 +139,6 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool IsFillElement(OfficeXmlNode element) => element.NamespaceId == Drawing &&
         element.LocalName is "solidFill" or "gradFill" or "blipFill" or "pattFill" or "grpFill" or "noFill";
 
-    private static bool IsLineShape(OfficeXmlNode properties) =>
-        properties.Parent.Is(Presentation, "cxnSp") || properties.Child(Drawing, "prstGeom").Attribute("prst") == "line";
-
     private static bool IsDirectRgbFill(OfficeXmlNode element) => element.Is(Drawing, "solidFill") &&
         element.Children().Count == 1 && IsUntransformedRgb(element.FirstChild);
 
@@ -149,7 +146,7 @@ public static partial class PowerPointOdpConverterExtensions {
 
     private static bool IsDirectRgbOutline(OfficeXmlNode outline) =>
         outline.Attributes().All(attribute => attribute.LocalName == "w") &&
-        outline.Children().Count == 1 && IsDirectRgbFill(outline.FirstChild);
+        outline.Children().Count == 1 && (IsDirectRgbFill(outline.FirstChild) || outline.FirstChild.Is(Drawing, "noFill"));
 
     private static bool HasUnmappedPictureBlipAppearance(OfficeXmlNode picture) {
         OfficeXmlNode fill = picture.Child(Presentation, "blipFill");

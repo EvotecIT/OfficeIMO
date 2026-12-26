@@ -34,12 +34,12 @@ public sealed class PstMimeSourceFidelityTests {
     [InlineData(EmailStoreFormat.MailboxDirectory)]
     public void Plain_messages_convert_to_pst_under_the_default_settings(EmailStoreFormat format) => WithRoot(root => {
         string destination = Path.Combine(root, "converted.pst");
-        EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
+        EmailStorePstExportReport report = StoreConversion.ToPst(
             CreateStore(root, format, "S", AppleMetadata), destination);
 
         Assert.True(report.Verification!.IsSuccessful);
         Assert.False(report.HasLoss);
-        using EmailStoreSession written = EmailStoreSession.Open(destination);
+        using EmailStore written = EmailStore.Open(destination);
         EmailDocument document = written.ReadItem(Assert.Single(written.EnumerateItems())).Document;
         Assert.Equal("kept", Assert.Single(document.Headers, header => header.Name == "X-Custom").Value);
         Assert.Equal("Body", document.Body.Text!.TrimEnd());
@@ -56,7 +56,7 @@ public sealed class PstMimeSourceFidelityTests {
             string destination = Path.Combine(root, "converted.pst");
             string source = CreateStore(root, format, flags, PropertyList(metadata));
 
-            Assert.Throws<InvalidOperationException>(() => EmailStoreConverter.ConvertToPst(source, destination));
+            Assert.Throws<InvalidOperationException>(() => StoreConversion.ToPst(source, destination));
             Assert.False(File.Exists(destination));
         });
 
@@ -100,8 +100,8 @@ public sealed class PstMimeSourceFidelityTests {
 
         AssertState(document, flagged, verb);
         string maildir = Path.Combine(root, "returned");
-        EmailStoreConverter.ConvertMailbox(Path.Combine(root, "converted.pst"), maildir, EmailStoreMailboxFormat.Maildir,
-            options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+        StoreConversion.ToMailbox(Path.Combine(root, "converted.pst"), maildir, MailboxTarget.Maildir,
+            options: new EmailStoreFolderExportOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.EndsWith("2," + flags, Path.GetFileName(Assert.Single(
             Directory.EnumerateFiles(maildir, "*.officeimo*", SearchOption.AllDirectories))));
     });
@@ -116,9 +116,9 @@ public sealed class PstMimeSourceFidelityTests {
             "<key>original-mailbox</key><string>imap://host.example.test/INBOX</string>" +
             "<key>remote-id</key><string>4711</string>" +
             "<key>flags</key><integer>" + flags.ToString(CultureInfo.InvariantCulture) + "</integer>" +
-            "<key>subject</key><string>Plain</string>")), out EmailStorePstConversionReport report);
+            "<key>subject</key><string>Plain</string>")), out EmailStorePstExportReport report);
 
-        EmailStoreDiagnostic bookkeeping = Assert.Single(report.NativeDiagnostics,
+        EmailDiagnostic bookkeeping = Assert.Single(report.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_STORE_PST_APPLE_MAIL_BOOKKEEPING");
         Assert.Equal(OfficeDiagnosticSeverity.Information, bookkeeping.Severity);
         foreach (string value in new[] { "conversation-id=48213", "date-last-viewed=1640995200", "remote-id=4711",
@@ -168,7 +168,7 @@ public sealed class PstMimeSourceFidelityTests {
         Assert.Equal(Png, ReadContent(Assert.Single(inner.Attachments)));
 
         string source = Path.Combine(root, "source.mbox");
-        using EmailStoreSession session = EmailStoreSession.Open(source);
+        using EmailStore session = EmailStore.Open(source);
         EmailDocument altered = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
         altered.Attachments[0].EmbeddedDocument!.Attachments[0].Content![0] ^= 1;
         Assert.False(PstWriterProjection.Compare(altered, document,
@@ -176,11 +176,32 @@ public sealed class PstMimeSourceFidelityTests {
     });
 
     [Fact]
+    public void Html_only_messages_convert_to_pst_under_the_default_settings() => WithRoot(root => {
+        const string html = "<p>First</p><p>Second</p>";
+        string source = CreateStore(root, EmailStoreFormat.Mbox, "", "",
+            Message.Replace("text/plain", "text/html").Replace("Body\r\n", html + "\r\n"));
+
+        EmailDocument stored = Convert(root, source);
+
+        Assert.Equal(html, stored.Body.Html!.TrimEnd());
+        using EmailStore session = EmailStore.Open(source);
+        EmailDocument original = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
+        Assert.Null(original.Body.Text);
+        AssertMatches(true);
+        // Only the text derived from this HTML is accepted.
+        stored.Body.Text += "!";
+        AssertMatches(false);
+
+        void AssertMatches(bool expected) => Assert.Equal(expected, PstWriterProjection.Compare(original, stored,
+            EmailSemanticComparisonOptions.Defaults, CancellationToken.None).IsMatch);
+    });
+
+    [Fact]
     public void Verification_rejects_every_altered_source_value() => WithRoot(root => {
         string destination = Path.Combine(root, "converted.pst");
         string source = CreateStore(root, EmailStoreFormat.Mbox, "", "");
-        EmailStoreConverter.ConvertToPst(source, destination);
-        using EmailStoreSession written = EmailStoreSession.Open(destination);
+        StoreConversion.ToPst(source, destination);
+        using EmailStore written = EmailStore.Open(destination);
         EmailDocument stored = written.ReadItem(Assert.Single(written.EnumerateItems())).Document;
 
         AssertMatches(_ => { }, expected: true);
@@ -197,7 +218,7 @@ public sealed class PstMimeSourceFidelityTests {
             new MapiProperty(0x0E04, MapiPropertyType.Unicode, "Original list")));
 
         void AssertMatches(Action<EmailDocument> change, bool expected = false) {
-            using EmailStoreSession session = EmailStoreSession.Open(source);
+            using EmailStore session = EmailStore.Open(source);
             EmailDocument document = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
             change(document);
             Assert.Equal(expected, PstWriterProjection.Compare(document, stored,
@@ -207,13 +228,13 @@ public sealed class PstMimeSourceFidelityTests {
 
     private static EmailDocument Convert(string root, string source) => Convert(root, source, out _);
 
-    private static EmailDocument Convert(string root, string source, out EmailStorePstConversionReport report) {
+    private static EmailDocument Convert(string root, string source, out EmailStorePstExportReport report) {
         string destination = Path.Combine(root, "converted.pst");
-        report = EmailStoreConverter.ConvertToPst(source, destination);
+        report = StoreConversion.ToPst(source, destination);
         Assert.True(report.Verification!.IsSuccessful);
         Assert.False(report.HasLoss);
         // Attachment bytes are copied on read, so the document outlives the session.
-        using EmailStoreSession session = EmailStoreSession.Open(destination);
+        using EmailStore session = EmailStore.Open(destination);
         return session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
     }
 
@@ -247,6 +268,34 @@ public sealed class PstMimeSourceFidelityTests {
 
     private static string PropertyList(string entries) =>
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>" + entries + "</dict></plist>\n";
+
+    [Theory]
+    [InlineData("X-SOCIALPROFILE:https://social.example/ada", "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE", "X-SOCIALPROFILE", true)]
+    [InlineData("ADR:;;1 Main;Town;;;\r\nADR:;;2 Main;Town;;;", "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE", "ADR (more than one of a type)", true)]
+    [InlineData("PHOTO;VALUE=uri:https://pictures.example/ada.jpg", "EMAIL_VCARD_PHOTO_ADDRESS_NOT_PROJECTED", "web address", true)]
+    [InlineData("UID:contact-123", "EMAIL_VCARD_DETAILS_NOT_PROJECTED", "UID", false)]
+    public void Contact_card_data_a_pst_cannot_hold_is_reported(string property, string code, string detail, bool isLost) => WithRoot(root => {
+        using VCardDocument cards = VCardDocument.Load(Encoding.UTF8.GetBytes(
+            "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ada Lovelace\r\n" + property + "\r\nEND:VCARD\r\n"));
+        EmailDocument contact = Assert.Single(EmailPortableContentImport.FromVCards(cards).Value);
+        string path = Path.Combine(root, "contacts.pst");
+
+        using (EmailStorePstWriter strict = EmailStorePstWriter.Create(path)) {
+            strict.AddItem(strict.AddFolder("Contacts"), contact);
+            if (isLost) Assert.Throws<InvalidOperationException>(() => strict.Complete());
+            else strict.Complete();
+        }
+        Assert.Equal(!isLost, File.Exists(path));
+
+        using EmailStorePstWriter writer = EmailStorePstWriter.Create(Path.Combine(root, "reported.pst"),
+            new EmailStorePstWriterOptions { LossPolicy = OfficeLossPolicy.Report });
+        writer.AddItem(writer.AddFolder("Contacts"), contact);
+        EmailStorePstWriteReport report = writer.Complete();
+
+        OfficeDiagnostic diagnostic = Assert.Single(report.Diagnostics, value => value.Code == code);
+        Assert.Contains(detail, diagnostic.Message);
+        Assert.Equal(isLost ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.None, diagnostic.LossKind);
+    });
 
     private static void WithRoot(Action<string> test) {
         string root = Path.Combine(Path.GetTempPath(), "OfficeIMO.Email.PstMime." + Guid.NewGuid().ToString("N"));

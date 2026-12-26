@@ -115,8 +115,7 @@ namespace OfficeIMO.Excel {
                     throw new ArgumentException("The table range width must match the number of column names.", nameof(columnNames));
                 }
                 int headerRows = (int)(ReadLayoutUInt32(table, "headerRowCount") ?? 1U);
-                int totalsRows = (int)(ReadLayoutUInt32(table, "totalsRowCount") ?? 0U);
-                if (ReadLayoutBoolean(table, "totalsRowShown")) totalsRows = Math.Max(1, totalsRows);
+                int totalsRows = HasActiveTotalsRow(table) ? Math.Max(1, (int)(ReadLayoutUInt32(table, "totalsRowCount") ?? 1U)) : 0;
                 if (targetBounds.r2 - targetBounds.r1 + 1 < Math.Max(1, headerRows + totalsRows)) {
                     throw new InvalidOperationException("The resized table must retain its configured header and totals rows.");
                 }
@@ -158,7 +157,7 @@ namespace OfficeIMO.Excel {
                     .Select(column => Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty))
                     .Where(name => name.Length > 0)
                     .ToArray();
-                uint nextId = existing.Count == 0 ? 1U : existing.Max(column => ReadLayoutUInt32(column, "id") ?? 0U) + 1U;
+                uint nextId = names.Length > existing.Count ? _excelDocument.NextTableColumnId(table, existing) : 0U;
                 OfficeXmlNode terminal = columns.LastChild;
                 if (!terminal.Is(spreadsheet, "extLst")) terminal = default;
                 var renames = new List<(string OldName, string NewName)>();
@@ -564,6 +563,21 @@ namespace OfficeIMO.Excel {
 
 
     public partial class ExcelDocument {
+        /// <summary>
+        /// An id for a new column of a table. Slicers and formulas that a loaded .xlsb file keeps know columns by id, so
+        /// a new column never gets the id of a loaded one, even after that was removed.
+        /// </summary>
+        internal uint NextTableColumnId(OfficeXmlNode table, IEnumerable<OfficeXmlNode> columns) =>
+            checked(columns.Select(static column => column.UInt32Attribute("id") ?? 0U).Concat(LoadedTableColumnIds(table)).DefaultIfEmpty().Max() + 1U);
+
+        /// <summary>The column ids that a table had in the loaded .xlsb file.</summary>
+        internal IEnumerable<uint> LoadedTableColumnIds(OfficeXmlNode table) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            return table.UInt32Attribute("id") is uint id && _xlsbAdvancedWorkbook?.Tables.TryGetValue(id, out Xlsb.Model.XlsbTable? loaded) == true
+                ? loaded!.Definition.Child(spreadsheet, "tableColumns").Children(spreadsheet, "tableColumn").ToList().Select(static column => column.UInt32Attribute("id") ?? 0U)
+                : Enumerable.Empty<uint>();
+        }
+
         internal void RewriteTableNameReferences(IEnumerable<string> oldNames, string newName) {
             var aliases = new HashSet<string>(
                 oldNames.Where(name => !string.IsNullOrWhiteSpace(name)),

@@ -22,6 +22,12 @@ public sealed partial class RtfDocument {
             DefaultFont = MapIndex(source.Settings.DefaultFontId ?? 0, fonts),
             DefaultLanguage = source.Settings.DefaultLanguageId
         };
+        foreach (RtfListLevel level in source.EnumerateListLevels()) {
+            RtfRun marker = level.MarkerFormat;
+            marker.FontId = MapIndex(marker.FontId, fonts);
+            marker.ForegroundColorIndex = MapIndex(marker.ForegroundColorIndex, colors);
+            marker.HighlightColorIndex = MapIndex(marker.HighlightColorIndex, colors);
+        }
         int definitionId = destinationLists.Definitions.Count == 0 ? 1 : checked(destinationLists.Definitions.Max(item => item.Id) + 1);
         foreach (RtfListDefinition definition in source.ListDefinitions) {
             map.ListDefinitions.Add(definition.Id, definitionId);
@@ -61,6 +67,7 @@ public sealed partial class RtfDocument {
             RemapBorder(style.LeftBorder, colors);
             RemapBorder(style.BottomBorder, colors);
             RemapBorder(style.RightBorder, colors);
+            RemapBorder(style.BetweenBorder, colors);
             _styles.Add(style);
         }
         ResetStyleIndex();

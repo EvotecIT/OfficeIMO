@@ -357,7 +357,18 @@ final class DocumentSession {
 
     // MARK: Text selection
 
-    var canCopyText: Bool { isReady && facts?.canExtractText != false }
+    /// Whether page text may be read, for VoiceOver, search and selecting text to mark up.
+    var canReadText: Bool { isReady && facts?.canExtractText != false }
+
+    /// Whether content may leave the document, by copying or exporting it.
+    var canCopyContent: Bool { isReady && facts?.canExtractContent == true }
+
+    static var copyingDenied: String { String(localized: "This document does not allow copying its content.") }
+
+    func explainDeniedCopying(_ action: String) {
+        noticeTitle = action
+        notice = Self.copyingDenied
+    }
 
     /// A page's text, if loaded for the revision shown; loadPageText fetches it.
     func pageText(_ page: Int) -> PageText? {
@@ -370,7 +381,7 @@ final class DocumentSession {
     @discardableResult
     func loadPageText(_ page: Int) async -> PageText? {
         if let text = pageText(page) { return text }
-        guard let engine, canCopyText, (1...max(pageCount, 1)).contains(page) else { return nil }
+        guard let engine, canReadText, (1...max(pageCount, 1)).contains(page) else { return nil }
         let load = pageTextLoads[page] ?? RevisionRead<PageText>()
         pageTextLoads[page] = load
         defer {
@@ -404,6 +415,10 @@ final class DocumentSession {
 
     func copySelection() {
         guard let text = selectedText else { return }
+        guard canCopyContent else {
+            explainDeniedCopying(String(localized: "Copy"))
+            return
+        }
         #if os(macOS)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)

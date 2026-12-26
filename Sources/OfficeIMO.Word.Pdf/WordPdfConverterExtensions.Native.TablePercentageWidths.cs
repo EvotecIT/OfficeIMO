@@ -41,7 +41,9 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>The outer cell margins that Word lets a table hang into the page margins before Word 2013 layout.</summary>
     private static double GetNativeLegacyFrameMargins(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) =>
-        !UsesNativeLegacyTableFrame(table, layout, style, defaults) ? 0D
+        HangsNativeLegacySpacedTable(table, style, defaults) && layout.Rows.Count > 0 && layout.Rows[0].Count > 0
+            ? GetNativeLegacySpacedTableHang(layout, style, right: false) + GetNativeLegacySpacedTableHang(layout, style, right: true)
+        : !UsesNativeLegacyTableFrame(table, layout, style, defaults) ? 0D
             : GetNativeTableCellHorizontalMargin(style, 0, GetNativeTableRowStartColumn(layout, 0), right: false) +
                 GetNativeTableCellHorizontalMargin(style, 0, GetNativeTableLastCellStartColumn(layout, 0), right: true);
 
@@ -54,14 +56,17 @@ public static partial class WordPdfConverterExtensions {
         PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) {
         if (UsesModernNativeWordLayout(table.Document) ||
             MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults)) != global::OfficeIMO.OfficeAlignment.Left ||
-            GetNativeTableLeftIndent(table.PropertiesNode().WChild("tblInd")).HasValue || defaults.LeftIndent.HasValue)
+            !HasNativeLegacyDefaultIndent(table, defaults))
             return;
-
-        NativeStyleLookupCache? styles = GetNativeStyleLookupCache(table.Document);
-        string? styleId = styles?.ResolveTableStyleId(GetNativeTableStyleId(table));
-        if (styleId != null && styles!.TableStyles.ContainsKey(styleId)) return;
         style.IndentStart = global::OfficeIMO.OfficeLength.Points(GetNativeTableCellHorizontalMargin(style, 0,
             GetNativeTableRowStartColumn(layout, 0), right: false));
+    }
+
+    private static bool HasNativeLegacyDefaultIndent(WordTable table, NativeTableStyleDefaults defaults) {
+        if (GetNativeTableLeftIndent(table.PropertiesNode().WChild("tblInd")).HasValue || defaults.LeftIndent.HasValue) return false;
+        NativeStyleLookupCache? styles = GetNativeStyleLookupCache(table.Document);
+        string? styleId = styles?.ResolveTableStyleId(GetNativeTableStyleId(table));
+        return styleId == null || !styles!.TableStyles.ContainsKey(styleId);
     }
 
     private static int GetNativeTableLastCellStartColumn(TableLayout layout, int row) {

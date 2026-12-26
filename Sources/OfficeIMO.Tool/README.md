@@ -4,6 +4,8 @@
 
 OfficeIMO.Tool is the installable command-line interface for OfficeIMO document conversion, extraction, inspection, markup, output, intake, and MCP workflows.
 
+Document work runs in the OfficeIMO packages, mainly HTML and PDF, Reader.All, Workflows and Markup. The tool has no conversion engine of its own, and it needs no browser or hosted service.
+
 ## Install
 
 The tool needs the .NET 10 SDK or later to install and the .NET 10 runtime to run. The .NET 10 SDK includes that runtime; with a later SDK, install the .NET 10 runtime as well. NuGet delivers a ReadyToRun-compiled build for Windows, Linux (glibc and musl) and macOS on x64 and Arm64, so the first command spends much less time in the JIT compiler; a platform with no compatible build gets a portable one. The .NET 8 and 9 SDKs can't install it; version 3.6.2 was the last one they install.
@@ -77,6 +79,14 @@ officeimo pdf optimize report.pdf --output optimized.pdf
 officeimo pdf optimize scan.pdf --output upload.pdf --target-size 1MB
 officeimo pdf optimize scan.pdf --estimate --image-quality medium
 officeimo pdf sanitize report.pdf --output sanitized.pdf
+officeimo pdf page-numbers report.pdf --output numbered.pdf --text "Page {n} of {total}" --pages 'all,!1'
+officeimo pdf watermark report.pdf --output draft.pdf --text DRAFT --color red
+officeimo pdf crop report.pdf --output cropped.pdf --margin 36
+officeimo pdf protect report.pdf --output protected.pdf --open-password-env PDF_OPEN_PASSWORD --permissions-password-env PDF_OWNER_PASSWORD --deny printing,copying
+officeimo pdf sign report.pdf --output signed.pdf --certificate signer.pfx --certificate-password-env CERTIFICATE_PASSWORD --reason Approved
+officeimo pdf sign report.pdf --output signed.pdf --certificate signer.pfx --certificate-password-env CERTIFICATE_PASSWORD --page 2 --position bottom-right --image signature.png --timestamp-server https://timestamp.example.com
+officeimo pdf repair damaged.pdf --plan
+officeimo pdf repair damaged.pdf --output repaired.pdf
 officeimo pdf convert-to-pdfa report.pdf --output report-archive.pdf --profile 3b --attachments refuse
 officeimo pdf providers --ocr-provider-assembly ./providers/OfficeIMO.Ocr.Tesseract.dll
 officeimo pdf ocr scan.pdf --output searchable.pdf --ocr-provider tesseract-cli --ocr-provider-assembly ./providers/OfficeIMO.Ocr.Tesseract.dll --ocr-language eng
@@ -89,9 +99,9 @@ it cannot be the destination. Decryption requires the owner password in the name
 environment variable. Other protected-document operations retain the PDF engine's
 permission and signature policy.
 
-`convert-to-pdfa` writes a PDF/A-2b copy by default; `--profile` selects `2b`,
-`2u`, `3b`, `3u`, `4` or `4f`. `--attachments remove|refuse` decides what happens
-to embedded files that PDF/A-2 and PDF/A-4 cannot carry. The default is `remove`;
+`convert-to-pdfa` writes a PDF/A-2b copy by default; `--profile` selects `1b`,
+`2b`, `2u`, `3b`, `3u`, `4` or `4f`. `--attachments remove|refuse` decides what happens
+to embedded files that PDF/A-1, PDF/A-2 and PDF/A-4 cannot carry. The default is `remove`;
 pass `--attachments refuse` when losing embedded files is not acceptable. Fonts the source does
 not embed are substituted from installed fonts; repeat
 `--font <family>=<file.ttf>` (with `:bold`, `:italic` or `:bold-italic` after the
@@ -105,6 +115,33 @@ error lists every change, or every violation when the source cannot be converted
 one per line with its location and object number. The JSON result's `pdfA` report
 keeps exact change and violation counts; its entries are trimmed to the output
 budget, and `truncated` is `true` when any were left out. A refused conversion writes nothing and exits with `4`.
+
+Page numbers and watermarks stay on one line and inside the page: long text gets
+smaller, down to 6 points, or is refused. Numbering counts from the first page of
+the document, also when `--pages` leaves some out. Text the standard fonts can't
+write uses an installed font, which is embedded. Crop margins are points from the
+page edges as displayed; the cropped content stays in the file, so use `redact` to
+remove something for good.
+
+`protect` writes an AES-256 encrypted copy. `--deny` takes `printing`, `copying`
+and `changes` and needs a permissions password of its own; without
+`--open-password-env`, anybody can open the copy. Screen readers keep access to the text, also when
+copying is denied.
+
+`sign` signs with a `.pfx` or `.p12` certificate and keeps earlier signatures valid,
+so sign last: page numbers, watermarks, cropping, protection and repair refuse a
+signed PDF, because the change would break its signature. The signature is invisible
+unless you give `--page`, `--position` or `--image`. A visible one is a box of 200 by
+64 points with the signer's name, reason, location and date, on page 1 at the bottom
+right by default. `--position` takes `top-left` to `bottom-right`, or the distance
+from the left and top edges in points, such as `72,600`.
+
+`--timestamp-server` adds a trusted timestamp from the RFC 3161 server you name. It is
+the only network call, and sends a hash of the signature, not the document. Nothing is
+written when the server fails or this computer doesn't trust its certificate.
+
+`repair` refuses a PDF that isn't damaged; `repair --plan` reports whether a repair
+is needed and possible without writing a file.
 
 Flattening copies rendered appearances. Native text, forms, links, signatures,
 and attachments are omitted, so `--acknowledge-raster-output` is required.
@@ -442,7 +479,7 @@ officeimo archive extract bundle.7z --output-directory unpacked --entry notes/re
 officeimo archive verify private.7z --password-env OFFICEIMO_ARCHIVE_PASSWORD
 
 # Read a prefixed ZIP with an explicit size limit
-officeimo archive list wrapped.zip --max-zip-prefix-bytes 262144
+officeimo archive list wrapped.zip --max-prefix-bytes 262144
 
 # Inspect and convert tabular data without loading an editable workbook
 officeimo tabular sheets workbook.xlsx
@@ -598,6 +635,9 @@ Word, Excel and PowerPoint return the same `OfficeAccessibilityReport`: stable f
 officeimo provenance capabilities
 officeimo provenance inspect .\report.docx
 officeimo provenance assess .\page.html
+
+# Verify Content Credentials against the certificate authorities you trust
+officeimo provenance assess .\photo.jpg --trust-anchors .\anchors.pem --format text
 
 # Text output is available for interactive use
 officeimo provenance inspect .\image.png --format text
@@ -779,6 +819,13 @@ The server exposes:
 - `officeimo_flatten_pdf` — a raster copy of the rendered pages
 - `officeimo_optimize_pdf` — a smaller copy, with an optional image quality, target size or estimate
 - `officeimo_sanitize_pdf` — a copy without scripts, actions and other active content
+- `officeimo_add_pdf_page_numbers` — a copy with page numbers
+- `officeimo_add_pdf_watermark` — a copy with words across its pages
+- `officeimo_crop_pdf` — a copy with cropped pages; cropped content is hidden, not removed
+- `officeimo_protect_pdf` — an encrypted copy with passwords from environment variables the host admitted
+- `officeimo_sign_pdf` — a copy signed with a certificate file
+- `officeimo_repair_pdf` — a repaired copy of a damaged PDF
+- `officeimo_plan_pdf_repair` — whether a repair is needed and possible, without writing a file
 - `officeimo_convert_pdf_to_pdfa` — PDF/A copy with its changes, or the violations when the source cannot be converted; exact counts with entries bounded by the output budget
 - `officeimo_split_pdf` — validated consecutive parts in an explicit destination folder
 - `officeimo_assemble_pdf` — ordered explicit PDF and raster-image files
@@ -824,6 +871,9 @@ the trusted host. No names are admitted by default. Start the server with repeat
 `passwordEnvironmentVariable="PDF_OWNER_PASSWORD"` in a PDF tool call. An unrelated
 process environment variable remains unavailable even when it contains valid PDF
 credentials. Password values stay out of tool arguments and reports.
+
+`officeimo_sign_pdf` can contact only a timestamp server admitted at startup with
+`--pdf-timestamp-server https://timestamp.example.com`; none is admitted by default.
 
 Use `officeimo agent inspect-email ./message.eml --max-output-characters 6000` or `officeimo_inspect_email`
 for the bounded mail-data and HTML safety report. EML/MSG/OFT/TNEF reports include body alternatives, charsets,

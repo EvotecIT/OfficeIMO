@@ -93,11 +93,8 @@ internal static partial class MimeParser {
         return position == end;
     }
 
-    private static int SkipLineEnding(byte[] data, int position, int end) {
-        if (position < end && data[position] == '\r') position++;
-        if (position < end && data[position] == '\n') position++;
-        return position;
-    }
+    private static int SkipLineEnding(byte[] data, int position, int end) =>
+        position + MimeHeaderParser.GetLineEndingLength(data, position, end);
 
     private static int TrimLineEndingBefore(byte[] data, int minimum, int position) {
         int result = position;

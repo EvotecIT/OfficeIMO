@@ -18,6 +18,9 @@ namespace OfficeIMO.Drawing;
 internal static partial class OfficeMetafileSvgConverter {
     private const int MaximumRecordCount = 2_000_000;
     private const int MaximumSvgCharacters = 64 * 1024 * 1024;
+    // Embedded bitmaps of one picture together. A few kilobytes can declare a bitmap of the largest accepted size,
+    // and every record can repeat it.
+    private const long MaximumBitmapWork = 8 * OfficeRasterGuards.MaxPixels;
     // The SVG drawing reader rejects a document whose elements nest deeper than 64 levels below the root.
     private const int SvgReaderNestingDepth = 64;
     // The deepest element markup nests one level: a cropped bitmap is an inner svg around its image.
@@ -178,6 +181,7 @@ internal static partial class OfficeMetafileSvgConverter {
         private int _clipCount;
         private int _elementCount;
         private long _outputCharacters = SvgFrameCharacters;
+        private long _bitmapWork;
 
         internal SvgCanvas(double pixelsPerMillimeterX, double pixelsPerMillimeterY) {
             PixelsPerMillimeterX = pixelsPerMillimeterX > 0 ? pixelsPerMillimeterX : 96D / 25.4D;
@@ -274,6 +278,16 @@ internal static partial class OfficeMetafileSvgConverter {
                 Path.Append('M').Append(Number(x)).Append(' ').Append(Number(y));
             }
             Path.Append(data);
+        }
+
+        /// <summary>Counts the pixels and stored bytes of one bitmap before it is decoded.</summary>
+        internal bool TryChargeBitmap(long pixels, long bytes) {
+            if (pixels > MaximumBitmapWork - _bitmapWork - bytes) {
+                SkippedDrawing = true;
+                return false;
+            }
+            _bitmapWork += pixels + bytes;
+            return true;
         }
 
         /// <summary>Counts output against the SVG budget before it is appended.</summary>
@@ -683,13 +697,15 @@ internal static partial class OfficeMetafileSvgConverter {
 
         string mediaType;
         byte[] image;
+        if (!canvas.TryChargeBitmap(0, bitsSize)) return;
         if (compression is 4 or 5) {
             image = new byte[bitsSize];
             Buffer.BlockCopy(data, bitsOffset, image, 0, bitsSize);
             // The SVG reader rejects the whole picture for an unreadable embedded image, so only a readable one is kept.
             OfficeImageFormat expected = compression == 4 ? OfficeImageFormat.Jpeg : OfficeImageFormat.Png;
             if (!OfficeImageReader.TryIdentifyByContent(image, null, out OfficeImageInfo? info) || info == null || info.Format != expected ||
-                !OfficeRasterGuards.TryEnsurePixelCount(info.Width, info.Height, out _)) return;
+                !OfficeRasterGuards.TryEnsurePixelCount(info.Width, info.Height, out _) ||
+                !canvas.TryChargeBitmap((long)info.Width * info.Height, 0)) return;
             // Valid chunks or markers can still carry pixel data that ends early, which later image preparation rejects.
             try {
                 OfficeRasterImage? pixels;
@@ -700,6 +716,9 @@ internal static partial class OfficeMetafileSvgConverter {
             }
             mediaType = compression == 4 ? "image/jpeg" : "image/png";
         } else {
+            // The BMP reader refuses a larger bitmap from its header, so that costs nothing.
+            if (OfficeRasterGuards.TryEnsurePixelCount(bitmapWidth, bitmapHeight, out int bitmapPixels) &&
+                !canvas.TryChargeBitmap(bitmapPixels, infoSize)) return;
             var bitmap = new byte[14 + infoSize + bitsSize];
             bitmap[0] = (byte)'B';
             bitmap[1] = (byte)'M';

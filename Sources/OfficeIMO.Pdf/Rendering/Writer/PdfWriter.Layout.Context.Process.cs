@@ -85,7 +85,7 @@ internal static partial class PdfWriter {
 
                 if (HasFloatingTables && (block is HeadingBlock || block is PdfListBlock || block is ImageBlock ||
                     block is HorizontalRuleBlock || block is TextAnnotationBlock || block is FreeTextAnnotationBlock || block is HighlightAnnotationBlock || block is TextFieldBlock || block is CheckBoxBlock ||
-                    block is ChoiceFieldBlock || block is RadioButtonGroupBlock || block is ShapeBlock || block is DrawingBlock || block is RowBlock || block is ContainerBlock ||
+                    block is ChoiceFieldBlock || block is RadioButtonGroupBlock || block is ShapeBlock || block is DrawingBlock || block is TransformBlock || block is RowBlock || block is ContainerBlock ||
                     block is TableBlock ordinaryTable && (ordinaryTable.Style ?? currentOpts.DefaultTableStyleSnapshot)?.Position == null ||
                     block is DeferredTableBlock ordinaryDeferredTable && (ordinaryDeferredTable.Style ?? currentOpts.DefaultDeferredTableStyleSnapshot)?.Position == null)) {
                     double collisionHeight = block is ContainerBlock
@@ -94,6 +94,7 @@ internal static partial class PdfWriter {
                     AvoidFloatingBlock(Math.Max(1, collisionHeight));
                 }
 
+                RecordPictureDisplacement(block, currentOpts.MarginLeft.ToPoints(), width, currentOpts.DefaultFontSize.ToPoints());
                 if (block is SemanticBlock semantic) { RenderSemanticBlock(semantic); continue; }
                 if (block is SectionBlock section) { RenderSectionBlock(section); continue; }
                 if (block is TableOfContentsBlock tableOfContents) { RenderTableOfContentsBlock(tableOfContents); continue; }
@@ -135,7 +136,7 @@ internal static partial class PdfWriter {
                     }
                     IPdfBlock? target = nextBookmarkTargetIndex < blockList.Count ? blockList[nextBookmarkTargetIndex] : null;
                     bool followsFlow = target is HeadingBlock or RichParagraphBlock or PdfListBlock or TableBlock or DeferredTableBlock
-                        or ContainerBlock or RowBlock or ImageBlock or DrawingBlock or ShapeBlock or HorizontalRuleBlock
+                        or ContainerBlock or TransformBlock or RowBlock or ImageBlock or DrawingBlock or ShapeBlock or HorizontalRuleBlock
                         or TextFieldBlock or CheckBoxBlock or ChoiceFieldBlock or RadioButtonGroupBlock
                         or TextAnnotationBlock or FreeTextAnnotationBlock or HighlightAnnotationBlock;
                     if (HasFloatingTables || followsFlow) QueueFloatingBookmark(bookmark.Name);
@@ -143,9 +144,14 @@ internal static partial class PdfWriter {
                     continue;
                 }
                 if (block is SpacerBlock spacer) {
+                    double spaceTop = y;
+                    var spaceFrame = (currentPage, activeColumnFlow?.ColumnIndex);
                     if (spacer.IsEmptyLine) ConsumeEmptyLine(spacer);
                     else if (spacer.PrecedesParagraph && y >= GetCurrentFramePageStartY() - .001D) continue;
                     else if (!IsSpaceUnderRunningPicture(spacer.Height)) ConsumeSpacer(spacer.ClipsAtFrameEnd ? Math.Min(spacer.Height, Math.Max(0D, y - FootnoteBodyBottom)) : spacer.Height);
+                    // Only the part that reached the line's own page or column belongs to it.
+                    if (spaceFrame != (currentPage, activeColumnFlow?.ColumnIndex)) spaceTop = GetCurrentFramePageStartY();
+                    if (spacer.LeadsLine) AddLineSpace(spaceTop, y, aboveLine: true);
                     continue;
                 }
                 if (block is HeadingBlock heading) { RenderHeadingFlowBlock(heading, nextBlock, blockList, blockIndex); continue; }
@@ -168,6 +174,7 @@ internal static partial class PdfWriter {
                 if (block is PdfCanvasBlock canvas) { RenderCanvasItems(canvas.Items); continue; }
                 if (block is ShapeBlock shape) { RenderShapeFlowBlock(shape, nextBlock, blockList, blockIndex); continue; }
                 if (block is DrawingBlock drawing) { RenderDrawingFlowBlock(drawing, nextBlock, blockList, blockIndex); continue; }
+                if (block is TransformBlock transform) { RenderTransformBlock(transform, nextBlock, blockList, blockIndex); continue; }
                 if (block is RowBlock row) { RenderRowFlowBlock(row, nextBlock, blockList, blockIndex); continue; }
                 if (block is ImageBlock image) { RenderImageFlowBlock(image, nextBlock, blockList, blockIndex); continue; }
                 throw new NotSupportedException("PDF flow does not support block type " + block.GetType().Name + ".");

@@ -227,6 +227,37 @@
         </ItemsControl>
       </StackPanel>
 
+      <!-- Blank documents to start from. -->
+      <StackPanel x:Name="TemplateSection" Spacing="{StaticResource StudioSpaceM}">
+        <StackPanel Spacing="{StaticResource StudioSpaceXXS}">
+          <TextBlock Text="{loc:Loc Templates.Title}" Classes="sectionTitle" />
+          <TextBlock Text="{loc:Loc Templates.Description}" Classes="muted" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Templates}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><infra:AdaptiveCardPanel MinimumCardWidth="240" MaximumCardWidth="300" ColumnSpacing="{StaticResource StudioSpaceM}" RowSpacing="{StaticResource StudioSpaceM}" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="shell:StudioTemplateViewModel">
+              <Button Classes="galleryTile"
+                      Command="{ReflectionBinding $parent[UserControl].DataContext.UseTemplateCommand}" CommandParameter="{Binding}"
+                      AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Description}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource StudioSpaceM}">
+                  <Border Classes="galleryGlyph">
+                    <PathIcon Data="{StaticResource IconDocument}" Width="15" Height="15" Foreground="{DynamicResource StudioAccentBrush}" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Description}" Classes="caption" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Format}" Classes="caption" FontWeight="SemiBold" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
       <!-- Everything Studio does, grouped like the public feature matrix and built from the command catalog. -->
       <StackPanel x:Name="Gallery" Spacing="{StaticResource StudioSpaceL}">
         <StackPanel Spacing="{StaticResource StudioSpaceXXS}">

@@ -73,7 +73,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
 
     [Theory]
     [InlineData("libreoffice-impress-basic.odp", "document-metadata|handout-master|shape-appearance|shape-layers|slide-show-settings|source-presentation-notes|source-text-fields|speaker-notes")]
-    [InlineData("microsoft-powerpoint-basic.odp", "document-metadata|shape-accessibility|shape-appearance|slide-backgrounds|source-text-fields")]
+    [InlineData("microsoft-powerpoint-basic.odp", "document-metadata|shape-appearance|slide-backgrounds|source-text-fields")]
     public void ProducerOdpRoundTripsThroughPptxWithSlideGeometryAndPlaceholders(string fixture, string expectedLoss) {
         OdpDocument source = OdpDocument.Load(FixturePath(fixture));
 

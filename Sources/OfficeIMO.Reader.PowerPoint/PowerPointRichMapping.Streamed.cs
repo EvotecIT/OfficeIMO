@@ -17,7 +17,7 @@ internal static partial class PowerPointRichMapping {
         int linkIndex = 0;
         int shapeIndex = 0;
         string? title = null;
-        foreach (PowerPointShapeContent shape in slide.Shapes) {
+        foreach (PowerPointShapeContent shape in slide.ShownShapes) {
             if (!options.IncludeHiddenShapes && !shape.IsVisible) continue;
             projection.ShapeCount++;
             string kind = shape.Kind.ToString().ToLowerInvariant();
@@ -46,12 +46,12 @@ internal static partial class PowerPointRichMapping {
                 });
             } else if (shape.Kind == PowerPointShapeContentType.Chart) {
                 projection.ChartCount++;
-                slideBlocks.Add(new OfficeDocumentBlock { Id = shapeAnchor, Kind = "chart", Text = shape.Name ?? "Chart", Location = location });
+                slideBlocks.Add(new OfficeDocumentBlock { Id = shapeAnchor, Kind = "chart", Text = GraphicText(shape.GraphicText) ?? shape.Name ?? "Chart", Location = location });
             } else {
                 slideBlocks.Add(new OfficeDocumentBlock {
                     Id = shapeAnchor,
                     Kind = kind,
-                    Text = shape.AltText ?? shape.Name ?? shape.Kind.ToString(),
+                    Text = GraphicText(shape.GraphicText) ?? shape.AltText ?? shape.Name ?? shape.Kind.ToString(),
                     Location = location
                 });
             }

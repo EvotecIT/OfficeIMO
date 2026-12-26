@@ -152,7 +152,7 @@ final class TextSelectionController: NSObject, @preconcurrency UIEditMenuInterac
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         // A tap clears only an existing selection, so it never takes a tap from anything else.
-        gestureRecognizer === tap ? session.textSelection != nil : session.canCopyText
+        gestureRecognizer === tap ? session.textSelection != nil : session.canReadText
     }
 
     private func pagePoint(_ gesture: UIGestureRecognizer) -> (Int, CGPoint)? {

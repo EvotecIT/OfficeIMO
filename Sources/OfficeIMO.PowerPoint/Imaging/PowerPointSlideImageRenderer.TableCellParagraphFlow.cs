@@ -139,7 +139,7 @@ namespace OfficeIMO.PowerPoint {
                         Math.Max(0D, mapping.MapVerticalLength(paragraph.SpacingBefore?.ToPoints() ?? 0D)),
                         Math.Max(0D, mapping.MapVerticalLength(paragraph.SpacingAfter?.ToPoints() ?? 0D)),
                         layout.Width, layout.Clipped, absoluteLineHeight: true));
-                } else if (ShouldRenderParagraphRichText(richRuns, marker)) {
+                } else if (ShouldRenderParagraphRichText(richRuns, marker) || HasEquation(paragraph)) {
                     height = EstimateParagraphRichTextHeight(richRuns, maxFontSize, lineHeight, textWidth, indent, out paintedHeight, measure);
                     results.Add(new PowerPointParagraphDrawing(
                         string.Empty,
@@ -176,7 +176,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static List<OfficeRichTextRun> CreateTableCellParagraphRichTextRuns(PowerPointTableCell cell, PowerPointParagraph paragraph, string? marker, OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping) {
-            IReadOnlyList<PowerPointParagraphInline> inlineNodes = paragraph.InlineNodes;
+            IReadOnlyList<PowerPointParagraphInline> inlineNodes = paragraph.ShownInlineNodes;
             var richRuns = new List<OfficeRichTextRun>(inlineNodes.Count);
             PowerPointTextRun? firstRun = inlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
             if (!string.IsNullOrEmpty(marker)) {
@@ -186,7 +186,7 @@ namespace OfficeIMO.PowerPoint {
             for (int i = 0; i < inlineNodes.Count; i++) {
                 PowerPointParagraphInline inline = inlineNodes[i];
                 if (!string.IsNullOrEmpty(inline.Text)) {
-                    richRuns.Add(CreateRichTextRun(inline.Text, inline.Run, cell, paragraph, colorScheme, mapping));
+                    richRuns.Add(CreateRichTextRun(inline, cell, paragraph, colorScheme, mapping));
                 }
             }
 
@@ -194,15 +194,15 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static OfficeFontInfo ResolveTableCellParagraphFont(PowerPointTableCell cell, PowerPointParagraph paragraph, PowerPointShapeBoundsMapping mapping) {
-            if (!paragraph.InlineNodes.Any(node => !string.IsNullOrEmpty(node.Text))) {
+            if (!paragraph.ShownInlineNodes.Any(node => !string.IsNullOrEmpty(node.Text))) {
                 PowerPointEffectiveRunStyle effective = ResolveParagraphStyle(paragraph, cell);
                 return new OfficeFontInfo(effective.FontName ?? ResolveThemeFontReference(
                         cell.FontFamily, null, null, cell) ?? "Calibri",
                     mapping.MapFontSize(effective.FontSizePoints ?? cell.FontSize?.ToPoints() ?? 10),
                     ResolveEffectiveFontStyle(effective, cell.Bold, cell.Italic));
             }
-            PowerPointTextRun? firstRun = paragraph.InlineNodes.FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run
-                ?? paragraph.InlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
+            PowerPointTextRun? firstRun = paragraph.ShownInlineNodes.FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run
+                ?? paragraph.ShownInlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
             OfficeFontStyle style = OfficeFontStyle.Regular;
             if (firstRun?.Bold == true || cell.Bold) {
                 style |= OfficeFontStyle.Bold;
@@ -226,8 +226,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static OfficeColor ResolveTableCellParagraphTextColor(PowerPointTableCell cell, PowerPointParagraph paragraph, OfficeXmlNode colorScheme) {
-            PowerPointTextRun? firstRun = paragraph.InlineNodes.FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run
-                ?? paragraph.InlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
+            PowerPointTextRun? firstRun = paragraph.ShownInlineNodes.FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run
+                ?? paragraph.ShownInlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
             return ResolveTableCellTextRunColor(firstRun, cell, colorScheme);
         }
 

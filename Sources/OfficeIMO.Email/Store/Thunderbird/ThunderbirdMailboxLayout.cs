@@ -106,8 +106,8 @@ internal static class ThunderbirdMailboxLayout {
     }
 
     private static string GetMailboxName(string name) {
-        string stem = EmailStoreSession.EscapeDeviceName(EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(
-            name, ThunderbirdFolderNameLength, FolderNameByteLimit, "folder", allowSpaces: true));
+        string stem = EmailStoreExportPathBuilder.EscapeDeviceName(EmailStoreExportPathBuilder.SanitizeSegmentByUtf8Bytes(
+            name, ThunderbirdFolderNameLength, FolderNameByteLimit, "folder", EmailStoreSegmentCharacters.Spaced));
         if (MetadataNames.Contains(stem) || stem.StartsWith("feeditems_error", StringComparison.OrdinalIgnoreCase)) {
             stem = "_" + stem;
         }
@@ -119,5 +119,7 @@ internal static class ThunderbirdMailboxLayout {
     }
 
     private static string LimitName(string name, int maximumLength) =>
-        name.Length <= maximumLength ? name : name.Substring(0, maximumLength).TrimEnd(' ', '.');
+        name.Length <= maximumLength ? name
+            // A pair of surrogates is one character and must not be cut in half.
+            : name.Substring(0, char.IsHighSurrogate(name[maximumLength - 1]) ? maximumLength - 1 : maximumLength).TrimEnd(' ', '.');
 }

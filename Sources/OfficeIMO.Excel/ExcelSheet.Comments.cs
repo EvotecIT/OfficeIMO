@@ -543,7 +543,7 @@ namespace OfficeIMO.Excel {
             string? author = authorId is uint index && index < authors.Count ? authors[(int)index] : null;
             OfficeXmlNode text = comment.Child(WorksheetMarkup, "text");
             string plainText = string.Concat(text.ContentDescendants(WorksheetMarkup, "t").Select(item => item.InnerText));
-            IReadOnlyList<ExcelRichTextRun> runs = ReadInlineRichText(text, decode: false);
+            IReadOnlyList<ExcelRichTextRun> runs = ReadInlineRichText(text, workbook: null, decode: false);
             if (runs.Count == 0 && plainText.Length > 0) runs = new[] { new ExcelRichTextRun(plainText) };
             return new ExcelCommentInfo(reference!, parsed.Row, parsed.Col, author, plainText, runs);
         }

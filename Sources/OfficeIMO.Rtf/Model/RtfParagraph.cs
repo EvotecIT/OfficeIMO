@@ -36,6 +36,9 @@ public sealed partial class RtfParagraph : IRtfBlock, IRtfColorElement {
     /// </summary>
     internal bool UseParsedParagraphDefaults { get; set; }
 
+    /// <summary>Whether the paragraph drops its style's tab stops although it has none of its own.</summary>
+    internal bool ClearStyleTabStops { get; set; }
+
     /// <summary>Optional list id for paragraphs bound to an RTF list override.</summary>
     public int? ListId { get; set; }
 
@@ -132,6 +135,9 @@ public sealed partial class RtfParagraph : IRtfBlock, IRtfColorElement {
 
     /// <summary>Right paragraph border.</summary>
     public RtfParagraphBorder RightBorder { get; private set; } = new RtfParagraphBorder();
+
+    /// <summary>Border between adjacent paragraphs that have the same borders and indents.</summary>
+    public RtfParagraphBorder BetweenBorder { get; private set; } = new RtfParagraphBorder();
 
     /// <summary>Whether a page break should be emitted before this paragraph.</summary>
     public bool PageBreakBefore { get => DirectPageBreakBefore ?? false; set => DirectPageBreakBefore = value; }
@@ -663,6 +669,8 @@ public sealed partial class RtfParagraph : IRtfBlock, IRtfColorElement {
                 return LeftBorder;
             case RtfParagraphBorderSide.Bottom:
                 return BottomBorder;
+            case RtfParagraphBorderSide.Between:
+                return BetweenBorder;
             default:
                 return RightBorder;
         }
@@ -697,5 +705,6 @@ public sealed partial class RtfParagraph : IRtfBlock, IRtfColorElement {
         ((IRtfColorElement)LeftBorder).BindColors(document);
         ((IRtfColorElement)BottomBorder).BindColors(document);
         ((IRtfColorElement)RightBorder).BindColors(document);
+        ((IRtfColorElement)BetweenBorder).BindColors(document);
     }
 }

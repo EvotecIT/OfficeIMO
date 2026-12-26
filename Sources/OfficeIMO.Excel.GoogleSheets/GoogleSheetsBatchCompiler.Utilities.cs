@@ -16,10 +16,6 @@ namespace OfficeIMO.Excel.GoogleSheets {
             };
         }
 
-        private static long GetWorksheetCellKey(int row, int column) {
-            return ((long)row << 20) | (uint)column;
-        }
-
         private static int ConvertExcelColumnWidthToPixels(double widthUnits) {
             const double mdw = 7.0;
             var pixels = Math.Truncate((256.0 * widthUnits + Math.Truncate(128.0 / mdw)) / 256.0 * mdw);

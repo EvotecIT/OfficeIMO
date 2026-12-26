@@ -20,7 +20,7 @@ internal static partial class PdfWriter {
             double availableHeight = Math.Max(0D, content.Height - padTop - padBottom - (verticalOffsetOverride ?? 0D));
             int visibleCount = cell.TextRotation != 0 ? (sourceStartLine == 0 ? 1 : 0) :
                 LimitTableCellLineCountToHeight(lines, sourceStartLine, requestedLineCount, rowLeading,
-                    availableHeight, style.PreservePartialCellLines);
+                    availableHeight, style.PreservesPartialLinesInRow(rowIndex));
             double verticalOffset = verticalOffsetOverride ?? 0D;
             double visibleTextHeight = 0D;
             if (visibleCount > 0) {
@@ -40,11 +40,11 @@ internal static partial class PdfWriter {
                     double unused = Math.Max(0D, availableHeight - alignedHeight);
                     // Word aligns a cell within the fragment where its row starts; continued fragments start at the top.
                     OfficeTextVerticalAlignment alignment = sourceStartLine > 0 ? OfficeTextVerticalAlignment.Top
-                        : GetTableCellVerticalAlignment(style, rowIndex, column);
+                        : GetTableCellVerticalAlignment(style, rowIndex, column, cell.ColumnSpan);
                     if (alignment == OfficeTextVerticalAlignment.Center) {
                         // Text that does not fit as a whole keeps its place at the top.
                         // Partial lines are kept in exact-height rows, so there every line can be visible without fitting.
-                        bool fits = isComplete && (cell.TextRotation != 0 || !style.PreservePartialCellLines ||
+                        bool fits = isComplete && (cell.TextRotation != 0 || !style.PreservesPartialLinesInRow(rowIndex) ||
                             contentHeight - trailing <= availableHeight + .001D);
                         if (fits || style.CentersCompleteLineBoxes)
                             verticalOffset = alignsPicture ? unused / 2D
@@ -52,7 +52,7 @@ internal static partial class PdfWriter {
                     }
                     else if (alignment == OfficeTextVerticalAlignment.Bottom) verticalOffset = unused;
                 } else if (trailing > verticalOffset && Math.Abs(availableHeight - contentHeight) <= .001D &&
-                    GetTableCellVerticalAlignment(style, rowIndex, column) == OfficeTextVerticalAlignment.Center) {
+                    GetTableCellVerticalAlignment(style, rowIndex, column, cell.ColumnSpan) == OfficeTextVerticalAlignment.Center) {
                     // A merged cell reserves complete lines, so when they fill it the offset it was given is
                     // too small to center the text. The spacing below the last line has room for the rest.
                     verticalOffset += (trailing - verticalOffset) / 2D;

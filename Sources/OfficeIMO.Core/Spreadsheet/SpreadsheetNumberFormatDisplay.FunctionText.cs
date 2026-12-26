@@ -223,8 +223,8 @@ internal static partial class SpreadsheetNumberFormatDisplay {
 
         double whole = Math.Floor(magnitude), rest = magnitude - whole;
         (int top, int bottom) = fixedDenominator > 0
-            // The conversion keeps fifteen digits, so 1.15 and 10000.15 leave exactly 0.15.
-            ? ((int)Math.Round((Convert.ToDecimal(magnitude) - (decimal)whole) * fixedDenominator, MidpointRounding.AwayFromZero), fixedDenominator)
+            // Fifteen digits, so 1.15 and 10000.15 leave exactly 0.15. Convert.ToDecimal keeps more of them from .NET 11 on.
+            ? ((int)Math.Round((decimal.Parse(magnitude.ToString("E14", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture) - (decimal)whole) * fixedDenominator, MidpointRounding.AwayFromZero), fixedDenominator)
             : FindClosestFraction(rest, (int)Math.Pow(10, denominatorWidth) - 1);
         if (top == bottom) { whole++; top = 0; }
 

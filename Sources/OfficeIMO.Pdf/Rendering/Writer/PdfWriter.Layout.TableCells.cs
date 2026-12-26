@@ -93,15 +93,16 @@ internal static partial class PdfWriter {
         return spacing;
     }
 
-    private static OfficeAlignment GetTableCellAlignment(PdfTableStyle style, int rowIndex, int columnIndex, string cellText) {
+    private static OfficeAlignment GetTableCellAlignment(PdfTableStyle style, int rowIndex, int columnIndex, int columnSpan, string cellText) {
         if (style.CellAlignments != null &&
             style.CellAlignments.TryGetValue((rowIndex, columnIndex), out OfficeAlignment cellAlignment)) {
             return cellAlignment;
         }
 
         var alignment = OfficeAlignment.Left;
-        if (style.Alignments != null && columnIndex < style.Alignments.Count) {
-            alignment = style.Alignments[columnIndex];
+        int settingsColumn = style.GetSettingsColumn(columnIndex, columnSpan);
+        if (style.Alignments != null && settingsColumn < style.Alignments.Count) {
+            alignment = style.Alignments[settingsColumn];
         }
 
         if (style.RightAlignNumeric && LooksNumeric(cellText)) {
@@ -120,7 +121,9 @@ internal static partial class PdfWriter {
         int columns = table.ColumnCount;
         System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>? aligned = null;
         for (int column = 0; column < columns; column++) {
-            if (style.Alignments != null && column < style.Alignments.Count && style.Alignments[column] != OfficeAlignment.Left) continue;
+            // The rows are read in logical order; the style holds its columns in drawing order.
+            int drawn = style.IsRightToLeft ? columns - 1 - column : column;
+            if (style.Alignments != null && drawn < style.Alignments.Count && style.Alignments[drawn] != OfficeAlignment.Left) continue;
             bool sawNumber = false, numeric = true;
             for (int row = headerRows; row < footerStart && numeric; row++) {
                 System.Collections.Generic.IReadOnlyList<PdfTableCell> cells = table.Cells[row];
@@ -132,8 +135,12 @@ internal static partial class PdfWriter {
             }
             if (!numeric || !sawNumber) continue;
             for (int row = 0; row < headerRows; row++) {
-                if (style.CellAlignments != null && style.CellAlignments.ContainsKey((row, column))) continue;
-                (aligned ??= new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>())[(row, column)] = OfficeAlignment.Right;
+                foreach (TableCellLayout header in GetTableCellLayouts(table, row, columns)) {
+                    if (style.GetSettingsColumn(header.Column, header.ColumnSpan) != drawn) continue;
+                    if (style.CellAlignments?.ContainsKey((row, header.Column)) == true) break;
+                    (aligned ??= new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>())[(row, header.Column)] = OfficeAlignment.Right;
+                    break;
+                }
             }
         }
         if (aligned == null) return style;
@@ -146,14 +153,15 @@ internal static partial class PdfWriter {
         return copy;
     }
 
-    private static OfficeTextVerticalAlignment GetTableCellVerticalAlignment(PdfTableStyle style, int rowIndex, int columnIndex) {
+    private static OfficeTextVerticalAlignment GetTableCellVerticalAlignment(PdfTableStyle style, int rowIndex, int columnIndex, int columnSpan) {
         if (style.CellVerticalAlignments != null &&
             style.CellVerticalAlignments.TryGetValue((rowIndex, columnIndex), out OfficeTextVerticalAlignment cellAlignment)) {
             return cellAlignment;
         }
 
-        if (style.VerticalAlignments != null && columnIndex < style.VerticalAlignments.Count) {
-            return style.VerticalAlignments[columnIndex];
+        int settingsColumn = style.GetSettingsColumn(columnIndex, columnSpan);
+        if (style.VerticalAlignments != null && settingsColumn < style.VerticalAlignments.Count) {
+            return style.VerticalAlignments[settingsColumn];
         }
 
         return OfficeTextVerticalAlignment.Top;
@@ -194,6 +202,9 @@ internal static partial class PdfWriter {
 
         return style.AllowRowBreakAcrossPages;
     }
+
+    private static bool IsTableRowKeptWithNext(PdfTableStyle style, int rowIndex) =>
+        style.RowKeepWithNext is { } keeps && rowIndex >= 0 && rowIndex < keeps.Count && keeps[rowIndex];
 
     /// <summary>Whether the row starts on a new page.</summary>
     internal static bool GetTableRowPageBreakBefore(PdfTableStyle style, int rowIndex) =>
@@ -542,6 +553,7 @@ internal static partial class PdfWriter {
     private static System.Collections.Generic.List<TableCellLayout>[] GetTableCellLayoutsByRow(TableBlock table, int columnCount) {
         var layouts = new System.Collections.Generic.List<TableCellLayout>[table.Cells.Count];
         var activeRowSpans = new int[columnCount];
+        bool rightToLeft = table.IsRightToLeft;
         for (int currentRow = 0; currentRow < table.Cells.Count; currentRow++) {
             var row = table.Cells[currentRow];
             var rowLayouts = new System.Collections.Generic.List<TableCellLayout>(System.Math.Min(row.Count, columnCount));
@@ -561,7 +573,7 @@ internal static partial class PdfWriter {
                 int rowSpan = System.Math.Min(cell.RowSpan, table.Cells.Count - currentRow);
                 var runs = ProjectTableCellInlineImages(cell.Runs, cell.TextRotation);
                 var paragraphs = ProjectTableCellInlineImageParagraphs(cell.Paragraphs, cell.TextRotation);
-                rowLayouts.Add(new TableCellLayout(column, columnSpan, rowSpan, cell.Text, runs, paragraphs, cell.LinkUri, cell.LinkDestinationName, cell.LinkContents, cell.NamedDestinationName, cell.CheckBoxes, cell.FormFields, cell.Images, cell.NoWrap, cell.Viewport, cell.TextRotation) {
+                rowLayouts.Add(new TableCellLayout(rightToLeft ? columnCount - column - columnSpan : column, columnSpan, rowSpan, cell.Text, runs, paragraphs, cell.LinkUri, cell.LinkDestinationName, cell.LinkContents, cell.NamedDestinationName, cell.CheckBoxes, cell.FormFields, cell.Images, cell.NoWrap, cell.Viewport, cell.TextRotation) {
                     OrientedRowTextHeight = cell.OrientedRowTextHeight, ShrinkTextToFit = cell.ShrinkTextToFit,
                     Blocks = cell.Blocks, SuppressEmptyLine = cell.SuppressEmptyLine, IsGridFiller = cell.IsGridFiller
                 });
@@ -571,6 +583,9 @@ internal static partial class PdfWriter {
 
                 column += columnSpan;
             }
+
+            // Layout and painting read cells from left to right.
+            if (rightToLeft) rowLayouts.Reverse();
 
             for (int c = 0; c < activeRowSpans.Length; c++) {
                 if (activeRowSpans[c] > 0) {
@@ -774,47 +789,45 @@ internal static partial class PdfWriter {
         }
     }
 
-    private static void ApplyTableRowSpanHeights(TableBlock table, PdfTableStyle style, int columnCount, double[] columnWidths, TableCellTextLayout[][] rowLines, double[] rowHeights, double[] rowLeadings, double columnGap, double rowGap) {
+    private static void ApplyTableRowSpanHeights(TableBlock table, PdfTableStyle style, int columnCount, double[] columnWidths, TableCellTextLayout[][] rowLines, double[] rowHeights, double[] rowLeadings, double columnGap, double rowGap,
+        Func<int, TableCellLayout, double?>? orderedContentHeight = null) {
+        var spans = new System.Collections.Generic.List<(int Row, int Count, TableCellLayout Cell)>();
         for (int rowIndex = 0; rowIndex < table.Cells.Count; rowIndex++) {
-            var cells = GetTableCellLayouts(table, rowIndex, columnCount);
-            for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++) {
-                TableCellLayout cell = cells[cellIndex];
-                if (cell.RowSpan <= 1) {
-                    continue;
-                }
-
+            foreach (TableCellLayout cell in GetTableCellLayouts(table, rowIndex, columnCount)) {
                 int rowSpan = System.Math.Min(cell.RowSpan, rowHeights.Length - rowIndex);
-                if (rowSpan <= 1 || cell.Viewport != null) {
-                    continue;
-                }
+                if (rowSpan > 1 && cell.Viewport == null) spans.Add((rowIndex, rowSpan, cell));
+            }
+        }
 
-                TableCellTextLayout lines = rowLines[rowIndex][cell.Column];
-                double cellWidth = GetTableCellWidth(columnWidths, cell.Column, cell.ColumnSpan, columnGap);
-                double innerWidth = Math.Max(1D, GetTableCellContentWidth(cell, cellWidth) - GetTableCellPaddingLeft(style, rowIndex, cell.Column) - GetTableCellPaddingRight(style, rowIndex, cell.Column));
-                double requiredHeight = MeasureTableCellContentHeight(cell, lines, 0, lines.LineCount, rowLeadings[rowIndex], innerWidth) +
-                    GetTableCellPaddingTop(style, rowIndex, cell.Column) +
-                    GetTableCellPaddingBottom(style, rowIndex, cell.Column);
-                double currentHeight = GetTableCellHeight(rowHeights, rowIndex, rowSpan, rowGap);
-                if (requiredHeight <= currentHeight + 0.001) {
-                    continue;
-                }
+        // A span that grows only its last row needs the final height of the rows above first.
+        foreach ((int rowIndex, int rowSpan, TableCellLayout cell) in style.GrowLastSpannedRow ? spans.OrderBy(span => span.Row + span.Count) : spans.AsEnumerable()) {
+            TableCellTextLayout lines = rowLines[rowIndex][cell.Column];
+            double cellWidth = GetTableCellWidth(columnWidths, cell.Column, cell.ColumnSpan, columnGap);
+            double innerWidth = Math.Max(1D, GetTableCellContentWidth(cell, cellWidth) - GetTableCellPaddingLeft(style, rowIndex, cell.Column) - GetTableCellPaddingRight(style, rowIndex, cell.Column));
+            double requiredHeight = ((cell.Blocks.Count > 0 ? orderedContentHeight?.Invoke(rowIndex, cell) : null) ??
+                MeasureTableCellContentHeight(cell, lines, 0, lines.LineCount, rowLeadings[rowIndex], innerWidth)) +
+                GetTableCellPaddingTop(style, rowIndex, cell.Column) +
+                GetTableCellPaddingBottom(style, rowIndex, cell.Column);
+            double currentHeight = GetTableCellHeight(rowHeights, rowIndex, rowSpan, rowGap);
+            if (requiredHeight <= currentHeight + 0.001) {
+                continue;
+            }
 
-                var flexibleRows = new System.Collections.Generic.List<int>(rowSpan);
-                for (int spanRow = rowIndex; spanRow < rowIndex + rowSpan; spanRow++) {
-                    if (!GetTableRowFixedHeight(style, spanRow).HasValue) {
-                        flexibleRows.Add(spanRow);
-                    }
+            var flexibleRows = new System.Collections.Generic.List<int>(rowSpan);
+            for (int spanRow = rowIndex; spanRow < rowIndex + rowSpan; spanRow++) {
+                if (!GetTableRowFixedHeight(style, spanRow).HasValue) {
+                    flexibleRows.Add(spanRow);
                 }
+            }
 
-                if (flexibleRows.Count == 0) {
-                    continue;
-                }
+            if (flexibleRows.Count == 0) {
+                continue;
+            }
 
-                double extraPerRow = (requiredHeight - currentHeight) / flexibleRows.Count;
-                for (int index = 0; index < flexibleRows.Count; index++) {
-                    int spanRow = flexibleRows[index];
-                    rowHeights[spanRow] += extraPerRow;
-                }
+            if (style.GrowLastSpannedRow) flexibleRows.RemoveRange(0, flexibleRows.Count - 1);
+            double extraPerRow = (requiredHeight - currentHeight) / flexibleRows.Count;
+            foreach (int spanRow in flexibleRows) {
+                rowHeights[spanRow] += extraPerRow;
             }
         }
     }

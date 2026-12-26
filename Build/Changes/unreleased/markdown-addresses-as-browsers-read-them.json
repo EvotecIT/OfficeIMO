@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Markdown"
+  ],
+  "description": "The link and image host settings of a Markdown HTML export, and `AllowProtocolRelativeUrls`, `DisallowFileUrls` and the scheme settings of a Markdown load, now judge an address the way a browser reads it, so extra slashes, backslashes or line breaks no longer make another host or a script look like a relative address."
+}

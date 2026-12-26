@@ -26,7 +26,6 @@ internal sealed class ProvenanceArguments {
     internal string? C2paToolPath { get; private set; }
     internal string? TrustAnchorsPath { get; private set; }
     internal string? AllowedListPath { get; private set; }
-    private bool _hasProviderOptions;
     internal int VerificationTimeoutSeconds { get; private set; } = 30;
     internal ProvenanceCommandKind Command { get; private set; }
     internal OfficeProvenanceWorkflowOperation BatchOperation { get; private set; }
@@ -87,14 +86,12 @@ internal sealed class ProvenanceArguments {
                 case "--allowed-list":
                     EnsureProviderCommand(parsed, token);
                     if (parsed.Command == ProvenanceCommandKind.Doctor) throw new ProvenanceUsageException("doctor checks executable readiness, not trust lists.");
-                    parsed._hasProviderOptions = true;
                     string trustPath = ReadValue(args, ref index, token);
                     if (token == "--trust-anchors") parsed.TrustAnchorsPath = trustPath;
                     else parsed.AllowedListPath = trustPath;
                     break;
                 case "--verification-timeout-seconds":
                     EnsureProviderCommand(parsed, token);
-                    parsed._hasProviderOptions = true;
                     parsed.VerificationTimeoutSeconds = (int)ParseLong(ReadValue(args, ref index, token), token, 1, 300); break;
                 case "--include":
                     EnsureCommand(parsed.Command, token, ProvenanceCommandKind.Audit, ProvenanceCommandKind.Check);
@@ -180,8 +177,6 @@ internal sealed class ProvenanceArguments {
     }
 
     private void Validate() {
-        if (C2paToolPath == null && _hasProviderOptions)
-            throw new ProvenanceUsageException("Provider options require --c2patool.");
         if (Command == ProvenanceCommandKind.Doctor) {
             if (C2paToolPath == null || Inputs.Count != 0 || Format is not ProvenanceOutputFormat.Json and not ProvenanceOutputFormat.Text)
                 throw new ProvenanceUsageException("doctor requires --c2patool <trusted-executable> and accepts json or text output without an input file.");

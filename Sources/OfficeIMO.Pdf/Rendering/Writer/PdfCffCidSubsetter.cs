@@ -32,11 +32,11 @@ internal static class PdfCffCidSubsetter {
     private static readonly byte[] Header = { 1, 0, 4, 4 };
     private static readonly int[] NotDefGlyph = { 0 };
 
-    internal static PdfCffCharStringSubset? TryCreate(byte[] cff, IReadOnlyList<int> usedGlyphIds, int expectedGlyphCount) {
+    internal static PdfCffCharStringSubset? TryCreate(byte[] cff, IReadOnlyList<int> usedGlyphIds, int expectedGlyphCount, bool allowAllGlyphs = false) {
         Guard.NotNull(cff, nameof(cff));
         Guard.NotNull(usedGlyphIds, nameof(usedGlyphIds));
         try {
-            return Create(cff, usedGlyphIds, expectedGlyphCount);
+            return Create(cff, usedGlyphIds, expectedGlyphCount, allowAllGlyphs);
         } catch (Exception exception) when (exception is InvalidDataException || PdfCffCharStringSubsetter.IsCffDataException(exception)) {
             return null;
         }
@@ -63,7 +63,7 @@ internal static class PdfCffCidSubsetter {
         return true;
     }
 
-    private static PdfCffCharStringSubset? Create(byte[] cff, IReadOnlyList<int> usedGlyphIds, int expectedGlyphCount) {
+    private static PdfCffCharStringSubset? Create(byte[] cff, IReadOnlyList<int> usedGlyphIds, int expectedGlyphCount, bool allowAllGlyphs) {
         if (cff.Length < 4 || cff[0] != 1) return null;
         int headerSize = cff[2];
         if (headerSize < 4 || headerSize > cff.Length) return null;
@@ -83,7 +83,7 @@ internal static class PdfCffCidSubsetter {
 
         int[] glyphs = usedGlyphIds.Concat(NotDefGlyph).Distinct().OrderBy(static id => id).ToArray();
         if (glyphs[glyphs.Length - 1] >= charStrings.Count || glyphs[0] < 0) return null;
-        if (glyphs.Length >= charStrings.Count) return null;
+        if (glyphs.Length >= charStrings.Count && !allowAllGlyphs) return null;
 
         // Font dictionaries: name-keyed sources have one implicit dictionary (the Top DICT Private).
         bool cidKeyed = Find(top, TopDictOperatorRos) != null;

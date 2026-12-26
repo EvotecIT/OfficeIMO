@@ -166,6 +166,8 @@ public partial class Word {
             body.TopInset = 127000;
             body.RightInset = 152400;
             body.BottomInset = 76200;
+            // A box that fits its text takes no height from the page.
+            body.RemoveAllChildren<A.ShapeAutoFit>();
         });
         string[] before = AnchoredRunningStoryXml(document);
         using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));

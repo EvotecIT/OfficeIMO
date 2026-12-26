@@ -1,6 +1,7 @@
 namespace OfficeIMO.Studio.Features.Shell;
 
 public sealed partial class MainWindowViewModel {
+    private string? _errorMessage;
     private StudioWorkspaceMode _errorWorkspace;
     private StudioDocumentMode _errorDocumentMode;
     private StudioWorkspaceMode _statusWorkspace;
@@ -28,10 +29,20 @@ public sealed partial class MainWindowViewModel {
     private bool IsNotificationScope(StudioWorkspaceMode workspace, StudioDocumentMode documentMode) =>
         WorkspaceMode == workspace && (workspace != StudioWorkspaceMode.PdfWorkspace || DocumentMode == documentMode);
 
-    partial void OnErrorMessageChanged(string? value) {
-        if (value is null) CanRecoverWithSaveAs = false;
-        (_errorWorkspace, _errorDocumentMode) = _notificationContext.Value ?? _activeNotificationScope ?? (WorkspaceMode, DocumentMode);
-        NotifyVisibleNotifications();
+    /// <summary>The last error. Reporting the same text again shows it in the task that reports it now.</summary>
+    public string? ErrorMessage {
+        get => _errorMessage;
+        set {
+            bool changed = _errorMessage != value;
+            if (!changed && value is null) return;
+            _errorMessage = value;
+            if (value is null) CanRecoverWithSaveAs = false;
+            (_errorWorkspace, _errorDocumentMode) = _notificationContext.Value ?? _activeNotificationScope ?? (WorkspaceMode, DocumentMode);
+            NotifyVisibleNotifications();
+            if (!changed) return;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasError));
+        }
     }
 
     partial void OnOperationStatusChanged(string? value) {

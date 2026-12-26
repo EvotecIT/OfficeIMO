@@ -98,15 +98,19 @@ public static partial class PdfLogicalMarkdownExtensions {
     /// </summary>
     public static string ExtractMarkdown(this PdfDocumentReadResult document, PdfLogicalMarkdownOptions? options = null) {
         Guard.NotNull(document, nameof(document));
+        return RenderPages(document.Pages, options);
+    }
+
+    internal static string RenderPages(IReadOnlyList<PdfLogicalPage> pages, PdfLogicalMarkdownOptions? options) {
         options ??= new PdfLogicalMarkdownOptions();
 
         var builder = new StringBuilder();
-        for (int i = 0; i < document.Pages.Count; i++) {
+        for (int i = 0; i < pages.Count; i++) {
             if (i > 0 && options.IncludePageSeparators) {
                 AppendBlock(builder, options.PageSeparator);
             }
 
-            AppendPage(builder, document.Pages[i], options);
+            AppendPage(builder, pages[i], options);
         }
 
         return builder.ToString().TrimEnd();
@@ -494,16 +498,17 @@ public static partial class PdfLogicalMarkdownExtensions {
         var builder = new StringBuilder(text.Length);
         int position = 0;
         int emphasisIndex = 0;
+        bool hasTildePair = HasTildePair(text);
         if (ranges is not null) {
             foreach ((int start, int end, string target) in ranges) {
-                AppendInlineEmphasis(builder, text, position, start, emphasis, ref emphasisIndex);
+                AppendInlineEmphasis(builder, text, position, start, emphasis, ref emphasisIndex, hasTildePair);
                 builder.Append('[');
-                AppendInlineEmphasis(builder, text, start, end, emphasis, ref emphasisIndex);
+                AppendInlineEmphasis(builder, text, start, end, emphasis, ref emphasisIndex, hasTildePair);
                 builder.Append("](").Append(EscapeLinkTarget(target)).Append(')');
                 position = end;
             }
         }
-        AppendInlineEmphasis(builder, text, position, text.Length, emphasis, ref emphasisIndex);
+        AppendInlineEmphasis(builder, text, position, text.Length, emphasis, ref emphasisIndex, hasTildePair);
 
         string value = builder.ToString().Trim();
         if (!escapeLinePrefix || value.Length == 0) return value;
@@ -512,14 +517,17 @@ public static partial class PdfLogicalMarkdownExtensions {
         return prefixed.ToString();
     }
 
-    private static void AppendEscaped(StringBuilder builder, string text, int start, int end) {
+    private static bool HasTildePair(string text) => text.IndexOf('~') != text.LastIndexOf('~');
+
+    private static void AppendEscaped(StringBuilder builder, string text, int start, int end, bool hasTildePair) {
         for (int i = start; i < end; i++) {
             char ch = text[i];
             if (ch is '\r' or '\n') {
                 builder.Append(' ');
                 continue;
             }
-            if (ch is '\\' or '`' or '*' or '_' or '[' or ']' or '<' or '>') builder.Append('\\');
+            // A link or emphasis mark beside the part also makes an underscore at its edge markup.
+            if (IsMarkup(text, i, hasTildePair) || (ch == '_' && (i == start || i + 1 == end))) builder.Append('\\');
             builder.Append(ch);
         }
     }
@@ -603,24 +611,34 @@ public static partial class PdfLogicalMarkdownExtensions {
         }
 
         var builder = new StringBuilder(value.Length + 8);
+        bool hasTildePair = HasTildePair(value);
         for (int i = 0; i < value.Length; i++) {
-            char ch = value[i];
-            if (ch == '\\' ||
-                ch == '`' ||
-                ch == '*' ||
-                ch == '_' ||
-                ch == '[' ||
-                ch == ']' ||
-                ch == '<' ||
-                ch == '>') {
-                builder.Append('\\');
-            }
-
-            builder.Append(ch);
+            if (IsMarkup(value, i, hasTildePair)) builder.Append('\\');
+            builder.Append(value[i]);
         }
 
         if (escapeLinePrefix) EscapeLinePrefix(builder);
         return builder.ToString();
+    }
+
+    private static bool IsMarkup(string text, int index, bool hasTildePair) {
+        switch (text[index]) {
+            case '\\' or '`' or '*' or '[' or ']' or '<' or '>':
+                return true;
+            case '_':
+                // Inside a word it is text, and an escape there would break an address.
+                return index == 0 || index + 1 == text.Length || !char.IsLetterOrDigit(text[index - 1]) || !char.IsLetterOrDigit(text[index + 1]);
+            case '~':
+                return hasTildePair;
+            case '&':
+                int end = index + 1;
+                if (end < text.Length && text[end] == '#') end++;
+                int start = end;
+                while (end < text.Length && char.IsLetterOrDigit(text[end])) end++;
+                return end > start && end < text.Length && text[end] == ';';
+            default:
+                return false;
+        }
     }
 
     private static string EscapeTableCell(string text) {
@@ -629,7 +647,7 @@ public static partial class PdfLogicalMarkdownExtensions {
     }
 
     private static string EscapeLinkTarget(string uri) {
-        return uri.Replace(")", "%29");
+        return uri.Replace("(", "%28").Replace(")", "%29").Replace(" ", "%20").Replace("<", "%3C");
     }
 
     private static string? FormatLinkAnnotationTarget(PdfLogicalLinkAnnotation link) {

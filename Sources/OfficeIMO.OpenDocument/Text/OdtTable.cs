@@ -129,6 +129,8 @@ public sealed class OdtTableRow {
         _resolveRow = resolveRow;
     }
 
+    internal XElement Element => _element;
+
     /// <summary>Cells, including covered cells, in source order.</summary>
     public IReadOnlyList<OdtTableCell> Cells {
         get {

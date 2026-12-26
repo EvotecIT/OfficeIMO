@@ -5,8 +5,8 @@
 
 .DESCRIPTION
     data/studio_features.json is the public record of what OfficeIMO Studio does on each system. Every feature states
-    its support on every platform; partial support explains its limit; planned support points to an existing section
-    of Docs/ROADMAP.md, which remains the single backlog.
+    its support on every platform; partial support explains its limit; planned support points to an existing area or
+    group of the roadmap page, which comes from Docs/Roadmap.
 #>
 
 [CmdletBinding()]
@@ -17,18 +17,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $matrixPath = Join-Path (Resolve-Path -LiteralPath $SiteRoot).Path 'data/studio_features.json'
-$roadmapPath = Join-Path (Resolve-Path -LiteralPath $RepositoryRoot).Path 'Docs/ROADMAP.md'
 $matrix = Get-Content -LiteralPath $matrixPath -Raw | ConvertFrom-Json
 $problems = [System.Collections.Generic.List[string]]::new()
 
-# GitHub heading anchors: lower case, punctuation other than hyphens removed, spaces as hyphens.
-$anchors = [System.Collections.Generic.HashSet[string]]::new()
-foreach ($line in Get-Content -LiteralPath $roadmapPath) {
-    if ($line -match '^#{1,6}\s+(.+?)\s*$') {
-        $anchor = ($Matches[1].ToLowerInvariant() -replace '[^\p{L}\p{Nd}\s_-]', '') -replace '\s', '-'
-        [void] $anchors.Add($anchor)
-    }
-}
+$anchors = [System.Collections.Generic.HashSet[string]]::new([string[]] @(& (Join-Path $PSScriptRoot 'Build-Roadmap.ps1') -RepositoryRoot $RepositoryRoot -ListAnchors))
 
 $appIds = @($matrix.apps.id)
 $platformIds = @($matrix.platforms.id)
@@ -55,14 +47,14 @@ foreach ($group in $matrix.groups) {
             if ($state -eq 'planned' -and -not $feature.roadmap) { $problems.Add("Feature '$($feature.id)' is planned on '$platformId' without a roadmap section.") }
         }
         if ($feature.roadmap -and -not $anchors.Contains([string] $feature.roadmap)) {
-            $problems.Add("Feature '$($feature.id)' links to roadmap section '#$($feature.roadmap)', which Docs/ROADMAP.md does not have.")
+            $problems.Add("Feature '$($feature.id)' links to '#$($feature.roadmap)', which the roadmap page does not have.")
         }
     }
 }
 
 foreach ($milestone in $matrix.roadmap) {
     if (-not $anchors.Contains([string] $milestone.anchor)) {
-        $problems.Add("Roadmap milestone '$($milestone.title)' links to '#$($milestone.anchor)', which Docs/ROADMAP.md does not have.")
+        $problems.Add("Roadmap milestone '$($milestone.title)' links to '#$($milestone.anchor)', which the roadmap page does not have.")
     }
     foreach ($platformId in $milestone.platforms) {
         if ($platformId -notin $platformIds) { $problems.Add("Roadmap milestone '$($milestone.title)' names unknown platform '$platformId'.") }

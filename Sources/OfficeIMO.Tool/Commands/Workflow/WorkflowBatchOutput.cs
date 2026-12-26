@@ -1,3 +1,5 @@
+using OfficeIMO.Workflows;
+
 namespace OfficeIMO.Tool.Commands.Workflow;
 
 /// <summary>Serializes shared batch outcomes without mixing human progress into stdout.</summary>
@@ -8,15 +10,15 @@ internal sealed class WorkflowBatchOutput(TextWriter output, TextWriter error, s
 
     public void Report(OfficeBatchItemReport item) {
         lock (_gate) {
-            if (format == "ndjson") output.WriteLine(OfficeBatchReport.ToItemEventJson(item));
+            if (format == "ndjson") output.WriteLine(WorkflowFailureText.Plain(OfficeBatchReport.ToItemEventJson(item)));
             if (item.Skipped && !verbose) {
                 string reason = DescribeSkip(item.SkippedReason);
                 _skipped[reason] = _skipped.TryGetValue(reason, out long count) ? count + 1 : 1;
                 return;
             }
-            if (item.Skipped || item.Status != OfficeBatchItemStatus.Completed) error.WriteLine(item.InputPath + ": " + item.Summary);
+            if (item.Skipped || item.Status != OfficeBatchItemStatus.Completed) error.WriteLine(item.InputPath + ": " + WorkflowFailureText.Plain(item.Summary));
             foreach (OfficeDiagnostic finding in item.Diagnostics.Where(finding => finding.Severity != OfficeDiagnosticSeverity.Information))
-                error.WriteLine(item.InputPath + ": " + finding.Code + (finding.Location == null ? "" : " [" + finding.Location + "]") + ": " + finding.Message);
+                error.WriteLine(item.InputPath + ": " + finding.Code + (finding.Location == null ? "" : " [" + finding.Location + "]") + ": " + WorkflowFailureText.Plain(finding.Message));
         }
     }
 
@@ -32,7 +34,7 @@ internal sealed class WorkflowBatchOutput(TextWriter output, TextWriter error, s
             if (result.Selected == 0 && !allowEmpty && !result.Canceled && result.FailureSummary == null)
                 error.WriteLine("No files were selected for conversion. Check the inputs and executable route, or use --allow-empty for an intentionally empty job.");
             output.WriteLine(format == "ndjson" ? OfficeBatchReport.ToSummaryEventJson(result, succeeded)
-                : (report with { Succeeded = succeeded }).ToJson());
+                : WorkflowFailureText.Plain((report with { Succeeded = succeeded }).ToJson()));
         }
     }
 

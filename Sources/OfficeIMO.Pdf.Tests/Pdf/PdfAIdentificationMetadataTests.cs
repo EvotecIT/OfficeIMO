@@ -80,7 +80,9 @@ public class PdfAIdentificationMetadataTests {
         Assert.Equal("E", PdfAIdentification.PdfA4E().Conformance);
         Assert.Equal("F", PdfAIdentification.PdfA4F().Conformance);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfAIdentification(1, "B"));
+        Assert.Equal("B", new PdfAIdentification(1, "b").Conformance);
+        Assert.Throws<ArgumentException>(() => new PdfAIdentification(1, "U"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfAIdentification(5, "B"));
         Assert.Throws<ArgumentException>(() => new PdfAIdentification(4, "B"));
         Assert.Throws<ArgumentException>(() => new PdfAIdentification(3, "X"));
         Assert.Throws<ArgumentException>(() => new PdfAIdentification(3, ""));

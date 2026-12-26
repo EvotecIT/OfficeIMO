@@ -1,11 +1,15 @@
 namespace OfficeIMO.Pdf;
 
 internal sealed partial class ContentStreamBuilder {
-    // A glyph is moved onto the grid once the pen is more than this many steps away, so most glyphs need no adjustment.
+    // A glyph at its layout position is moved there once the pen is more than this many steps away, so most need no adjustment.
     private const double GridPenTolerance = 0.35D;
+    // Glyphs that advance by whole steps let the font's widths drift this far, in thousandths of the font size, first.
+    private const double GridDriftTolerance = 3D + 1E-6D;
     private const double GridStartTolerance = 0.1D;
     // The painted line may run this many steps ahead of or behind the layout before a glyph takes up the difference.
-    private const double GridLayoutTolerance = 1.2D;
+    private const double GridLayoutTolerance = 1.5D;
+    // Text is measured in pieces of at most this many steps, and every piece ends where its layout does.
+    private const double GridMeasure = 1024D;
     // Smaller same-line moves restate the layout position between runs rather than move the text.
     private const double MaximumGridRestatement = 0.02D;
 
@@ -29,10 +33,15 @@ internal sealed partial class ContentStreamBuilder {
             * (command.NegativeTracking ? -1D : 1D);
         double layout = T._textE;
         double pen = layout + T._penOffset;
-        if (!T._onGrid || Math.Abs(T._gridPosition - layout / unit) > GridLayoutTolerance + 1D) {
-            T._gridPosition = placement.GetGridLine(layout);
-            T._onGrid = true;
+        double measure = placement.AdvanceScale / unit;
+        if (!T._onGrid || Math.Abs(T._gridPosition - T._gridStart - (layout - T._gridStartLayout) * measure) > GridLayoutTolerance + 1D) {
+            T._gridPosition = T._gridStart = placement.GetGridLine(layout);
+            T._gridStartLayout = layout;
+            T._gridPlacement = placement;
+            T._onGrid = false;
         }
+        bool continues = T._onGrid && CanExtendShow(painted);
+        T._onGrid = true;
         // The first glyph of a run sits exactly on the grid, as there is room for the adjustment.
         double tolerance = GridStartTolerance * unit;
         bool open = false;
@@ -54,22 +63,49 @@ internal sealed partial class ContentStreamBuilder {
             open = true;
             for (int glyphIndex = clusterStart; glyphIndex < index; glyphIndex++) {
                 PdfGlyphInfo glyph = glyphs[glyphIndex];
-                double target = (placement.WholeAdvances ? placement.GetPosition(T._gridPosition) : layout) + glyph.OffsetX1000 * fontSize / 1000D * scale;
-                if (Math.Abs(target - pen) > tolerance) {
-                    double adjustment = Math.Round((pen - target) * 1000D / painted / scale);
+                double extra = T._textCharacterSpacing * scale + command.GetJustificationAdvance(glyphIndex)
+                    + (command.TrackingBoundaries != null && command.TrackingBoundaries[glyphIndex] ? tracking : 0D);
+                double layoutEnd = layout + glyph.AdvanceWidth1000 * fontSize / 1000D * scale + extra;
+                double steps = Math.Round((glyph.AdvanceWidth1000 * painted / 1000D * scale + extra) / unit);
+                double measured = (layoutEnd - T._gridStartLayout) * measure;
+                if (measured > GridMeasure) {
+                    MoveGridPosition(T._gridStart + Math.Floor((layout - T._gridStartLayout) * measure + 0.5D) - T._gridPosition);
+                    T._gridStart = T._gridPosition;
+                    T._gridStartLayout = layout;
+                } else {
+                    // A glyph that would end too far from its layout starts one step off instead.
+                    double ahead = T._gridPosition - T._gridStart + steps - measured;
+                    if (ahead > GridLayoutTolerance) MoveGridPosition(-1D);
+                    else if (ahead < -GridLayoutTolerance) MoveGridPosition(1D);
+                }
+                // A run and a hyphen each start exactly on the grid again, and so does the text after the hyphen.
+                bool hyphen = glyph.UnicodeText == "-";
+                if (placement.WholeAdvances && (T._gridRestart || hyphen)) {
+                    continues = false;
+                    tolerance = GridStartTolerance * unit;
+                }
+                T._gridRestart = hyphen;
+                double offset = glyph.OffsetX1000 * fontSize / 1000D * scale, adjustment = 0D;
+                if (continues && placement.WholeAdvances) {
+                    double drift = (T._gridDrift * unit - offset) * 1000D / painted / scale;
+                    if (Math.Abs(drift) > GridDriftTolerance) adjustment = TakeGridDrift(drift, offset / unit);
+                } else {
+                    double target = (placement.WholeAdvances ? placement.GetX(T._gridPosition, placement.PageWidth) : layout) + offset;
+                    if (Math.Abs(target - pen) > tolerance) adjustment = Math.Round((pen - target) * 1000D / painted / scale);
+                    T._gridDrift = offset / unit;
+                    continues = true;
+                }
+                if (adjustment != 0D) {
                     ShowNumberElement(adjustment);
                     pen -= adjustment * painted / 1000D * scale;
                 }
                 tolerance = GridPenTolerance * unit;
                 ShowGlyphElement(codes[glyphIndex - clusterStart]);
-                double extra = T._textCharacterSpacing * scale + command.GetJustificationAdvance(glyphIndex)
-                    + (command.TrackingBoundaries != null && command.TrackingBoundaries[glyphIndex] ? tracking : 0D);
-                pen += glyph.NominalWidth1000 * painted / 1000D * scale + T._textCharacterSpacing * scale;
-                layout += glyph.AdvanceWidth1000 * fontSize / 1000D * scale + extra;
-                T._gridPosition += Math.Round((glyph.AdvanceWidth1000 * painted / 1000D * scale + extra) / unit);
-                double ahead = T._gridPosition - layout / unit;
-                if (ahead > GridLayoutTolerance) T._gridPosition--;
-                else if (ahead < -GridLayoutTolerance) T._gridPosition++;
+                double advance = glyph.NominalWidth1000 * painted / 1000D * scale + T._textCharacterSpacing * scale;
+                pen += advance;
+                layout = layoutEnd;
+                T._gridPosition += steps;
+                T._gridDrift += advance / unit - steps;
             }
             if (marked) {
                 CloseShow();
@@ -81,6 +117,38 @@ internal sealed partial class ContentStreamBuilder {
         if (open) CloseShow();
         T._textE = layout;
         T._penOffset = pen - layout;
+        T._gridAfterSpace = limit > start && glyphs[limit - 1].UnicodeText == " ";
+        return true;
+    }
+
+    /// <summary>Has the next glyph start exactly on its grid position, as the first one of a source run does.</summary>
+    public void RestartGlyphGrid() => T._gridRestart = true;
+
+    private void MoveGridPosition(double steps) {
+        T._gridPosition += steps;
+        T._gridDrift -= steps;
+    }
+
+    /// <summary>
+    /// Returns the adjustment that takes the pen back to the grid. The device drops the fraction and does not carry it on,
+    /// so text written this way trails its grid slightly by the end of a line.
+    /// </summary>
+    private double TakeGridDrift(double drift, double remaining = 0D) {
+        T._gridDrift = remaining;
+        return Math.Truncate(drift + 0.5D);
+    }
+
+    /// <summary>Widens or narrows the space just written by whole steps, as justification does, and keeps the text on its grid.</summary>
+    private bool TryMoveGridSpace(double e) {
+        if (!T._onGrid || !T._gridAfterSpace || T._gridPlacement is not { WholeAdvances: true } placement) return false;
+        MoveGridPosition(Math.Floor((e - T._textE) / placement.Unit + 0.5D));
+        T._penOffset -= e - T._textE;
+        double size = T._showFontSize * T._textScale / 1000D;
+        double adjustment = TakeGridDrift(T._gridDrift * placement.Unit / size);
+        OpenShow(T._showFontSize);
+        ShowNumberElement(adjustment);
+        CloseShow();
+        T._penOffset -= adjustment * size;
         return true;
     }
 

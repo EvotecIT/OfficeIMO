@@ -120,5 +120,5 @@ public sealed class RemoveOfficeHiddenDataCommand : OfficeCmdlet {
 
 internal static class OfficeHiddenDataFiles {
     internal static Exception Unsupported(string path) => new PSNotSupportedException(
-        "Hidden data is supported for Word, Excel, PowerPoint, Visio, OpenDocument, EPUB, PDF and JPEG, PNG, WebP, GIF and TIFF files: " + path);
+        "Hidden data is supported for Word, Excel, PowerPoint, Visio, OpenDocument, EPUB, PDF and JPEG, PNG, WebP, GIF, TIFF, AVIF and HEIC files: " + path);
 }

@@ -132,7 +132,7 @@ public sealed class JupyterCell {
     private string? ResolveLanguage() {
         string? language = _sourceLanguage ??
             (_metadata.TryGetValue("language", out JsonElement value) && value.ValueKind == JsonValueKind.String
-                ? NonBlankLanguage(value.GetString()) : null) ??
+                ? NonBlankLanguage(JupyterJson.Text(value)) : null) ??
             ReadVendorLanguage("polyglot_notebook", "kernelName") ??
             ReadVendorLanguage("dotnet_interactive", "language");
         if (language != null) return language;

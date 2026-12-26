@@ -57,9 +57,9 @@ internal static partial class EmailArtifactReaderAdapter {
                 .ReadAsync(stream, cancellationToken).ConfigureAwait(false);
             result = pathSource
                 ? EmailReaderProjection.ProjectMailboxToPathResult(mailbox, logicalName, readerOptions, cancellationToken, computeSourceHash: false,
-                    includeEmbeddedMessageContent: options.MailboxOptions!.MessageOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy)
+                    includeEmbeddedMessageContent: options.MailboxOptions!.LoadOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy)
                 : EmailReaderProjection.ProjectMailboxToStreamResult(mailbox, logicalName, stream, readerOptions, cancellationToken, computeSourceHash: false,
-                    includeEmbeddedMessageContent: options.MailboxOptions!.MessageOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
+                    includeEmbeddedMessageContent: options.MailboxOptions!.LoadOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
         } else {
             using EmailReadResult read = await new EmailDocumentReader(EffectiveMessageOptions(options, readerOptions))
                 .ReadDocumentAsync(stream, logicalName, cancellationToken).ConfigureAwait(false);

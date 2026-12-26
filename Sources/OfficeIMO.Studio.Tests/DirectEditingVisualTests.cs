@@ -87,7 +87,7 @@ public sealed class DirectEditingVisualTests {
                 AssertContained(window, input);
                 Capture(window, $"inline-text-{width}-{dark}.png");
                 var preview = editor.GetVisualDescendants().OfType<Button>().Single(button => ReferenceEquals(button.Command, model.PreviewTextEditCommand));
-                Click(window, preview);
+                StudioHeadlessInput.Click(window, preview);
                 if (model.PreviewTextEditCommand.ExecutionTask is { } previewTask) await previewTask;
                 Assert.True(model.HasTextPreview, model.ErrorMessage);
                 window.UpdateLayout();
@@ -95,7 +95,7 @@ public sealed class DirectEditingVisualTests {
                 apply.BringIntoView(); window.UpdateLayout();
                 AssertContained(window, apply);
                 Capture(window, $"text-preview-{width}-{dark}.png");
-                Click(window, apply);
+                StudioHeadlessInput.Click(window, apply);
                 if (model.ApplyReviewedTextEditCommand.ExecutionTask is { } applyTask) await applyTask;
                 Assert.True(model.IsDirty, model.ErrorMessage);
                 Assert.Null(model.TextEditDraft);
@@ -162,12 +162,6 @@ public sealed class DirectEditingVisualTests {
     private static Point PagePoint(PdfPageCanvas canvas, double x, double y, Window window) =>
         canvas.TranslatePoint(new Point(x * canvas.Bounds.Width / canvas.Scene!.Drawing.Width,
             y * canvas.Bounds.Height / canvas.Scene.Drawing.Height), window)!.Value;
-
-    private static void Click(Window window, Button button) {
-        button.BringIntoView(); window.UpdateLayout();
-        Point point = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
-        window.MouseDown(point, MouseButton.Left); window.MouseUp(point, MouseButton.Left);
-    }
 
     private static void AssertContained(Window window, Control control) {
         Point point = control.TranslatePoint(default, window)!.Value;

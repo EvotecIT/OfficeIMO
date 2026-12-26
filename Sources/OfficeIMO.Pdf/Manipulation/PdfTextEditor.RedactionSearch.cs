@@ -11,8 +11,7 @@ internal static partial class PdfTextEditor {
     internal static bool HasRegexRedactionMatch(byte[] pdf, Regex expression, int pageNumber, PdfLoadOptions? readOptions,
         PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) =>
         FindHits(pdf, expression.ToString(), new PdfTextSearchOptions { IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(pageNumber) },
-            readOptions, budget, unit => budget.Matches(expression, unit.Text)
-                .Where(static match => match.Length > 0).Select(static match => new TextSearchRange(match.Index, match.Length, match.Value)),
+            readOptions, budget, PatternRanges(expression, budget),
             includeUnsafeSpans: true, cancellationToken: cancellationToken).Count > 0;
 
     // Hidden layers are read separately so their text cannot interleave with the visible lines.
@@ -26,41 +25,42 @@ internal static partial class PdfTextEditor {
         PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) =>
         HasOptionalContent(pdf, readOptions, cancellationToken) &&
         FindHits(pdf, expression.ToString(), new PdfTextSearchOptions { IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(pageNumber) },
-            readOptions, budget, unit => budget.Matches(expression, unit.Text)
-                .Where(static match => match.Length > 0).Select(static match => new TextSearchRange(match.Index, match.Length, match.Value)),
+            readOptions, budget, PatternRanges(expression, budget),
             includeUnsafeSpans: true, hiddenOptionalContentOnly: true, cancellationToken: cancellationToken).Count > 0;
 
     private static bool HasOptionalContent(byte[] pdf, PdfLoadOptions? readOptions, CancellationToken cancellationToken) =>
-        PdfReadDocument.Open(pdf, readOptions, cancellationToken).CatalogDictionary?.Items.ContainsKey("OCProperties") == true;
+        HasOptionalContent(PdfReadDocument.Open(pdf, readOptions, cancellationToken));
+
+    private static bool HasOptionalContent(PdfReadDocument document) =>
+        document.CatalogDictionary?.Items.ContainsKey("OCProperties") == true;
 
     /// <summary>The matched lines of a hit, for callers that select complete lines rather than glyph ranges.</summary>
-    internal static IReadOnlyList<(PdfTextMatch Match, PdfTextSpan[][] Lines)> FindMatchedLines(byte[] pdf, string literal, PdfTextSearchOptions options,
-        PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) =>
-        FindHits(pdf, literal, options, readOptions, budget, cancellationToken: cancellationToken)
-            .Select(static hit => (hit.Match, hit.Lines)).ToArray();
+    internal static IReadOnlyList<(PdfTextMatch Match, PdfTextSpan[][] Lines, bool IsLetterSpaced)> FindMatchedLines(byte[] pdf, string literal, PdfTextSearchOptions options,
+        PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, PdfReadDocument document, CancellationToken cancellationToken) =>
+        FindHits(pdf, literal, options, readOptions, budget, document: document, cancellationToken: cancellationToken)
+            .Select(static hit => (hit.Match, hit.Lines, hit.IsLetterSpaced)).ToArray();
 
     // Logical blocks don't include hidden layers, so a hidden match selects the whole hidden line that holds it.
     internal static IReadOnlyList<PdfRedactionBlockCandidate> FindHiddenLayerBlockCandidates(
-        byte[] pdf, PdfRedactionSearchOptions search, Regex[] expressions, PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget) {
+        byte[] pdf, PdfReadDocument document, PdfRedactionSearchOptions search, Regex[] expressions, PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget) {
         var candidates = new List<PdfRedactionBlockCandidate>();
-        if (!HasOptionalContent(pdf, readOptions, search.CancellationToken)) return candidates;
+        if (!HasOptionalContent(document)) return candidates;
         var options = new PdfTextSearchOptions {
             MatchCase = search.MatchCase, IncludeTextRenderingMode3 = true, PageSelector = search.PageSelector
         };
         foreach (string literal in search.LiteralText) {
             AddLines(FindHits(pdf, literal, options, readOptions, budget, includeUnsafeSpans: true, hiddenOptionalContentOnly: true,
-                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates), "literal:" + literal);
+                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates, document: document), "literal:" + literal);
         }
         for (int index = 0; index < expressions.Length; index++) {
             Regex expression = expressions[index];
             AddLines(FindHits(pdf, expression.ToString(), options, readOptions, budget,
-                unit => budget.Matches(expression, unit.Text).Where(static match => match.Length > 0)
-                    .Select(static match => new TextSearchRange(match.Index, match.Length, match.Value)),
+                PatternRanges(expression, budget),
                 includeUnsafeSpans: true, hiddenOptionalContentOnly: true,
-                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates), "regex:" + search.RegularExpressions[index]);
+                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates, document: document), "regex:" + search.RegularExpressions[index]);
         }
         if (search.EntitySearch != null) {
-            foreach (var hit in FindEntityHits(pdf, search, options, readOptions, budget, true))
+            foreach (var hit in FindEntityHits(pdf, document, search, options, readOptions, budget, true))
                 AddLines(new[] { hit }, hit.Match.Text);
         }
         return candidates;
@@ -80,8 +80,8 @@ internal static partial class PdfTextEditor {
     /// Turns complete-block candidates into glyph selections, so a block takes only its own glyphs while its
     /// mark keeps the full block rectangle. Anything that can't be tied to a block is refused like a precise match.
     /// </summary>
-    internal static IReadOnlyList<PdfRedactionArea> SelectBlockGlyphs(byte[] pdf, IReadOnlyList<PdfRedactionBlockCandidate> candidates,
-        PdfRedactionSearchOptions search, PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, out IReadOnlyList<PdfDiagnosticFinding> findings) {
+    internal static IReadOnlyList<PdfRedactionArea> SelectBlockGlyphs(PdfRedactionSearchReading reading, IReadOnlyList<PdfRedactionBlockCandidate> candidates,
+        PdfRedactionSearchOptions search, PdfRedactionSearchWorkBudget budget, out IReadOnlyList<PdfDiagnosticFinding> findings) {
         var diagnostics = new List<PdfDiagnosticFinding>();
         var diagnosticKeys = new HashSet<(int Page, string Code, string Message)>();
         void Block(int page, string code, string message) {
@@ -90,11 +90,10 @@ internal static partial class PdfTextEditor {
         var areas = new List<PdfRedactionArea>();
         var rectangleAreas = new List<PdfRedactionArea>();
         var selected = new HashSet<(int Page, PdfContentOrderKey Owner, int Run, int TextStart)>();
-        PdfReadDocument document = PdfReadDocument.Open(pdf, PdfLoadOptions.WithArtifactText(readOptions), search.CancellationToken);
         foreach (IGrouping<int, PdfRedactionBlockCandidate> page in candidates.GroupBy(static candidate => candidate.PageNumber)) {
             search.CancellationToken.ThrowIfCancellationRequested();
-            PdfReadPage readPage = document.Pages[page.Key - 1];
-            IReadOnlyList<PdfTextSpan> spans = readPage.GetGlyphTextSpans(includeHiddenOptionalContent: true, cancellationToken: search.CancellationToken);
+            PdfReadPage readPage = reading.Document.Pages[page.Key - 1];
+            IReadOnlyList<PdfTextSpan> spans = reading.GetGlyphSpans(page.Key, search.CancellationToken);
             var visibleKeys = new HashSet<PdfContentOrderKey>(readPage.GetGlyphTextSpans(cancellationToken: search.CancellationToken)
                 .Select(static span => span.ContentOrderKey).OfType<PdfContentOrderKey>());
             foreach (PdfRedactionBlockCandidate candidate in page) {
@@ -157,7 +156,7 @@ internal static partial class PdfTextEditor {
                 return true;
             }
         }
-        CheckSelectionSeparation(document, areas, selected, budget, Block, search.CancellationToken);
+        CheckSelectionSeparation(reading, areas, selected, budget, Block, search.CancellationToken);
         areas.AddRange(rectangleAreas);
         findings = diagnostics.AsReadOnly();
         return areas.AsReadOnly();
@@ -172,11 +171,11 @@ internal static partial class PdfTextEditor {
         return Math.Abs(deltaY * along - deltaX * up) <= tolerance && position >= -tolerance && position <= Math.Abs(owner.Advance) + tolerance;
     }
 
-    private static void CheckSelectionSeparation(PdfReadDocument document, IReadOnlyList<PdfRedactionArea> areas,
+    private static void CheckSelectionSeparation(PdfRedactionSearchReading reading, IReadOnlyList<PdfRedactionArea> areas,
         HashSet<(int Page, PdfContentOrderKey Owner, int Run, int TextStart)> selected, PdfRedactionSearchWorkBudget budget,
         Action<int, string, string> block, CancellationToken cancellationToken) {
         foreach (IGrouping<int, PdfRedactionArea> pageAreas in areas.GroupBy(static area => area.PageNumber)) {
-            PdfReadPage page = document.Pages[pageAreas.Key - 1];
+            PdfReadPage page = reading.Document.Pages[pageAreas.Key - 1];
             // A hidden-only area paints nothing, so it can't cover anything; it only has to stay unambiguous.
             PdfRedactionArea[] markedAreas = pageAreas.Where(static area => !area.IsHiddenOnly).ToArray();
             PdfRedactionGlyphSelection[] hiddenSelections = pageAreas.Where(static area => area.IsHiddenOnly).Select(static area => area.GlyphSelection!).ToArray();
@@ -185,7 +184,7 @@ internal static partial class PdfTextEditor {
             IReadOnlyList<PdfImagePlacement> images = page.GetImagePlacementsIncludingHiddenOptionalContent(pageAreas.Key);
             PdfRedactionArea[] imageAreas = markedAreas.Where(area => area.ContentScope == PdfRedactionContentScope.TextOnly &&
                 images.Any(image => area.IntersectsRectangle(image.X, image.Y, image.Width, image.Height))).ToArray();
-            foreach (PdfTextSpan span in page.GetGlyphTextSpans(includeHiddenOptionalContent: true, cancellationToken: cancellationToken)) {
+            foreach (PdfTextSpan span in reading.GetGlyphSpans(pageAreas.Key, cancellationToken)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!CanSelectGlyphs(span, out IReadOnlyList<PdfTextGlyph> glyphs)) {
                     if (string.IsNullOrWhiteSpace(span.Text)) continue;
@@ -231,20 +230,35 @@ internal static partial class PdfTextEditor {
         }
     }
 
-    private static IReadOnlyList<TextSearchHit> FindEntityHits(byte[] pdf, PdfRedactionSearchOptions search,
+    private static IReadOnlyList<TextSearchHit> FindEntityHits(byte[] pdf, PdfReadDocument document, PdfRedactionSearchOptions search,
         PdfTextSearchOptions options, PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, bool hidden) =>
-        FindHits(pdf, string.Empty, options, readOptions, budget, unit => {
-            budget.Charge(unit.Text.Length);
-            return search.EntitySearch!.Find(unit.Text, search.CancellationToken)
-                .Select(match => new TextSearchRange(match.Start, match.Length, search.EntitySearch!.Register(new[] { match })));
-        }, includeUnsafeSpans: true, hiddenOptionalContentOnly: hidden,
-            cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates);
+        FindHits(pdf, string.Empty, options, readOptions, budget, EntityRanges(search.EntitySearch!, budget, search.CancellationToken),
+            includeUnsafeSpans: true, hiddenOptionalContentOnly: hidden,
+            cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates, document: document);
+
+    internal static bool HasEntityRedactionMatch(byte[] pdf, PdfRedactionEntitySearch entities, int pageNumber, PdfLoadOptions? readOptions,
+        PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) =>
+        FindHits(pdf, string.Empty, new PdfTextSearchOptions { IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(pageNumber) },
+            readOptions, budget, EntityRanges(entities, budget, cancellationToken), includeUnsafeSpans: true, cancellationToken: cancellationToken).Count > 0;
+
+    private static Func<TextSearchUnit, IEnumerable<TextSearchRange>> PatternRanges(Regex expression, PdfRedactionSearchWorkBudget budget) =>
+        unit => unit.FindPatternRanges(text => budget.Matches(expression, text)
+            .Where(static match => match.Length > 0).Select(static match => new TextSearchRange(match.Index, match.Length, match.Value)));
+
+    private static Func<TextSearchUnit, IEnumerable<TextSearchRange>> EntityRanges(PdfRedactionEntitySearch entities, PdfRedactionSearchWorkBudget budget,
+        CancellationToken cancellationToken) =>
+        unit => unit.FindPatternRanges(text => {
+            budget.Charge(text.Length);
+            return entities.Find(text, cancellationToken)
+                .Select(match => new TextSearchRange(match.Start, match.Length, entities.Register(new[] { match })));
+        });
 
     // Reuse the editor's source-range, line-flow and table boundaries instead of
     // approximating a substring's position from logical-block text lengths.
     internal static IReadOnlyList<PdfRedactionArea> FindRedactionAreas(
-        byte[] pdf, PdfRedactionSearchOptions search, Regex[] expressions, PdfLoadOptions? readOptions,
+        byte[] pdf, PdfRedactionSearchReading reading, PdfRedactionSearchOptions search, Regex[] expressions, PdfLoadOptions? readOptions,
         PdfRedactionSearchWorkBudget budget, out IReadOnlyList<PdfDiagnosticFinding> findings) {
+        PdfReadDocument document = reading.Document;
         var drafts = new List<MatchedGlyphDraft>();
         var draftKeys = new Dictionary<(int Page, double Left, double Bottom, double Right, double Top), MatchedGlyphDraft>();
         var diagnostics = new List<PdfDiagnosticFinding>();
@@ -254,30 +268,30 @@ internal static partial class PdfTextEditor {
             MatchCase = search.MatchCase, IncludeTextRenderingMode3 = true,
             PageSelector = search.PageSelector
         };
-        bool searchHiddenLayers = HasOptionalContent(pdf, readOptions, search.CancellationToken);
+        bool searchHiddenLayers = HasOptionalContent(document);
         for (int index = 0; index < search.LiteralText.Count; index++) {
             string literal = search.LiteralText[index];
             AddHits(FindHits(pdf, literal, options, readOptions, budget, includeUnsafeSpans: true,
-                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates), "literal:" + literal, false);
+                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates, document: document), "literal:" + literal, false);
             if (searchHiddenLayers) AddHits(FindHits(pdf, literal, options, readOptions, budget, includeUnsafeSpans: true, hiddenOptionalContentOnly: true,
-                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates), "literal:" + literal, true);
+                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates, document: document), "literal:" + literal, true);
         }
         for (int index = 0; index < expressions.Length; index++) {
             Regex expression = expressions[index];
             AddHits(FindHits(pdf, expression.ToString(), options, readOptions, budget,
-                unit => RegexRanges(unit.Text, expression), includeUnsafeSpans: true,
-                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates),
+                unit => unit.FindPatternRanges(text => RegexRanges(text, expression)), includeUnsafeSpans: true,
+                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates, document: document),
                 "regex:" + search.RegularExpressions[index], false);
             if (searchHiddenLayers) AddHits(FindHits(pdf, expression.ToString(), options, readOptions, budget,
-                unit => RegexRanges(unit.Text, expression), includeUnsafeSpans: true, hiddenOptionalContentOnly: true,
-                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates),
+                unit => unit.FindPatternRanges(text => RegexRanges(text, expression)), includeUnsafeSpans: true, hiddenOptionalContentOnly: true,
+                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates, document: document),
                 "regex:" + search.RegularExpressions[index], true);
         }
         if (search.EntitySearch != null) {
-            foreach (var hit in FindEntityHits(pdf, search, options, readOptions, budget, false))
+            foreach (var hit in FindEntityHits(pdf, document, search, options, readOptions, budget, false))
                 AddHits(new[] { hit }, hit.Match.Text, false);
             if (searchHiddenLayers) {
-                foreach (var hit in FindEntityHits(pdf, search, options, readOptions, budget, true))
+                foreach (var hit in FindEntityHits(pdf, document, search, options, readOptions, budget, true))
                     AddHits(new[] { hit }, hit.Match.Text, true);
             }
         }
@@ -292,10 +306,7 @@ internal static partial class PdfTextEditor {
                     hiddenOnly ? PdfRedactionContentScope.TextOnly : search.ContentScope)
                     .WithGlyphSelection(new PdfRedactionGlyphSelection(group.SelectMany(static draft => draft.Glyphs), hiddenOnly));
             }).ToArray();
-        if (areas.Length > 0) {
-            PdfReadDocument document = PdfReadDocument.Open(pdf, PdfLoadOptions.WithArtifactText(readOptions), search.CancellationToken);
-            CheckSelectionSeparation(document, areas, selected, budget, Block, search.CancellationToken);
-        }
+        if (areas.Length > 0) CheckSelectionSeparation(reading, areas, selected, budget, Block, search.CancellationToken);
         findings = diagnostics.AsReadOnly();
         return areas;
 
@@ -350,7 +361,10 @@ internal static partial class PdfTextEditor {
                     // A phrase may cross adjacent native text shows (including explicit spaces).
                     // Small kerning gaps inside one TJ operator belong to the same phrase geometry.
                     // Independent text operators still have to touch; wide TJ positioning remains separate.
-                    double joinTolerance = previousSpan?.ContentOrderKey is not null && previousSpan.ContentOrderKey.Equals(span.ContentOrderKey)
+                    // A letter-spaced word is one mark, whichever way its letters were placed.
+                    double joinTolerance = hit.IsLetterSpaced && previousSpan is not null
+                        ? Math.Min(EffectiveFontSize(previousSpan), EffectiveFontSize(span)) * MaximumLetterGap
+                        : previousSpan?.ContentOrderKey is not null && previousSpan.ContentOrderKey.Equals(span.ContentOrderKey)
                         ? Math.Max(0.0000001D, Math.Min(previousSpan.FontSize, span.FontSize) * 0.25D) : 0.0000001D;
                     if (drafts.Count > firstDraft && drafts[drafts.Count - 1].CanJoin(hit.PageNumber, left, bottom, right, top, joinTolerance)) {
                         MatchedGlyphDraft previous = drafts[drafts.Count - 1];

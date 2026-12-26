@@ -19,7 +19,9 @@ internal static partial class PdfWriter {
             for (int index = 0; index < options.ColumnCount; index++)
                 sizing.AddColumn(new RowColumn(options.ColumnDefinitions.Count > 0 ? options.ColumnDefinitions[index].Width : PdfColumnWidth.Relative()));
             double[] widths = ResolveRowColumnWidths(sizing, columnArea);
-            var scope = new ColumnFlowScope(options, columns.Blocks, currentOpts, width, yStart, y, widths, gaps, activeContainerScopes.Count);
+            var scope = new ColumnFlowScope(options, columns.Blocks, currentOpts, width, yStart, y, widths, gaps, activeContainerScopes.Count) {
+                IsRightToLeft = columns.IsRightToLeft || options.RightToLeft
+            };
             scope.TargetHeight = ResolveBalancedColumnHeight(columns.Blocks, scope);
             activeColumnFlow = scope;
             EnterColumnFrame(scope);
@@ -47,9 +49,16 @@ internal static partial class PdfWriter {
             }
         }
 
-        private void EnterColumnFrame(ColumnFlowScope scope) {
+        /// <summary>The first column is the rightmost one when columns run from right to left.</summary>
+        private static double GetColumnLeft(ColumnFlowScope scope, int column) {
+            double before = 0D;
+            for (int index = 0; index < column; index++) before += scope.Widths[index] + scope.Gaps[index];
             double left = scope.ParentOptions.MarginLeft.ToPoints();
-            for (int index = 0; index < scope.ColumnIndex; index++) left += scope.Widths[index] + scope.Gaps[index];
+            return scope.IsRightToLeft ? left + scope.ParentWidth - before - scope.Widths[column] : left + before;
+        }
+
+        private void EnterColumnFrame(ColumnFlowScope scope) {
+            double left = GetColumnLeft(scope, scope.ColumnIndex);
             // Reuse one options object. Asset and font maps must not be copied for every continuation.
             scope.FrameOptions.MarginLeft = global::OfficeIMO.OfficeLength.Points(left);
             scope.FrameOptions.MarginRight = global::OfficeIMO.OfficeLength.Points(scope.FrameOptions.PageWidth.ToPoints() - left - scope.Widths[scope.ColumnIndex]);
@@ -107,11 +116,10 @@ internal static partial class PdfWriter {
 
         private void DrawColumnFlowSeparators(ColumnFlowScope scope) {
             if (scope.Options.SeparatorColor is not { } color || scope.Options.SeparatorWidth.ToPoints() <= 0D || scope.Top - scope.LowestY <= 0.001D) return;
-            double x = scope.ParentOptions.MarginLeft.ToPoints();
             for (int index = 0; index < scope.Widths.Length - 1; index++) {
-                x += scope.Widths[index];
-                DrawVLine(sb, color, scope.Options.SeparatorWidth.ToPoints(), x + scope.Gaps[index] / 2D, scope.Top, scope.LowestY, emitGeneratedStructure);
-                x += scope.Gaps[index];
+                double left = GetColumnLeft(scope, index);
+                double x = scope.IsRightToLeft ? left - scope.Gaps[index] / 2D : left + scope.Widths[index] + scope.Gaps[index] / 2D;
+                DrawVLine(sb, color, scope.Options.SeparatorWidth.ToPoints(), x, scope.Top, scope.LowestY, emitGeneratedStructure);
             }
             pageDirty = true;
         }
@@ -124,6 +132,7 @@ internal static partial class PdfWriter {
                 Widths = widths; Gaps = gaps; ContainerDepth = containerDepth;
             }
             public PdfMultiColumnOptions Options { get; }
+            public bool IsRightToLeft { get; init; }
             public IReadOnlyList<IPdfBlock> Blocks { get; }
             public ColumnBalanceContent? PendingBalanceContent { get; set; }
             public PdfCreateOptions ParentOptions { get; set; }

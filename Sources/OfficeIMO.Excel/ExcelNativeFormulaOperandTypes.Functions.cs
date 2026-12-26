@@ -42,6 +42,9 @@ namespace OfficeIMO.Excel {
             };
         }
 
+        /// <summary>Whether the function takes a range or an array as a whole in this argument.</summary>
+        internal static bool TakesRange(string function, int index) => ArgumentType(function, index) is Reference or Array;
+
         private static bool ReturnsReference(string function) => function is "INDEX" or "OFFSET" or "INDIRECT" or "IF" or "CHOOSE" or "ABSREF" or "RELREF" or "TEXTREF" or "CALLER" or "ACTIVE.CELL" or "SELECTION";
         private static bool ReturnsArray(string function) => function is "TRANSPOSE" or "MINVERSE" or "MMULT" or "FREQUENCY" or "LINEST" or "LOGEST" or "TREND" or "GROWTH";
     }

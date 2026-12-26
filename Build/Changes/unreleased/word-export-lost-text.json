@@ -1,0 +1,12 @@
+{
+  "kind": "fixed",
+  "pr": 4774,
+  "packages": [
+    "OfficeIMO.Reader.Word",
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.GoogleDocs",
+    "OfficeIMO.Word.Markdown",
+    "OfficeIMO.Word.OpenDocument"
+  ],
+  "description": "Four Word outputs no longer drop text without a warning. Google Docs exports (since the first version, 0.1.0) and the chunks from `ReadDocument` (since 3.0.0) left out the result of a simple field that shares its paragraph with other text, and text added as a tracked insertion or move. ODT exports (since 2.0.0) left out tracked insertions and moves. Markdown exports and `ExtractMarkdownChunks` (since 1.0.7) left out a whole paragraph or table cell that starts with a complex field, or that holds only a field or a content control. Markdown also writes a paragraph that starts with a tracked insertion once instead of twice. HTML, RTF and PDF exports were not affected."
+}

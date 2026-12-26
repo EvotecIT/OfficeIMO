@@ -88,7 +88,7 @@ public sealed class EmailParentOnlyReaderContractsTests {
     public async Task MailboxSpecificMessageLimitSurvivesDirectMessageDefaults(bool asynchronous) {
         byte[] mailbox = Encoding.ASCII.GetBytes("From sender@example.test Wed Sep 30 12:00:00 2026\nSubject: bounded\n\n" + new string('x', 100));
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandler(new ReaderEmailOptions {
-            MailboxOptions = new EmailMailboxLoadOptions { MessageOptions = new EmailLoadOptions { MaxInputBytes = 32 } }
+            MailboxOptions = new EmailMailboxLoadOptions { LoadOptions = new EmailLoadOptions { MaxInputBytes = 32 } }
         }).Build();
         using var source = new MemoryStream(mailbox);
         OfficeLimitExceededException exception = asynchronous

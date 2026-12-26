@@ -83,7 +83,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     ?? "A slide-master text style cannot be encoded by the native binary writer."));
             }
             LegacyPptWriter.LegacyPptWriterFontCatalog shapeTextFonts =
-                LegacyPptWriter.CreateFontCatalogForWrite();
+                LegacyPptWriter.CreateFontCatalogForWrite(view);
             for (int masterIndex = 0; masterIndex < masterParts.Count;
                  masterIndex++) {
                 LegacyPptPartView masterPart = masterParts[masterIndex];
@@ -482,7 +482,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 out string? groupShapeReason);
             if (groupShapeReason != null) return false;
             LegacyPptWriter.LegacyPptWriterFontCatalog fonts =
-                LegacyPptWriter.CreateFontCatalogForWrite();
+                LegacyPptWriter.CreateFontCatalogForWrite(view);
             if (slide.OwnerDocument == null
                 || !LegacyPptWriter.TryReadPictureBulletCatalog(view,
                     slide.OwnerDocument, out LegacyPptWriter

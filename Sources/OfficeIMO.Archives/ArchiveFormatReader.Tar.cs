@@ -151,7 +151,7 @@ internal sealed class TarSource : IDisposable {
         var head = new byte[1024];
         staged.Position = 0;
         int length = Fill(staged, head, token);
-        bool tar = TarArchiveContent.IsHeader(head, length) || TarArchiveContent.IsEmptyArchive(staged, head, length, token);
+        bool tar = OfficeTarFormat.IsHeader(head, length) || TarArchiveContent.IsEmptyArchive(staged, head, length, token);
         staged.Position = 0;
         return new TarSource(staged, staged, tar, codec, decodeWork: decodeWork);
     }
@@ -183,7 +183,7 @@ internal sealed class TarSource : IDisposable {
             int length = Fill(source, head, token);
             source.Position = 0;
             // A checksum-valid TAR header wins over magic appearing in a member name.
-            if (TarArchiveContent.IsHeader(head, length)) return new TarSource(source, null, isTar: true);
+            if (OfficeTarFormat.IsHeader(head, length)) return new TarSource(source, null, isTar: true);
             codec = StreamCodecs.ResolveSkippable(StreamCodecs.Detect(head, length), head, length, source, budget, token);
             if (codec == StreamCodec.None) {
                 bool emptyTar = TarArchiveContent.IsEmptyArchive(source, head, length, token);
@@ -213,10 +213,11 @@ internal sealed class TarSource : IDisposable {
             // The content is classified as it is decoded, so a single file is held to its own limit before it can use the
             // TAR allowance.
             var classifier = new ClassifyingStream(staged, limits, token);
+            long attempted = 0, before = budget.Work;
             if (codec == StreamCodec.GZip) {
-                GZipReadResult? once = GZipContent.TryDecompressOnce(source, classifier, cap, ArchiveSpillStream.DefaultMemoryLimit, budget, token, out byte[]? content);
+                GZipReadResult? once = GZipContent.TryDecompressOnce(source, classifier, cap, ArchiveSpillStream.DefaultMemoryLimit, budget, token, out byte[]? content, out attempted);
                 if (once != null) {
-                    if (content != null && TarArchiveContent.IsHeader(content, content.Length)) {
+                    if (content != null && OfficeTarFormat.IsHeader(content, content.Length)) {
                         staged.Dispose();
                         return new TarSource(new ArchiveSpillStream(content), isTar: true, codec, once, budget.Work);
                     }
@@ -228,10 +229,16 @@ internal sealed class TarSource : IDisposable {
                 staged.Reset();
                 classifier = new ClassifyingStream(staged, limits, token);
             }
-            var (gzip, work, checksummed) = StreamCodecs.Decompress(codec, source, classifier, cap, limits, budget, token);
-            bool tar = classifier.Complete();
-            staged.Position = 0;
-            return new TarSource(staged, staged, tar, codec, gzip, checksummed, work);
+            try {
+                var (gzip, work, checksummed) = StreamCodecs.Decompress(codec, source, classifier, cap, limits, budget, token);
+                bool tar = classifier.Complete();
+                staged.Position = 0;
+                return new TarSource(staged, staged, tar, codec, gzip, checksummed, work);
+            } catch {
+                // The attempt in one pass got at most as far as the error that is reported now.
+                budget.Spend(Math.Min(attempted, budget.Work - before));
+                throw;
+            }
         } catch { staged.Dispose(); throw; }
     }
 
@@ -247,7 +254,7 @@ internal sealed class TarSource : IDisposable {
         using (var probe = new ZstandardSeekableStream(source, table, limits, work, ownsSource: false, token)) {
             while (length < head.Length && (read = probe.Read(head, length, head.Length - length)) > 0) length += read;
         }
-        if (length == head.Length && (TarArchiveContent.IsHeader(head, length) || TarArchiveContent.IsZeroBlock(head))) {
+        if (length == head.Length && (OfficeTarFormat.IsHeader(head, length) || OfficeTarFormat.IsZeroBlock(head))) {
             budget.AddCharged(work.Total - budget.Work);
             return null;
         }
@@ -292,10 +299,10 @@ internal sealed class TarSource : IDisposable {
                 offset += head;
                 count -= head;
                 if (_headLength < _head.Length) return;
-                if (TarArchiveContent.IsHeader(_head, _headLength)) {
+                if (OfficeTarFormat.IsHeader(_head, _headLength)) {
                     _state = State.Tar;
                     Stage(_head, 0, _headLength);
-                } else if (TarArchiveContent.IsZeroBlock(_head)) {
+                } else if (OfficeTarFormat.IsZeroBlock(_head)) {
                     _state = State.Zeros;
                     _zeros = _headLength;
                 } else {

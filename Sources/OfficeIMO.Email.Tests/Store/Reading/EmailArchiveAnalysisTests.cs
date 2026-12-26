@@ -27,7 +27,7 @@ public sealed class EmailArchiveAnalysisTests {
                 File.WriteAllText(Path.Combine(root, "a.eml"), eml, new UTF8Encoding(false));
                 File.WriteAllText(Path.Combine(root, "b.eml"), eml, new UTF8Encoding(false));
             }
-            using var session = EmailStoreSession.Open(path);
+            using var session = EmailStore.Open(path);
             if (format != "emlx") {
                 var reference = session.EnumerateItems().First();
                 var parent = session.ReadItem(reference, new EmailStoreItemReadOptions {
@@ -69,7 +69,7 @@ public sealed class EmailArchiveAnalysisTests {
         Assert.Equal("child", Assert.Single(full.Attachments).EmbeddedDocument!.Subject);
         var policy = new EmailSemanticComparisonOptions {
             IncludeAttachmentContent = false,
-            MaxEmbeddedMessageDepth = 0,
+            MaxNestedMessageDepth = 0,
             IncludeEmbeddedMessageContent = false
         };
         var first = EmailSemanticComparer.CreateFingerprint(full, policy).HexDigest;
@@ -90,7 +90,7 @@ public sealed class EmailArchiveAnalysisTests {
                 writer.Complete();
             }
             byte[] before = File.ReadAllBytes(path);
-            using var session = EmailStoreSession.Open(path, new EmailStoreReaderOptions { RetainAttachmentContent = false });
+            using var session = EmailStore.Open(path, new EmailStoreReaderOptions { RetainAttachmentContent = false });
             var report = session.AnalyzeArchive(new EmailArchiveAnalysisOptions {
                 MaxDuplicateGroups = 1,
                 MaxItemsPerDuplicateGroup = 1,
@@ -121,7 +121,7 @@ public sealed class EmailArchiveAnalysisTests {
                 EmailStoreFolderId a = writer.AddFolder("A"), b = writer.AddFolder("B");
                 writer.AddItem(a, Message("A", 1)); writer.AddItem(b, Message("B", 2)); writer.Complete();
             }
-            using var session = EmailStoreSession.Open(path);
+            using var session = EmailStore.Open(path);
             var bounded = session.AnalyzeArchive(new EmailArchiveAnalysisOptions { MaxItems = 1 });
             Assert.Equal(1, bounded.ItemsScanned); Assert.True(bounded.StoppedAtItemLimit); Assert.False(bounded.ExhaustedSelectedReferences);
             var buckets = session.AnalyzeArchive(new EmailArchiveAnalysisOptions { MaxDistributionBuckets = 1 });
@@ -140,11 +140,11 @@ public sealed class EmailArchiveAnalysisTests {
             File.WriteAllBytes(Path.Combine(root, "01.eml"), eml);
             byte[] prefix = Encoding.ASCII.GetBytes(eml.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\n");
             File.WriteAllBytes(Path.Combine(root, "02.partial.emlx"), prefix.Concat(eml).ToArray());
-            using var session = EmailStoreSession.Open(root);
+            using var session = EmailStore.Open(root);
             var complete = session.AnalyzeArchive();
             Assert.Equal(2, complete.ItemsProjected); Assert.Equal(1, complete.PartialItemsExcludedFromCandidates);
             Assert.Empty(complete.DuplicateCandidates);
-            var failed = session.AnalyzeArchive(new EmailArchiveAnalysisOptions { MaxDecodedPropertyBytesPerItem = 10, MaxDiagnostics = 1 });
+            var failed = session.AnalyzeArchive(new EmailArchiveAnalysisOptions { MaxDecodedPropertyBytes = 10, MaxDiagnostics = 1 });
             Assert.Equal(2, failed.ItemsScanned); Assert.Equal(2, failed.ItemsFailed);
             Assert.Equal(2, failed.ItemsWithoutDate); Assert.Empty(failed.DuplicateCandidates);
             Assert.Single(failed.Diagnostics); Assert.True(failed.DiagnosticCount >= 2);
@@ -156,11 +156,11 @@ public sealed class EmailArchiveAnalysisTests {
     public void RejectsSourceMutationAndCancellation() {
         byte[] mbox = Encoding.ASCII.GetBytes("From sender@example.test Thu Jan 01 09:00:00 2026\nSubject: Same\n\nbody\n");
         using var stream = new MutatingStream(mbox);
-        using var session = EmailStoreSession.Open(stream, "archive.mbox");
+        using var session = EmailStore.Open(stream, "archive.mbox");
         stream.Armed = true;
         Assert.Throws<InvalidDataException>(() => session.AnalyzeArchive());
         using var stable = new MemoryStream(mbox);
-        using var stableSession = EmailStoreSession.Open(stable, "archive.mbox");
+        using var stableSession = EmailStore.Open(stable, "archive.mbox");
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => stableSession.AnalyzeArchive(cancellationToken: cancellation.Token));
     }

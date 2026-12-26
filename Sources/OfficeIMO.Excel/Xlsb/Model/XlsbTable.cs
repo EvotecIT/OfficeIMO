@@ -49,8 +49,11 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         internal IReadOnlyList<XlsbRecord>? AutoFilterRevision { get; }
         internal IReadOnlyDictionary<uint, IReadOnlyList<XlsbRecord>>? ColumnRevisions { get; }
 
-        /// <summary>True when the part holds records the projection does not represent (sort state, XML maps, extensions).</summary>
+        /// <summary>True when the part holds records the projection does not represent (XML maps, extensions).</summary>
         internal bool HasUnsupportedContent { get; set; }
+
+        /// <summary>Whether a column formula or totals formula stays in the native part because it could not be read.</summary>
+        internal bool HasUnreadFormula { get; set; }
 
         /// <summary>
         /// False when the worksheet keeps its tables native because another of its table parts is unreadable. Formulas that

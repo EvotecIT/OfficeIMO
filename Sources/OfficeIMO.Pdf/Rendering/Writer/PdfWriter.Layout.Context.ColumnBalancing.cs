@@ -81,8 +81,8 @@ internal static partial class PdfWriter {
                 double leading = GetParagraphLeading(style, size);
                 var frame = GetParagraphTextFrame(style, scope.ParentOptions.MarginLeft.ToPoints(), frameWidth);
                 var wrapped = WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, frame.Width, size, ChooseNormal(currentOpts.DefaultFont),
-                    leading, frame.FirstLineWidth, frame.FirstLineX - frame.X, GetParagraphTabStopWidth(style), currentOpts,
-                    style?.TabStops.ToArray(), lineSpacing: style?.LayoutLineSpacing, textWhitespaceMode: style?.TextWhitespaceMode, wordJustificationMode: style?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
+                    leading, frame.FirstLineWidth, frame.Width - frame.FirstLineWidth, GetParagraphTabStopWidth(style), currentOpts,
+                    GetParagraphTabStops(style, frameWidth), lineSpacing: style?.LayoutLineSpacing, textWhitespaceMode: style?.TextWhitespaceMode, wordJustificationMode: style?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
                 var heights = wrapped.LineHeights.ToList();
                 if (heights.Count == 0) heights.Add(leading);
                 double spacingBefore = GetParagraphSpacingBefore(style);

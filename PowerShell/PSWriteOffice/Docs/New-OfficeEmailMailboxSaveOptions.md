@@ -61,7 +61,7 @@ Concrete mbox escaping convention to write.
 Type: MboxVariant
 Parameter Sets: Options
 Aliases: None
-Possible values: Auto, Mboxo, Mboxrd
+Possible values: Auto, Mboxo, Mboxrd, Mboxcl, Mboxcl2
 
 Required: False
 Position: named

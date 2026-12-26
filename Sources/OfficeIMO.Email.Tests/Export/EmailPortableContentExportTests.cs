@@ -57,7 +57,7 @@ public sealed class EmailPortableContentExportTests {
             ? Assert.Throws<OfficeConversionException>(() => EmailPortableContentExport.ToCalendar(document))
             : Assert.Throws<OfficeConversionException>(() => EmailPortableContentExport.ToVCard(document));
         Assert.Contains("EMAIL_MIME_SEMANTIC_CONTENT_CHANGED", stopped.Message);
-        var warn = new EmailPortableContentExportOptions { LossPolicy = OfficeLossPolicy.Report };
+        var warn = new EmailPortableContentOptions { LossPolicy = OfficeLossPolicy.Report };
         IReadOnlyList<EmailDiagnostic> diagnostics = isCalendar
             ? EmailPortableContentExport.ToCalendar(document, warn).Diagnostics
             : EmailPortableContentExport.ToVCard(document, warn).Diagnostics;
@@ -72,12 +72,12 @@ public sealed class EmailPortableContentExportTests {
         Assert.Contains("EMAIL_VCARD_OPAQUE_CONTACT_IDENTITY", Assert.Throws<OfficeConversionException>(
             () => EmailPortableContentExport.ToVCard(contact)).Message);
         Assert.Contains(EmailPortableContentExport.ToVCard(contact,
-            new EmailPortableContentExportOptions { LossPolicy = OfficeLossPolicy.Report }).Diagnostics,
+            new EmailPortableContentOptions { LossPolicy = OfficeLossPolicy.Report }).Diagnostics,
             diagnostic => diagnostic.Code == "EMAIL_VCARD_OPAQUE_CONTACT_IDENTITY");
         Assert.Throws<ArgumentException>(() => EmailPortableContentExport.ToCalendar(contact));
         var large = Contact("Ada", "ada@example.com"); large.Body.Text = new string('x', 10000);
         Assert.Throws<OfficeLimitExceededException>(() => EmailPortableContentExport.ToVCard(large,
-            new EmailPortableContentExportOptions { MaxOutputBytes = 300 }));
+            new EmailPortableContentOptions { MaxOutputBytes = 300 }));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => EmailPortableContentExport.ToVCard(large, cancellationToken: cancellation.Token));
     }
@@ -100,7 +100,7 @@ public sealed class EmailPortableContentExportTests {
         if (calendar) Assert.Equal(2, EmailPortableContentExport.ToCalendar(read.Document).Document.Calendars.Count);
         else Assert.Equal(2, EmailPortableContentExport.ToVCard(read.Document).Document.Cards.Count);
         long firstBytes = read.Document.Attachments[0].Content!.LongLength;
-        var small = new EmailPortableContentExportOptions { MaxSourceBytes = firstBytes };
+        var small = new EmailPortableContentOptions { MaxInputBytes = firstBytes };
         if (calendar) Assert.Throws<OfficeLimitExceededException>(() => EmailPortableContentExport.ToCalendar(read.Document, small));
         else Assert.Throws<OfficeLimitExceededException>(() => EmailPortableContentExport.ToVCard(read.Document, small));
     }
@@ -141,7 +141,7 @@ public sealed class EmailPortableContentExportTests {
         byte[] eml = Encoding.GetEncoding(28591).GetBytes("MIME-Version: 1.0\r\nContent-Type: text/vcard; charset=iso-8859-1\r\n\r\n" + card);
         using var read = new EmailDocumentReader().ReadDocument(eml);
         var export = EmailPortableContentExport.ToVCard(read.Document,
-            new EmailPortableContentExportOptions { MaxSourceBytes = payload.Length, MaxOutputBytes = payload.Length * 2 });
+            new EmailPortableContentOptions { MaxInputBytes = payload.Length, MaxOutputBytes = payload.Length * 2 });
         Assert.Equal("José", export.Document.Cards[0].GetVCardText("FN"));
         Assert.True(export.ToBytes().Length > payload.Length);
     }

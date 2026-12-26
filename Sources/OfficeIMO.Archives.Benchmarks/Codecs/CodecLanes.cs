@@ -1,3 +1,4 @@
+using System.Text;
 using System.Buffers;
 using System.IO.Compression;
 using ICSharpCode.SharpZipLib.BZip2;
@@ -143,7 +144,7 @@ internal static class CodecLanes {
         new("lz4", "OneCompress", static (data, _) => OneLz4.Lz4.Decompress(data, new OneLz4.Lz4DecompressionOptions { MaxOutputSize = long.MaxValue })),
 
         new("bzip2", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => ArchiveCodec.Decompress(s, d, OfficeReadOptions(ArchiveCompression.BZip2)))),
-        new("bzip2", "SharpCompress", static (data, length) => ReadAll(new ScBZip2Stream(new MemoryStream(data), ScCompressionMode.Decompress, false), length)),
+        new("bzip2", "SharpCompress", static (data, length) => ReadAll(ScBZip2Stream.Create(new MemoryStream(data), ScCompressionMode.Decompress, false), length)),
         new("bzip2", "SharpZipLib", static (data, length) => ReadAll(new BZip2InputStream(new MemoryStream(data)), length)),
         new("bzip2", "OneCompress", static (data, _) => OneBZip2.BZip2.Decompress(data, new OneBZip2.BZip2DecompressionOptions { MaxOutputSize = long.MaxValue })),
         new("bzip2", "Meziantou", static (data, length) => ReadAll(new MzBZip2Stream(new MemoryStream(data), CompressionMode.Decompress, leaveOpen: false), length))
@@ -196,7 +197,7 @@ internal static class CodecLanes {
 
     private static byte[] ScGzip(byte[] data, ScLevel level) {
         using var output = new MemoryStream(data.Length / 2 + 64);
-        using (var gzip = new ScGZipStream(output, ScCompressionMode.Compress, level)) gzip.Write(data, 0, data.Length);
+        using (var gzip = new ScGZipStream(output, ScCompressionMode.Compress, level, Encoding.UTF8)) gzip.Write(data, 0, data.Length);
         return output.ToArray();
     }
 
@@ -211,7 +212,7 @@ internal static class CodecLanes {
 
     private static byte[] ScBzip2(byte[] data) {
         using var output = new MemoryStream(data.Length / 2 + 64);
-        using (var bzip2 = new ScBZip2Stream(output, ScCompressionMode.Compress, false)) bzip2.Write(data, 0, data.Length);
+        using (var bzip2 = ScBZip2Stream.Create(output, ScCompressionMode.Compress, false)) bzip2.Write(data, 0, data.Length);
         return output.ToArray();
     }
 

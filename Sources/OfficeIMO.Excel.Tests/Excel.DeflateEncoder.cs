@@ -31,6 +31,41 @@ namespace OfficeIMO.Tests {
             Assert.Equal(input, Inflate(inline));
         }
 
+        // Fibonacci counts give the deepest Huffman tree, past the 15 bits deflate allows a code.
+        [Fact]
+        public void DeflateEncoder_RoundTripsWhenCodesReachTheLengthLimit() {
+            var values = new List<byte>();
+            for (int symbol = 0, count = 1, next = 2; symbol < 16; symbol++) {
+                for (int i = 0; i < count; i++) values.Add((byte)(symbol * 11));
+                (count, next) = (next, count + next);
+            }
+            byte[] input = values.ToArray();
+            uint state = 2;
+            for (int i = input.Length - 1; i > 0; i--) {
+                state = state * 1_664_525 + 1_013_904_223;
+                int other = (int)((state >> 8) % (uint)(i + 1));
+                (input[i], input[other]) = (input[other], input[i]);
+            }
+            // Swap later bytes in until no seven bytes repeat: the encoder then finds no match that would flatten the counts.
+            var seen = new HashSet<ulong>();
+            ulong window = 0;
+            for (int i = 0; i < input.Length; i++) {
+                for (int other = i; other < input.Length; other++) {
+                    ulong next = ((window << 8) | input[other]) & 0xFF_FFFF_FFFF_FFFF;
+                    if (i >= 6 && !seen.Add(next)) continue;
+                    (input[i], input[other]) = (input[other], input[i]);
+                    window = next;
+                    break;
+                }
+            }
+
+            (byte[] compressed, _) = Deflate(input, background: false);
+
+            Assert.Equal(input, Inflate(compressed));
+            // Codes fitted to these counts spend under 3 bits a byte; the fixed codes need at least 8 for each literal.
+            Assert.True(compressed.Length < input.Length / 2, $"{compressed.Length} of {input.Length} bytes");
+        }
+
         [Fact]
         public void DeflateEncoder_SurfacesADestinationFailureAndStillReleasesRunningRegions() {
             byte[] input = CreateDeflateInput(2_000_000);

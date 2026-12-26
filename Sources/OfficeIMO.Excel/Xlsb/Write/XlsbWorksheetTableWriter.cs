@@ -32,20 +32,34 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             "none", "average", "count", "countNums", "max", "min", "sum", "stdDev", "var", "custom"
         };
 
-        private static readonly string[] TableAttributes = {
-            "id", "name", "displayName", "ref", "tableType", "headerRowCount", "totalsRowCount", "totalsRowShown",
-            "insertRow", "insertRowShift", "published", "comment",
+        /// <summary>Differential format attributes of CT_Table and CT_TableColumn in the order their records store them.</summary>
+        internal static readonly string[] TableFormats = {
+            "headerRowDxfId", "dataDxfId", "totalsRowDxfId", "tableBorderDxfId", "headerRowBorderDxfId", "totalsRowBorderDxfId"
         };
 
-        private static readonly string[] ColumnAttributes = { "id", "name", "totalsRowFunction", "totalsRowLabel" };
+        internal static readonly string[] ColumnFormats = { "headerRowDxfId", "dataDxfId", "totalsRowDxfId" };
+
+        internal static readonly string[] CellStyles = { "headerRowCellStyle", "dataCellStyle", "totalsRowCellStyle" };
+
+        private static readonly string[] TableAttributes = new[] {
+            "id", "name", "displayName", "ref", "tableType", "headerRowCount", "totalsRowCount", "totalsRowShown",
+            "insertRow", "insertRowShift", "published", "comment",
+        }.Concat(TableFormats).Concat(CellStyles).ToArray();
+
+        private static readonly string[] ColumnAttributes = new[] { "id", "name", "totalsRowFunction", "totalsRowLabel" }
+            .Concat(ColumnFormats).Concat(CellStyles).ToArray();
 
         private static readonly string[] StyleAttributes = { "name", "showFirstColumn", "showLastColumn", "showRowStripes", "showColumnStripes" };
 
-        internal static void Append(XlsbWorksheetFeatureRecords records, XlsbWorksheetFeatureContext context) =>
+        internal static void Append(XlsbWorksheetFeatureRecords records, XlsbWorksheetFeatureContext context) {
+            (context.Formulas as XlsbFormulaWriteContext)?.Kept.EnsureReplaced(context.Sheet, XlsbWriteLoss.Codes.Table);
             records.TableParts.AddRange(Create(context));
+        }
 
         /// <summary>Validates and encodes the worksheet's tables, adding one Table part per table to <see cref="XlsbWorksheetFeatureContext.Parts"/>.</summary>
-        internal static IReadOnlyList<XlsbGeneratedRecord> Create(XlsbWorksheetFeatureContext context) {
+        /// <param name="context">The worksheet being written.</param>
+        /// <param name="keptIds">Relationship ids of tables whose source part stays, which are only listed.</param>
+        internal static IReadOnlyList<XlsbGeneratedRecord> Create(XlsbWorksheetFeatureContext context, ICollection<string>? keptIds = null) {
             string sheetName = context.Sheet.Name;
             ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(context.Sheet);
             OfficeXmlNode collection = context.WorksheetMarkup.Child(Spreadsheet, "tableParts");
@@ -82,17 +96,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (tables.Count == 0) return Array.Empty<XlsbGeneratedRecord>();
 
             // Encode every table before adding parts so a refusal leaves the package plan unchanged.
-            var encoded = tables.Select(item => CreateTablePart(context, item.Table)).ToArray();
+            var encoded = tables.Select(item => keptIds?.Contains(item.RelationshipId) == true ? null : CreateTablePart(context, item.Table)).ToArray();
             XlsbWorksheetPackageParts parts = context.Parts
                 ?? throw new NotSupportedException($"Native XLSB rewriting cannot add table parts to worksheet '{sheetName}'; save as .xlsx to retain the tables.");
             var result = new List<XlsbGeneratedRecord>(encoded.Length + 2) {
                 new XlsbGeneratedRecord(BrtBeginListParts, UInt32Payload(checked((uint)encoded.Length)))
             };
             for (int index = 0; index < encoded.Length; index++) {
-                byte[] content = encoded[index];
-                string partName = parts.Names.Next("xl/tables/table", ".bin");
-                parts.AddPart(new XlsbGeneratedPart(partName, ContentType, content));
-                string relationshipId = parts.AddRelationship(RelationshipType, partName, tables[index].RelationshipId);
+                string relationshipId = tables[index].RelationshipId;
+                if (encoded[index] is { } content) {
+                    string partName = parts.Names.Next("xl/tables/table", ".bin");
+                    parts.AddPart(new XlsbGeneratedPart(partName, ContentType, content));
+                    relationshipId = parts.AddRelationship(RelationshipType, partName, relationshipId);
+                }
                 using var payload = new MemoryStream(4 + relationshipId.Length * 2);
                 XlsbPayloadWriter.WriteNullableWideString(payload, relationshipId);
                 result.Add(new XlsbGeneratedRecord(BrtListPart, payload.ToArray()));
@@ -105,31 +121,46 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// Re-encodes the Table parts of a loaded worksheet whose definitions changed since load, keeping their part names and
         /// relationships. Unchanged tables keep their native bytes.
         /// </summary>
-        internal static void Rewrite(XlsbWorksheetFeatureContext context, Model.XlsbSheet source, IDictionary<string, byte[]> replacements,
-            ISet<string> generatedParts) {
-            if (!Projection.XlsbWorksheetTableProjector.TryPair(context.Sheet, source, out var pairs)) {
-                throw new NotSupportedException($"Native XLSB rewriting cannot add or remove tables on worksheet '{context.Sheet.Name}'; save as .xlsx to retain that change.");
-            }
-            foreach (var (part, table) in pairs) {
+        internal static void Rewrite(XlsbWorksheetFeatureContext context, IEnumerable<(ExcelPartRef Part, Model.XlsbTable Source)> kept,
+            Model.XlsbWorkbook workbook, XlsbFormulaWriteContext formulas, IDictionary<string, byte[]> replacements, ISet<string> generatedParts) {
+            foreach (var (part, table) in kept) {
                 OfficeXmlNode current = part.Root;
                 if (!current.Is(Spreadsheet, "table"))
                     throw new NotSupportedException($"Native XLSB rewriting found an empty table part on worksheet '{context.Sheet.Name}'.");
-                if (XlsbProjectionXmlComparer.SameContent(current, table.Definition)) continue;
+                if (formulas.SourceFormulas.Matches(current, table)) continue;
                 if (table.HasUnsupportedContent) {
                     throw new NotSupportedException($"Native XLSB rewriting cannot change table '{table.DisplayName}' on worksheet '{context.Sheet.Name}' because its native part holds content outside the supported table subset; save as .xlsx to retain that change.");
                 }
                 if (XlsbWorkbookMarkup.ReadUInt32(current, "id") != table.Id) {
                     throw new NotSupportedException($"Native XLSB rewriting cannot change the id of table '{table.DisplayName}' on worksheet '{context.Sheet.Name}'; formulas refer to tables by id.");
                 }
-                // Retained PtgList tokens elsewhere address columns by position; keep every column id where it was.
-                uint?[] sourceColumns = ReadColumnIds(table.Definition);
-                uint?[] currentColumns = ReadColumnIds(current);
-                if (!sourceColumns.SequenceEqual(currentColumns)) {
-                    throw new NotSupportedException($"Native XLSB rewriting cannot add, remove or reorder columns of table '{table.DisplayName}' on worksheet '{context.Sheet.Name}'; formulas refer to table columns by position.");
-                }
+                EnsureColumnsRemovable(table, current, context, workbook, formulas);
                 replacements[table.PartName] = CreateTablePart(context, current, table);
                 generatedParts.Add(table.PartName);
             }
+        }
+
+        /// <summary>Refuses to remove columns that formulas or slicers kept by the save still use. <see cref="XlsbReferenceMap"/> moves references to the others.</summary>
+        private static void EnsureColumnsRemovable(Model.XlsbTable table, OfficeXmlNode current, XlsbWorksheetFeatureContext context, Model.XlsbWorkbook workbook, XlsbFormulaWriteContext formulas) {
+            uint?[] before = ReadColumnIds(table.Definition), after = ReadColumnIds(current);
+            int[] removed = Enumerable.Range(0, before.Length).Where(index => !after.Contains(before[index])).ToArray();
+            if (!after.Where(id => before.Contains(id)).SequenceEqual(before.Where(id => after.Contains(id)))) {
+                throw new NotSupportedException($"Native XLSB rewriting cannot reorder columns of table '{table.DisplayName}' on worksheet '{context.Sheet.Name}'; formulas refer to table columns by position.");
+            }
+            if (removed.Length == 0) return;
+            string? user = XlsbKeptFormulas.UseColumns(context.Document, workbook, formulas.Names, formulas.Kept, formulas.SourceFormulas, table.Id, removed) ? "formulas in the source refer to it"
+                : XlsbTableSlicers.Filter(workbook, table.Id, removed.Select(index => before[index]).OfType<uint>().ToArray()) ? "a slicer filters it" : null;
+            if (user == null) return;
+            string columns = string.Join(", ", removed.Select(index => $"'{table.Columns[index]}'"));
+            throw new NotSupportedException($"Native XLSB rewriting cannot remove column {columns} from table '{table.DisplayName}' on worksheet '{context.Sheet.Name}' because {user}; save as .xlsx to retain that change.");
+        }
+
+        /// <summary>Refuses to remove a table that a formula, a pivot table or a slicer kept by the save still uses.</summary>
+        internal static void EnsureRemovable(Model.XlsbTable table, ExcelDocument document, Model.XlsbWorkbook workbook, XlsbFormulaWriteContext formulas, string sheetName) {
+            string? user = XlsbKeptFormulas.FindTables(document, workbook, formulas.Names, formulas.Kept, formulas.SourceFormulas).Contains(table.Id) ? "formulas in the source refer to it"
+                : XlsbPivotCacheTable.IsSource(document, table.DisplayName) ? "a pivot table takes its data from it"
+                : XlsbTableSlicers.Filter(workbook, table.Id) ? "a slicer filters it" : null;
+            if (user != null) throw new NotSupportedException($"Native XLSB rewriting cannot remove table '{table.DisplayName}' from worksheet '{sheetName}' because {user}; save as .xlsx to retain that change.");
         }
 
         private static uint?[] ReadColumnIds(OfficeXmlNode table) => table.Child(Spreadsheet, "tableColumns")
@@ -143,16 +174,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 new NotSupportedException($"Native XLSB generation cannot encode table '{label}' on worksheet '{sheetName}': {detail}.");
 
             if (XlsbOpenXmlAttributeValidator.FindUnsupported(table, TableAttributes) is OfficeXmlAttribute attribute) {
-                throw Refuse($"attribute '{attribute.LocalName}' (differential formats, cell styles and connections are not encoded)");
+                throw Refuse($"attribute '{attribute.LocalName}' (connections are not encoded)");
             }
             if (table.Attribute("tableType") is string tableType && tableType != "worksheet") {
                 throw Refuse("XML-mapped and query tables are not supported");
             }
             if (ExcelDocument.HasMiscellaneousPartChildren(table)
-                || table.Children().ToList().Any(child => child.NamespaceId != Spreadsheet || child.LocalName is not ("autoFilter" or "tableColumns" or "tableStyleInfo"))
+                || table.Children().ToList().Any(child => child.NamespaceId != Spreadsheet || child.LocalName is not ("autoFilter" or "sortState" or "tableColumns" or "tableStyleInfo" or "extLst"))
                 || table.Children(Spreadsheet, "autoFilter").Count > 1 || table.Children(Spreadsheet, "tableColumns").Count != 1
                 || table.Children(Spreadsheet, "tableStyleInfo").Count > 1) {
-                throw Refuse("only autoFilter, tableColumns and tableStyleInfo children are supported (sort state and extensions are not)");
+                throw Refuse("only autoFilter, sortState, tableColumns, tableStyleInfo and extLst children are supported");
             }
 
             uint id = XlsbWorkbookMarkup.ReadUInt32(table, "id") ?? 0U;
@@ -199,12 +230,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (XlsbWorkbookMarkup.ReadBoolean(table, "insertRowShift") == true) flags |= 0x08U;
                 if (XlsbWorkbookMarkup.ReadBoolean(table, "published") == true) flags |= 0x10U;
                 XlsbPayloadWriter.WriteUInt32(payload, flags);
-                for (int index = 0; index < 6; index++) XlsbPayloadWriter.WriteUInt32(payload, NoDxf);
+                foreach (string format in TableFormats) XlsbPayloadWriter.WriteUInt32(payload, ReadFormat(table, format, context.Document));
                 XlsbPayloadWriter.WriteUInt32(payload, 0U); // dwConnID
                 XlsbPayloadWriter.WriteNullableWideString(payload, name);
                 XlsbPayloadWriter.WriteNullableWideString(payload, displayName);
                 XlsbPayloadWriter.WriteNullableWideString(payload, comment);
-                for (int index = 0; index < 3; index++) XlsbPayloadWriter.WriteNullableWideString(payload, null);
+                foreach (string style in CellStyles) XlsbPayloadWriter.WriteNullableWideString(payload, ReadCellStyle(table, style, Refuse));
                 records.Add(new XlsbGeneratedRecord(BrtBeginList, payload.ToArray()));
             }
 
@@ -212,9 +243,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (autoFilter.Exists) {
                 if (headerRows == 0U) throw Refuse("a table without a header row cannot carry an AutoFilter");
                 AppendRevision(records, original?.AutoFilterRevision);
-                records.AddRange(XlsbWorksheetAutoFilterWriter.CreateRecords(autoFilter, sheetName));
+                records.AddRange(XlsbWorksheetAutoFilterWriter.CreateRecords(autoFilter, context.Sheet));
             }
 
+            records.AddRange(Biff12.XlsbSortStateCodec.CreateRecords(Biff12.XlsbSortStateCodec.Find(table), context.Sheet));
             records.Add(new XlsbGeneratedRecord(BrtBeginListCols, UInt32Payload(checked((uint)columns.Count))));
             var ids = new HashSet<uint>();
             var captions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -226,12 +258,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
             records.Add(new XlsbGeneratedRecord(BrtEndListCols, Array.Empty<byte>()));
             records.Add(new XlsbGeneratedRecord(BrtTableStyleClient, CreateStyle(table.Child(Spreadsheet, "tableStyleInfo"), Refuse)));
+            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Table, context.Sheet,
+                () => records.AddRange(Biff12.XlsbTableAltTextCodec.CreateRecords(table, label, sheetName)), reference);
             records.Add(new XlsbGeneratedRecord(BrtEndList, Array.Empty<byte>()));
 
             using var output = new MemoryStream();
             foreach (XlsbGeneratedRecord record in records) Biff12.XlsbRecordWriter.Write(output, record.Type, record.Payload);
             return output.ToArray();
         }
+
+        // A table keeps its other content when the format it names was left out with the workbook's formatting.
+        private static uint ReadFormat(OfficeXmlNode element, string attribute, ExcelDocument document) =>
+            XlsbWorkbookMarkup.ReadUInt32(element, attribute) is uint format && format < XlsbDifferentialFormats.Count(document) ? format : NoDxf;
 
         private static void AppendRevision(List<XlsbGeneratedRecord> output, IReadOnlyList<Biff12.XlsbRecord>? revision) {
             if (revision == null) return;
@@ -279,14 +317,17 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             using (var payload = new MemoryStream(40 + caption.Length * 2)) {
                 XlsbPayloadWriter.WriteUInt32(payload, id);
                 XlsbPayloadWriter.WriteUInt32(payload, ilta);
-                XlsbPayloadWriter.WriteUInt32(payload, NoDxf); // nDxfHdr
-                XlsbPayloadWriter.WriteUInt32(payload, NoDxf); // nDxfInsertRow
-                XlsbPayloadWriter.WriteUInt32(payload, NoDxf); // nDxfAgg
+                // The record can't name a header format while the table shows its header row, whose cells carry the format themselves.
+                XlsbPayloadWriter.WriteUInt32(payload, headerRows == 1U ? NoDxf : ReadFormat(column, ColumnFormats[0], context.Document));
+                XlsbPayloadWriter.WriteUInt32(payload, ReadFormat(column, ColumnFormats[1], context.Document));
+                XlsbPayloadWriter.WriteUInt32(payload, ReadFormat(column, ColumnFormats[2], context.Document));
                 XlsbPayloadWriter.WriteUInt32(payload, 0U);    // idqsif
                 XlsbPayloadWriter.WriteNullableWideString(payload, null); // stName is NULL for LTRANGE tables
                 XlsbPayloadWriter.WriteNullableWideString(payload, caption);
                 XlsbPayloadWriter.WriteNullableWideString(payload, total);
-                for (int index = 0; index < 3; index++) XlsbPayloadWriter.WriteNullableWideString(payload, null);
+                XlsbPayloadWriter.WriteNullableWideString(payload, headerRows == 1U ? null : ReadCellStyle(column, CellStyles[0], refuse));
+                XlsbPayloadWriter.WriteNullableWideString(payload, ReadCellStyle(column, CellStyles[1], refuse));
+                XlsbPayloadWriter.WriteNullableWideString(payload, ReadCellStyle(column, CellStyles[2], refuse));
                 records.Add(new XlsbGeneratedRecord(BrtBeginListCol, payload.ToArray()));
             }
             OfficeXmlNode calculated = column.Child(Spreadsheet, "calculatedColumnFormula");
@@ -320,6 +361,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return new XlsbGeneratedRecord(type, payload);
         }
 
+        private static string? ReadCellStyle(OfficeXmlNode element, string attribute, Func<string, NotSupportedException> refuse) {
+            string? name = element.Attribute(attribute);
+            return string.IsNullOrEmpty(name) ? null : name!.Length <= MaximumNameLength ? name : throw refuse("a cell style name exceeds 255 characters");
+        }
+
         private static byte[] CreateStyle(OfficeXmlNode style, Func<string, NotSupportedException> refuse) {
             string? name = null;
             ushort flags = 0;
@@ -328,9 +374,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     throw refuse("the table style info carries unsupported content");
                 }
                 name = style.Attribute("name");
-                if (name != null && !IsBuiltInTableStyle(name)) {
-                    throw refuse($"table style '{name}' is not a built-in table style (custom table styles are not encoded)");
-                }
+                if (name?.Length == 0) name = null;
+                if (name?.Length > MaximumNameLength) throw refuse("the table style name exceeds 255 characters");
                 if (XlsbWorkbookMarkup.ReadBoolean(style, "showFirstColumn") == true) flags |= 0x01;
                 if (XlsbWorkbookMarkup.ReadBoolean(style, "showLastColumn") == true) flags |= 0x02;
                 if (XlsbWorkbookMarkup.ReadBoolean(style, "showRowStripes") == true) flags |= 0x04;
@@ -341,12 +386,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbPayloadWriter.WriteNullableWideString(payload, name);
             return payload.ToArray();
         }
-
-        internal static bool IsBuiltInTableStyle(string name) =>
-            name.StartsWith("TableStyle", StringComparison.Ordinal)
-            && Enum.TryParse(name, ignoreCase: false, out ExcelTableStyle style)
-            && style != ExcelTableStyle.None
-            && string.Equals(style.ToString(), name, StringComparison.Ordinal);
 
         internal static string ColumnCaption(OfficeXmlNode column, string? header) {
             string stored = column.Attribute("name") ?? string.Empty;

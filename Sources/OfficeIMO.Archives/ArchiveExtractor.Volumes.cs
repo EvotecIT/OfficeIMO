@@ -19,7 +19,7 @@ internal static partial class ArchiveExtractor {
                 return ExtractSlices(numbered, ArchiveVolumeStream.NumberedSourceName(volumePaths[0]), null, destinationDirectory, options,
                     cancellationToken);
             }
-            return ArchiveVolumes.Detect(volumePaths, options?.MaxSevenZipPrefixBytes ?? 0, options?.MaxZipPrefixBytes ?? 0,
+            return ArchiveVolumes.Detect(volumePaths, options?.MaxPrefixBytes ?? 0,
                 cancellationToken) switch {
                 ArchiveFormatKind.Zip => ExtractZipVolumes(volumePaths, destinationDirectory, options, cancellationToken),
                 ArchiveFormatKind.Cab => ExtractCabinetVolumes(destinationDirectory, options, cancellationToken,
@@ -45,8 +45,7 @@ internal static partial class ArchiveExtractor {
             long[] positions = ArchiveVolumes.Rewind(volumes);
             try {
                 IReadOnlyList<Stream> ordered = volumes;
-                ArchiveFormatKind? format = ArchiveVolumes.Detect(ref ordered, options?.MaxSevenZipPrefixBytes ?? 0,
-                    options?.MaxZipPrefixBytes ?? 0, options?.MaxInputBytes ?? long.MaxValue, cancellationToken);
+                ArchiveFormatKind? format = ArchiveVolumes.Detect(ref ordered, options?.MaxPrefixBytes ?? 0, options?.MaxInputBytes ?? long.MaxValue, cancellationToken);
                 if (format is ArchiveFormatKind.Zip) return ExtractZipVolumes(ordered, destinationDirectory, options, cancellationToken);
                 if (format is ArchiveFormatKind.Cab) return ExtractCabinetVolumes(ordered, destinationDirectory, options, cancellationToken);
                 if (format is ArchiveFormatKind.RarLegacy) return ExtractRarLegacyVolumes(ordered, destinationDirectory, options, cancellationToken);

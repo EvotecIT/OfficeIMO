@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel {
     /// array, and whether that array is collapsed to one cell.
     /// </summary>
     internal sealed class ExcelCellMetadataIndex {
-        private const string DynamicArrayType = "XLDAPR";
+        internal const string DynamicArrayType = "XLDAPR";
         private readonly List<(bool Dynamic, bool Collapsed)?> _cells;
 
         private ExcelCellMetadataIndex(List<(bool Dynamic, bool Collapsed)?> cells, bool hasDynamicArrayType) {

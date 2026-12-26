@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Workflows", "OfficeIMO.Markup.PowerPoint", "OfficeIMO.Word.Markdown"],
+  "description": "Code blocks, callouts, footnotes, definition lists, equations, details and HTML blocks in Markdown keep their words on PowerPoint slides; they became a placeholder such as “RawMarkdown” before. HTML comments inside a Markdown paragraph no longer show up as text in Word.",
+  "pr": 4806
+}

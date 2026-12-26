@@ -24,7 +24,8 @@ OfficeIMO Studio and the PSWriteOffice PowerShell module.
 - `Website/`: officeimo.com (PowerForge site pipeline, `Website/build.ps1`),
   with `Website/Apps/` for the browser-local WebAssembly tools.
 - `Build/`: build, release, generators, evidence and verification scripts.
-- `Docs/`: guides, design docs, support matrices and `ROADMAP.md`.
+- `Docs/`: guides, design docs, support matrices and the roadmap (`ROADMAP.md`,
+  `Roadmap/`).
 - `Sources/OfficeIMO.Html.Pdf.Workbench/`: Blazor workbench with its own `AGENTS.md`.
 
 ## Build and test
@@ -64,12 +65,17 @@ Edit the source, then regenerate. Never hand-edit the output.
 - README example blocks in `README.md`, the Word, Excel and PDF READMEs and
   `Docs/officeimo.pdf-guide.md`: from `Build/DocumentationExamples`, synced with
   `powerforge docs sync --config Build/docs-sync.json --apply`.
+- The package list in `Docs/officeimo.package-catalog.md`: from each project's `Description`, with
+  `dotnet run --project Build/CompatibilityCatalog -c Release`. Package details go in the package README.
 - `PowerShell/PSWriteOffice/Docs/*.md` and external help: from cmdlet XML
   comments via the Documentation run mode above.
 - `PowerShell/PSWriteOffice/WebsiteArtifacts`, `PowerShell/PSWriteOffice/Docs/Generated`,
   `Website/data/apidocs/powershell` and `Website/content/docs/pswriteoffice` are release
   snapshots. Don't refresh them in a pull request; the site build exports current
   commands itself (see `Docs/building-and-releasing.md`, "Website documentation").
+- The website build writes the package, capability, conversion route, command-line and
+  statistics data in `Website/data`; Git ignores those files (`Docs/officeimo.website.md`,
+  "Editing guidance").
 - `Website/data/format_map.json` and format map clips: `./Build/Record-FormatMap.ps1`
   (see `Docs/officeimo.format-map-media.md`). Don't commit clips or frames.
 - Agent plugin compatibility manifests: from `plugin.json` and `mcp.json` with
@@ -93,9 +99,13 @@ Edit the source, then regenerate. Never hand-edit the output.
   take the `no-changelog` label. Never hand-edit `MIGRATION.md` for a change,
   `Docs/Migration/`, the changelog pages or GitHub release notes; the release
   folds `unreleased/`.
-- `Docs/ROADMAP.md` is the single product backlog, open work only. Don't create
-  other backlogs or gap plans; remove delivered items once their contract is in
-  the owning package or support matrix.
+- `Docs/Roadmap/<area>.md` is the single product backlog, open work only: one
+  short `- **Name**: text` line per item in the area's file. Add new items there,
+  not to the index `Docs/ROADMAP.md`, which changes only when an area does. Don't
+  create other backlogs or gap plans; remove delivered items once their contract
+  is in the owning package or support matrix. The files also make
+  officeimo.com/roadmap; check them with
+  `./Website/scripts/Build-Roadmap.ps1 -ListAnchors`.
 - Document the current contract through measured workloads, not competitor
   parity or PR progress. Keep coverage and limits in the support matrices.
 - Studio capability changes update `Website/data/studio_features.json` (per
@@ -136,10 +146,9 @@ Edit the source, then regenerate. Never hand-edit the output.
 
 ## Product boundaries
 
-- **Project** (`Docs/ROADMAP.md#microsoft-project-document-library`,
-  `Sources/OfficeIMO.Project/SUPPORT.md`): one typed model, thin fluent wrappers,
-  explicit scheduling, separate native-generation codecs, operation-level
-  preservation and conversion reports.
+- **Project** (`Docs/Roadmap/project.md`, `Sources/OfficeIMO.Project/SUPPORT.md`):
+  one typed model, thin fluent wrappers, explicit scheduling, separate
+  native-generation codecs, operation-level preservation and conversion reports.
 - **Access** (`Docs/officeimo.access-design.md`): one typed `AccessDocument`,
   generation-specific native codecs, strict loss policy by default, optional
   DbaClientX execution. Qualify reading, preservation, editing, native creation,

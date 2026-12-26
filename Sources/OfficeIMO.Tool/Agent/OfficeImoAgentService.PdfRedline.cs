@@ -70,7 +70,7 @@ internal sealed partial class OfficeImoAgentService {
         }
 
         OfficeChangeSet set = redline.Changes;
-        string summary = set.Changes.Count + " change(s): " + set.Count(OfficeChangeKind.Inserted) + " inserted, " +
+        string summary = string.Concat(redline.InputWarnings.Select(static warning => warning + " ")) + set.Changes.Count + " change(s): " + set.Count(OfficeChangeKind.Inserted) + " inserted, " +
             set.Count(OfficeChangeKind.Deleted) + " deleted, " + set.Count(OfficeChangeKind.Replaced) + " replaced, " +
             set.Count(OfficeChangeKind.Moved) + " moved; " + redline.AnnotationCount + " annotation(s) added." +
             (set.IsComplete ? string.Empty : " The alignment stopped at its work limit, so some unchanged text may be listed as changed.") +

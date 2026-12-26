@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Workbooks written by Excel can now be saved as `.xls` under the default settings, which refuse any loss. Before, details that Excel adds to every file, such as its calculation version, were enough to refuse the save. Functions newer than Excel 2003 (`IFERROR`, `SUMIFS`, `XLOOKUP`) and Analysis ToolPak functions (`GCD`, `EDATE`) are written the way Excel writes them, and conditional formatting keeps its fonts, borders and fills. Colors from a palette that the workbook redefines, and printer settings longer than 8 KB, are saved too. Reading an `.xls` file no longer adds the hidden `_xlfn.` helper names to the workbook, and formulas such as `IFERROR` come back without the prefix."
+}

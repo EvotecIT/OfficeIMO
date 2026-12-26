@@ -77,7 +77,7 @@ internal sealed partial class AgentSourceRegistry {
         EmailDataOpenOptions? dataOptions = _sources.TryGetValue(sourceId, out var registered)
             ? registered.EmailDataOptions : contentSearch
                 ? new EmailDataOpenOptions { Store = OfficeImoAgentService.CreateEmailStoreOptions(), ExpectedKind = EmailDataArtifactKind.Store }
-                : sourceId.StartsWith(EmailDataPrefix, StringComparison.Ordinal) ? new EmailDataInspectionOptions().OpenOptions : null;
+                : sourceId.StartsWith(EmailDataPrefix, StringComparison.Ordinal) ? EmailDataOpenOptions.CreateForInspection() : null;
         AgentSourceRegistration current = Create(path, cancellationToken, dataOptions, contentSearch,
             registered?.IWorkMaximumPackageBytes, registered?.Path);
         if (!string.Equals(current.SourceId, sourceId, StringComparison.Ordinal)) {
@@ -150,7 +150,7 @@ internal sealed partial class AgentSourceRegistry {
         } else if (iworkPackage) {
             Append(fingerprint, capturedIWorkContentHash ?? ComputeIWorkSourceHash(fullPath, isDirectory, iworkMaximumPackageBytes, cancellationToken));
         } else if (isDirectory) {
-            using EmailStoreSession session = EmailStoreSession.Open(
+            using EmailStore session = EmailStore.Open(
                 fullPath,
                 cancellationToken: cancellationToken);
             Append(fingerprint, session.GetCatalogFingerprint(cancellationToken));

@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing {
         internal long RetainedEncodingBytes => checked(RetainedProfileBytes * 4L + 65536L);
 
         // Projects and applies this metadata to an already encoded managed raster container. JPEG, PNG, WebP, TIFF, BMP,
-        // and GIF support primary-image metadata replacement; portable maps, TGA, and icons report omitted profile families.
+        // and GIF support primary-image metadata replacement; AVIF files from our encoder get Exif and XMP items; portable maps, TGA, and icons report omitted profile families.
         // The options carry only the resolution override and density-writing policy. The returned array is owned.
         internal byte[] ApplyForEncoding(byte[] encodedBytes, OfficeRasterEncodingOptions? options, long maxEncodedBytes,
             CancellationToken cancellationToken, long additionallyRetainedBytes, out OfficeImageMetadataProfileKinds omittedProfiles) {
@@ -29,6 +29,9 @@ namespace OfficeIMO.Drawing {
             if (info.Format == OfficeImageFormat.PortableMap || info.Format == OfficeImageFormat.Tga || info.Format == OfficeImageFormat.Icon) {
                 if (checked(encodedBytes.LongLength * 2L + additionallyRetainedBytes + RetainedEncodingBytes) > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Metadata encoding exceeds the managed working-memory limit.");
                 output = (byte[])encodedBytes.Clone();
+            } else if (info.Format == OfficeImageFormat.Avif) {
+                output = OfficeAvifWriter.AddMetadata(encodedBytes, projected.EncodeExifProfile(cancellationToken, encodedBytes.LongLength + additionallyRetainedBytes),
+                    projected._xmp, checked(additionallyRetainedBytes + RetainedEncodingBytes), cancellationToken);
             } else {
                 output = ApplyCore(encodedBytes, projected, cancellationToken, checked(additionallyRetainedBytes + RetainedEncodingBytes), writeDensity);
             }

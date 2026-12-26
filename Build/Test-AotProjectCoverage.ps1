@@ -8,7 +8,9 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if ([string]::IsNullOrWhiteSpace($CatalogPath)) {
-    $CatalogPath = Join-Path $RepositoryRoot 'Website\data\documentation_catalog.json'
+    # The catalog is generated and not committed, so a plain checkout builds it here.
+    $CatalogPath = Join-Path $RepositoryRoot 'Website/data/documentation_catalog.json'
+    $null = & (Join-Path $RepositoryRoot 'Website/scripts/Build-DocumentationCatalog.ps1') -RepositoryRoot $RepositoryRoot -SiteRoot (Join-Path $RepositoryRoot 'Website') -OutputPath $CatalogPath
 }
 
 $libraryHostPath = Join-Path $RepositoryRoot 'Sources\OfficeIMO.All.AotSmoke\OfficeIMO.All.AotSmoke.csproj'

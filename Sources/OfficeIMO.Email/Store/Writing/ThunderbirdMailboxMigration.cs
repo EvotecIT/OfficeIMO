@@ -10,13 +10,13 @@ internal sealed partial class ThunderbirdMailboxMigration {
     private readonly string _source;
     private readonly string _destination;
     private readonly string _workspace;
-    private readonly EmailStoreMailboxMigrationOptions _options;
-    private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
+    private readonly EmailStoreThunderbirdMigrationOptions _options;
+    private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
     private readonly string _requestFingerprint;
     private int _nextSourceDiagnostic;
     private bool _reportedSourceError;
 
-    internal ThunderbirdMailboxMigration(string source, string destination, EmailStoreMailboxMigrationOptions options) {
+    internal ThunderbirdMailboxMigration(string source, string destination, EmailStoreThunderbirdMigrationOptions options) {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
         _source = Path.GetFullPath(source);
         _destination = ThunderbirdMigrationPaths.Destination(destination);
@@ -33,18 +33,17 @@ internal sealed partial class ThunderbirdMailboxMigration {
 
     private string StagedBundle => Path.Combine(_workspace, ThunderbirdMigrationPaths.BundleName);
 
-    internal EmailStoreMailboxMigrationPlan Plan(CancellationToken cancellationToken) {
-        using EmailStoreSession session = EmailStoreSession.Open(_source, cancellationToken: cancellationToken);
+    internal EmailStoreThunderbirdMigrationPlan Plan(CancellationToken cancellationToken) {
+        using EmailStore session = EmailStore.Open(_source, cancellationToken: cancellationToken);
         IReadOnlyList<ThunderbirdMailboxFolder> folders = PlanFolders(session, cancellationToken);
         CheckFolderNames(folders);
         CheckDestination();
-        return new EmailStoreMailboxMigrationPlan(_source, _destination, _workspace, folders.Count,
+        return new EmailStoreThunderbirdMigrationPlan(_source, _destination, _workspace, folders.Count,
             _diagnostics.ToArray());
     }
 
-    internal EmailStoreMailboxMigrationReport Run(IProgress<EmailStoreMailboxMigrationProgress>? progress,
-        CancellationToken cancellationToken) {
-        using EmailStoreSession session = EmailStoreSession.Open(_source, cancellationToken: cancellationToken);
+    internal EmailStoreThunderbirdMigrationReport Run(CancellationToken cancellationToken) {
+        using EmailStore session = EmailStore.Open(_source, cancellationToken: cancellationToken);
         IReadOnlyList<ThunderbirdMailboxFolder> folders = PlanFolders(session, cancellationToken);
         bool initialCatalogLoss = HasSourceCatalogLoss(session.Diagnostics);
         var state = new ThunderbirdMigrationCheckpoint {
@@ -82,7 +81,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         }
 
         session.SetPstMailboxMigrationFolders(folders.Skip(state.FolderIndex).Select(folder => folder.Info.Id), cancellationToken);
-        WriteMailboxes(session, folders, state, progress, cancellationToken);
+        WriteMailboxes(session, folders, state, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         if (state.HasLoss && _options.LossPolicy == OfficeLossPolicy.Fail ||
             state.WrittenItems == 0 && state.SkippedItems > 0) {
@@ -93,7 +92,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         }
 
         FinishManifest(state);
-        EmailStoreMailboxMigrationVerification verification = InspectVerification(StagedBundle, cancellationToken, out _);
+        EmailStoreThunderbirdMigrationVerification verification = InspectVerification(StagedBundle, cancellationToken, out _);
         if (!verification.IsSuccessful) return Result(state, committed: false, resumed, verification);
         if (session.GetDurableSourceFingerprint(cancellationToken) != sourceFingerprint)
             throw new InvalidDataException("The PST source changed during mailbox migration.");
@@ -103,10 +102,11 @@ internal sealed partial class ThunderbirdMailboxMigration {
             return Result(state, committed: false, resumed, verification);
         }
         RemoveSpentWorkspace();
+        ReportProgress(OfficeProgressStage.Completed, state);
         return Result(state, committed: true, resumed, verification);
     }
 
-    private IReadOnlyList<ThunderbirdMailboxFolder> PlanFolders(EmailStoreSession session, CancellationToken cancellationToken) {
+    private IReadOnlyList<ThunderbirdMailboxFolder> PlanFolders(EmailStore session, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (session.Format != EmailStoreFormat.Pst) {
             Add("EMAIL_STORE_MAILBOX_MIGRATION_SOURCE_FORMAT",
@@ -205,7 +205,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
                     if (folders[index].IsRenamed)
                         journal.Append("note", ThunderbirdMigrationJournal.Number(index), FolderRenamed, "1");
                 }
-                foreach (EmailStoreDiagnostic diagnostic in _diagnostics.Where(static diagnostic => diagnostic.Code != FolderRenamed)) {
+                foreach (EmailDiagnostic diagnostic in _diagnostics.Where(static diagnostic => diagnostic.Code != FolderRenamed)) {
                     journal.Append("note", "-", diagnostic.Code, diagnostic.IndicatesIncompleteCatalog ? "1" : "0");
                 }
                 if (initialCatalogLoss) RecordCatalogLoss(journal, state);
@@ -227,9 +227,9 @@ internal sealed partial class ThunderbirdMailboxMigration {
         }
     }
 
-    private EmailStoreMailboxMigrationReport ReconcilePublication(string sourceFingerprint,
+    private EmailStoreThunderbirdMigrationReport ReconcilePublication(string sourceFingerprint,
         IReadOnlyList<ThunderbirdMailboxFolder> folders, CancellationToken cancellationToken) {
-        EmailStoreMailboxMigrationVerification verification = InspectVerification(
+        EmailStoreThunderbirdMigrationVerification verification = InspectVerification(
             _destination, cancellationToken, out ThunderbirdMigrationBundle? published);
         if (published == null) return Result(new ThunderbirdMigrationCheckpoint(), false, true, verification);
         MatchRequest(published, sourceFingerprint, folders);
@@ -276,32 +276,32 @@ internal sealed partial class ThunderbirdMailboxMigration {
         }
     }
 
-    internal static EmailStoreMailboxMigrationVerification VerifyPublished(string destination,
+    internal static EmailStoreThunderbirdMigrationVerification VerifyPublished(string destination,
         CancellationToken cancellationToken) => InspectVerification(
             ThunderbirdMigrationPaths.Destination(destination), cancellationToken, out _);
 
-    private static EmailStoreMailboxMigrationVerification InspectVerification(string bundle,
+    private static EmailStoreThunderbirdMigrationVerification InspectVerification(string bundle,
         CancellationToken cancellationToken, out ThunderbirdMigrationBundle? verified) {
         try {
             verified = ThunderbirdMigrationBundle.Inspect(bundle, cancellationToken);
-            return new EmailStoreMailboxMigrationVerification(verified.FolderCount, verified.ItemCount,
-                verified.AttachmentCount, Array.Empty<EmailStoreDiagnostic>());
+            return new EmailStoreThunderbirdMigrationVerification(verified.FolderCount, verified.ItemCount,
+                verified.AttachmentCount, Array.Empty<EmailDiagnostic>());
         } catch (Exception exception) when (exception is InvalidDataException or IOException or
             UnauthorizedAccessException or FormatException or ArgumentException or OverflowException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             verified = null;
-            return new EmailStoreMailboxMigrationVerification(0, 0, 0, new[] {
-                new EmailStoreDiagnostic("EMAIL_STORE_MAILBOX_MIGRATION_VERIFICATION_FAILED",
+            return new EmailStoreThunderbirdMigrationVerification(0, 0, 0, new[] {
+                EmailDiagnostic.ForStore("EMAIL_STORE_MAILBOX_MIGRATION_VERIFICATION_FAILED",
                     exception.Message, OfficeDiagnosticSeverity.Error, bundle)
             });
         }
     }
 
-    private void AddSourceDiagnostics(IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+    private void AddSourceDiagnostics(IReadOnlyList<EmailDiagnostic> diagnostics) {
         // The PST session appends diagnostics. The report already sampled the prefix during planning.
         for (; _nextSourceDiagnostic < diagnostics.Count; _nextSourceDiagnostic++) {
             bool reportFull = _diagnostics.Count >= ReportDiagnosticLimit;
             if (reportFull && _reportedSourceError) return;
-            EmailStoreDiagnostic diagnostic = diagnostics[_nextSourceDiagnostic];
+            EmailDiagnostic diagnostic = diagnostics[_nextSourceDiagnostic];
             bool isError = diagnostic.Severity == OfficeDiagnosticSeverity.Error;
             if (reportFull && !isError) continue;
             _diagnostics.Add(diagnostic);
@@ -311,11 +311,11 @@ internal sealed partial class ThunderbirdMailboxMigration {
 
     private void Add(string code, string message, OfficeDiagnosticSeverity severity, string? location = null) {
         if (_diagnostics.Count < ReportDiagnosticLimit || severity == OfficeDiagnosticSeverity.Error)
-            _diagnostics.Add(new EmailStoreDiagnostic(code, message, severity, location));
+            _diagnostics.Add(EmailDiagnostic.ForStore(code, message, severity, location));
     }
 
-    private EmailStoreMailboxMigrationReport Result(ThunderbirdMigrationCheckpoint state, bool committed,
-        bool resumed, EmailStoreMailboxMigrationVerification? verification) =>
-        new EmailStoreMailboxMigrationReport(_destination, _workspace, committed, resumed, state.InspectedItems,
+    private EmailStoreThunderbirdMigrationReport Result(ThunderbirdMigrationCheckpoint state, bool committed,
+        bool resumed, EmailStoreThunderbirdMigrationVerification? verification) =>
+        new EmailStoreThunderbirdMigrationReport(_destination, _workspace, committed, resumed, state.InspectedItems,
             state.WrittenItems, state.SkippedItems, state.HasLoss, verification, _diagnostics.ToArray());
 }

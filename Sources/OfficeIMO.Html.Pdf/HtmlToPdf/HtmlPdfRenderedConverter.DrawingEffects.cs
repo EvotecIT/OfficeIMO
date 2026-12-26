@@ -73,11 +73,11 @@ internal static partial class HtmlPdfRenderedConverter {
     private static bool ContainsBlendMode(OfficeDrawing drawing) {
         foreach (OfficeDrawingElement element in drawing.Elements) {
             if (element is OfficeDrawingEffectGroup effectGroup) {
-                if (effectGroup.BlendMode != OfficeBlendMode.Normal || ContainsBlendMode(effectGroup.Drawing)) return true;
+                if (effectGroup.BlendMode != OfficeBlendMode.Normal || ContainsBlendMode(effectGroup.InnerDrawing)) return true;
                 if (effectGroup.SoftMask is OfficeDrawingSoftMask mask && ContainsBlendMode(mask.Drawing)) return true;
             } else if (element is OfficeDrawingGroup drawingGroup) {
-                if (ContainsBlendMode(drawingGroup.Drawing)) return true;
-            } else if (element is OfficeDrawingTilingPattern tilingPattern && ContainsBlendMode(tilingPattern.Tile)) {
+                if (ContainsBlendMode(drawingGroup.InnerDrawing)) return true;
+            } else if (element is OfficeDrawingTilingPattern tilingPattern && ContainsBlendMode(tilingPattern.InnerTile)) {
                 return true;
             }
         }
@@ -88,20 +88,18 @@ internal static partial class HtmlPdfRenderedConverter {
         foreach (OfficeDrawingElement element in drawing.Elements) {
             if (element is OfficeDrawingEffectGroup effectGroup) {
                 if (effectGroup.SoftMask is OfficeDrawingSoftMask mask) {
-                    if (mask.Mode != OfficeSoftMaskMode.Luminosity ||
-                        mask.LuminosityStandard != OfficeSoftMaskLuminosityStandard.PdfDeviceRgb ||
-                        mask.BackdropColor.A != 0) {
+                    if (!mask.MatchesPdfLuminosity()) {
                         reason = "a vector soft mask";
                         return true;
                     }
                     if (TryGetRasterizedDrawingEffectReason(mask.Drawing, out reason)) return true;
                 }
                 // Blend modes stay native: the PDF effect group's /BM composites with the page underneath.
-                if (TryGetRasterizedDrawingEffectReason(effectGroup.Drawing, out reason)) return true;
+                if (TryGetRasterizedDrawingEffectReason(effectGroup.InnerDrawing, out reason)) return true;
             } else if (element is OfficeDrawingGroup drawingGroup) {
-                if (TryGetRasterizedDrawingEffectReason(drawingGroup.Drawing, out reason)) return true;
+                if (TryGetRasterizedDrawingEffectReason(drawingGroup.InnerDrawing, out reason)) return true;
             } else if (element is OfficeDrawingTilingPattern tilingPattern
-                       && TryGetRasterizedDrawingEffectReason(tilingPattern.Tile, out reason)) {
+                       && TryGetRasterizedDrawingEffectReason(tilingPattern.InnerTile, out reason)) {
                 return true;
             }
         }

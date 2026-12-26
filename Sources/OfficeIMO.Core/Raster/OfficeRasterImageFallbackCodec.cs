@@ -76,6 +76,8 @@ internal sealed class OfficeRasterImageFallbackCodec : IOfficeRasterImageCodec {
             _source, OfficeConversionLossKind.Omission));
     }
 
+    internal void AddHdrToneMappedDiagnostic() => _diagnostics?.Add(OfficeImageExportDiagnostics.CreateHdrToneMapped(_source));
+
     private void AddDiagnostic(string? contentType, string? detail) {
         string format = string.IsNullOrWhiteSpace(contentType) ? "unknown image data" : contentType!;
         string message = "Drawing could not decode " + format + "; a visible placeholder was rendered.";

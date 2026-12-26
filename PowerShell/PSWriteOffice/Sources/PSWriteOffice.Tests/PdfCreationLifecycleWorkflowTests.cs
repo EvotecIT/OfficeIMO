@@ -9,6 +9,20 @@ namespace PSWriteOffice.Tests;
 [Collection(PowerShellRunspaceCollection.Name)]
 public sealed class PdfCreationLifecycleWorkflowTests {
     [Fact]
+    public void ContentDirectionPutsTheFirstTableColumnOnTheRight() {
+        using var runspace = Open();
+        using var shell = PowerShell.Create();
+        shell.Runspace = runspace;
+        shell.AddScript("$pdf = New-OfficePdf -ContentDirection RightToLeft; [pscustomobject]@{ First = 'one'; Second = 'two' } | Add-OfficePdfTable -Document $pdf; $pdf");
+        using PdfDocument document = Assert.IsType<PdfDocument>(Assert.Single(shell.Invoke()).BaseObject);
+        Assert.False(shell.HadErrors, Errors(shell));
+        using PdfDocument saved = PdfDocument.Load(document.ToBytes());
+        // Text without tags is read from left to right.
+        string text = saved.Read().Text;
+        Assert.InRange(text.IndexOf("two", StringComparison.Ordinal), 0, text.IndexOf("one", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void LiveCreationDefersSavingAndBlocksPublishOnlyAfterSuccess() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-pdf-create-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);

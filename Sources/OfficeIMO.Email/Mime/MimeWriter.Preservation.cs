@@ -8,7 +8,7 @@ internal static partial class MimeWriter {
 
     /// <summary>True when the part is written from its retained payload, so an embedded message is not regenerated.</summary>
     internal static bool WritesRetainedPart(EmailAttachment attachment) =>
-        CanPreservePartHeaders(attachment) || WritesUndecodedContent(attachment);
+        CanPreservePartHeaders(attachment) || WritesUndecodedContent(attachment) || attachment.WritesOriginalMessage;
 
     /// <summary>An unchanged part that could not be decoded is written back in its original transfer encoding.</summary>
     internal static bool WritesUndecodedContent(EmailAttachment attachment) =>

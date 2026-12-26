@@ -23,6 +23,9 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         int originalCount = glyphs.Count;
         var shaped = new List<GlyphToken>(originalCount);
         bool khmer = script == "khmr";
+        // A stacked or medial form belongs to one syllable. Across a boundary the virama of a kinzi would
+        // subjoin the next syllable's consonant. Khmer presentation forms still see the full script run.
+        List<ArabicFeatureLookup> syllableLookups = lookups.FindAll(lookup => IsSyllableStage(lookup.Stage, khmer));
         for (int start = 0; start < originalCount;) {
             context.Charge();
             int scalar = glyphs[start].Scalar;
@@ -36,20 +39,28 @@ internal sealed partial class OfficeOpenTypeSubstitution {
 
             int end = FindMainlandSyllableEnd(glyphs, start, baseIndex, hasBase, khmer, context);
             if (end - start > MaximumMainlandSyllable) return false;
-            if (!TryReorderMainlandSyllable(glyphs, start, end, baseIndex, hasBase, khmer, shaped, context)) return false;
+            var syllable = new List<GlyphToken>();
+            if (!TryReorderMainlandSyllable(glyphs, start, end, baseIndex, hasBase, khmer, syllable, context)) return false;
+            foreach (ArabicFeatureLookup lookup in syllableLookups) {
+                context.Charge();
+                ApplyIndependentlyFilteredLookup(syllable, lookup, context);
+            }
+            shaped.AddRange(syllable);
             start = end;
         }
 
-        // OpenType contextual substitutions may inspect neighboring glyphs. The
-        // syllable pass owns reorder boundaries; GSUB still sees the full script run.
         foreach (ArabicFeatureLookup lookup in lookups) {
             context.Charge();
-            ApplyIndependentlyFilteredLookup(shaped, lookup, context);
+            if (!IsSyllableStage(lookup.Stage, khmer)) ApplyIndependentlyFilteredLookup(shaped, lookup, context);
         }
         glyphs.Clear();
         glyphs.AddRange(shaped);
         return true;
     }
+
+    private static bool IsSyllableStage(string stage, bool khmer) => khmer
+        ? stage is "ccmp" or "locl" or "pref" or "blwf" or "abvf" or "pstf"
+        : stage is not ("clig" or "liga");
 
     private static int FindMainlandSyllableEnd(List<GlyphToken> glyphs, int start, int baseIndex, bool hasBase,
         bool khmer, ScriptShapingContext context) {

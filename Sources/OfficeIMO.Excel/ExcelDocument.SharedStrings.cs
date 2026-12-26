@@ -125,9 +125,11 @@ namespace OfficeIMO.Excel {
             if (existing.Exists) {
                 _sharedStringPart = existing;
             } else {
-                _sharedStringPart = workbook.AddNewPart(ExcelPartKind.SharedStrings);
-                _sharedStringPart.EnsureSharedStringRoot();
+                ExcelPartRef added = workbook.AddNewPart(ExcelPartKind.SharedStrings);
+                added.EnsureSharedStringRoot();
                 _sharedStringTableCount = 0;
+                // Published last: SharedStringPart reads it without the lock, and must not meet a part without its table.
+                _sharedStringPart = added;
             }
             return _sharedStringPart;
         }
@@ -328,7 +330,12 @@ namespace OfficeIMO.Excel {
             return containsLineBreak;
         }
 
-        internal int SharedStringCount => EnsureSharedStringCacheAndCount(SharedStringRoot);
+        /// <summary>
+        /// The number of items in the shared string table, which is added when the workbook has none. Adding and counting it
+        /// take the write lock together, so neither replaces the table or the count of a cell write on another thread.
+        /// </summary>
+        internal int SharedStringCount =>
+            Locking.ExecuteWrite(EnsureLock(), () => EnsureSharedStringCacheAndCount(SharedStringRoot));
 
         private static bool ContainsLineBreak(string text) {
             return text.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0;

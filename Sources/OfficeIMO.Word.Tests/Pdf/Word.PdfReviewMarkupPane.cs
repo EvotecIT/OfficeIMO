@@ -96,9 +96,9 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordPdfWordEdition.WordForMac, "[BJ1R2]:", "[CK1R3]:")]
-    [InlineData(WordPdfWordEdition.WordForWindows, "[BJ2R1]:", "[CK3R1]:")]
-    public void SaveAsPdf_NumbersRepliesToRepliesInTheirThread(WordPdfWordEdition edition, string reply, string nested) {
+    [InlineData(WordPdfWordEdition.WordForMac, "[BJ1R2]:", "[CK1R3]:", "[AS2]:")]
+    [InlineData(WordPdfWordEdition.WordForWindows, "[BJ2R1]:", "[CK3R1]:", "[AS4]:")]
+    public void SaveAsPdf_NumbersRepliesToRepliesInTheirThread(WordPdfWordEdition edition, string reply, string nested, string next) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Reviewed text with a comment.")
             .AddComment("Check the figure.", "Anna Smith", "AS")
@@ -110,7 +110,7 @@ public partial class Word {
         var labels = read.GetPage(1).GetWords().Where(word => word.Text.StartsWith("[", StringComparison.Ordinal) && word.Text.EndsWith("]:", StringComparison.Ordinal))
             .OrderByDescending(word => word.BoundingBox.Top).Select(word => word.Text).ToList();
 
-        Assert.Equal(new[] { "[AS1]:", reply, nested, "[AS4]:" }, labels);
+        Assert.Equal(new[] { "[AS1]:", reply, nested, next }, labels);
     }
 
     [Fact]

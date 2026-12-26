@@ -3,7 +3,7 @@ using System.IO.Compression;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Keeps an OLM catalog and projects selected XML records without retaining every document.</summary>
-internal sealed class OlmStoreSessionBackend : IEmailStoreSessionBackend {
+internal sealed class OlmStoreSessionBackend : IEmailStoreBulkReadBackend {
     private readonly Stream _source;
     private readonly EmailStoreSourceGuard _sourceGuard;
     private readonly ZipArchive _archive;
@@ -30,6 +30,7 @@ internal sealed class OlmStoreSessionBackend : IEmailStoreSessionBackend {
                     _items.Add(indexed);
                     _byId.Add(reference.Id.Value, indexed);
                 });
+            _resources.SourceBytes = _archive.Entries.Sum(static entry => entry.Length);
             DisplayName = catalog.Store.DisplayName;
             var counts = _items.GroupBy(item => item.Reference.FolderId.Value)
                 .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
@@ -37,6 +38,7 @@ internal sealed class OlmStoreSessionBackend : IEmailStoreSessionBackend {
                 folder.ParentId?.Value, folder.Name, counts.TryGetValue(folder.Id.Value, out int count) ? count : 0, 0)).ToArray();
             _sourceGuard.Validate(source, cancellationToken);
         } catch {
+            _reader.Dispose();
             _archive.Dispose();
             _resources.Dispose();
             throw;
@@ -47,7 +49,11 @@ internal sealed class OlmStoreSessionBackend : IEmailStoreSessionBackend {
     public string? DisplayName { get; }
     public long SourceLength { get; }
     public IReadOnlyList<EmailStoreFolderInfo> Folders { get; }
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _reader.Diagnostics;
+    public IReadOnlyList<EmailDiagnostic> Diagnostics => _reader.Diagnostics;
+    public EmailStoreReadResources Resources => _resources;
+
+    public IDisposable? BeginBulkRead(CancellationToken cancellationToken) =>
+        _sourceGuard.BeginBulkRead(() => _source, ownsStream: false, cancellationToken);
 
     public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,
         CancellationToken cancellationToken) {
@@ -108,6 +114,7 @@ internal sealed class OlmStoreSessionBackend : IEmailStoreSessionBackend {
 
     public void Dispose() {
         _resources.Dispose();
+        _reader.Dispose();
         _archive.Dispose();
     }
 

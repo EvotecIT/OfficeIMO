@@ -28,6 +28,27 @@ internal static partial class PdfWriter {
         return content.EndText();
     }
 
+    /// <summary>Writes text that readers find and copy at a place where a drawing shows it.</summary>
+    private static string CreateSearchableTextContent(string text, LayoutResult.Page page, PdfCreateOptions options, double x, double baseline, double width, double height) {
+        PdfStandardFont font = ChooseNormal(options.DefaultFont);
+        PdfTextShowCommand space = EncodeBoundedLogicalTextAnchor(font, options, 1);
+        bool cff = options.TryGetEmbeddedStandardOpenTypeCffFontProgram(font, out var _);
+        page.UsedFonts.Add(font);
+        options.MarkEmbeddedFallbackFontFamilySlotUsed(font);
+        var result = new StringBuilder();
+        var content = new ContentStreamBuilder(result)
+            .SaveState()
+            .BeginText()
+            .WordSpacing(0D).TextRise(0D)
+            .HorizontalTextScaling(ResolveLogicalAnchorScaling(EncodeBoundedLogicalTextAnchor(font, options, CountLogicalAnchorScalars(text)), width, height))
+            .TextRenderingMode(3)
+            .TextMatrix(x, baseline);
+        foreach (var run in page.SearchableFonts.Encode(text, space, cff))
+            content.Font(run.Bank.Name, height).ShowHexText(run.Hex);
+        content.EndText().RestoreState();
+        return result.ToString();
+    }
+
     private static PdfTextShowCommand EncodeBoundedLogicalTextAnchor(PdfStandardFont font, PdfCreateOptions options, int count) {
         PdfTextShowCommand anchor = EncodeActualTextAnchor(font, options, count);
         // Font positioning styles painted glyphs, not the caller's explicit

@@ -4,6 +4,7 @@ internal sealed class MimeWriterState : IDisposable {
     private readonly HashSet<EmailDocument> _activeDocuments = new HashSet<EmailDocument>();
     private readonly Dictionary<EmailAttachment, Stream> _preparedAttachmentStreams =
         new Dictionary<EmailAttachment, Stream>(AttachmentReferenceComparer.Instance);
+    private readonly Dictionary<string, string?> _textFromRtf = new Dictionary<string, string?>(StringComparer.Ordinal);
     private string? _temporaryDirectoryPath;
     private bool _disposed;
 
@@ -25,6 +26,16 @@ internal sealed class MimeWriterState : IDisposable {
 
     internal void Exit(EmailDocument document) {
         _activeDocuments.Remove(document);
+    }
+
+    /// <summary>Returns the readable text of an RTF body, or null when it has none. Planning asks for it more than once.</summary>
+    internal string? GetTextFromRtf(string rtf) {
+        if (_textFromRtf.TryGetValue(rtf, out string? text)) return text;
+        text = Store.EmailStoreSearchText.RtfToText(rtf, rtf.Length, CancellationToken.None, preserveParagraphs: true)
+            .Replace("\r\n", "\n").Replace("\n", "\r\n");
+        if (string.IsNullOrWhiteSpace(text)) text = null;
+        _textFromRtf.Add(rtf, text);
+        return text;
     }
 
     internal Stream PrepareAttachmentStream(EmailAttachment attachment) {

@@ -115,6 +115,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private int? _activeSubgridRowLineCount;
     private double _activeSubgridRowGap;
     private bool _pagedFloatDeferredInRelayout;
+    // A long float started on the page in the last relayout, so its breaks are already settled.
+    private bool _pagedFloatStartedInRelayout;
+    // Margins that only a finished layout of the child reveals. A repeated layout starts with them, so nested boxes
+    // don't discover the same margin again at every level, which would double the work each time.
+    private readonly Dictionary<IElement, (IElement Child, double Width, double Margin)> _leadingFloatMargins = new();
+    private readonly Dictionary<IElement, double> _nestedMarginAdjustments = new();
+    // The part of a box's top margin and its first paragraph's that overlaps when both collapse into one.
+    private readonly Dictionary<IElement, double> _marginOverlaps = new();
 
     internal HtmlRenderLayoutEngine(IHtmlDocument document, HtmlComputedStyleSet computedStyles, HtmlRenderOptions options, HtmlDiagnosticReport diagnostics, HtmlResourceSession? resources = null, HtmlCssPageRuleSet? pageRules = null, OfficeFontFaceCollection? fonts = null, HtmlConversionLimits? limits = null, int logicalTextOrderStart = 0, int semanticNodeIdStart = 0, HtmlRenderOperationBudget? operationBudget = null, CancellationToken cancellationToken = default, HtmlRenderFontFaceUsage? fontUsage = null) {
         _fontUsage = fontUsage;
@@ -184,15 +192,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
-    private bool TryResolveLength(string? value, double reference, double fontSize, out double result, double characterAdvance = double.NaN) =>
-        HtmlRenderCssValues.TryLength(
+    private bool TryResolveLength(string? value, double reference, double fontSize, out double result, double characterAdvance = double.NaN) {
+        if (!HtmlRenderCssValues.TryLength(
             value,
             reference,
             fontSize,
             _styleResolver.RootFontSize,
             CssViewportWidth,
             CssViewportHeight,
-            out result, characterAdvance);
+            out result, characterAdvance)) return false;
+        result = HtmlRenderCssValues.LayoutLength(result);
+        return true;
+    }
 
     private void SetActivePageGeometry(HtmlCssPageGeometry geometry) {
         _activePageGeometry = geometry;
@@ -231,6 +242,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             : HtmlRenderTextDirection.LeftToRight;
     }
 
+    private bool _stacksRootItems;
+
     internal HtmlRenderDocument Render() =>
         HtmlExecutionStack.TryRun(RenderWithReadyViews, HtmlExecutionStack.StackBytesFor(_options.MaxLayoutDepth), out HtmlRenderDocument rendered)
             ? rendered
@@ -248,7 +261,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private HtmlRenderDocument RenderOnCurrentStack() {
         HtmlRenderDocument rendered = RenderCore();
         // A replacement engine has already finalized its authoritative result.
-        return _fontLayoutRebuilt ? rendered : ReportEstimatedTextMetrics(rendered);
+        return _fontLayoutRebuilt ? rendered : ReportEstimatedTextMetrics(ReportVerticalTextOutsidePages(rendered));
     }
 
     private HtmlRenderDocument RenderCore() {
@@ -307,28 +320,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             : new HtmlCssPageGeometry(_options.ViewportWidth, _options.ViewportHeight ?? 1056D, _options.Margins);
         SetActivePageGeometry(initialGeometry);
         double surfaceWidth = initialGeometry.Width;
-        double contentWidth = initialGeometry.ContentWidth;
-        HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, contentWidth);
-        _layoutStyles[root] = rootStyle.Clone();
-        ConfigureRootSurface(root, rootStyle, contentWidth);
-
-        IReadOnlyList<HtmlRenderFlowBlock> blocks = rootStyle.Display == "none"
-            ? Array.Empty<HtmlRenderFlowBlock>()
-            : BuildRootBlocks(root, contentWidth, rootStyle);
-        blocks = AddDocumentTopDestination(blocks, contentWidth);
+        _stacksRootItems = false;
+        IReadOnlyList<HtmlRenderFlowBlock> blocks = LayoutRootBlocks(root, initialGeometry.ContentWidth);
         if (_options.Mode == HtmlRenderMode.Paged && blocks.Count > 0 && blocks[0].PageName != null) {
             HtmlCssPageGeometry namedGeometry = _pageRules.ResolveGeometry(1, blocks[0].PageName, _options);
             if (!SamePageGeometry(initialGeometry, namedGeometry)) {
                 ResetLayoutPassState();
                 SetActivePageGeometry(namedGeometry);
-                contentWidth = namedGeometry.ContentWidth;
-                rootStyle = ResolveRootStyle(root, contentWidth);
-                _layoutStyles[root] = rootStyle.Clone();
-                ConfigureRootSurface(root, rootStyle, contentWidth);
-                blocks = rootStyle.Display == "none"
-                    ? Array.Empty<HtmlRenderFlowBlock>()
-                    : BuildRootBlocks(root, contentWidth, rootStyle);
-                blocks = AddDocumentTopDestination(blocks, contentWidth);
+                blocks = LayoutRootBlocks(root, namedGeometry.ContentWidth);
             }
         }
         if (TryRebuildWithPreparedFontMetrics(blocks, out HtmlRenderDocument prepared)) return prepared;
@@ -338,6 +337,34 @@ internal sealed partial class HtmlRenderLayoutEngine {
         CheckCancellation();
         return CompletePrintLayout(rendered);
     }
+
+    private IReadOnlyList<HtmlRenderFlowBlock> LayoutRootBlocks(IElement root, double contentWidth) {
+        HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, contentWidth);
+        _layoutStyles[root] = rootStyle.Clone();
+        ConfigureRootSurface(root, rootStyle, contentWidth);
+        IReadOnlyList<HtmlRenderFlowBlock> blocks = rootStyle.Display == "none"
+            ? Array.Empty<HtmlRenderFlowBlock>()
+            : BuildRootBlocks(root, contentWidth, rootStyle);
+        if (!_stacksRootItems && ArrangesRootItems(root, rootStyle)
+            && _rowsWithLostFragmentation.Any(row => ContainsElementOrSelf(root, row))) {
+            // Separate blocks keep every forced break and repeat every table header. Start over, so that
+            // nothing recorded for the arranged items remains.
+            _stacksRootItems = true;
+            HtmlCssPageGeometry geometry = _activePageGeometry;
+            ResetLayoutPassState();
+            SetActivePageGeometry(geometry);
+            return LayoutRootBlocks(root, contentWidth);
+        }
+        return AddDocumentTopDestination(blocks, contentWidth);
+    }
+
+    /// <summary>
+    /// Whether a grid or a flex row on body places its children beside each other, which separate root blocks cannot do.
+    /// </summary>
+    private bool ArrangesRootItems(IElement root, HtmlRenderBoxStyle rootStyle) =>
+        _options.Mode == HtmlRenderMode.Paged && !_stacksRootItems && !HasMultiColumnLayout(rootStyle)
+        && (rootStyle.Display == "grid" || rootStyle.Display == "flex" && (rootStyle.FlexDirection is "row" or "row-reverse"))
+        && !RequiresSeparateRootBlocks(root);
 
     private IReadOnlyList<HtmlRenderFlowBlock> BuildRootBlocks(
         IElement root,
@@ -362,8 +389,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && rootStyle.FlexDirection == "column"
             && rootStyle.FlexWrap == "nowrap"
             && !HasDescendantPageDirective(root)
-            && SamePageGeometry(_pageRules.ResolveGeometry(1, null, _options), _pageRules.ResolveGeometry(2, null, _options))
-            && SamePageGeometry(_pageRules.ResolveGeometry(2, null, _options), _pageRules.ResolveGeometry(3, null, _options));
+            && HasConstantPageGeometry();
+        if (ArrangesRootItems(root, rootStyle)) return new[] { LayoutRootElement(root, contentWidth, rootStyle) };
         // When html owns the canvas, body still paints its own background box.
         // This also applies to continuous screen layout before snapshot slicing.
         bool layeredBody = !ReferenceEquals(_surfaceRootElement, root)
@@ -410,15 +437,52 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return LayoutRootBox(root, contentWidth, resolved, continuationTarget, continuationLogicalCharacters, pageBoundary);
     }
 
-    private bool HasDescendantPageDirective(IElement root) {
-        foreach (IElement element in root.QuerySelectorAll("*")) {
-            CheckCancellation();
-            if (!_computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? computed)) continue;
-            if (IsPageDirective(computed.GetValue("page"), namedPage: true)
-                || IsPageDirective(computed.GetValue("break-before"))
+    /// <summary>Whether the content of a grid or flex row body relies on blocks that break and adapt to each page on their own.</summary>
+    private bool RequiresSeparateRootBlocks(IElement root) {
+        if (HasDescendantPageDirective(root, namedPagesOnly: true)) return true;
+        HtmlCssPageGeometry first = _pageRules.ResolveGeometry(1, null, _options);
+        for (int page = 2; page <= 3; page++) {
+            HtmlCssPageGeometry next = _pageRules.ResolveGeometry(page, null, _options);
+            // Viewport units follow the page size and text wraps at the content width; other margins may differ.
+            if (Math.Abs(first.Width - next.Width) > 0.0001D || Math.Abs(first.Height - next.Height) > 0.0001D
+                || Math.Abs(first.ContentWidth - next.ContentWidth) > 0.0001D) return true;
+        }
+        return HasGeneratedImageItems(root);
+    }
+
+    /// <summary>Whether body, or a <c>display: contents</c> element in it, generates an image. Container items have none.</summary>
+    private bool HasGeneratedImageItems(IElement root) {
+        var parents = new Stack<IElement>();
+        parents.Push(root);
+        while (parents.Count > 0) {
+            IElement parent = parents.Pop();
+            if (new[] { HtmlPseudoElementKind.Before, HtmlPseudoElementKind.After }.Any(kind =>
+                _generatedContent.TryGetContent(parent, kind, out HtmlGeneratedContent generated)
+                && generated.Fragments.Any(fragment => fragment.Kind == HtmlGeneratedContentFragmentKind.Image))) return true;
+            foreach (IElement child in parent.Children) {
+                CheckCancellation();
+                if (_computedStyles.Elements.TryGetValue(child, out HtmlComputedStyle? computed)
+                    && computed.GetValue("display").Trim().Equals("contents", StringComparison.OrdinalIgnoreCase)) parents.Push(child);
+            }
+        }
+        return false;
+    }
+
+    private bool HasDescendantPageDirective(IElement root, bool namedPagesOnly = false) {
+        bool HasDirective(HtmlComputedStyle computed) => IsPageDirective(computed.GetValue("page"), namedPage: true)
+            || !namedPagesOnly && (IsPageDirective(computed.GetValue("break-before"))
                 || IsPageDirective(computed.GetValue("page-break-before"))
                 || IsPageDirective(computed.GetValue("break-after"))
-                || IsPageDirective(computed.GetValue("page-break-after"))) return true;
+                || IsPageDirective(computed.GetValue("page-break-after")));
+        bool HasGeneratedDirective(IElement element) => _computedStyles.HasPseudoElements
+            && new[] { HtmlPseudoElementKind.Before, HtmlPseudoElementKind.After }.Any(kind =>
+                _generatedContent.TryGetContent(element, kind, out _)
+                && _computedStyles.TryGetPseudoStyle(element, kind, out HtmlComputedStyle computed) && HasDirective(computed));
+        if (HasGeneratedDirective(root)) return true;
+        foreach (IElement element in root.QuerySelectorAll("*")) {
+            CheckCancellation();
+            if (_computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? computed) && HasDirective(computed)
+                || HasGeneratedDirective(element)) return true;
         }
         return false;
     }
@@ -528,6 +592,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         && Math.Abs(left.Margins.Bottom - right.Margins.Bottom) <= 0.0001D;
 
     private void ResetLayoutPassState() {
+        _verticalContentWidths.Clear();
+        _verticalMeasurements.Clear();
+        _verticalCellWidths.Clear();
+        _verticalFlowWidths.Clear();
+        _verticalTextSources.Clear();
+        // Images masked during a discarded pass do not count towards the allowance of the document.
+        _effectPixels = 0D;
+        _rowsWithLostFragmentation.Clear();
+        _rowsIgnoringBreaks.Clear();
         ResetColumnPagination();
         ResetParallelTablePagination();
         ResetConstrainedSourceProjection();
@@ -666,7 +739,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ApplyFixedAncestorLegacyClips(visuals);
         ApplyViewportOverflow(visuals, width, height);
         var page = new HtmlRenderPage(1, width, height, OrderPageFloatPaint(visuals), fonts: _fonts);
-        return new HtmlRenderDocument(HtmlRenderMode.Continuous, new[] { page }, _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
+        return new HtmlRenderDocument(HtmlRenderMode.Continuous, ProjectPaintEffects(new[] { page }), _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
     }
 
     private void ExpandContinuousSurfaceForRootPositionedContent(
@@ -1157,6 +1230,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Reports paint loss for DOM and generated contexts without synthesizing an element.</summary>
     private void AddUnsupported(string code, string message, string source, string? detail = null,
         OfficeConversionLossKind lossKind = OfficeConversionLossKind.Approximation) {
+        if (_measuresEffects) return;
         _diagnostics.Add(ComponentName, code, message, OfficeDiagnosticSeverity.Warning, source, detail, lossKind);
     }
 }

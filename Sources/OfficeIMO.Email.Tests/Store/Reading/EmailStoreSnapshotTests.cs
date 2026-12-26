@@ -8,7 +8,7 @@ public sealed class EmailStoreSnapshotTests {
         byte[] bytes = Corpus();
         using var source = new MemoryStream(bytes, writable: true);
         source.Position = 17;
-        using var snapshot = EmailStoreSession.OpenSnapshot(source, "mail.mbox");
+        using var snapshot = EmailStore.OpenSnapshot(source, "mail.mbox");
         Assert.True(snapshot.IsSnapshot);
         Assert.Equal(17, source.Position);
         using var hash = SHA256.Create();
@@ -16,9 +16,9 @@ public sealed class EmailStoreSnapshotTests {
         Assert.Equal(expected, snapshot.GetDurableSourceFingerprint());
         int subjectPosition = Encoding.ASCII.GetString(bytes).IndexOf("First", StringComparison.Ordinal);
         bytes[subjectPosition] = (byte)'X';
-        var page = snapshot.SearchPage(new EmailStoreTableQuery(pageSize: 1, maxItemsScanned: 2));
-        Assert.Single(page.Rows);
-        var found = snapshot.SearchContent(new EmailStoreContentQuery(new[] { "First" }, fields: EmailStoreContentSearchFields.Subject));
+        var page = snapshot.Search(new EmailStoreQuery { MaxResults = 1, MaxItemsScanned = 2 });
+        Assert.Single(page.Results);
+        var found = snapshot.Search(new EmailStoreQuery { Terms = { "First" }, TextFields = EmailStoreTextFields.Subject });
         Assert.Single(found.Results);
         Assert.Equal(expected, snapshot.GetDurableSourceFingerprint());
         Assert.Throws<OperationCanceledException>(() => snapshot.GetDurableSourceFingerprint(new CancellationToken(true)));
@@ -27,58 +27,57 @@ public sealed class EmailStoreSnapshotTests {
     [Fact]
     public void CheckpointsResumeAcrossSnapshotsAndRejectSameLengthSourceMutation() {
         byte[] bytes = Corpus();
-        EmailStoreContentSearchCheckpoint checkpoint;
+        EmailStoreSearchCheckpoint checkpoint;
         using (var source = new MemoryStream(bytes))
-        using (var snapshot = EmailStoreSession.OpenSnapshot(source, "mail.mbox")) {
-            var report = snapshot.SearchContent(Query());
+        using (var snapshot = EmailStore.OpenSnapshot(source, "mail.mbox")) {
+            var report = snapshot.Search(Query());
             Assert.Equal(1, report.ItemsScanned);
-            checkpoint = EmailStoreContentSearchCheckpoint.Parse(report.NextCheckpoint!.Value);
+            checkpoint = EmailStoreSearchCheckpoint.Parse(report.NextCheckpoint!.Value);
         }
         using (var source = new MemoryStream(bytes))
-        using (var snapshot = EmailStoreSession.OpenSnapshot(source, "mail.mbox")) {
-            var resumed = snapshot.SearchContent(Query(checkpoint));
+        using (var snapshot = EmailStore.OpenSnapshot(source, "mail.mbox")) {
+            var resumed = snapshot.Search(Query(checkpoint));
             Assert.Equal("Second", Assert.Single(resumed.Results).Summary.Subject);
         }
         bytes[Encoding.ASCII.GetString(bytes).IndexOf("First", StringComparison.Ordinal)] = (byte)'X';
         using var changed = new MemoryStream(bytes);
-        using var changedSnapshot = EmailStoreSession.OpenSnapshot(changed, "mail.mbox");
-        Assert.Throws<ArgumentException>(() => changedSnapshot.SearchContent(Query(checkpoint)));
+        using var changedSnapshot = EmailStore.OpenSnapshot(changed, "mail.mbox");
+        Assert.Throws<ArgumentException>(() => changedSnapshot.Search(Query(checkpoint)));
     }
 
     [Fact]
     public void SnapshotConsumesForwardOnlyInputOnceAndPreservesCallerOwnership() {
         using var source = new ForwardSource(Corpus());
-        using (var snapshot = EmailStoreSession.OpenSnapshot(source, "mail.mbox")) {
+        using (var snapshot = EmailStore.OpenSnapshot(source, "mail.mbox")) {
             Assert.Equal(source.Bytes.Length, source.BytesRead);
             Assert.Equal(2, snapshot.EnumerateItems().Count());
-            snapshot.SearchContent(Query());
-            snapshot.SearchContent(Query());
+            snapshot.Search(Query());
+            snapshot.Search(Query());
             Assert.Equal(source.Bytes.Length, source.BytesRead);
         }
         Assert.True(source.CanRead);
         using var owned = new MemoryStream(Corpus());
-        using (EmailStoreSession.OpenSnapshot(owned, "mail.mbox", leaveOpen: false)) { }
+        using (EmailStore.OpenSnapshot(owned, "mail.mbox", leaveOpen: false)) { }
         Assert.False(owned.CanRead);
     }
 
     [Fact]
     public void CopyRejectsOversizedForwardOnlySourceAndRestoresSeekableSourceAfterFailure() {
         using var forward = new ForwardSource(Corpus());
-        Assert.Throws<OfficeLimitExceededException>(() => EmailStoreSession.OpenSnapshot(forward, "mail.mbox",
+        Assert.Throws<OfficeLimitExceededException>(() => EmailStore.OpenSnapshot(forward, "mail.mbox",
             new EmailStoreReaderOptions { MaxInputBytes = 20 }));
         Assert.Equal(21, forward.BytesRead);
         Assert.True(forward.CanRead);
         using var seekable = new MemoryStream(Encoding.ASCII.GetBytes("unsupported artifact"));
         seekable.Position = 3;
-        Assert.Throws<InvalidDataException>(() => EmailStoreSession.OpenSnapshot(seekable, "file.bin"));
+        Assert.Throws<InvalidDataException>(() => EmailStore.OpenSnapshot(seekable, "file.bin"));
         Assert.Equal(3, seekable.Position);
-        Assert.Throws<OperationCanceledException>(() => EmailStoreSession.OpenSnapshot(seekable, "file.bin", cancellationToken: new CancellationToken(true)));
+        Assert.Throws<OperationCanceledException>(() => EmailStore.OpenSnapshot(seekable, "file.bin", cancellationToken: new CancellationToken(true)));
         Assert.Equal(3, seekable.Position);
     }
 
-    private static EmailStoreContentQuery Query(EmailStoreContentSearchCheckpoint? checkpoint = null) =>
-        new EmailStoreContentQuery(new[] { "First", "Second" }, fields: EmailStoreContentSearchFields.Subject,
-            matchMode: EmailStoreContentMatchMode.AnyTerm, maxItemsScanned: 1, maxResults: 2, resumeFrom: checkpoint);
+    private static EmailStoreQuery Query(EmailStoreSearchCheckpoint? checkpoint = null) =>
+        new EmailStoreQuery { Terms = { "First", "Second" }, TextFields = EmailStoreTextFields.Subject, MatchMode = EmailSearchMatchMode.AnyTerm, MaxItemsScanned = 1, MaxResults = 2, ContinueFrom = checkpoint };
 
     private static byte[] Corpus() => Encoding.ASCII.GetBytes(
         "From a@example.test Wed Sep 30 12:00:00 2026\nSubject: First\nContent-Type: text/plain\n\nBody\n\n" +

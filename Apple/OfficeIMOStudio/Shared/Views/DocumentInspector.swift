@@ -58,8 +58,7 @@ private struct DocumentDetails: View {
                 AnnotationSection(session: session)
                 AttachmentsSection(session: session)
                 Section("Permissions") {
-                    LabeledContent("Copy Text", value: facts.canExtractText ? "Allowed" : "Not Allowed")
-                    LabeledContent("Extract Content", value: facts.canExtractContent ? "Allowed" : "Not Allowed")
+                    LabeledContent("Copying Text and Images", value: facts.canExtractContent ? "Allowed" : "Not Allowed")
                 }
             }
         }

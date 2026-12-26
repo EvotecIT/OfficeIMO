@@ -25,6 +25,19 @@ public partial class Word {
         Assert.Equal(expectedDescent, metrics.Value.DescentRatio, 6);
     }
 
+    // Calibri's tables state the same line but share it out differently.
+    [Theory]
+    [InlineData(100, .3D)]
+    [InlineData(0, .2D)]
+    [InlineData(200, .2D)]
+    public void HorizontalHeaderMovesTheBaselineOnlyWithTheLineHeight(short headerGap, double expectedDescent) {
+        byte[] font = CreateSelectionMetricFont(3, false, 78, 1000, 300, 700, -250, 50);
+        int record = FindBaselineFontTableRecord(font, "hhea"), header = (font[record + 10] << 8) | font[record + 11];
+        WriteBaselineFontUInt16(font, header + 4, 1000);
+        WriteBaselineFontUInt16(font, header + 8, headerGap);
+        Assert.Equal(expectedDescent, OfficeOpenTypeLineMetrics.TryRead(font)!.Value.WithHorizontalHeaderLine().DescentRatio, 6);
+    }
+
     // The Windows metrics state 1.5 em; the horizontal header 1.2 em, or 1 em, which leaves no room between lines.
     [Theory]
     [InlineData(WordPdfWordEdition.WordForWindows, 900, 18D)]
@@ -80,7 +93,9 @@ public partial class Word {
 
     [Theory]
     [InlineData(0, false, 78, 1100, 400, 700, -250, 50, 1.5D, .4D)]
-    [InlineData(3, true, 78, 1100, 400, 700, -250, 50, 1.5D, .4D)]
+    [InlineData(2, true, 78, 1100, 400, 700, -250, 50, 1.5D, .4D)]
+    // Cambria Math prefers its typographic metrics from a table of version three.
+    [InlineData(3, true, 78, 1100, 400, 700, -250, 50, 1D, .25D)]
     [InlineData(4, false, 78, 1100, 400, 700, -250, 50, 1.5D, .4D)]
     [InlineData(4, true, 78, 1100, 400, 700, -250, 50, 1D, .25D)]
     [InlineData(5, true, 78, 1100, 400, 700, -250, 50, 1D, .25D)]

@@ -115,7 +115,7 @@ namespace OfficeIMO.Word {
 
             string? chunkId = altChunk.Attribute(WordXml.R, "id");
             if (string.IsNullOrWhiteSpace(chunkId)) {
-                throw new InvalidOperationException("The supplied AltChunk does not declare a relationship id.");
+                throw new OfficeInvalidFileException(OfficeLimitOwners.Word, "An embedded document (altChunk) does not name its part.");
             }
 
             _id = chunkId!;
@@ -190,7 +190,7 @@ namespace OfficeIMO.Word {
             if (main.PartRelationshipType(id) == WordPackageView.AlternativeFormatRelationshipType)
                 return main.GetPartById(id)!;
 
-            throw new InvalidOperationException($"Could not find an alternative format part with id '{id}'.");
+            throw new OfficeInvalidFileException(OfficeLimitOwners.Word, $"The part '{id}' of an embedded document (altChunk) is missing.");
         }
 
         internal static WordPartView GetMainPart(WordDocument document) => WordPackageView.For(document).Main

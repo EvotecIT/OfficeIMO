@@ -24,6 +24,19 @@ namespace OfficeIMO.Word {
             internal IReadOnlyDictionary<WordParagraph, (int Level, string Marker)>? RenderMarkers { get; }
         }
 
+        /// <summary>The markers of a document with those of a few copied paragraphs, without copying the rest.</summary>
+        private sealed class AliasedMarkers<T>(IReadOnlyDictionary<WordParagraph, T> source) : IReadOnlyDictionary<WordParagraph, T> {
+            internal Dictionary<WordParagraph, T> Aliases { get; } = new(ParagraphReferenceComparer.Instance);
+            public T this[WordParagraph key] => TryGetValue(key, out T? value) ? value! : throw new KeyNotFoundException();
+            public IEnumerable<WordParagraph> Keys => this.Select(pair => pair.Key);
+            public IEnumerable<T> Values => this.Select(pair => pair.Value);
+            public int Count => this.Count<KeyValuePair<WordParagraph, T>>();
+            public bool ContainsKey(WordParagraph key) => Aliases.ContainsKey(key) || source.ContainsKey(key);
+            public bool TryGetValue(WordParagraph key, out T value) => Aliases.TryGetValue(key, out value!) || source.TryGetValue(key, out value!);
+            public IEnumerator<KeyValuePair<WordParagraph, T>> GetEnumerator() => source.Where(pair => !Aliases.ContainsKey(pair.Key)).Concat(Aliases).GetEnumerator();
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+        }
+
         private sealed class ListInfoSnapshotScope : IDisposable {
             private readonly ListInfoSnapshot? _previous;
             internal ListInfoSnapshotScope(ListInfoSnapshot? previous) => _previous = previous;
@@ -98,23 +111,21 @@ namespace OfficeIMO.Word {
             ListInfoSnapshot? active = ActiveListInfoSnapshot.Value;
             if (active == null || !ReferenceEquals(active.Document, document) || copiesToSources.Count == 0)
                 return new ListInfoSnapshotScope(active);
-            var markers = new Dictionary<WordParagraph, ResolvedListMarker>(ParagraphReferenceComparer.Instance);
-            foreach (var pair in active.Markers) markers[pair.Key] = pair.Value;
-            Dictionary<WordParagraph, (int Level, string Marker)>? renderMarkers = null;
-            if (active.RenderMarkers != null) {
-                renderMarkers = new Dictionary<WordParagraph, (int Level, string Marker)>(ParagraphReferenceComparer.Instance);
-                foreach (var pair in active.RenderMarkers) renderMarkers[pair.Key] = pair.Value;
-            }
+            var markers = new AliasedMarkers<ResolvedListMarker>(active.Markers);
+            AliasedMarkers<(int Level, string Marker)>? renderMarkers = active.RenderMarkers == null ? null : new(active.RenderMarkers);
             foreach (var alias in copiesToSources) {
                 if (!alias.Key.Is(W, "p") || !alias.Value.Is(W, "p")) continue;
                 WordParagraph source = WordParagraph.Wrap(document, alias.Value);
                 WordParagraph copy = WordParagraph.Wrap(document, alias.Key);
-                if (active.Markers.TryGetValue(source, out ResolvedListMarker marker)) markers[copy] = marker;
-                if (active.RenderMarkers != null && active.RenderMarkers.TryGetValue(source, out var render)) renderMarkers![copy] = render;
+                if (active.Markers.TryGetValue(source, out ResolvedListMarker marker)) markers.Aliases[copy] = marker;
+                if (active.RenderMarkers != null && active.RenderMarkers.TryGetValue(source, out var render)) renderMarkers!.Aliases[copy] = render;
             }
             ActiveListInfoSnapshot.Value = new ListInfoSnapshot(document, markers, renderMarkers);
             return new ListInfoSnapshotScope(active);
         }
+
+        /// <summary>A tracked change of a paragraph's numbering.</summary>
+        internal enum ListRevision { None, Added, Removed }
 
         /// <summary>
         /// Describes list information for a paragraph.
@@ -145,7 +156,7 @@ namespace OfficeIMO.Word {
                 : this(level, ordered, markerVisible: true, start, format, text, leftIndentTwips, hangingIndentTwips, markerFontFamily, markerBold, markerItalic, markerColorHex, markerFontSize: null, levelJustification, levelSuffix, pictureBulletId: null) {
             }
 
-            internal ListInfo(int level, bool ordered, bool markerVisible, int start, WordNumberFormat? format, string? text, int? leftIndentTwips, int? hangingIndentTwips, string? markerFontFamily, bool? markerBold, bool? markerItalic, string? markerColorHex, double? markerFontSize, OfficeHorizontalAlignment? levelJustification, WordListLevelSuffix? levelSuffix, int? pictureBulletId, long? markerCharacterScale = null, int? markerCharacterSpacingTwips = null, OfficeXmlNode levelTabStops = default, bool legalNumbering = false, int? firstLineIndentTwips = null, (int Space, int Indent)? legacySpacing = null) {
+            internal ListInfo(int level, bool ordered, bool markerVisible, int start, WordNumberFormat? format, string? text, int? leftIndentTwips, int? hangingIndentTwips, string? markerFontFamily, bool? markerBold, bool? markerItalic, string? markerColorHex, double? markerFontSize, OfficeHorizontalAlignment? levelJustification, WordListLevelSuffix? levelSuffix, int? pictureBulletId, long? markerCharacterScale = null, int? markerCharacterSpacingTwips = null, OfficeXmlNode levelTabStops = default, bool legalNumbering = false, int? firstLineIndentTwips = null, (int Space, int Indent)? legacySpacing = null, ListRevision revision = ListRevision.None) {
                 Level = level;
                 Ordered = ordered;
                 MarkerVisible = markerVisible;
@@ -168,8 +179,25 @@ namespace OfficeIMO.Word {
                 LegalNumbering = legalNumbering;
                 FirstLineIndentTwips = firstLineIndentTwips;
                 LegacySpacing = legacySpacing;
+                Revision = revision;
             }
 
+            /// <summary>
+            /// The label of a paragraph a tracked change put into or took out of its list. A markup view still shows a
+            /// removed number, but the paragraph has its new indents and the number reaches for its own tab stops.
+            /// </summary>
+            internal ListInfo WithRevision(ListRevision revision) {
+                bool removed = revision == ListRevision.Removed;
+                return new ListInfo(Level, Ordered, MarkerVisible, Start, NumberFormat, LevelText, removed ? null : LeftIndentTwips,
+                    removed ? null : HangingIndentTwips, MarkerFontFamily, MarkerBold, MarkerItalic, MarkerColorHex, MarkerFontSize,
+                    Alignment, LevelSuffix, PictureBulletId, MarkerCharacterScale, MarkerCharacterSpacingTwips,
+                    removed ? default : LevelTabStops, LegalNumbering, removed ? null : FirstLineIndentTwips, LegacySpacing, revision) {
+                    ParagraphJustification = removed ? null : ParagraphJustification, MarkerUnderline = MarkerUnderline, MarkerStrike = MarkerStrike
+                };
+            }
+
+            /// <summary>The tracked change of the paragraph's numbering a markup view shows on this label.</summary>
+            internal ListRevision Revision { get; }
             internal bool LegalNumbering { get; }
             internal OfficeXmlNode LevelTabStops { get; }
             /// <summary>First line offset of a level that does not hang its marker, in twentieths of a point, when defined.</summary>
@@ -178,6 +206,13 @@ namespace OfficeIMO.Word {
             internal (int Space, int Indent)? LegacySpacing { get; }
 
             internal OfficeXmlNode LevelTabStopsNode() => LevelTabStops;
+
+            /// <summary>Justification that the numbering level gives its paragraphs, when defined.</summary>
+            internal string? ParagraphJustification { get; init; }
+
+            /// <summary>Marker underline from the numbering level as the file spells it, when defined.</summary>
+            internal string? MarkerUnderline { get; init; }
+            internal bool? MarkerStrike { get; init; }
 
             /// <summary>Zero-based nesting level.</summary>
             public int Level { get; }
@@ -300,6 +335,9 @@ namespace OfficeIMO.Word {
             bool legalNumbering = false;
             int? firstLineIndentTwips = null;
             (int Space, int Indent)? legacySpacing = null;
+            string? paragraphJustification = null;
+            string? markerUnderline = null;
+            bool? markerStrike = null;
 
             ListNumberingDefinition? definition = null;
             definitions.TryGetValue(numbering.NumberId, out definition);
@@ -331,9 +369,13 @@ namespace OfficeIMO.Word {
                 levelTabStops = levelDefinition.LevelTabStops;
                 firstLineIndentTwips = levelDefinition.FirstLineIndentTwips;
                 legacySpacing = levelDefinition.LegacySpacing;
+                paragraphJustification = levelDefinition.ParagraphJustification;
+                markerUnderline = levelDefinition.MarkerUnderline;
+                markerStrike = levelDefinition.MarkerStrike;
             }
 
-            bool markerVisible = pictureBulletId.HasValue || numberFormat != WordNumberFormat.None;
+            bool markerVisible = pictureBulletId.HasValue || numberFormat == WordNumberFormat.Bullet ||
+                !ReferencesDeeperLevel(levelText, level) && (numberFormat != WordNumberFormat.None || HasLiteralLabel(levelText, level));
             bool ordered = pictureBulletId.HasValue ? false : numberFormat.HasValue
                 ? numberFormat.Value != WordNumberFormat.Bullet && numberFormat.Value != WordNumberFormat.None
                 : definition?.Style switch {
@@ -341,7 +383,9 @@ namespace OfficeIMO.Word {
                     WordListStyle.BulletedChars => false,
                     _ => true,
                 };
-            return new ListInfo(level, ordered, markerVisible, start, numberFormat, levelText, leftIndentTwips, hangingIndentTwips, markerFontFamily, markerBold, markerItalic, markerColorHex, markerFontSize, levelJustification, levelSuffix, pictureBulletId, markerCharacterScale, markerCharacterSpacingTwips, levelTabStops, legalNumbering, firstLineIndentTwips, legacySpacing);
+            return new ListInfo(level, ordered, markerVisible, start, numberFormat, levelText, leftIndentTwips, hangingIndentTwips, markerFontFamily, markerBold, markerItalic, markerColorHex, markerFontSize, levelJustification, levelSuffix, pictureBulletId, markerCharacterScale, markerCharacterSpacingTwips, levelTabStops, legalNumbering, firstLineIndentTwips, legacySpacing) {
+                ParagraphJustification = paragraphJustification, MarkerUnderline = markerUnderline, MarkerStrike = markerStrike
+            };
         }
 
         /// <summary>
@@ -481,7 +525,11 @@ namespace OfficeIMO.Word {
                 legalNumbering: effectiveLevel.Child(W, "isLgl").OnOff() == true,
                 firstLineIndentTwips: indentation.WInt32("firstLine"),
                 legacySpacing: OfficeXmlViewValues.ParseOnOff(legacy.WAttr("legacy")) == true
-                    ? (legacy.WInt32("legacySpace") ?? 0, legacy.WInt32("legacyIndent") ?? 0) : null);
+                    ? (legacy.WInt32("legacySpace") ?? 0, legacy.WInt32("legacyIndent") ?? 0) : null) {
+                ParagraphJustification = paragraphProperties.Child(W, "jc").WVal(),
+                MarkerUnderline = markerProperties.Child(W, "u").WVal(),
+                MarkerStrike = markerProperties.Child(W, "strike").OnOff()
+            };
         }
 
         private static IEnumerable<IEnumerable<OfficeXmlNode>> EnumerateListStories(WordDocument document) {
@@ -601,6 +649,9 @@ namespace OfficeIMO.Word {
             internal OfficeXmlNode LevelTabStops { get; }
             internal int? FirstLineIndentTwips { get; }
             internal (int Space, int Indent)? LegacySpacing { get; }
+            internal string? ParagraphJustification { get; init; }
+            internal string? MarkerUnderline { get; init; }
+            internal bool? MarkerStrike { get; init; }
         }
 
         private static double? ResolveListMarkerFontSize(string? value) {

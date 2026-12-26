@@ -19,14 +19,11 @@ namespace OfficeIMO.Excel {
             layout.WithPlotSemantics(chart, includeDisplayUnits: false);
 
         private static OfficeChartLayout ImageExportWithCategoryGeometry(OfficeChartLayout layout, OfficeXmlNode plotArea,
-            OfficeXmlNode scheme) =>
-            layout.WithCategoryGeometry(plotArea, scheme);
+            OfficeXmlNode scheme, SourceFormatReader cells) =>
+            layout.WithCategoryGeometry(plotArea, scheme, cells.Cells);
 
-        private static OfficeXmlNode ImageExportResolveSecondaryAxis(OfficeXmlNode plotArea) =>
-            OfficeOpenXmlChartSecondaryAxis.Resolve(plotArea);
-
-        private static OfficeChartValueAxisLayout? ImageExportReadSecondaryAxis(OfficeXmlNode plotArea, Func<string> resolveSourceLinkedFormat) =>
-            OfficeOpenXmlChartSecondaryAxis.Read(plotArea, resolveSourceLinkedFormat);
+        private static OfficeChartValueAxisLayout? ImageExportReadSecondaryAxis(OfficeXmlNode plotArea, SourceFormatReader cells) =>
+            OfficeOpenXmlChartSecondaryAxis.Read(plotArea, cells.Cells, axis => HasUnresolvedSourceFormats(plotArea, axis, cells, withoutCache: true));
 
         private static OfficeChartPointStyle? ImageExportReadSeriesStyle(OfficeXmlNode series, OfficeXmlNode scheme) =>
             OfficeOpenXmlChartPointStyles.ReadSeriesStyle(series, scheme);
@@ -34,6 +31,10 @@ namespace OfficeIMO.Excel {
         private static IReadOnlyList<OfficeChartErrorBars>? ImageExportReadErrorBars(OfficeXmlNode series, OfficeXmlNode scheme,
             int maximumPoints, Func<OfficeXmlNode, IReadOnlyList<double>, IReadOnlyList<double>>? selectVisibleAmounts) =>
             OfficeOpenXmlChartErrorBars.Read(series, scheme, maximumPoints, selectVisibleAmounts);
+
+        private static IReadOnlyList<OfficeChartPointStyle?>? ImageExportApplyNegativeFill(OfficeXmlNode series, ExcelChartSeries data,
+            IReadOnlyList<OfficeChartPointStyle?>? styles, OfficeXmlNode scheme) =>
+            OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(series, data.Values, styles, scheme, data.Name);
 
         // Data points where the series' schema has none (surface series) are not schema-placed, and the point reader
         // never read them; the export keeps ignoring them.
@@ -75,5 +76,17 @@ namespace OfficeIMO.Excel {
         private static OfficeOpenXmlChartTextReader.NativeText ImageExportReadNativeText(OfficeXmlNode chart, OfficeXmlNode title,
             OfficeXmlNode scheme) =>
             OfficeOpenXmlChartTextReader.ReadNativeText(chart, title, scheme);
+
+        private static OfficeOpenXmlChartTextReader.NativeText ImageExportReadTitleText(OfficeXmlNode chart, OfficeXmlNode title,
+            OfficeXmlNode scheme) =>
+            OfficeOpenXmlChartTextReader.ReadTitleText(chart, title, scheme);
+
+        private static OfficeOpenXmlChartTextReader.NativeText ImageExportReadUniformText(OfficeXmlNode chart, IEnumerable<OfficeXmlNode> owners,
+            OfficeXmlNode scheme) =>
+            OfficeOpenXmlChartTextReader.ReadUniformNativeText(chart, owners, scheme);
+
+        private OfficeOpenXmlChartAutomaticFrame ImageExportAutomaticFrame(OfficeXmlNode chartSpace, ExcelPartRef workbookPart) =>
+            OfficeOpenXmlChartAutomaticFrame.Read(chartSpace, ImageExportTextScheme(workbookPart),
+                OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(ChartPartRef().AsChartPart()));
     }
 }

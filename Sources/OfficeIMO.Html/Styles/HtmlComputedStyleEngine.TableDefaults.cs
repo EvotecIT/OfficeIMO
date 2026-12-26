@@ -18,14 +18,24 @@ public static partial class HtmlComputedStyleEngine {
         if (element.NamespaceUri != "http://www.w3.org/1999/xhtml") return;
         // The align attribute is a presentational hint below author CSS and above the th default.
         // HTML maps it to text-align for table parts and for the legacy block elements.
-        if (element.LocalName is "td" or "th" or "tr" or "thead" or "tbody" or "tfoot"
-                or "p" or "div" or "h1" or "h2" or "h3" or "h4" or "h5" or "h6"
-            && ResolveTableAlignAttribute(element) is string hint) {
-            // On div, HTML's legacy alignment also aligns the child blocks, which the
-            // -webkit- keywords express.
-            if (element.LocalName == "div" && hint is "left" or "right" or "center") hint = "-webkit-" + hint;
+        bool textOnly = element.LocalName is "p" or "h1" or "h2" or "h3" or "h4" or "h5" or "h6";
+        string? hint = element.LocalName == "center" ? "center"
+            : textOnly || element.LocalName is "div" or "td" or "th" or "tr" or "thead" or "tbody" or "tfoot"
+                ? ResolveTableAlignAttribute(element) : null;
+        if (hint != null) {
+            // On div, center and table parts, HTML's legacy alignment also aligns the child blocks,
+            // which the -webkit- keywords express.
+            if (!textOnly && hint is "left" or "right" or "center") hint = "-webkit-" + hint;
             ApplyHtmlUserAgentDefault("text-align", hint, hasLocalDeclaration, properties,
                 inheritedProperties, resetProperties, originRevertedProperties, cascadePriorities, cascadeTraces);
+            return;
+        }
+        if (element.LocalName == "table") {
+            // Legacy alignment places a nested table without aligning the text in its cells.
+            if (parentProperties != null && parentProperties.TryGetValue("text-align", out string? outer)
+                && (outer.StartsWith("-webkit-", StringComparison.OrdinalIgnoreCase) || outer.StartsWith("-moz-", StringComparison.OrdinalIgnoreCase)))
+                ApplyHtmlUserAgentDefault("text-align", "start", hasLocalDeclaration, properties,
+                    inheritedProperties, resetProperties, originRevertedProperties, cascadePriorities, cascadeTraces);
             return;
         }
         if (element.LocalName != "th") return;

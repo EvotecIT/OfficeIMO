@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4817,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Loading a one-page PDF and reading its text takes 6 to 11% less time, and long reports take 4 to 9% less time. The text is unchanged."
+}

@@ -20,25 +20,12 @@ internal static class OfficeTextListMarkerNormalizer {
         [0xDE] = "\u21d2", [0xE0] = "\u25ca"
     };
 
-    // Unicode equivalents of the Wingdings glyphs used as bullets and check marks.
-    private static readonly Dictionary<int, string> WingdingsGlyphs = new() {
-        [0x46] = "\u261e", [0x4A] = "\u263a", [0x4C] = "\u2639",
-        [0x6C] = "\u25cf", [0x6D] = "\u274d", [0x6E] = "\u25a0", [0x6F] = "\u25a1",
-        [0x70] = "\u25fb", [0x71] = "\u2751", [0x72] = "\u2752", [0x73] = "\u2b27",
-        [0x74] = "\u29eb", [0x75] = "\u25c6", [0x76] = "\u2756", [0x77] = "\u2b25",
-        [0x78] = "\u2327", [0x7A] = "\u2318",
-        [0x9E] = "\u00b7", [0x9F] = "\u2022", [0xA1] = "\u25cb", [0xA4] = "\u25c9",
-        [0xA7] = "\u25aa", [0xA8] = "\u25fb", [0xAB] = "\u2605",
-        [0xD8] = "\u27a2", [0xE8] = "\u2794", [0xF0] = "\u21e8",
-        [0xFB] = "\u2717", [0xFC] = "\u2714", [0xFD] = "\u2612", [0xFE] = "\u2611"
-    };
-
     internal static (string Marker, bool UseTextFont) Normalize(string marker, string? fontFamily) {
         string trimmed = marker.Trim();
         if (trimmed.Length == 0) return (string.Empty, false);
-        Dictionary<int, string>? glyphs = ResolveSymbolGlyphs(fontFamily);
-        bool symbolFont = glyphs != null || IsUnmappedSymbolFont(fontFamily);
-        if (!symbolFont) {
+        bool symbol = string.Equals(fontFamily, "Symbol", StringComparison.OrdinalIgnoreCase);
+        bool dingbats = OfficeSymbolFontEncoding.IsKnown(fontFamily);
+        if (!symbol && !dingbats && !IsUnmappedSymbolFont(fontFamily)) {
             // A private-use code outside a known symbol font still means a symbol glyph.
             return trimmed == "\uf0b7" ? ("\u2022", true) : (marker, false);
         }
@@ -49,8 +36,12 @@ internal static class OfficeTextListMarkerNormalizer {
             if (code > 0xFF) {
                 // Characters beyond the single-byte symbol range are already Unicode.
                 builder.Append(character);
-            } else if (glyphs != null && glyphs.TryGetValue(code, out string? glyph)) {
+            } else if (symbol && SymbolGlyphs.TryGetValue(code, out string? glyph)) {
                 builder.Append(glyph);
+            } else if (dingbats && (trimmed.Length == 1 || code > '@') &&
+                OfficeSymbolFontEncoding.TryGetScalar(fontFamily, code, out int scalar) && scalar <= char.MaxValue) {
+                // Symbols beyond the basic plane are left out: text fonts rarely have them.
+                builder.Append((char)scalar);
             } else if (trimmed.Length == 1) {
                 // A single symbol-font code is a bullet glyph with no portable
                 // meaning without the font; a bullet keeps the list readable.
@@ -64,15 +55,8 @@ internal static class OfficeTextListMarkerNormalizer {
         return (builder.ToString(), true);
     }
 
-    private static Dictionary<int, string>? ResolveSymbolGlyphs(string? fontFamily) {
-        if (string.Equals(fontFamily, "Symbol", StringComparison.OrdinalIgnoreCase)) return SymbolGlyphs;
-        if (string.Equals(fontFamily, "Wingdings", StringComparison.OrdinalIgnoreCase)) return WingdingsGlyphs;
-        return null;
-    }
-
     private static bool IsUnmappedSymbolFont(string? fontFamily) =>
         string.Equals(fontFamily, "Wingdings 2", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(fontFamily, "Wingdings 3", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(fontFamily, "Webdings", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(fontFamily, "Marlett", StringComparison.OrdinalIgnoreCase);
 }

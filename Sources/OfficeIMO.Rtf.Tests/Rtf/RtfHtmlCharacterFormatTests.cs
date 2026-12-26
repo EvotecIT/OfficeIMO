@@ -115,7 +115,7 @@ public class RtfHtmlCharacterFormatTests {
         Assert.False(plain.DoubleStrikethrough);
 
         string rtf = document.ToRtf();
-        Assert.Contains(@"\striked Double\striked0", rtf, StringComparison.Ordinal);
+        Assert.Contains(@"\striked1 Double\striked0", rtf, StringComparison.Ordinal);
 
         RtfRun roundTripDoubled = RtfDocument.Parse(rtf).Paragraphs[0].Runs.Single(run => run.Text == "Double");
         Assert.Equal(OfficeTextDecorationStyle.Double, roundTripDoubled.StrikethroughStyle);

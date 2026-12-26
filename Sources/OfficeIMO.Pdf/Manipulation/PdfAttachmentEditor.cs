@@ -50,11 +50,12 @@ internal static class PdfAttachmentEditor {
             .ToArray();
         IReadOnlyDictionary<string, string> retainedOriginalNames = session.RetainedOriginalNames;
         bool removedFileAttachmentAnnotations = false;
+        PdfFileVersion writtenVersion = default;
         byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(pdf, readOptions, null, (objects, security) => {
             removedFileAttachmentAnnotations = RewriteAttachmentGraph(
                 objects, security, targetEntries, retainedOriginalNames, cancellationToken);
             return security.InfoObjectNumber.HasValue && objects.ContainsKey(security.InfoObjectNumber.Value) ? security.InfoObjectNumber : null;
-        }, cancellationToken: cancellationToken);
+        }, captureFileVersion: version => writtenVersion = version, cancellationToken: cancellationToken);
         PdfLoadOptions outputReadOptions = PdfLoadOptions.WithMinimumInputBytes(
             PdfLoadOptions.Resolve(readOptions),
             output.LongLength);
@@ -62,6 +63,7 @@ internal static class PdfAttachmentEditor {
         ValidateAttachmentGraph(output, target.Length, outputReadOptions, cancellationToken);
         if (validations.Any(static validation => !validation.IsValid)) throw new InvalidOperationException("PDF attachment post-save validation failed; the artifact was not returned.");
         var preservationOptions = new PdfRewritePreservationOptions {
+            WriterFileVersion = writtenVersion,
             OriginalReadOptions = readOptions,
             RewrittenReadOptions = outputReadOptions,
             PreserveAnnotations = !removedFileAttachmentAnnotations,

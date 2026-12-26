@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using System.Text;
 using System.Text.Json;
 using OfficeIMO.Html;
@@ -45,6 +46,59 @@ public class PdfComplianceGateTests {
 
         Assert.Equal(0, result.ExitCode);
         Assert.NotEmpty(result.GetDiagnosticText());
+    }
+
+    [Theory]
+    [InlineData(PdfComplianceProfile.PdfA1B, "1b", true)]
+    [InlineData(PdfComplianceProfile.PdfA1B, "1b", false)]
+    [InlineData(PdfComplianceProfile.PdfA1A, "1a", true)]
+    [InlineData(PdfComplianceProfile.PdfA1A, "1a", false)]
+    public void VeraPdfGate_AcceptsPdfA1WithFlattenedImagesAndShadows(PdfComplianceProfile profile, string flavour, bool openTypeCff) {
+        byte[] pdf = CreatePdfA1Document(profile, openTypeCff, OfficeColor.FromRgb(20, 40, 60)).ToBytes();
+        string raw = Encoding.ASCII.GetString(pdf);
+
+        Assert.StartsWith("%PDF-1.4", raw, StringComparison.Ordinal);
+        Assert.DoesNotContain("/SMask", raw, StringComparison.Ordinal);
+        Assert.Equal(1, PdfInspector.Inspect(pdf).XmpMetadata!.PdfAPart);
+        PdfExternalValidator validator = PdfExternalValidator.VeraPdf(flavour);
+        if (!validator.IsAvailable) {
+            PdfExternalValidator.SkipUnlessRequired(validator);
+            return;
+        }
+        PdfExternalProcessResult result = validator.Run(pdf, "officeimo-pdfa" + flavour + ".pdf");
+        Assert.True(result.ExitCode == 0, result.GetDiagnosticText());
+    }
+
+    [Fact]
+    public void PdfA1RefusesContentThatStillNeedsTransparency() {
+        PdfDocument document = CreatePdfA1Document(PdfComplianceProfile.PdfA1B, openTypeCff: true, OfficeColor.FromRgba(20, 40, 60, 128));
+
+        Exception refusal = Assert.ThrowsAny<Exception>(() => document.ToBytes());
+
+        Assert.Contains("readback-pdfa1-content", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("page 1", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("opacity", refusal.Message, StringComparison.Ordinal);
+    }
+
+    private static PdfDocument CreatePdfA1Document(PdfComplianceProfile profile, bool openTypeCff, OfficeColor shapeFill) {
+        byte[] font = File.ReadAllBytes((openTypeCff ? PdfComplianceTestFonts.FindBundledOpenTypeCffFont() : PdfComplianceTestFonts.FindBundledTrueTypeFont())!);
+        var raster = new OfficeRasterImage(4, 4);
+        raster.SetPixel(1, 1, OfficeColor.FromRgba(200, 40, 60, 96));
+        raster.SetPixel(2, 2, OfficeColor.FromRgb(200, 40, 60));
+        byte[] png = OfficePngWriter.Encode(raster);
+        OfficeShape box = OfficeShape.Rectangle(120, 40);
+        box.FillColor = shapeFill;
+        box.Shadow = new OfficeShadow(OfficeColor.Black, 0.4, 2, 2, 4);
+        return PdfDocument.Create(new PdfCreateOptions()
+                .PdfA(profile, "en-US")
+                .EmbedStandardFont(PdfStandardFont.Helvetica, font, "PDF/A-1 text")
+                .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "PDF/A-1 text"))
+            .Watermark(PdfTestWatermarks.Image(png, width: 200, height: 200, opacity: 0.2, rotationDegrees: 0))
+            .WithInfo(title: "Archive", author: "Records")
+            .H1("Archive")
+            .Paragraph(paragraph => paragraph.AddText("Kept as PDF 1.4."))
+            .Image(png, 40, 40, altText: "Red marks")
+            .Shape(box, style: new PdfDrawingStyle { AltText = "Box" });
     }
 
     [Fact]

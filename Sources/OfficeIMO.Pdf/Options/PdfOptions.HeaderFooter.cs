@@ -136,6 +136,12 @@ public sealed partial class PdfCreateOptions {
     }
     internal bool HasExplicitPageNumberStart => _hasExplicitPageNumberStart;
 
+    /// <summary>Counts the first page as page zero, as an imported document does to leave its cover page out of the numbering.</summary>
+    internal void StartPageNumbersAtZero() {
+        _pageNumberStart = 0;
+        _hasExplicitPageNumberStart = true;
+    }
+
     /// <summary>Visible numbering style for generated page tokens. Default Arabic.</summary>
     public PdfPageNumberStyle PageNumberStyle {
         get => _pageNumberStyle;

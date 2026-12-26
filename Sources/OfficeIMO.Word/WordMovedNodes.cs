@@ -45,6 +45,7 @@ namespace OfficeIMO.Word {
                     trees.Add(from, map);
                 }
                 Record(map, target, from, content.Node, to, inserted.Node);
+                target.CarryPropertyFields(source, from, map);
                 // Tables whose grid follows their cell widths keep doing so in the copy, nested ones included.
                 WordTable.CopyGridNormalizationState(content, inserted);
                 // The destination caches whether its body holds a field or content control; the copy can add one.

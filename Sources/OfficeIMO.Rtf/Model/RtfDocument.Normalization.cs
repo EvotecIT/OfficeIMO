@@ -51,6 +51,13 @@ public sealed partial class RtfDocument {
     internal void RecordUnboundStyleSyntax(string name, int position, bool isDestination, bool isLoss) =>
         RecordUnbound(isDestination ? "RtfNormalizationStyleDestinationOmitted" : "RtfNormalizationStyleControlOmitted", "Style setting '" + name + "'", name, position, isLoss);
 
+    internal void RecordRemovedControlCharacters() {
+        const string code = "RtfNormalizationControlCharactersOmitted";
+        if (_sourceNormalizationDiagnostics.Any(diagnostic => diagnostic.Code == code)) return;
+        _sourceNormalizationDiagnostics.Add(new RtfConversionDiagnostic(OfficeDiagnosticSeverity.Warning, code,
+            "The text holds control characters, which aren't kept.", RtfConversionAction.Omitted));
+    }
+
     internal void RecordDroppedComplexScriptFormatting() =>
         _sourceNormalizationDiagnostics.Add(new RtfConversionDiagnostic(OfficeDiagnosticSeverity.Warning, "RtfNormalizationComplexScriptFormattingOmitted",
             "Right-to-left or complex-script text has its own font, size, bold or italic setting, which isn't kept.", RtfConversionAction.Omitted));

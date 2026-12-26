@@ -12,6 +12,9 @@ internal sealed class RowBlock : IPdfBlock {
     internal double? GapOverride => _gap;
     internal PdfRowStyle? StyleSnapshot => _style;
 
+    /// <summary>Whether the first column is on the right.</summary>
+    internal bool IsRightToLeft { get; set; }
+
     public RowBlock() {
         _columnsView = new System.Collections.ObjectModel.ReadOnlyCollection<RowColumn>(_columns);
     }

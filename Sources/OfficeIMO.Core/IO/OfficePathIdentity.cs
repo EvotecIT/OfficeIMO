@@ -200,6 +200,18 @@ namespace OfficeIMO.Internal {
             FileShare share = FileShare.Read) =>
             OpenRegularFileForRead(path, physicalRoot, bufferSize, share, out _);
 
+        /// <summary>Opens a regular file that other programs may be writing to, without locking it.</summary>
+        /// <remarks>
+        /// On Unix a <see cref="FileStream"/> made from a path always takes a lock. On macOS that lock and the byte range locks of
+        /// SQLite exclude each other, so the open fails while a database is written, and the database can't be written while it is open.
+        /// </remarks>
+        internal static FileStream OpenForReadWithoutLock(string path, int bufferSize) {
+            ArgumentException.ThrowIfNullOrEmpty(path);
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux) && !IsDarwinFileSystem)
+                return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize, FileOptions.SequentialScan);
+            return OpenUnixRegularFileForRead(path, bufferSize, asManaged: true);
+        }
+
         /// <summary>Opens a regular file inside <paramref name="physicalRoot"/> and returns the opened file's physical path.</summary>
         internal static FileStream OpenRegularFileForRead(string path, string physicalRoot, int bufferSize,
             FileShare share, out string openedPhysicalPath) {

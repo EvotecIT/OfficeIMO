@@ -249,7 +249,7 @@ namespace OfficeIMO.Excel {
 
             internal override bool RequestsFullCalculation(ExcelSheet sheet) {
                 OfficeXmlNode calculation = _document.WorkbookRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "calcPr");
-                return calculation.BooleanAttribute("fullCalcOnLoad") == true
+                return calculation.BooleanAttribute("fullCalcOnLoad") == true && !_document.RequestedCalculationForStaleResults
                     || calculation.BooleanAttribute("forceFullCalc") == true
                     || sheet.SheetRequestsFullCalculationOnLoad;
             }

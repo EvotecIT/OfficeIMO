@@ -23,11 +23,12 @@ internal static class OfficeIndicProfiles {
             OfficeIndicScript.Telugu => "tel2",
             OfficeIndicScript.Kannada => "knd2",
             OfficeIndicScript.Malayalam => "mlm2",
+            OfficeIndicScript.Sinhala => "sinh",
             _ => null
         };
     }
 
-    internal static bool IsActiveTag(string tag) => tag is "dev2" or "bng2" or "gur2" or "gjr2" or "ory2" or "tml2" or "tel2" or "knd2" or "mlm2";
+    internal static bool IsActiveTag(string tag) => tag is "dev2" or "bng2" or "gur2" or "gjr2" or "ory2" or "tml2" or "tel2" or "knd2" or "mlm2" or "sinh";
 
     internal static bool MovesBeforeSubjoined(int scalar, string tag) => tag switch {
         "ory2" => scalar is 0x0B01 or 0x0B3F or 0x0B56,

@@ -1,0 +1,23 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.1",
+  "id": "excel",
+  "title": "OfficeIMO.Excel",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "entries": [
+    {
+      "id": "excel-debug-order-check-option",
+      "title": "The debug-only worksheet order option is removed",
+      "action": "remove",
+      "old": [
+        "ExcelExecutionPolicy.UseOpenXmlValidatorInDebug"
+      ],
+      "new": [
+        "ExcelExecutionPolicy.WorksheetValidation"
+      ],
+      "replacement": "It had no effect in the released packages, only in debug builds of OfficeIMO. Delete the assignment; `WorksheetValidation` controls the worksheet checks."
+    }
+  ]
+}

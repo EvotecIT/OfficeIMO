@@ -23,9 +23,12 @@ internal sealed partial class OlmStoreReader {
                 ContentLineComponent[] zones = calendar.GetComponents("VTIMEZONE").ToArray();
                 if (calendar.Calendars.Count != 1 || zones.Length != 1)
                     throw new InvalidDataException("The OLM timezone source requires one calendar and one VTIMEZONE.");
-                if (!IcsCalendarCodec.TryConvertTimeZone(zones[0], out OutlookTimeZoneDefinition? zone,
-                        out string? error, allowMicrosoft1601PlaceholderDates: true))
+                if (!IcsCalendarZones.TryReadComponent(zones[0], out IcsClock? clock, out string? error))
                     throw new InvalidDataException(error);
+                string id = IcsCalendarZones.GetId(zones[0]) ?? throw new InvalidDataException("VTIMEZONE requires one non-empty TZID.");
+                OutlookTimeZoneDefinition zone = OutlookTimeZoneRules.TryCreate(clock!, id,
+                    (appointment.Start ?? DateTimeOffset.FromUnixTimeSeconds(0)).UtcTicks, null) ??
+                    throw new InvalidDataException("The embedded VTIMEZONE cannot be represented by Outlook rules.");
                 appointment.StartTimeZone = zone;
                 appointment.RecurrenceTimeZone = zone;
             } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException || exception is FormatException ||
@@ -155,7 +158,7 @@ internal sealed partial class OlmStoreReader {
     }
 
     private void RecordProjectionIssue(EmailDocument document, string code, string message, string location) {
-        _diagnostics.Add(new EmailStoreDiagnostic(code, message, OfficeDiagnosticSeverity.Warning, location));
+        _diagnostics.Add(EmailDiagnostic.ForStore(code, message, OfficeDiagnosticSeverity.Warning, location));
         document.MimeSemanticProjectionIsIncomplete = true;
         string[] previous = document.Properties.TryGetValue("Olm:ProjectionIssues", out object? value) && value is string[] issues
             ? issues : Array.Empty<string>();

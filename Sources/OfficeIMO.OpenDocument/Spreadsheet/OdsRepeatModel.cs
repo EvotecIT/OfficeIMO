@@ -15,11 +15,14 @@ internal static class OdsRepeatModel {
         element.SetAttributeValue(attribute, value == 1 ? (long?)null : value);
     }
 
-    internal static XElement Split(XElement element, XName repeatAttribute, long offset) {
+    /// <summary>Isolates <paramref name="length"/> logical items starting at <paramref name="offset"/> as one element.</summary>
+    internal static XElement Split(XElement element, XName repeatAttribute, long offset, long length = 1) {
         long count = Read(element, repeatAttribute);
         ArgumentOutOfRangeException.ThrowIfNegative(offset);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(offset, count);
-        if (count == 1) return element;
+        ArgumentOutOfRangeException.ThrowIfLessThan(length, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, count - offset);
+        if (count == length) return element;
 
         var replacements = new List<XElement>(3);
         if (offset > 0) {
@@ -28,9 +31,9 @@ internal static class OdsRepeatModel {
             replacements.Add(before);
         }
         XElement target = new XElement(element);
-        Set(target, repeatAttribute, 1);
+        Set(target, repeatAttribute, length);
         replacements.Add(target);
-        long afterCount = count - offset - 1;
+        long afterCount = count - offset - length;
         if (afterCount > 0) {
             XElement after = new XElement(element);
             Set(after, repeatAttribute, afterCount);

@@ -1,0 +1,52 @@
+using Xunit;
+using System.Text;
+using OfficeIMO.Reader;
+using OfficeIMO.Reader.OpenDocument;
+
+namespace OfficeIMO.Tests;
+
+public sealed class ReaderOpenDocumentTextOutsideBlocksTests {
+    private const string Box = "svg:x=\"2cm\" svg:y=\"3cm\" svg:width=\"8cm\" svg:height=\"2cm\"";
+
+    [Fact]
+    public void Reader_ShowsEachCommentFormulaIndexAndTextBoxOnce() {
+        byte[] file = Text("<style:header><text:p>Headerword<draw:frame " + Box + "><draw:text-box><text:p>Logoword</text:p></draw:text-box></draw:frame></text:p></style:header>",
+            "<text:p>Body<text:note text:note-class=\"footnote\"><text:note-citation>1</text:note-citation><text:note-body><text:p>Noteword</text:p><table:table><table:table-row><table:table-cell><text:p>Tableword<office:annotation><text:p>Innerword</text:p></office:annotation></text:p></table:table-cell></table:table-row></table:table></text:note-body></text:note><office:annotation><dc:creator>Ann</dc:creator><text:p>Commentword</text:p></office:annotation></text:p>" +
+            "<text:table-of-content><text:index-body><text:p>Entryword</text:p></text:index-body></text:table-of-content>" +
+            "<draw:frame text:anchor-type=\"page\" " + Box + "><draw:text-box><text:p>Boxword</text:p></draw:text-box></draw:frame>" +
+            "<text:p><draw:frame " + Box + "><draw:object><math:math><math:mi>mathword</math:mi></math:math></draw:object></draw:frame></text:p>");
+        OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build().ReadDocument(file, "sample.fodt");
+
+        string text = string.Join("\n", result.Chunks.Select(chunk => chunk.Text));
+        string blocks = string.Join("\n", result.Blocks.Select(block => block.Text));
+        foreach (string word in new[] { "Body", "Commentword", "Entryword", "Boxword", "mathword", "Headerword", "Logoword", "Noteword", "Tableword", "Innerword" }) {
+            Assert.Equal(2, text.Split(new[] { word }, StringSplitOptions.None).Length);
+            Assert.Equal(2, blocks.Split(new[] { word }, StringSplitOptions.None).Length);
+        }
+    }
+
+    [Fact]
+    public void Reader_KeepsSlideFootersAndLeavesRowsPastTheLimitOut() {
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
+        const string Row = "<table:table-row><table:table-cell><text:p>{0}</text:p></table:table-cell></table:table-row>";
+        byte[] text = Text("<style:header><table:table>" + string.Format(Row, "Rowone") + string.Format(Row, "Rowtwo") + "</table:table></style:header>", "<text:p>Body</text:p>");
+        OfficeDocumentReadResult document = reader.ReadDocument(text, "sample.fodt", new ReaderOptions { MaxTableRows = 1 });
+        Assert.Contains(document.Blocks, block => block.Text.Contains("Rowone", StringComparison.Ordinal));
+        Assert.DoesNotContain(document.Blocks, block => block.Text.Contains("Rowtwo", StringComparison.Ordinal));
+
+        byte[] slides = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(Text(string.Empty, "<presentation:footer-decl presentation:name=\"f\">Footerword</presentation:footer-decl><draw:page draw:name=\"p\" draw:master-page-name=\"Standard\" presentation:use-footer-name=\"f\"/>"))
+            .Replace("opendocument.text\"", "opendocument.presentation\"").Replace("office:text>", "office:presentation>")
+            .Replace("<office:document ", "<office:document xmlns:presentation=\"urn:oasis:names:tc:opendocument:xmlns:presentation:1.0\" "));
+        Assert.Contains(reader.ReadDocument(slides, "sample.fodp").Blocks, block => block.Text == "Footer: Footerword" && block.Location.Slide == 1);
+    }
+
+    private static byte[] Text(string headers, string body) {
+        return Encoding.UTF8.GetBytes("<office:document xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" " +
+            "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" " +
+            "xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" " +
+            "xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" xmlns:math=\"http://www.w3.org/1998/Math/MathML\" office:version=\"1.3\" " +
+            "office:mimetype=\"application/vnd.oasis.opendocument.text\"><office:automatic-styles><style:page-layout style:name=\"pm1\"><style:page-layout-properties fo:page-width=\"21cm\" fo:page-height=\"29.7cm\"/></style:page-layout></office:automatic-styles>" +
+            "<office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\">" + headers + "</style:master-page></office:master-styles>" +
+            "<office:body><office:text>" + body + "</office:text></office:body></office:document>");
+    }
+}

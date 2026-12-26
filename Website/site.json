@@ -441,6 +441,15 @@
         ]
       },
       {
+        "Name": "roadmap",
+        "Css": [
+          "/css/roadmap.css"
+        ],
+        "Js": [
+          "/js/roadmap.js"
+        ]
+      },
+      {
         "Name": "showcase",
         "Css": ["/css/showcase.css"],
         "Js": ["/js/showcase.js"]
@@ -562,6 +571,15 @@
           "product",
           "experience",
           "releases"
+        ]
+      },
+      {
+        "Match": "/roadmap/",
+        "Bundles": [
+          "global",
+          "product",
+          "experience",
+          "roadmap"
         ]
       },
       {
@@ -911,6 +929,31 @@
                 {
                   "Title": "PowerPoint to PDF",
                   "Url": "/browser/powerpoint-to-pdf/"
+                },
+                {
+                  "Title": "Images to PDF",
+                  "Url": "/browser/images-to-pdf/"
+                }
+              ]
+            },
+            {
+              "Title": "Fill in and mark",
+              "Items": [
+                {
+                  "Title": "Fill in a form",
+                  "Url": "/browser/fill-pdf-form/"
+                },
+                {
+                  "Title": "Sign PDF",
+                  "Url": "/browser/sign-pdf/"
+                },
+                {
+                  "Title": "Add page numbers",
+                  "Url": "/browser/add-page-numbers/"
+                },
+                {
+                  "Title": "Add watermark",
+                  "Url": "/browser/add-watermark/"
                 }
               ]
             },
@@ -1092,6 +1135,10 @@
         {
           "Title": "Upgrading",
           "Url": "/upgrading/"
+        },
+        {
+          "Title": "Roadmap",
+          "Url": "/roadmap/"
         }
       ]
     },

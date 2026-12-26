@@ -829,6 +829,15 @@ color and font schemes. Themes with related payloads are rejected rather than
 discarded. Imported theme graphs are retained during supported native edits;
 changing those graphs requires Open XML output.
 
+A workbook loaded from XLSX and saved as XLSB also keeps its pivot tables,
+links to other workbooks, sparklines, threaded comments, VBA project, custom XML
+parts, printer settings, header and footer pictures, dynamic arrays, custom table
+styles, sort orders and window position. Tables, drawings and comments can be
+added to a workbook loaded from XLSB. Slicers, timelines, chart sheets, embedded
+objects and pivot tables on OLAP or external data cannot be written yet: the save
+is refused with a list of them, or leaves them out and reports each one with
+`LossPolicy = OfficeLossPolicy.Report`.
+
 New XLSB workbooks use inline text cells by default. To deduplicate repeated
 text across worksheets, save with `new ExcelSaveOptions { XlsbUseSharedStrings = true }`.
 Set the option to `false` to select inline strings explicitly. Shared-string
@@ -1456,12 +1465,13 @@ these settings together, including optional `majorTickMark` and `minorTickMark` 
 Snapshots reject malformed secondary numeric settings and secondary logarithmic or reversed
 scales, display units, and explicit numeric crossing values.
 
-Managed chart images resolve source-linked axis formats from the referenced worksheet
-cells when those cells share one number format. For example, percentage cells formatted
-as `0%` produce percentage axis labels with no decimal places. An explicitly unlinked
-axis keeps the format supplied to `SetValueAxisNumberFormat`. Mixed formats, unresolved
-references, and sources beyond the format-resolution work bounds report
-`ChartAxisNumberFormatApproximation` and use the axis's declared format.
+Managed chart images take source-linked number formats from the referenced worksheet
+cells. For example, percentage cells formatted as `0%` produce percentage axis labels
+with no decimal places. A value axis uses the format of the first cell of its first
+series, and category names and data labels each use the format of their own cell. An
+explicitly unlinked axis keeps the format supplied to `SetValueAxisNumberFormat`.
+Unresolved references and sources beyond the format-resolution work bounds report
+`ChartAxisNumberFormatApproximation` and use the formats stored with the chart.
 
 ```csharp
 using OfficeIMO;
@@ -2002,7 +2012,12 @@ variants retain their separate direction and mode contracts.
 
 `OFFSET` resolves a single-cell value or a rectangular reference argument for
 functions such as `SUM`, within worksheet bounds and 32 reference levels.
-Multi-cell scalar results, implicit intersection and spills remain unsupported.
+Given a list of positions, `OFFSET` and `INDIRECT` return one reference for each,
+which `SUBTOTAL`, `N`, `T`, `COUNTIF`, `SUMIF` and the related functions calculate
+separately. `SUM(OFFSET(A1,{0;1},0))` hands such a list to a function that can't
+take one and stays uncalculated. `INDEX` with lists of rows and columns returns
+every element. `@` is stored as Excel stores it and takes the cell in the
+formula's own row or column.
 A defined name follows Excel's rule for relative references: `Data!$A1` in a name
 means column A of the row whose formula uses it, so write `$` in names that
 always refer to the same cells.
@@ -2139,6 +2154,17 @@ covers elapsed time such as `[h]:mm`, 12-hour clocks, fractions, conditions and 
 Locale prefixes such as `[$-409]` and `[$-en-US]` are accepted.
 `YEAR`, `MONTH`, `DAY`, `HOUR`, `MINUTE`, `SECOND`, `WEEKDAY`, `WEEKNUM`, `ISOWEEKNUM`, `EDATE`, `EOMONTH`
 and `DAYS` return `#NUM!` for a serial number below zero or after the year 9999.
+
+`IFS`, `SWITCH`, `REPLACE` and the date functions calculate every element of an
+array argument. `EDATE`, `EOMONTH`, `WEEKNUM`, `YEARFRAC`, `WORKDAY` and
+`NETWORKDAYS` came from an add-in and return `#VALUE!` for a range of several
+cells in such a formula, as in Excel; `EDATE(A1:A9+0,1)` calculates every cell.
+`LAMBDA` takes optional parameters, as in `LAMBDA(a,[b],...)`, and the functions
+that call a lambda also take a function name, as in `BYROW(A1:C9,SUM)`.
+
+When a loaded workbook is changed and a result rests on a formula that can't be
+calculated here, the saved file asks Excel to recalculate when it opens.
+Other workbooks keep their calculation settings.
 
 Array calculation uses the range owned by `SetArrayFormula`, or the existing
 array reference in an imported workbook. A fixed range must match the result
@@ -2319,7 +2345,7 @@ Author `TEXTJOIN` through the normal cell and array-formula APIs. The writer sto
 
 Author these functions through `CellFormula` or `SetArrayFormula` using ordinary names. The shared writer stores their [XLSX future-function prefixes](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/5d1b6d44-6fc1-4ecd-8fef-0b27406cc2bf), including nested calls: `IFNA(NA(),99)` becomes `_xlfn.IFNA(NA(),99)`. `GetFormulaText` returns the stored spelling. String literals, quoted sheet names and existing prefixes retain their text; oversized prefix expansion rejects the write before changing cells.
 
-The [native Excel reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/excel-future-functions-v16.113.3.json) covers 32 normal and single-cell array formulas, typed errors, no-match extrema and a native operand edit. Buffered and materialized authoring, saved/reopened calculation and escaped literal/reference text have separate regression coverage. Broader future functions retain their own qualification gates.
+The [native Excel reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/excel-future-functions-v16.113.3.json) covers 32 normal and single-cell array formulas, typed errors, no-match extrema and a native operand edit. Buffered and materialized authoring, saved/reopened calculation and escaped literal/reference text have separate regression coverage. The writer stores the prefixes of the other newer functions it knows in the same way, among them `XLOOKUP`, `LET`, `LAMBDA`, `TEXTSPLIT` and the `.DIST` and `.INV` statistics functions.
 
 ### Referenced values in aggregates
 

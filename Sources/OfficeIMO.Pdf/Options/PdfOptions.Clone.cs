@@ -6,6 +6,7 @@ public sealed partial class PdfCreateOptions {
         ValidateEmbeddedFileLimits();
         var clone = new PdfCreateOptions {
             PageWidth = PageWidth,
+            _contentDirection = _contentDirection,
             PageHeight = PageHeight,
             _backgroundColor = _backgroundColor,
             _hasExplicitBackgroundColor = _hasExplicitBackgroundColor,
@@ -54,8 +55,11 @@ public sealed partial class PdfCreateOptions {
             IncludeLayoutPageNumberLabels = IncludeLayoutPageNumberLabels,
             KeepLastUnstableAnchoredPictureLayout = KeepLastUnstableAnchoredPictureLayout,
             LineSpaceMayRunIntoFootnotes = LineSpaceMayRunIntoFootnotes,
+            UsesWord2010PictureLayout = UsesWord2010PictureLayout,
+            MaximumRunningContentShare = MaximumRunningContentShare,
+            DefersOversizedFootnotes = DefersOversizedFootnotes,
+            KeepsLinesOfDeferredFootnotes = KeepsLinesOfDeferredFootnotes,
             WordJustificationOverflowEms = WordJustificationOverflowEms,
-            CompressLastJustifiedLine = CompressLastJustifiedLine,
             LayoutPageNumberStyle = LayoutPageNumberStyle,
             LayoutPageNumberStyleUnsupported = LayoutPageNumberStyleUnsupported,
             PageLabelPrefix = PageLabelPrefix,
@@ -256,6 +260,11 @@ public sealed partial class PdfCreateOptions {
         clone._hasExplicitPageNumberStart = _hasExplicitPageNumberStart;
         clone._reapplyAfterFontFamily = _reapplyAfterFontFamily;
         if (_presetRunFonts != null) clone._presetRunFonts = new HashSet<string>(_presetRunFonts, StringComparer.OrdinalIgnoreCase);
+        if (_pendingScriptRuns != null) {
+            clone._pendingScriptRuns = _pendingScriptRuns.ToDictionary(pair => pair.Key,
+                pair => new HashSet<string>(pair.Value, StringComparer.Ordinal), StringComparer.Ordinal);
+            clone._pendingScriptBase = _pendingScriptBase;
+        }
         if (_presetFontFamilies != null) clone._presetFontFamilies = new HashSet<PdfStandardFont>(_presetFontFamilies);
         if (_automaticHyphenation) clone.UseAutomaticHyphenation(_automaticHyphenationLanguage);
         return clone;

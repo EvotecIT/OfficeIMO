@@ -1,8 +1,11 @@
+using AngleSharp.Dom;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
+    private readonly HashSet<IElement> _reportedTallTableTransforms = new();
+
     /// <summary>
     /// Retains row and content cuts when every overlapping cell can share the source slice.
     /// The active sweep is bounded by the occupied columns; each cell's content is
@@ -48,7 +51,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 int lastRow = rowIndex + cell.RowSpan - 1;
                 TableCellCutSafety safety = CreateTableCellCutSafety(cell,
                     lastRow, rowY + cell.ContentOffsetY,
-                    !row.IsHeader && !row.IsFooter
+                    !row.IsHeader && !row.IsFooter && !IsTransformedTableBox(row.Style) && !IsTransformedTableBox(row.GroupStyle)
                         && avoidedRows[rowIndex + cell.RowSpan] == avoidedRows[rowIndex]);
                 if (cell.RowSpan > 1) {
                     active.Add(safety);
@@ -118,7 +121,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             if (current.GroupElement != null
                 && ReferenceEquals(current.GroupElement, next.GroupElement)
-                && current.GroupStyle?.AvoidBreakInside == true) result[rowIndex] = false;
+                && (current.GroupStyle?.AvoidBreakInside == true || IsTransformedTableBox(current.GroupStyle))) result[rowIndex] = false;
         }
         safeBreakRanges = HtmlRenderBreakRange.Exclude(allowed, forbidden)
             .Select(range => range.Translate(rowStart)).ToArray();
@@ -126,11 +129,57 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return result;
     }
 
+    private static bool IsTransformedTableBox(HtmlRenderBoxStyle? style) => style != null && style.UsedTransform != "none";
+
+    private static bool HasTransformedPaint(TableRowLayout row) => IsTransformedTableBox(row.Style) || IsTransformedTableBox(row.GroupStyle)
+        || row.Cells.Any(cell => IsTransformedTableBox(cell.Style));
+
+    /// <summary>
+    /// A transformed cell, row or row group stays whole, because a page would otherwise cut its content where it stood before
+    /// the transform. One that is taller than a page has to be cut, so its text is kept and the transform is left out.
+    /// </summary>
+    private void LeaveOutTransformsOfTallTableBoxes(IReadOnlyList<TableRowLayout> rows, double spacing, double bodyCapacity) {
+        for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
+            CheckCancellation();
+            TableRowLayout row = rows[rowIndex];
+            if (!HasTransformedPaint(row)) continue;
+            // Body rows share the page with repeated headers and footers.
+            double capacity = row.IsHeader || row.IsFooter ? _activePageGeometry.ContentHeight : bodyCapacity;
+            if (IsTransformedTableBox(row.GroupStyle)) {
+                int end = rowIndex;
+                double height = 0D;
+                while (end < rows.Count && ReferenceEquals(rows[end].GroupElement, row.GroupElement)) height += rows[end++].Height + spacing;
+                HtmlRenderBoxStyle? plain = height > capacity + 0.0001D ? WithoutTransform(row.GroupStyle!, row.GroupElement!) : null;
+                if (plain != null) for (int index = rowIndex; index < end; index++) rows[index].GroupStyle = plain;
+            }
+            bool rowIsTall = row.Height > capacity + 0.0001D;
+            foreach (TableCellLayout cell in row.Cells) {
+                double height = Math.Max(GetSpanningHeight(rows, rowIndex, cell.RowSpan, spacing), cell.ContentOffsetY + cell.Inline.PagedPaintExtent);
+                if (height <= capacity + 0.0001D) continue;
+                rowIsTall = true;
+                if (IsTransformedTableBox(cell.Style)) cell.Style = WithoutTransform(cell.Style, cell.Element);
+            }
+            if (rowIsTall && IsTransformedTableBox(row.Style)) row.Style = WithoutTransform(row.Style, row.Element);
+        }
+
+        HtmlRenderBoxStyle WithoutTransform(HtmlRenderBoxStyle style, IElement element) {
+            string source = HtmlRenderStyleResolver.DescribeSource(element);
+            if (_reportedTallTableTransforms.Add(element)) {
+                _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.TransformValueUnsupported,
+                    "The CSS transform of a table cell, row or row group taller than a page was left out.", OfficeDiagnosticSeverity.Warning,
+                    source, "transform=" + style.UsedTransform, OfficeConversionLossKind.Omission);
+            }
+            HtmlRenderBoxStyle plain = style.Clone();
+            plain.TransformAppliesToBox = false;
+            return plain;
+        }
+    }
+
     private TableCellCutSafety CreateTableCellCutSafety(
         TableCellLayout cell, int lastRow, double contentY, bool ordinaryBody) {
         var ranges = new List<HtmlRenderAvoidBreakRange>(cell.Inline.AvoidBreakRanges
             .Where(range => (range.Scope & HtmlFragmentationScope.Page) != 0));
-        bool supported = ordinaryBody && !cell.Style.AvoidBreakInside && !IsVerticalWritingMode(cell.Style.WritingMode);
+        bool supported = ordinaryBody && !cell.Style.AvoidBreakInside && !IsTransformedTableBox(cell.Style) && !IsVerticalWritingMode(cell.Style.WritingMode);
         if (!supported) return new TableCellCutSafety(lastRow, contentY, cell.Inline.PagedPaintExtent,
             cell.Inline.BreakOffsets, Array.Empty<HtmlRenderAvoidBreakRange>(), false);
         foreach (HtmlRenderVisual visual in cell.Inline.Visuals) Collect(visual);

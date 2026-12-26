@@ -115,10 +115,10 @@ internal sealed partial class PdfAConverter {
 
     /// <summary>
     /// Writes a symbolic TrueType subset whose single (3,0) cmap maps each code to its glyph, as PDF/A requires of symbolic
-    /// TrueType fonts, which carry no Encoding entry. A ToUnicode map keeps the text the glyph names stand for.
+    /// TrueType fonts, which carry no Encoding entry. <paramref name="dingbats"/> is null for a font other than Symbol and ZapfDingbats. A ToUnicode map keeps the text the glyph names stand for.
     /// </summary>
     private void WriteSymbolicSubstitute(PdfDictionary font, PdfDictionary? descriptor, string plainName, PdfTrueTypeFontProgram program,
-        string?[] glyphNames, SortedDictionary<int, int> glyphs, bool dingbats) {
+        string?[] glyphNames, SortedDictionary<int, int> glyphs, bool? dingbats, PdfStandardFont? standardFont = null) {
         byte[] subset = program.BuildGlyphRetainingSubset(glyphs.Values.Append(0), PdfTrueTypeUnicodeCmap.BuildSymbolCmap(glyphs));
         string taggedName = program.SubsettingForbidden ? SanitizeFontName(plainName)
             : PdfSubsetTag.Apply(SanitizeFontName(plainName), glyphs.Values.Distinct().OrderBy(static glyph => glyph), subset);
@@ -155,9 +155,10 @@ internal sealed partial class PdfAConverter {
             int last = glyphs.Keys.Last();
             var widths = new PdfArray();
             for (int code = first; code <= last; code++) {
-                double width = glyphs.TryGetValue(code, out int glyph)
-                    ? PdfStandardFontWidths.TryGetSymbolicWidth1000(dingbats, glyphNames[code]!, out int standardWidth) ? standardWidth : program.GetExactGlyphWidth1000(glyph)
-                    : 0D;
+                double width = !glyphs.TryGetValue(code, out int glyph) ? 0D
+                    : dingbats is not bool symbolFont ? SubstituteWidth(font, code, glyphNames[code]!, standardFont, program, glyph)
+                    : PdfStandardFontWidths.TryGetSymbolicWidth1000(symbolFont, glyphNames[code]!, out int standardWidth) ? standardWidth
+                    : program.GetExactGlyphWidth1000(glyph);
                 widths.Items.Add(new PdfNumber(OfficeRounding.Round(width, 3)));
             }
             font.Items["FirstChar"] = new PdfNumber(first);

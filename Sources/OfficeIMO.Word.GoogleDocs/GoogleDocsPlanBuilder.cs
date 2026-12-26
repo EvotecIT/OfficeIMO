@@ -36,7 +36,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 if (section.PageSetup.GetFooter(OfficeHeaderFooterKind.First) != null) plan.FooterCount++;
             }
 
-            plan.RequiresIndexAwareSections = plan.SectionCount > 1 || plan.HeaderCount > 0 || plan.FooterCount > 0 || plan.FootnoteCount > 0;
+            plan.RequiresIndexAwareSections = plan.SectionCount > 1 || plan.HeaderCount > 0 || plan.FooterCount > 0 || plan.FootnoteCount > 0 || document.Endnotes.Count > 0;
 
             if (plan.ShapeCount > 0 || plan.TextBoxCount > 0) {
                 AddUnsupported(
@@ -85,7 +85,8 @@ namespace OfficeIMO.Word.GoogleDocs {
             }
 
             if (plan.EquationCount > 0) {
-                AddUnsupported(report, "Equations", "DOCS.EQUATION", plan.EquationCount, options.FallbackFor(options.UnsupportedFeatures.Equations), "equations", RasterizeUnavailable(options));
+                AddUnsupported(report, "Equations", "DOCS.EQUATION", plan.EquationCount, options.FallbackFor(options.UnsupportedFeatures.Equations), "equations", RasterizeUnavailable(options),
+                    "they are written as text on one line.");
             }
 
             if (plan.ImageCount > 0) {
@@ -105,7 +106,16 @@ namespace OfficeIMO.Word.GoogleDocs {
             }
 
             if (plan.NestedTableCount > 0) {
-                report.Add(OfficeDiagnosticSeverity.Information, "NestedTables", "Nested tables are present and may require staged insertion logic in Google Docs.");
+                report.Add(OfficeDiagnosticSeverity.Warning, "NestedTables",
+                    $"The document contains {plan.NestedTableCount} nested table(s); the text of their cells is written as paragraphs of the cell that holds them.",
+                    code: "DOCS.NESTED_TABLE.FLATTENED", action: TranslationAction.Flatten, count: plan.NestedTableCount);
+            }
+
+            int endnoteCount = document.Endnotes.Count;
+            if (endnoteCount > 0) {
+                report.Add(OfficeDiagnosticSeverity.Warning, "Endnotes",
+                    $"The document contains {endnoteCount} endnote(s); Google Docs has footnotes only, so they are written as footnotes.",
+                    code: "DOCS.ENDNOTE.FLATTENED", action: TranslationAction.Flatten, count: endnoteCount);
             }
 
             return plan;
@@ -128,7 +138,8 @@ namespace OfficeIMO.Word.GoogleDocs {
             int count,
             UnsupportedFeatureMode? mode,
             string description,
-            string? rasterizeUnavailable = LeaseRequired) {
+            string? rasterizeUnavailable = LeaseRequired,
+            string flattened = "a readable fallback notice will be inserted in the Google document.") {
             switch (mode) {
                 case null:
                     report.Add(
@@ -152,7 +163,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     report.Add(
                         OfficeDiagnosticSeverity.Warning,
                         feature,
-                        $"The document contains {count} {description}; a readable fallback notice will be inserted in the Google document.",
+                        $"The document contains {count} {description}; {flattened}",
                         code: codePrefix + ".FLATTENED",
                         action: TranslationAction.Flatten,
                         count: count);

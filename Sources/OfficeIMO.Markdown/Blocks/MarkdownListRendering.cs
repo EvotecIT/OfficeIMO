@@ -14,24 +14,97 @@ internal static class MarkdownListRendering {
             sb.Append(attributeBlock).AppendLine();
         }
 
+        MarkdownWriteContext? context = MarkdownRenderContext.WriteContext;
+        char avoidedMarker = context?.TakeListMarkerToAvoid() ?? '\0';
+        char writtenMarker = '\0';
         int topLevelIndex = 0;
-
+        bool[]? looseItems = FindLooseItems(items);
+        // Where the content of the last item at each level starts; its nested items are written there.
+        var contentIndents = new List<string>();
         for (int idx = 0; idx < items.Count; idx++) {
             var item = items[idx];
-            string baseIndent = new string(' ', item.Level * 2);
+            int level = Math.Max(0, item.Level);
             string marker = markerFactory(item, topLevelIndex);
-            if (item.Level == 0) {
+            if (level == 0) {
                 topLevelIndex++;
             }
 
-            string firstPrefix = baseIndent + marker;
-            string contPrefix = baseIndent + new string(' ', marker.Length);
+            if (avoidedMarker != '\0' && level == 0) {
+                marker = ReplaceMarker(marker, avoidedMarker);
+            }
 
-            AppendItemMarkdown(sb, RenderItemMarkdown(item), baseIndent, firstPrefix, contPrefix);
-            AppendChildrenMarkdown(sb, item, baseIndent, contPrefix);
+            if (level == 0) {
+                writtenMarker = GetMarkerCharacter(marker);
+            }
+
+            string baseIndent = level == 0 ? string.Empty
+                : level <= contentIndents.Count ? contentIndents[level - 1]
+                : new string(' ', level * 2);
+            string contentIndent = baseIndent + new string(' ', marker.Length + 1);
+            if (contentIndents.Count > level) {
+                contentIndents.RemoveRange(level, contentIndents.Count - level);
+            }
+
+            while (contentIndents.Count < level) {
+                contentIndents.Add(new string(' ', (contentIndents.Count + 1) * 2));
+            }
+
+            contentIndents.Add(contentIndent);
+
+            // A blank line makes the list it belongs to loose, so it is written only where the list already is.
+            if (idx > 0 && looseItems != null && looseItems[level > items[idx - 1].Level ? idx - 1 : idx]) {
+                sb.AppendLine();
+            }
+
+            AppendItemMarkdown(sb, item, looseItems?[idx] == true, baseIndent + marker, contentIndent);
         }
 
+        context?.SetWrittenListMarker(writtenMarker);
         return MarkdownStringBuilderCache.GetTrimmedStringAndRelease(sb);
+    }
+
+    // The items whose list is loose, by the rule the HTML output uses, or null when none is.
+    private static bool[]? FindLooseItems(IReadOnlyList<ListItem> items) {
+        bool[]? loose = null;
+        for (int index = 0; index < items.Count; index++) {
+            if (!items[index].RequiresLooseListRendering()) {
+                continue;
+            }
+
+            loose ??= new bool[items.Count];
+            if (loose[index]) {
+                continue;
+            }
+
+            int level = items[index].Level;
+            for (int i = index; i >= 0 && items[i].Level >= level; i--) {
+                if (items[i].Level == level) loose[i] = true;
+            }
+
+            for (int i = index + 1; i < items.Count && items[i].Level >= level; i++) {
+                if (items[i].Level == level) loose[i] = true;
+            }
+        }
+
+        return loose;
+    }
+
+    private static char GetMarkerCharacter(string marker) => marker[marker.Length - 1];
+
+    // A list written right after another one with the same marker would continue it.
+    private static string ReplaceMarker(string marker, char avoided) {
+        char current = GetMarkerCharacter(marker);
+        if (current != avoided) {
+            return marker;
+        }
+
+        char replacement = current switch {
+            '.' => ')',
+            ')' => '.',
+            '-' => '*',
+            _ => '-'
+        };
+        return marker.Substring(0, marker.Length - 1) + replacement;
     }
 
     internal static string RenderHtml(
@@ -176,21 +249,97 @@ internal static class MarkdownListRendering {
         sb.Append("</").Append(listTag).Append('>');
     }
 
-    private static void AppendItemMarkdown(System.Text.StringBuilder sb, string content, string baseIndent, string firstPrefix, string contPrefix) {
-        if (content == null) content = string.Empty;
-        var lines = content.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-        for (int i = 0; i < lines.Length; i++) {
-            string line = lines[i];
-            if (i == 0) {
-                sb.Append(firstPrefix).AppendLine(line);
+    private static void AppendItemMarkdown(StringBuilder sb, ListItem item, bool isLoose, string marker, string contentIndent) {
+        sb.Append(marker).Append(' ');
+        string content = NormalizeLineEndings(RenderItemMarkdown(item));
+        IMarkdownBlock? previous = null;
+        bool isFirst = true;
+        if (item.IsTask) {
+            sb.Append(item.Checked ? "[x] " : "[ ] ");
+        }
+
+        if (!string.IsNullOrEmpty(content) || item.NestedBlockCount == 0) {
+            AppendIndentedLines(sb, content, contentIndent, startsOnMarkerLine: true);
+            previous = item.LeadParagraphBlock;
+            isFirst = false;
+        }
+
+        for (int index = 0; index < item.NestedBlockCount; index++) {
+            var child = item.NestedBlocks[index];
+            string markdown = NormalizeLineEndings(MarkdownBlockRenderDispatcher.RenderMarkdownAfter(previous, child));
+            if (string.IsNullOrWhiteSpace(markdown)) {
                 continue;
             }
-            if (line.Length == 0) {
-                sb.Append(baseIndent).AppendLine();
-            } else {
-                sb.Append(contPrefix).AppendLine(line);
+
+            if (child is HorizontalRuleBlock && markdown.StartsWith("---", StringComparison.Ordinal)
+                && (isFirst ? GetMarkerCharacter(marker) == '-' : !isLoose)) {
+                // "- ---" is one thematic break, and "---" under text makes it a heading.
+                markdown = "***" + markdown.Substring(3);
             }
+
+            if (isFirst) {
+                if (markdown[0] is ' ' or '\t' or '\n' or '\r') {
+                    // Spaces after the marker would move the start of the content.
+                    sb.AppendLine();
+                    AppendIndentedLines(sb, markdown, contentIndent, startsOnMarkerLine: false);
+                } else {
+                    AppendIndentedLines(sb, markdown, contentIndent, startsOnMarkerLine: true);
+                }
+            } else {
+                if (isLoose || NeedsBlankLineBetween(previous!, child, markdown)) {
+                    sb.AppendLine();
+                }
+
+                AppendIndentedLines(sb, markdown, contentIndent, startsOnMarkerLine: false);
+            }
+
+            previous = child;
+            isFirst = false;
         }
+
+        if (isFirst) {
+            sb.AppendLine();
+        }
+    }
+
+    // Every line ending starts a line that has to be indented.
+    private static string NormalizeLineEndings(string text) =>
+        text.IndexOf('\r') < 0 ? text : text.Replace("\r\n", "\n").Replace('\r', '\n');
+
+    private static void AppendIndentedLines(StringBuilder sb, string markdown, string indent, bool startsOnMarkerLine) {
+        int start = 0;
+        while (true) {
+            int newline = markdown.IndexOf('\n', start);
+            int end = newline < 0 ? markdown.Length : newline;
+            int length = end - start;
+            if (length > 0) {
+                if (!startsOnMarkerLine || start > 0) sb.Append(indent);
+                sb.Append(markdown, start, length);
+            }
+
+            sb.AppendLine();
+            if (newline < 0) {
+                return;
+            }
+
+            start = newline + 1;
+        }
+    }
+
+    // Blocks of a tight item follow each other directly, unless the second would then be read as part of the first.
+    private static bool NeedsBlankLineBetween(IMarkdownBlock previous, IMarkdownBlock next, string nextMarkdown) {
+        if (previous is HtmlRawBlock or HtmlCommentBlock or DetailsBlock) return true;
+        bool endsWithParagraph = previous is IParagraphMarkdownBlock or QuoteBlock or CalloutBlock or IMarkdownListBlock or DefinitionListBlock or FootnoteDefinitionBlock;
+        if (previous is TableBlock) return next is IParagraphMarkdownBlock or TableBlock or DefinitionListBlock;
+        if (!endsWithParagraph) return false;
+        return next switch {
+            IParagraphMarkdownBlock => true,
+            QuoteBlock => previous is QuoteBlock or CalloutBlock,
+            OrderedListBlock => previous is IParagraphMarkdownBlock && !nextMarkdown.StartsWith("1.", StringComparison.Ordinal) && !nextMarkdown.StartsWith("1)", StringComparison.Ordinal),
+            UnorderedListBlock or CodeBlock or HeadingBlock or HorizontalRuleBlock => false,
+            TableBlock or CustomContainerBlock => previous is not IParagraphMarkdownBlock,
+            _ => true
+        };
     }
 
     private static string RenderItemMarkdown(ListItem item) {
@@ -226,50 +375,28 @@ internal static class MarkdownListRendering {
     }
 
     private static string EscapeItemLineStarts(ListItem item) {
-        string markdown = item.RenderMarkdown();
-        if (item.Content.NodeCount == 0 || item.Content.NodeAt(0) is not HtmlRawInline anchor ||
-            !anchor.Html.StartsWith("<a ", StringComparison.OrdinalIgnoreCase) ||
-            !anchor.Html.EndsWith("</a>", StringComparison.OrdinalIgnoreCase) ||
-            anchor.Html.IndexOf('\r') >= 0 || anchor.Html.IndexOf('\n') >= 0 ||
-            !markdown.StartsWith(anchor.Html, StringComparison.Ordinal))
-            return MarkdownEscaper.EscapeRenderedListItemLineStarts(markdown);
-
-        // A complete inline anchor stays active. Continue escaping the other lines as usual.
-        int newline = markdown.IndexOf('\n');
-        return newline < 0 ? markdown : markdown.Substring(0, newline + 1) +
-            MarkdownEscaper.EscapeRenderedListItemLineStarts(markdown.Substring(newline + 1));
+        // A tag or an address in angle brackets stays active; only text may need its bracket escaped.
+        bool escapeHtml = HasAngleBracketText(item.Content);
+        bool escapeFirstLine = escapeHtml && item.Content.NodeAt(0) is MarkdownTextRun;
+        for (int i = 0; !escapeHtml && i < item.AdditionalParagraphs.Count; i++) escapeHtml = HasAngleBracketText(item.AdditionalParagraphs[i]);
+        return MarkdownEscaper.EscapeRenderedListItemLineStarts(TrimIndentation(item), escapeHtml, escapeFirstLine);
     }
 
-    private static void AppendChildrenMarkdown(System.Text.StringBuilder sb, ListItem item, string baseIndent, string contPrefix) {
-        if (item.NestedBlockCount == 0) return;
+    // Text that starts with spaces would be code in the item.
+    private static string TrimIndentation(ListItem item) {
+        string markdown = NormalizeLineEndings(item.RenderMarkdown());
+        return item.Content.NodeCount > 0 && item.Content.NodeAt(0) is MarkdownTextRun ? markdown.TrimStart(' ', '\t') : markdown;
+    }
 
-        for (int c = 0; c < item.NestedBlocks.Count; c++) {
-            var child = item.NestedBlocks[c];
-            var childMd = MarkdownBlockRenderDispatcher.RenderMarkdown(child);
-            if (string.IsNullOrWhiteSpace(childMd)) continue;
-
-            var renderAsTightChildContinuation = ShouldRenderAsTightChildContinuation(item, child);
-            if (!renderAsTightChildContinuation) {
-                sb.Append(baseIndent).AppendLine();
-            }
-
-            var lines = childMd.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-            for (int i = 0; i < lines.Length; i++) {
-                var line = lines[i];
-                if (line.Length == 0) sb.Append(baseIndent).AppendLine();
-                else sb.Append(contPrefix).AppendLine(line);
-            }
-
-            if (!renderAsTightChildContinuation || c + 1 < item.NestedBlocks.Count) {
-                sb.Append(baseIndent).AppendLine();
+    private static bool HasAngleBracketText(InlineSequence inlines) {
+        for (int i = 0; i < inlines.NodeCount; i++) {
+            if (inlines.NodeAt(i) is not MarkdownTextRun { IsEscapedCharacter: false, IsLiteral: false } run) continue;
+            string text = run.Text;
+            for (int at = text.IndexOf('<'); at >= 0 && at + 1 < text.Length; at = text.IndexOf('<', at + 1)) {
+                if (text[at + 1] is '/' or '!' or '?' || char.IsLetter(text[at + 1])) return true;
             }
         }
-    }
 
-    private static bool ShouldRenderAsTightChildContinuation(ListItem item, IMarkdownBlock child) =>
-        (child is TableBlock || child is QuoteBlock || child is CustomContainerBlock) &&
-        item != null &&
-        !item.RequiresLooseListRendering() &&
-        !item.HasAdditionalParagraphs &&
-        item.Content.NodeCount > 0;
+        return false;
+    }
 }

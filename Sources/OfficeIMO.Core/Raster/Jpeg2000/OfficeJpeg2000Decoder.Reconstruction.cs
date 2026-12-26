@@ -81,6 +81,8 @@ internal static partial class OfficeJpeg2000Decoder {
         TileStream stream = CreateTileStream(bytes, codestream, tile, coding, budget);
         DecodePackets(stream, components, coding, changes, budget);
         workspace.Source = stream.Data;
+        workspace.BlockRows = 0;
+        foreach (TileComponent component in components) workspace.BlockRows = Math.Max(workspace.BlockRows, 1 << component.Coding.CodeBlockHeight);
         var sources = new RowSource?[components.Length];
         try {
             for (int index = 0; index < components.Length; index++) {
@@ -95,7 +97,9 @@ internal static partial class OfficeJpeg2000Decoder {
             for (int index = first; index < components.Length; index++) {
                 RowSource? source = sources[index];
                 if (source == null) continue;
+                var planned = new RowSource?[] { source };
                 for (int row = 0; row < source.Height; row += StripRows) {
+                    if (row % ConcurrentRows == 0) DecodeAhead(planned, row, workspace);
                     int end = Math.Min(source.Height, row + StripRows);
                     source.Ensure(row, end - 1, workspace);
                     StoreRows(components[index], source, row, end, planes[index], budget.Token);
@@ -104,6 +108,61 @@ internal static partial class OfficeJpeg2000Decoder {
         } finally {
             foreach (RowSource? source in sources) source?.Return(workspace.Pool);
             workspace.Source = Array.Empty<byte>();
+        }
+    }
+
+    /// <summary>Full-resolution rows whose code-blocks are decoded together. Large steps keep threads from waiting on each other.</summary>
+    private const int ConcurrentRows = 4 * StripRows;
+
+    /// <summary>Coded bytes below which one thread finishes before others have started.</summary>
+    private const int MinimumConcurrentBytes = 16 * 1024;
+
+    // Decodes the code-blocks behind the next rows on several threads. They are coded independently, and the samples
+    // and totals are the ones a single thread produces. Without enough memory to spare, the rows decode them on request.
+    private static void DecodeAhead(RowSource?[] sources, int row, Workspace workspace) {
+        if (Environment.ProcessorCount < 2 || !workspace.Budget.CanDecodeAhead) return;
+        long width = 0L;
+        int count = Math.Min(3, sources.Length);
+        for (int index = 0; index < count; index++) width += sources[index]?.Width ?? 0;
+        if (!workspace.Budget.Fits(width * (ConcurrentRows + workspace.BlockRows) * sizeof(float) * 8L)) return;
+        workspace.Budget.DecodesAhead = true;
+        List<(BandSource Band, CodeBlock Block)> blocks = workspace.PlannedBlocks;
+        blocks.Clear();
+        for (int index = 0; index < count; index++) {
+            if (sources[index] is { } source) source.Plan(Math.Min(source.Height, row + ConcurrentRows) - 1, workspace, blocks);
+        }
+        long coded = 0L;
+        int longest = 0;
+        foreach ((_, CodeBlock block) in blocks) {
+            if (block.Segments == null) continue;
+            foreach (CodeSegment segment in block.Segments) {
+                coded += segment.Length;
+                longest = Math.Max(longest, segment.Length);
+            }
+        }
+        byte[] data = workspace.Source;
+        CancellationToken token = workspace.Budget.Token;
+        CodeBlockDecoder[] decoders = coded < MinimumConcurrentBytes ? Array.Empty<CodeBlockDecoder>() : workspace.PrepareWorkers(blocks.Count, longest);
+        if (decoders.Length < 2) {
+            foreach ((BandSource band, CodeBlock block) in blocks) {
+                token.ThrowIfCancellationRequested();
+                band.DecodeBlock(block, workspace.Blocks, data);
+            }
+            return;
+        }
+        int next = -1;
+        try {
+            Parallel.For(0, decoders.Length, new ParallelOptions { CancellationToken = token, MaxDegreeOfParallelism = decoders.Length }, (worker, state) => {
+                while (!state.ShouldExitCurrentIteration) {
+                    token.ThrowIfCancellationRequested();
+                    int index = Interlocked.Increment(ref next);
+                    if (index >= blocks.Count) return;
+                    blocks[index].Band.DecodeBlock(blocks[index].Block, decoders[worker], data);
+                }
+            });
+        } catch (AggregateException exception) {
+            // Callers tell failures apart by type, as when one thread decodes.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception.InnerExceptions[0]).Throw();
         }
     }
 
@@ -132,6 +191,7 @@ internal static partial class OfficeJpeg2000Decoder {
         RowSource s0 = sources[0]!, s1 = sources[1]!, s2 = sources[2]!;
         for (int row = 0; row < height; row += StripRows) {
             int end = Math.Min(height, row + StripRows);
+            if (row % ConcurrentRows == 0) DecodeAhead(sources, row, workspace);
             s0.Ensure(row, end - 1, workspace);
             s1.Ensure(row, end - 1, workspace);
             s2.Ensure(row, end - 1, workspace);

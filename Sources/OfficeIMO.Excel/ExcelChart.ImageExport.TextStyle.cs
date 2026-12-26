@@ -2,17 +2,40 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
+using NativeText = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartTextReader.NativeText;
 
 namespace OfficeIMO.Excel {
     public sealed partial class ExcelChart {
-        private static bool TryReadImageExportTitle(OfficeXmlNode chart, ExcelPartRef workbook,
-            out OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartTextReader.NativeText text) {
+        private static OfficeXmlNode ImageExportTextScheme(ExcelPartRef workbook) =>
+            workbook.FirstPartOfKind(ExcelPartKind.Theme).Root.Child(A, "themeElements").Child(A, "clrScheme");
+
+        // Also reads the title a chart takes from its only series, which has no title element.
+        private static bool TryReadImageExportTitle(OfficeXmlNode chart, ExcelPartRef workbook, out NativeText text) {
             text = default;
-            OfficeXmlNode title = chart.Child(C, "title");
-            if (title.IsNone) return false;
             try {
-                text = ImageExportReadNativeText(chart, title,
-                    workbook.FirstPartOfKind(ExcelPartKind.Theme).Root.Child(A, "themeElements").Child(A, "clrScheme"));
+                text = ImageExportReadTitleText(chart, chart.Child(C, "title"), ImageExportTextScheme(workbook));
+                return true;
+            } catch (NotSupportedException) {
+                return false;
+            }
+        }
+
+        // The text settings of the whole chart, which its labels and legend follow.
+        private static NativeText ReadImageExportChartText(OfficeXmlNode chart, ExcelPartRef workbook) {
+            try {
+                return ImageExportReadNativeText(chart, chart, ImageExportTextScheme(workbook));
+            } catch (NotSupportedException) {
+                return default;
+            }
+        }
+
+        // Titles with different text settings are reported elsewhere and keep the settings that are stored.
+        private bool TryReadImageExportAxisTitles(OfficeXmlNode chart, OfficeXmlNode plotArea, out NativeText text) {
+            text = default;
+            OfficeXmlNode[] titles = GetImageExportAxisTitleTextOwners(plotArea).ToArray();
+            if (titles.Length == 0) return false;
+            try {
+                text = ImageExportReadUniformText(chart, titles, ImageExportTextScheme(ExcelPartRef.Workbook(_document)));
                 return true;
             } catch (NotSupportedException) {
                 return false;
@@ -46,26 +69,29 @@ namespace OfficeIMO.Excel {
         private static bool TryGetImageExportLegendTextColor(OfficeXmlNode chart, ExcelPartRef workbookPart, out OfficeColor color) =>
             TryGetFirstImageExportTextColor(GetImageExportLegendTextOwners(chart), workbookPart, out color);
 
-        private static bool TryGetImageExportDataLabelTextColor(OfficeXmlNode plotArea, ExcelPartRef workbookPart, out OfficeColor color) =>
-            TryGetFirstImageExportTextColor(GetImageExportDataLabelTextOwners(plotArea), workbookPart, out color);
+        private static bool TryGetImageExportDataLabelTextColor(OfficeXmlNode plotArea, bool[]? hiddenSeries, ExcelPartRef workbookPart, out OfficeColor color) =>
+            TryGetFirstImageExportTextColor(GetImageExportDataLabelTextOwners(plotArea, hiddenSeries), workbookPart, out color);
 
-        private static bool TryGetImageExportDataLabelFillColor(OfficeXmlNode plotArea, ExcelPartRef workbookPart, out OfficeColor color) =>
-            TryGetFirstImageExportShapeFill(GetImageExportDataLabelTextOwners(plotArea), workbookPart, out color);
+        private static bool TryGetImageExportDataLabelFillColor(OfficeXmlNode plotArea, bool[]? hiddenSeries, ExcelPartRef workbookPart, out OfficeColor color) =>
+            TryGetFirstImageExportShapeFill(GetImageExportDataLabelTextOwners(plotArea, hiddenSeries), workbookPart, out color);
 
-        private static bool TryGetImageExportDataLabelLineColor(OfficeXmlNode plotArea, ExcelPartRef workbookPart, out OfficeColor color) =>
-            TryGetFirstImageExportShapeLine(GetImageExportDataLabelTextOwners(plotArea), workbookPart, out color);
+        private static bool TryGetImageExportDataLabelLineColor(OfficeXmlNode plotArea, bool[]? hiddenSeries, ExcelPartRef workbookPart, out OfficeColor color) =>
+            TryGetFirstImageExportShapeLine(GetImageExportDataLabelTextOwners(plotArea, hiddenSeries), workbookPart, out color);
 
-        private static bool TryGetImageExportDataLabelLineWidth(OfficeXmlNode plotArea, out double width) =>
-            TryGetFirstImageExportShapeLineWidth(GetImageExportDataLabelTextOwners(plotArea), out width);
+        private static bool TryGetImageExportDataLabelLineWidth(OfficeXmlNode plotArea, bool[]? hiddenSeries, out double width) =>
+            TryGetFirstImageExportShapeLineWidth(GetImageExportDataLabelTextOwners(plotArea, hiddenSeries), out width);
 
-        private static bool TryGetImageExportDataLabelLineDashStyle(OfficeXmlNode plotArea, out OfficeStrokeDashStyle dashStyle) =>
-            TryGetFirstImageExportShapeLineDashStyle(GetImageExportDataLabelTextOwners(plotArea), out dashStyle);
+        private static bool TryGetImageExportDataLabelLineDashStyle(OfficeXmlNode plotArea, bool[]? hiddenSeries, out OfficeStrokeDashStyle dashStyle) =>
+            TryGetFirstImageExportShapeLineDashStyle(GetImageExportDataLabelTextOwners(plotArea, hiddenSeries), out dashStyle);
 
         private static bool TryGetImageExportAxisTextColor(OfficeXmlNode plotArea, ExcelPartRef workbookPart, out OfficeColor color) =>
             TryGetFirstImageExportAxisLabelTextColor(plotArea, workbookPart, out color);
 
-        private static bool TryGetImageExportAxisTitleTextColor(OfficeXmlNode plotArea, ExcelPartRef workbookPart, out OfficeColor color) =>
-            TryGetFirstImageExportTextColor(GetImageExportAxisTitleTextOwners(plotArea), workbookPart, out color);
+        private bool TryGetImageExportAxisTitleTextColor(OfficeXmlNode chart, OfficeXmlNode plotArea, ExcelPartRef workbookPart, out OfficeColor color) {
+            if (!TryReadImageExportAxisTitles(chart, plotArea, out NativeText text)) return TryGetFirstImageExportTextColor(GetImageExportAxisTitleTextOwners(plotArea), workbookPart, out color);
+            color = text.Color.GetValueOrDefault();
+            return true;
+        }
 
         private static bool TryGetImageExportLegendFontSize(OfficeXmlNode chart, out double fontSize) =>
             TryGetFirstImageExportTextFontSize(GetImageExportLegendTextOwners(chart), out fontSize);
@@ -76,32 +102,41 @@ namespace OfficeIMO.Excel {
         private static bool TryGetImageExportLegendFontStyle(OfficeXmlNode chart, out OfficeFontStyle fontStyle) =>
             TryGetFirstImageExportTextFontStyle(GetImageExportLegendTextOwners(chart), out fontStyle);
 
-        private static bool TryGetImageExportDataLabelFontSize(OfficeXmlNode plotArea, out double fontSize) =>
-            TryGetFirstImageExportTextFontSize(GetImageExportDataLabelTextOwners(plotArea), out fontSize);
+        private static bool TryGetImageExportDataLabelFontSize(OfficeXmlNode plotArea, bool[]? hiddenSeries, out double fontSize) =>
+            TryGetFirstImageExportTextFontSize(GetImageExportDataLabelTextOwners(plotArea, hiddenSeries), out fontSize);
 
-        private static bool TryGetImageExportDataLabelFontFamily(OfficeXmlNode plotArea, out string? fontFamily) =>
-            TryGetFirstImageExportTextFontFamily(GetImageExportDataLabelTextOwners(plotArea), out fontFamily);
+        private static bool TryGetImageExportDataLabelFontFamily(OfficeXmlNode plotArea, bool[]? hiddenSeries, out string? fontFamily) =>
+            TryGetFirstImageExportTextFontFamily(GetImageExportDataLabelTextOwners(plotArea, hiddenSeries), out fontFamily);
 
-        private static bool TryGetImageExportDataLabelFontStyle(OfficeXmlNode plotArea, out OfficeFontStyle fontStyle) =>
-            TryGetFirstImageExportTextFontStyle(GetImageExportDataLabelTextOwners(plotArea), out fontStyle);
+        private static bool TryGetImageExportDataLabelFontStyle(OfficeXmlNode plotArea, bool[]? hiddenSeries, out OfficeFontStyle fontStyle) =>
+            TryGetFirstImageExportTextFontStyle(GetImageExportDataLabelTextOwners(plotArea, hiddenSeries), out fontStyle);
 
         private static bool TryGetImageExportAxisLabelFontSize(OfficeXmlNode plotArea, out double fontSize) =>
             TryGetFirstImageExportAxisLabelTextFontSize(plotArea, out fontSize);
 
-        private static bool TryGetImageExportAxisTitleFontSize(OfficeXmlNode plotArea, out double fontSize) =>
-            TryGetFirstImageExportTextFontSize(GetImageExportAxisTitleTextOwners(plotArea), out fontSize);
+        private bool TryGetImageExportAxisTitleFontSize(OfficeXmlNode chart, OfficeXmlNode plotArea, out double fontSize) {
+            if (!TryReadImageExportAxisTitles(chart, plotArea, out NativeText text)) return TryGetFirstImageExportTextFontSize(GetImageExportAxisTitleTextOwners(plotArea), out fontSize);
+            fontSize = text.Size.GetValueOrDefault();
+            return true;
+        }
 
         private static bool TryGetImageExportAxisTextFontFamily(OfficeXmlNode plotArea, out string? fontFamily) =>
             TryGetFirstImageExportAxisLabelTextFontFamily(plotArea, out fontFamily);
 
-        private static bool TryGetImageExportAxisTitleFontFamily(OfficeXmlNode plotArea, out string? fontFamily) =>
-            TryGetFirstImageExportTextFontFamily(GetImageExportAxisTitleTextOwners(plotArea), out fontFamily);
+        private bool TryGetImageExportAxisTitleFontFamily(OfficeXmlNode chart, OfficeXmlNode plotArea, out string? fontFamily) {
+            if (!TryReadImageExportAxisTitles(chart, plotArea, out NativeText text)) return TryGetFirstImageExportTextFontFamily(GetImageExportAxisTitleTextOwners(plotArea), out fontFamily);
+            fontFamily = text.Family;
+            return fontFamily != null;
+        }
 
         private static bool TryGetImageExportAxisTextFontStyle(OfficeXmlNode plotArea, out OfficeFontStyle fontStyle) =>
             TryGetFirstImageExportAxisLabelTextFontStyle(plotArea, out fontStyle);
 
-        private static bool TryGetImageExportAxisTitleFontStyle(OfficeXmlNode plotArea, out OfficeFontStyle fontStyle) =>
-            TryGetFirstImageExportTextFontStyle(GetImageExportAxisTitleTextOwners(plotArea), out fontStyle);
+        private bool TryGetImageExportAxisTitleFontStyle(OfficeXmlNode chart, OfficeXmlNode plotArea, out OfficeFontStyle fontStyle) {
+            if (!TryReadImageExportAxisTitles(chart, plotArea, out NativeText text)) return TryGetFirstImageExportTextFontStyle(GetImageExportAxisTitleTextOwners(plotArea), out fontStyle);
+            fontStyle = text.Style.GetValueOrDefault();
+            return true;
+        }
 
         private static bool HasUnsupportedImageExportTextStyle(OfficeXmlNode chartSpace, ExcelPartRef workbookPart) {
             OfficeXmlNode chart = chartSpace.Child(C, "chart");
@@ -167,6 +202,16 @@ namespace OfficeIMO.Excel {
                 if (!IsImageExportSchemaPlaced(labels)) continue;
                 yield return labels;
             }
+        }
+
+        /// <summary>The labels that give the drawn text and box their look. In a bubble chart these are the labels of the
+        /// first labelled series that is drawn, then those of the chart.</summary>
+        private static IEnumerable<OfficeXmlNode> GetImageExportDataLabelTextOwners(OfficeXmlNode plotArea, bool[]? hiddenSeries) {
+            OfficeXmlNode bubbleChart = plotArea.Child(C, "bubbleChart");
+            if (bubbleChart.IsNone) return GetImageExportDataLabelTextOwners(plotArea);
+            (OfficeXmlNode[] series, bool[] labeled) = ReadLabeledSeries(bubbleChart, hiddenSeries);
+            return series.Where((_, index) => labeled[index]).Take(1).Concat(new[] { bubbleChart })
+                .Select(item => item.Child(C, "dLbls")).Where(labels => labels.Exists);
         }
 
         private static IEnumerable<OfficeXmlNode> GetImageExportBodyTextOwners(OfficeXmlNode chart, OfficeXmlNode plotArea) {

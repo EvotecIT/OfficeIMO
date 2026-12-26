@@ -11,7 +11,7 @@ public partial class MarkdownDocument {
         // Diagnostics are collected only when someone receives them or a loss has to fail the conversion.
         return effective.LossPolicy == OfficeLossPolicy.Fail || effective.OnReport != null
             ? RenderReportedHtml(effective)
-            : OfficeOutputBytes.Check(HtmlRenderer.Render(this, effective), null, effective);
+            : OfficeOutputBytes.Check(HtmlRenderer.ReadOutput(RenderHtmlUnreported(effective), effective), null, effective);
     }
 
     private string RenderReportedHtml(MarkdownHtmlExportOptions effective) =>

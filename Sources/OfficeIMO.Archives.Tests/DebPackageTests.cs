@@ -8,7 +8,7 @@ public sealed class DebPackageTests {
     // The dpkg-deb fixture's data.tar, recompressed with xz --format=lzma, because the library does not write that format.
     private const string LzmaData = "XQAAAAT//////////wAXC7wcfQGVwB1KPnkVwswmo14ZJhmUIlnyCktgUw1CrPc5tHxGw/VhMsgYhHpOGxAcrARznoRKVOmJLwbr17ZeS/tqtGcqX1P+bdewsjJKVpAI9pIYXplXecRqUBBVIB8sdxf6OFbClkDGHEPZYB6IyCnxzThwBnYteSq++ZHO0MITvsPyqFfq9VWEuBUosngmtoS9VcxvYg6VKt+vlsWLSfmGZsCs7RUMhrSQWIugdu5htPlf+jYV3QAAwkIppC7kfgWQnAe88Bpw12Wsv0/V8kmJkCe/n/3/swg=";
     private static string Fixture => Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentPackages", "debian.deb");
-    private static ArchiveReaderOptions AsPackage => new() { OpenDebAsPackage = true };
+    private static ArchiveReaderOptions AsPackage => new() { OpenPackagesAsInstalledFiles = true };
 
     [Fact]
     public void DpkgPackageOpensAsArUnlessThePackageViewIsRequested() {
@@ -22,11 +22,11 @@ public sealed class DebPackageTests {
         using (var text = new StreamReader(package.OpenRead(4))) Assert.Equal(InstalledText, text.ReadToEnd());
 
         using var output = new ArchiveFixtures();
-        ArchiveExtractionResult extracted = ArchiveReader.Extract(Fixture, output.Destination, new() { OpenDebAsPackage = true });
+        ArchiveExtractionResult extracted = ArchiveReader.Extract(Fixture, output.Destination, new() { OpenPackagesAsInstalledFiles = true });
         Assert.Equal(ArchiveFormat.Deb, extracted.Format);
         Assert.Equal(InstalledFile, Assert.Single(extracted.Files).RelativePath);
 
-        LinuxPackageMetadata metadata = ArchiveReader.ReadLinuxPackageMetadata(Fixture);
+        LinuxPackageInfo metadata = ArchiveReader.ReadLinuxPackageInfo(Fixture);
         Assert.Equal(("officeimo-archive-fixture", "1.0", null, "all", "OfficeIMO"),
             (metadata.Name, metadata.Version, metadata.Release, metadata.Architecture, metadata.Maintainer));
         Assert.Equal("OfficeIMO", metadata.ControlFields["maintainer"]);
@@ -48,7 +48,7 @@ public sealed class DebPackageTests {
         using (var text = new StreamReader(archive.OpenRead(file.Ordinal))) Assert.Equal(InstalledText, text.ReadToEnd());
         ArchiveMemberVerification proof = Assert.Single(archive.Verify(new[] { file.Ordinal }).Members);
         Assert.True(proof.IntegrityChecks.HasFlag(ArchiveIntegrityChecks.Digest));
-        Assert.Equal(compression, ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package)).PayloadCompression);
+        Assert.Equal(compression, ArchiveReader.ReadLinuxPackageInfo(new MemoryStream(package)).PayloadCompression);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class DebPackageTests {
         byte[] package = Ar(("debian-binary", Bytes("2.0\n")), ("_reserved", Bytes("x")), ("control.tar.gz", RpmFixture.Pack(Tar(("./control", control),
             ("./postinst", script), ("./conffiles", "/etc/sample.conf\nremove-on-upgrade /etc/old.conf\n")), ArchiveCompression.GZip)),
             ("data.tar", Tar(("./etc/sample.conf", "x"))));
-        LinuxPackageMetadata metadata = ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package));
+        LinuxPackageInfo metadata = ArchiveReader.ReadLinuxPackageInfo(new MemoryStream(package));
         Assert.Equal((3L, "1.2-3", "4", "3:1.2-3-4"), (metadata.Epoch, metadata.Version, metadata.Release, metadata.FullVersion));
         Assert.Equal(12 * 1024, metadata.InstalledSize);
         Assert.Null(metadata.License);
@@ -90,7 +90,7 @@ public sealed class DebPackageTests {
         string path = output.Package(package);
         using var archive = ArchiveReader.Open(path, AsPackage);
         Assert.Equal(new[] { ArchiveVerificationStatus.Invalid, ArchiveVerificationStatus.Verified }, archive.Verify().Members.Select(member => member.Status));
-        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(path, output.Destination, new() { OpenDebAsPackage = true }));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(path, output.Destination, new() { OpenPackagesAsInstalledFiles = true }));
         Assert.False(Directory.Exists(output.Destination));
     }
 
@@ -103,7 +103,7 @@ public sealed class DebPackageTests {
     [InlineData("2.0\n", "control.tar", " folded: first\n", typeof(OfficeInvalidFileException))]
     public void MalformedPackagesAreRefused(string version, string controlName, string control, Type expected) {
         byte[] package = Ar(("debian-binary", Bytes(version)), (controlName, Tar(("./control", control))), ("data.tar", Tar(("./a", "x"))));
-        Assert.Throws(expected, () => ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package)));
+        Assert.Throws(expected, () => ArchiveReader.ReadLinuxPackageInfo(new MemoryStream(package)));
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class DebPackageTests {
         byte[] control = RpmFixture.Pack(Tar(("./control", "Package: a\nVersion: 1\nX-Fill: " + new string('x', 200000) + "\n")), ArchiveCompression.GZip);
         byte[] package = Ar(("debian-binary", Bytes("2.0\n")), ("control.tar.gz", control), ("data.tar", Tar(("./a", "x"))));
         var error = Assert.Throws<OfficeLimitExceededException>(() =>
-            ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package), new() { MaxMetadataBytes = 100000 }));
+            ArchiveReader.ReadLinuxPackageInfo(new MemoryStream(package), new() { MaxMetadataBytes = 100000 }));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxMetadataBytes), error.LimitName);
     }
 

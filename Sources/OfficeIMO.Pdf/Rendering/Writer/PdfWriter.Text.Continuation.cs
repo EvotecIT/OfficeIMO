@@ -16,7 +16,7 @@ internal static partial class PdfWriter {
                         line[segmentIndex - 1].EndsWithTextSeparator &&
                         line is RichLine { Fragments: { } fragments } &&
                         fragments.Any(fragment => fragment.Start == segmentIndex))
-                        runs.Add(BuildTextRunFromWrappedSegment(" ", line[segmentIndex - 1].WithoutLink(), preserveFootnote: false));
+                        runs.Add(BuildTextRunFromWrappedSegment(" ", (line[segmentIndex - 1].TextSeparatorStyle ?? line[segmentIndex - 1]).WithoutLink(), preserveFootnote: false));
                     if (segment.LeadingIsTab) runs.Add(BuildTextRunFromWrappedSegment("\t", segment.WithoutLink(),
                         preserveFootnote: false, preserveTab: true));
                     if (segment.LeadingSpace && !segment.LeadingIsTab) {
@@ -40,7 +40,9 @@ internal static partial class PdfWriter {
                     // A word broken over lines goes back together: in the next frame it may break elsewhere, or not at all.
                     if (segmentIndex == 0 && lineIndex > 0 && lines[start + lineIndex - 1] is { Count: > 0 } previous &&
                         segment.ContinuesHyphenatedWord(previous[previous.Count - 1])) {
-                        runs[runs.Count - 1] = runs[runs.Count - 1].WithText(runs[runs.Count - 1].Text + segment.AuthoredText);
+                        PdfTextRun joined = runs[runs.Count - 1];
+                        runs[runs.Count - 1] = joined.WithText(joined.Text + segment.AuthoredText)
+                            .WithLayoutAnchor(PdfTextRun.JoinLayoutAnchorEdges(joined.LayoutAnchor, segment.LayoutAnchor));
                         continue;
                     }
 
@@ -53,7 +55,7 @@ internal static partial class PdfWriter {
                     if (line.Count == 0) {
                         runs.Add(PdfTextRun.LineBreak());
                     } else if (line[line.Count - 1].EndsWithTextSeparator) {
-                        runs.Add(BuildTextRunFromWrappedSegment(" ", line[line.Count - 1].WithoutLink(), preserveFootnote: false));
+                        runs.Add(BuildTextRunFromWrappedSegment(" ", (line[line.Count - 1].TextSeparatorStyle ?? line[line.Count - 1]).WithoutLink(), preserveFootnote: false));
                     }
                 }
             }
@@ -62,7 +64,10 @@ internal static partial class PdfWriter {
         }
 
         private static PdfTextRun BuildTextRunFromWrappedSegment(string text, RichSeg segment, bool preserveFootnote = true, bool preserveTab = false) {
+            // What stands around a segment's own text belongs to its anchor, but is neither the start nor the end of its run.
+            string? anchor = segment.LayoutAnchor;
             if (ReferenceEquals(text, segment.Text)) text = segment.AuthoredText;
+            else anchor = PdfTextRun.KeepLayoutAnchorEdges(anchor, start: false, end: false);
             var run = new PdfTextRun(
                 text,
                 segment.Bold,
@@ -94,11 +99,14 @@ internal static partial class PdfWriter {
             run.IsLineBoxStrut = segment.IsLineBoxStrut;
             // Imported script text already carries its own size, so its offset and stated size travel with it.
             run.BaselineShift = segment.BaselineShift;
-            run.ScriptLineBoxSize = segment.ScriptLineBoxSize;
+            run.ScriptLineBox = segment.ScriptLineBox;
             run.Hyphenation = segment.Hyphenation;
+            run.LineBreakRules = segment.LineBreakRules;
+            run.Embedding = segment.Embedding;
+            run.Effects = segment.Effects;
             if (!preserveTab && segment.FormField != null) run = run.WithFormField(segment.FormField);
             if (preserveFootnote && segment.FootnoteReference != null && text == segment.Text) run = run.WithFootnoteReference(segment.FootnoteReference);
-            return run;
+            return run.WithLayoutAnchor(anchor);
         }
 
 }

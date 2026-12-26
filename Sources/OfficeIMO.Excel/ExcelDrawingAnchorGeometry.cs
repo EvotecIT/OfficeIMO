@@ -278,10 +278,11 @@ namespace OfficeIMO.Excel {
         }
 
         private static (int Index, long OffsetEmu) ResolveEndMarker(
-            int startIndex, long startOffsetEmu, long sizeEmu, int limit, Func<int, long> segmentSizeEmu) {
+            int startIndex, long startOffsetEmu, long sizeEmu, int limit, Func<int, long> segmentSizeEmu,
+            int maximumSpan = ExcelImageExportLimits.MaximumAnchorSpanCells) {
             int index = Math.Max(0, startIndex);
             decimal remaining = (decimal)sizeEmu + startOffsetEmu;
-            int maximumIndex = Math.Min(limit - 1, index + ExcelImageExportLimits.MaximumAnchorSpanCells);
+            int maximumIndex = Math.Min(limit - 1, index + maximumSpan);
             while (index < maximumIndex) {
                 long segment = segmentSizeEmu(index);
                 if (remaining < segment) break;
@@ -416,7 +417,9 @@ namespace OfficeIMO.Excel {
         /// <summary>The zero-based column or row and the offset into it at a distance from the worksheet's edge.</summary>
         internal static (int Index, long OffsetEmu) MarkerAt(ExcelWorksheetGeometryIndex geometry, long distanceEmu, bool horizontal) =>
             ResolveEndMarker(0, 0, Math.Max(0L, distanceEmu), horizontal ? ExcelA1.MaxColumns : ExcelA1.MaxRows,
-                index => horizontal ? geometry.GetColumnLength(index + 1).ToEmus() : geometry.GetRowLength(index + 1).ToEmus());
+                index => horizontal ? geometry.GetColumnLength(index + 1).ToEmus() : geometry.GetRowLength(index + 1).ToEmus(),
+                // Counted from the first cell, a drawing may sit on any row.
+                maximumSpan: ExcelA1.MaxRows);
 
         // A typed marker property setter: replaces the child, or adds it in schema order.
         private static void SetMarkerText(OfficeXmlNode marker, string localName, string text) =>

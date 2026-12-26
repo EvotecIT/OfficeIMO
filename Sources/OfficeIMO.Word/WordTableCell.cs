@@ -184,7 +184,7 @@ namespace OfficeIMO.Word {
 
         private List<WordElement> GetWordElements() {
             var elements = new List<WordElement>();
-            foreach (OfficeXmlNode element in CellNode.Children()) {
+            foreach (OfficeXmlNode element in WordInlineCollections.FlattenBlocks(CellNode.Elements(), expandControls: false)) {
                 if (!element.IsModelElement()) continue;
                 if (element.Is(W, "p")) {
                     elements.AddRange(_document.ConvertParagraphNodeToWordParagraphs(element));
@@ -280,7 +280,7 @@ namespace OfficeIMO.Word {
 
         private OfficeLength? ReadMargin(string name) {
             string? width = this.PropertiesNode().WChild("tcMar").WChild(name).WAttr("w");
-            return short.TryParse(width, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out short twips)
+            return WordXml.ParseWholeTwips(width) is int twips && twips >= short.MinValue && twips <= short.MaxValue
                 ? OfficeLength.Points(twips / 20D)
                 : null;
         }

@@ -27,7 +27,7 @@ public sealed class PstAllocationMapPerformanceTests {
             long outputBytes;
             var stopwatch = Stopwatch.StartNew();
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions { CheckpointIntervalItems = int.MaxValue })) {
+                new EmailStorePstWriterOptions { CheckpointInterval = int.MaxValue })) {
                 PstAllocationMapTestSupport.CountingMapPages counted =
                     PstAllocationMapTestSupport.CountMapWrites(PstAllocationMapTestSupport.WriterFile(writer));
                 EmailStoreFolderId folder = writer.AddFolder("Benchmark");
@@ -54,7 +54,7 @@ public sealed class PstAllocationMapPerformanceTests {
             long writeMilliseconds = stopwatch.ElapsedMilliseconds;
 
             stopwatch.Restart();
-            using EmailStoreSession session = EmailStoreSession.Open(path,
+            using EmailStore session = EmailStore.Open(path,
                 new EmailStoreReaderOptions { RetainAttachmentContent = true });
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (EmailStoreItemReference item in session.EnumerateItems()) {

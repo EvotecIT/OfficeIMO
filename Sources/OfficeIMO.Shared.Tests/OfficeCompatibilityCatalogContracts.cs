@@ -96,12 +96,12 @@ public sealed class OfficeCompatibilityCatalogContractTests {
         Assert.Equal(OfficeProtectionCoverageState.NotSupported, catalog.Get("smime-signature-msg-tnef").Create);
         Assert.Equal(2, catalog.SchemaVersion);
         Assert.Equal(OfficeProtectionUnsupportedDisposition.RoadmapTracked,
-            catalog.Get("xls-password").UnsupportedOperations.Single(item =>
-                item.Operation == OfficeProtectionOperation.Create).Disposition);
+            catalog.Get("doc-password").UnsupportedOperations.First(item =>
+                item.Operation == OfficeProtectionOperation.Open).Disposition);
         Assert.Equal(OfficeProtectionUnsupportedDisposition.IntentionalBoundary,
             catalog.Get("smime-signature-msg-tnef").UnsupportedOperations.Single().Disposition);
         Assert.Contains("| Inspect | Open | Create |", catalog.ToMarkdown(), StringComparison.Ordinal);
-        Assert.Contains("[roadmap](../../ROADMAP.md#security-and-protected-content)", catalog.ToMarkdown(), StringComparison.Ordinal);
+        Assert.Contains("[roadmap](../../Roadmap/security.md)", catalog.ToMarkdown(), StringComparison.Ordinal);
     }
 
     [Fact]

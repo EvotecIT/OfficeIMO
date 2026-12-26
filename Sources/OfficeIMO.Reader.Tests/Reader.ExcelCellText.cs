@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO.Compression;
 using OfficeIMO.Excel;
 using OfficeIMO.Reader.Excel;
 using Xunit;
@@ -26,6 +27,24 @@ public sealed partial class ReaderExcelCellTextTests {
         }
 
         Assert.Equal(new[] { "3.2%", "$31,200", "2024-01-15", "1:30 PM", "1 1/4", "1.23E+04", "00123", "0.3", "TRUE" }, row);
+    }
+
+    [Theory]
+    [InlineData("xl/workbook.bin")]
+    [InlineData("xl/worksheets/sheet1.bin")]
+    public void BinaryWorkbookWithAPartThatEndsEarlyIsReportedAsInvalid(string part) {
+        using var package = new MemoryStream();
+        byte[] workbook = BuildWorkbook(".xlsb");
+        package.Write(workbook, 0, workbook.Length);
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            using Stream content = archive.GetEntry(part)!.Open();
+            content.SetLength(content.Length / 2);
+        }
+
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
+            new OfficeDocumentReaderBuilder().AddExcelHandler().Build().ReadDocument(package.ToArray(), "damaged.xlsb"));
+
+        Assert.Equal(OfficeLimitOwners.Excel, exception.Owner);
     }
 
     [Fact]

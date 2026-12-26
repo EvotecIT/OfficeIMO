@@ -54,20 +54,53 @@ internal sealed class XlsbRelatedPartProjector {
     }
 
     /// <summary>
-    /// Records which document parts hold the native worksheet drawing graphs of <paramref name="workbook"/>, matching
-    /// the graphs by relationship id. A newly written package copies the document's drawing relationships verbatim.
+    /// Records which document parts hold the related parts of <paramref name="workbook"/>, the package just written from
+    /// <paramref name="document"/>. The links of a worksheet are matched by kind and order, and the parts below them by relationship id.
     /// </summary>
-    internal static void MapWorksheetDrawings(ExcelDocument document, XlsbWorkbook workbook) {
+    internal static void MapRelatedParts(ExcelDocument document, XlsbWorkbook workbook) {
+        MapInOrder(workbook, workbook.PersonParts.Select(static part => part.PartName), ExcelPartRef.Workbook(document).PartsOfKind(ExcelPartKind.WorkbookPeople));
+        // Links follow the order of their numbers. With one left out, the positions no longer say which is which.
+        ExcelPartRef[] links = document.ExternalLinkParts().Select(static link => link.Part).ToArray();
+        for (int index = 0; index < links.Length && links.Length == workbook.ExternalLinks.Count; index++) {
+            workbook.ProjectionPartUris[workbook.ExternalLinks[index].PartName] = links[index].Name;
+        }
+        MapPivotCaches(document, workbook);
         foreach (XlsbSheet source in workbook.Worksheets) {
-            if (source.DrawingPartName == null) continue;
             ExcelSheet? sheet = document.Sheets.FirstOrDefault(item => item.Name == source.Name);
             if (sheet == null) continue;
-            OfficeXmlNode drawing = sheet.WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "drawing");
-            if (drawing.Attribute(OfficeXmlNamespaces.Relationships, "id") is not string id) continue;
-            ExcelPartRef part = ExcelPartRef.Worksheet(sheet).GetPartById(id);
-            if (part.Kind != ExcelPartKind.Drawings) continue;
-            MapGraph(workbook, source.DrawingPartName, part, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+            ExcelPartRef worksheet = ExcelPartRef.Worksheet(sheet);
+            Map(source.DrawingPartName, "drawing", ExcelPartKind.Drawings);
+            Map(source.Comments?.VmlPartName, "legacyDrawing", ExcelPartKind.VmlDrawing);
+            Map(source.HeaderPicturesPartName, Write.XlsbWorksheetHeaderPictures.ElementName, ExcelPartKind.VmlDrawing);
+            MapInOrder(workbook, source.ThreadedCommentParts.Select(static part => part.PartName), worksheet.PartsOfKind(ExcelPartKind.ThreadedComments));
+
+            foreach (ExcelPartRef table in worksheet.PartsOfKind(ExcelPartKind.Pivot)) {
+                string name = Write.XlsbPivotCacheTable.ReadName(table);
+                if (source.PivotTables.Find(item => item.Name == name) is { } match) workbook.ProjectionPartUris[match.PartName] = table.Name;
+            }
+
+            void Map(string? sourceName, string element, ExcelPartKind kind) {
+                if (sourceName == null) return;
+                OfficeXmlNode reference = sheet.WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, element);
+                ExcelPartRef part = worksheet.GetPartById(reference.Attribute(OfficeXmlNamespaces.Relationships, "id"));
+                if (part.Kind == kind) MapGraph(workbook, sourceName, part, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+            }
         }
+    }
+
+    private static void MapPivotCaches(ExcelDocument document, XlsbWorkbook workbook) {
+        if (workbook.PivotCaches.Count == 0) return;
+        ExcelPartRef owner = ExcelPartRef.Workbook(document);
+        foreach (OfficeXmlNode entry in XlsbWorkbookMarkup.Child(owner.Root, Write.XlsbPivotCacheTable.ElementName).Children(OfficeXmlNamespaces.SpreadsheetML, "pivotCache")) {
+            XlsbPivotCache? cache = workbook.PivotCaches.Find(item => item.Id == entry.UInt32Attribute("cacheId"));
+            ExcelPartRef part = owner.GetPartById(entry.Attribute(OfficeXmlNamespaces.Relationships, "id"));
+            if (cache != null && part.Exists) MapGraph(workbook, cache.PartName, part, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        }
+    }
+
+    private static void MapInOrder(XlsbWorkbook workbook, IEnumerable<string> sourceNames, IEnumerable<ExcelPartRef> parts) {
+        foreach (var (name, part) in sourceNames.Zip(parts, static (name, part) => (name, part)))
+            MapGraph(workbook, name, part, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
     }
 
     private static void MapGraph(XlsbWorkbook workbook, string sourceName, ExcelPartRef part, HashSet<string> visited) {
@@ -93,12 +126,6 @@ internal sealed class XlsbRelatedPartProjector {
     }
 
     internal void ProjectVba() {
-        if (!string.IsNullOrEmpty(_workbook.CodeName)) {
-            OfficeXmlNode root = ExcelPartRef.Workbook(_document).Root;
-            OfficeXmlNode properties = XlsbWorkbookMarkup.Child(root, "workbookPr");
-            if (properties.IsNone) properties = XlsbWorkbookMarkup.Add(root, "workbookPr");
-            properties.SetAttribute("codeName", _workbook.CodeName);
-        }
         if (_workbook.VbaProjectPartName == null) return;
         string sourceName = _workbook.VbaProjectPartName;
         _document.SetVbaProjectBytes(_workbook.RelatedParts[sourceName].Bytes);
@@ -109,11 +136,70 @@ internal sealed class XlsbRelatedPartProjector {
         CopyRelationships(part, sourceName);
     }
 
+    internal void ProjectCustomXml() {
+        ExcelPartRef workbook = ExcelPartRef.Workbook(_document);
+        foreach (string partName in _workbook.CustomXmlParts) Copy(workbook, partName, Write.XlsbWorkbookRelatedPartWriter.CustomXmlRelationshipType, null);
+    }
+
+    /// <summary>Projects the links to other workbooks. Formulas refer to them by number, so call this before any formula is set.</summary>
+    internal void ProjectExternalLinks() {
+        if (_workbook.ExternalLinks.Count == 0) return;
+        ExcelPartRef workbook = ExcelPartRef.Workbook(_document);
+        OfficeXmlNode references = XlsbWorkbookMarkup.Add(workbook.Root, "externalReferences");
+        foreach (XlsbExternalLink link in _workbook.ExternalLinks) {
+            ExcelPartRef part = workbook.AddExternalWorkbookPart();
+            part.Feed(link.Markup);
+            foreach (XlsbPackageRelationship relationship in link.Relationships) {
+                part.AddExternalReference(relationship.Type, ExcelPartRef.ToUri(relationship.Target), relationship.Id);
+            }
+            _workbook.ProjectionPartUris[link.PartName] = part.Name;
+            XlsbWorksheetMarkup.Append(references, "externalReference").SetAttribute(OfficeXmlNamespaces.Relationships, "id", workbook.GetIdOfPart(part));
+        }
+    }
+
+    /// <summary>Projects the pivot caches, which the pivot tables of the worksheets refer to.</summary>
+    internal void ProjectPivotCaches() {
+        if (_workbook.PivotCaches.Count == 0) return;
+        ExcelPartRef workbook = ExcelPartRef.Workbook(_document);
+        OfficeXmlNode entries = XlsbWorkbookMarkup.Add(workbook.Root, Write.XlsbPivotCacheTable.ElementName);
+        foreach (XlsbPivotCache cache in _workbook.PivotCaches) {
+            ExcelPartRef part = workbook.AddNewPart(ExcelPartKind.PivotCacheDefinition);
+            part.Feed(cache.Definition);
+            _workbook.ProjectionPartUris[cache.PartName] = part.Name;
+            if (cache.Records != null) {
+                ExcelPartRef records = part.AddNewPart(ExcelPartKind.PivotCacheRecords, cache.RecordsRelationshipId);
+                records.Feed(cache.Records);
+                _workbook.ProjectionPartUris[cache.RecordsPartName!] = records.Name;
+            }
+            foreach (XlsbPackageRelationship relationship in _workbook.RelatedParts[cache.PartName].Relationships.Values) {
+                if (relationship.IsExternal) part.AddExternalReference(relationship.Type, ExcelPartRef.ToUri(relationship.Target), relationship.Id);
+            }
+            OfficeXmlNode entry = XlsbWorksheetMarkup.Append(entries, "pivotCache");
+            entry.SetUInt32Attribute("cacheId", cache.Id);
+            entry.SetAttribute(OfficeXmlNamespaces.Relationships, "id", workbook.GetIdOfPart(part));
+            _copied.Add(cache.PartName, part);
+        }
+    }
+
+    internal void ProjectPivotTables(ExcelSheet target, XlsbSheet source) {
+        foreach (XlsbPivotTable table in source.PivotTables) {
+            ExcelPartRef part = ExcelPartRef.Worksheet(target).AddNewPart(ExcelPartKind.Pivot, table.RelationshipId);
+            part.Feed(table.Definition);
+            part.AddRelatedPart(_copied[table.Cache.PartName], table.CacheRelationshipId);
+            _workbook.ProjectionPartUris[table.PartName] = part.Name;
+        }
+    }
+
+    internal void ProjectPeople() {
+        ExcelPartRef workbook = ExcelPartRef.Workbook(_document);
+        foreach ((_, string partName) in _workbook.PersonParts) Copy(workbook, partName, Write.XlsbThreadedCommentParts.PersonRelationshipType, null);
+    }
+
     /// <summary>Copies a worksheet-related native part and its own part graph under <paramref name="id"/>.</summary>
     internal void ProjectWorksheetPart(ExcelPartRef owner, string sourceName, string relationshipType, string id) =>
         Copy(owner, sourceName, relationshipType, id);
 
-    private ExcelPartRef Copy(ExcelPartRef owner, string sourceName, string relationshipType, string id) {
+    private ExcelPartRef Copy(ExcelPartRef owner, string sourceName, string relationshipType, string? id) {
         _cancellationToken.ThrowIfCancellationRequested();
         if (_copied.TryGetValue(sourceName, out var existing)) {
             if (existing.RelationshipType != relationshipType) throw new NotSupportedException("One related part cannot be projected through conflicting relationship types.");
@@ -139,7 +225,7 @@ internal sealed class XlsbRelatedPartProjector {
         }
     }
 
-    private static ExcelPartRef CreatePart(ExcelPartRef owner, string type, string contentType, string id, string extension) {
+    private static ExcelPartRef CreatePart(ExcelPartRef owner, string type, string contentType, string? id, string extension) {
         if (type == OfficeRelationships + "drawing" && contentType == "application/vnd.openxmlformats-officedocument.drawing+xml") return owner.AddNewPart(ExcelPartKind.Drawings, id);
         if (type == OfficeRelationships + "chart" && contentType == "application/vnd.openxmlformats-officedocument.drawingml.chart+xml") return owner.AddNewPart(ExcelPartKind.Chart, id);
         if (type == OfficeRelationships + "chartUserShapes" && contentType == "application/vnd.openxmlformats-officedocument.drawingml.chartshapes+xml") return owner.AddNewPart(ExcelPartKind.ChartDrawing, id);
@@ -147,8 +233,10 @@ internal sealed class XlsbRelatedPartProjector {
         if (type == "http://schemas.microsoft.com/office/2011/relationships/chartStyle" && contentType == "application/vnd.ms-office.chartstyle+xml") return owner.AddNewPart(ExcelPartKind.ChartStyle, id);
         if (type == "http://schemas.microsoft.com/office/2011/relationships/chartColorStyle" && contentType == "application/vnd.ms-office.chartcolorstyle+xml") return owner.AddNewPart(ExcelPartKind.ChartColorStyle, id);
         if (type == OfficeRelationships + "themeOverride" && contentType == "application/vnd.openxmlformats-officedocument.themeOverride+xml") return owner.AddNewPart(ExcelPartKind.ThemeOverride, id);
-        if (type == OfficeRelationships + "image") return owner.AddBinaryPart(ExcelPartKind.Image, contentType, id);
-        if (type == OfficeRelationships + "package") return owner.AddBinaryPart(ExcelPartKind.EmbeddedPackage, contentType, id);
+        if (type == Write.XlsbThreadedCommentParts.CommentRelationshipType && contentType == Write.XlsbThreadedCommentParts.CommentContentType) return owner.AddNewPart(ExcelPartKind.ThreadedComments, id);
+        if (type == Write.XlsbThreadedCommentParts.PersonRelationshipType && contentType == Write.XlsbThreadedCommentParts.PersonContentType) return owner.AddNewPart(ExcelPartKind.WorkbookPeople, id);
+        if (type == OfficeRelationships + "image") return owner.AddBinaryPart(ExcelPartKind.Image, contentType, id!);
+        if (type == OfficeRelationships + "package") return owner.AddBinaryPart(ExcelPartKind.EmbeddedPackage, contentType, id!);
         return owner.AddExtendedPart(type, contentType, string.IsNullOrEmpty(extension) ? ".bin" : extension, id);
     }
 }

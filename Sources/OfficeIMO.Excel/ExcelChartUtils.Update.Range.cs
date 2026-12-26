@@ -462,6 +462,25 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        private static bool HasNestedCategories(OfficeXmlNode seriesElement) => seriesElement.Child(C, "cat").Child(C, "multiLvlStrRef").Exists;
+
+        // The names nearest to the axis, which Office stores as the first level. The outer levels are drawn from the
+        // chart itself, along a straight axis only.
+        private static bool TryReadNestedCategoryNames(OfficeXmlNode source, ChartDataPointBudget pointBudget, out IReadOnlyList<string>? categories) {
+            categories = null;
+            if (source.Parent.Parent.LocalName is not ("barChart" or "lineChart" or "areaChart" or "stockChart")) return false;
+            OfficeXmlNode cache = source.Child(C, "multiLvlStrRef").Child(C, "multiLvlStrCache");
+            if (cache.Child(C, "ptCount").UInt32Val() is not uint count || count == 0U || count > MaxChartDataPoints ||
+                !pointBudget.TryCharge((int)count)) return false;
+            string[] names = Enumerable.Repeat(string.Empty, (int)count).ToArray();
+            foreach (OfficeXmlNode point in cache.Child(C, "lvl").Children(C, "pt")) {
+                if (point.UInt32Attribute("idx") is not uint index || index >= count) return false;
+                names[index] = Utilities.ExcelSanitizer.DecodeXString(point.ChildText(C, "v") ?? string.Empty);
+            }
+            categories = names;
+            return true;
+        }
+
         private static bool TryReadCategoryValues(OfficeXmlNode seriesElement, ExcelSheet contextSheet, ChartDataPointBudget pointBudget, out IReadOnlyList<string>? categories) {
             categories = null;
             if (IsScatterSeries(seriesElement)) {
@@ -476,6 +495,7 @@ namespace OfficeIMO.Excel {
             }
 
             OfficeXmlNode categoryAxisData = seriesElement.Child(C, "cat");
+            if (HasNestedCategories(seriesElement)) return TryReadNestedCategoryNames(categoryAxisData, pointBudget, out categories);
             OfficeXmlNode stringReference = categoryAxisData.Child(C, "strRef");
             if (TryReadReferencedTextValues(contextSheet, stringReference.ChildText(C, "f"), pointBudget, out categories)) {
                 return true;

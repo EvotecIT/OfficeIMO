@@ -59,6 +59,23 @@ The CommonMark parse and HTML comparison classes run an untimed setup preflight 
 
 The competitive HTML-to-Markdown class likewise checks every included corpus before timing. It renders both generated Markdown results through the same pipeline and requires identical normalized semantic HTML. Both timed methods accept the same raw HTML and include parsing; OfficeIMO does not reuse a document parsed during setup while ReverseMarkdown parses inside its measured call. Nested-list and feature-rich inputs remain in the OfficeIMO-only prepared-document profile class because those paths produce structurally different output and would make cross-library ratios misleading. Timings therefore begin only after compared implementations have proven the same observable output for that input.
 
+### Repository documents
+
+`MarkdownRepositoryDocumentBenchmarks` reads the repository README and the PDF guide with the GitHub profile and writes them as HTML, beside Markdig with the matching extensions. The lane that includes HTML keeps source information available, as `MarkdownDocument.Parse` does by default.
+
+Medians of three rounds, with the two OfficeIMO builds alternating (six runs each, and twelve for Markdig), on an Apple M4 and .NET 10 (December 2026):
+
+| Document | Before | Now | Markdig 1.8.0 |
+| --- | ---: | ---: | ---: |
+| `README.md` | 107 µs | 78 µs | 81 µs |
+| `Docs/officeimo.pdf-guide.md` | 1.00 ms | 0.77 ms | 0.85 ms |
+
+Markdig's time for the guide varied between 0.74 and 0.89 ms over all runs, so read the two as level. The numbers describe these two documents on one machine; run the class to compare others:
+
+```powershell
+dotnet run --project Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net10.0 -- --filter *RepositoryDocument*ToHtml --inProcess
+```
+
 Run the same preflight without collecting timings:
 
 ```powershell

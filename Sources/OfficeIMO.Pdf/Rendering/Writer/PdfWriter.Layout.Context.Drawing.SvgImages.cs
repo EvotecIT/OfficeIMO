@@ -16,7 +16,8 @@ internal static partial class PdfWriter {
             if (!CanDrawSvgSceneAsVector(vector)) {
                 currentOpts.AddLayoutDiagnostic("svg-image-raster-fallback", "Drawing image",
                     "SVG image paint not supported by the PDF vector writer was rasterized.", PdfLayoutDiagnosticKind.SimplifiedContent);
-                byte[] png = RasterizeSvgImageForPdf(vector, image.Projection.Width, image.Projection.Height);
+                byte[] png = RasterizeSvgImageForPdf(vector, image.Projection.Width, image.Projection.Height, out bool toneMapped);
+                if (toneMapped) currentOpts.AddImageApproximation("Drawing image", OfficeRasterDecodeInfo.HdrToneMappedMessage);
                 DrawDrawingImageAt(new OfficeDrawingImage(png, "image/png", image.Projection, new OfficeDrawingImageOptions { Interpolate = image.Interpolate, AltText = image.AltText, Decorative = image.Decorative, Opacity = image.Opacity }), originX, originTopY, logicalOrder);
                 return true;
             }
@@ -56,16 +57,19 @@ internal static partial class PdfWriter {
             return PdfSvgImageReader.Read(bytes, remember: true, cancellationToken);
         }
 
-        private byte[] RasterizeSvgImageForPdf(OfficeDrawing vector, double targetWidth, double targetHeight) {
+        private byte[] RasterizeSvgImageForPdf(OfficeDrawing vector, double targetWidth, double targetHeight, out bool toneMapped) {
             double desiredScale = Math.Max(1D, Math.Max(targetWidth / vector.Width, targetHeight / vector.Height));
             OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(vector.Width, vector.Height, OfficeImageExportFormat.Png,
                 new OfficeImageExportOptions { Scale = desiredScale, MaxRasterPixels = 16_000_000L,
                     RasterOverflowBehavior = OfficeRasterOverflowBehavior.ReduceScale });
-            return OfficeDrawingRasterRenderer.ToPng(vector, new OfficeDrawingRasterRenderOptions {
+            var diagnostics = new List<OfficeDiagnostic>();
+            byte[] png = OfficeDrawingRasterRenderer.ToPng(vector, new OfficeDrawingRasterRenderOptions {
                 Scale = plan.Limit.Scale, Background = OfficeColor.Transparent,
                 CancellationToken = cancellationToken, MaxRasterPixels = 16_000_000L,
-                ThrowOnImageDecodeFailure = true, LimitRasterPaintWork = true
+                ThrowOnImageDecodeFailure = true, LimitRasterPaintWork = true, DiagnosticSink = diagnostics
             });
+            toneMapped = diagnostics.Any(item => item.Message == OfficeRasterDecodeInfo.HdrToneMappedMessage);
+            return png;
         }
 
         /// <summary>Draws a shared SVG Form with its bottom-left drawing corner at the given PDF point.</summary>
@@ -195,7 +199,15 @@ internal static partial class PdfWriter {
         private void RasterizeSvgPageImage(PageImage image, OfficeDrawing vector, string message) {
             currentOpts.AddLayoutDiagnostic("svg-image-raster-fallback", "Image", message, PdfLayoutDiagnosticKind.SimplifiedContent);
             PdfDocument.PreparedImage raster = svgForms.GetOrAddRaster(vector, image.W, image.H,
-                () => PdfDocument.PrepareImageBytes(RasterizeSvgImageForPdf(vector, image.W, image.H), cancellationToken));
+                () => {
+                    PdfDocument.PreparedImage prepared = PdfDocument.PrepareImageBytes(
+                        RasterizeSvgImageForPdf(vector, image.W, image.H, out bool toneMapped), cancellationToken);
+                    if (!toneMapped || prepared.PreparedStream == null) return prepared;
+                    // The prepared stream is shared by every picture with these bytes, so only a copy is marked.
+                    PdfImageStream marked = prepared.PreparedStream.CloneForWrite();
+                    marked.HdrToneMapped = true;
+                    return new PdfDocument.PreparedImage(prepared.Data, prepared.Info, prepared.SourceFormat, prepared.WasTranscoded, marked);
+                });
             image.Data = raster.Data;
             image.Info = raster.Info;
             image.PreparedStream = raster.PreparedStream;

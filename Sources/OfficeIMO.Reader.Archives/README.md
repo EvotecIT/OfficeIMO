@@ -103,7 +103,7 @@ foreach (string warning in chunks.SelectMany(chunk => chunk.Warnings ?? Array.Em
 
 Once a source reaches this handler, most formats are detected from content. Brotli has no signature and is selected by the source name. An archive named as a different document type reaches the handler only with `ReaderOptions.DetectionMode = PreferContent`. With the OneNote handler registered, OneNote packages named `.cab` are routed to it at the top level and inside archives.
 
-- `ReadDocument` reports members skipped because of unsupported names or content as `unsupported-content` diagnostics at their virtual paths, subject to `MaxWarnings`. Existing enumeration warnings still report issues such as skipped entries at a traversal limit. Set `DetectionMode = ReaderDetectionMode.PreferContent` to admit unknown filenames for verified reads and bounded content detection. These members count against the same traversal and decoded-byte limits as other candidates.
+- `ReadDocument` reports members skipped because of unsupported names or content as `unsupported-content` diagnostics at their virtual paths, subject to `MaxDiagnostics`. Existing enumeration warnings still report issues such as skipped entries at a traversal limit. Set `DetectionMode = ReaderDetectionMode.PreferContent` to admit unknown filenames for verified reads and bounded content detection. These members count against the same traversal and decoded-byte limits as other candidates.
 - Path and stream dispatch, including non-seekable stream support. Paths are read in place.
 - Nested archives of every kind above, including `.msi` when installer reading is on, are read with `ReadNestedArchives`, `MaxNestedDepth` and `MaxNestedArchiveBytes`, and draw on the same cumulative budget. A nested archive that is too deep, too large or damaged becomes a warning, and the rest of its parent is still read.
 
@@ -142,7 +142,7 @@ Temporary files are created with private permissions and removed when enumeratio
 | `ArchiveTraversalOptions.MaxExpandedBytes` | 512 MiB of selected members | Counts only the members that pass selection. ZIP: selection stops with a warning chunk and later members are not read. Other formats: a top-level archive ends the read with `OfficeLimitExceededException`, and a nested one is skipped with a warning. |
 | `ArchiveTraversalOptions.MaxCompressionRatio` | 300 | ZIP only: that member is skipped with a warning chunk and the rest are read. Other formats do not check it; the decompression work budget bounds them. |
 | `ArchiveTraversalOptions.MaxPathDepth` | 16 | That member is skipped with a warning chunk and the rest are read |
-| `ArchiveTraversalOptions.MaxWarnings` | 256 | Later warnings are summarized in one chunk |
+| `ArchiveTraversalOptions.MaxDiagnostics` | 256 | Later warnings are summarized in one chunk |
 | `ReaderArchiveOptions.MaxNestedDepth` | 2 | Deeper archives are skipped with a warning chunk |
 | `ReaderArchiveOptions.MaxNestedArchiveBytes` | 64 MiB | That nested archive is skipped with a warning chunk |
 | `ReaderOptions.MaxInputBytes` | not set | Members larger than it are skipped with a warning chunk |

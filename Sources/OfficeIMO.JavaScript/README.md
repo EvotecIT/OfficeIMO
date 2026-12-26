@@ -524,7 +524,7 @@ Each shaped physical paragraph is limited to 4,096 UTF-16 units and each shaping
 
 Logical source clusters are retained in `ToUnicode` and `ActualText`; tagged content allocates its structure references in logical order before visual painting. Independent native extractors can apply their own bidi ordering to raw text. Copy/paste order, screen-reader behavior and PDF/UA acceptance remain separate qualification. TypeScript host assignability is checked with bundler resolution and the engines' own declarations; bidi-js's CommonJS default declaration has a separate NodeNext interop limitation.
 
-`PdfTextShaper` is the engine-independent replacement contract. It accepts exact registered fonts and logical UTF-16 ranges and returns positioned glyphs, without PDF commands or HarfBuzz types. The [owned text-engine roadmap](../../Docs/ROADMAP.md#officeimo-owned-text-engines) scopes staged replacements behind that boundary.
+`PdfTextShaper` is the engine-independent replacement contract. It accepts exact registered fonts and logical UTF-16 ranges and returns positioned glyphs, without PDF commands or HarfBuzz types. The [owned text-engine roadmap](../../Docs/Roadmap/text-shaping.md#shaping-in-javascript) scopes staged replacements behind that boundary.
 
 ### Portable drawings
 
@@ -590,7 +590,7 @@ Every image, vector or drawing block in tagged output requires either a nonempty
 
 Selected reports were inspected in macOS Preview 11: tables, links and heading hierarchy were exposed, and group outline entries navigated to their destinations. In wide banded samples, the accessibility view exposed separate physical-page tables and fragmented repeated-heading text. These observations do not qualify logical table reading across bands, screen-reader speech or navigation.
 
-This profile provides structure for supported reports. It does not claim accessible PDF or PDF/UA conformance. Assistive-technology behavior and author-supplied semantics require manual acceptance; see the [remaining accessibility work](../../Docs/ROADMAP.md#officeimo-javascript).
+This profile provides structure for supported reports. It does not claim accessible PDF or PDF/UA conformance. Assistive-technology behavior and author-supplied semantics require manual acceptance; see the [remaining accessibility work](../../Docs/Roadmap/javascript.md#pdf-accessibility).
 
 ## XLSX: workbook, worksheets and cells
 
@@ -1274,7 +1274,7 @@ const blob = await workbook.toBlob();
 
 Column writers synchronously convert a domain column type to a supported scalar or styled `Cell`. They receive the column, zero-based `rowIndex`/`columnIndex`, one-based `worksheetRow` and `sheetName`. They cannot inject raw cell XML. Extra parts can carry custom XML, a valid theme or other schema-owned content. An optional internal relationship defaults to `/xl/workbook.xml`; supply `source` for another existing part. Part/relationship definitions are copied when registered; producer iterables remain caller-owned until consumed.
 
-`dataValidation` supports the [inline-list editing profile](#editable-analysis-workbooks). The JavaScript package provides [tabular readers](#import-csv-and-xlsx) and XLSX, CSV and PDF writers. DOCX, PPTX and formula evaluation remain outside these APIs. Grid-specific selection and rendering belong to optional integrations such as the DataTables entry. Row/cell callbacks resolve highlighting during export. `conditionalFormats` writes the supported native rules for Excel to evaluate. The [roadmap](../../Docs/ROADMAP.md#officeimo-javascript) records the remaining work.
+`dataValidation` supports the [inline-list editing profile](#editable-analysis-workbooks). The JavaScript package provides [tabular readers](#import-csv-and-xlsx) and XLSX, CSV and PDF writers. DOCX, PPTX and formula evaluation remain outside these APIs. Grid-specific selection and rendering belong to optional integrations such as the DataTables entry. Row/cell callbacks resolve highlighting during export. `conditionalFormats` writes the supported native rules for Excel to evaluate. The [roadmap](../../Docs/Roadmap/javascript.md#word-excel-and-powerpoint-files) records the remaining work.
 
 ## Portable classic scripts and the .NET asset package
 

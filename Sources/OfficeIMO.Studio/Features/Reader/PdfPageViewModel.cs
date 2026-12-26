@@ -148,6 +148,8 @@ public sealed partial class PdfPageViewModel : ObservableObject, IDisposable {
 
     internal event Action<PdfEditorGesture>? EditorGestureCompleted;
 
+    internal event Action? CopyDenied;
+
     internal event Action<PdfEditorSelection?>? ObjectSelected;
     internal event Action<PdfAnnotationSelectionRequest>? AnnotationSelectionRequested;
     internal event Action<Avalonia.Input.Key, Avalonia.Input.KeyModifiers>? AnnotationKeyRequested;
@@ -199,6 +201,8 @@ public sealed partial class PdfPageViewModel : ObservableObject, IDisposable {
     internal void ActivateLink(string target) {
         if (!string.IsNullOrWhiteSpace(target)) LinkActivated?.Invoke(target);
     }
+
+    internal void ReportCopyDenied() => CopyDenied?.Invoke();
 
     internal void CompleteEditorGesture(PdfEditorGesture gesture) => EditorGestureCompleted?.Invoke(gesture);
 

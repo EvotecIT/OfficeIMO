@@ -5,7 +5,7 @@ internal sealed class EmailStoreSessionLifetime : IDisposable {
 
     internal void ThrowIfDisposed() {
         if (_disposed) {
-            throw new ObjectDisposedException(nameof(EmailStoreSession),
+            throw new ObjectDisposedException(nameof(EmailStore),
                 "Deferred email-store content must be read before its owning session is disposed.");
         }
     }

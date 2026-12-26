@@ -79,6 +79,8 @@ public static partial class OfficeSvgDrawingReader {
         private const int MaximumExpandedTextCharacters = 131_072;
         private int _expandedTextCharacters;
         private int _patternStrokeOperations;
+        internal const int MaximumNestedPatternTiles = 65_536;
+        private long _nestedPatternTiles;
         internal const double MaximumIntermediateSurfacePixels = 64_000_000D;
         private double _intermediateSurfacePixels;
         private double _filterPixelWork;
@@ -132,6 +134,28 @@ public static partial class OfficeSvgDrawingReader {
             return true;
         }
 
+        internal long NestedPatternTiles => _nestedPatternTiles;
+
+        /// <summary>
+        /// Charges the tiles that a pattern with other patterns inside its tile paints to one budget for the document.
+        /// They include those charged since <paramref name="chargedBefore"/> for the patterns inside the tile.
+        /// </summary>
+        internal bool TryChargeNestedPatternTiles(long chargedBefore, long tiles, long nestedTiles) {
+            // A tile only holds nested patterns that were charged themselves, or a flat one, so neither factor is large.
+            long painted = tiles * (1L + nestedTiles);
+            if (painted > MaximumNestedPatternTiles - chargedBefore) return false;
+            _nestedPatternTiles = chargedBefore + painted;
+            return true;
+        }
+
+        /// <summary>Charges further copies of content that was charged with <paramref name="contentTiles"/> tiles.</summary>
+        internal bool TryChargeNestedPatternTileCopies(long contentTiles, int copies) {
+            long tiles = contentTiles * copies;
+            if (tiles > MaximumNestedPatternTiles - _nestedPatternTiles) return false;
+            _nestedPatternTiles += tiles;
+            return true;
+        }
+
         internal bool TryChargeNestedViewport(double width, double height, double sceneWidth, double sceneHeight) {
             // The viewBox scene can be much larger than its displayed viewport.
             // Raster rendering retains that full scene before fitting. The clipped
@@ -182,6 +206,17 @@ public static partial class OfficeSvgDrawingReader {
                 || pixels > MaximumIntermediateSurfacePixels - _intermediateSurfacePixels) return false;
             _intermediateSurfacePixels += pixels;
             return true;
+        }
+
+        private readonly Dictionary<XElement, XElement> _objectUnitContents = new Dictionary<XElement, XElement>();
+
+        /// <summary>Gets one copy of a mask with content in object units, because the definition can also be drawn in other units.</summary>
+        internal XElement GetObjectUnitContent(XElement mask) {
+            if (_objectUnitContents.TryGetValue(mask, out XElement? content)) return content;
+            content = new XElement(mask);
+            NormalizeObjectPercentages(content, 0);
+            _objectUnitContents.Add(mask, content);
+            return content;
         }
 
         internal bool TryGetEmbeddedRaster(XAttribute source, out byte[] bytes, out string contentType, out OfficeImageInfo info) {
@@ -268,12 +303,13 @@ public static partial class OfficeSvgDrawingReader {
             return true;
         }
 
-        internal (double IntermediatePixels, double MarkerPixels) CaptureSurfaceBudget() =>
-            (_intermediateSurfacePixels, _markerScenePixels);
+        internal (double IntermediatePixels, double MarkerPixels, long NestedPatternTiles) CaptureSurfaceBudget() =>
+            (_intermediateSurfacePixels, _markerScenePixels, _nestedPatternTiles);
 
-        internal void RestoreSurfaceBudget((double IntermediatePixels, double MarkerPixels) budget) {
+        internal void RestoreSurfaceBudget((double IntermediatePixels, double MarkerPixels, long NestedPatternTiles) budget) {
             _intermediateSurfacePixels = budget.IntermediatePixels;
             _markerScenePixels = budget.MarkerPixels;
+            _nestedPatternTiles = budget.NestedPatternTiles;
         }
 
         internal bool TryEnter(XElement use, out string id, out XElement? target) {

@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4829,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Merging small PDFs and selecting pages from a PDF take less time when the files have no layers, scripts or other active content. The output is unchanged."
+}

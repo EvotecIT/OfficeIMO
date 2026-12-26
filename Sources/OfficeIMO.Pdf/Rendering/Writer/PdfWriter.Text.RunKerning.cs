@@ -288,6 +288,6 @@ internal static partial class PdfWriter {
             ResolveFontForRun(run, baseFont), (run.FontSize?.ToPoints()) ?? fontSize, run.Baseline, 0D, namedFont: named,
             featureSettings: run.FeatureSettings, textDirection: run.TextDirection,
             horizontalTextScaling: run.HorizontalTextScaling, characterSpacing: (run.CharacterSpacing.ToPoints()),
-            preservesPaintedGlyphs: run.PreservesPaintedGlyphs, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize);
+            preservesPaintedGlyphs: run.PreservesPaintedGlyphs, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBox: run.ScriptLineBox);
     }
 }

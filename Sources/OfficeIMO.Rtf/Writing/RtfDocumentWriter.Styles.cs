@@ -113,6 +113,7 @@ internal static partial class RtfDocumentWriter {
         WriteParagraphBorder(builder, @"\brdrl", style.LeftBorder);
         WriteParagraphBorder(builder, @"\brdrb", style.BottomBorder);
         WriteParagraphBorder(builder, @"\brdrr", style.RightBorder);
+        WriteParagraphBorder(builder, @"\brdrbtw", style.BetweenBorder);
 
         if (style.Alignment.HasValue) {
             var direction = style.ParagraphDirection;

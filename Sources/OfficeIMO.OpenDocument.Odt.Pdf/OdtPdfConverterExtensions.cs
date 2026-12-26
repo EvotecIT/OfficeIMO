@@ -16,7 +16,7 @@ public static partial class OdtPdfConverterExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(source);
         OdfConversionResult<OfficeIMO.Word.WordDocument> conversion =
-            source.ConvertToWordWithEvidence(conversionOptions);
+            source.ConvertToWordWithEvidence(conversionOptions, forRendering: true);
         // The PDF model renders headers and footers from the intermediate Word
         // document when it is written, so that in-memory document must stay open
         // for the lifetime of the returned result.

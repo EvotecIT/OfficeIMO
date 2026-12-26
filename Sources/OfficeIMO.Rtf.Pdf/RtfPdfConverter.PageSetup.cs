@@ -31,23 +31,24 @@ internal static partial class RtfPdfConverter {
             options.PageSetup.Orientation = setup.DirectLandscape.Value ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait;
         }
 
-        if (setup.MarginLeftTwips.HasValue) {
+        if (setup.MarginLeftTwips is >= 0) {
             options.MarginLeft = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.MarginLeftTwips.Value));
         }
 
-        if (setup.MarginRightTwips.HasValue) {
+        if (setup.MarginRightTwips is >= 0) {
             options.MarginRight = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.MarginRightTwips.Value));
         }
 
+        // A negative top or bottom margin is an exact one: the header or footer does not move the text.
         if (setup.MarginTopTwips.HasValue) {
-            options.MarginTop = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.MarginTopTwips.Value));
+            options.MarginTop = global::OfficeIMO.OfficeLength.Points(Math.Abs(RtfPdfMapping.TwipsToPoints(setup.MarginTopTwips.Value)));
         }
 
         if (setup.MarginBottomTwips.HasValue) {
-            options.MarginBottom = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.MarginBottomTwips.Value));
+            options.MarginBottom = global::OfficeIMO.OfficeLength.Points(Math.Abs(RtfPdfMapping.TwipsToPoints(setup.MarginBottomTwips.Value)));
         }
 
-        if (setup.PageNumberStart.HasValue) {
+        if (setup.PageNumberStart is > 0) {
             options.PageNumberStart = setup.PageNumberStart.Value;
         }
 
@@ -75,7 +76,7 @@ internal static partial class RtfPdfConverter {
         options.ClearPageNumberStartOverride();
         if (section.PageSetup.PageNumberRestart == true ||
             (section.PageSetup.PageNumberStart.HasValue && section.PageSetup.PageNumberRestart != false)) {
-            options.PageNumberStart = section.PageSetup.PageNumberStart ?? document.PageSetup.PageNumberStart ?? 1;
+            options.PageNumberStart = Math.Max(1, section.PageSetup.PageNumberStart ?? document.PageSetup.PageNumberStart ?? 1);
         }
         options.PageStartParity = section.BreakKind == RtfSectionBreakKind.EvenPage ? PdfCore.PdfPageParity.Even
             : section.BreakKind == RtfSectionBreakKind.OddPage ? PdfCore.PdfPageParity.Odd

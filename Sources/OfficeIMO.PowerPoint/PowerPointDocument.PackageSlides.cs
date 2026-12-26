@@ -330,7 +330,7 @@ namespace OfficeIMO.PowerPoint {
             if (GetPackage(edit: false) is not { } package) return null;
             try {
                 if (_packageSlideEntries == null) {
-                    if (PackageSlideList.Read(package) is not { } slides) return null;
+                    if (ReadSlideList(package) is not { } slides) return null;
                     _packageSlideEntries = slides;
                     _packageSlideEntryIndex = new Dictionary<string, int>(OfficeAsciiIgnoreCaseComparer.Instance);
                     for (int index = 0; index < slides.Entries.Count; index++) _packageSlideEntryIndex[PartIdentity(slides.Entries[index].Part)] = index;
@@ -369,7 +369,7 @@ namespace OfficeIMO.PowerPoint {
             if (GetPackage(edit: false) is not { } package) return null;
             PackageSlideList? list;
             try {
-                list = PackageSlideList.Read(package, skipBlankEntries: true);
+                list = ReadSlideList(package, skipBlankEntries: true);
             } catch (Exception exception) when (exception is System.Xml.XmlException or InvalidDataException) {
                 return null;
             }
@@ -387,6 +387,23 @@ namespace OfficeIMO.PowerPoint {
             return _packageSlideOrder = order;
         }
 
+        // The slides by part identity, kept for as long as the slide order it was made from.
+        private Dictionary<string, PowerPointSlide>? _slidesByPart;
+        private List<PowerPointSlide>? _slidesByPartOrder;
+
+        /// <summary>The slides by the identity of their parts, or null when the slide list cannot be read.</summary>
+        private IReadOnlyDictionary<string, PowerPointSlide>? SlidesByPart() {
+            if (GetPackageSlides() is not { } order) return null;
+            if (_slidesByPart != null && ReferenceEquals(_slidesByPartOrder, order)) return _slidesByPart;
+            var slides = new Dictionary<string, PowerPointSlide>(OfficeAsciiIgnoreCaseComparer.Instance);
+            foreach (PowerPointSlide slide in order) {
+                if (slide.PackagePartName is not { } part) return null;
+                slides.Add(PartIdentity(part), slide);
+            }
+            _slidesByPartOrder = order;
+            return _slidesByPart = slides;
+        }
+
         // Marks the slide of a part that is leaving the package as removed, so nothing it holds reaches the part again.
         private void MarkPackageSlideRemoved(string slidePart) {
             if (_packageSlides != null && _packageSlides.TryGetValue(PartIdentity(slidePart), out PowerPointSlide? removed)) removed.RemovedFromPackage = true;
@@ -395,6 +412,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Forgets the slide order after the slide list changed; <paramref name="removedPart"/> left the package.</summary>
         private void PackageSlidesChanged(string? removedPart = null, bool retainValidatedClassicCommentParts = false) {
             _packageSlideOrder = null;
+            _slidesByPart = null;
+            _slidesByPartOrder = null;
             _packageSlideEntries = null;
             _packageSlideEntryIndex = null;
             if (retainValidatedClassicCommentParts) _classicCommentGraph = null;

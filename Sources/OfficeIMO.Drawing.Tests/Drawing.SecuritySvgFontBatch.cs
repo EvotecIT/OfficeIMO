@@ -24,7 +24,7 @@ public partial class DrawingTests {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4096 4096'><defs>" +
             "<pattern id='p' patternUnits='userSpaceOnUse' width='1' height='1'>" +
             "<rect width='1' height='1'/></pattern></defs>" +
-            "<rect width='1' height='1' fill='url(#p)'/>" +
+            "<rect width='4096' height='4096' fill='url(#p)'/>" +
             "<image href='data:image/png;base64," + Convert.ToBase64String(png) + "' width='1' height='1'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));

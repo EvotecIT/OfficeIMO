@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4792,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "Flex rows with a `min-height` centre and stretch their items over it in HTML to PDF and image rendering, and right-to-left rows start from the right. Boxes that shrink to their content leave room for floats beside their text, and a box taller than its content fills the rest of the page and continues on the next."
+}

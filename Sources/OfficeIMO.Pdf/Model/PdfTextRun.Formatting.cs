@@ -98,6 +98,8 @@ public sealed partial class PdfTextRun {
         CharacterSpacing = defaults.CharacterSpacing;
         BaselineShift = defaults.BaselineShift;
         Hyphenation = defaults.Hyphenation;
+        LineBreakRules = defaults.LineBreakRules;
+        Embedding = defaults.Embedding;
         return this;
     }
 

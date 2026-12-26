@@ -4,14 +4,15 @@ using OfficeIMO.OpenXml.Internal;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using static OfficeIMO.Excel.LegacyXls.Write.LegacyXlsOfficeArt;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsCommentWriter {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const int BiffMaxRecordDataLength = 8224;
         private const int CommentShapeContainerPayloadLength = 126;
-        private const int CommentShapeContainerLength = 8 + CommentShapeContainerPayloadLength;
-        private const int MaximumCommentsPerDrawing = 1023;
+        internal const int CommentShapeContainerLength = 8 + CommentShapeContainerPayloadLength;
+        internal const int MaximumCommentsPerDrawing = 1023;
         private const int MaximumDrawingIdentifier = 0x0ffe;
 
         internal static bool SupportsCommentCount(int commentCount) =>
@@ -54,87 +55,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        internal static IReadOnlyList<CommentRecordSet> CreateCommentRecordSets(
-            ExcelSheet sheet,
-            LegacyXlsFontTable fontTable,
-            ushort drawingId) {
-            string? reason;
+        /// <summary>The comments of a worksheet as records. Their shapes follow <paramref name="pictureCount"/> pictures in the drawing.</summary>
+        internal static IReadOnlyList<CommentRecordSet> CreateCommentRecordSets(ExcelSheet sheet, LegacyXlsFontTable fontTable, uint shapeIdBase, int pictureCount) {
             var records = new List<CommentRecordSet>();
-            CommentInfo[] comments = GetWorksheetComments(sheet, fontTable, out reason)
-                .Where(comment => SupportsComment(comment, out _))
-                .ToArray();
-            int shapeCount = comments.Length;
-            uint shapeIdBase = checked((uint)drawingId << 10);
-            uint lastShapeId = checked(shapeIdBase + (uint)shapeCount);
-            ushort objectId = 1;
-            foreach (CommentInfo comment in comments) {
-                records.Add(BuildCommentRecordSet(
-                    comment,
-                    objectId,
-                    drawingId,
-                    shapeIdBase,
-                    shapeCount,
-                    lastShapeId,
-                    objectId == 1));
-                objectId++;
+            foreach (CommentInfo comment in GetWorksheetComments(sheet, fontTable, out _)) {
+                if (SupportsComment(comment, out _)) records.Add(BuildCommentRecordSet(comment, checked((ushort)(pictureCount + records.Count + 1)), shapeIdBase));
             }
-
             return records;
-        }
-
-        internal static byte[] BuildWorkbookDrawingGroupPayload(
-            IReadOnlyList<ExcelSheet> sheets,
-            LegacyXlsFontTable fontTable) {
-            var drawingGroups = new List<DrawingGroupInfo>();
-            for (int index = 0; index < sheets.Count; index++) {
-                ExcelSheet sheet = sheets[index];
-                string? reason;
-                int count = 0;
-                foreach (CommentInfo comment in GetWorksheetComments(sheet, fontTable, out reason)) {
-                    if (SupportsComment(comment, out _)) {
-                        count++;
-                    }
-                }
-
-                if (count != 0) {
-                    drawingGroups.Add(new DrawingGroupInfo(checked((ushort)(index + 1)), count));
-                }
-            }
-
-            if (drawingGroups.Count == 0) {
-                return Array.Empty<byte>();
-            }
-
-            DrawingGroupInfo lastDrawingGroup = drawingGroups[drawingGroups.Count - 1];
-            uint maxShapeId = checked(((uint)lastDrawingGroup.DrawingId << 10) + (uint)lastDrawingGroup.CommentCount + 1U);
-            uint savedShapeCount = checked((uint)drawingGroups.Sum(group => group.CommentCount + 1));
-            using var drawingGroup = new MemoryStream();
-            WriteUInt32(drawingGroup, maxShapeId);
-            WriteUInt32(drawingGroup, checked((uint)drawingGroups.Count + 1U));
-            WriteUInt32(drawingGroup, savedShapeCount);
-            WriteUInt32(drawingGroup, checked((uint)drawingGroups.Count));
-            foreach (DrawingGroupInfo group in drawingGroups) {
-                WriteUInt32(drawingGroup, group.DrawingId);
-                WriteUInt32(drawingGroup, checked((uint)group.CommentCount + 1U));
-            }
-
-            byte[] drawingGroupBlock = BuildOfficeArtRecord(0xf006, instance: 0, version: 0x00, drawingGroup.ToArray());
-            byte[] drawingProperties = BuildOfficeArtRecord(0xf00b, instance: 3, version: 0x03, [
-                0xbf, 0x00, 0x08, 0x00, 0x08, 0x00,
-                0x81, 0x01, 0x41, 0x00, 0x00, 0x08,
-                0xc0, 0x01, 0x40, 0x00, 0x00, 0x08
-            ]);
-            byte[] splitMenuColors = BuildOfficeArtRecord(0xf11e, instance: 4, version: 0x00, [
-                0x0d, 0x00, 0x00, 0x08,
-                0x0c, 0x00, 0x00, 0x08,
-                0x17, 0x00, 0x00, 0x08,
-                0xf7, 0x00, 0x00, 0x10
-            ]);
-            return BuildOfficeArtRecord(
-                0xf000,
-                instance: 0,
-                version: 0x0f,
-                Combine(drawingGroupBlock, drawingProperties, splitMenuColors));
         }
 
         private static IReadOnlyList<CommentInfo> GetWorksheetComments(ExcelSheet sheet, LegacyXlsFontTable fontTable, out string? reason) {
@@ -768,14 +695,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static CommentRecordSet BuildCommentRecordSet(
             CommentInfo comment,
             ushort objectId,
-            ushort drawingId,
-            uint shapeIdBase,
-            int shapeCount,
-            uint lastShapeId,
-            bool firstShape) {
+            uint shapeIdBase) {
             CommentAnchor anchor = ClampAnchor(comment.Anchor ?? GetDefaultAnchor(comment.Row, comment.Column), comment.Row, comment.Column);
             return new CommentRecordSet(
-                BuildDrawingPayload(comment, anchor, objectId, drawingId, shapeIdBase, shapeCount, lastShapeId, firstShape),
+                BuildDrawingPayload(comment, anchor, objectId, shapeIdBase),
                 BuildObjectPayload(objectId),
                 BuildOfficeArtRecord(0xf00d, instance: 0, version: 0x00, Array.Empty<byte>()),
                 BuildTextObjectPayload(comment.Text, comment.FormattingRuns.Count),
@@ -829,46 +752,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return value;
         }
 
-        private static byte[] BuildDrawingPayload(
-            CommentInfo comment,
-            CommentAnchor anchor,
-            ushort objectId,
-            ushort drawingId,
-            uint shapeIdBase,
-            int shapeCount,
-            uint lastShapeId,
-            bool firstShape) {
-            byte[] shape = BuildOfficeArtRecord(0xf00a, instance: 0x00ca, version: 0x02, BuildShapePayload(shapeIdBase + objectId, 0x00000a00));
-            byte[] shapeProperties = BuildOfficeArtRecord(0xf00b, instance: 10, version: 0x03, BuildCommentShapeProperties(comment, objectId));
-            byte[] clientAnchor = BuildOfficeArtRecord(0xf010, instance: 0, version: 0x00, BuildClientAnchorPayload(anchor));
-            byte[] clientData = BuildOfficeArtRecord(0xf011, instance: 0, version: 0x00, Array.Empty<byte>());
-            byte[] partialShapeContainer = Combine(
-                BuildOfficeArtHeader(0xf004, instance: 0, version: 0x0f, CommentShapeContainerPayloadLength),
-                shape,
-                shapeProperties,
-                clientAnchor,
-                clientData);
-            if (!firstShape) {
-                return partialShapeContainer;
-            }
-
-            byte[] drawingInfo = BuildOfficeArtRecord(0xf008, instance: drawingId, version: 0x00, BuildDrawingInfoPayload(shapeCount, lastShapeId));
-            byte[] groupShape = BuildGroupShapeContainer(shapeIdBase);
-            int shapeGroupPayloadLength = checked(groupShape.Length + (shapeCount * CommentShapeContainerLength));
-            int drawingPayloadLength = checked(drawingInfo.Length + 8 + shapeGroupPayloadLength);
-            return Combine(
-                BuildOfficeArtHeader(0xf002, instance: 0, version: 0x0f, drawingPayloadLength),
-                drawingInfo,
-                BuildOfficeArtHeader(0xf003, instance: 0, version: 0x0f, shapeGroupPayloadLength),
-                groupShape,
-                partialShapeContainer);
-        }
-
-        private static byte[] BuildGroupShapeContainer(uint shapeIdBase) {
-            byte[] groupBounds = BuildOfficeArtRecord(0xf009, instance: 0, version: 0x01, new byte[16]);
-            byte[] groupShape = BuildOfficeArtRecord(0xf00a, instance: 0, version: 0x02, BuildShapePayload(shapeIdBase, 0x00000005));
-            return BuildOfficeArtRecord(0xf004, instance: 0, version: 0x0f, Combine(groupBounds, groupShape));
-        }
+        // The container counts the text box record, which follows the object in a record of its own.
+        private static byte[] BuildDrawingPayload(CommentInfo comment, CommentAnchor anchor, ushort objectId, uint shapeIdBase) => Combine(
+            BuildOfficeArtHeader(0xf004, instance: 0, version: 0x0f, CommentShapeContainerPayloadLength),
+            BuildOfficeArtRecord(0xf00a, instance: 0x00ca, version: 0x02, BuildShapePayload(shapeIdBase + objectId, 0x00000a00)),
+            BuildOfficeArtRecord(0xf00b, instance: 10, version: 0x03, BuildCommentShapeProperties(comment, objectId)),
+            BuildOfficeArtRecord(0xf010, instance: 0, version: 0x00, BuildClientAnchorPayload(anchor)),
+            BuildOfficeArtRecord(0xf011, instance: 0, version: 0x00, Array.Empty<byte>()));
 
         private static byte[] BuildCommentShapeProperties(CommentInfo comment, ushort objectId) {
             using var stream = new MemoryStream();
@@ -983,20 +873,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return CanUseCompressedString(text) ? text.Length : 2L * text.Length;
         }
 
-        private static byte[] BuildDrawingInfoPayload(int shapeCount, uint lastShapeId) {
-            using var stream = new MemoryStream();
-            WriteUInt32(stream, checked((uint)(shapeCount + 1)));
-            WriteUInt32(stream, lastShapeId);
-            return stream.ToArray();
-        }
-
-        private static byte[] BuildShapePayload(uint shapeId, uint flags) {
-            using var stream = new MemoryStream();
-            WriteUInt32(stream, shapeId);
-            WriteUInt32(stream, flags);
-            return stream.ToArray();
-        }
-
         private static byte[] BuildClientAnchorPayload(CommentAnchor anchor) {
             using var stream = new MemoryStream();
             WriteUInt16(stream, 0);
@@ -1009,30 +885,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteUInt16(stream, anchor.EndRow);
             WriteUInt16(stream, anchor.EndDy);
             return stream.ToArray();
-        }
-
-        private static byte[] BuildOfficeArtRecord(ushort recordType, ushort instance, byte version, byte[] payload) {
-            return Combine(BuildOfficeArtHeader(recordType, instance, version, payload.Length), payload);
-        }
-
-        private static byte[] BuildOfficeArtHeader(ushort recordType, ushort instance, byte version, int payloadLength) {
-            using var stream = new MemoryStream();
-            WriteUInt16(stream, checked((ushort)((instance << 4) | (version & 0x0f))));
-            WriteUInt16(stream, recordType);
-            WriteUInt32(stream, checked((uint)payloadLength));
-            return stream.ToArray();
-        }
-
-        private static byte[] Combine(params byte[][] arrays) {
-            int length = arrays.Sum(array => array.Length);
-            byte[] combined = new byte[length];
-            int offset = 0;
-            foreach (byte[] array in arrays) {
-                Buffer.BlockCopy(array, 0, combined, offset, array.Length);
-                offset += array.Length;
-            }
-
-            return combined;
         }
 
         private static byte[] EncodeUnicodeString(string text, out byte flags) {
@@ -1053,18 +905,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             return true;
-        }
-
-        private static void WriteUInt16(Stream stream, ushort value) {
-            stream.WriteByte((byte)(value & 0xff));
-            stream.WriteByte((byte)((value >> 8) & 0xff));
-        }
-
-        private static void WriteUInt32(Stream stream, uint value) {
-            stream.WriteByte((byte)(value & 0xff));
-            stream.WriteByte((byte)((value >> 8) & 0xff));
-            stream.WriteByte((byte)((value >> 16) & 0xff));
-            stream.WriteByte((byte)((value >> 24) & 0xff));
         }
 
         internal readonly struct CommentRecordSet {
@@ -1115,16 +955,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             internal ushort StartCharacter { get; }
             internal ushort FontIndex { get; }
-        }
-
-        private readonly struct DrawingGroupInfo {
-            internal DrawingGroupInfo(ushort drawingId, int commentCount) {
-                DrawingId = drawingId;
-                CommentCount = commentCount;
-            }
-
-            internal ushort DrawingId { get; }
-            internal int CommentCount { get; }
         }
 
         private readonly struct CommentShapeInfo {

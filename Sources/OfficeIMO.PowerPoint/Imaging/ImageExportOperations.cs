@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.PowerPoint {
@@ -7,8 +8,8 @@ namespace OfficeIMO.PowerPoint {
             PowerPointImageExportOptions snapshot = options?.Clone() ?? new PowerPointImageExportOptions();
             return new OfficeImageExportOperation<PowerPointImageExportOptions>(snapshot, snapshot.Format,
                 snapshot.FileConflict,
-                (encoding, effective) => PowerPointPageImageExport.Render(this, encoding, effective, CancellationToken.None),
-                (encoding, effective, token) => PowerPointPageImageExport.Render(this, encoding, effective, token));
+                (encoding, effective) => OfficeInvalidFile.Convert(OfficeLimitOwners.PowerPoint, () => PowerPointPageImageExport.Render(this, encoding, effective, CancellationToken.None)),
+                (encoding, effective, token) => OfficeInvalidFile.Convert(OfficeLimitOwners.PowerPoint, () => PowerPointPageImageExport.Render(this, encoding, effective, token)));
         }
     }
     public sealed partial class PowerPointDocument {
@@ -21,13 +22,13 @@ namespace OfficeIMO.PowerPoint {
             PowerPointImageExportOptions snapshot = options?.Clone() ?? new PowerPointImageExportOptions();
             return new OfficeImageExportBatchOperation<PowerPointImageExportOptions>(snapshot, snapshot.Format,
                 snapshot.FileConflict,
-                (encoding, effective) => {
+                (encoding, effective) => OfficeInvalidFile.Convert(OfficeLimitOwners.PowerPoint, () => {
                     var results = new List<OfficeImageExportResult>();
                     PowerPointPageImageExport.RenderPages(this, encoding, effective, results.Add, CancellationToken.None);
                     return results.AsReadOnly();
-                },
-                exportEach: (encoding, effective, consumer, token) =>
-                    PowerPointPageImageExport.RenderPages(this, encoding, effective, consumer, token));
+                }),
+                exportEach: (encoding, effective, consumer, token) => OfficeInvalidFile.ConvertImages(OfficeLimitOwners.PowerPoint, consumer,
+                    guarded => PowerPointPageImageExport.RenderPages(this, encoding, effective, guarded, token)));
         }
     }
 }

@@ -4,7 +4,7 @@ using System.Globalization;
 namespace OfficeIMO.Html.Css;
 
 /// <summary>Parses the bounded OfficeIMO-owned CSS length, percentage, and arithmetic subset.</summary>
-public static class HtmlCssMathParser {
+public static partial class HtmlCssMathParser {
     /// <summary>Parses a standalone value accepted by a &lt;length-percentage&gt; property position.</summary>
     public static HtmlCssMathParseResult ParseLengthPercentage(
         string source,
@@ -20,6 +20,25 @@ public static class HtmlCssMathParser {
         if (TrySimpleLiteral(authored, out HtmlCssMathParseStatus simpleStatus,
                 out HtmlCssMathExpression? simpleExpression))
             return Finish(authored, simpleStatus, simpleExpression);
+        HtmlCssMathParseStatus status = ParseExpression(authored, effective, cancellationToken, out HtmlCssMathExpression? expression);
+        return status == HtmlCssMathParseStatus.Parsed ? Finish(authored, status, expression) : Result(authored, status, null);
+    }
+
+    /// <summary>Parses a math function of any numeric type, without limiting it to lengths and percentages.</summary>
+    internal static bool TryParseMathFunction(string source, out HtmlCssMathExpression? expression) {
+        expression = null;
+        var options = new HtmlCssMathOptions();
+        if (source.Length > options.MaxInputCharacters) return false;
+        try {
+            return ParseExpression(source.Trim(), options, default, out expression) == HtmlCssMathParseStatus.Parsed;
+        } catch (HtmlLimitExceededException exception) when (exception.Owner == HtmlLimitOwners.CssMath) {
+            return false;
+        }
+    }
+
+    private static HtmlCssMathParseStatus ParseExpression(string authored, HtmlCssMathOptions effective,
+        CancellationToken cancellationToken, out HtmlCssMathExpression? expression) {
+        expression = null;
         IReadOnlyList<HtmlCssToken> tokenized;
         try {
             tokenized = HtmlCssTokenizer.Tokenize(authored,
@@ -30,12 +49,10 @@ public static class HtmlCssMathParser {
         }
         var tokens = tokenized.Where(token => token.Kind != HtmlCssTokenKind.Whitespace
             && token.Kind != HtmlCssTokenKind.Comment && token.Kind != HtmlCssTokenKind.EndOfFile).ToList();
-        if (tokens.Count == 0) return Result(authored, HtmlCssMathParseStatus.InvalidSyntax, null);
+        if (tokens.Count == 0) return HtmlCssMathParseStatus.InvalidSyntax;
 
         var parser = new Parser(authored, tokens, effective, cancellationToken);
-        if (!parser.TryParse(out HtmlCssMathExpression? expression))
-            return Result(authored, parser.FailureStatus, null);
-        return Finish(authored, HtmlCssMathParseStatus.Parsed, expression);
+        return parser.TryParse(out expression) ? HtmlCssMathParseStatus.Parsed : parser.FailureStatus;
     }
 
     internal static HtmlCssMathParseResult ParseLengthPercentage(
@@ -66,7 +83,7 @@ public static class HtmlCssMathParser {
         if (status != HtmlCssMathParseStatus.Parsed || expression == null)
             return Result(authored, status, null);
         if (expression!.Kind == HtmlCssMathExpressionKind.Literal
-            && expression.Type == HtmlCssNumericType.Number && expression.Value == 0D)
+            && expression.Type == HtmlCssNumericType.Number && expression.Value == 0D && !expression.IsAngle)
             expression = new HtmlCssMathExpression(HtmlCssMathExpressionKind.Literal, HtmlCssNumericType.Length, "0", 0D);
         if (expression!.Type != HtmlCssNumericType.Length
             && expression.Type != HtmlCssNumericType.Percentage
@@ -113,7 +130,7 @@ public static class HtmlCssMathParser {
         HtmlCssMathParseStatus status,
         HtmlCssMathExpression? expression) => new HtmlCssMathParseResult(authored, status, expression);
 
-    private sealed class Parser {
+    private sealed partial class Parser {
         private readonly string _source;
         private readonly IReadOnlyList<HtmlCssToken> _tokens;
         private readonly HtmlCssMathOptions _options;
@@ -159,14 +176,14 @@ public static class HtmlCssMathParser {
                 _position++;
                 RecordOperation();
                 if (!TryProduct(out HtmlCssMathExpression? right)) { result = null; return false; }
-                if (!TryAddType(result!.Type, right!.Type, out HtmlCssNumericType type)) {
+                if (result!.IsAngle != right!.IsAngle || !TryAddType(result.Type, right.Type, out HtmlCssNumericType type)) {
                     FailureStatus = HtmlCssMathParseStatus.IncompatibleTypes;
                     result = null;
                     return false;
                 }
                 HtmlCssMathExpressionKind kind = subtract
                     ? HtmlCssMathExpressionKind.Subtract : HtmlCssMathExpressionKind.Add;
-                result = Node(kind, type, BinaryCanonical(kind, result, right), result, right);
+                result = Node(kind, type, BinaryCanonical(kind, result, right), result.IsAngle, result, right);
             }
             return true;
         }
@@ -178,14 +195,17 @@ public static class HtmlCssMathParser {
                 _position++;
                 RecordOperation();
                 if (!TryPrimary(out HtmlCssMathExpression? right)) { result = null; return false; }
-                if (!TryProductType(result!.Type, right!.Type, divide, out HtmlCssNumericType type)) {
+                bool angle = result!.IsAngle != right!.IsAngle;
+                if (!TryProductType(result.Type, right.Type, divide, out HtmlCssNumericType type)
+                    || right.IsAngle && (result.IsAngle ? !divide : divide)
+                    || angle && type != HtmlCssNumericType.Number) {
                     FailureStatus = HtmlCssMathParseStatus.IncompatibleTypes;
                     result = null;
                     return false;
                 }
                 HtmlCssMathExpressionKind kind = divide
                     ? HtmlCssMathExpressionKind.Divide : HtmlCssMathExpressionKind.Multiply;
-                result = Node(kind, type, BinaryCanonical(kind, result, right), result, right);
+                result = Node(kind, type, BinaryCanonical(kind, result, right), angle, result, right);
             }
             return true;
         }
@@ -204,6 +224,7 @@ public static class HtmlCssMathParser {
                 return parsed;
             }
             if (Current.Kind == HtmlCssTokenKind.Function) return TryFunction(out result);
+            if (Current.Kind == HtmlCssTokenKind.Identifier) return TryConstant(out result);
             result = null;
             return false;
         }
@@ -221,6 +242,11 @@ public static class HtmlCssMathParser {
             if (token.Kind == HtmlCssTokenKind.Percentage) {
                 result = new HtmlCssMathExpression(HtmlCssMathExpressionKind.Literal,
                     HtmlCssNumericType.Percentage, canonicalNumber + "%", number);
+                return true;
+            }
+            if (TryAngleUnit(token.Value, out double radiansPerUnit, out string? angleUnit)) {
+                result = new HtmlCssMathExpression(HtmlCssMathExpressionKind.Literal,
+                    HtmlCssNumericType.Number, canonicalNumber + angleUnit, number * radiansPerUnit, isAngle: true);
                 return true;
             }
             if (!TryUnit(token.Value, out HtmlCssLengthUnit unit, out string? canonicalUnit)) {
@@ -243,6 +269,7 @@ public static class HtmlCssMathParser {
             EnterNesting();
             _position++;
             RecordOperation();
+            string? strategy = name == "round" ? TryRoundingStrategy() : null;
             var arguments = new List<HtmlCssMathExpression>();
             if (!TryExpression(out HtmlCssMathExpression? first)) {
                 ExitNesting();
@@ -275,11 +302,12 @@ public static class HtmlCssMathParser {
                 result = Function(HtmlCssMathExpressionKind.Calc, first!.Type, "calc", arguments);
                 return true;
             }
+            if (!IsComparisonFunction(name)) return TryNumericFunction(name, strategy, arguments, out result);
             if (name == "clamp" && arguments.Count != 3) { result = null; return false; }
             if ((name == "min" || name == "max") && arguments.Count == 0) { result = null; return false; }
             HtmlCssNumericType type = arguments[0].Type;
             for (int index = 1; index < arguments.Count; index++) {
-                if (!TryAddType(type, arguments[index].Type, out type)) {
+                if (arguments[0].IsAngle != arguments[index].IsAngle || !TryAddType(type, arguments[index].Type, out type)) {
                     FailureStatus = HtmlCssMathParseStatus.IncompatibleTypes;
                     result = null;
                     return false;
@@ -298,15 +326,16 @@ public static class HtmlCssMathParser {
             IReadOnlyList<HtmlCssMathExpression> arguments) =>
             new HtmlCssMathExpression(kind, type,
                 name + "(" + string.Join(", ", arguments.Select(argument => argument.CanonicalText)) + ")",
-                children: new ReadOnlyCollection<HtmlCssMathExpression>(arguments.ToList()));
+                children: new ReadOnlyCollection<HtmlCssMathExpression>(arguments.ToList()), isAngle: arguments[0].IsAngle);
 
-    private static HtmlCssMathExpression Node(
+        private static HtmlCssMathExpression Node(
             HtmlCssMathExpressionKind kind,
             HtmlCssNumericType type,
             string canonical,
+            bool isAngle,
             params HtmlCssMathExpression[] children) =>
             new HtmlCssMathExpression(kind, type, canonical,
-                children: new ReadOnlyCollection<HtmlCssMathExpression>(children));
+                children: new ReadOnlyCollection<HtmlCssMathExpression>(children), isAngle: isAngle);
 
         private static string BinaryCanonical(
             HtmlCssMathExpressionKind kind,
@@ -417,10 +446,6 @@ public static class HtmlCssMathParser {
     private static bool IsLiteral(HtmlCssTokenKind kind) =>
         kind == HtmlCssTokenKind.Number || kind == HtmlCssTokenKind.Percentage || kind == HtmlCssTokenKind.Dimension;
 
-    private static bool IsMathFunction(string? value) {
-        string name = (value ?? string.Empty).ToLowerInvariant();
-        return name == "calc" || name == "min" || name == "max" || name == "clamp";
-    }
 
     private static bool TryTokenNumber(string source, HtmlCssToken token, out double value) {
         string text = token.GetText(source);

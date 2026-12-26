@@ -1056,6 +1056,7 @@ namespace OfficeIMO.Excel {
             rule.DifferentialFontUnderline.HasValue ||
             !string.IsNullOrWhiteSpace(rule.DifferentialFontName) ||
             rule.DifferentialFontSize.HasValue ||
+            rule.DifferentialNumberFormat.HasValue ||
             rule.DifferentialBorder != null;
 
         private static void ApplyDifferentialFormat(
@@ -1085,6 +1086,7 @@ namespace OfficeIMO.Excel {
             }
 
             format.FontSize ??= rule.DifferentialFontSize;
+            format.NumberFormat ??= rule.DifferentialNumberFormat;
             format.Border = MergeDifferentialBorder(format.Border, rule.DifferentialBorder);
         }
 
@@ -1169,6 +1171,8 @@ namespace OfficeIMO.Excel {
         internal string? FontName { get; set; }
 
         internal OfficeLength? FontSize { get; set; }
+
+        internal (uint Id, string Code)? NumberFormat { get; set; }
 
         internal ExcelCellBorderInfo? Border { get; set; }
     }

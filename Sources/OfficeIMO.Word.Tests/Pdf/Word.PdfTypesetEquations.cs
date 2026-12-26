@@ -155,6 +155,15 @@ public partial class Word {
         Assert.Single(report.Diagnostics, item => item.Code == "native-equation-linear-text");
     }
 
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("<w:ins w:id=\"1\" w:author=\"Anna\">", "</w:ins>")]
+    public void EnormousEquationArrayIsNotLaidOut(string open, string close) {
+        string row = "<m:e><m:r>" + open + "<m:t>" + string.Concat(Enumerable.Repeat("&amp;", 100)) + "</m:t>" + close + "</m:r></m:e>";
+        using WordDocument document = LoadReviewMarkupDocument("<w:p><m:oMath><m:eqArr>" + string.Concat(Enumerable.Repeat(row, 101)) + "</m:eqArr></m:oMath></w:p>");
+        Assert.Empty(Assert.Single(document.Equations).ToLayoutPieces());
+    }
+
     private static List<(double Left, double Baseline, string Text)>? EquationLines(string body) {
         using WordDocument document = LoadReviewMarkupDocument(body);
         using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }, out OfficeConversionReport report);

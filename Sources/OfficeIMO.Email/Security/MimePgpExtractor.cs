@@ -73,7 +73,7 @@ internal static class MimePgpExtractor {
         if (source.LongLength > maximumBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxInputBytes", maximumBytes, message: "The message exceeds the configured input limit.");
         var headers = new List<EmailHeader>();
         int bodyOffset = MimeHeaderParser.Parse(source, 0, source.Length, EmailLoadOptions.Defaults, headers, diagnostics, "message");
-        contentType = MimeValueParser.Parse(MimeHeaderParser.GetValue(headers, "Content-Type"), "text/plain", diagnostics, "message");
+        contentType = MimeValueParser.ParseContentType(headers, "text/plain", diagnostics, "message");
         string protocol = contentType.GetParameter("protocol") ?? string.Empty;
         string? boundary = contentType.GetParameter("boundary");
         if (!string.Equals(contentType.Value, expectedType, StringComparison.OrdinalIgnoreCase) ||

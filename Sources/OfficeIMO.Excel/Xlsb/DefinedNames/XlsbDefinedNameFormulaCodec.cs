@@ -22,6 +22,12 @@ namespace OfficeIMO.Excel.Xlsb.NameRecords {
                 formulaText = XlsbFutureFunctions.NameFormulaText;
                 return true;
             }
+            // SpreadsheetML spells the names of LET and LAMBDA in the formulas alone, so the workbook gets no defined name.
+            if (XlsbFutureFunctions.IsLambdaNameRecord(definedName)) return true;
+            if (definedName.FormulaTokens.Length == 0) {
+                reason = "defined names without a formula";
+                return false;
+            }
             if (!definedName.IsSimpleName) {
                 reason = "macro, future-function, published, or workbook-parameter defined names";
                 return false;
@@ -146,17 +152,17 @@ namespace OfficeIMO.Excel.Xlsb.NameRecords {
             XlsbExternalSheetReference externalSheet = externalSheetReferences[externalSheetIndex];
             if (externalSheet.SupportingLinkIndex >= selfSupportingLinks.Count
                 || !selfSupportingLinks[checked((int)externalSheet.SupportingLinkIndex)]) {
-                reason = "an external workbook or non-self supporting link";
+                // The general formula reader spells references to other workbooks.
                 return false;
             }
             if (externalSheet.FirstSheetIndex == -1 || externalSheet.LastSheetIndex == -1) {
                 reference = "#REF!";
                 return true;
             }
-            if (externalSheet.FirstSheetIndex != externalSheet.LastSheetIndex
-                || externalSheet.FirstSheetIndex < 0
-                || externalSheet.FirstSheetIndex >= worksheets.Count) {
-                reason = "a missing or multi-sheet three-dimensional reference";
+            // The general formula reader spells references over several sheets, such as First:Last!A1.
+            if (externalSheet.FirstSheetIndex != externalSheet.LastSheetIndex) return false;
+            if (externalSheet.FirstSheetIndex < 0 || externalSheet.FirstSheetIndex >= worksheets.Count) {
+                reason = "a reference to a missing worksheet";
                 return false;
             }
             if (firstRow >= 1_048_576 || lastRow >= 1_048_576 || firstRow > lastRow) {

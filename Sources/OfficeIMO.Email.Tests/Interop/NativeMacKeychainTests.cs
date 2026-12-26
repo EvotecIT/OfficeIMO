@@ -49,12 +49,12 @@ public sealed class NativeMacKeychainTests(Xunit.Abstractions.ITestOutputHelper 
             Assert.Equal(content, signed.ContentInfo.Content);
 
             var document = EmailDocument.Create().Subject("Synthetic Keychain").Body(mailBody => { mailBody.Text = "Zażółć 日本語"; });
-            EmailSmimeCreationResult message = EmailSmime.SignAndEncrypt(document, native,
+            EmailSmimeCreationResult message = document.Security.SignAndEncrypt(native,
                 new[] { fixture.PublicCertificate }, OfficeSecurityProvider.Default);
             using EmailReadResult parsed = new EmailDocumentReader().ReadDocument(message.Message);
-            EmailSmimeProcessingResult processed = EmailSmime.DecryptThenVerify(parsed.Document, native, OfficeSecurityProvider.Default);
+            EmailSmimeProcessingResult processed = parsed.Document.Security.DecryptAndVerify(native, OfficeSecurityProvider.Default);
             Assert.Equal(document.Body.Text, processed.Content!.Body.Text);
-            Assert.True(processed.Verification!.IsCryptographicallyValid);
+            Assert.True(processed.Verification!.IsValid);
         }
         using (X509Certificate2 reopened = fixture.Open()) {
             Assert.Equal(fixture.PublicCertificate.RawData, reopened.RawData);

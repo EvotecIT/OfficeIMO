@@ -3,8 +3,8 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         /// <summary>
         /// Lists a run's own font families in the order its text uses them. Word draws Latin text with the
-        /// ascii and hAnsi fonts and turns to the East Asian or complex-script font only for characters of
-        /// those scripts, or for every character of a run marked right-to-left or complex script.
+        /// ascii and hAnsi fonts, turns to the East Asian font for characters of those scripts, and draws every
+        /// character of a run marked right-to-left or complex script with the complex-script font.
         /// </summary>
         private static IEnumerable<string> EnumerateNativeParagraphOwnFontFamilies(WordParagraph paragraph) {
             OfficeXmlNode properties = GetNativeRunProperties(paragraph);
@@ -16,30 +16,18 @@ namespace OfficeIMO.Word.Pdf {
             string? eastAsian = scripts.EastAsian || eastAsianOnly
                 ? FirstNonWhiteSpace(ResolveNativeThemeScriptFontFamily(paragraph._document, fonts.WAttr("eastAsiaTheme"), "ea"), fonts.WAttr("eastAsia"))
                 : null;
-            string? complexScript = complexRun || scripts.ComplexScript
-                ? FirstNonWhiteSpace(ResolveNativeThemeScriptFontFamily(paragraph._document, fonts.WAttr("cstheme"), "cs"), fonts.WAttr("cs"),
-                    GetNativeMissingDefaultsComplexScriptFont(paragraph))
+            string? complexScript = complexRun
+                ? FirstNonWhiteSpace(ResolveNativeThemeScriptFontFamily(paragraph._document, fonts.WAttr("cstheme"), "cs"), fonts.WAttr("cs"))
                 : null;
             IEnumerable<string?> latin = EnumerateNativeRunFontFamilies(paragraph._document, fonts);
-            IEnumerable<string?> ordered = complexRun || (scripts.ComplexScript && !scripts.Latin)
+            IEnumerable<string?> ordered = complexRun
                 ? new[] { complexScript }.Concat(latin).Concat(new[] { eastAsian })
                 : eastAsianOnly
-                    ? new[] { eastAsian }.Concat(latin).Concat(new[] { complexScript })
-                    : latin.Concat(new[] { eastAsian, complexScript });
+                    ? new[] { eastAsian }.Concat(latin)
+                    : latin.Concat(new[] { eastAsian });
             foreach (string? familyName in ordered) {
                 if (!string.IsNullOrWhiteSpace(familyName)) yield return familyName!;
             }
-        }
-
-        /// <summary>
-        /// The complex-script font of Word's own blank document, for a document without docDefaults whose styles name none.
-        /// </summary>
-        private static string? GetNativeMissingDefaultsComplexScriptFont(WordParagraph run) {
-            if (run._document.SourceFormat == WordFileFormat.Doc || WordStyleCatalog.For(run._document).DocumentDefaultsNode().Exists) return null;
-            return GetNativeParagraphStyleChain(run._document, WordRunFormatting.GetParagraphStyleId(run))
-                .Concat(GetNativeCharacterStyleChain(run._document, GetNativeRunProperties(run).WChild("rStyle").WVal()))
-                .Select(style => style.WChild("rPr").WChild("rFonts"))
-                .Any(fonts => fonts.WAttr("cs") != null || fonts.WAttr("cstheme") != null) ? null : NativeMissingDefaultsComplexScriptFont;
         }
 
         /// <summary>

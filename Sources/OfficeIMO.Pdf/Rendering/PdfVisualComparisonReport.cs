@@ -7,7 +7,8 @@ namespace OfficeIMO.Pdf;
 public sealed class PdfVisualComparisonReport {
     internal PdfVisualComparisonReport(IReadOnlyList<PdfVisualPageComparison> pages, IReadOnlyList<string> structuralDifferences, int expectedPageCount, int actualPageCount,
         IReadOnlyList<int> expectedPages, IReadOnlyList<int> actualPages, IReadOnlyList<int> unmatchedExpectedPages,
-        IReadOnlyList<int> unmatchedActualPages, string expectedSha256, string actualSha256, bool selectedScope) {
+        IReadOnlyList<int> unmatchedActualPages, string expectedSha256, string actualSha256, bool selectedScope,
+        IReadOnlyList<string>? inputWarnings = null) {
         Pages = pages.ToArray();
         StructuralDifferences = structuralDifferences.ToArray();
         ExpectedPageCount = expectedPageCount;
@@ -19,6 +20,7 @@ public sealed class PdfVisualComparisonReport {
         ExpectedSha256 = expectedSha256;
         ActualSha256 = actualSha256;
         IsSelectedScope = selectedScope;
+        InputWarnings = Array.AsReadOnly((inputWarnings ?? Array.Empty<string>()).ToArray());
     }
 
     /// <summary>Total pages in the expected document, including pages outside a selected comparison.</summary>
@@ -45,6 +47,8 @@ public sealed class PdfVisualComparisonReport {
     public IReadOnlyList<PdfVisualPageComparison> Pages { get; }
     /// <summary>Document/page structural differences.</summary>
     public IReadOnlyList<string> StructuralDifferences { get; }
+    /// <summary>Compared documents that are damaged and were opened through recovery, one sentence each. They do not affect <see cref="IsMatch"/>.</summary>
+    public IReadOnlyList<string> InputWarnings { get; }
     /// <summary>True when all compared pages have complete managed renderings that satisfy thresholds and no structural differences remain.</summary>
     public bool IsMatch => StructuralDifferences.Count == 0 && Pages.All(static page => page.IsMatch);
 
@@ -97,6 +101,11 @@ public sealed class PdfVisualComparisonReport {
                 string number = page.PageNumber.ToString(CultureInfo.InvariantCulture);
                 html.Append(listed++ == 0 ? string.Empty : " ").Append("<a href=\"#pair-").Append(index.ToString(CultureInfo.InvariantCulture)).Append("\">page ").Append(number).Append("</a>");
             }
+            html.Append("</p>");
+        }
+        foreach (string warning in InputWarnings) {
+            html.Append("<p class=\"alert\">");
+            html.AppendHtmlEncoded(warning);
             html.Append("</p>");
         }
         html.Append("</header>");

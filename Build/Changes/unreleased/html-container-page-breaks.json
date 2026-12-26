@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4802,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "CSS grid and flex rows follow page breaks in HTML to PDF and paged image output: `break-before` and `break-after` work between and inside items, headings stay with the text below them, and long tables repeat their headers and footers beside a sidebar. A grid or flex `<body>` with such content keeps its columns."
+}

@@ -103,7 +103,7 @@ public sealed class RarLegacyFilterTests {
         var programs = new Rar29Decoder.FilterPrograms();
         programs.Add(new Rar29Decoder.FilterProgram(Rar29Decoder.FilterKind.X86Calls));
         Assert.Throws<OfficeInvalidFileException>(() =>
-            Stage(0, 1000, Stream.Null).ReadCommand(new Rar29Decoder.PackedBits(new MemoryStream(command), default), programs));
+            Stage(0, 1000, Stream.Null).ReadCommand(new Rar29Decoder.PackedBits(new MemoryStream(command), default).NextByte, programs));
     }
 
     [Fact]

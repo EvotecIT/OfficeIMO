@@ -95,7 +95,7 @@ internal static partial class OfficeDrawingSvgExporter {
         const int MaximumOutlinePoints = 1_000_000;
         List<List<OfficePoint>> contours;
         if (prepared != null) {
-            contours = prepared.GetContours(0D, -baseline, size, MaximumOutlinePoints, token,
+            contours = prepared.GetStyledContours(baseline, size, MaximumOutlinePoints, token,
                 metrics?.CreateCffExecutionBudget());
         } else if (shaped == null) {
             contours = font is IOfficeCffBoundedFontProgram cff

@@ -12,7 +12,7 @@ internal static partial class MarkdownReader {
                 return orderedLeadingSpaces + orderedMarkerWidth + 1;
             }
 
-            return orderedContentStartIndex;
+            return GetColumnsBefore(line, orderedContentStartIndex);
         }
 
         if (TryGetUnorderedListMarkerInfo(line, out int unorderedLeadingSpaces, out int unorderedContentStartIndex)) {
@@ -20,11 +20,20 @@ internal static partial class MarkdownReader {
                 return unorderedLeadingSpaces + 2;
             }
 
-            return unorderedContentStartIndex;
+            return GetColumnsBefore(line, unorderedContentStartIndex);
         }
 
         int spaces = CountLeadingSpaces(line);
         return spaces + 2;
+    }
+
+    private static int GetColumnsBefore(ReadOnlySpan<char> line, int index) {
+        int columns = 0;
+        for (int i = 0; i < index; i++) {
+            columns += line[i] == '\t' ? 4 - columns % 4 : 1;
+        }
+
+        return columns;
     }
 
     private static bool IsWhiteSpaceFrom(ReadOnlySpan<char> value, int start) {
@@ -474,22 +483,14 @@ internal static partial class MarkdownReader {
             return true;
         }
 
+        // Up to four columns of padding belong to the marker; a tab counts to the next tab stop.
         int paddingColumns = 0;
         int cursor = paddingStart;
-        while (cursor < line.Length) {
-            char ch = line[cursor];
-            if (ch == ' ' && paddingColumns < 4) {
-                paddingColumns++;
-                cursor++;
-                continue;
-            }
-
-            if (ch == '\t' && paddingColumns == 0) {
-                contentStartIndex = cursor + 1;
-                return true;
-            }
-
-            break;
+        while (cursor < line.Length && line[cursor] is ' ' or '\t') {
+            int width = line[cursor] == '\t' ? 4 - (paddingStart + paddingColumns) % 4 : 1;
+            if (paddingColumns + width > 4) break;
+            paddingColumns += width;
+            cursor++;
         }
 
         if (cursor >= line.Length) {
@@ -548,7 +549,7 @@ internal static partial class MarkdownReader {
     }
 
     private static bool HasIndentedCodePaddingAfterMarker(ReadOnlySpan<char> line, int markerEndIndex) {
-        // Counts the spaces ExpandWhitespaceAfterContainerMarker would leave after the marker
+        // Counts the columns ExpandWhitespaceAfterContainerMarker would leave after the marker
         // without building the expanded line: every list line is checked here.
         int markerEnd = markerEndIndex + 1;
         int end = markerEnd;

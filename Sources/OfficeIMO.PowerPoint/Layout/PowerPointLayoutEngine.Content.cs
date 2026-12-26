@@ -621,7 +621,7 @@ namespace OfficeIMO.PowerPoint {
                     SpaceAfter = gap,
                     MarginLeft = first ? context.Theme.ListIndent : context.Theme.ListIndent + 22D,
                     Indent = -(first ? context.Theme.ListIndent : 18D),
-                    Bullet = first ? "▪" : "–",
+                    Bullet = first ? "•" : "–",
                     BulletColor = first ? context.Theme.Accent1 : context.Theme.Hairline
                 };
                 if (first && list.Numbered) {

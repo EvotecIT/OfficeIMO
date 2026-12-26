@@ -51,6 +51,7 @@ public sealed class JsonPatchTests {
     [InlineData("""{"a":{"b":1}}""", """[{"op":"copy","from":"/a","path":"/c"},{"op":"replace","path":"/c/b","value":2}]""", """{"a":{"b":1},"c":{"b":2}}""")]
     [InlineData("""{"a":1}""", """[{"op":"add","path":"","value":[1]},{"op":"add","path":"/0","value":0}]""", "[0,1]")]
     [InlineData("""{"a":1,"b":2}""", """[{"op":"remove","path":"/a"},{"op":"add","path":"/a","value":3}]""", """{"b":2,"a":3}""")]
+    [InlineData("""{"a":1,"b":2,"c":3,"d":4,"e":5,"f":6,"g":7,"h":8}""", """[{"op":"remove","path":"/b"},{"op":"add","path":"/i","value":9},{"op":"add","path":"/b","value":2},{"op":"move","from":"/a","path":"/j"},{"op":"replace","path":"/i","value":0}]""", """{"c":3,"d":4,"e":5,"f":6,"g":7,"h":8,"i":0,"b":2,"j":1}""")]
     [InlineData("[1]", "[]", "[1]")]
     public void PatchesChangeACopy(string json, string patch, string expected) {
         JsonData target = JsonData.Parse(json);
@@ -84,7 +85,13 @@ public sealed class JsonPatchTests {
     [InlineData("""[{"op":"spam","path":"/a"}]""")]
     [InlineData("""[{"op":"remove"}]""")]
     [InlineData("""[{"op":"remove","path":null}]""")]
+    [InlineData("""[{"op":"remove","path":"/a~2"}]""")]
     public void MalformedPatchesAreRefusedWhenRead(string patch) => Assert.Throws<JsonPatchException>(() => JsonPatch.Parse(patch));
+
+    [Theory]
+    [InlineData("""[{"op":"remove","op":"test","path":"/a"}]""")]
+    [InlineData("""[{"op":"remove","path":"/a","1":1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,"8":8,"9":9,"path":"/b"}]""")]
+    public void PatchesWithARepeatedMemberAreRefused(string patch) => Assert.Throws<FormatException>(() => JsonPatch.Parse(patch));
 
     [Theory]
     [InlineData("""{"a":1,"b":{"c":[1,2,3]},"d":null}""", """{"b":{"c":[1,9,2,3],"x/y":null},"e":[]}""")]

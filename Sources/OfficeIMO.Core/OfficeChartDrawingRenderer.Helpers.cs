@@ -424,6 +424,11 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static ValueRange ApplyValueAxisScale(ValueRange range, OfficeChartLayout layout, bool horizontal) {
         if (range.IsResolved) return range;
+        ValueRange scaled = ResolveValueAxisScale(range, layout, horizontal);
+        return layout.PlotDetails?.OfficeAxisSteps == true && GetLogBase(layout, horizontal).HasValue ? scaled.WithPowerTicks(IsReversedValueAxis(layout, horizontal)) : scaled;
+    }
+
+    private static ValueRange ResolveValueAxisScale(ValueRange range, OfficeChartLayout layout, bool horizontal) {
         bool explicitMin = horizontal ? layout.HorizontalAxisMinimum.HasValue : layout.VerticalAxisMinimum.HasValue;
         bool explicitMax = horizontal ? layout.HorizontalAxisMaximum.HasValue : layout.VerticalAxisMaximum.HasValue;
         double min = horizontal
@@ -448,7 +453,8 @@ public static partial class OfficeChartDrawingRenderer {
         double? explicitUnit = GetValueAxisMajorUnit(layout, horizontal);
         if (explicitUnit.HasValue && (explicitUnit.Value <= 0D || ExceedsAxisUnitBudget(new ValueRange(min, max), explicitUnit, 32)))
             explicitUnit = null;
-        return ResolveNiceScale(min, max, !explicitMin && !range.IsFixed, !explicitMax && !range.IsFixed, explicitUnit, range.IsFixed);
+        return ResolveNiceScale(min, max, !explicitMin && !range.IsFixed, !explicitMax && !range.IsFixed, explicitUnit, range.IsFixed,
+            horizontal ? layout.PlotDetails?.MaximumHorizontalIntervals : layout.PlotDetails?.MaximumVerticalIntervals);
     }
 
     // Automatic value-axis bounds follow the chart contract: round steps of 1, 2, 2.5 or 5
@@ -458,7 +464,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static readonly double[] NiceStepMantissas = { 1D, 2D, 2.5D, 5D };
 
     private static ValueRange ResolveNiceScale(double min, double max, bool automaticMin, bool automaticMax,
-        double? majorUnit, bool isFixed) {
+        double? majorUnit, bool isFixed, int? maximumIntervals = null) {
         double span = max - min;
         if (!(span > 0D) || double.IsInfinity(span))
             return new ValueRange(min, max, majorUnit, isFixed, isResolved: true);
@@ -481,6 +487,9 @@ public static partial class OfficeChartDrawingRenderer {
             double upper = automaticMax ? CeilingToStep(paddedMax, majorUnit.Value) : max;
             return new ValueRange(lower, upper, majorUnit, isFixed, isResolved: true);
         }
+
+        if (maximumIntervals.HasValue && ResolveOfficeScale(min, max, paddedMin, paddedMax, automaticMin, automaticMax,
+                maximumIntervals.Value, isFixed) is ValueRange officeScale) return officeScale;
 
         double bestLower = paddedMin, bestUpper = paddedMax, bestStep = 0D;
         int bestTier = int.MaxValue;
@@ -598,6 +607,13 @@ public static partial class OfficeChartDrawingRenderer {
             return new[] { range.Min, range.Max };
         }
 
+        if (range.PowerTicks && span >= 1D && span <= 512D) {
+            // A logarithmic axis is marked at each power counted from its minimum; a maximum between powers is only the plot edge.
+            int powers = (int)Math.Floor(span + 1E-9D);
+            return Enumerable.Range(0, powers + 1).Select(power => range.PowersFromMax ? range.Max - powers + power : range.Min + power)
+                .Select(tick => Math.Abs(tick - Math.Round(tick)) < 1E-9D ? Math.Round(tick) : tick).ToArray();
+        }
+
         if (!majorUnit.HasValue || majorUnit.Value <= 0D) {
             double? automaticUnit = range.AutoMajorUnit ??
                 ResolveNiceScale(range.Min, range.Max, automaticMin: false, automaticMax: false, majorUnit: null, isFixed: true).AutoMajorUnit;
@@ -650,7 +666,9 @@ public static partial class OfficeChartDrawingRenderer {
         IReadOnlyList<double> majorTicks, bool automaticWhenVisible = false) {
         if (!minorUnit.HasValue && automaticWhenVisible && majorTicks.Count >= 2) {
             double interval = majorTicks[1] - majorTicks[0];
-            if (interval > 0D && !double.IsInfinity(interval)) minorUnit = interval / 5D;
+            // Many major steps get fewer minor ones between them, or none, rather than more than can be told apart.
+            if (interval > 0D && !double.IsInfinity(interval))
+                minorUnit = new[] { interval / 5D, interval / 2D }.Where(unit => !ExceedsAxisUnitBudget(range, unit, 96)).Select(unit => (double?)unit).FirstOrDefault();
         }
         if (!minorUnit.HasValue || minorUnit.Value <= 0D) {
             return Array.Empty<double>();
@@ -694,12 +712,17 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static int GetCategorySlotIndex(int categoryIndex, int categoryCount, OfficeChartLayout layout) =>
-        layout.ReverseCategoryAxis ? categoryCount - 1 - categoryIndex : categoryIndex;
+        layout.ReverseCategoryAxis ? GetLastCategorySlot(categoryCount, layout) - GetSourceSlot(categoryIndex, layout) : GetSourceSlot(categoryIndex, layout);
+
+    private static int GetSourceSlot(int categoryIndex, OfficeChartLayout layout) =>
+        layout.PlotDetails?.DateSlots is { } dates ? dates.Slots[categoryIndex] : categoryIndex;
+
+    private static int GetLastCategorySlot(int categoryCount, OfficeChartLayout layout) => GetCategorySlotCount(categoryCount, layout) - 1;
 
     // A horizontal category axis runs bottom-up, as in Office: the first category sits at the
     // bottom unless the axis is reversed (OOXML maxMin orientation).
     private static int GetHorizontalBarCategorySlotIndex(int categoryIndex, int categoryCount, OfficeChartLayout layout) =>
-        layout.ReverseCategoryAxis ? categoryIndex : categoryCount - 1 - categoryIndex;
+        layout.ReverseCategoryAxis ? GetSourceSlot(categoryIndex, layout) : GetLastCategorySlot(categoryCount, layout) - GetSourceSlot(categoryIndex, layout);
 
     private static double GetCategorySlotCenterX(double plotLeft, double slotWidth, int categoryIndex, int categoryCount, OfficeChartLayout layout) =>
         plotLeft + slotWidth * GetCategorySlotIndex(categoryIndex, categoryCount, layout) + slotWidth / 2D;
@@ -712,17 +735,20 @@ public static partial class OfficeChartDrawingRenderer {
         // Points sit in the middle of each category slot (OOXML between), as do the
         // category labels, unless the axis puts them on its tick marks (midCat).
         if (!UsesTickMarkCategoryPoints(snapshot, layout)) {
-            return GetCategorySlotCenterX(plotLeft, plotWidth / categoryCount, categoryIndex, categoryCount, layout);
+            return GetCategorySlotCenterX(plotLeft, plotWidth / GetCategorySlotCount(categoryCount, layout), categoryIndex, categoryCount, layout);
         }
 
-        double step = categoryCount > 1 ? plotWidth / (categoryCount - 1) : 0D;
+        int lastSlot = GetLastCategorySlot(categoryCount, layout);
+        double step = lastSlot > 0 ? plotWidth / lastSlot : 0D;
         return GetCategoryPointX(plotLeft, step, categoryIndex, categoryCount, layout);
     }
 
     // OOXML midCat puts every category, bars included, on a tick mark; between centres them in slots.
-    // A single category has no tick-mark span, so it is centred, with its label, either way.
+    // A single category has no tick-mark span, so it is centred, with its label, either way. Nested categories
+    // and those of a data table are always centred between their separators.
     private static bool UsesTickMarkCategoryPoints(OfficeChartSnapshot snapshot, OfficeChartLayout layout) =>
-        layout.CategoryPointsOnTickMarks && snapshot.Data.Categories.Count > 1;
+        layout.CategoryPointsOnTickMarks && GetCategorySlotCount(snapshot.Data.Categories.Count, layout) > 1 &&
+        layout.PlotDetails?.CategoryLevels is not { Joined: false } && !ReplacesCategoryLabels(snapshot, layout);
 
     private static ValueRange GetFiniteRange(IReadOnlyList<double> values) {
         bool any = false;
@@ -818,6 +844,14 @@ public static partial class OfficeChartDrawingRenderer {
 
         /// <summary>The range already went through <see cref="ApplyValueAxisScale"/>.</summary>
         public bool IsResolved { get; }
+
+        /// <summary>Whether the axis is logarithmic and marked at each power, counted from its source minimum.</summary>
+        public bool PowerTicks { get; private init; }
+
+        /// <summary>Whether the source minimum is the plotted maximum, as on a reversed axis.</summary>
+        public bool PowersFromMax { get; private init; }
+
+        public ValueRange WithPowerTicks(bool fromMax) => this with { PowerTicks = true, PowersFromMax = fromMax };
 
         public ValueRange AsFixed() => new(Min, Max, AutoMajorUnit, isFixed: true, IsResolved);
     }

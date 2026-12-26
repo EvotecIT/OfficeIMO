@@ -249,7 +249,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         data.Cell(1, 1).Value(2);
 
         var exception = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
-        Assert.Contains("headers and footers", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(exception.Report.Diagnostics, finding => finding.Code == "xlsb-write-print-settings");
     }
 
     [Fact]

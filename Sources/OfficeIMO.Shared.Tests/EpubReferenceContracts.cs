@@ -50,6 +50,19 @@ public sealed class EpubReferenceContractTests {
     }
 
     [Theory]
+    [InlineData("//media.example/a.mp3", true)]
+    [InlineData("/\\media.example/a.mp3", false)]
+    [InlineData("\\/media.example/a.mp3", false)]
+    [InlineData("\\\\media.example/a.mp3", false)]
+    public void Resolve_TreatsEveryWayToNameAHostAsExternal(string value, bool isConforming) {
+        EpubReference reference = EpubReference.Resolve("EPUB/text/chapter.xhtml", value);
+
+        Assert.Equal(EpubReferenceKind.External, reference.Kind);
+        Assert.Equal("//media.example/a.mp3", reference.ResolvedValue);
+        Assert.Equal(isConforming, reference.IsConforming);
+    }
+
+    [Theory]
     [InlineData("#section", "EPUB/text/chapter.xhtml#section")]
     [InlineData("?mode=print", "EPUB/text/chapter.xhtml?mode=print")]
     [InlineData("?mode=print#section", "EPUB/text/chapter.xhtml?mode=print#section")]

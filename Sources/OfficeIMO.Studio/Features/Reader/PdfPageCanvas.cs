@@ -124,6 +124,9 @@ public sealed partial class PdfPageCanvas : Control, IDisposable {
     /// <summary>Raised when a reader text selection finishes, so the page can offer quick actions near it.</summary>
     internal event Action? TextSelectionCompleted;
 
+    /// <summary>Raised when the reader asks to copy from a document that denies copying.</summary>
+    internal event Action? CopyDenied;
+
     internal bool HasTextSelection => !string.IsNullOrEmpty(SelectedText);
 
     /// <summary>The selected text regions in page-space, for markup created from a selection.</summary>
@@ -354,7 +357,7 @@ public sealed partial class PdfPageCanvas : Control, IDisposable {
         if (PlaceWithKeyboard(e) || HandleObjectNudge(e) || HandleAnnotationKey(e)) { e.Handled = true; return; }
         if (e.Key == Key.C &&
             (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta)) &&
-            !string.IsNullOrEmpty(SelectedText)) {
+            (!string.IsNullOrEmpty(SelectedText) || Scene?.DeniesCopying == true)) {
             _ = CopySelectionAsync();
             e.Handled = true;
         } else if (e.Key == Key.Escape) {
@@ -559,6 +562,10 @@ public sealed partial class PdfPageCanvas : Control, IDisposable {
         WatermarkId: region.WatermarkId);
 
     private async Task CopySelectionAsync() {
+        if (Scene?.DeniesCopying == true) {
+            CopyDenied?.Invoke();
+            return;
+        }
         try {
             IClipboard? clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
             if (clipboard is not null) await clipboard.SetTextAsync(SelectedText);

@@ -109,6 +109,7 @@ internal static partial class OfficePngWriter {
     }
 
     // Pixels are copied in blocks of 1024 so the filtering checkpoint still follows every 4096 source bytes.
+    [System.Runtime.CompilerServices.MethodImpl(OfficeHotLoop.Optimized)]
     private static void FillColorRow(byte[] row, int width, int y, byte[]? rgba, ushort[]? rgba64,
         PngColorLayout layout, CancellationToken token, Action<OfficeRasterEncodingCheckpoint>? observer) {
         int rowSource = checked(y * width * 4);
@@ -196,6 +197,7 @@ internal static partial class OfficePngWriter {
 
     // Writes filtered bytes [start, end) after the filter-type byte, with the same predictions as the
     // PNG reference filters. Sub, Up and Average have no carried state and run on vectors.
+    [System.Runtime.CompilerServices.MethodImpl(OfficeHotLoop.Optimized)]
     private static void ApplyColorFilter(int filter, byte[] current, byte[] previous, byte[] selected, int bpp, int start, int end) {
         int i = start;
         for (; i < end && i < bpp; i++) {

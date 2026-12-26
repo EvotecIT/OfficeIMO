@@ -2,9 +2,14 @@ using OfficeIMO.Excel.Xlsb.Biff12;
 
 namespace OfficeIMO.Excel.Xlsb.Write;
 
-/// <summary>Locates name operands in known native formula carriers without changing the surrounding record layout.</summary>
+/// <summary>Locates the formulas in known native formula carriers without changing the surrounding record layout.</summary>
 internal static partial class XlsbFormulaRecordRebinder {
-    internal static byte[] Rebind(int type, byte[] original, IReadOnlyDictionary<uint, uint?> names) {
+    /// <summary>Handles the formula tokens at an offset, with their length.</summary>
+    internal delegate void TokenHandler(byte[] data, int offset, int length);
+
+    internal static byte[] Rebind(int type, byte[] original, XlsbReferenceMap references) => Rebind(type, original, references.Rewrite);
+
+    private static byte[] Rebind(int type, byte[] original, TokenHandler names) {
         if (type is 64 or 463 or 471) return RebindValidationOrCondition(type, original, names);
         int parsedFormula;
         switch (type) {
@@ -19,32 +24,39 @@ internal static partial class XlsbFormulaRecordRebinder {
         }
         byte[] data = (byte[])original.Clone();
         int count = checked((int)XlsbFormulaTokenScanner.ReadUInt32(data, parsedFormula));
-        XlsbFormulaTokenScanner.RewriteNames(data, parsedFormula + 4, count, names);
+        names(data, parsedFormula + 4, count);
         return data;
     }
 
-    internal static byte[] RebindCellFormulaPayload(byte[] original, IReadOnlyDictionary<uint, uint?> names) {
+    internal static byte[] RebindCellFormulaPayload(byte[] original, XlsbReferenceMap references) {
         byte[] payload = (byte[])original.Clone(); int count = checked((int)XlsbFormulaTokenScanner.ReadUInt32(payload, 2));
-        XlsbFormulaTokenScanner.RewriteNames(payload, 6, count, names); return payload;
+        references.Rewrite(payload, 6, count); return payload;
     }
 
-    internal static byte[] RebindPart(byte[] original, IReadOnlyDictionary<uint, uint?> names, long maximumBytes) {
-        if (!names.Any(item => item.Value != item.Key)) return original;
-        using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
+    internal static byte[] RebindPart(byte[] original, XlsbReferenceMap references, long maximumBytes) {
+        if (!references.HasMoves) return original;
         using var output = new ExcelMemoryLimitStream(maximumBytes);
-        int futureDepth = 0;
-        foreach (var record in records) {
-            if (record.Type == 35) futureDepth++;
-            if (record.Type == 36 && --futureDepth < 0) throw new InvalidDataException("Unbalanced native XLSB future-record block.");
-            byte[] data = futureDepth > 0 && record.Type is not (35 or 36 or 37 or 38) && record.Data.Length >= 4
-                ? RebindFutureHeader(record.Data, names) : Rebind(record.Type, record.Data, names);
-            XlsbRecordWriter.Write(output, record.Type, data);
-        }
-        if (futureDepth != 0) throw new InvalidDataException("Unbalanced native XLSB future-record block.");
+        TokenHandler rewrite = references.Rewrite;
+        Visit(original, _ => rewrite, (record, data) => XlsbRecordWriter.Write(output, record.Type, data));
         return output.ToArray();
     }
 
-    private static byte[] RebindValidationOrCondition(int type, byte[] original, IReadOnlyDictionary<uint, uint?> names) {
+    /// <summary>Hands the formulas of every record in a part to the handler for that record.</summary>
+    internal static void Visit(byte[] part, Func<XlsbRecord, TokenHandler> handler, Action<XlsbRecord, byte[]>? visited = null) {
+        using var input = new MemoryStream(part);
+        int futureDepth = 0;
+        foreach (XlsbRecord record in XlsbRecordReader.ReadAll(input)) {
+            if (record.Type == 35) futureDepth++;
+            if (record.Type == 36 && --futureDepth < 0) throw new InvalidDataException("Unbalanced native XLSB future-record block.");
+            TokenHandler tokens = handler(record);
+            byte[] data = futureDepth > 0 && record.Type is not (35 or 36 or 37 or 38) && record.Data.Length >= 4
+                ? RebindFutureHeader(record.Data, tokens) : Rebind(record.Type, record.Data, tokens);
+            visited?.Invoke(record, data);
+        }
+        if (futureDepth != 0) throw new InvalidDataException("Unbalanced native XLSB future-record block.");
+    }
+
+    private static byte[] RebindValidationOrCondition(int type, byte[] original, TokenHandler names) {
         byte[] data = (byte[])original.Clone(); int offset;
         if (type == 64) {
             int ranges = checked((int)XlsbFormulaTokenScanner.ReadUInt32(data, 4));
@@ -62,9 +74,9 @@ internal static partial class XlsbFormulaRecordRebinder {
         return data;
     }
 
-    private static void Parsed(byte[] data, ref int offset, IReadOnlyDictionary<uint, uint?> names) {
+    private static void Parsed(byte[] data, ref int offset, TokenHandler names) {
         int count = checked((int)XlsbFormulaTokenScanner.ReadUInt32(data, offset)); offset = checked(offset + 4);
-        XlsbFormulaTokenScanner.RewriteNames(data, offset, count, names); offset = checked(offset + count);
+        names(data, offset, count); offset = checked(offset + count);
         int extra = checked((int)XlsbFormulaTokenScanner.ReadUInt32(data, offset)); offset = checked(offset + 4 + extra);
         if (offset > data.Length) throw new InvalidDataException("A native XLSB formula extra-data range is truncated.");
     }

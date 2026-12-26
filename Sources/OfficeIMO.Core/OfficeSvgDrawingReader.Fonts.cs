@@ -74,7 +74,7 @@ public static partial class OfficeSvgDrawingReader {
             // Validate every alternative: a rasterizer may choose a different source. Keep only
             // the first usable face, but charge every bounded load to the shared work budget.
             var accepted = new OfficeFontFaceCollection();
-            bool sourceLoaded = accepted.TryAddBounded(family, data, descriptor, ranges, limit, out int retainedBytes, out _, applyDescriptorWeight: true);
+            bool sourceLoaded = accepted.TryAddBounded(family, data, descriptor, ranges, limit, out int retainedBytes, out _, applyDescriptorAxes: true);
             imports.CancellationToken.ThrowIfCancellationRequested();
             // A failed decoder may have allocated its entire allowance before rejecting input.
             imports.RemainingLoadWorkBytes -= sourceLoaded ? retainedBytes : limit;

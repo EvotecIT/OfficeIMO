@@ -29,12 +29,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
             if (container.Child(Spreadsheet, "r").IsNone) return true;
-            return TryCollectRuns(container, fontTable, out text, out formattingRuns, out reason);
+            return TryCollectRuns(container, fontTable, fontTable.GetCellFontIndex(LegacyXlsWriter.ReadCellStyleIndex(cell)), out text, out formattingRuns, out reason);
         }
 
         private static bool TryCollectRuns(
             OfficeXmlNode container,
             LegacyXlsFontTable fontTable,
+            ushort cellFont,
             out string? text,
             out IReadOnlyList<LegacyXlsTextFormattingRun> formattingRuns,
             out string? reason) {
@@ -59,12 +60,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return false;
                 }
 
-                if (!fontTable.TryGetRichTextFontIndex(run.Child(Spreadsheet, "rPr"), out ushort fontIndex, out reason)) {
+                if (!fontTable.TryGetRichTextFontIndex(run.Child(Spreadsheet, "rPr"), out ushort fontIndex, out reason, cellFont)) {
                     return false;
                 }
 
                 ushort startCharacter = checked((ushort)builder.Length);
-                if (collectedRuns.Count == 0 || collectedRuns[collectedRuns.Count - 1].FontIndex != fontIndex) {
+                // Text before the first formatting run is in the font of the cell.
+                if (fontIndex != (collectedRuns.Count == 0 ? cellFont : collectedRuns[collectedRuns.Count - 1].FontIndex)) {
                     collectedRuns.Add(new LegacyXlsTextFormattingRun(startCharacter, fontIndex));
                 }
 

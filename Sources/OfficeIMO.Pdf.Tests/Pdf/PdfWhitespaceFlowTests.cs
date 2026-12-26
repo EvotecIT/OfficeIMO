@@ -86,6 +86,21 @@ public sealed class PdfWhitespaceFlowTests {
         if (!leading) Assert.InRange(Math.Abs(letters[0].StartBaseLine.Y - beta.StartBaseLine.Y - 14.4D), 0, .02D);
     }
 
+    // In Word a space after a no-break space does not end the line. Other preserved text breaks there.
+    [Theory]
+    [InlineData(false, "XAB C")]
+    [InlineData(true, "X ABC")]
+    public void OnlyWordLayoutKeepsTextTogetherAcrossASpaceAfterANoBreakSpace(bool wordLayout, string expected) {
+        PdfCreateOptions options = Options(PdfTextWhitespaceMode.Preserve);
+        options.UseFontUnitTextLayout = wordLayout;
+        options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(76D), options.PageSetup.Size.Height);
+        options.DefaultFont = PdfStandardFont.Courier;
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(options).Paragraph(p => p.AddText("X AB\u00A0 C")).ToBytes());
+
+        Assert.Equal(expected, string.Join(" ", pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).GroupBy(letter => Math.Round(letter.StartBaseLine.Y, 1))
+            .Select(line => string.Concat(line.Select(letter => letter.Value)))));
+    }
+
     [Fact]
     public void PreformattedModeRetainsItsLiteralOverflowBehavior() {
         PdfCreateOptions options = Options(PdfTextWhitespaceMode.Collapse);

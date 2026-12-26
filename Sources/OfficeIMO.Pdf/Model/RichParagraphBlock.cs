@@ -13,13 +13,49 @@ internal sealed class RichParagraphBlock : IPdfBlock {
     internal PdfParagraph? Source { get; }
     /// <summary>Tagged structure type of the paragraph's text; generated contents entries use Reference.</summary>
     internal string StructureType { get; private set; } = "P";
-    private readonly int? _explicitBidiLevel;
+    private int? _explicitBidiLevel;
+    private bool _inRightToLeftContent;
+    /// <summary>
+    /// Whether the paragraph takes the direction of right-to-left content, where indents and tab stops count from the right edge.
+    /// A base direction of left to right, which can still be set on the live paragraph, opts out.
+    /// </summary>
+    internal bool InheritsRightToLeft => _inRightToLeftContent && Source?.BaseDirection != OfficeTextDirection.LeftToRight;
 
-    internal int? ExplicitBidiLevel => Source == null ? _explicitBidiLevel : Source.BaseDirection switch {
+    private PdfParagraphStyle? _layoutStyleSource;
+    private PdfParagraphStyle? _layoutStyle;
+
+    /// <summary>The paragraph's own or default style as laid out in the paragraph's direction.</summary>
+    internal PdfParagraphStyle? GetLayoutStyle(PdfParagraphStyle? defaultStyle) {
+        PdfParagraphStyle? style = Style ?? defaultStyle;
+        if (style == null || style.IndentsFromRight || !InheritsRightToLeft) return style;
+        if (!ReferenceEquals(_layoutStyleSource, style)) {
+            _layoutStyle = style.Clone();
+            _layoutStyle.IndentsFromRight = true;
+            _layoutStyleSource = style;
+        }
+        return _layoutStyle;
+    }
+
+    internal int? ExplicitBidiLevel => Source == null ? _explicitBidiLevel ?? InheritedBidiLevel : Source.BaseDirection switch {
         OfficeTextDirection.LeftToRight => 0,
         OfficeTextDirection.RightToLeft => 1,
-        _ => null
+        _ => InheritedBidiLevel
     };
+
+    // Text without right-to-left letters, such as numbers and Latin names, keeps its own order in right-to-left content.
+    private int? InheritedBidiLevel => InheritsRightToLeft && Runs.Any(run => OfficeUnicodeBidi.ContainsRightToLeft(run.Text)) ? 1 : null;
+
+    /// <summary>Lays the paragraph out as part of right-to-left content unless it has a direction of its own.</summary>
+    internal RichParagraphBlock InheritRightToLeft(bool value = true) {
+        _inRightToLeftContent = value;
+        return this;
+    }
+
+    /// <summary>Orders all text from right to left, also when it holds digits and punctuation only.</summary>
+    internal RichParagraphBlock ForceRightToLeft() {
+        _explicitBidiLevel = 1;
+        return this;
+    }
 
     // Direction of the whole paragraph from its first strong character, cached for the run count it was resolved
     // from: a live paragraph can still gain runs after it was rendered or assessed.
@@ -28,6 +64,7 @@ internal sealed class RichParagraphBlock : IPdfBlock {
 
     internal bool ResolveRightToLeft(System.Func<System.Collections.Generic.IReadOnlyList<PdfTextRun>, bool> resolve) {
         if (ExplicitBidiLevel is int level) return level == 1;
+        if (InheritsRightToLeft) return true;
         int runCount = Runs.Count;
         if (_rightToLeftRunCount != runCount) {
             _rightToLeft = resolve(Runs);
@@ -45,6 +82,7 @@ internal sealed class RichParagraphBlock : IPdfBlock {
         PdfParagraphStyle? style, global::OfficeIMO.OfficeColor? inheritedColor = null)
         : this(runs, source.Alignment, source.DefaultColor ?? inheritedColor, style, source.LogicalAlign) {
         _explicitBidiLevel = source.ExplicitBidiLevel;
+        _inRightToLeftContent = source.InheritsRightToLeft;
     }
 
     private RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, OfficeAlignment alignment, global::OfficeIMO.OfficeColor? defaultColor, PdfParagraphStyle? style, OfficeAlignment? logicalAlign) {
@@ -82,6 +120,7 @@ internal sealed class RichParagraphBlock : IPdfBlock {
     private RichParagraphBlock(RichParagraphBlock source, PdfParagraphStyle? style) {
         Source = source.Source;
         _explicitBidiLevel = source._explicitBidiLevel;
+        _inRightToLeftContent = source._inRightToLeftContent;
         Alignment = source.Alignment; LogicalAlign = source.LogicalAlign; DefaultColor = source.DefaultColor; Style = style; Runs = source.Runs;
         StructureType = source.StructureType;
     }

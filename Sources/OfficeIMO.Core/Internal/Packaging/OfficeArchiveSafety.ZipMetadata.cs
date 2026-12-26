@@ -75,6 +75,15 @@ internal static partial class OfficeArchiveSafety {
         return true;
     }
 
+    /// <summary>Resolves the size fields of a local header through its ZIP64 extra field. False means that the extra field is
+    /// malformed, repeated or lacks a size that the header masks.</summary>
+    internal static bool TryResolveZipLocalSizes(uint compressed, uint expanded, byte[] extra, out long compressedSize,
+        out long expandedSize, out bool hasZip64Extra) {
+        bool resolved = TryResolveZip64Coordinates(compressed, expanded, 0, 0, extra, 0, extra.Length, out var sizes);
+        compressedSize = (long)sizes.Compressed; expandedSize = (long)sizes.Expanded; hasZip64Extra = sizes.Zip64;
+        return resolved;
+    }
+
     private static bool TryFindZip64Extra(byte[] extra, int offset, int length, out int zip64Offset, out int zip64Length) {
         zip64Offset = -1; zip64Length = 0;
         int end = offset + length;

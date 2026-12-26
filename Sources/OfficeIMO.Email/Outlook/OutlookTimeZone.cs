@@ -141,6 +141,11 @@ public sealed class OutlookTimeZoneRule {
 
     internal static OutlookTimeZoneTransition DisabledTransition { get; } =
         new OutlookTimeZoneTransition(0, 0, 0, 0, 0, 0);
+    // Transitions cannot be changed, so the copy can share them.
+    internal OutlookTimeZoneRule Clone() => new OutlookTimeZoneRule {
+        Flags = Flags, EffectiveYear = EffectiveYear, BiasMinutes = BiasMinutes, StandardBiasMinutes = StandardBiasMinutes,
+        DaylightBiasMinutes = DaylightBiasMinutes, StandardTransition = StandardTransition, DaylightTransition = DaylightTransition
+    };
     internal void SetChangeTracker(Action changed) => _changed = changed;
     private void Changed() => _changed?.Invoke();
 }
@@ -246,6 +251,16 @@ public sealed class OutlookTimeZoneDefinition {
         _dirty = false;
     }
 
+    internal OutlookTimeZoneDefinition Clone() {
+        var copy = new OutlookTimeZoneDefinition { KeyName = KeyName };
+        foreach (OutlookTimeZoneRule rule in _rules) copy._rules.Add(rule.Clone());
+        copy.StateDecoded = StateDecoded;
+        copy.DecodeError = DecodeError;
+        copy.RawState = (byte[]?)RawState?.Clone();
+        copy._dirty = _dirty;
+        return copy;
+    }
+
     private void MarkDirty() => _dirty = true;
 }
 
@@ -288,6 +303,10 @@ public sealed class OutlookTimeZoneStructure {
 
     internal void AcceptDecodedState(byte[] rawState) { RawState = (byte[])rawState.Clone(); StateDecoded = true; DecodeError = null; _dirty = false; }
     internal void SetDecodeFailure(byte[] rawState, string error) { RawState = (byte[])rawState.Clone(); StateDecoded = false; DecodeError = error; _dirty = false; }
+    internal OutlookTimeZoneStructure Clone() => new OutlookTimeZoneStructure {
+        Rule = Rule.Clone(), StandardYear = StandardYear, DaylightYear = DaylightYear, StateDecoded = StateDecoded,
+        DecodeError = DecodeError, RawState = (byte[]?)RawState?.Clone(), _dirty = _dirty
+    };
     private void MarkDirty() => _dirty = true;
 }
 

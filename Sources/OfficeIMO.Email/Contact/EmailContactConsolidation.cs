@@ -22,9 +22,9 @@ public static class EmailContactConsolidation {
             if (bytes == policy.MaxTotalBytes)
                 throw EmailLimit.Exceeded(nameof(policy.MaxTotalBytes), bytes + 1, policy.MaxTotalBytes);
             var export = EmailPortableContentExport.ToVCard(source.Document,
-                new EmailPortableContentExportOptions {
+                new EmailPortableContentOptions {
                     LossPolicy = OfficeLossPolicy.Report,
-                    MaxSourceBytes = Math.Min(policy.MaxContactBytes, policy.MaxTotalBytes - bytes),
+                    MaxInputBytes = Math.Min(policy.MaxContactBytes, policy.MaxTotalBytes - bytes),
                     MaxOutputBytes = Math.Min(policy.MaxContactBytes, policy.MaxTotalBytes - bytes)
                 }, cancellationToken);
             bytes += export.ToBytes().LongLength;
@@ -78,7 +78,7 @@ public static class EmailContactConsolidation {
                 card.Properties.Add(property);
             }
         }
-        ContentLineValidationIssue? invalid = document.Validate().FirstOrDefault(issue => issue.Severity == OfficeDiagnosticSeverity.Error);
+        EmailDiagnostic? invalid = document.Validate().FirstOrDefault(issue => issue.Severity == OfficeDiagnosticSeverity.Error);
         if (invalid != null) throw new InvalidOperationException("Selected contact fields are invalid: " + invalid.Code + ".");
         document.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = review.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();

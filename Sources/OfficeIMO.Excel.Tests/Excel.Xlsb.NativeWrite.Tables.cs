@@ -316,19 +316,6 @@ public sealed class ExcelXlsbTableTests {
     }
 
     [Fact]
-    public void Adding_a_table_to_a_loaded_xlsb_is_refused_instead_of_dropped() {
-        byte[] source = SaveAsXlsb(CreateXlsx(document => BuildShape(document.AddSheet("Data"), "HeaderAndFilter")));
-        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
-        ExcelSheet sheet = loaded["Data"];
-        sheet.Cell(10, 1).Value("Code");
-        sheet.Cell(11, 1).Value("A");
-        sheet.AddTable("A10:A11", hasHeaderRow: true, name: "Codes");
-
-        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
-        Assert.Contains("add or remove tables", error.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void Excel_authored_tables_and_structured_references_load_from_xlsb() {
         using ExcelDocument document = ExcelDocument.Load(ExcelFixture("tables.xlsb"));
         ExcelSheet sheet = document["Data"];

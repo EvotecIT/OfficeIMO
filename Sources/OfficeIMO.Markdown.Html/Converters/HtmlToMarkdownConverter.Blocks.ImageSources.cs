@@ -251,7 +251,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         try {
             if (HasEffectiveTagName(fallbackMediaElement, context, "PICTURE")) {
                 if (!context.NoscriptPictureImages.TryGetValue(fallbackMediaElement, out ImageBlock? pictureImage)) {
-                    pictureImage = ConvertPictureElement(fallbackMediaElement, context).OfType<ImageBlock>().FirstOrDefault();
+                    pictureImage = CreatePictureBlocks(fallbackMediaElement, context).OfType<ImageBlock>().FirstOrDefault();
                     context.NoscriptPictureImages[fallbackMediaElement] = pictureImage;
                 }
                 if (pictureImage == null) {
@@ -557,7 +557,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         mediaElement = null!;
         foreach (string html in EnumerateNoscriptHtmlCandidates(noscriptElement)) {
             // Encoded markup was one text node when the source document was checked, so it has to meet the limits here.
-            var document = HtmlDocumentParser.ParseDocument($"<body>{html}</body>", context.CancellationToken);
+            var document = HtmlConversionInputGuard.ParseDocument($"<body>{html}</body>", context.Limits, context.CancellationToken);
             HtmlConversionInputGuard.ValidateDocument(document, context.Limits, context.CancellationToken);
             IElement? parsedMediaElement = document.QuerySelector("picture") ?? document.QuerySelector("img");
             if (parsedMediaElement != null) {
@@ -615,7 +615,8 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         if (HasEffectiveTagName(mediaElement, context, "IMG")
-            && TryCreateImageBlock(mediaElement, context, out image)) {
+            && ConvertImageElement(mediaElement, context).OfType<ImageBlock>().FirstOrDefault() is { } anchorImage) {
+            image = anchorImage;
             image.Hyperlink = href;
             image.LinkTitle = anchorElement.GetAttribute("title");
             image.LinkTarget = anchorElement.GetAttribute("target");

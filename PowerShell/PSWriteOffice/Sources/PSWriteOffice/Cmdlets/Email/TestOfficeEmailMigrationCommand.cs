@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <para>Stops the script if the published mailbox cannot be verified.</para>
 /// </example>
 [Cmdlet(VerbsDiagnostic.Test, "OfficeEmailMigration", DefaultParameterSetName = "Path")]
-[OutputType(typeof(EmailStoreMailboxMigrationVerification), typeof(bool))]
+[OutputType(typeof(EmailStoreThunderbirdMigrationVerification), typeof(bool))]
 public sealed class TestOfficeEmailMigrationCommand : OfficeCmdlet, IDisposable {
     private readonly CancellationTokenSource _stop = new();
 
@@ -39,7 +39,7 @@ public sealed class TestOfficeEmailMigrationCommand : OfficeCmdlet, IDisposable 
     protected override void ProcessRecord() {
         bool literal = ParameterSetName == "LiteralPath";
         foreach (string path in OfficePath.ResolveInput(SessionState, literal ? LiteralPath : Path, literal, allowDirectory: true)) {
-            EmailStoreMailboxMigrationVerification report = EmailStoreConverter.VerifyMailboxMigration(path, _stop.Token);
+            EmailStoreThunderbirdMigrationVerification report = EmailStore.VerifyThunderbirdMigration(path, _stop.Token);
             WriteObject(Quiet.IsPresent ? (object)report.IsSuccessful : report);
         }
     }

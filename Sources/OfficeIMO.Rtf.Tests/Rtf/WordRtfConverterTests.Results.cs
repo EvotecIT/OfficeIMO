@@ -23,7 +23,7 @@ public partial class WordRtfConverterTests {
             Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "RtfWordStylesMapped" && diagnostic.Action == RtfConversionAction.Preserved);
             Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "RtfWordListDefinitionsMapped" && diagnostic.Count == 2);
             Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "RtfWordObjectsOmitted" && diagnostic.Action == RtfConversionAction.Omitted);
-            Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "RtfWordShapesOmitted" && diagnostic.Action == RtfConversionAction.Omitted);
+            Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "RtfWordShapesFlattened" && diagnostic.Action == RtfConversionAction.Flattened);
             Assert.Throws<RtfConversionLossException>(() => result.ThrowIfLoss());
         }
     }
@@ -42,7 +42,7 @@ public partial class WordRtfConverterTests {
             Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
                 diagnostic.Code == "RtfWordObjectsOmitted" && diagnostic.Count == 1);
             Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
-                diagnostic.Code == "RtfWordShapesOmitted" && diagnostic.Count == 1);
+                diagnostic.Code == "RtfWordShapesFlattened" && diagnostic.Action == RtfConversionAction.Flattened && diagnostic.Count == 1);
             Assert.Throws<RtfConversionLossException>(() => result.ThrowIfLoss());
         }
     }
@@ -130,8 +130,8 @@ public partial class WordRtfConverterTests {
         RtfRun roundTripRun = Assert.Single(roundTripParagraph.Runs);
         RtfStyle mappedCharacterStyle = Assert.Single(roundTrip.Styles, style => style.Id == roundTripRun.StyleId && style.Kind == RtfStyleKind.Character);
 
-        Assert.Equal("RtfP7", mappedParagraphStyle.Name);
-        Assert.Equal("RtfC8", mappedCharacterStyle.Name);
+        Assert.Equal("Clinical", mappedParagraphStyle.Name);
+        Assert.Equal("Emphasis", mappedCharacterStyle.Name);
         Assert.Equal(120, mappedParagraphStyle.SpaceAfterTwips);
         Assert.Null(mappedParagraphStyle.SpaceBeforeTwips);
         Assert.Null(mappedParagraphStyle.LineSpacingTwips);

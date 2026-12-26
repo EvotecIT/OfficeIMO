@@ -20,6 +20,9 @@ public sealed partial class RtfStyle : IRtfColorElement {
     /// <summary>Human-readable style name.</summary>
     public string Name { get; set; }
 
+    /// <summary>The identifier the style had in the format it was converted from. RTF files do not store it.</summary>
+    internal string? SourceId { get; set; }
+
     /// <summary>Style kind.</summary>
     public RtfStyleKind Kind {
         get => _kind;
@@ -218,6 +221,9 @@ public sealed partial class RtfStyle : IRtfColorElement {
     /// <summary>Right paragraph border carried by the stylesheet entry.</summary>
     public RtfParagraphBorder RightBorder { get; private set; } = new RtfParagraphBorder();
 
+    /// <summary>Border between adjacent paragraphs that have the same borders and indents carried by the stylesheet entry.</summary>
+    public RtfParagraphBorder BetweenBorder { get; private set; } = new RtfParagraphBorder();
+
     /// <summary>Optional page-break-before setting carried by the stylesheet entry.</summary>
     public bool? PageBreakBefore { get; set; }
 
@@ -308,6 +314,8 @@ public sealed partial class RtfStyle : IRtfColorElement {
                 return LeftBorder;
             case RtfParagraphBorderSide.Bottom:
                 return BottomBorder;
+            case RtfParagraphBorderSide.Between:
+                return BetweenBorder;
             default:
                 return RightBorder;
         }
@@ -326,5 +334,6 @@ public sealed partial class RtfStyle : IRtfColorElement {
         ((IRtfColorElement)LeftBorder).BindColors(document);
         ((IRtfColorElement)BottomBorder).BindColors(document);
         ((IRtfColorElement)RightBorder).BindColors(document);
+        ((IRtfColorElement)BetweenBorder).BindColors(document);
     }
 }

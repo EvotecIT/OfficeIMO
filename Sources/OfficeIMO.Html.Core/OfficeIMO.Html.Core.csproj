@@ -27,5 +27,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\OfficeIMO.SharedSource\Numerics\OfficeRoundTripNumberText*.cs" Link="SharedSource\Numerics\%(Filename)%(Extension)" />
+    <Compile Include="..\OfficeIMO.SharedSource\Html\HtmlWebAddress.cs" Link="SharedSource\Html\HtmlWebAddress.cs" />
   </ItemGroup>
 </Project>

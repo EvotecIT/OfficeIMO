@@ -159,11 +159,11 @@ internal sealed partial class Iso9660ArchiveDirectory {
             if (kind == ArchiveEntryKind.File && !member.Record.IsAssociated && rr?.Links > 1 && TryFindHardLink(member, path, serials, links, out link))
                 kind = ArchiveEntryKind.HardLink;
             long length = kind == ArchiveEntryKind.File ? member.Length : 0;
-            ArchiveInspectionDiagnostic? diagnostic = rr?.Compressed == true
-                ? new ArchiveInspectionDiagnostic("ISO_ZISOFS", "ISO 9660 zisofs (ZF) compression is unsupported.")
-                : rr?.Sparse == true ? new ArchiveInspectionDiagnostic("ISO_SPARSE", "Rock Ridge sparse files are unsupported.")
+            ArchiveDiagnostic? diagnostic = rr?.Compressed == true
+                ? new ArchiveDiagnostic("ISO_ZISOFS", "ISO 9660 zisofs (ZF) compression is unsupported.")
+                : rr?.Sparse == true ? new ArchiveDiagnostic("ISO_SPARSE", "Rock Ridge sparse files are unsupported.")
                 : kind is ArchiveEntryKind.File or ArchiveEntryKind.Directory ? null
-                : new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
+                : new ArchiveDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
             if (kind == ArchiveEntryKind.Directory) path += "/";
             var entry = new ArchiveEntry(_index.Entries.Count, path, null, path, length, null, null, null,
                 diagnostic?.Code == "ISO_ZISOFS" ? ArchiveCompression.Unknown : ArchiveCompression.Stored,

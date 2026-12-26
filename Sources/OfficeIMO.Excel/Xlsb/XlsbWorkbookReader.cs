@@ -70,6 +70,10 @@ namespace OfficeIMO.Excel.Xlsb {
         private const int BrtSheetProtection = 535;
         private const int BrtBeginExternals = 353;
         private const int BrtEndExternals = 354;
+        private const int BrtBeginPivotCacheIDs = 384;
+        private const int BrtEndPivotCacheIDs = 385;
+        private const int BrtBeginPivotCacheID = 386;
+        private const int BrtEndPivotCacheID = 387;
         private const int BrtSupBookSrc = 355;
         private const int BrtSupSelf = 357;
         private const int BrtSupSame = 358;
@@ -102,7 +106,7 @@ namespace OfficeIMO.Excel.Xlsb {
             var workbook = new XlsbWorkbook(
                 (byte[])packageBytes.Clone(),
                 resolved.MaxPartBytes,
-                resolved.MaxPackageBytes);
+                resolved.MaxPackageBytes, resolved.MaxRecordCount);
             using var packageStream = new MemoryStream(packageBytes, writable: false);
             using var archive = new ZipArchive(packageStream, ZipArchiveMode.Read, leaveOpen: false);
             var parts = new XlsbPackagePartReader(archive, resolved);
@@ -114,6 +118,8 @@ namespace OfficeIMO.Excel.Xlsb {
                 workbook, recordBudget);
             ParseWorkbookPart(parts.ReadPart(workbookPartName!, cancellationToken), workbookPartName!, resolved, workbook,
                 recordBudget);
+            ReadExternalLinks(parts, workbookPartName!, relationships, resolved, workbook, recordBudget);
+            ReadPivotCaches(parts, workbookPartName!, relationships, resolved, workbook, recordBudget);
 
             if (workbook.Sheets.Count == 0) {
                 throw new InvalidDataException("The XLSB workbook contains no worksheet bundle records.");
@@ -156,6 +162,7 @@ namespace OfficeIMO.Excel.Xlsb {
                     $"Projected table '{table.DisplayName}' while keeping records outside the supported table subset in its native part.", table.PartName));
             }
 
+            ReadDynamicArrayMetadata(parts, workbookPartName!, relationships, resolved, workbook, recordBudget);
             foreach (XlsbSheet worksheet in workbook.Sheets) {
                 cancellationToken.ThrowIfCancellationRequested();
                 string sheetPartName = worksheet.PartName!;
@@ -178,11 +185,19 @@ namespace OfficeIMO.Excel.Xlsb {
                     ref totalMergedRanges,
                     ref totalHyperlinks);
                 ReadComments(parts, sheetPartName, worksheet, resolved, workbook, recordBudget);
+                ReadPivotTables(parts, worksheet, resolved, workbook, recordBudget);
                 ReadWorksheetDrawingGraph(parts, sheetPartName, worksheet, resolved, workbook);
+                ReadPrinterSettings(parts, sheetPartName, worksheet, resolved, workbook);
+                ReadHeaderPictures(parts, sheetPartName, worksheet, resolved, workbook);
+                ReadLinkedParts(parts, sheetPartName, worksheetRelationships, Write.XlsbThreadedCommentParts.CommentRelationshipType,
+                    worksheet.ThreadedCommentParts, resolved, workbook);
             }
 
             ReadVbaProjectGraph(parts, workbookPartName!, relationships, resolved, workbook);
             ReadThemeGraph(parts, workbookPartName!, relationships, resolved, workbook);
+            ReadCustomXmlGraphs(parts, workbookPartName!, relationships, resolved, workbook);
+            ReadLinkedParts(parts, workbookPartName!, relationships, Write.XlsbThreadedCommentParts.PersonRelationshipType,
+                workbook.PersonParts, resolved, workbook);
             ReadDocumentPropertyParts(parts, resolved, workbook);
             workbook.SharedStringCount = sharedStrings.Count;
             if (workbook.PreservedRecords.Count > 0) {
@@ -247,10 +262,18 @@ namespace OfficeIMO.Excel.Xlsb {
                     case BrtEndBundleShs:
                     case BrtBeginExternals:
                     case BrtEndExternals:
+                    case BrtBeginPivotCacheIDs:
+                    case BrtEndPivotCacheIDs:
+                    case BrtEndPivotCacheID:
+                        break;
+                    case BrtBeginPivotCacheID:
+                        var pivotCache = new XlsbBinaryCursor(record.Data);
+                        workbook.PivotCacheIds.Add((pivotCache.ReadUInt32(), pivotCache.ReadWideString(options, 255)));
                         break;
                     case BrtBookView:
                         // BrtBookView: five 32-bit window fields, then itabFirst and itabCur. Only the first view is read.
                         if (record.Data.Length >= 29 && !workbook.ActiveTab.HasValue) {
+                            workbook.Window = new XlsbWorkbookWindow(record.Data);
                             workbook.FirstSheet = BitConverter.ToUInt32(record.Data, 20);
                             workbook.ActiveTab = BitConverter.ToUInt32(record.Data, 24);
                         }
@@ -275,9 +298,10 @@ namespace OfficeIMO.Excel.Xlsb {
                         }
 
                         var propertiesCursor = new XlsbBinaryCursor(record.Data);
-                        workbook.Uses1904DateSystem = (propertiesCursor.ReadUInt32() & 0x01U) != 0;
+                        workbook.PropertyFlags = propertiesCursor.ReadUInt32();
+                        workbook.Uses1904DateSystem = (workbook.PropertyFlags & 0x01U) != 0;
                         if (propertiesCursor.Remaining >= 4) {
-                            propertiesCursor.ReadUInt32(); // default theme version
+                            workbook.DefaultThemeVersion = propertiesCursor.ReadUInt32();
                             if (propertiesCursor.Remaining > 0) workbook.CodeName = propertiesCursor.ReadWideString(options);
                         }
                         PreserveRecord(options, workbook, partName, record);
@@ -287,6 +311,10 @@ namespace OfficeIMO.Excel.Xlsb {
                             throw new InvalidDataException($"The XLSB workbook contains more than one BrtCalcProp record; duplicate found at offset {record.Offset}.");
                         }
                         workbook.CalculationProperties = ParseCalculationProperties(record);
+                        break;
+                    case XlsbCompatibilityVersionCodec.BrtWorkbookCompatibilityVersion:
+                        workbook.CompatibilityVersion ??= XlsbCompatibilityVersionCodec.Read(record);
+                        PreserveRecord(options, workbook, partName, record);
                         break;
                     case BrtBookProtection:
                         if (workbook.WorkbookProtection != null) {
@@ -304,6 +332,9 @@ namespace OfficeIMO.Excel.Xlsb {
                         workbook.AddSupportingLink(true);
                         break;
                     case BrtSupBookSrc:
+                        // The record names the External Link part, which is read next.
+                        workbook.AddSupportingLink(false, new XlsbBinaryCursor(record.Data).ReadWideString(options, 255));
+                        break;
                     case BrtSupSame:
                     case BrtSupAddin:
                         workbook.AddSupportingLink(false);
@@ -335,7 +366,8 @@ namespace OfficeIMO.Excel.Xlsb {
             }
 
             uint tokenCount = cursor.ReadUInt32();
-            if (tokenCount == 0 || tokenCount > 16_384 || tokenCount > cursor.Remaining) {
+            // Excel stores some hidden names without a formula.
+            if (tokenCount > 16_384 || tokenCount > cursor.Remaining) {
                 throw new InvalidDataException($"The BrtName record at offset {record.Offset} has invalid formula-token length {tokenCount}.");
             }
             byte[] formulaTokens = cursor.ReadBytes(checked((int)tokenCount));
@@ -569,6 +601,7 @@ namespace OfficeIMO.Excel.Xlsb {
             int previousCellColumn = -1;
             int previousColumnEnd = -1;
             XlsbSheetView? primaryView = null;
+            uint cellMetadata = 0;
             bool inSheetData = false;
             bool inColumnInfos = false;
             bool inMergeCells = false;
@@ -581,7 +614,8 @@ namespace OfficeIMO.Excel.Xlsb {
             bool inHeaderFooter = false;
             uint declaredMergeCount = 0;
             int actualMergeCount = 0;
-            var features = new XlsbWorksheetFeatureReader(worksheet, workbook, sheetIndex, partName);
+            int futureDepth = 0;
+            var features = new XlsbWorksheetFeatureReader(worksheet, workbook, sheetIndex, partName, options);
             foreach (XlsbRecord record in records) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (currentAutoFilter != null && !IsSupportedAutoFilterRecord(record.Type)) {
@@ -590,7 +624,15 @@ namespace OfficeIMO.Excel.Xlsb {
                     PreserveRecord(options, workbook, partName, record);
                     continue;
                 }
+                bool future = !inSheetData && (futureDepth != 0 || record.Type == XlsbFutureRecord.BrtFRTBegin);
+                if (future && record.Type == XlsbFutureRecord.BrtFRTBegin) futureDepth++;
+                else if (future && record.Type == XlsbFutureRecord.BrtFRTEnd) futureDepth--;
                 if (!inSheetData && features.TryRead(record)) continue;
+                if (future) {
+                    // A future record block may hold any record, such as a blank cell, which then isn't part of the cell table.
+                    PreserveRecord(options, workbook, partName, record);
+                    continue;
+                }
                 switch (record.Type) {
                     case BrtBeginSheet:
                     case BrtEndSheet:
@@ -683,7 +725,7 @@ namespace OfficeIMO.Excel.Xlsb {
                         if (!inSheetData) {
                             throw new InvalidDataException($"The XLSB row record at offset {record.Offset} appears outside BrtBeginSheetData/BrtEndSheetData.");
                         }
-                        currentRow = ParseRowInfo(record, workbook);
+                        currentRow = ParseRowInfo(record, workbook, worksheet.FormatInfo?.DefaultRowHeight ?? 15D);
                         if (currentRow.Row - 1 <= previousRow) {
                             throw new InvalidDataException($"The XLSB row record at offset {record.Offset} is duplicated or out of order.");
                         }
@@ -777,6 +819,13 @@ namespace OfficeIMO.Excel.Xlsb {
                         }
                         inFilterValues = false;
                         break;
+                    case XlsbAutoFilterCriteria.BrtAFilterDateGroupItem:
+                        if (currentFilterColumn == null || !inFilterValues) {
+                            throw new InvalidDataException($"The BrtAFilterDateGroupItem record at offset {record.Offset} appears outside a filter-value collection.");
+                        }
+                        XlsbWorksheetAutoFilterReader.ReadDateGroup(record, currentFilterColumn);
+                        break;
+                    case XlsbAutoFilterCriteria.BrtColorFilter:
                     case XlsbAutoFilterCriteria.BrtIconFilter:
                     case XlsbAutoFilterCriteria.BrtTop10Filter:
                     case XlsbAutoFilterCriteria.BrtDynamicFilter:
@@ -842,6 +891,11 @@ namespace OfficeIMO.Excel.Xlsb {
                         }
                         inHeaderFooter = false;
                         break;
+                    case XlsbDynamicArrayMetadata.BrtCellMeta when inSheetData:
+                        // BrtCellMeta describes the cell record that follows it.
+                        cellMetadata = new XlsbBinaryCursor(record.Data).ReadUInt32();
+                        if (!workbook.DynamicArrayBlocks.Contains(cellMetadata)) PreserveRecord(options, workbook, partName, record);
+                        break;
                     case BrtCellBlank:
                     case BrtCellRk:
                     case BrtCellError:
@@ -872,6 +926,8 @@ namespace OfficeIMO.Excel.Xlsb {
                                 $"The XLSB cell record at offset {record.Offset} is duplicated or out of order within its row.");
                         }
                         previousCellColumn = cell.Column - 1;
+                        cell.IsDynamicArray = cellMetadata != 0U && workbook.DynamicArrayBlocks.Contains(cellMetadata);
+                        cellMetadata = 0U;
                         worksheet.AddCell(cell);
                         break;
                     default:
@@ -880,7 +936,7 @@ namespace OfficeIMO.Excel.Xlsb {
                 }
             }
 
-            if (inSheetData || inColumnInfos || inMergeCells || currentAutoFilter != null || currentFilterColumn != null || inFilterValues || inHeaderFooter) {
+            if (inSheetData || futureDepth != 0 || inColumnInfos || inMergeCells || currentAutoFilter != null || currentFilterColumn != null || inFilterValues || inHeaderFooter) {
                 throw new InvalidDataException($"The XLSB worksheet part '{partName}' contains an unterminated record collection.");
             }
             features.Complete();
@@ -889,15 +945,14 @@ namespace OfficeIMO.Excel.Xlsb {
                 workbook.AddDiagnostic(new XlsbImportDiagnostic(
                     "xlsb-autofilter-partial",
                     OfficeDiagnosticSeverity.Warning,
-                    $"Projected the AutoFilter range on worksheet '{worksheet.Name}' while preserving criteria outside the supported equality-list, custom, top 10, dynamic and icon subset.",
+                    $"Projected the AutoFilter range on worksheet '{worksheet.Name}' while preserving criteria it cannot represent.",
                     partName));
             }
 
             worksheet.FormulaGroups = XlsbFormulaGroup.ReadGroups(records);
-            var groupIndex = new ExcelCellRangeIndex<XlsbFormulaGroup>(worksheet.FormulaGroups.Select(group =>
-                (group.Range.FirstRow, group.Range.FirstColumn, group.Range.LastRow, group.Range.LastColumn, group)));
+            ExcelCellRangeIndex<XlsbFormulaGroup> groupIndex = XlsbFormulaGroup.CreateRangeIndex(worksheet.FormulaGroups);
             foreach (var member in worksheet.Cells.Where(cell => XlsbFormulaGroup.IsGroupReference(cell.FormulaPayloadBytes))) {
-                var group = groupIndex.At(member.Row, member.Column).FirstOrDefault();
+                var group = XlsbFormulaGroup.FindOwner(groupIndex, member.Row, member.Column, member.FormulaPayloadBytes);
                 if (group != null) {
                     try {
                         byte[] materialized = group.Materialize(member.Row, member.Column);
@@ -916,10 +971,8 @@ namespace OfficeIMO.Excel.Xlsb {
             }
         }
 
-        // BrtColorFilter refers to differential formats, which the reader does not project.
         private static bool IsSupportedAutoFilterRecord(int recordType) =>
-            recordType >= BrtBeginAFilter && recordType <= XlsbAutoFilterCriteria.BrtCustomFilter
-            && recordType != XlsbAutoFilterCriteria.BrtColorFilter;
+            recordType >= BrtBeginAFilter && recordType <= XlsbAutoFilterCriteria.BrtAFilterDateGroupItem;
 
         private static XlsbCellRange ParseCellRange(XlsbRecord record, string recordName) {
             if (record.Data.Length != 16) {
@@ -987,7 +1040,7 @@ namespace OfficeIMO.Excel.Xlsb {
             ushort fallbackColumnWidth = cursor.ReadUInt16();
             ushort rowHeightTwips = cursor.ReadUInt16();
             uint flags = cursor.ReadUInt32();
-            if ((flags & 0x0000FFFCU) != 0) {
+            if ((flags & 0x0000FFF0U) != 0) {
                 throw new InvalidDataException($"The BrtWsFmtInfo record at offset {record.Offset} sets reserved flags.");
             }
 
@@ -1010,7 +1063,9 @@ namespace OfficeIMO.Excel.Xlsb {
                 (flags & 0x01U) != 0,
                 (flags & 0x02U) != 0,
                 maximumRowOutlineLevel,
-                maximumColumnOutlineLevel);
+                maximumColumnOutlineLevel,
+                thickTop: (flags & 0x04U) != 0,
+                thickBottom: (flags & 0x08U) != 0);
         }
 
         private static XlsbPaneInfo ParsePane(XlsbRecord record) {
@@ -1070,7 +1125,7 @@ namespace OfficeIMO.Excel.Xlsb {
                 (flags & 0x1000) != 0);
         }
 
-        private static XlsbRowInfo ParseRowInfo(XlsbRecord record, XlsbWorkbook workbook) {
+        private static XlsbRowInfo ParseRowInfo(XlsbRecord record, XlsbWorkbook workbook, double defaultHeight) {
             if (record.Data.Length < 17) {
                 throw new InvalidDataException($"The BrtRowHdr record at offset {record.Offset} is truncated.");
             }
@@ -1100,7 +1155,10 @@ namespace OfficeIMO.Excel.Xlsb {
                 (flags & 0x10) != 0,
                 (flags & 0x20) != 0,
                 (flags & 0x40) != 0,
-                (phoneticFlags & 0x01) != 0);
+                (phoneticFlags & 0x01) != 0,
+                thickTop: (extraFlags & 0x01) != 0,
+                thickBottom: (extraFlags & 0x02) != 0,
+                storesHeight: (flags & 0x20) != 0 || heightTwips != 0 && heightTwips != Math.Round(defaultHeight * 20D));
             int previousLast = -1;
             for (uint index = 0; index < spanCount; index++) {
                 uint firstColumn = cursor.ReadUInt32();

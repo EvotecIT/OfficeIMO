@@ -32,7 +32,7 @@ internal static class HtmlCssConicGradientParser {
             return false;
         }
         arguments = NormalizeSerializedDescriptor(arguments);
-        if (arguments.Count < 2) return false;
+        if (arguments.Count < 1) return false;
         int stopStart = HtmlCssGradientStops.IsConicColorStop(arguments[0]) ? 0 : 1;
         if (!HtmlCssGradientStops.TryParseConic(arguments, stopStart, maximumStops, out HtmlCssGradientStops? stops, out stopLimitExceeded)
             || stops == null

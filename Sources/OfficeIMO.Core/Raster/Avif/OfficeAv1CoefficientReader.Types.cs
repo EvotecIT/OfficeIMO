@@ -1,10 +1,10 @@
 namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeAv1CoefficientReader {
-    private static readonly int[][] IntraInverse={Array.Empty<int>(),new[] {9,0,10,11,3,1,2},new[] {9,0,3,1,2}};
+    internal static readonly int[][] IntraInverse={Array.Empty<int>(),new[] {9,0,10,11,3,1,2},new[] {9,0,3,1,2}};
     private static readonly int[][] InterInverse={Array.Empty<int>(),new[] {9,10,11,12,13,14,15,0,1,2,4,5,3,6,7,8},
         new[] {9,10,11,0,1,2,4,5,3,6,7,8},new[] {9,0}};
-    private static readonly int[] ModeTypes={0,1,2,0,3,1,2,2,1,3,1,2,3,0},FilterDirections={0,1,2,6,0};
+    internal static readonly int[] ModeTypes={0,1,2,0,3,1,2,2,1,3,1,2,3,0},FilterDirections={0,1,2,6,0};
     private int Set(int size) {
         int square=Square(size),up=OfficeAv1TransformSize.SquareUp(size);
         if(up>3) return 0;

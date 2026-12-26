@@ -14,7 +14,12 @@ public sealed partial class OfficeTrueTypeFont {
         ["tahoma"] = new[] { "tahoma.ttf", "tahomabd.ttf", null, null },
         ["verdana"] = new[] { "verdana.ttf", "verdanab.ttf", "verdanai.ttf", "verdanaz.ttf" },
         ["georgia"] = new[] { "georgia.ttf", "georgiab.ttf", "georgiai.ttf", "georgiaz.ttf" },
-        ["trebuchetms"] = new[] { "trebuc.ttf", "trebucbd.ttf", "trebucit.ttf", "trebucbi.ttf" }
+        ["trebuchetms"] = new[] { "trebuc.ttf", "trebucbd.ttf", "trebucit.ttf", "trebucbi.ttf" },
+        ["leelawadeeui"] = new[] { "LeelawUI.ttf", "LeelaUIb.ttf", null, null },
+        ["nirmalaui"] = new[] { "Nirmala.ttf", "NirmalaB.ttf", null, null },
+        ["myanmartext"] = new[] { "mmrtext.ttf", "mmrtextb.ttf", null, null },
+        ["segoeuiemoji"] = new[] { "seguiemj.ttf", null, null, null },
+        ["segoeuisymbol"] = new[] { "seguisym.ttf", null, null, null }
     };
 
     /// <summary>Resolves legacy style flags through the canonical numeric installed-face matcher.</summary>

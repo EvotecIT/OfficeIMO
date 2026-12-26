@@ -1,7 +1,7 @@
 namespace OfficeIMO.Archives;
 
 /// <summary>Settings for <see cref="ArchiveWriter.Create(Stream, ArchiveFormat, ArchiveWriterOptions?)"/>. The defaults
-/// produce identical bytes for identical input on every platform and target framework. ZIP, 7z, cpio and ISO 9660 have
+/// produce identical bytes for identical input on every platform and target framework. ZIP, 7z, CAB, cpio and ISO 9660 have
 /// their own options classes for the settings only they use.</summary>
 /// <remarks>
 /// The writer works on a copy that it validates once, when it is created. <see cref="OfficeOutputOptions.MaxOutputBytes"/> has no
@@ -19,9 +19,6 @@ public class ArchiveWriterOptions : OfficeOutputOptions {
 
     /// <summary>The smallest <see cref="VolumeSize"/>: 64 KiB.</summary>
     public const long MinimumVolumeSize = 64 * 1024;
-
-    /// <summary>Folder compression for CAB archives only. Null uses MSZIP for CAB and leaves other formats unchanged.</summary>
-    public ArchiveCompression? CabCompression { get; set; }
 
     /// <summary>Encoder effort for compressed output. Defaults to <see cref="ArchiveCompressionLevel.Default"/>.</summary>
     /// <remarks>Used by ZIP Deflate, Zstandard and bzip2, TAR with gzip, Zstandard, LZ4 or bzip2 compression, and CAB MSZIP.</remarks>
@@ -73,8 +70,6 @@ public class ArchiveWriterOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override void ValidateCore() {
         RejectCulture("Archive");
-        if (CabCompression is not (null or ArchiveCompression.MsZip or ArchiveCompression.Lzx))
-            throw new ArgumentOutOfRangeException(nameof(CabCompression), "CAB archives use MSZIP or LZX compression.");
         ArchiveCompressionLevels.Validate(CompressionLevel);
         if (VolumeSize < MinimumVolumeSize) throw new ArgumentOutOfRangeException(nameof(VolumeSize), "Volumes hold at least 64 KiB.");
         ArchivePartEncoding.ValidatePartSize(PartSize);
@@ -99,7 +94,6 @@ public class ArchiveWriterOptions : OfficeOutputOptions {
     /// <summary>Copies the shared settings into a format's own options.</summary>
     internal T CopySharedTo<T>(T target) where T : ArchiveWriterOptions {
         CopyOutputOptionsTo(target);
-        target.CabCompression = CabCompression;
         target.CompressionLevel = CompressionLevel;
         target.Timestamp = Timestamp;
         target.ClampToTimestamp = ClampToTimestamp;

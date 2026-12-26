@@ -113,7 +113,7 @@ public static partial class EmailImageExportExtensions {
     // The render options are configured in place with the inline resolvers and effective base URI.
     private static EmailMessageHtml PrepareMessage(EmailDocument source, EmailMessageLayout layout, HtmlRenderOptions render) {
         ArgumentNullException.ThrowIfNull(source);
-        EmailBodyProjectionResult bodyProjection = EmailBodyProjection.Create(source,
+        EmailBodyProjectionResult bodyProjection = source.ProjectBody(
             new EmailBodyProjectionOptions {
                 IncludeResources = layout.IncludeInlineResources,
                 SelectionPolicy = layout.PreferHtmlBody
@@ -166,6 +166,7 @@ public static partial class EmailImageExportExtensions {
             .Append(".officeimo-email-attachments{border-top:1px solid #e5e9f0;margin-top:24px;padding-top:12px;font-size:13px}")
             .Append(".officeimo-email-attachments h2{font-size:14px;font-weight:700;margin:0 0 8px}")
             .Append(".officeimo-email-attachments ul{margin:0;padding-left:20px}")
+            .Append(".officeimo-email-attachments li{margin:0 0 .25em}")
             .Append(".officeimo-email-attachment-meta{color:#667085}")
             .Append("img{max-width:100%;height:auto}table{max-width:100%}")
             .Append("</style></head><body><main class=\"officeimo-email\">");

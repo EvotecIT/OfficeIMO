@@ -12,6 +12,7 @@
     "OfficeIMO.AsciiDoc.Markdown": "4.0.X",
     "OfficeIMO.AsciiDoc.Pdf": "4.0.X",
     "OfficeIMO.Bibliography": "4.0.X",
+    "OfficeIMO.BrowserData": "4.0.X",
     "OfficeIMO.JavaScript.Assets": "4.0.X",
     "OfficeIMO.Csv": "4.0.X",
     "OfficeIMO.ChartForgeX": "4.0.X",
@@ -224,6 +225,11 @@
       "Path": ".agents/plugins/officeimo-document-tools/README.md",
       "Project": "OfficeIMO.Tool",
       "Pattern": "(?m)(?<=^    \"args\": \\[\"dnx\", \"OfficeIMO\\.Tool@)\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?"
+    },
+    {
+      "Path": ".agents/plugins/officeimo-document-tools/README.md",
+      "Project": "OfficeIMO.Tool",
+      "Pattern": "(?m)(?<=^args = \\[\"dnx\", \"OfficeIMO\\.Tool@)\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?"
     },
     {
       "Path": "Website/data/agent_integrations.json",

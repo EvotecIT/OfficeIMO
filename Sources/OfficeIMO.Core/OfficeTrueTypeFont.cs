@@ -81,7 +81,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         _loca = tables["loca"];
         _maxp = tables["maxp"];
         _name = tables.TryGetValue("name", out var name) ? name : -1;
-        _faceDescriptor = ReadFaceDescriptor(data, tables, tableLengths, FaceStyle);
+        _faceDescriptor = WithNamedBold(ReadFaceDescriptor(data, tables, tableLengths, FaceStyle));
         _validFormat4Subtables = OfficeOpenTypeCmap.CollectValidFormat4Subtables(
             _data,
             _cmap,
@@ -122,10 +122,12 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         _fixedGlyphTables = new FixedGlyphTables(tables, tableLengths);
         _mathGlyphData = !_variationModel.IsVariable && tables.TryGetValue("MATH", out int glyphMathOffset)
             ? OfficeOpenTypeMathGlyphs.TryRead(data, glyphMathOffset, tableLengths["MATH"], _numGlyphs) : null;
-        _colorGlyphs = reader == null ? null : OfficeOpenTypeColorGlyphs.TryParse(reader);
+        _colorGlyphs = reader == null ? null : OfficeOpenTypeColorGlyphs.TryParse(reader,
+            varies: _variationModel.NormalizedCoordinates.Any(static coordinate => coordinate != 0D));
         _bitmapGlyphs = reader == null ? null : OfficeOpenTypeBitmapGlyphs.TryCreate(reader, _unitsPerEm, GetOutlineOrigin);
+        _svgGlyphs = reader == null ? null : OfficeOpenTypeSvgGlyphs.TryCreate(reader);
         _hasUnreadColorTable = tables.ContainsKey("sbix") || tables.ContainsKey("CBDT") || tables.ContainsKey("SVG ")
-            || tables.ContainsKey("COLR") && _colorGlyphs == null;
+            || tables.ContainsKey("COLR") && _colorGlyphs?.HasPaintGraphs != false;
         _variations = variationModel != null && variationModel.IsVariable
             ? OfficeTrueTypeVariations.Parse(data, tables, variationModel, _numGlyphs)
             : null;
@@ -738,9 +740,30 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             }
         }
 
-        if (best == 0) return 0;
-        ushort glyph = MapCmapSubtable(best, cmapEnd, scalar);
-        return glyph != 0 ? glyph : MapFallbackCmapSubtable(best, cmapEnd, scalar, subtableCount);
+        if (best != 0) {
+            ushort glyph = MapCmapSubtable(best, cmapEnd, scalar);
+            if (glyph == 0) glyph = MapFallbackCmapSubtable(best, cmapEnd, scalar, subtableCount);
+            if (glyph != 0) return glyph;
+        }
+        return MapSymbolCmapSubtable(cmapEnd, scalar, subtableCount);
+    }
+
+    // Symbol and Wingdings list their glyphs by character code in a (3,0) table, usually at U+F000 plus the code.
+    // Documents store that text either as the plain code or as the private-use character, except that U+00A0 is the
+    // space it is in every other font.
+    private ushort MapSymbolCmapSubtable(int cmapEnd, int scalar, int subtableCount) {
+        if (scalar < 0x20 || scalar > 0xFF && (scalar < 0xF020 || scalar > 0xF0FF)) return 0;
+        for (int index = 0; index < subtableCount; index++) {
+            int record = _cmap + 4 + index * 8;
+            if (ReadUInt16(_data, record) != 3 || ReadUInt16(_data, record + 2) != 0) continue;
+            uint offsetValue = ReadUInt32(_data, record + 4);
+            if (offsetValue > (uint)(_cmapLength - 2)) continue;
+            int table = _cmap + checked((int)offsetValue);
+            if (!_validFormat4Subtables.Contains(table)) continue;
+            ushort glyph = MapFormat4(table, cmapEnd, scalar);
+            return glyph != 0 || scalar > 0xFF || scalar == 0xA0 ? glyph : MapFormat4(table, cmapEnd, 0xF000 | scalar);
+        }
+        return 0;
     }
 
     private ushort MapCmapSubtable(int table, int cmapEnd, int scalar) =>
@@ -869,6 +892,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         return checked(advance + VariationAdvanceWidthDelta(glyph, advance, workBudget, cancellationToken));
     }
 
+    // Counts every listed component and every glyph it leads to while one outline is read.
+    private const int MaximumComponentVisits = 131072;
+
     private List<List<OfficePoint>> ReadGlyphContours(
         ushort glyph,
         FontTransform transform,
@@ -909,11 +935,12 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         ref int expandedPointCount,
         ref int componentVisits,
         CancellationToken cancellationToken,
-        List<OfficePoint>? attachmentPoints) {
+        List<OfficePoint>? attachmentPoints,
+        bool keepCurves = false) {
         cancellationToken.ThrowIfCancellationRequested();
         // Empty glyphs do not consume the point budget, but can expand exponentially
         // when repeatedly referenced by nested composite glyphs.
-        if (++componentVisits > 65536)
+        if (++componentVisits > MaximumComponentVisits)
             throw OfficeFontOutlineLimit.Exceeded(maximumPointCount);
         if (glyph >= _numGlyphs || depth > 8) return;
         var glyphStart = GlyphOffset(glyph);
@@ -934,7 +961,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
                 ref expandedPointCount,
                 ref componentVisits,
                 cancellationToken,
-                attachmentPoints);
+                attachmentPoints,
+                keepCurves);
             return;
         }
 
@@ -958,7 +986,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         }
         if (cached != null) {
             AddSimpleGlyphContours(cached.EndPoints, cached.OnCurve, cached.Xs, cached.Ys, transform, contours,
-                ref expandedPointCount, maximumPointCount, attachmentPoints);
+                ref expandedPointCount, maximumPointCount, attachmentPoints, keepCurves);
             return;
         }
         var instructionLengthOffset = offset + 10 + contourCount * 2;
@@ -1008,11 +1036,11 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         for (int index = 0; index < rawPointCount; index++) onCurve[index] = (flags[index] & 1) != 0;
         if (_variations == null) CacheSimpleGlyph(glyph, new SimpleGlyphOutline(endPts, onCurve, variedXs, variedYs));
         AddSimpleGlyphContours(endPts, onCurve, variedXs, variedYs, transform, contours,
-            ref expandedPointCount, maximumPointCount, attachmentPoints);
+            ref expandedPointCount, maximumPointCount, attachmentPoints, keepCurves);
     }
 
     private static void AddSimpleGlyphContours(ushort[] endPts, bool[] onCurve, double[] xs, double[] ys, FontTransform transform,
-        List<List<OfficePoint>> contours, ref int expandedPointCount, int maximumPointCount, List<OfficePoint>? attachmentPoints) {
+        List<List<OfficePoint>> contours, ref int expandedPointCount, int maximumPointCount, List<OfficePoint>? attachmentPoints, bool keepCurves) {
         int rawPointCount = endPts[endPts.Length - 1] + 1;
         if (attachmentPoints != null) {
             for (var index = 0; index < rawPointCount; index++) {
@@ -1032,7 +1060,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
                 points.Add(new GlyphPoint(point.X, point.Y, onCurve[i]));
             }
 
-            AddFlattenedContour(points, contours, ref expandedPointCount, maximumPointCount);
+            if (keepCurves) AddCurveContour(points, contours, ref expandedPointCount, maximumPointCount);
+            else AddFlattenedContour(points, contours, ref expandedPointCount, maximumPointCount);
             start = end + 1;
         }
         if (points.Capacity <= MaximumRetainedContourPoints) t_contourPoints = points;
@@ -1088,7 +1117,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         ref int expandedPointCount,
         ref int componentVisits,
         CancellationToken cancellationToken,
-        List<OfficePoint>? attachmentPoints) {
+        List<OfficePoint>? attachmentPoints,
+        bool keepCurves) {
         const ushort argWords = 1;
         const ushort argsAreXy = 2;
         const ushort haveScale = 8;
@@ -1104,6 +1134,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         components.Clear();
         do {
             cancellationToken.ThrowIfCancellationRequested();
+            // A list that turns out damaged draws nothing, but another composite glyph can name it thousands of times.
+            if (++componentVisits > MaximumComponentVisits) throw OfficeFontOutlineLimit.Exceeded(maximumPointCount);
             if (p + 4 > _data.Length) return;
             flags = ReadUInt16(_data, p);
             if (OfficeOpenTypeCompositeGlyph.HasConflictingTransformFlags(flags) ||
@@ -1154,8 +1186,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             } else if ((flags & haveTwoByTwo) != 0) {
                 if (p + 8 > _data.Length) return;
                 a = ReadF2Dot14(_data, p);
-                b = ReadF2Dot14(_data, p + 2);
-                c = ReadF2Dot14(_data, p + 4);
+                // Stored as xscale, scale01, scale10, yscale: scale01 adds x to y, scale10 adds y to x.
+                c = ReadF2Dot14(_data, p + 2);
+                b = ReadF2Dot14(_data, p + 4);
                 d = ReadF2Dot14(_data, p + 6);
                 p += 8;
             }
@@ -1210,7 +1243,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
                 ref expandedPointCount,
                 ref componentVisits,
                 cancellationToken,
-                componentPoints);
+                componentPoints,
+                keepCurves);
 
             OfficePoint translation;
             if (component.UsesXyOffsets) {
@@ -1421,6 +1455,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
     }
 
     private static IEnumerable<string> ExpandGenericFontFamily(string family) {
+        family = OfficeFontFaceCollection.GetInstalledFamilyName(family);
         if (OfficeSystemFontFamilyAliases.IsSystemUi(family) || OfficeSystemFontFamilyAliases.IsMath(family)) {
             foreach (string candidate in OfficeSystemFontFamilyAliases.Expand(family)) yield return candidate;
             yield break;
@@ -1533,6 +1568,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
                 yield return Path.Combine(fonts, "georgia.ttf");
             } else if (key == "trebuchetms") {
                 yield return Path.Combine(fonts, "trebuc.ttf");
+            } else if (key == "nirmalaui") {
+                // Newer releases of Windows keep every weight in one collection.
+                yield return Path.Combine(fonts, "Nirmala.ttc");
             }
         }
 

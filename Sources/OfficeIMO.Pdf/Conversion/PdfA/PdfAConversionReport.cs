@@ -8,7 +8,7 @@ public sealed class PdfAConversionReport : OfficeConversionReport {
         PdfComplianceProfile profile,
         IReadOnlyList<PdfAConversionChange> changes,
         IReadOnlyList<PdfAConversionViolation> violations)
-        : base("PDF", ToProfileName(profile)) {
+        : base("PDF", profile.DisplayName()) {
         Profile = profile;
         Changes = changes;
         Violations = violations;
@@ -46,16 +46,6 @@ public sealed class PdfAConversionReport : OfficeConversionReport {
         Violations.Count == 0
             ? base.CreateLossException()
             : new PdfAConversionException(this);
-
-    internal static string ToProfileName(PdfComplianceProfile profile) => profile switch {
-        PdfComplianceProfile.PdfA2B => "PDF/A-2b",
-        PdfComplianceProfile.PdfA2U => "PDF/A-2u",
-        PdfComplianceProfile.PdfA3B => "PDF/A-3b",
-        PdfComplianceProfile.PdfA3U => "PDF/A-3u",
-        PdfComplianceProfile.PdfA4 => "PDF/A-4",
-        PdfComplianceProfile.PdfA4F => "PDF/A-4f",
-        _ => profile.ToString()
-    };
 }
 
 /// <summary>Raised when a PDF cannot be converted to PDF/A without changing its content. Nothing is written.</summary>
@@ -70,7 +60,7 @@ public sealed class PdfAConversionException : OfficeConversionException {
 
     private static string BuildMessage(PdfAConversionReport report) {
         var message = new StringBuilder("The PDF cannot be converted to ")
-            .Append(PdfAConversionReport.ToProfileName(report.Profile))
+            .Append(report.Profile.DisplayName())
             .Append(" without changing its content: ");
         int shown = Math.Min(report.Violations.Count, 3);
         for (int index = 0; index < shown; index++) {

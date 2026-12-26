@@ -24,18 +24,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Courier New", GetNormalStyle(reopened).StyleRunProperties?.GetFirstChild<RunFonts>()?.Ascii?.Value);
         }
 
-        [Fact]
-        public void LegacyDoc_DefaultStyleRejectsDistinctExplicitFontSelectors() {
-            using WordDocument document = WordDocument.Create();
-            document.AddParagraph("Mixed default fonts");
-            EditNormalStyle(document, normal => normal.StyleRunProperties = new StyleRunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Courier New" }));
-            Assert.Throws<OfficeConversionException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
-        }
-
         [Theory]
-        [InlineData("Courier New", false)]
-        [InlineData("Arial", true)]
-        public void LegacyDoc_DefaultStyleValidatesInheritedAndOverriddenFontSelectors(string overrideFont, bool supported) {
+        [InlineData("Courier New")]
+        [InlineData("Arial")]
+        public void LegacyDoc_DefaultStyleCombinesInheritedAndOverriddenFontSelectors(string overrideFont) {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Inherited Latin font");
             WordPartXml.EditStyles(document, styles => {
@@ -44,12 +36,11 @@ namespace OfficeIMO.Tests {
                 defaults.PrependChild(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" });
             });
             EditNormalStyle(document, normal => normal.StyleRunProperties = new StyleRunProperties(new RunFonts { EastAsia = overrideFont }));
-            if (!supported) Assert.Throws<OfficeConversionException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
-            else {
-                using var output = new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
-                using WordDocument reopened = WordDocument.Load(output);
-                Assert.Equal("Arial", GetNormalStyle(reopened).StyleRunProperties?.GetFirstChild<RunFonts>()?.Ascii?.Value);
-            }
+            using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
+            RunFonts? fonts = GetNormalStyle(reopened).StyleRunProperties?.GetFirstChild<RunFonts>();
+            Assert.Equal("Arial", fonts?.Ascii?.Value);
+            Assert.Equal("Arial", fonts?.HighAnsi?.Value);
+            Assert.Equal(overrideFont, fonts?.EastAsia?.Value);
         }
 
         [Theory]
@@ -87,7 +78,7 @@ namespace OfficeIMO.Tests {
             });
 
         [Fact]
-        public void LegacyDoc_DefaultStyleRejectsDistinctResolvedThemeFonts() {
+        public void LegacyDoc_DefaultStyleKeepsDistinctResolvedThemeFonts() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Mixed theme defaults");
             ReplaceTheme(document, new A.ThemeElements(new A.FontScheme(
@@ -96,7 +87,10 @@ namespace OfficeIMO.Tests {
             EditNormalStyle(document, normal => normal.StyleRunProperties = new StyleRunProperties(new RunFonts {
                 AsciiTheme = ThemeFontValues.MajorAscii, HighAnsiTheme = ThemeFontValues.MinorHighAnsi
             }));
-            Assert.Throws<OfficeConversionException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
+            using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
+            RunFonts? fonts = GetNormalStyle(reopened).StyleRunProperties?.GetFirstChild<RunFonts>();
+            Assert.Equal("Arial", fonts?.Ascii?.Value);
+            Assert.Equal("Courier New", fonts?.HighAnsi?.Value);
         }
 
         [Fact]

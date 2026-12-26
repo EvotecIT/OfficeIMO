@@ -31,7 +31,7 @@ jobs:
       actions: write
       contents: read
       packages: read
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-maintenance.yml@3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-maintenance.yml@98aa3d16c6a5b309beec1968c17630fe72b546ed
     with:
       website_root: Website
       pipeline_config: Website/pipeline.maintenance.json
@@ -40,5 +40,5 @@ jobs:
       dotnet_version: "10.0.x"
       social-cards: "false"
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: 3d4137b6b6346ba74c1d7776b666c66a1d40efcf
+      powerforge_ref: 98aa3d16c6a5b309beec1968c17630fe72b546ed
       report_artifact_name: powerforge-website-maintenance-reports

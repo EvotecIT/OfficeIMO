@@ -170,15 +170,15 @@ internal static partial class ArchiveReaderAdapter {
         using var archive = OpenInspection(source, InspectionOptions(context.Archive, budget), nestedDepth, context.Token);
         ArchiveTraversalOptions policy = context.Traversal;
         var traversal = archive.Traverse(new ArchiveTraversalOptions {
-            MaxSelectedEntryCount = policy.MaxSelectedEntryCount, MaxWarnings = policy.MaxWarnings, MaxPathDepth = policy.MaxPathDepth,
+            MaxSelectedEntryCount = policy.MaxSelectedEntryCount, MaxDiagnostics = policy.MaxDiagnostics, MaxPathDepth = policy.MaxPathDepth,
             MaxExpandedBytes = policy.MaxExpandedBytes, MaxEntryBytes = policy.MaxEntryBytes, MaxCompressionRatio = policy.MaxCompressionRatio,
             DeterministicOrder = policy.DeterministicOrder,
             IncludeFile = name => (policy.IncludeFile?.Invoke(name) ?? true) && SelectMember(archivePath, name, context)
         }, context.Token);
-        foreach (var traversalWarning in traversal.Warnings) {
+        foreach (ArchiveDiagnostic diagnostic in traversal.Diagnostics) {
             context.Token.ThrowIfCancellationRequested();
-            yield return BuildWarningChunk(context.Source, archivePath, traversalWarning.EntryPath, context.Warnings.Next(),
-                traversalWarning.Message, context.ReaderOptions.ComputeHashes);
+            yield return BuildWarningChunk(context.Source, archivePath, diagnostic.EntryPath ?? string.Empty, context.Warnings.Next(),
+                diagnostic.Message, context.ReaderOptions.ComputeHashes);
         }
 
         var duplicatePathSet = new HashSet<string>(traversal.Entries.GroupBy(item => item.Path, StringComparer.Ordinal)
@@ -416,14 +416,14 @@ internal static partial class ArchiveReaderAdapter {
             if (!_captureDiagnostics || _skippedMemberDiagnosticsTruncated) return;
 
             var diagnostics = _skippedMembers ??= new List<OfficeDocumentDiagnostic>();
-            int limit = Math.Max(1, Traversal.MaxWarnings);
+            int limit = Math.Max(1, Traversal.MaxDiagnostics);
             if (diagnostics.Count < limit) {
                 diagnostics.Add(SkippedMemberDiagnostic(BuildVirtualPath(archivePath, name), warning));
                 return;
             }
 
             diagnostics[limit - 1] = SkippedMemberDiagnostic(Source.Path,
-                $"Further archive member diagnostics were omitted after MaxWarnings ({limit}) was reached.");
+                $"Further archive member diagnostics were omitted after MaxDiagnostics ({limit}) was reached.");
             _skippedMemberDiagnosticsTruncated = true;
         }
 

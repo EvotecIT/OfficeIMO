@@ -70,9 +70,13 @@ internal static partial class TextContentParser {
                 owner.L._hasDrawingPaint = true;
         }
 
-        internal void ObserveDrawingText(bool visible, bool semanticAnchor, double x, double y) {
+        internal void ObserveDrawingText(bool visible, string paintedText, bool semanticAnchor, double x, double y) {
+            bool rightToLeft = visible && PdfExternalTextShaper.ContainsRightToLeftCharacter(paintedText);
+            // Only the innermost scope keeps the text, so nesting does not multiply it.
+            if (visible && HasActualText) (L._drawingText ??= new System.Text.StringBuilder()).Append(paintedText);
             for (MarkedContentState? owner = this; owner != null; owner = owner.L._drawingParent) {
                 owner.L.HasVisibleDrawingText |= visible;
+                owner.L._hasRightToLeftDrawingText |= rightToLeft;
                 if (semanticAnchor && !owner.L._hasDrawingAnchor) {
                     owner.L._hasDrawingAnchor = true;
                     owner.L.DrawingAnchorX = x; owner.L.DrawingAnchorY = y;
@@ -83,11 +87,36 @@ internal static partial class TextContentParser {
         internal void CompleteDrawingScope(PdfContentOrderKey? end, TextOutputBudget budget,
             Action<DrawingScope>? completed) {
             if (_layout is null) return;
-            if (completed == null || !HasActualText || L._drawingHidden || !L._hasDrawingPaint ||
-                HasVisibleDrawingText || L._drawingStart == null || end == null) return;
+            if (completed == null || !HasActualText || L._drawingHidden || !(L._hasDrawingPaint || HasVisibleDrawingText) ||
+                L._drawingStart == null || end == null) return;
+            // Painted text describes itself unless its glyphs are not in reading order.
+            if (HasVisibleDrawingText && !L._hasRightToLeftDrawingText) {
+                string painted = L._drawingText?.ToString() ?? string.Empty;
+                // The painted text is already charged and bounds this comparison; a longer replacement is not a reordering.
+                if (_actualText!.Value.DecodeUpTo(painted.Length * 2) is not string source || !IsReordered(painted, source)) return;
+            }
             string text = ReadAndChargeActualText(budget);
             // Every retained scope consumes at least one character of the operation's existing budget.
             if (text.Length > 0) completed(new DrawingActualTextScope(this, text, L._drawingStart, end));
+        }
+
+        // The same characters in another order. White space may be painted as a gap, and a replacement with other characters is not a reordering.
+        private static bool IsReordered(string painted, string source) {
+            int[] left = ReadScalars(painted), right = ReadScalars(source);
+            if (left.Length != right.Length || left.SequenceEqual(right)) return false;
+            Array.Sort(left);
+            Array.Sort(right);
+            return left.SequenceEqual(right);
+        }
+
+        private static int[] ReadScalars(string text) {
+            var scalars = new List<int>(text.Length);
+            for (int index = 0; index < text.Length; index++) {
+                if (char.IsWhiteSpace(text[index])) continue;
+                bool pair = index + 1 < text.Length && char.IsSurrogatePair(text[index], text[index + 1]);
+                scalars.Add(pair ? char.ConvertToUtf32(text[index], text[++index]) : text[index]);
+            }
+            return scalars.ToArray();
         }
     }
 

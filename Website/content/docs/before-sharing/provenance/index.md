@@ -30,7 +30,18 @@ Console.WriteLine($"Generative AI declared: {provenance.HasGenerativeAiDeclarati
 
 `OfficeDocument.Inspect` comes with the `OfficeIMO` package and covers Word, Excel, PowerPoint, Visio, OpenDocument, EPUB and PDF files.
 
-`Manifest` summarises what a Content Credentials record claims: the app that wrote it, its steps, the AI model named for a step, its ingredients and the certificate subject. These are the record's own statements. Inspection checks the structure; it does not verify the signature or the signer. Use `OfficeIMO.Provenance.C2pa` with a `c2patool` you trust for verification.
+`Manifest` summarises what a Content Credentials record claims: the app that wrote it, its steps, the AI model named for a step, its ingredients and the certificate subject. These are the record's own statements. Inspection checks the structure; it does not verify the signature or the signer. Verification is a separate step, offline and without another program:
+
+```csharp
+using OfficeIMO.Provenance;
+using OfficeIMO.Security;
+
+OfficeProvenanceVerificationResult result = new OfficeC2paVerifier().Verify("photo.jpg",
+    new OfficeProvenanceVerificationOptions { TrustAnchorsPath = "anchors.pem" });
+Console.WriteLine(result.Status);
+```
+
+`OfficeC2paVerifier` is in the `OfficeIMO.Security` package. `Invalid` means the content or the record was changed after signing, or the certificate was not usable, for example because it had expired; `Findings` names the reason. `Untrusted` means everything matches, but the certificate authorities in your anchors file don't cover the signer, or the timestamp authority an expired certificate depends on; without such a file or an allowed list of certificates that is the best possible result.
 
 ## Remove only provenance
 
@@ -57,7 +68,7 @@ Console.WriteLine($"Records left: {result.After.Evidence.Count}");
 
 Removing a record from a signed package breaks the package signature. `BlockSave`, the default, refuses. `RemoveInvalidatedSignatures` removes the signatures the change would break and reports it in `WereInvalidatedSignaturesRemoved`.
 
-Only AI-specific source labels are removed by `RemoveAiSourceMetadata`; a label that says a picture was captured by a camera stays. Malformed or ambiguous records are left in place unless you set `RequireStructurallyValidCarrier = false`.
+`RemoveAiSourceMetadata` removes AI source labels, generator fields that name an AI product, generation settings, and comments or descriptions that say nothing else, such as "Made with Google AI". A label that says a picture was captured by a camera stays, and so does a caption that only mentions an AI product. Pixels are not re-encoded. Malformed or ambiguous records are left in place unless you set `RequireStructurallyValidCarrier = false`.
 
 ## With hidden data
 
@@ -97,13 +108,13 @@ officeimo provenance batch remove .\one.docx .\two.pdf --output-directory .\clea
 officeimo provenance audit .\documents --format sarif > provenance.sarif
 ```
 
-The commands cover the same formats as the libraries plus images, PDF, HTML and Markdown. Results use the `officeimo.provenance.result.v2` schema, shared with Studio. The [command guide](https://github.com/EvotecIT/OfficeIMO/tree/master/OfficeIMO.Tool#provenance-workflows) lists every option, including verification with `c2patool`.
+The commands cover the same formats as the libraries plus images, PDF, HTML and Markdown. Results use the `officeimo.provenance.result.v2` schema, shared with Studio. The [command guide](https://github.com/EvotecIT/OfficeIMO/tree/master/Sources/OfficeIMO.Tool#provenance-workflows) lists every option, including verification with `c2patool`.
 
 In PowerShell, `Get-OfficeDocumentProvenance` reports the same evidence, and `Remove-OfficeHiddenData` with `New-OfficeHiddenDataOptions -Kind Default, Provenance` removes it together with other hidden data. See [Clean files before sharing](/docs/pswriteoffice/before-sharing/#content-credentials-and-ai-labels).
 
 ## In the browser
 
-[Clean a file before sharing](/browser/clean-before-sharing/) shows Content Credentials and AI labels in the same report as the rest of the hidden data, for Word, Excel, PowerPoint, PDF, JPEG, PNG and WebP files up to 25 MB. For each Content Credentials record it explains what the record claims:
+[Clean a file before sharing](/browser/clean-before-sharing/) shows Content Credentials and AI labels in the same report as the rest of the hidden data, for Word, Excel, PowerPoint, PDF, JPEG, PNG, WebP, AVIF and HEIC files up to 25 MB. For each Content Credentials record it explains what the record claims:
 
 - **Made with:** the app that wrote the record, and the AI model named for each step when one is recorded.
 - **AI-generated:** whether a step declares a generative AI source (the IPTC "trained algorithmic media" type) or a mix of AI and other content.

@@ -19,7 +19,8 @@ internal static class PdfContentStreamInterpreter {
         PdfContentOperands? operandBuffer = null,
         int maxGraphicsStateDepth = PdfReadLimits.DefaultMaxGraphicsStateDepth,
         Func<bool>? stopRequested = null,
-        bool replayGeometry = false) {
+        bool replayGeometry = false,
+        Func<string, bool>? isForm = null) {
         content.ThrowIfNull(nameof(content));
         Guard.NotNull(visit, nameof(visit));
         var limits = new PdfContentOperationReplay.Limits(maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth);
@@ -35,10 +36,10 @@ internal static class PdfContentStreamInterpreter {
             ? replay?.Start(limits)
             : null;
         if (content.Bytes is byte[] bytes) {
-            new Reader<PdfByteArrayContentText>(new PdfByteArrayContentText(bytes), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, operandBuffer, content.WrapperDepth)
+            new Reader<PdfByteArrayContentText>(new PdfByteArrayContentText(bytes), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, operandBuffer, content.WrapperDepth, isForm)
                 .InterpretAll(visit, stopRequested, capture);
         } else {
-            new Reader<PdfStringContentText>(new PdfStringContentText(content.Text!), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, operandBuffer, content.WrapperDepth)
+            new Reader<PdfStringContentText>(new PdfStringContentText(content.Text!), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, operandBuffer, content.WrapperDepth, isForm)
                 .InterpretAll(visit, stopRequested, capture);
         }
     }
@@ -103,6 +104,20 @@ internal static class PdfContentStreamInterpreter {
     // started with when it finishes or throws.
     [ThreadStatic]
     private static int t_activeGraphicsStateDepth;
+
+    /// <summary>
+    /// Runs a pass that reads the page from its start. When it is started while other content is being read, the states
+    /// that content has saved don't count against it.
+    /// </summary>
+    internal static T StartFromPage<T>(Func<T> read) {
+        int activeDepth = t_activeGraphicsStateDepth;
+        t_activeGraphicsStateDepth = 0;
+        try {
+            return read();
+        } finally {
+            t_activeGraphicsStateDepth = activeDepth;
+        }
+    }
 
     // Operators are short Latin-1 tokens; reusing one instance per operator avoids a string per operation.
     private static readonly KnownOperator[] KnownOperators = CreateKnownOperators();
@@ -195,6 +210,7 @@ internal static class PdfContentStreamInterpreter {
         private readonly int _maxNestingDepth;
         private readonly int _maxGraphicsStateDepth;
         private readonly int _wrapperDepth;
+        private readonly Func<string, bool>? _isForm;
         private readonly Func<string, int>? _inlineImageComponentCount;
         private readonly Func<PdfArray, int>? _inlineImageArrayComponentCount;
         private readonly bool _dispatchInvalidOperations;
@@ -225,8 +241,10 @@ internal static class PdfContentStreamInterpreter {
             Func<PdfArray, int>? inlineImageArrayComponentCount,
             bool dispatchInvalidOperations,
             PdfContentOperands? operandBuffer = null,
-            int wrapperDepth = 0) {
+            int wrapperDepth = 0,
+            Func<string, bool>? isForm = null) {
             _wrapperDepth = wrapperDepth;
+            _isForm = isForm;
             _content = content;
             _maxOperations = maxOperations;
             _maxOperands = maxOperands;
@@ -306,6 +324,13 @@ internal static class PdfContentStreamInterpreter {
                         nameof(PdfReadLimits.MaxContentOperations),
                         _maxOperations,
                         _operationCount);
+                }
+
+                // A few bytes can draw a form millions of times, and each draw costs far more than an ordinary operator.
+                if (_isForm != null && name == "Do" && _operands.Count > 0 && _operands[_operands.Count - 1] is string drawn && _isForm(drawn)) {
+                    long counted = _operationCount + (long)PdfReadLimits.OperationsPerFormDraw - 1L;
+                    if (counted > _maxOperations) throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxContentOperations), _maxOperations, counted);
+                    _operationCount = (int)counted;
                 }
 
                 bool hasInvalidOperand = _hasInvalidOperand;
@@ -660,18 +685,18 @@ internal static class PdfContentStreamInterpreter {
         }
 
         private int ScanHexString(out int length) {
-            _index++;
-            int start = _index;
-            while (_index < _content.Length && _content[_index] != '>') {
-                _index++;
-            }
+            TText content = _content;
+            int start = _index + 1;
+            int end = start;
+            while (end < content.Length && content[end] != '>') end++;
 
-            length = _index - start;
-            if (_index < _content.Length) {
-                _index++;
+            length = end - start;
+            if (end < content.Length) {
+                end++;
             } else {
                 _hasInvalidOperand = true;
             }
+            _index = end;
 
             return start;
         }
@@ -762,10 +787,17 @@ internal static class PdfContentStreamInterpreter {
 
         // One pass of DecodeHexBytes with the same handling of invalid characters.
         private int DecodeHexInto(int start, int length, byte[] bytes, int offset) {
+            TText content = _content;
             int end = start + length;
             int highNibble = -1;
             int byteIndex = offset;
-            for (int i = start; i < end; i++) {
+            int first = start;
+            // Nearly every string is only pairs of digits. The loop below takes over at the first character that is not.
+            for (; first + 1 < end; first += 2) {
+                if (!TryHexNibble(content[first], out int high) || !TryHexNibble(content[first + 1], out int low)) break;
+                bytes[byteIndex++] = (byte)((high << 4) | low);
+            }
+            for (int i = first; i < end; i++) {
                 char ch = _content[i];
                 if (char.IsWhiteSpace(ch)) continue;
                 // Viewers skip stray characters in hex strings instead of failing the content stream.
@@ -783,14 +815,13 @@ internal static class PdfContentStreamInterpreter {
         }
 
         private static bool TryHexNibble(char c, out int nibble) {
-            if (c >= '0' && c <= '9') nibble = c - '0';
-            else if (c >= 'a' && c <= 'f') nibble = 10 + (c - 'a');
-            else if (c >= 'A' && c <= 'F') nibble = 10 + (c - 'A');
-            else {
-                nibble = 0;
-                return false;
-            }
-            return true;
+            nibble = c - '0';
+            if ((uint)nibble <= 9) return true;
+            // The lower-case letters differ from the upper-case ones by a single bit.
+            nibble = (c | 0x20) - 'a' + 10;
+            if ((uint)(nibble - 10) <= 5) return true;
+            nibble = 0;
+            return false;
         }
 
         private bool EqualsAt(int start, string value) {

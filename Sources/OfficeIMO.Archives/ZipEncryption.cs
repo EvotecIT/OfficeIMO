@@ -42,31 +42,24 @@ internal static partial class ZipEncryption {
     internal const ushort Ppmd = 98;
     internal const ushort AesMethod = 99;
     private const ushort AesExtraId = 0x9901;
-    private const int ZipCryptoHeaderLength = 12;
+    internal const int ZipCryptoHeaderLength = 12;
     private const int AesVerifierLength = 2;
     private const int AesMacLength = 10;
     private const int AesIterations = 1000;
-    // Encryption flag, data descriptor and UTF-8 names; Deflate also allows its two level-hint bits. Strong encryption
-    // (bit 6) and central-directory encryption (bit 13) are outside these two schemes.
-    private const ushort EncryptedFlags = 0x0809;
 
     /// <summary>Resolves the member's scheme, or returns why it cannot be read.</summary>
-    internal static ArchiveInspectionDiagnostic? Inspect(OfficeArchiveSafety.ZipCentralDirectoryRecord record, out ZipMemberScheme scheme,
+    internal static ArchiveDiagnostic? Inspect(OfficeArchiveSafety.ZipCentralDirectoryRecord record, out ZipMemberScheme scheme,
         bool allowReadOnlyMethods) {
         scheme = default;
         if ((record.Flags & 1) == 0) {
-            if (record.CompressionMethod is not (Stored or Deflate or BZip2 or Zstandard or Xz)
-                && !(allowReadOnlyMethods && record.CompressionMethod is Deflate64 or Lzma or Ppmd or (>= 1 and <= 6)))
-                return new ArchiveInspectionDiagnostic("ZIP_COMPRESSION", "The ZIP member compression method is unsupported.");
-            if (!OfficeArchiveSafety.HasSupportedZipFlags(record.SupportFlags, record.CompressionMethod,
-                allowZstandard: true, allowBZip2: true, allowDeflate64: allowReadOnlyMethods, allowLzma: allowReadOnlyMethods, allowXz: true, allowLegacy: allowReadOnlyMethods, allowPpmd: allowReadOnlyMethods))
-                return new ArchiveInspectionDiagnostic("ZIP_FLAGS", "The ZIP member uses unsupported flags.");
+            if (InspectMethod(record.CompressionMethod, record.SupportFlags, allowReadOnlyMethods) is { } unsupported) return unsupported;
 
             scheme = new ZipMemberScheme(ZipCipher.None, record.CompressionMethod, 0, checksCrc: true);
             return null;
         }
+        // Strong encryption (bit 6) and central-directory encryption (bit 13) are outside these two schemes.
         if ((record.Flags & 0x0040) != 0 || (record.Flags & 0x2000) != 0)
-            return new ArchiveInspectionDiagnostic("ZIP_ENCRYPTION", "The ZIP member uses PKWARE strong encryption, which is unsupported.");
+            return new ArchiveDiagnostic("ZIP_ENCRYPTION", "The ZIP member uses PKWARE strong encryption, which is unsupported.");
         ushort method = record.CompressionMethod;
         ZipCipher cipher = ZipCipher.ZipCrypto;
         int keyLength = 0;
@@ -74,30 +67,36 @@ internal static partial class ZipEncryption {
         long overhead = ZipCryptoHeaderLength;
         if (method == AesMethod) {
             if (!TryReadAesExtra(record.CentralExtra, out int version, out int strength, out method))
-                return new ArchiveInspectionDiagnostic("ZIP_AES_EXTRA", "The WinZip AES extra field is missing or malformed.");
+                return new ArchiveDiagnostic("ZIP_AES_EXTRA", "The WinZip AES extra field is missing or malformed.", OfficeDiagnosticSeverity.Error);
             if (version != 1 && version != 2 || strength < 1 || strength > 3)
-                return new ArchiveInspectionDiagnostic("ZIP_ENCRYPTION", "The ZIP member uses an unknown WinZip AES version or key strength.");
+                return new ArchiveDiagnostic("ZIP_ENCRYPTION", "The ZIP member uses an unknown WinZip AES version or key strength.");
             // AE-2 replaces the CRC with the authentication code and stores zero in its place (WinZip AES specification).
             if (version == 2 && record.Crc32 != 0)
-                return new ArchiveInspectionDiagnostic("ZIP_AES_EXTRA", "A WinZip AE-2 member stores a nonzero CRC.");
+                return new ArchiveDiagnostic("ZIP_AES_EXTRA", "A WinZip AE-2 member stores a nonzero CRC.", OfficeDiagnosticSeverity.Error);
             cipher = ZipCipher.WinZipAes;
             keyLength = 8 * (strength + 1);
             checksCrc = version == 1;
             overhead = keyLength / 2 + AesVerifierLength + AesMacLength;
         }
-        if (method != Stored && method != Deflate && !(allowReadOnlyMethods && method == Ppmd))
-            return new ArchiveInspectionDiagnostic("ZIP_COMPRESSION", "The encrypted ZIP member compression method is unsupported.");
-        if ((record.Flags & ~(EncryptedFlags | (method == Deflate ? 0x0006 : 0))) != 0)
-            return new ArchiveInspectionDiagnostic("ZIP_FLAGS", "The ZIP member uses unsupported flags.");
+        if (InspectMethod(method, (ushort)(record.Flags & ~1), allowReadOnlyMethods) is { } problem) return problem;
         if (record.CompressedSize < overhead || method == Stored && record.CompressedSize - overhead != record.UncompressedSize)
-            return new ArchiveInspectionDiagnostic("ZIP_ENCRYPTED_SIZE", "The encrypted ZIP member is shorter than its encryption header or its sizes disagree.");
+            return new ArchiveDiagnostic("ZIP_ENCRYPTED_SIZE", "The encrypted ZIP member is shorter than its encryption header or its sizes disagree.", OfficeDiagnosticSeverity.Error);
         scheme = new ZipMemberScheme(cipher, method, keyLength, checksCrc);
         return null;
     }
 
+    private static ArchiveDiagnostic? InspectMethod(ushort method, ushort flags, bool allowReadOnlyMethods) {
+        if (method is not (Stored or Deflate or BZip2 or Zstandard or Xz)
+            && !(allowReadOnlyMethods && method is Deflate64 or Lzma or Ppmd or (>= 1 and <= 6)))
+            return new ArchiveDiagnostic("ZIP_COMPRESSION", "The ZIP member compression method is unsupported.");
+        return OfficeArchiveSafety.HasSupportedZipFlags(flags, method, allowZstandard: true, allowBZip2: true, allowDeflate64: true,
+            allowLzma: true, allowXz: true, allowLegacy: true, allowPpmd: true)
+            ? null : new ArchiveDiagnostic("ZIP_FLAGS", "The ZIP member uses unsupported flags.");
+    }
+
     /// <summary>Resolves the member's scheme, throwing <see cref="NotSupportedException"/> or <see cref="InvalidDataException"/>.</summary>
     internal static ZipMemberScheme Describe(OfficeArchiveSafety.ZipCentralDirectoryRecord record, bool allowReadOnlyMethods) {
-        ArchiveInspectionDiagnostic? problem = Inspect(record, out ZipMemberScheme scheme, allowReadOnlyMethods);
+        ArchiveDiagnostic? problem = Inspect(record, out ZipMemberScheme scheme, allowReadOnlyMethods);
         if (problem == null) return scheme;
         if (problem.Code == "ZIP_AES_EXTRA" || problem.Code == "ZIP_ENCRYPTED_SIZE") throw ArchiveCorruption.Create(problem.Message);
         throw new NotSupportedException(problem.Message);
@@ -123,7 +122,7 @@ internal static partial class ZipEncryption {
         return payload;
     }
 
-    /// <summary>Opens the member's decoded plaintext, or its decrypted compressed bytes for PPMd. WinZip AES ciphertext is authenticated before reading.
+    /// <summary>Opens the member's decoded plaintext, or its decrypted compressed bytes for a method the framed decoder reads. WinZip AES ciphertext is authenticated before reading.
     /// Deflate framing is verified as the bounded plaintext payload is read to EOF.</summary>
     internal static Stream Open(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ZipMemberScheme scheme,
         string? password, string name, CancellationToken token) {
@@ -211,10 +210,10 @@ internal static partial class ZipEncryption {
 
     private static Stream OpenPlaintext(Stream compressed, ZipMemberScheme scheme, long length, CancellationToken token) =>
         scheme.Method switch {
-            // The framed decoder reads PPMd data itself.
-            Stored or Ppmd => compressed,
+            Deflate => OfficeDeflateStreamValidator.OpenInflateStream(compressed, length, token),
             Deflate64 => OfficeDeflateStreamValidator.OpenInflate64Stream(compressed, length, token),
-            _ => OfficeDeflateStreamValidator.OpenInflateStream(compressed, length, token)
+            // Stored content is ready; the framed decoder reads the rest itself.
+            _ => compressed
         };
 
     internal static long AesWork(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
@@ -264,13 +263,32 @@ internal static partial class ZipEncryption {
     }
 
     /// <summary>The three 32-bit keys of traditional PKWARE encryption.</summary>
-    private struct ZipCryptoKeys {
+    internal struct ZipCryptoKeys {
         private uint _key0, _key1, _key2;
 
         internal static ZipCryptoKeys Create(byte[] password) {
             var keys = new ZipCryptoKeys { _key0 = 0x12345678, _key1 = 0x23456789, _key2 = 0x34567890 };
             foreach (byte value in password) keys.Update(value);
             return keys;
+        }
+
+        internal static ZipCryptoKeys CreateRandom() {
+            var secret = new byte[32];
+            using (var random = RandomNumberGenerator.Create()) random.GetBytes(secret);
+            return Create(secret);
+        }
+
+        internal void Encrypt(byte[] buffer, int offset, int count) {
+            uint key0 = _key0, key1 = _key1, key2 = _key2;
+            for (int index = offset, end = offset + count; index < end; index++) {
+                uint temp = (key2 | 2) & 0xFFFF;
+                byte plain = buffer[index];
+                buffer[index] = (byte)(plain ^ (byte)((temp * (temp ^ 1)) >> 8));
+                key0 = OfficeCrc32.AppendByte(key0, plain);
+                key1 = (key1 + (key0 & 0xFF)) * 134775813 + 1;
+                key2 = OfficeCrc32.AppendByte(key2, (byte)(key1 >> 24));
+            }
+            _key0 = key0; _key1 = key1; _key2 = key2;
         }
 
         internal void Decrypt(byte[] buffer, int offset, int count) {
@@ -297,6 +315,7 @@ internal static partial class ZipEncryption {
     /// forward decrypts the skipped bytes. A sequential read keeps its current cipher state.</summary>
     private abstract class DecryptingStream : Stream {
         private readonly Stream _inner;
+        private readonly byte[] _single = new byte[1];
         private byte[]? _skip;
         private long _position;
         protected DecryptingStream(Stream inner) => _inner = inner;
@@ -326,6 +345,8 @@ internal static partial class ZipEncryption {
             _position += read;
             return read;
         }
+        // Stream.ReadByte would allocate an array per call; some decoders read a byte at a time.
+        public override int ReadByte() => Read(_single, 0, 1) == 1 ? _single[0] : -1;
         protected abstract void Transform(byte[] buffer, int offset, int count);
         protected abstract void Restart();
         public override void Flush() { }

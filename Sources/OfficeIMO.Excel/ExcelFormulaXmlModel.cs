@@ -811,7 +811,7 @@ namespace OfficeIMO.Excel {
 
         internal override bool RequestsFullCalculation(ExcelSheet sheet) {
             ReadWorkbook();
-            return _fullCalculation || sheet.FormulaModel is ExcelXmlFormulaSheetModel { SheetRequestsFullCalculation: true };
+            return _fullCalculation && !sheet.Document.RequestedCalculationForStaleResults || sheet.FormulaModel is ExcelXmlFormulaSheetModel { SheetRequestsFullCalculation: true };
         }
 
         internal string? SharedString(int index) {
@@ -937,6 +937,8 @@ namespace OfficeIMO.Excel {
                         formulaValue = cached == "1" || string.Equals(cached, "true", StringComparison.OrdinalIgnoreCase);
                     } else if (type is ExcelCellValueType.String or ExcelCellValueType.SharedString or ExcelCellValueType.InlineString) {
                         formulaValue = Text(cell, sharedString);
+                        // Some producers and the binary formats store a text result as an index into the shared strings.
+                        if (type == ExcelCellValueType.SharedString) cached = (string)formulaValue;
                     } else if (type != ExcelCellValueType.Error
                         && OfficeRoundTripText.TryParse(cached, NumberStyles.Float, CultureInfo.InvariantCulture, out double cachedNumber)) {
                         formulaValue = cachedNumber;

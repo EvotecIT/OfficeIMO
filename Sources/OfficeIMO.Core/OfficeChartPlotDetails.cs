@@ -1,0 +1,156 @@
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
+
+/// <summary>Native line and marker details of one series that the static renderer draws.</summary>
+internal sealed record OfficeSeriesLineDetails(bool Smooth, bool UnfilledMarkers, bool HideMarkerOutlines, bool AutomaticWidth = false) {
+    /// <summary>The number formats of the source values, which data labels and data tables show.</summary>
+    internal OfficeChartSourceFormats? ValueFormats { get; init; }
+
+    /// <summary>The number formats of the X values of a scatter or bubble series.</summary>
+    internal OfficeChartSourceFormats? XFormats { get; init; }
+
+    /// <summary>The number formats of the bubble sizes, which data labels show.</summary>
+    internal OfficeChartSourceFormats? SizeFormats { get; init; }
+
+    /// <summary>The line chart group that holds the series, set when the plot has several.</summary>
+    internal int? LineGroup { get; init; }
+}
+
+/// <summary>The number formats of plotted cells: one that most share and those of single points. Null stands for General.</summary>
+internal sealed record OfficeChartSourceFormats(string? Shared, IReadOnlyDictionary<int, string?>? Points = null) {
+    internal string? this[int index] => Points != null && Points.TryGetValue(index, out string? own) ? own : Shared;
+
+    internal static OfficeChartSourceFormats Create(IReadOnlyList<string?> formats) {
+        string? shared = formats.Count == 0 ? null : formats[0];
+        Dictionary<int, string?>? points = null;
+        for (int index = 1; index < formats.Count; index++)
+            if (!string.Equals(formats[index], shared, StringComparison.Ordinal)) (points ??= new Dictionary<int, string?>())[index] = formats[index];
+        return new OfficeChartSourceFormats(shared, points);
+    }
+
+    /// <summary>The formats of the points at the given places, in their order.</summary>
+    internal OfficeChartSourceFormats Select(IReadOnlyList<int> places) => Points == null ? this : Create(places.Select(place => this[place]).ToArray());
+
+    internal IEnumerable<string> Distinct() => (Points?.Values ?? Enumerable.Empty<string?>()).Concat(new[] { Shared })
+        .Where(format => format != null).Select(format => format!).Distinct(StringComparer.Ordinal);
+}
+
+/// <summary>The step of a date axis.</summary>
+internal enum OfficeChartDateUnit { Days, Months, Years }
+
+/// <summary>A category axis that places its points by date. A unit left out is chosen from the dates.</summary>
+internal sealed record OfficeChartDateAxis(OfficeChartDateUnit? BaseUnit, double? MajorUnit, OfficeChartDateUnit? MajorTimeUnit, string? NumberFormat) {
+    /// <summary>The stored step of minor gridlines.</summary>
+    internal double? MinorUnit { get; init; }
+
+    internal OfficeChartDateUnit? MinorTimeUnit { get; init; }
+
+    /// <summary>The first serial date shown, or null to start at the first point.</summary>
+    internal double? Minimum { get; init; }
+
+    /// <summary>The last serial date shown, or null to end at the last point.</summary>
+    internal double? Maximum { get; init; }
+}
+
+/// <summary>One name of an outer category level and the first category it covers.</summary>
+internal sealed record OfficeChartCategoryGroup(int Start, string Name);
+
+/// <summary>The outer levels of nested categories, innermost first. Joined levels are written below each category name.</summary>
+internal sealed record OfficeChartCategoryLevels(IReadOnlyList<IReadOnlyList<OfficeChartCategoryGroup>> Outer, bool Joined);
+
+/// <summary>The table of values below the plot.</summary>
+internal sealed record OfficeChartDataTable(bool ShowKeys, bool ShowHorizontalBorders, bool ShowVerticalBorders, bool ShowOutline,
+    OfficeColor? BorderColor, double BorderWidth) {
+    internal OfficeColor? TextColor { get; init; }
+    internal string? FontFamily { get; init; }
+    internal double? FontSize { get; init; }
+    internal OfficeFontStyle? FontStyle { get; init; }
+}
+
+/// <summary>Which points a pie-of-pie or bar-of-pie chart moves to its second plot.</summary>
+internal enum OfficeChartSecondPlotSplit { Automatic, Position, Percent, Value, Custom }
+
+/// <summary>The second plot of a pie-of-pie or bar-of-pie chart.</summary>
+internal sealed record OfficeChartSecondPlot(bool Bars, OfficeChartSecondPlotSplit Split, double SplitAt,
+    IReadOnlyList<int> CustomPoints, int GapWidthPercent, int SizePercent, bool ShowConnectors, OfficeChartPointStyle? Connector,
+    OfficeChartPointStyle? CombinedSlice = null) {
+    /// <summary>The value positions drawn in the second plot, in source order.</summary>
+    internal IReadOnlyList<int> SelectPoints(IReadOnlyList<double> values) {
+        int count = values.Count;
+        // Scaled by the largest slice, so the sum of very large values stays finite.
+        double largest = values.Where(IsSlice).DefaultIfEmpty(1D).Max();
+        double total = values.Where(IsSlice).Sum(value => value / largest);
+        IEnumerable<int> points = Enumerable.Range(0, count);
+        switch (Split) {
+            case OfficeChartSecondPlotSplit.Percent: points = points.Where(index => IsSlice(values[index]) && values[index] / largest / total * 100D < SplitAt); break;
+            case OfficeChartSecondPlotSplit.Value: points = points.Where(index => IsSlice(values[index]) && values[index] < SplitAt); break;
+            case OfficeChartSecondPlotSplit.Custom: points = points.Where(CustomPoints.Contains); break;
+            default:
+                int last = Split == OfficeChartSecondPlotSplit.Position ? (int)Math.Max(0D, Math.Min(count, SplitAt)) : (count + 2) / 3;
+                points = points.Skip(count - last);
+                break;
+        }
+        return points.ToArray();
+    }
+
+    private static bool IsSlice(double value) => value > 0D && !double.IsInfinity(value);
+}
+
+/// <summary>Bars between the first and last line series of each category.</summary>
+internal sealed record OfficeChartUpDownBars(int GapWidthPercent, OfficeChartPointStyle Up, OfficeChartPointStyle Down);
+
+/// <summary>Chart-wide native plot details that only the readers set and only the static renderer draws.</summary>
+internal sealed record OfficeChartPlotDetails {
+    /// <summary>The lines and bars of the chart groups on the secondary axes; the ones below belong to the primary axes.</summary>
+    internal OfficeChartPlotDetails? Secondary { get; init; }
+
+    /// <summary>The details of the chart groups on one pair of axes.</summary>
+    internal OfficeChartPlotDetails? ForAxisGroup(OfficeChartAxisGroup? group) => group == OfficeChartAxisGroup.Secondary ? Secondary : this;
+
+    /// <summary>The details of each line chart group when the plot has several; they replace the ones of the axis group.</summary>
+    internal IReadOnlyDictionary<int, OfficeChartPlotDetails>? LineGroups { get; init; }
+
+    /// <summary>Whether the line chart group has the high-low lines of the layout; null when the plot has one group.</summary>
+    internal bool? HighLowLines { get; init; }
+
+    /// <summary>Lines from the highest line-series point of each category to the category axis.</summary>
+    internal OfficeChartPointStyle? LineDropLines { get; init; }
+
+    /// <summary>Lines from the highest area-series point of each category to the category axis.</summary>
+    internal OfficeChartPointStyle? AreaDropLines { get; init; }
+
+    /// <summary>Lines that join each stacked series from one bar to the next.</summary>
+    internal OfficeChartPointStyle? SeriesLines { get; init; }
+
+    internal OfficeChartUpDownBars? UpDownBars { get; init; }
+
+    internal OfficeChartSecondPlot? SecondPlot { get; init; }
+
+    internal OfficeChartDateAxis? DateAxis { get; init; }
+
+    /// <summary>Whether the serial dates of the chart count from 1904 instead of 1900.</summary>
+    internal bool Date1904 { get; init; }
+
+    /// <summary>The number formats of numeric categories, for labels that follow their cells.</summary>
+    internal OfficeChartSourceFormats? CategoryFormats { get; init; }
+
+    internal OfficeChartCategoryLevels? CategoryLevels { get; init; }
+
+    internal OfficeChartDataTable? DataTable { get; init; }
+
+    /// <summary>The place of every category on the date axis, set while the chart is rendered.</summary>
+    internal OfficeChartDrawingRenderer.DateSlots? DateSlots { get; init; }
+
+    /// <summary>Whether automatic value axes use Office's intervals.</summary>
+    internal bool OfficeAxisSteps { get; init; }
+
+    /// <summary>The most rows a legend above or below the plot gets, set while the chart is rendered.</summary>
+    internal int? MaximumLegendRows { get; init; }
+
+    /// <summary>The most intervals an automatic horizontal value axis gets, set while the chart is rendered.</summary>
+    internal int? MaximumHorizontalIntervals { get; init; }
+
+    /// <summary>The most intervals an automatic vertical value axis gets, set while the chart is rendered.</summary>
+    internal int? MaximumVerticalIntervals { get; init; }
+}

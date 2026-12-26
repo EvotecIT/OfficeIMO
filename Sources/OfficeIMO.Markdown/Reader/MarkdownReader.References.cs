@@ -31,9 +31,14 @@ internal static partial class MarkdownReader {
         // Whether a paragraph is open is needed only in front of a definition, so the line that
         // decides it is remembered and checked there instead of on every line.
         var openParagraph = new LazyParagraphContinuation(lines, options);
+        (string[] Lines, int[] StartColumns)? quoteContent = null;
         bool inQuotedFence = false;
         char quotedFenceChar = '\0';
         int quotedFenceLen = 0;
+        // Where the details elements around the current line end, the innermost on top.
+        Dictionary<int, int>? allDetailsEnds = null;
+        Stack<int>? detailsEnds = null;
+        int summaryEnd = -1;
 
         for (int idx = 0; idx < lines.Length; idx++) {
             // Lines are checked in place; only quote, fence and definition candidates become strings.
@@ -72,6 +77,39 @@ internal static partial class MarkdownReader {
             while (leading < lineEnd && lineText[leading] == ' ') leading++;
             if (leading - lineStart >= 4) continue;
             if (leading < lineEnd && lineText[leading] == '\t') continue;
+
+            // The content of an HTML block is literal, except for a details element, whose body is Markdown
+            // and may follow its summary directly.
+            bool isDetailsTag = options.HtmlBlocks && first == '<' && StartsAt("<details")
+                && (leading + "<details".Length == lineEnd || lineText[leading + "<details".Length] is ' ' or '\t' or '\r' or '>' or '/');
+            if (isDetailsTag) {
+                allDetailsEnds ??= HtmlBlockParser.FindDetailsEnds(lines);
+                if (allDetailsEnds.TryGetValue(idx, out int end)) (detailsEnds ??= new Stack<int>()).Push(end);
+            }
+
+            while (detailsEnds is { Count: > 0 } && detailsEnds.Peek() < idx) detailsEnds.Pop();
+            bool inDetails = detailsEnds is { Count: > 0 } && (isDetailsTag || detailsEnds.Peek() > idx);
+            int detailsEnd = inDetails ? detailsEnds!.Peek() : int.MaxValue;
+            if ((isDetailsTag ? lines.LineContains(idx, "<summary") : inDetails && first == '<' && StartsAt("<summary"))) {
+                // The search continues where the last one stopped, so all of them read the lines once.
+                if (summaryEnd < idx) summaryEnd = FindLine("</summary>");
+                if (summaryEnd < lines.Length && summaryEnd <= detailsEnd) {
+                    idx = summaryEnd;
+                    openParagraph.Clear();
+                    continue;
+                }
+            }
+
+            if (first == '<'
+                && (HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(lines[idx], options)
+                    || (HtmlBlockParser.IsHtmlBlockStart(lines[idx], options) && !openParagraph.IsOpen()))
+                && !isDetailsTag
+                // The end of the element also ends HTML inside it.
+                && HtmlBlockParser.TryGetHtmlBlockLineCount(lines, idx, options, out int htmlLineCount, detailsEnd)) {
+                idx += htmlLineCount - 1;
+                openParagraph.Clear();
+                continue;
+            }
 
             bool containsPotentialDefinition = ContainsPotentialReferenceLinkDefinition(lineText, lineStart, lineEnd);
             if (containsPotentialDefinition && TryParseReferenceLinkDefinition(
@@ -119,11 +157,28 @@ internal static partial class MarkdownReader {
                 continue;
             }
 
+            if (containsPotentialDefinition && !openParagraph.IsOpen() && TryParseListItemReferenceLinkDefinition(
+                lines,
+                idx,
+                options,
+                state,
+                out var listItemDefinition,
+                out var listItemConsumedLines)) {
+                if (!state.LinkRefs.ContainsKey(listItemDefinition.Label)) {
+                    state.EditLinkRefs()[listItemDefinition.Label] = listItemDefinition;
+                }
+
+                idx += listItemConsumedLines - 1;
+                openParagraph.Clear();
+                continue;
+            }
+
             if (containsPotentialDefinition && !inQuotedFence && TryParseQuotedReferenceLinkDefinition(
                 lines,
                 idx,
                 options,
                 state,
+                ref quoteContent,
                 out var quotedDefinition,
                 out var quotedConsumedLines)) {
                 if (!state.LinkRefs.ContainsKey(quotedDefinition.Label)) {
@@ -136,6 +191,15 @@ internal static partial class MarkdownReader {
             }
 
             openParagraph.DecideAt(idx);
+
+            bool StartsAt(string tag) =>
+                string.Compare(lineText, leading, tag, 0, tag.Length, StringComparison.OrdinalIgnoreCase) == 0;
+
+            int FindLine(string tag) {
+                int line = idx;
+                while (line < lines.Length && !lines.LineContains(line, tag)) line++;
+                return line;
+            }
         }
     }
 
@@ -837,7 +901,7 @@ internal static partial class MarkdownReader {
         urlSpan = null;
         titleSpan = null;
 
-        if (string.IsNullOrEmpty(rest)) {
+        if (string.IsNullOrEmpty(rest) || !StartsWithReferenceDestination(rest)) {
             return false;
         }
 
@@ -867,7 +931,7 @@ internal static partial class MarkdownReader {
             return true;
         }
 
-        if (StartsWithAngleLinkDestination(rest) || IndexOfWhitespace(rest) >= 0) {
+        if (rest[0] == '<' || IndexOfWhitespace(rest) >= 0) {
             return false;
         }
 
@@ -880,6 +944,22 @@ internal static partial class MarkdownReader {
             state?.SourceLineOffset + lineIndex + 1 ?? lineIndex + 1,
             contentStartColumnZeroBased + rest.Length);
         return true;
+    }
+
+    // "<...>", or a run without white space whose parentheses are balanced or escaped.
+    private static bool StartsWithReferenceDestination(string destination) {
+        if (destination[0] == '<') return destination.IndexOf('>') > 0;
+
+        int depth = 0;
+        for (int i = 0; i < destination.Length && !IsLinkWhitespace(destination[i]); i++) {
+            if (destination[i] == '\\') {
+                if (i + 1 < destination.Length && !IsLinkWhitespace(destination[i + 1])) i++;
+            }
+            else if (destination[i] == '(') depth++;
+            else if (destination[i] == ')' && --depth < 0) return false;
+        }
+
+        return depth == 0;
     }
 
     private static bool StartsWithAngleLinkDestination(string value) {

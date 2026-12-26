@@ -50,13 +50,14 @@ public sealed partial class RtfDocument {
             result.SnapToLineGrid ??= style.SnapToLineGrid;
             result.WidowControl ??= style.WidowControl;
             result.OutlineLevel ??= style.OutlineLevel;
-            if (!result.UseParsedParagraphDefaults && result.TabStops.Count == 0 && style.TabStops.Count > 0)
+            if (!result.UseParsedParagraphDefaults && !result.ClearStyleTabStops && result.TabStops.Count == 0 && style.TabStops.Count > 0)
                 result.ReplaceTabStops(style.TabStops);
             if (result.ShadingPattern == RtfShadingPattern.None) result.ShadingPattern = style.ShadingPattern;
             InheritBorder(result.TopBorder, style.TopBorder);
             InheritBorder(result.LeftBorder, style.LeftBorder);
             InheritBorder(result.BottomBorder, style.BottomBorder);
             InheritBorder(result.RightBorder, style.RightBorder);
+            InheritBorder(result.BetweenBorder, style.BetweenBorder);
             if (!result.Frame.HasAnyValue) result.Frame.CopyFrom(style.Frame);
             if (!result.LegacyNumbering.HasAnyValue) result.LegacyNumbering.CopyFrom(style.LegacyNumbering);
         }
@@ -75,6 +76,10 @@ public sealed partial class RtfDocument {
         }
         return result;
     }
+
+    /// <summary>The frame a paragraph or style takes from this style and those it is based on, or null when none states one.</summary>
+    internal RtfParagraphFrame? GetStyleFrame(int styleId) =>
+        GetFormattingStyleChain(styleId, RtfStyleKind.Paragraph).Reverse().Select(static style => style.Frame).FirstOrDefault(static frame => frame.HasAnyValue);
 
     internal bool HasParagraphStyleSpacing(RtfParagraph paragraph, bool before) =>
         GetFormattingStyleChain(paragraph.StyleId ?? 0, RtfStyleKind.Paragraph)
@@ -190,9 +195,14 @@ public sealed partial class RtfDocument {
     }
 
     private static void InheritBorder(RtfParagraphBorder target, RtfParagraphBorder source) {
-        if (target.HasAnyValue || !source.HasAnyValue) return;
+        // A side that names its line stands on its own; one that states only a width, distance or colour changes the inherited line.
+        if (target.DirectStyle.HasValue || !source.HasAnyValue) return;
         target.DirectStyle = source.DirectStyle;
-        target.Width = source.Width;
-        target.ColorIndex = source.ColorIndex;
+        target.Width ??= source.Width;
+        target.Space ??= source.Space;
+        if (target.ColorIndex != null || target.Color != null) return;
+        // A colour set in code has no table index until the document is bound.
+        if (source.ColorIndex != null) target.ColorIndex = source.ColorIndex;
+        else target.Color = source.Color;
     }
 }

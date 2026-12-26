@@ -65,6 +65,7 @@ internal static class MsgReader {
         }
         MsgProjection.ApplyTransportHeaderRecipients(document, state,
             string.IsNullOrEmpty(prefix) ? "msg" : prefix);
+        IcsCalendarCodec.ResolveSenders(document);
         foreach (string attachmentPath in GetDirectChildStorages(compound, state, prefix, "__attach_version1.0_#")) {
             state.ThrowIfCancellationRequested();
             ReadAttachment(compound, attachmentPath, names, state, document, nestedDepth, encoding,
@@ -80,6 +81,10 @@ internal static class MsgReader {
         MsgParserState state, EmailDocument document, MapiStringEncodingContext inheritedEncoding) {
         List<MapiProperty> properties = MsgPropertyReader.Read(
             compound, path, MsgPropertyStreamKind.ChildObject, names, state, inheritedEncoding, out _);
+        document.RecipientList.Add(CreateRecipient(properties));
+    }
+
+    internal static EmailRecipient CreateRecipient(IList<MapiProperty> properties) {
         EmailAddress? address = MsgAddressProjection.ReadAddress(
             properties,
             displayNameKey: MapiKnownProperties.PidTag.DisplayName,
@@ -97,14 +102,15 @@ internal static class MsgReader {
             MapiDisplayTypeEx = mapi.GetNullableValue(MapiKnownProperties.PidTag.DisplayTypeEx)
         };
         foreach (MapiProperty property in properties) recipient.MapiProperties.Add(property);
-        document.RecipientList.Add(recipient);
+        return recipient;
     }
 
     private static void ReadAttachment(OfficeCompoundFile compound, string path, MsgNamedPropertyMap names,
         MsgParserState state, EmailDocument document, int nestedDepth, MapiStringEncodingContext inheritedEncoding,
         IReadOnlyDictionary<string, IEmailContentSource>? externalContent) {
         List<MapiProperty> properties = MsgPropertyReader.Read(
-            compound, path, MsgPropertyStreamKind.ChildObject, names, state, inheritedEncoding, out _);
+            compound, path, MsgPropertyStreamKind.ChildObject, names, state, inheritedEncoding, out _,
+            discardsAttachmentData: !state.Options.IncludeAttachmentContent);
         var mapi = new MapiPropertyBag(properties);
         int method = mapi.GetNullableValue(MapiKnownProperties.PidTag.AttachMethod) ?? 1;
         byte[]? content = mapi.Find(MapiKnownProperties.PidTag.AttachData)?.Value as byte[];

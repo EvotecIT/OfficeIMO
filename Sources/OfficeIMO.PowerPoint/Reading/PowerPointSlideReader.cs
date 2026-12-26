@@ -11,8 +11,9 @@ namespace OfficeIMO.PowerPoint {
     /// <remarks>
     ///     <para>
     ///         Text is read as authored on each slide: placeholders that are empty on the slide do not pick up layout
-    ///         or master prompt text, and list markers come from the paragraph's own properties. Text inside SmartArt
-    ///         diagrams, charts and markup-compatibility fallbacks is not read.
+    ///         or master prompt text, and list markers come from the paragraph's own properties. Shapes stored as
+    ///         markup-compatibility alternatives are not listed; <see cref="ExtractMarkdownChunks"/> also writes the
+    ///         text of the alternative PowerPoint shows and the words of charts and SmartArt diagrams.
     ///     </para>
     ///     <para>
     ///         Relationships are read per slide when the slide is read, not for the whole package when it opens.

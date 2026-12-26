@@ -45,7 +45,7 @@ internal static partial class PdfWriter {
             cancellationToken.ThrowIfCancellationRequested();
             double width = annotation.X2 - annotation.X1;
             double height = annotation.Y2 - annotation.Y1;
-            string appearanceContent = PdfAnnotationDictionaryBuilder.BuildHighlightAppearanceContent(width, height, annotation.Color);
+            string appearanceContent = PdfAnnotationDictionaryBuilder.BuildHighlightAppearanceContent(width, height, annotation.GetAppearanceQuads(), annotation.Color);
             if (printColorTransform != null) {
                 appearanceContent = printColorTransform.NormalizeGeneratedContent(appearanceContent, cancellationToken);
             }

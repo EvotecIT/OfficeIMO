@@ -4,7 +4,7 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
-        private enum NativeFontSlot { Default, HighAnsi, EastAsia }
+        private enum NativeFontSlot { Default, HighAnsi, EastAsia, RightToLeft }
 
         /// <summary>
         /// The fonts a run draws its non-ASCII characters with. Word chooses the font of each character by its script:
@@ -15,7 +15,27 @@ namespace OfficeIMO.Word.Pdf {
         /// <param name="EastAsia">The registered families for East Asian characters, in the order Word tries them.</param>
         /// <param name="EastAsiaHint">Which characters several scripts share take the East Asian font.</param>
         private sealed record NativeScriptFonts(string? HighAnsi, PdfCore.PdfStandardFont? HighAnsiSlot,
-            IReadOnlyList<NativeEastAsianFont> EastAsia, NativeEastAsiaHint EastAsiaHint);
+            IReadOnlyList<NativeEastAsianFont> EastAsia, NativeEastAsiaHint EastAsiaHint) {
+            /// <summary>The face the run is drawn with when it lacks Arabic or Hebrew letters, and the font that draws them instead.</summary>
+            public NativeRightToLeftSubstitute? RightToLeft { get; init; }
+        }
+
+        private sealed record NativeRightToLeftSubstitute(OfficeOpenTypeReader Own, string? Family, PdfCore.PdfStandardFont? Slot);
+
+        /// <summary>
+        /// The font Word draws Arabic and Hebrew letters with when the run's own font has none: Courier New for a
+        /// fixed-width face, Arial for a sans serif one and Times New Roman for every other, by its PANOSE classification.
+        /// </summary>
+        private static string GetNativeRightToLeftSubstitute(OfficeOpenTypeReader font) {
+            byte[]? panose = font.ReadPanose();
+            if (panose == null || panose[0] != 2) return "Times New Roman";
+            return panose[3] == 9 ? "Courier New" : panose[1] >= 11 && panose[1] <= 15 ? "Arial" : "Times New Roman";
+        }
+
+        private static bool IsNativeRightToLeftLetter(int codePoint) =>
+            codePoint >= 0x0590 && codePoint <= 0x06FF || codePoint >= 0x0750 && codePoint <= 0x077F ||
+            codePoint >= 0x08A0 && codePoint <= 0x08FF || codePoint >= 0xFB1D && codePoint <= 0xFDFF ||
+            codePoint >= 0xFE70 && codePoint <= 0xFEFE;
 
         /// <summary>A registered family that draws East Asian characters, with the characters it covers.</summary>
         private sealed class NativeEastAsianFont {
@@ -70,6 +90,7 @@ namespace OfficeIMO.Word.Pdf {
                 int codePoint = NativeCodePoint(text, index);
                 NativeFontSlot slot = ClassifyNativeCharacter(codePoint, hint);
                 highAnsi |= slot == NativeFontSlot.HighAnsi;
+                if (slot == NativeFontSlot.RightToLeft) map.RightToLeftText.Add(codePoint);
                 if (slot == NativeFontSlot.EastAsia) eastAsian.Add(codePoint);
             }
             if (highAnsi && UsesNativeSeparateHighAnsiFont(families))
@@ -78,7 +99,8 @@ namespace OfficeIMO.Word.Pdf {
                 map.RegisterEastAsianFonts(options, families.EastAsia, eastAsian, allowSystemFontEmbedding && map.UsesInstalledFonts);
         }
 
-        private static NativeScriptFonts? ResolveNativeScriptFonts(WordParagraph run, NativeRunFontFamilies families, NativeFontMap? map) {
+        private static NativeScriptFonts? ResolveNativeScriptFonts(WordParagraph run, NativeRunFontFamilies families, string? ownFamily, PdfCore.PdfStandardFont? ownSlot,
+            bool bold, bool italic, NativeFontMap? map) {
             if (map == null || !HasNativeNonAsciiText(run.Text)) return null;
             string? highAnsi = null;
             PdfCore.PdfStandardFont? highAnsiSlot = null;
@@ -87,8 +109,9 @@ namespace OfficeIMO.Word.Pdf {
             if (separate && !map.TryGetNamedFontFamily(families.HighAnsi, out highAnsi) &&
                 map.TryGetFontSlot(families.HighAnsi, out PdfCore.PdfStandardFont slot)) highAnsiSlot = slot;
             IReadOnlyList<NativeEastAsianFont> eastAsia = map.GetEastAsianFonts(families.EastAsia);
-            return highAnsi == null && highAnsiSlot == null && eastAsia.Count == 0 ? null
-                : new NativeScriptFonts(highAnsi, highAnsiSlot, eastAsia, GetNativeEastAsiaHint(run));
+            NativeRightToLeftSubstitute? rightToLeft = map.GetRightToLeftSubstitute(ownFamily, ownSlot, bold, italic);
+            return highAnsi == null && highAnsiSlot == null && eastAsia.Count == 0 && rightToLeft == null ? null
+                : new NativeScriptFonts(highAnsi, highAnsiSlot, eastAsia, GetNativeEastAsiaHint(run)) { RightToLeft = rightToLeft };
         }
 
         private static bool UsesNativeSeparateHighAnsiFont(NativeRunFontFamilies families) =>
@@ -142,6 +165,10 @@ namespace OfficeIMO.Word.Pdf {
                         style = style with { FontFamily = null, Font = fonts.HighAnsiSlot };
                         key = "h";
                         break;
+                    case NativeFontSlot.RightToLeft when fonts.RightToLeft is { } substitute && substitute.Own.MapGlyph(codePoint) == 0:
+                        style = style with { FontFamily = substitute.Family, Font = substitute.Slot };
+                        key = "r";
+                        break;
                     case NativeFontSlot.EastAsia:
                         foreach (NativeEastAsianFont font in fonts.EastAsia) {
                             if (!font.Covers(codePoint)) continue;
@@ -179,7 +206,8 @@ namespace OfficeIMO.Word.Pdf {
                 codePoint >= 0xAC00 && codePoint <= 0xD7AF || codePoint >= 0xF900 && codePoint <= 0xFAFF ||
                 codePoint >= 0xFE30 && codePoint <= 0xFE6F || codePoint >= 0xFF00 && codePoint <= 0xFFEF ||
                 codePoint >= 0x20000 && codePoint <= 0x3FFFF) return NativeFontSlot.EastAsia;
-            // Right-to-left, Indic and other complex scripts, private-use symbols and emoji keep the run's own font.
+            if (IsNativeRightToLeftLetter(codePoint)) return NativeFontSlot.RightToLeft;
+            // Indic and other complex scripts, private-use symbols and emoji keep the run's own font.
             if (codePoint >= 0x0590 && codePoint <= 0x10FF || codePoint >= 0x1200 && codePoint <= 0x1DFF ||
                 codePoint >= 0xD800 && codePoint <= 0xF8FF || codePoint >= 0xFB1D && codePoint <= 0xFE2F ||
                 codePoint >= 0xFE70) return NativeFontSlot.Default;

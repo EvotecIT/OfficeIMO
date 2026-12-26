@@ -180,7 +180,7 @@ Describe 'OfficeIMO 3.4 PowerShell surfaces' {
 
         $assessment = Get-OfficeDocumentProvenance -Path $path
         $assessment.Structural.Format.ToString() | Should -Be 'StructuredText'
-        $assessment.Verification | Should -BeNullOrEmpty
+        $assessment.Verification.Status.ToString() | Should -Be 'NotPresent'
         $assessment.HasVerifiedContentCredential | Should -BeFalse
 
         $unavailable = Get-OfficeDocumentProvenance -Path $path -C2paToolPath 'definitely-missing-c2patool-for-pswriteoffice'

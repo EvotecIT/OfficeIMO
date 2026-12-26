@@ -15,6 +15,8 @@ internal static partial class OfficeJpeg2000Decoder {
             CancellationToken = options.CancellationToken
         };
         if (!TryDecode(bytes, decodeOptions, out OfficeJpeg2000Image? decoded) || decoded == null) return false;
+        if (options.DeepSamples != null && !decoded.UsedPalette)
+            foreach (int precision in decoded.Precisions) options.DeepSamples.SourceBits = Math.Max(options.DeepSamples.SourceBits, precision);
         int colors = decoded.ColorChannels;
         bool cmyk = colors == 4 && decoded.ColorSpace is OfficeJpeg2000ColorSpace.Cmyk or OfficeJpeg2000ColorSpace.Unspecified or OfficeJpeg2000ColorSpace.Icc;
         if (colors != 1 && colors != 3 && !cmyk) return false;

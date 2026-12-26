@@ -12,6 +12,13 @@
     <OfficeIMOTrimmingPolyfillsFile>$(OfficeIMOSharedSourceDir)\Compatibility\TrimmingAttributes.cs</OfficeIMOTrimmingPolyfillsFile>
   </PropertyGroup>
 
+  <!-- MSBuild builds a project reference that the solution does not list without the solution's configuration,
+       so a Release build of a partial solution compiles that project as Debug and then recompiles everything
+       that uses it. Unlisted references take the configuration of the project that references them instead. -->
+  <PropertyGroup Condition="'$(BuildingInsideVisualStudio)' != 'true'">
+    <ShouldUnsetParentConfigurationAndPlatform>false</ShouldUnsetParentConfigurationAndPlatform>
+  </PropertyGroup>
+
   <!-- Embed symbols so consumers get source line numbers in stack traces without extra files.
        This must be set before the SDK targets derive symbol outputs from DebugType; setting it
        in Directory.Build.targets leaves pack expecting a separate .pdb. Projects may still

@@ -146,7 +146,7 @@ internal static partial class PdfWriter {
     /// <summary>Writes shading objects and their alpha and pad helpers, adding them to the given resource lists.</summary>
     private static void AddShadingResources(IList<byte[]> objects, IEnumerable<PageShading> pageShadings,
         PdfPrintColorTransform? shadingColorTransform, List<(string Name, int Id)> graphicsStates,
-        List<(string Name, int Id)> xobjects, List<(string Name, int Id)> shadings, CancellationToken cancellationToken) {
+        List<(string Name, int Id)> xobjects, List<(string Name, int Id)> shadings, bool opaque, CancellationToken cancellationToken) {
         foreach (PageShading shading in pageShadings) {
             PdfPrintColorTransform? resourceColorTransform = shading.IsOpacityData ? null : shadingColorTransform;
             int shadingId;
@@ -178,13 +178,13 @@ internal static partial class PdfWriter {
             }
             shadings.Add(("/" + shading.Name, shadingId));
             AddGradientAlphaResources(objects, shading, graphicsStates);
-            AddRadialPadResources(objects, shading, shadingId, xobjects, resourceColorTransform, cancellationToken);
+            AddRadialPadResources(objects, shading, shadingId, xobjects, resourceColorTransform, opaque, cancellationToken);
         }
     }
 
     /// <summary>Writes an SVG Form with its own paint resources and returns its object number.</summary>
     private static int AddSvgFormXObject(IList<byte[]> objects, SvgFormXObject form,
-        PdfPrintColorTransform? colorTransform, CancellationToken cancellationToken) {
+        PdfPrintColorTransform? colorTransform, bool opaque, CancellationToken cancellationToken) {
         var graphicsStates = new List<(string Name, int Id)>();
         foreach (PageGraphicsState state in form.GraphicsStates) {
             int stateId = AddObject(objects, PdfVisualResourceDictionaryBuilder.BuildExtGStateObject(state.FillOpacity, state.StrokeOpacity, state.BlendMode));
@@ -192,7 +192,7 @@ internal static partial class PdfWriter {
         }
         var xobjects = new List<(string Name, int Id)>();
         var shadings = new List<(string Name, int Id)>();
-        AddShadingResources(objects, form.Shadings, colorTransform, graphicsStates, xobjects, shadings, cancellationToken);
+        AddShadingResources(objects, form.Shadings, colorTransform, graphicsStates, xobjects, shadings, opaque, cancellationToken);
         string content = colorTransform != null ? colorTransform.NormalizeGeneratedContent(form.Content, cancellationToken) : form.Content;
         byte[] contentBytes = PdfEncoding.Latin1GetBytes(content);
         var resources = new StringBuilder();

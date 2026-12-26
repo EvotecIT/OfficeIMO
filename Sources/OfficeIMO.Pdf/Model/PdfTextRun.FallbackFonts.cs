@@ -11,6 +11,10 @@ public sealed partial class PdfTextRun {
         return this;
     }
 
+    internal PdfTextRun WithoutFontFamily() => CopyRunFormattingTo(new PdfTextRun(Text, Bold, Underline, Color, Italic,
+        Strikethrough, FontSize, StandardFont, LinkUri, LinkContents, Baseline, LinkDestinationName,
+        TabLeader, TabAlignment, BackgroundColor, null, UnderlineStyle, StrikethroughStyle, DecorationColor));
+
     // Resolve the plan before wrapping so the ordinary named-font path measures
     // and paints the same resource, while preserving all other run metadata.
     internal PdfTextRun WithResolvedFallbackFontFamily(string familyName) {

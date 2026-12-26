@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.BrowserData",
+    "PSWriteOffice"
+  ],
+  "description": "Browser history shows where visits and downloads came from: `BrowserVisit` has `SourceUrl` and `IsTyped`, and `BrowserDownload` has `SourceUrl` and `MimeType`, as far as the browser stores them. Exports, backups and `Get-OfficeBrowserHistory` include them. `RemoveQueryStrings` covers the source addresses too, and with `Hosts` the address of a source page on another site is left out."
+}

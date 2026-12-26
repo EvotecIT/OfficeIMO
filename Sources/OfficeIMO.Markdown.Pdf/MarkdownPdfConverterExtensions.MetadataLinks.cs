@@ -60,8 +60,12 @@ public static partial class MarkdownPdfConverterExtensions {
             return null;
         }
 
-        return Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeMailto)
-            ? uri.ToString()
-            : null;
+        if (!Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeMailto)) {
+            return null;
+        }
+
+        // The readable form can hold control characters, which only the escaped form can carry into a PDF link.
+        string readable = uri.ToString();
+        return readable.Any(char.IsControl) ? uri.AbsoluteUri : readable;
     }
 }

@@ -30,6 +30,9 @@ namespace OfficeIMO.PowerPoint {
             Run = run;
         }
 
+        /// <summary>Whether the node is an equation, which only <see cref="PowerPointParagraph.ShownInlineNodes"/> lists.</summary>
+        internal bool IsEquation => Kind == PowerPointParagraphInlineKind.Run && Run == null;
+
         /// <summary>Node kind.</summary>
         public PowerPointParagraphInlineKind Kind { get; }
         /// <summary>Displayed text contributed by the node; a line break contributes a newline.</summary>
@@ -47,30 +50,37 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Gets normal runs, explicit line breaks, and dynamic fields in authored paragraph order.
         /// </summary>
-        public IReadOnlyList<PowerPointParagraphInline> InlineNodes {
-            get {
-                var result = new List<PowerPointParagraphInline>();
-                foreach (OfficeXmlNode child in Element.Children()) {
-                    if (child.NamespaceId != OfficeXmlNamespaces.DrawingML) continue;
-                    switch (child.LocalName) {
-                        case "r":
-                            result.Add(new PowerPointParagraphInline(RunFor(child)));
-                            break;
-                        case "br":
-                            result.Add(new PowerPointParagraphInline(PowerPointParagraphInlineKind.LineBreak, Environment.NewLine));
-                            break;
-                        case "fld":
-                            result.Add(new PowerPointParagraphInline(
-                                PowerPointParagraphInlineKind.Field,
-                                child.ChildText(OfficeXmlNamespaces.DrawingML, "t") ?? child.InnerText,
-                                child.Attribute("id"),
-                                child.Attribute("type"),
-                                RunFor(child)));
-                            break;
-                    }
+        public IReadOnlyList<PowerPointParagraphInline> InlineNodes => ReadInlineNodes(equations: false);
+
+        /// <summary><see cref="InlineNodes"/> and, at their place, the paragraph's equations as text, for exports that have
+        /// no equation of their own.</summary>
+        internal IReadOnlyList<PowerPointParagraphInline> ShownInlineNodes => ReadInlineNodes(equations: true);
+
+        private IReadOnlyList<PowerPointParagraphInline> ReadInlineNodes(bool equations) {
+            var result = new List<PowerPointParagraphInline>();
+            foreach (OfficeXmlNode child in Element.Children()) {
+                if (equations && PowerPointEquationText.IsEquation(child)) {
+                    result.Add(new PowerPointParagraphInline(PowerPointParagraphInlineKind.Run, PowerPointEquationText.Read(child)));
                 }
-                return result;
+                if (child.NamespaceId != OfficeXmlNamespaces.DrawingML) continue;
+                switch (child.LocalName) {
+                    case "r":
+                        result.Add(new PowerPointParagraphInline(RunFor(child)));
+                        break;
+                    case "br":
+                        result.Add(new PowerPointParagraphInline(PowerPointParagraphInlineKind.LineBreak, Environment.NewLine));
+                        break;
+                    case "fld":
+                        result.Add(new PowerPointParagraphInline(
+                            PowerPointParagraphInlineKind.Field,
+                            child.ChildText(OfficeXmlNamespaces.DrawingML, "t") ?? child.InnerText,
+                            child.Attribute("id"),
+                            child.Attribute("type"),
+                            RunFor(child)));
+                        break;
+                }
             }
+            return result;
         }
 
         /// <summary>Adds an explicit DrawingML line break in paragraph order.</summary>

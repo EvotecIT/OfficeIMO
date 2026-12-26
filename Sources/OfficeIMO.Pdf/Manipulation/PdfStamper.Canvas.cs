@@ -14,7 +14,8 @@ internal static partial class PdfStamper {
         Action<PdfPageCanvas, PdfStampPageContext> build,
         out PdfGeneratedOutputGrowth generatedGrowth,
         PdfCanvasStampOptions? options = null,
-        PdfLoadOptions? readOptions = null) {
+        PdfLoadOptions? readOptions = null,
+        Action<PdfFileVersion>? captureFileVersion = null) {
         Guard.NotNull(pdf, nameof(pdf));
         Guard.NotNull(build, nameof(build));
         PdfCanvasStampOptions effective = options ?? new PdfCanvasStampOptions();
@@ -98,7 +99,7 @@ internal static partial class PdfStamper {
             additionalPrintProductionContexts: selectedPages.Count,
             additionalPrintProductionOperations: totalGeneratedBytes >= int.MaxValue / 2L
                 ? int.MaxValue : (int)(totalGeneratedBytes * 2L));
-        return requests.Count == 0 ? pdf : StampPageSetCore(pdf, requests, readOptions, cancellationToken: cancellationToken);
+        return requests.Count == 0 ? pdf : StampPageSetCore(pdf, requests, readOptions, captureFileVersion: captureFileVersion, cancellationToken: cancellationToken);
     }
 
     private static void CopyCanvasItems(PdfPageCanvas source, PdfPageCanvas target) {

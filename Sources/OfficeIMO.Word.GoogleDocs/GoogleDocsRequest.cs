@@ -318,7 +318,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     public sealed class GoogleDocsTableCell {
         private readonly List<GoogleDocsParagraph> _paragraphs = new List<GoogleDocsParagraph>();
 
-        /// <summary>Gets or sets the zero-based source column index.</summary>
+        /// <summary>Gets or sets the zero-based table column the cell starts in.</summary>
         public int ColumnIndex { get; set; }
         /// <summary>Gets or sets the number of columns spanned; defaults to one.</summary>
         public int ColumnSpan { get; set; } = 1;

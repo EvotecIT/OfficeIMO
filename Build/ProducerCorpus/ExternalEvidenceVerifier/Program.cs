@@ -10,8 +10,8 @@ using OfficeIMO.Rtf;
 using OfficeIMO.Rtf.Markdown;
 using OfficeIMO.Word.Rtf;
 
-if (args.Length != 2 || (args[0] != "rtf" && args[0] != "odf")) {
-    Console.Error.WriteLine("Usage: ExternalEvidenceVerifier <rtf|odf> <manifest-path>");
+if (args.Length != 3 || (args[0] != "rtf" && args[0] != "odf")) {
+    Console.Error.WriteLine("Usage: ExternalEvidenceVerifier <rtf|odf> <manifest-path> <downloads-directory>");
     return 2;
 }
 
@@ -19,12 +19,13 @@ string mode = args[0];
 string manifestPath = Path.GetFullPath(args[1]);
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 using JsonDocument manifest = JsonDocument.Parse(File.ReadAllBytes(manifestPath));
-using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(90) };
+// The calling script downloads each artifact into this folder under its id.
+string downloads = Path.GetFullPath(args[2]);
 
 try {
     object[] evidence = mode == "rtf"
-        ? await VerifyRtfAsync(manifest.RootElement, client)
-        : await VerifyOdfAsync(manifest.RootElement, client);
+        ? VerifyRtf(manifest.RootElement, downloads)
+        : VerifyOdf(manifest.RootElement, downloads);
     Console.WriteLine(JsonSerializer.Serialize(evidence, new JsonSerializerOptions { WriteIndented = true }));
     return 0;
 } catch (Exception exception) {
@@ -32,13 +33,13 @@ try {
     return 1;
 }
 
-static async Task<object[]> VerifyRtfAsync(JsonElement manifest, HttpClient client) {
+static object[] VerifyRtf(JsonElement manifest, string downloads) {
     var output = new List<object>();
     foreach (JsonElement artifact in manifest.GetProperty("externalArtifacts").EnumerateArray()) {
         string id = artifact.GetProperty("id").GetString()!;
         string sourceUrl = artifact.GetProperty("sourceUrl").GetString()!;
         long expectedBytes = artifact.GetProperty("bytes").GetInt64();
-        byte[] bytes = await DownloadBoundedAsync(client, sourceUrl, expectedBytes).ConfigureAwait(false);
+        byte[] bytes = File.ReadAllBytes(Path.Combine(downloads, id));
         Require(bytes.LongLength == expectedBytes, id + " byte length changed");
         Require(Hash(bytes) == artifact.GetProperty("sha256").GetString(), id + " SHA-256 changed");
 
@@ -71,16 +72,13 @@ static async Task<object[]> VerifyRtfAsync(JsonElement manifest, HttpClient clie
     return output.ToArray();
 }
 
-static async Task<object[]> VerifyOdfAsync(JsonElement manifest, HttpClient client) {
+static object[] VerifyOdf(JsonElement manifest, string downloads) {
     var output = new List<object>();
     foreach (JsonElement artifact in manifest.GetProperty("externalArtifacts").EnumerateArray()) {
         string id = artifact.GetProperty("id").GetString()!;
         int minBytes = artifact.GetProperty("minBytes").GetInt32();
         int maxBytes = artifact.GetProperty("maxBytes").GetInt32();
-        byte[] bytes = await DownloadBoundedAsync(
-            client,
-            artifact.GetProperty("sourceUrl").GetString()!,
-            maxBytes).ConfigureAwait(false);
+        byte[] bytes = File.ReadAllBytes(Path.Combine(downloads, id));
         Require(bytes.Length >= minBytes && bytes.Length <= maxBytes, id + " package size left its recorded range");
 
         var loadOptions = new OdfLoadOptions {
@@ -119,36 +117,6 @@ static async Task<object[]> VerifyOdfAsync(JsonElement manifest, HttpClient clie
         });
     }
     return output.ToArray();
-}
-
-static async Task<byte[]> DownloadBoundedAsync(HttpClient client, string sourceUrl, long maximumBytes) {
-    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);
-    using HttpResponseMessage response = await client.GetAsync(
-        sourceUrl,
-        HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
-    response.EnsureSuccessStatusCode();
-    long? declaredLength = response.Content.Headers.ContentLength;
-    if (declaredLength is long contentLength && contentLength > maximumBytes) {
-        throw new InvalidDataException(
-            $"External evidence at {sourceUrl} declares {contentLength} bytes, above the {maximumBytes}-byte ceiling.");
-    }
-
-    using Stream source = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-    using var destination = new MemoryStream(
-        declaredLength is > 0 and <= int.MaxValue ? (int)declaredLength.Value : 0);
-    var buffer = new byte[64 * 1024];
-    long total = 0L;
-    while (true) {
-        int read = await source.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false);
-        if (read == 0) break;
-        total = checked(total + read);
-        if (total > maximumBytes) {
-            throw new InvalidDataException(
-                $"External evidence at {sourceUrl} exceeded the {maximumBytes}-byte ceiling while streaming.");
-        }
-        destination.Write(buffer, 0, read);
-    }
-    return destination.ToArray();
 }
 
 static (int ParagraphCount, string Hash) ReadOdfSemanticEvidence(byte[] bytes) {

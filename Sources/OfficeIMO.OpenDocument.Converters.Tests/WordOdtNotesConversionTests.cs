@@ -643,8 +643,9 @@ public sealed class WordOdtNotesConversionTests {
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
         using WordDocument target = conversion.Value;
-        Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "source-text-notes" &&
+        Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-headers-footers" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
+        Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "source-text-notes");
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
             new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }

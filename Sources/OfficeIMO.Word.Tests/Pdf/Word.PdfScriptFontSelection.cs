@@ -68,6 +68,67 @@ public sealed class WordPdfScriptFontSelectionTests {
         Assert.Equal(expected, DrawnFonts(document));
     }
 
+    // The run's complex-script font has the letters, but only a run marked right-to-left or complex script uses it.
+    [Theory]
+    [InlineData(11, 5, "Arial")]
+    [InlineData(11, 9, "Courier New")]
+    [InlineData(4, 5, "Times New Roman")]
+    [InlineData(11, 5, "Arial", true)]
+    public void ArabicLettersTheRunFontLacksTakeTheFontOfItsClass(byte serifStyle, byte proportion, string expected, bool standardSlot = false) {
+        const string text = "\u0627\u0644 \u0627\u0644";
+        using WordDocument document = WordDocument.Create();
+        AddRun(document, text, new W.RunFonts { Ascii = Latin, HighAnsi = Latin, ComplexScript = HighAnsi });
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Latin, ManagedTextShapingTestAssets.WithPanose(
+            ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 0, 200, ' ', 'a'), 2, serifStyle, 5, proportion)));
+        byte[] letters = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '\u0627', '\u0644');
+        // A caller can also embed the font as one of the standard fonts instead of as a family.
+        if (standardSlot) options.EmbedStandardFont(PdfStandardFont.Helvetica, letters, expected);
+        foreach (string family in new[] { HighAnsi, "Arial", "Courier New", "Times New Roman" })
+            if (!standardSlot || family != expected) options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, letters));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        Assert.All("\u0627\u0644", character => Assert.Equal(2, pdf.GetPage(1).Letters.Count(letter => letter.Value == character.ToString())));
+        Assert.All(pdf.GetPage(1).Letters, letter =>
+            Assert.Contains((letter.Value == " " ? Latin : expected).Replace(" ", string.Empty), letter.FontName!.Replace(" ", string.Empty), StringComparison.Ordinal));
+    }
+
+    // The faces of a family can cover different characters.
+    [Theory]
+    [InlineData(true, Latin)]
+    [InlineData(false, "Arial")]
+    public void ArabicLettersStayInTheFaceOfTheRunThatHasThem(bool bold, string expected) {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("\u0627\u0644").EditRun(run => run.RunProperties = new W.RunProperties(
+            new W.RunFonts { Ascii = Latin, HighAnsi = Latin }, new W.Bold { Val = bold }));
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        byte[] letters = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '\u0627', '\u0644');
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Latin, ManagedTextShapingTestAssets.WithPanose(
+            ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 0, 200, ' ', 'a'), 2, 11, 5, 5), letters));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial", letters));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var drawn = pdf.GetPage(1).Letters.Where(letter => letter.Value.Trim().Length > 0).ToArray();
+        Assert.Equal(2, drawn.Length);
+        Assert.All(drawn, letter => Assert.Contains(expected.Replace(" ", string.Empty), letter.FontName!.Replace(" ", string.Empty), StringComparison.Ordinal));
+    }
+
+    // An embedded subset can hold some Arabic and Hebrew letters and lack others.
+    [Fact]
+    public void ArabicLetterASubsetFontLacksTakesTheSubstitute() {
+        using WordDocument document = WordDocument.Create();
+        AddRun(document, "\u0628 \u0627", new W.RunFonts { Ascii = Latin, HighAnsi = Latin });
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Latin, ManagedTextShapingTestAssets.WithPanose(
+            ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 0, 200, ' ', '\u0628', '\u05D0'), 2, 11, 5, 5)));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '\u0627', '\u0628')));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        string FontOf(string letter) => Assert.Single(pdf.GetPage(1).Letters, item => item.Value == letter).FontName!;
+        Assert.Contains(Latin.Replace(" ", string.Empty), FontOf("\u0628").Replace(" ", string.Empty), StringComparison.Ordinal);
+        Assert.Contains("Arial", FontOf("\u0627"), StringComparison.Ordinal);
+    }
+
     private static void AddRun(WordDocument document, string text, W.RunFonts fonts) =>
         document.AddParagraph(text).EditRun(run => run.RunProperties = new W.RunProperties(fonts));
 

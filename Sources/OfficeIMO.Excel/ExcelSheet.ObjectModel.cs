@@ -140,6 +140,8 @@ namespace OfficeIMO.Excel {
                         || type == ExcelCellValueType.SharedString
                         || type == ExcelCellValueType.InlineString) {
                         formulaValue = GetCellText(cell);
+                        // Some producers and the binary formats store a text result as an index into the shared strings.
+                        if (type == ExcelCellValueType.SharedString) cached = (string)formulaValue;
                     } else if (type != ExcelCellValueType.Error
                         && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(cached, NumberStyles.Float, CultureInfo.InvariantCulture, out double cachedNumber)) {
                         formulaValue = cachedNumber;
@@ -174,6 +176,15 @@ namespace OfficeIMO.Excel {
             return string.IsNullOrEmpty(text)
                 ? new ExcelCellData(ExcelCellDataKind.Blank, null)
                 : new ExcelCellData(ExcelCellDataKind.Text, text, cachedText: text);
+        }
+
+        /// <summary>Reads a date that the cell stores as ISO 8601 text instead of a number.</summary>
+        internal bool TryGetIsoDate(int row, int column, out DateTime date, out double serial) {
+            date = default;
+            serial = 0D;
+            using Locking.ReadScope read = EnterCellReadLock();
+            return ProbeCell(row, column, out _, out _) is { ValueType: ExcelCellValueType.Date } cell
+                && ExcelIsoDateText.TryParseForDisplay(cell.ValueText, _excelDocument.DateSystem, out date, out serial);
         }
 
         internal string GetCellFormattedText(int row, int column, IFormatProvider? provider) {

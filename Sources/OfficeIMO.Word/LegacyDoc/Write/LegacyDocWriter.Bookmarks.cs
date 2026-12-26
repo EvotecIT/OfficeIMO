@@ -28,7 +28,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             int dataOffset = (count + 1) * 4;
             for (int index = 0; index < count; index++) {
                 LegacyDocWritableBookmark bookmark = startOrderedBookmarks[index];
-                WriteUInt16(plc, dataOffset + (index * 4), checked((ushort)endIndexes[bookmark.Id]));
+                WriteUInt16(plc, dataOffset + (index * 4), checked((ushort)endIndexes[bookmark.Name]));
                 WriteUInt16(plc, dataOffset + (index * 4) + 2, 0);
             }
 
@@ -51,7 +51,6 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             private readonly Dictionary<string, LegacyDocWritableBookmarkStart> _starts = new(StringComparer.Ordinal);
             private readonly List<LegacyDocWritableBookmark> _bookmarks = new();
             private readonly HashSet<string> _names = new(StringComparer.Ordinal);
-            private readonly HashSet<string> _ids = new(StringComparer.Ordinal);
 
             internal bool HasBookmarkMarkers => _starts.Count > 0 || _bookmarks.Count > 0;
 
@@ -63,7 +62,8 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     throw new NotSupportedException($"Native DOC saving cannot write duplicate bookmark name '{name}'.");
                 }
 
-                if (!_ids.Add(id)) {
+                // The id only pairs a start with its end, so a closed bookmark's id can be used again.
+                if (_starts.ContainsKey(id)) {
                     throw new NotSupportedException($"Native DOC saving cannot write duplicate bookmark id '{id}'.");
                 }
 
@@ -104,10 +104,6 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     throw new NotSupportedException($"Native DOC saving cannot write duplicate bookmark name '{name}'.");
                 }
 
-                if (!_ids.Add(id)) {
-                    throw new NotSupportedException($"Native DOC saving cannot write duplicate bookmark id '{id}'.");
-                }
-
                 if (endCharacter < startCharacter) {
                     throw new NotSupportedException($"Native DOC saving cannot write bookmark '{name}' because its end is before its start.");
                 }
@@ -116,7 +112,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             }
 
             private void EnsureCapacity() {
-                if (_ids.Count >= MaximumStandardBookmarks)
+                if (_names.Count >= MaximumStandardBookmarks)
                     throw OfficeBinaryWriteRefusal.Unwritable("Native DOC saving supports at most 0x3FFB standard bookmarks.");
             }
 
@@ -145,8 +141,8 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     .ThenBy(bookmark => bookmark.Name, StringComparer.Ordinal)
                     .ToArray();
                 Dictionary<string, int> endIndexes = endOrdered
-                    .Select((bookmark, index) => new { bookmark.Id, index })
-                    .ToDictionary(item => item.Id, item => item.index, StringComparer.Ordinal);
+                    .Select((bookmark, index) => new { bookmark.Name, index })
+                    .ToDictionary(item => item.Name, item => item.index, StringComparer.Ordinal);
 
                 return new LegacyDocWritableBookmarks(
                     CreateBookmarkNameTable(startOrdered),

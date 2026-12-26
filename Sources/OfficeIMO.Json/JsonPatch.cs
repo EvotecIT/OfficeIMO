@@ -44,9 +44,10 @@ public sealed class JsonPatch {
     public static JsonPatch From(JsonData patch) {
         if (patch is null) throw new ArgumentNullException(nameof(patch));
         if (patch.Kind != JsonDataKind.Array) throw new JsonPatchException(-1, null, "A JSON Patch is an array of operations.");
-        var operations = new List<Operation>(patch.Items.Count);
-        for (int i = 0; i < patch.Items.Count; i++) {
-            JsonData item = patch.Items[i];
+        JsonData[] items = patch.ItemArray;
+        var operations = new List<Operation>(items.Length);
+        for (int i = 0; i < items.Length; i++) {
+            JsonData item = items[i];
             if (item.Kind != JsonDataKind.Object) throw new JsonPatchException(i, null, "The operation is not an object.");
             string name = Member(item, "op", i, null), path = Member(item, "path", i, null);
             if (!JsonPatchOperations.TryParse(name, out JsonPatchOperationKind kind)) {
@@ -142,59 +143,106 @@ public sealed class JsonPatch {
     private sealed class Node {
         private JsonData _data;
         private bool _expanded, _changed;
-        private List<Node>? _items;
+        // Children stay plain data until an operation goes into them.
+        private List<object>? _items;
         // Removed members leave an empty entry, so removing many members of a large object stays linear.
-        private List<KeyValuePair<string, Node?>>? _members;
+        private List<KeyValuePair<string, object?>>? _members;
+        // Only for objects with many members.
         private Dictionary<string, int>? _positions;
+        private int _memberCount;
 
         public Node(JsonData data) => _data = data;
 
         public JsonDataKind Kind => _data.Kind;
 
-        public List<Node> Items {
+        public int Count {
             get {
                 Expand();
-                return _items!;
+                return _items!.Count;
             }
+        }
+
+        public Node Item(int index) {
+            Expand();
+            if (_items![index] is Node node) return node;
+            _items[index] = node = new Node((JsonData)_items[index]);
+            return node;
+        }
+
+        public void SetItem(int index, Node value) {
+            Expand();
+            _items![index] = value;
+        }
+
+        public void InsertItem(int index, Node value) {
+            Expand();
+            _items!.Insert(index, value);
+        }
+
+        public void RemoveItem(int index) {
+            Expand();
+            _items!.RemoveAt(index);
         }
 
         public Node? Member(string name) {
-            Expand();
-            return _positions!.TryGetValue(name, out int position) ? _members![position].Value : null;
+            int position = Position(name);
+            if (position < 0) return null;
+            if (_members![position].Value is Node node) return node;
+            node = new Node((JsonData)_members[position].Value!);
+            _members[position] = new KeyValuePair<string, object?>(name, node);
+            return node;
         }
 
         public void SetMember(string name, Node value) {
-            Expand();
-            if (_positions!.TryGetValue(name, out int position)) {
-                _members![position] = new KeyValuePair<string, Node?>(name, value);
-            } else {
-                _positions.Add(name, _members!.Count);
-                _members.Add(new KeyValuePair<string, Node?>(name, value));
+            int position = Position(name);
+            if (position >= 0) {
+                _members![position] = new KeyValuePair<string, object?>(name, value);
+                return;
             }
+            _positions?.Add(name, _members!.Count);
+            _members!.Add(new KeyValuePair<string, object?>(name, value));
+            _memberCount++;
+            if (_positions is null && _members.Count > JsonData.LinearLookupLimit) IndexMembers();
         }
 
         public void RemoveMember(string name) {
-            Expand();
-            _members![_positions![name]] = new KeyValuePair<string, Node?>(name, null);
-            _positions.Remove(name);
+            _members![Position(name)] = new KeyValuePair<string, object?>(name, null);
+            _positions?.Remove(name);
+            _memberCount--;
         }
 
         /// <summary>Marks the value as changed; every container on the way to an edit is marked.</summary>
         public void Touch() => _changed = true;
 
+        private int Position(string name) {
+            Expand();
+            if (_positions is not null) return _positions.TryGetValue(name, out int position) ? position : -1;
+            for (int i = 0; i < _members!.Count; i++) {
+                if (_members[i].Value is not null && string.Equals(_members[i].Key, name, StringComparison.Ordinal)) return i;
+            }
+            return -1;
+        }
+
         private void Expand() {
             if (_expanded) return;
             _expanded = true;
             if (_data.Kind == JsonDataKind.Array) {
-                _items = new List<Node>(_data.Items.Count + 1);
-                foreach (JsonData item in _data.Items) _items.Add(new Node(item));
+                JsonData[] items = _data.ItemArray;
+                _items = new List<object>(items.Length + 1);
+                _items.AddRange(items);
                 return;
             }
-            _members = new List<KeyValuePair<string, Node?>>(_data.Properties.Count + 1);
-            _positions = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (KeyValuePair<string, JsonData> property in _data.Properties) {
-                _positions.Add(property.Key, _members.Count);
-                _members.Add(new KeyValuePair<string, Node?>(property.Key, new Node(property.Value)));
+            KeyValuePair<string, JsonData>[] properties = _data.PropertyArray;
+            _members = new List<KeyValuePair<string, object?>>(properties.Length + 1);
+            foreach (KeyValuePair<string, JsonData> property in properties) _members.Add(new KeyValuePair<string, object?>(property.Key, property.Value));
+            _memberCount = properties.Length;
+            if (properties.Length > JsonData.LinearLookupLimit) IndexMembers();
+        }
+
+        private void IndexMembers() {
+            _positions = new Dictionary<string, int>(_members!.Count + 1, StringComparer.Ordinal);
+            for (int i = 0; i < _members.Count; i++) {
+                if (_members[i].Value is not null) _positions.Add(_members[i].Key, i);
             }
         }
 
@@ -205,14 +253,15 @@ public sealed class JsonPatch {
             // Plain loops: this runs once per level, up to the nesting limit.
             if (_data.Kind == JsonDataKind.Array) {
                 var items = new JsonData[_items!.Count];
-                for (int i = 0; i < items.Length; i++) items[i] = _items[i].Freeze();
-                return _data = JsonData.CreateArray(items, _data.Location);
+                for (int i = 0; i < items.Length; i++) items[i] = _items[i] as JsonData ?? ((Node)_items[i]).Freeze();
+                return _data = JsonData.FromItems(items, _data.Location);
             }
-            var members = new List<KeyValuePair<string, JsonData>>(_positions!.Count);
-            foreach (KeyValuePair<string, Node?> member in _members!) {
-                if (member.Value is not null) members.Add(new KeyValuePair<string, JsonData>(member.Key, member.Value.Freeze()));
+            var members = new KeyValuePair<string, JsonData>[_memberCount];
+            int count = 0;
+            foreach (KeyValuePair<string, object?> member in _members!) {
+                if (member.Value is not null) members[count++] = new KeyValuePair<string, JsonData>(member.Key, member.Value as JsonData ?? ((Node)member.Value).Freeze());
             }
-            return _data = JsonData.CreateObject(members, _data.Location);
+            return _data = JsonData.FromProperties(members, _data.Location);
         }
     }
 
@@ -221,7 +270,7 @@ public sealed class JsonPatch {
         Node container = Container(root, tokens);
         string last = tokens[tokens.Length - 1];
         if (container.Kind == JsonDataKind.Object) container.SetMember(last, value);
-        else container.Items.Insert(Index(last, container.Items.Count, container.Items.Count + 1, allowEnd: true), value);
+        else container.InsertItem(Index(last, container.Count, container.Count + 1, allowEnd: true), value);
         return root;
     }
 
@@ -233,7 +282,7 @@ public sealed class JsonPatch {
             if (container.Member(last) is null) throw Missing(last);
             container.SetMember(last, value);
         } else {
-            container.Items[Index(last, container.Items.Count, container.Items.Count, allowEnd: false)] = value;
+            container.SetItem(Index(last, container.Count, container.Count, allowEnd: false), value);
         }
         return root;
     }
@@ -246,9 +295,9 @@ public sealed class JsonPatch {
             removed = container.Member(last) ?? throw Missing(last);
             container.RemoveMember(last);
         } else {
-            int index = Index(last, container.Items.Count, container.Items.Count, allowEnd: false);
-            removed = container.Items[index];
-            container.Items.RemoveAt(index);
+            int index = Index(last, container.Count, container.Count, allowEnd: false);
+            removed = container.Item(index);
+            container.RemoveItem(index);
         }
         return root;
     }
@@ -274,7 +323,7 @@ public sealed class JsonPatch {
 
     private static Node Step(Node node, string token) {
         if (node.Kind == JsonDataKind.Object) return node.Member(token) ?? throw Missing(token);
-        if (node.Kind == JsonDataKind.Array) return node.Items[Index(token, node.Items.Count, node.Items.Count, allowEnd: false)];
+        if (node.Kind == JsonDataKind.Array) return node.Item(Index(token, node.Count, node.Count, allowEnd: false));
         throw Missing(token);
     }
 

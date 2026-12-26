@@ -526,7 +526,7 @@ namespace OfficeIMO.Excel {
         private const string SpreadsheetMainNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         private const string StrictSpreadsheetMainNamespace = "http://purl.oclc.org/ooxml/spreadsheetml/main";
 
-        private void CaptureOriginalDynamicSpillFingerprintIfSafe() {
+        internal void CaptureOriginalDynamicSpillFingerprintIfSafe() {
             // Workbook-only edits leave this part untouched. Once its root is loaded or its bytes are replaced,
             // prior edits are ambiguous.
             ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);

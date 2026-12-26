@@ -47,7 +47,7 @@ internal static class WorkflowJobCommand {
         string fullPath = Path.GetFullPath(path);
         if (command == "report") {
             var report = OfficeBatchReport.Load(fullPath);
-            await output.WriteLineAsync(report.ToJson()).ConfigureAwait(false);
+            await output.WriteLineAsync(OfficeIMO.Workflows.WorkflowFailureText.Plain(report.ToJson())).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.Success;
         }
         OfficeBatchOptions job = OfficeBatchOptions.Load(fullPath);

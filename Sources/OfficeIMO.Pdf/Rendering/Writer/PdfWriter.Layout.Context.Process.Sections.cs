@@ -29,9 +29,9 @@ internal static partial class PdfWriter {
                     var heading = new HeadingBlock(
                             section.Options.Level,
                             section.Title,
-                            OfficeAlignment.Left,
+                            section.IsRightToLeft ? OfficeAlignment.Right : OfficeAlignment.Left,
                             color: null,
-                            style: section.Options.HeadingStyle);
+                            style: section.Options.HeadingStyle) { IsRightToLeft = section.IsRightToLeft };
                     if (HasFloatingTables) AvoidFloatingBlock(Math.Max(1, MeasureHeadingBlockHeight(heading, currentOpts.MarginLeft.ToPoints(), width)));
                     RenderHeadingFlowBlock(heading, null, new IPdfBlock[] { heading }, 0, CaptureSectionPlacement);
                 } else CaptureSectionPlacement(y);
@@ -51,7 +51,9 @@ internal static partial class PdfWriter {
             PdfTableOfContentsOptions options = tableOfContents.Options;
             var entries = new List<IPdfBlock>();
             if (!string.IsNullOrWhiteSpace(options.Title))
-                entries.Add(new HeadingBlock(1, options.Title!, OfficeAlignment.Left, color: null));
+                entries.Add(new HeadingBlock(1, options.Title!, tableOfContents.IsRightToLeft ? OfficeAlignment.Right : OfficeAlignment.Left, color: null) {
+                    IsRightToLeft = tableOfContents.IsRightToLeft
+                });
             IEnumerable<PdfTableOfContentsEntry> source = options.Entries ?? sectionDefinitions
                 .Where(section => section.Options.IncludeInTableOfContents)
                 .Select(section => new PdfTableOfContentsEntry(section.Title, section.DestinationName, section.Options.Level)).ToArray();
@@ -74,21 +76,25 @@ internal static partial class PdfWriter {
                         KeepTogether = true
                     };
                 }
+                style.IndentsFromRight = tableOfContents.IsRightToLeft;
                 style.AddTabStop(global::OfficeIMO.OfficeLength.Points(1D), PdfTabAlignment.Right, options.Leader).IsFrameRightRelative = true;
                 string pageText = sectionPageNumbers.TryGetValue(entry.DestinationName, out int pageNumber)
                     ? FormatSectionPageNumber(options, pageNumber)
                     : "0000";
                 // Tagged output nests each entry as TOCI > Reference > (Link, page number);
                 // the dot leader is painted as a layout artifact.
-                items.Add((entry.Level, new RichParagraphBlock(
+                var paragraph = new RichParagraphBlock(
                     new[] {
                         PdfTextRun.LinkToBookmark(entry.Title, entry.DestinationName, underline: false, contents: entry.LinkContents),
                         PdfTextRun.Tab(options.Leader, PdfTabAlignment.Right),
                         PdfTextRun.Create(pageText)
                     },
-                    OfficeAlignment.Left,
+                    tableOfContents.IsRightToLeft ? OfficeAlignment.Right : OfficeAlignment.Left,
                     defaultColor: null,
-                    style).AsStructure("Reference")));
+                    style).InheritRightToLeft(tableOfContents.IsRightToLeft).AsStructure("Reference");
+                // Every entry starts at the right edge, also one whose title is in Latin script.
+                if (tableOfContents.IsRightToLeft) paragraph.ForceRightToLeft();
+                items.Add((entry.Level, paragraph));
             }
 
             if (items.Count > 0) entries.Add(new SemanticBlock("TOC", CreateTableOfContentsItems(items, 0, items.Count)));

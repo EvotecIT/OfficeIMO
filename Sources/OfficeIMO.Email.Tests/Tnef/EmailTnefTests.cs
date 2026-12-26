@@ -45,6 +45,39 @@ public sealed class EmailTnefTests {
     }
 
     [Theory]
+    [InlineData("IPM.Note")]
+    [InlineData("IPM.Note.SMIME")]
+    public void ChangingOneResultOfALoadedTnefFileLeavesTheOthersAlone(string messageClass) {
+        byte[] expected = { 1, 2, 3 }, other = { 7, 8, 9 };
+        var message = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("Independent results");
+        message.MessageClass = messageClass;
+        message.AddAttachment(new EmailAttachment { FileName = "data.bin", Content = expected, Length = expected.Length });
+        message.AddTnefAttribute(new TnefAttribute(TnefAttributeLevel.Message, 0x0006F001, other));
+        byte[] original = new EmailDocumentWriter().ToBytes(message, EmailFileFormat.Tnef);
+        using var stream = new MemoryStream(original, writable: false);
+        using EmailDocument loaded = EmailDocument.Load(stream);
+
+        EmailAttachment attachment = Assert.Single(loaded.Attachments);
+        TnefAttribute[] attributes = loaded.TnefAttributes.Concat(attachment.TnefAttributes).ToArray();
+        byte[][] before = attributes.Select(attribute => attribute.Data).ToArray();
+        Assert.Equal(messageClass != "IPM.Note", loaded.RawSource != null);
+        if (loaded.RawSource is { } source) {
+            Assert.Equal(original, source);
+            Array.Clear(source, 0, source.Length);
+        }
+        Array.Clear(attachment.Content!, 0, expected.Length);
+        foreach (MapiProperty property in loaded.MapiProperties.Concat(attachment.MapiProperties)) {
+            if (property.RawData is { } raw) Array.Clear(raw, 0, raw.Length);
+            if (property.Value is byte[] value) Array.Clear(value, 0, value.Length);
+        }
+        foreach (TnefAttribute attribute in attributes) Array.Clear(attribute.Data, 0, attribute.Data.Length);
+
+        Assert.Equal(before, attributes.Select(attribute => attribute.Data));
+        Assert.Equal(expected, attributes.Single(attribute => attribute.Tag == TnefConstants.AttachData).Data);
+        Assert.Equal(other, attributes.Single(attribute => attribute.Tag == 0x0006F001).Data);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void BlocksUnmanagedRawTnefAttributesBeforeMsgConversion(bool attachmentAttribute) {
@@ -255,7 +288,7 @@ public sealed class EmailTnefTests {
         byte[] bytes = TnefMapiCodec.WriteProperties(source, 932, diagnostics, "tnef/mapi");
         var state = new MsgParserState(EmailLoadOptions.Defaults, diagnostics, CancellationToken.None);
 
-        MapiProperty property = Assert.Single(TnefMapiCodec.ReadProperties(bytes, 932, state, "tnef/mapi"));
+        MapiProperty property = Assert.Single(TnefMapiCodec.ReadProperties(new ArraySegment<byte>(bytes), 932, state, "tnef/mapi"));
 
         Assert.Equal("日本", property.Value);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_CHARSET_UNSUPPORTED");
@@ -269,7 +302,7 @@ public sealed class EmailTnefTests {
         byte[] bytes = TnefMapiCodec.WriteProperties(new[] { source }, 1252, diagnostics, "tnef/mapi");
         var state = new MsgParserState(EmailLoadOptions.Defaults, diagnostics, CancellationToken.None);
 
-        MapiProperty property = Assert.Single(TnefMapiCodec.ReadProperties(bytes, 1252, state, "tnef/mapi"));
+        MapiProperty property = Assert.Single(TnefMapiCodec.ReadProperties(new ArraySegment<byte>(bytes), 1252, state, "tnef/mapi"));
 
         Assert.Equal(raw, property.RawData);
         Assert.Equal("€", property.Value);
@@ -284,7 +317,7 @@ public sealed class EmailTnefTests {
 
         byte[] bytes = TnefMapiCodec.WriteProperties(new[] { source }, 1252, diagnostics, "tnef/mapi");
         var state = new MsgParserState(EmailLoadOptions.Defaults, diagnostics, CancellationToken.None);
-        MapiProperty parsed = Assert.Single(TnefMapiCodec.ReadProperties(bytes, 1252, state, "tnef/mapi"));
+        MapiProperty parsed = Assert.Single(TnefMapiCodec.ReadProperties(new ArraySegment<byte>(bytes), 1252, state, "tnef/mapi"));
 
         Assert.Equal("UnicodeName", parsed.Name!.Name);
         Assert.Equal("named value", parsed.Value);
@@ -404,7 +437,7 @@ public sealed class EmailTnefTests {
         byte[] bytes = TnefMapiCodec.WriteProperties(source, 1252, diagnostics, "tnef/mapi");
         var state = new MsgParserState(EmailLoadOptions.Defaults, diagnostics, CancellationToken.None);
 
-        List<MapiProperty> properties = TnefMapiCodec.ReadProperties(bytes, 1252, state, "tnef/mapi");
+        List<MapiProperty> properties = TnefMapiCodec.ReadProperties(new ArraySegment<byte>(bytes), 1252, state, "tnef/mapi");
 
         Assert.Equal(2, properties.Count);
         Assert.Null(properties[0].Value);

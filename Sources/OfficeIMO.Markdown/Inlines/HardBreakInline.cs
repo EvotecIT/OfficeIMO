@@ -20,6 +20,13 @@ public sealed class HardBreakInline : MarkdownInline, IRenderableMarkdownInline,
     }
 
     internal string RenderMarkdown() => "  \n";
+
+    // White space and a line end are not a break at the edge of a sequence, where only a tag or, before other
+    // content, a backslash still is one.
+    internal string RenderMarkdownAtEdge(bool isFirst, bool isLast) =>
+        _marker is { Length: > 0 } marker && marker[0] == '<' ? marker
+        : isFirst && !isLast ? "\\\n"
+        : RenderMarkdown();
     // An HTML break marker is recorded the same way with and without source capture, so rendering
     // reads it without capturing deferred source information.
     internal string RenderHtml() =>

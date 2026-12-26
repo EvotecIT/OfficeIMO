@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel {
         private sealed class Section {
             internal NumericSectionPlan? Numeric;
             internal TemporalSectionPlan? Temporal;
-            internal bool FractionalSeconds;
+            internal bool ShowsSeconds;
         }
 
         private ExcelNumberFormatPlan(uint numberFormatId, string formatCode, ExcelDateSystem dateSystem, IFormatProvider provider) {
@@ -25,11 +25,15 @@ namespace OfficeIMO.Excel {
             _dateSystem = dateSystem;
             _provider = provider;
             _sections = Compile(numberFormatId, formatCode, provider);
+            AddsTextLiterals = SpreadsheetNumberFormatDisplay.AddsTextLiterals(formatCode);
         }
 
         internal uint NumberFormatId { get; }
 
         internal string FormatCode { get; }
+
+        /// <summary>True when the format shows words of its own around text, as <c>"Ref "@</c> does.</summary>
+        internal bool AddsTextLiterals { get; }
 
         /// <summary>Returns null for formats that display like General, so callers keep their typed-value route.</summary>
         internal static ExcelNumberFormatPlan? Create(uint numberFormatId, string? formatCode, ExcelDateSystem dateSystem, IFormatProvider provider) {
@@ -50,7 +54,7 @@ namespace OfficeIMO.Excel {
                     if (HasElapsedTimeToken(section)) return null;
                     TemporalSectionPlan? temporal = TemporalSectionPlan.Compile(section, provider);
                     if (temporal == null) return null;
-                    compiled[index] = new Section { Temporal = temporal, FractionalSeconds = HasFractionalSecondToken(section) };
+                    compiled[index] = new Section { Temporal = temporal, ShowsSeconds = HasSecondToken(section) };
                 } else {
                     compiled[index] = new Section { Numeric = NumericSectionPlan.Compile(section) };
                 }
@@ -68,7 +72,7 @@ namespace OfficeIMO.Excel {
 
             DateTime date;
             try {
-                date = section.FractionalSeconds
+                date = section.ShowsSeconds
                     ? ExcelDateSystemConverter.FromSerialForDisplay(value, _dateSystem)
                     : ExcelDateSystemConverter.FromSerial(value, _dateSystem);
             } catch (ArgumentException) {

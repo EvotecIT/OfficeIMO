@@ -76,6 +76,29 @@ public sealed class WordChartFidelityPdfTests {
         AssertStrictSkipsAndBestEffortDraws(document);
     }
 
+    // The shared reader approximates the outline and then refuses the axis title; the simpler reading that follows keeps the plot fill.
+    [Fact]
+    public void BestEffortReportsOnlyTheApproximationsOfTheReadingItDraws() {
+        using WordDocument document = WordDocument.Create();
+        WordChart chart = document.AddChart(OfficeChartType.Radar, new OfficeChartData(new[] { "A", "B", "C" }, new[] { new OfficeSeries("S", new[] { 1D, 2D, 3D }) }));
+        WordChartXml.Edit(document, chart, space => {
+            space.Elements<C.ShapeProperties>().ToList().ForEach(area => area.Remove());
+            C.PlotArea plot = space.Descendants<C.PlotArea>().Single();
+            plot.RemoveAllChildren<C.ShapeProperties>();
+            plot.Append(new C.ShapeProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "FFEEDD" }), new A.Outline { Width = -12700 }));
+            plot.Descendants<C.ValueAxis>().Single().AddChild(new C.Title(new C.ChartText(new C.RichText(new A.BodyProperties(), new A.ListStyle(),
+                new A.Paragraph(new A.Run(new A.Text("Score"))))), new C.Overlay { Val = false }), true);
+        });
+
+        OfficeIMO.Pdf.PdfConversionReport report = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
+            IncludePageNumbers = false,
+            ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort }
+        }).Report;
+
+        Assert.DoesNotContain(report.Warnings, warning => warning.Code == "unsupported-chart");
+        Assert.DoesNotContain(report.Warnings, warning => warning.Message.Contains("default formatting"));
+    }
+
     [Fact]
     public void BestEffortDrawsAxesWhoseLabelColoursDiffer() {
         using WordDocument document = CreateChart(gradientFill: false);
@@ -107,15 +130,6 @@ public sealed class WordChartFidelityPdfTests {
         Assert.DoesNotContain(bestEffort.Warnings, warning => warning.Code == "unsupported-chart");
         Assert.Contains(bestEffort.Warnings, warning => warning.Code == OfficeDiagnosticCodes.ChartApproximation &&
             warning.Message == "A data label with its own text or position is drawn as a standard label.");
-    }
-
-    [Fact]
-    public void ErrorBarsOnADataTableChartAreReportedAndBestEffortDrawsTheChart() {
-        using WordDocument document = CreateChart(gradientFill: false, errorBars: true);
-        WordChartXml.Edit(document, document.Charts[0], space => space.Descendants<C.PlotArea>().Single()
-            .AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }), true));
-
-        AssertStrictSkipsAndBestEffortDraws(document);
     }
 
     [Fact]

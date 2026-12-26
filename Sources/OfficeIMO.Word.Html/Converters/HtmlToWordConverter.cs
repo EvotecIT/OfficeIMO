@@ -72,7 +72,7 @@ namespace OfficeIMO.Word.Html {
         private static readonly HashSet<string> _blockTags = new(StringComparer.OrdinalIgnoreCase) {
             "p", "div", "section", "article", "aside", "nav", "header", "footer", "main",
             "table", "thead", "tbody", "tfoot", "tr", "td", "th",
-            "ul", "ol", "li", "pre", "code", "blockquote", "figure", "figcaption",
+            "ul", "ol", "menu", "dir", "li", "pre", "code", "blockquote", "figure", "figcaption",
             "h1", "h2", "h3", "h4", "h5", "h6", "address", "hr", "dd", "dt"
         };
         internal async Task<WordDocument> ConvertAsync(IHtmlDocument document, HtmlWordExportOptions options, CancellationToken cancellationToken = default) {
@@ -287,6 +287,7 @@ namespace OfficeIMO.Word.Html {
                 document, options.ConversionReport, ApplyCssToElement,
                 _materializedRoleTableElements, RegisterNativeRoleTableElement);
             await PrefetchRemoteImagesAsync(document, options, cancellationToken).ConfigureAwait(false);
+            FindHiddenElements(document);
             CaptureNoteSections(document, cancellationToken);
             CaptureCommentSections(document, cancellationToken);
             CaptureRenamedBookmarks(document);

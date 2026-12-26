@@ -695,10 +695,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (TryReadShapeVisibilityForWrite(shape, out IReadOnlyList<LegacyPptWriterFoptProperty> visibility, out _)) {
                 properties.AddRange(visibility);
             }
-            if (shape is PowerPointTextBox textBox
-                && TryReadTextFrameForWrite(textBox, out IReadOnlyList<LegacyPptWriterFoptProperty> frame, out _)) {
-                properties.AddRange(frame);
-            }
+            if (shape is PowerPointTextBox textBox) properties.AddRange(ReadTextFrameOmittingLoss(textBox));
             return new LegacyPptWriterShapeFormatting(properties, transform.FspFlags);
         }
 
@@ -964,6 +961,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 PowerPointAutoShape autoShape => autoShape.ShapeType,
                 _ => ReadPresetGeometry(ShapeXml(shape))
             };
+            // PowerPoint stores a plain straight connector as a line; the binary format has a connector type for it.
+            if (requireConnector && preset == OfficePresetShapeType.Line) preset = OfficePresetShapeType.StraightConnector1;
             if (!preset.HasValue
                 || !LegacyPptShapeGeometryMapper.TryGetShapeType(
                     preset.Value, out shapeType)

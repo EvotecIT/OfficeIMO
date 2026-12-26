@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 4878,
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "`ZipArchiveWriterOptions.Encryption = ZipEncryptionMethod.WeakZipCrypto` writes password-protected ZIPs that Windows Explorer can extract, which it cannot do with AES-256 ones. ZipCrypto is weak and only for compatibility; `Password` alone keeps using AES-256."
+}

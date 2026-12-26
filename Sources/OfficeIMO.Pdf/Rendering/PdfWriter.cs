@@ -123,7 +123,6 @@ internal static partial class PdfWriter {
         cancellationToken.ThrowIfCancellationRequested();
         using var themeColors = PdfThemeColors.Use(opts.Theme);
         opts.Validate();
-        PdfComplianceValidator.ValidateGenerationOptions(opts);
         if (preparedPages == null) ApplyDefaultFontEmbedding(blocks, opts);
         else opts.ApplyDefaultFontEmbedding();
         opts.ResetEmbeddedFontProgramUsage();
@@ -213,6 +212,17 @@ internal static partial class PdfWriter {
                 sharedFontUsageSources[objectId] = sources = new List<Func<PdfTrueTypeFontProgram?>>();
             sources.Add(source);
         }
+        bool pdfA1Output = opts.PdfAIdentification?.Part == 1;
+        var cidSetIds = new Dictionary<PdfTrueTypeFontProgram, int>();
+        int EnsureCidSet(PdfTrueTypeFontProgram program) {
+            if (!pdfA1Output) return 0;
+            if (!cidSetIds.TryGetValue(program, out int id)) {
+                id = AddCidSet(objects, program.GetUsedGlyphIds().Concat(program.GetAliasCharacterMappings().Select(static alias => alias.CharacterCode)));
+                cidSetIds.Add(program, id);
+            }
+            return id;
+        }
+
         void MergeSharedFontUsage(int objectId, PdfTrueTypeFontProgram target) {
             if (!sharedFontUsageSources.TryGetValue(objectId, out List<Func<PdfTrueTypeFontProgram?>>? sources)) return;
             foreach (Func<PdfTrueTypeFontProgram?> source in sources) {
@@ -353,7 +363,7 @@ internal static partial class PdfWriter {
                     MergeSharedFontUsage(pendingFont.ObjectId, fontProgram);
                     int fontFileId = AddTrueTypeFontFileObject(objects, fontProgram, opts.CompressEmbeddedFonts,
                         pendingFont.Options, "embedded-font:" + pendingFont.Font, cancellationToken);
-                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildTrueTypeFontDescriptorObject(fontProgram, fontFileId));
+                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildTrueTypeFontDescriptorObject(fontProgram, fontFileId, cidSetObjectId: EnsureCidSet(fontProgram)));
                     byte[]? cidToGlyphMap = fontProgram.BuildCidToGlyphMap();
                     int cidToGlyphMapId = cidToGlyphMap == null ? 0 : opts.CompressEmbeddedFonts
                         ? AddFlateStreamObject(objects, cidToGlyphMap)
@@ -379,8 +389,9 @@ internal static partial class PdfWriter {
                         cffFontProgram.MergeTextPinsFrom(otherProgram);
                     }
 
-                    requiresPdf16FileVersion = true;
-                    PdfOpenTypeCffCompactFontFile compactFontFile = cffFontProgram.BuildCompactOpenTypeFontFilePlan(allowCidKeyedCff: true);
+                    PdfOpenTypeCffCompactFontFile compactFontFile = cffFontProgram.BuildCompactOpenTypeFontFilePlan(allowCidKeyedCff: true, requireBareCff: opts.WritesOpaqueArtwork);
+                    // PDF 1.4 already has the bare CFF program; only the OpenType wrapper needs PDF 1.6.
+                    requiresPdf16FileVersion |= !opts.WritesOpaqueArtwork || compactFontFile.FontFileSubtype == PdfOpenTypeCffCompactFontFile.OpenTypeSubtype;
                     pendingFont.Options.AddFontDiagnostics(
                         pendingFont.Font,
                         PdfFontDiagnostics.AnalyzeOpenTypeCffCompactEmbedding(cffFontProgram, "embedded-font:" + pendingFont.Font, compactFontFile));
@@ -388,7 +399,7 @@ internal static partial class PdfWriter {
                         ? PdfSubsetTag.Apply(cffFontProgram.FontName, cffFontProgram.GetUsedGlyphIds(), compactFontFile.Data) : cffFontProgram.FontName;
                     int fontFileId = AddOpenTypeCffFontFileObject(objects, cffFontProgram, compactFontFile,
                         opts.CompressEmbeddedFonts, pendingFont.Options, "embedded-font:" + pendingFont.Font, cancellationToken);
-                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildOpenTypeCffFontDescriptorObject(cffFontProgram, fontFileId, cffSubsetName));
+                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildOpenTypeCffFontDescriptorObject(cffFontProgram, fontFileId, cffSubsetName, pdfA1Output ? AddCidSet(objects, cffFontProgram.GetUsedGlyphIds()) : 0));
                     int descendantFontId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildCidFontType0DescendantObject(cffFontProgram, descriptorId, cffSubsetName));
                     int toUnicodeObjectId = AddToUnicodeStreamObject(objects, PdfToUnicodeCMapBuilder.BuildToUnicodeCMap(cffFontProgram), opts);
                     ReplaceObject(objects, pendingFont.ObjectId, PdfStandardFontDictionaryBuilder.BuildEmbeddedType0FontObject(cffFontProgram, descendantFontId, toUnicodeObjectId, cffSubsetName));
@@ -411,7 +422,7 @@ internal static partial class PdfWriter {
                     string tag = ownerName.EndsWith(owner.Program.FontName, StringComparison.Ordinal)
                         ? ownerName.Substring(0, ownerName.Length - owner.Program.FontName.Length) : string.Empty;
                     string aliasName = tag + aliasProgram.FontName;
-                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildTrueTypeFontDescriptorObject(owner.Program, owner.FontFileId, aliasName));
+                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildTrueTypeFontDescriptorObject(owner.Program, owner.FontFileId, aliasName, EnsureCidSet(owner.Program)));
                     int descendantFontId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildCidFontType2DescendantObject(owner.Program, descriptorId, owner.CidToGlyphMapId, aliasName));
                     ReplaceObject(objects, alias.ObjectId, PdfStandardFontDictionaryBuilder.BuildEmbeddedType0FontObject(owner.Program, descendantFontId, owner.ToUnicodeId, aliasName));
                     MaterializeSearchableFonts(objects, pendingSearchableFonts, alias.ObjectId, aliasName, descriptorId, trueType: true);
@@ -436,7 +447,7 @@ internal static partial class PdfWriter {
                     MergeSharedFontUsage(pendingFont.ObjectId, fontProgram);
                     int fontFileId = AddTrueTypeFontFileObject(objects, fontProgram, opts.CompressEmbeddedFonts,
                         pendingFont.Options, "named-font:" + pendingFont.Font.FaceKey, cancellationToken);
-                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildTrueTypeFontDescriptorObject(fontProgram, fontFileId));
+                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildTrueTypeFontDescriptorObject(fontProgram, fontFileId, cidSetObjectId: EnsureCidSet(fontProgram)));
                     byte[]? cidToGlyphMap = fontProgram.BuildCidToGlyphMap();
                     int cidToGlyphMapId = cidToGlyphMap == null ? 0 : opts.CompressEmbeddedFonts
                         ? AddFlateStreamObject(objects, cidToGlyphMap)
@@ -446,7 +457,6 @@ internal static partial class PdfWriter {
                     ReplaceObject(objects, pendingFont.ObjectId, PdfStandardFontDictionaryBuilder.BuildEmbeddedType0FontObject(fontProgram, descendantFontId, toUnicodeObjectId));
                 } else if (pendingFont.Options.TryGetNamedOpenTypeCffFontProgramForGeneration(pendingFont.Font, out PdfOpenTypeCffFontProgram? cffFontProgram) &&
                            cffFontProgram != null) {
-                    requiresPdf16FileVersion = true;
                     foreach (PdfCreateOptions otherOptions in pendingNamedFontOptions[pendingFont.ObjectId]) {
                         if (ReferenceEquals(otherOptions, pendingFont.Options) ||
                             !otherOptions.TryGetNamedOpenTypeCffFontProgramForGeneration(pendingFont.Font, out PdfOpenTypeCffFontProgram? otherProgram) ||
@@ -455,7 +465,8 @@ internal static partial class PdfWriter {
                             cffFontProgram.RecordGlyphUsage(glyphId, unicodeText);
                         cffFontProgram.MergeTextPinsFrom(otherProgram);
                     }
-                    PdfOpenTypeCffCompactFontFile compactFontFile = cffFontProgram.BuildCompactOpenTypeFontFilePlan(allowCidKeyedCff: true);
+                    PdfOpenTypeCffCompactFontFile compactFontFile = cffFontProgram.BuildCompactOpenTypeFontFilePlan(allowCidKeyedCff: true, requireBareCff: opts.WritesOpaqueArtwork);
+                    requiresPdf16FileVersion |= !opts.WritesOpaqueArtwork || compactFontFile.FontFileSubtype == PdfOpenTypeCffCompactFontFile.OpenTypeSubtype;
                     pendingFont.Options.AddFontDiagnostics(
                         PdfStandardFont.Helvetica,
                         PdfFontDiagnostics.AnalyzeOpenTypeCffCompactEmbedding(cffFontProgram, "named-font:" + pendingFont.Font.FaceKey, compactFontFile));
@@ -463,7 +474,7 @@ internal static partial class PdfWriter {
                         ? PdfSubsetTag.Apply(cffFontProgram.FontName, cffFontProgram.GetUsedGlyphIds(), compactFontFile.Data) : cffFontProgram.FontName;
                     int fontFileId = AddOpenTypeCffFontFileObject(objects, cffFontProgram, compactFontFile,
                         opts.CompressEmbeddedFonts, pendingFont.Options, "named-font:" + pendingFont.Font.FaceKey, cancellationToken);
-                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildOpenTypeCffFontDescriptorObject(cffFontProgram, fontFileId, cffSubsetName));
+                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildOpenTypeCffFontDescriptorObject(cffFontProgram, fontFileId, cffSubsetName, pdfA1Output ? AddCidSet(objects, cffFontProgram.GetUsedGlyphIds()) : 0));
                     int descendantFontId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildCidFontType0DescendantObject(cffFontProgram, descriptorId, cffSubsetName));
                     int toUnicodeObjectId = AddToUnicodeStreamObject(objects, PdfToUnicodeCMapBuilder.BuildToUnicodeCMap(cffFontProgram), opts);
                     ReplaceObject(objects, pendingFont.ObjectId, PdfStandardFontDictionaryBuilder.BuildEmbeddedType0FontObject(cffFontProgram, descendantFontId, toUnicodeObjectId, cffSubsetName));
@@ -511,7 +522,7 @@ internal static partial class PdfWriter {
                 ? GetPrintColorTransform(formOptions)
                 : null;
             if (!svgFormIds.TryGetValue((form, formColorTransform), out int formId)) {
-                formId = AddSvgFormXObject(objects, form, formColorTransform, cancellationToken);
+                formId = AddSvgFormXObject(objects, form, formColorTransform, formOptions.WritesOpaqueArtwork, cancellationToken);
                 svgFormIds.Add((form, formColorTransform), formId);
             }
             bool listed = false;
@@ -521,6 +532,9 @@ internal static partial class PdfWriter {
             if (!listed) pageXObjects.Add((form.ResourceName, formId));
             return formId;
         }
+
+        byte[]? srgbImageProfile = null;
+        int srgbImageProfileId = 0;
 
         int EnsureImageXObject(PdfImageStream imageStream) {
             imageStream = PrepareImageStreamForVersion(imageStream, serializationFileVersion, cancellationToken);
@@ -562,8 +576,13 @@ internal static partial class PdfWriter {
                 softMaskId = AddStreamObject(objects, softMaskDictionary, imageStream.SoftMask.Data);
             }
 
-            int? iccProfileId = imageStream.IccProfile == null ? null :
-                AddStreamObject(objects, BuildImageIccDictionary(imageStream), imageStream.IccProfile);
+            int? iccProfileId = null;
+            if (imageStream.IccProfile != null) {
+                bool sharedProfile = ReferenceEquals(imageStream.IccProfile, srgbImageProfile);
+                iccProfileId = sharedProfile && srgbImageProfileId > 0 ? srgbImageProfileId
+                    : AddStreamObject(objects, BuildImageIccDictionary(imageStream), imageStream.IccProfile);
+                if (sharedProfile) srgbImageProfileId = iccProfileId.Value;
+            }
             string imageDictionary = PdfImageXObjectDictionaryBuilder.BuildStreamDictionary(imageStream, softMaskId, iccProfileId);
             int imageId = AddStreamObject(objects, imageDictionary, imageStream.Data);
             imageXObjectIds.Add((imageStream, imageId));
@@ -733,7 +752,7 @@ internal static partial class PdfWriter {
             // opacity states get their objects, so its color glyphs take resources from this page.
             string? headerText = null, footerText = null, watermarkText = null;
             bool watermarkGroup = UsesTextWatermarkGroup(pageOpts, textWatermark, watermarkFontAlias);
-            IColorGlyphPage? previousColorGlyphPage = ContentStreamBuilder.ExchangeColorGlyphPage(new PageColorGlyphs(page));
+            IColorGlyphPage? previousColorGlyphPage = ContentStreamBuilder.ExchangeColorGlyphPage(new PageColorGlyphs(page, pageOpts));
             try {
                 if (pageOpts.HasHeaderTextContentForPage(headerFooterVariantPageNumber))
                     headerText = BuildHeader(pageOpts, headerFooterVariantPageNumber, headerFooterPageNumber, headerFooterTotalPages, totalPages, pageOpts.HeaderFont, headerFontAlias!, pageFontResources, pageNamedFontResources);
@@ -780,7 +799,7 @@ internal static partial class PdfWriter {
                 PdfPrintColorTransform? shadingColorTransform = pageOpts.ConvertVectorColorsToPdfXPrintCondition
                     ? GetPrintColorTransform(pageOpts)
                     : null;
-                AddShadingResources(objects, page.Shadings, shadingColorTransform, graphicsStates, xobjects, shadings, cancellationToken);
+                AddShadingResources(objects, page.Shadings, shadingColorTransform, graphicsStates, xobjects, shadings, pageOpts.WritesOpaqueArtwork, cancellationToken);
             }
 
             // Content stream (append image draw commands at end)
@@ -816,6 +835,9 @@ internal static partial class PdfWriter {
                             continue;
                         }
                     }
+                    if (img.PreparedStream?.HdrToneMapped == true)
+                        opts.AddImageApproximation("page " + (pageIndex + 1).ToString(CultureInfo.InvariantCulture) + " image", OfficeRasterDecodeInfo.HdrToneMappedMessage);
+                    int sourceBits = img.PreparedStream == null ? 0 : img.PreparedStream.DeepSourceBits > 0 ? img.PreparedStream.DeepSourceBits : img.PreparedStream.BitsPerComponent;
                     if (!img.IsOpacityData) ApplyPlacementAwareImageOptimization(img, opts, optimizedImageCache, cancellationToken);
                     if (!TryBuildImageStream(img, out var imageStream, out string? unsupportedReason)) {
                         throw new NotSupportedException(unsupportedReason ?? "Image format is not supported.");
@@ -824,17 +846,26 @@ internal static partial class PdfWriter {
                     PdfPrintColorTransform? imageColorTransform = pageOpts.ConvertRasterImagesToPdfXPrintCondition && !img.IsOpacityData
                         ? GetPrintColorTransform(pageOpts)
                         : null;
-                    if (imageColorTransform != null) {
-                        if (!TryConvertImageStreamToCmyk(
+                    // Opaque output cannot keep alpha, and PDF 1.4 readers know ICC profiles only up to version 2.
+                    bool repaintImage = imageColorTransform != null || !img.IsOpacityData && pageOpts.WritesOpaqueArtwork &&
+                        (imageStream.SoftMask != null || img.FlattenedOpacity < 1D || !IsVersion2IccProfile(imageStream.IccProfile) ||
+                            pdfA1Output && imageStream.DictionarySuffix.Contains("/DeviceCMYK"));
+                    if (repaintImage) {
+                        if (!TryRepaintImageStream(
                                 img.Data,
                                 imageStream,
                                 imageColorTransform,
-                                pageOpts.FlattenRasterTransparencyForPdfX,
+                                pageOpts.WritesOpaqueArtwork,
+                                img.FlattenedOpacity,
                                 pageOpts.PdfXTransparencyBackground,
                                 cancellationToken,
                                 out string? conversionReason)) {
-                            throw new NotSupportedException(conversionReason ?? "Raster image could not be converted to the configured PDF/X CMYK print condition.");
+                            throw new NotSupportedException(conversionReason ?? "Raster image could not be converted to the color and opacity that the output standard requires.");
                         }
+                    }
+                    if (pageOpts.WritesIccBasedRgbImages && imageStream.IccProfile == null && imageStream.DictionarySuffix.Contains("/DeviceRGB")) {
+                        imageStream.IccProfile = srgbImageProfile ??= PdfIccProfiles.SrgbIec6196621;
+                        imageStream.IccComponents = 3;
                     }
 
                     if (imageColorTransform == null && !img.IsOpacityData && opts.ImageOptimization is { Enabled: true } optimization &&
@@ -842,10 +873,15 @@ internal static partial class PdfWriter {
                         TryCompressBilevelScan(img, imageStream, bilevelCache, cancellationToken);
                     }
 
-                    if (img.Interpolate) {
+                    if (img.Interpolate && opts.PdfAIdentification == null) {
                         imageStream.DictionarySuffix += " /Interpolate true";
                         if (imageStream.SoftMask != null) imageStream.SoftMask.DictionarySuffix += " /Interpolate true";
                     }
+                    bool keepsDepth = imageStream.BitsPerComponent == 16 && serializationFileVersion >= PdfFileVersion.Pdf15;
+                    if (sourceBits > 8 && !keepsDepth && !img.IsOpacityData)
+                        opts.AddImageApproximation("page " + (pageIndex + 1).ToString(CultureInfo.InvariantCulture) + " image",
+                            OfficeDeepSamples.ReducedMessage(sourceBits) +
+                            (serializationFileVersion < PdfFileVersion.Pdf15 ? " PDF 1.4 allows no more." : string.Empty));
                     img.Orientation = imageStream.Orientation;
                     int imgId = EnsureImageXObject(imageStream);
                     if (!pageImageResourceNames.TryGetValue(imgId, out string? name)) {
@@ -861,7 +897,9 @@ internal static partial class PdfWriter {
 
             foreach (SvgFormXObject form in page.SvgForms) EnsureSvgFormResource(form, pageOpts, xobjects);
 
+            Dictionary<string, int>? effectIndexes = IndexInlineEffectGroupTokens(page.EffectGroups);
             if (page.EffectGroups.Count > 0) {
+                ShareIdenticalEffectGroups(page.EffectGroups, layout, cancellationToken);
                 for (int effectIndex = 0; effectIndex < page.EffectGroups.Count; effectIndex++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     PageEffectGroup effect = page.EffectGroups[effectIndex];
@@ -874,8 +912,13 @@ internal static partial class PdfWriter {
                         effect.MaskGraphicsStateName = "GM" + (effectIndex + 1).ToString(CultureInfo.InvariantCulture);
                         graphicsStates.Add(("/" + effect.MaskGraphicsStateName, maskStateId));
                     }
+                    if (effect.SharedForm != null) {
+                        effect.Name = effect.SharedForm.Name;
+                        effect.ObjectId = effect.SharedForm.ObjectId;
+                        continue;
+                    }
                     string effectContent = ReplaceInlineImageDrawTokens(layout.ReadContent(effect.Content), page.Images);
-                    effectContent = ReplaceInlineEffectGroupTokens(effectContent, page.EffectGroups, effectIndex);
+                    effectContent = ReplaceInlineEffectGroupTokens(effectContent, page.EffectGroups, effectIndex, effectIndexes);
                     PdfPrintColorTransform? effectColorTransform = pageOpts.ConvertVectorColorsToPdfXPrintCondition && !effect.IsOpacityData
                         ? GetPrintColorTransform(pageOpts)
                         : null;
@@ -887,6 +930,7 @@ internal static partial class PdfWriter {
                     if (markInfo && effect.MarkedContentIds.Count > 0 && !effect.StructParentIndex.HasValue) {
                         effect.StructParentIndex = nextStructParentIndex++;
                     }
+                    HashSet<string> effectResourceNames = CollectPdfResourceNames(effectContent);
                     byte[] effectBytes = PdfEncoding.Latin1GetBytes(effectContent);
                     string dictionary = PdfTransparencyGroupDictionaryBuilder.BuildStreamDictionary(
                         effect.BoundsLeft,
@@ -894,14 +938,15 @@ internal static partial class PdfWriter {
                         effect.BoundsRight,
                         effect.BoundsTop,
                         effectBytes.Length,
-                        FilterPdfResources(effectContent, fontResources),
-                        FilterPdfResources(effectContent, xobjects),
-                        FilterPdfResources(effectContent, graphicsStates),
-                        FilterPdfResources(effectContent, shadings),
+                        FilterPdfResources(effectResourceNames, fontResources),
+                        FilterPdfResources(effectResourceNames, xobjects),
+                        FilterPdfResources(effectResourceNames, graphicsStates),
+                        FilterPdfResources(effectResourceNames, shadings),
                         effect.StructParentIndex,
-                        deviceRgbColorSpace: effect.IsOpacityData);
+                        deviceRgbColorSpace: effect.IsOpacityData,
+                        transparencyGroup: NeedsTransparencyGroup(effect, pageOpts));
                     int effectId = effect.TilingPattern != null
-                        ? AddTilingPatternForm(objects, effect, effectContent, fontResources, xobjects, graphicsStates, shadings)
+                        ? AddTilingPatternForm(objects, effect, effectContent, fontResources, xobjects, graphicsStates, shadings, NeedsTransparencyGroup(effect, pageOpts))
                         : AddStreamObject(objects, dictionary, effectBytes);
                     effect.Name = "/Fx" + (effectIndex + 1).ToString(CultureInfo.InvariantCulture);
                     effect.ObjectId = effectId;
@@ -978,7 +1023,7 @@ internal static partial class PdfWriter {
                     contentStr += WrapArtifactContent(ReplaceInlineImageDrawTokens(headerText, page.Images), markInfo, "/Type /Pagination /Subtype /Header");
                 }
                 string pageContent = ReplaceInlineImageDrawTokens(pageLayoutContent, page.Images);
-                contentStr += ReplaceInlineEffectGroupTokens(pageContent, page.EffectGroups, page.EffectGroups.Count);
+                contentStr += ReplaceInlineEffectGroupTokens(pageContent, page.EffectGroups, page.EffectGroups.Count, effectIndexes);
                 var foregroundImages = new StringBuilder();
                 if (page.Images.Count > 0) {
                     var sbImgs = new StringBuilder();
@@ -1002,11 +1047,11 @@ internal static partial class PdfWriter {
                 }
                 if (page.ForegroundContent is { } foregroundHandle)
                     contentStr += ReplaceInlineEffectGroupTokens(ReplaceInlineImageDrawTokens(layout.ReadContent(foregroundHandle), page.Images),
-                        page.EffectGroups, page.EffectGroups.Count);
+                        page.EffectGroups, page.EffectGroups.Count, effectIndexes);
                 contentStr += foregroundImages.ToString();
                 string? overlayContent = page.OverlayContent is { } overlayHandle
                     ? ReplaceInlineEffectGroupTokens(ReplaceInlineImageDrawTokens(layout.ReadContent(overlayHandle), page.Images),
-                        page.EffectGroups, page.EffectGroups.Count)
+                        page.EffectGroups, page.EffectGroups.Count, effectIndexes)
                     : null;
                 if (page.ContentTransform is { } contentTransform) {
                     // The page's own content is scaled into place; the overlay is drawn at paper size over it.
@@ -1039,10 +1084,11 @@ internal static partial class PdfWriter {
                 }
 
                 contentBytes = Encoding.ASCII.GetBytes(contentStr);
-                usedFontResources = FilterPdfResources(contentStr, fontResources);
-                usedXObjectResources = FilterPdfResources(contentStr, xobjects);
-                usedGraphicsStateResources = FilterPdfResources(contentStr, graphicsStates);
-                usedShadingResources = FilterPdfResources(contentStr, shadings);
+                HashSet<string> contentResourceNames = CollectPdfResourceNames(contentStr);
+                usedFontResources = FilterPdfResources(contentResourceNames, fontResources);
+                usedXObjectResources = FilterPdfResources(contentResourceNames, xobjects);
+                usedGraphicsStateResources = FilterPdfResources(contentResourceNames, graphicsStates);
+                usedShadingResources = FilterPdfResources(contentResourceNames, shadings);
             }
 
             int contentId = !opts.CompressContentStreams ? AddStreamObject(objects, contentBytes)
@@ -1052,15 +1098,17 @@ internal static partial class PdfWriter {
             var pageAnnotIds = new List<int>();
             if (page.Annotations.Count > 0) {
                 foreach (var a in page.Annotations) {
-                    if (markInfo && !a.StructParentIndex.HasValue) {
+                    if (markInfo && !a.IsArtifact && !a.StructParentIndex.HasValue) {
                         a.StructParentIndex = nextStructParentIndex++;
                     }
 
+                    // PDF 1.4 links have no corners, only their rectangle. Other readers of that age ignore the entry; PDF/A-1 goes without it.
+                    PdfHighlightQuad? quad = pdfA1Output ? null : a.Quad;
                     string annot;
                     if (!string.IsNullOrEmpty(a.Uri)) {
-                        annot = PdfAnnotationDictionaryBuilder.BuildUriLinkAnnotation(a.X1, a.Y1, a.X2, a.Y2, a.Uri!, a.Contents, a.StructParentIndex);
+                        annot = PdfAnnotationDictionaryBuilder.BuildUriLinkAnnotation(a.X1, a.Y1, a.X2, a.Y2, a.Uri!, a.Contents, a.StructParentIndex, quad);
                     } else if (!string.IsNullOrEmpty(a.DestinationName)) {
-                        annot = PdfAnnotationDictionaryBuilder.BuildGoToNamedDestinationLinkAnnotation(a.X1, a.Y1, a.X2, a.Y2, a.DestinationName!, a.Contents, a.StructParentIndex);
+                        annot = PdfAnnotationDictionaryBuilder.BuildGoToNamedDestinationLinkAnnotation(a.X1, a.Y1, a.X2, a.Y2, a.DestinationName!, a.Contents, a.StructParentIndex, quad: quad);
                     } else {
                         throw new ArgumentException("PDF link annotations require a URI or named destination target.");
                     }
@@ -1094,7 +1142,7 @@ internal static partial class PdfWriter {
             }
             if (page.TextAnnotations.Count > 0) {
                 foreach (var annotation in page.TextAnnotations) {
-                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo, ref nextStructParentIndex, "Annot");
+                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo && !annotation.IsArtifact, ref nextStructParentIndex, "Annot");
                     string annot = PdfAnnotationDictionaryBuilder.BuildTextAnnotation(
                         annotation.X1,
                         annotation.Y1,
@@ -1113,7 +1161,7 @@ internal static partial class PdfWriter {
             }
             if (!flattenVisualAnnotations && page.FreeTextAnnotations.Count > 0) {
                 foreach (var annotation in page.FreeTextAnnotations) {
-                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo, ref nextStructParentIndex, "Annot");
+                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo && !annotation.IsArtifact, ref nextStructParentIndex, "Annot");
                     double appearanceWidth = annotation.X2 - annotation.X1;
                     double appearanceHeight = annotation.Y2 - annotation.Y1;
                     string appearanceContent = BuildFreeTextAnnotationAppearanceContent(
@@ -1147,10 +1195,10 @@ internal static partial class PdfWriter {
             }
             if (!flattenVisualAnnotations && page.HighlightAnnotations.Count > 0) {
                 foreach (var annotation in page.HighlightAnnotations) {
-                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo, ref nextStructParentIndex, "Annot");
+                    AnnotationStructureReference? annotationStructureReference = RegisterAnnotationStructureReference(page, markInfo && !annotation.IsArtifact, ref nextStructParentIndex, "Annot");
                     double appearanceWidth = annotation.X2 - annotation.X1;
                     double appearanceHeight = annotation.Y2 - annotation.Y1;
-                    string appearanceContent = PdfAnnotationDictionaryBuilder.BuildHighlightAppearanceContent(appearanceWidth, appearanceHeight, annotation.Color);
+                    string appearanceContent = PdfAnnotationDictionaryBuilder.BuildHighlightAppearanceContent(appearanceWidth, appearanceHeight, annotation.GetAppearanceQuads(), annotation.Color);
                     byte[] appearanceBytes = PdfEncoding.Latin1GetBytes(appearanceContent);
                     string appearanceDictionary = PdfAnnotationDictionaryBuilder.BuildAppearanceStreamDictionary(appearanceWidth, appearanceHeight, appearanceBytes.Length, usesHighlightBlendMode: true);
                     int appearanceId = AddStreamObject(objects, appearanceDictionary, appearanceBytes);
@@ -1162,7 +1210,8 @@ internal static partial class PdfWriter {
                         annotation.Contents,
                         annotation.Color,
                         appearanceId,
-                        annotationStructureReference?.StructParentIndex);
+                        annotationStructureReference?.StructParentIndex,
+                        annotation.Quad);
                     int annId = AddObject(objects, annot);
                     annotation.ObjectId = annId;
                     CompleteAnnotationStructureReference(page, annotationStructureReference, annId);
@@ -1173,8 +1222,8 @@ internal static partial class PdfWriter {
                 foreach (var field in page.FormFields) {
                     string formField;
                     InlineFormSerializationPlan? inlineFormPlan = GetInlineFormSerializationPlan(field, inlineFormPlans, objects, formFieldIds);
-                    double appearanceWidth = (field.X2 - field.X1) / field.AppearanceScale;
-                    double appearanceHeight = (field.Y2 - field.Y1) / field.AppearanceScale;
+                    double appearanceWidth = field.AppearanceWidth;
+                    double appearanceHeight = field.AppearanceHeight;
                     if (field.Kind == FormFieldAnnotationKind.RadioButtonGroup) {
                         if (field.RadioWidgets.Count > 0) {
                             string selectedValue = positionedRadioValues[field.Name];
@@ -1197,15 +1246,16 @@ internal static partial class PdfWriter {
                                     throw new ArgumentException("Canvas radio button options must be unique within one field name.");
                                 }
                                 RadioButtonWidgetAnnotation widgetFrame = field.RadioWidgets[optionIndex];
-                                double widgetWidth = (widgetFrame.X2 - widgetFrame.X1) / field.AppearanceScale;
-                                double widgetHeight = (widgetFrame.Y2 - widgetFrame.Y1) / field.AppearanceScale;
+                                bool sideways = widgetFrame.Rotation is 90 or 270;
+                                double widgetWidth = (sideways ? widgetFrame.Y2 - widgetFrame.Y1 : widgetFrame.X2 - widgetFrame.X1) / widgetFrame.AppearanceScale;
+                                double widgetHeight = (sideways ? widgetFrame.X2 - widgetFrame.X1 : widgetFrame.Y2 - widgetFrame.Y1) / widgetFrame.AppearanceScale;
                                 string positionedOffAppearance = PdfAcroFormDictionaryBuilder.BuildRadioButtonAppearanceContent(widgetWidth, widgetHeight, selected: false, widgetFrame.Style);
                                 byte[] positionedOffBytes = PdfEncoding.Latin1GetBytes(positionedOffAppearance);
-                                string positionedOffDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(widgetWidth, widgetHeight, positionedOffBytes.Length);
+                                string positionedOffDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(widgetWidth, widgetHeight, positionedOffBytes.Length, widgetFrame.Rotation);
                                 int positionedOffAppearanceId = AddStreamObject(objects, positionedOffDictionary, positionedOffBytes);
                                 string positionedSelectedAppearance = PdfAcroFormDictionaryBuilder.BuildRadioButtonAppearanceContent(widgetWidth, widgetHeight, selected: true, widgetFrame.Style);
                                 byte[] positionedSelectedBytes = PdfEncoding.Latin1GetBytes(positionedSelectedAppearance);
-                                string positionedSelectedDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(widgetWidth, widgetHeight, positionedSelectedBytes.Length);
+                                string positionedSelectedDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(widgetWidth, widgetHeight, positionedSelectedBytes.Length, widgetFrame.Rotation);
                                 int positionedSelectedAppearanceId = AddStreamObject(objects, positionedSelectedDictionary, positionedSelectedBytes);
                                 AnnotationStructureReference? widgetStructureReference = RegisterAnnotationStructureReference(page, markInfo, ref nextStructParentIndex, "Form", widgetFrame.StructureParentElementIndex, widgetFrame.StructureParentElement, logicalOrder: widgetFrame.Style.LogicalOrder, reservedElement: widgetFrame.NavigationTarget);
                                 string widget = PdfAnnotationDictionaryBuilder.BuildRadioButtonWidgetAnnotation(
@@ -1218,7 +1268,7 @@ internal static partial class PdfWriter {
                                     selectedValue,
                                     positionedOffAppearanceId,
                                     positionedSelectedAppearanceId,
-                                    ScaleFormWidgetStyle(widgetFrame.Style, field.AppearanceScale),
+                                    ScaleFormWidgetStyle(widgetFrame.Style, widgetFrame.AppearanceScale, widgetFrame.Rotation),
                                     widgetStructureReference?.StructParentIndex);
                                 int widgetObjectId = AddObject(objects, widget);
                                 CompleteAnnotationStructureReference(page, widgetStructureReference, widgetObjectId);
@@ -1235,7 +1285,7 @@ internal static partial class PdfWriter {
                         double appearanceButtonHeight = field.ButtonSize;
                         string offAppearance = PdfAcroFormDictionaryBuilder.BuildRadioButtonAppearanceContent(appearanceButtonWidth, appearanceButtonHeight, selected: false, field.Style);
                         byte[] offAppearanceBytes = PdfEncoding.Latin1GetBytes(offAppearance);
-                        string offAppearanceDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(appearanceButtonWidth, appearanceButtonHeight, offAppearanceBytes.Length);
+                        string offAppearanceDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(appearanceButtonWidth, appearanceButtonHeight, offAppearanceBytes.Length, field.WidgetRotation);
                         int offAppearanceId = AddStreamObject(objects, offAppearanceDictionary, offAppearanceBytes);
 
                         string selectedAppearance = PdfAcroFormDictionaryBuilder.BuildRadioButtonAppearanceContent(appearanceButtonWidth, appearanceButtonHeight, selected: true, field.Style);
@@ -1281,8 +1331,8 @@ internal static partial class PdfWriter {
                         if (!hasOffGlyph) offAppearance = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceContent(appearanceWidth, appearanceHeight, selected: false, field.Style);
                         byte[] offAppearanceBytes = PdfEncoding.Latin1GetBytes(offAppearance);
                         string offAppearanceDictionary = hasOffGlyph
-                            ? PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, offFonts, offAppearanceBytes.Length)
-                            : PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(appearanceWidth, appearanceHeight, offAppearanceBytes.Length);
+                            ? PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, offFonts, offAppearanceBytes.Length, field.WidgetRotation)
+                            : PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(appearanceWidth, appearanceHeight, offAppearanceBytes.Length, field.WidgetRotation);
                         int offAppearanceId = AddStreamObject(objects, offAppearanceDictionary, offAppearanceBytes);
 
                         bool hasCheckedGlyph = TryBuildInlineCheckBoxAppearance(field, true, page, pageOpts, EnsureFont, EnsureNamedFont,
@@ -1290,11 +1340,11 @@ internal static partial class PdfWriter {
                         if (!hasCheckedGlyph) checkedAppearance = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceContent(appearanceWidth, appearanceHeight, selected: true, field.Style);
                         byte[] checkedAppearanceBytes = PdfEncoding.Latin1GetBytes(checkedAppearance);
                         string checkedAppearanceDictionary = hasCheckedGlyph
-                            ? PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, checkedFonts, checkedAppearanceBytes.Length)
-                            : PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(appearanceWidth, appearanceHeight, checkedAppearanceBytes.Length);
+                            ? PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, checkedFonts, checkedAppearanceBytes.Length, field.WidgetRotation)
+                            : PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(appearanceWidth, appearanceHeight, checkedAppearanceBytes.Length, field.WidgetRotation);
                         int checkedAppearanceId = AddStreamObject(objects, checkedAppearanceDictionary, checkedAppearanceBytes);
 
-                        formField = PdfAnnotationDictionaryBuilder.BuildCheckBoxWidgetAnnotation(field.X1, field.Y1, field.X2, field.Y2, field.Name, field.IsChecked, field.CheckedValueName, offAppearanceId, checkedAppearanceId, ScaleFormWidgetStyle(field.Style, field.AppearanceScale), formWidgetStructureReference?.StructParentIndex, field.ExportValue);
+                        formField = PdfAnnotationDictionaryBuilder.BuildCheckBoxWidgetAnnotation(field.X1, field.Y1, field.X2, field.Y2, field.Name, field.IsChecked, field.CheckedValueName, offAppearanceId, checkedAppearanceId, ScaleFormWidgetStyle(field.Style, field.AppearanceScale, field.WidgetRotation), formWidgetStructureReference?.StructParentIndex, field.ExportValue);
                     } else if (field.Kind == FormFieldAnnotationKind.Choice) {
                         string appearanceContent;
                         IReadOnlyList<(string Name, int Id)> appearanceFontResources;
@@ -1315,17 +1365,17 @@ internal static partial class PdfWriter {
                                 out selectedValues, out selectedIndices, out topIndex);
                         }
                         byte[] appearanceBytes = PdfEncoding.Latin1GetBytes(appearanceContent);
-                        string appearanceDictionary = PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, appearanceFontResources, appearanceBytes.Length);
+                        string appearanceDictionary = PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, appearanceFontResources, appearanceBytes.Length, field.WidgetRotation);
                         int appearanceId = AddStreamObject(objects, appearanceDictionary, appearanceBytes);
                         inlineFormPlan?.CaptureChoiceData(appearanceOptions, selectedValues, selectedIndices, topIndex);
                         formField = field.ChoiceOptions.Count > 0
                             ? PdfAnnotationDictionaryBuilder.BuildChoiceFieldWidgetAnnotation(
                                 field.X1, field.Y1, field.X2, field.Y2, field.Name, appearanceOptions, selectedValues, field.FontSize * field.AppearanceScale,
-                                appearanceId, field.IsComboBox, field.AllowsMultipleSelection, ScaleFormWidgetStyle(field.Style, field.AppearanceScale),
+                                appearanceId, field.IsComboBox, field.AllowsMultipleSelection, ScaleFormWidgetStyle(field.Style, field.AppearanceScale, field.WidgetRotation),
                                 formWidgetStructureReference?.StructParentIndex, selectedIndices, topIndex, parentObjectId: inlineFormPlan?.ParentFieldId)
                             : PdfAnnotationDictionaryBuilder.BuildChoiceFieldWidgetAnnotation(
                                 field.X1, field.Y1, field.X2, field.Y2, field.Name, field.Options, selectedValues, field.FontSize * field.AppearanceScale,
-                                appearanceId, field.IsComboBox, field.AllowsMultipleSelection, ScaleFormWidgetStyle(field.Style, field.AppearanceScale),
+                                appearanceId, field.IsComboBox, field.AllowsMultipleSelection, ScaleFormWidgetStyle(field.Style, field.AppearanceScale, field.WidgetRotation),
                                 formWidgetStructureReference?.StructParentIndex, selectedIndices, topIndex, parentObjectId: inlineFormPlan?.ParentFieldId);
                     } else {
                         IReadOnlyList<(string Name, int Id)> appearanceFontResources;
@@ -1335,9 +1385,9 @@ internal static partial class PdfWriter {
                                 field.AppearanceValue ?? field.Value, field.FontSize, field.AppearanceStyle ?? field.Style,
                                 pageOpts, EnsureFont, out appearanceFontResources);
                         byte[] appearanceBytes = PdfEncoding.Latin1GetBytes(appearanceContent);
-                        string appearanceDictionary = PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, appearanceFontResources, appearanceBytes.Length);
+                        string appearanceDictionary = PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceStreamDictionary(appearanceWidth, appearanceHeight, appearanceFontResources, appearanceBytes.Length, field.WidgetRotation);
                         int appearanceId = AddStreamObject(objects, appearanceDictionary, appearanceBytes);
-                        formField = PdfAnnotationDictionaryBuilder.BuildTextFieldWidgetAnnotation(field.X1, field.Y1, field.X2, field.Y2, field.Name, field.Value, field.FontSize * field.AppearanceScale, appearanceId, ScaleFormWidgetStyle(field.Style, field.AppearanceScale), formWidgetStructureReference?.StructParentIndex, parentObjectId: inlineFormPlan?.ParentFieldId);
+                        formField = PdfAnnotationDictionaryBuilder.BuildTextFieldWidgetAnnotation(field.X1, field.Y1, field.X2, field.Y2, field.Name, field.Value, field.FontSize * field.AppearanceScale, appearanceId, ScaleFormWidgetStyle(field.Style, field.AppearanceScale, field.WidgetRotation), formWidgetStructureReference?.StructParentIndex, parentObjectId: inlineFormPlan?.ParentFieldId);
                     }
 
                     int formFieldId = AddObject(objects, formField);
@@ -1386,7 +1436,7 @@ internal static partial class PdfWriter {
         // the document language, XMP metadata and the title shown in the window.
         string? catalogLanguage = opts.Language ?? (markInfo ? PdfCreateOptions.DefaultTaggedLanguage : null);
         if (markInfo) {
-            BuildGeneratedStructTree(objects, layout.Pages, pageIds, structTreeRootId, catalogLanguage, pdf20: serializationFileVersion >= PdfFileVersion.Pdf20);
+            BuildGeneratedStructTree(objects, layout.Pages, pageIds, structTreeRootId, catalogLanguage, pdf20: serializationFileVersion >= PdfFileVersion.Pdf20, pdf14Types: pdfA1Output);
         }
 
         bool requireStructureDestinations = opts.ComplianceProfile == PdfComplianceProfile.PdfUa2;
@@ -1451,21 +1501,28 @@ internal static partial class PdfWriter {
             if (pageLabelRanges.Count > 0) {
                 ValidatePageLabelRanges(pageLabelRanges, layout.Pages.Count);
                 pageLabelsId = AddObject(objects, PdfPageLabelDictionaryBuilder.BuildGeneratedPageLabelsDictionary(pageLabelRanges));
-            } else if (opts.IncludeLayoutPageNumberLabels && pageNumberInfos.Count > 0) {
-                var layoutLabels = new List<PdfPageLabelRange>();
+            } else if (pageNumberInfos.Count > 0) {
+                // The labels follow the numbers the pages show, including sections that restart or change the style.
+                bool forLayout = opts.IncludeLayoutPageNumberLabels;
+                PdfPageNumberStyle LabelStyle(PdfCreateOptions page) =>
+                    forLayout ? page.LayoutPageNumberStyle ?? PdfPageNumberStyle.Arabic : page.PageNumberStyle;
+                var labels = new List<PdfPageLabelRange>();
                 for (int index = 0; index < pageNumberInfos.Count; index++) {
                     int number = pageNumberInfos[index].PageNumber;
                     PdfCreateOptions pageOptions = layout.Pages[index].Options;
-                    PdfPageNumberStyle style = pageOptions.LayoutPageNumberStyle ?? PdfPageNumberStyle.Arabic;
-                    bool unsupported = pageOptions.LayoutPageNumberStyleUnsupported;
-                    if (index == 0 || number != pageNumberInfos[index - 1].PageNumber + 1
-                        || style != (layout.Pages[index - 1].Options.LayoutPageNumberStyle ?? PdfPageNumberStyle.Arabic)
-                        || unsupported != layout.Pages[index - 1].Options.LayoutPageNumberStyleUnsupported) {
-                        layoutLabels.Add(new PdfPageLabelRange(index + 1, style, number,
-                            unsupported ? PdfCreateOptions.UnsupportedLayoutPageNumberPrefix : null));
+                    PdfPageNumberStyle style = LabelStyle(pageOptions);
+                    bool unsupported = forLayout && pageOptions.LayoutPageNumberStyleUnsupported;
+                    // A label range counts from one, so a page numbered zero is a range of its own.
+                    if (index == 0 || number != pageNumberInfos[index - 1].PageNumber + 1 || number == 1
+                        || style != LabelStyle(layout.Pages[index - 1].Options)
+                        || unsupported != (forLayout && layout.Pages[index - 1].Options.LayoutPageNumberStyleUnsupported)) {
+                        string? prefix = !forLayout ? number == 0 ? opts.PageLabelPrefix + PdfPageNumberFormatter.Format(0, style) : opts.PageLabelPrefix
+                            : unsupported ? number == 0 ? PdfCreateOptions.UnsupportedZeroLayoutPageNumberPrefix : PdfCreateOptions.UnsupportedLayoutPageNumberPrefix
+                            : number == 0 ? PdfCreateOptions.ZeroLayoutPageNumberPrefix : null;
+                        labels.Add(new PdfPageLabelRange(index + 1, style, Math.Max(1, number), prefix) { IsPrefixOnly = !forLayout && number == 0 });
                     }
                 }
-                pageLabelsId = AddObject(objects, PdfPageLabelDictionaryBuilder.BuildGeneratedPageLabelsDictionary(layoutLabels));
+                pageLabelsId = AddObject(objects, PdfPageLabelDictionaryBuilder.BuildGeneratedPageLabelsDictionary(labels));
             } else {
                 pageLabelsId = AddObject(objects, PdfPageLabelDictionaryBuilder.BuildGeneratedPageLabelsDictionary(
                     opts.PageNumberStyle,
@@ -1535,8 +1592,9 @@ internal static partial class PdfWriter {
             portfolioId,
             optionalContentPropertiesId));
 
-        // PDF/A-4 keeps descriptive metadata exclusively in XMP (ISO 19005-4, 6.1.3).
-        if (pdfAIdentification?.Part != 4) {
+        // PDF/A-4 keeps descriptive metadata exclusively in XMP (ISO 19005-4, 6.1.3). PDF 2.0 deprecates the dictionary
+        // for everything but dates, so PDF/X-6 leaves it out as well.
+        if (pdfAIdentification?.Part != 4 && pdfXIdentification?.Version != PdfComplianceProfile.PdfX6.PdfXVersion()) {
             infoId = AddObject(objects, PdfInfoDictionaryBuilder.Build(title, author, subject, keywords, opts.TrappingStatus, pdfXIdentification, pdfXProductionMetadata));
         }
         // Header, footer and watermark text records its glyphs while pages are written, after the first check.
@@ -1738,24 +1796,81 @@ internal static partial class PdfWriter {
         return byToken;
     }
 
-    private static string ReplaceInlineEffectGroupTokens(string content, IReadOnlyList<PageEffectGroup> effects, int availableCount) {
-        if (string.IsNullOrEmpty(content) || effects.Count == 0 || availableCount <= 0) return content;
-        string result = content;
-        int count = Math.Min(availableCount, effects.Count);
-        for (int index = 0; index < count; index++) {
+    private static string ReplaceInlineEffectGroupTokens(string content, IReadOnlyList<PageEffectGroup> effects, int availableCount,
+        Dictionary<string, int>? effectIndexes) {
+        if (string.IsNullOrEmpty(content) || effectIndexes == null || availableCount <= 0) return content;
+
+        // One pass for all groups: a drawing can hold hundreds, and a Replace per group copies the whole content
+        // each time. Tokens are whole lines that no invocation contains, so this is the same text.
+        const string tokenPrefix = InlineEffectGroupTokenPrefix;
+        StringBuilder? result = null;
+        int copied = 0;
+        for (int at = content.IndexOf(tokenPrefix, StringComparison.Ordinal); at >= 0; at = content.IndexOf(tokenPrefix, at + 1, StringComparison.Ordinal)) {
+            int end = content.IndexOf('\n', at + tokenPrefix.Length);
+            if (end < 0) break;
+            if (!effectIndexes.TryGetValue(content.Substring(at, end + 1 - at), out int index) || index >= availableCount) continue;
             PageEffectGroup effect = effects[index];
-            if (effect.ObjectId <= 0 || string.IsNullOrEmpty(effect.Name) || string.IsNullOrEmpty(effect.Token)
-                || result.IndexOf(effect.Token, StringComparison.Ordinal) < 0) continue;
-            var invocation = new StringBuilder();
-            var stream = new ContentStreamBuilder(invocation).SaveState();
+            if (effect.ObjectId <= 0 || string.IsNullOrEmpty(effect.Name)) continue;
+            result ??= new StringBuilder(content.Length + 256);
+            result.Append(content, copied, at - copied);
+            var stream = new ContentStreamBuilder(result).SaveState();
             if (!string.IsNullOrEmpty(effect.GraphicsStateName)) stream.GraphicsState(effect.GraphicsStateName!);
             stream.TransformMatrix(effect.Transform);
             if (effect.MaskGraphicsStateName != null) stream.GraphicsState(effect.MaskGraphicsStateName);
             stream.XObject(effect.Name)
                 .RestoreState();
-            result = result.Replace(effect.Token, invocation.ToString());
+            copied = end + 1;
+            at = end;
         }
-        return result;
+        return result == null ? content : result.Append(content, copied, content.Length - copied).ToString();
+    }
+
+    /// <summary>
+    /// Lets groups that paint the same content, such as the tiles of a repeated SVG pattern, draw one Form.
+    /// </summary>
+    /// <remarks>
+    /// Such groups differ only in their bounds, which are the page seen through each group's transform. They never
+    /// cut off anything visible, so the shared Form takes the bounds of all its groups. Tiling patterns set their
+    /// own bounds as a clip, and marked content belongs to one structure element, so neither is shared.
+    /// </remarks>
+    private static void ShareIdenticalEffectGroups(List<PageEffectGroup> effects, LayoutResult layout, CancellationToken cancellationToken) {
+        if (effects.Count < 2) return;
+        const int maximumSharedContentLength = 16 * 1024;
+        const int maximumIndexedContentLength = 1024 * 1024;
+        int indexedContentLength = 0;
+        var firstByContent = new Dictionary<(string Content, bool IsOpacityData), PageEffectGroup>();
+        foreach (PageEffectGroup effect in effects) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (effect.TilingPattern != null || effect.StructParentIndex.HasValue
+                || layout.GetContentLength(effect.Content) > maximumSharedContentLength) continue;
+            string content = layout.ReadContent(effect.Content);
+            // Nested groups are placed by tokens of their own, so these contents never repeat.
+            if (content.Contains(InlineEffectGroupTokenPrefix)
+                || content.Contains("/MCID")) continue;
+            var key = (content, effect.IsOpacityData);
+            if (!firstByContent.TryGetValue(key, out PageEffectGroup? first)) {
+                // A page of many different groups keeps only this much text; later new groups draw their own Form.
+                if (indexedContentLength + content.Length > maximumIndexedContentLength) continue;
+                indexedContentLength += content.Length;
+                firstByContent.Add(key, effect);
+                continue;
+            }
+            effect.SharedForm = first;
+            first.BoundsLeft = Math.Min(first.BoundsLeft, effect.BoundsLeft);
+            first.BoundsBottom = Math.Min(first.BoundsBottom, effect.BoundsBottom);
+            first.BoundsRight = Math.Max(first.BoundsRight, effect.BoundsRight);
+            first.BoundsTop = Math.Max(first.BoundsTop, effect.BoundsTop);
+        }
+    }
+
+    private static Dictionary<string, int>? IndexInlineEffectGroupTokens(IReadOnlyList<PageEffectGroup> effects) {
+        if (effects.Count == 0) return null;
+        var byToken = new Dictionary<string, int>(effects.Count, StringComparer.Ordinal);
+        for (int index = 0; index < effects.Count; index++) {
+            string token = effects[index].Token;
+            if (!string.IsNullOrEmpty(token) && !byToken.ContainsKey(token)) byToken.Add(token, index);
+        }
+        return byToken;
     }
 
     private static List<int> ExtractMarkedContentIds(string content) {
@@ -1782,24 +1897,10 @@ internal static partial class PdfWriter {
 
     private static List<(string Name, int Id)> FilterPdfResources(
         string content,
-        List<(string Name, int Id)> resources) {
-        var used = new List<(string Name, int Id)>();
-        if (string.IsNullOrEmpty(content) || resources.Count == 0) return used;
-        var available = new HashSet<string>(resources.Select(resource => resource.Name.TrimStart('/')), StringComparer.Ordinal);
-        var usedNames = new HashSet<string>(StringComparer.Ordinal);
-        for (int index = 0; index < content.Length; index++) {
-            if (content[index] != '/') continue;
-            int end = index + 1;
-            while (end < content.Length && content[end] != '/' && !char.IsWhiteSpace(content[end])) end++;
-            string name = content.Substring(index + 1, end - index - 1);
-            if ((end == content.Length || char.IsWhiteSpace(content[end])) && available.Contains(name)) usedNames.Add(name);
-            index = end - 1;
-        }
-        for (int index = 0; index < resources.Count; index++) {
-            if (usedNames.Contains(resources[index].Name.TrimStart('/'))) used.Add(resources[index]);
-        }
-        return used;
-    }
+        List<(string Name, int Id)> resources) =>
+        string.IsNullOrEmpty(content) || resources.Count == 0
+            ? new List<(string Name, int Id)>()
+            : FilterPdfResources(CollectPdfResourceNames(content), resources);
 
     private static List<(string Name, int Id)> FilterPdfResources(
         byte[] content,
@@ -1812,8 +1913,16 @@ internal static partial class PdfWriter {
         HashSet<string> usedNames,
         List<(string Name, int Id)> resources) {
         var used = new List<(string Name, int Id)>();
+        if (usedNames.Count == 0) return used;
+#if NET9_0_OR_GREATER
+        HashSet<string>.AlternateLookup<ReadOnlySpan<char>> lookup = usedNames.GetAlternateLookup<ReadOnlySpan<char>>();
+#endif
         for (int index = 0; index < resources.Count; index++) {
+#if NET9_0_OR_GREATER
+            if (lookup.Contains(resources[index].Name.AsSpan().TrimStart('/'))) used.Add(resources[index]);
+#else
             if (usedNames.Contains(resources[index].Name.TrimStart('/'))) used.Add(resources[index]);
+#endif
         }
         return used;
     }
@@ -1847,6 +1956,28 @@ internal static partial class PdfWriter {
                 names.Add(System.Text.Encoding.ASCII.GetString(content, index + 1, length));
             }
             index = end - 1;
+        }
+        return names;
+    }
+
+    /// <summary>The same names from content that is still text.</summary>
+    private static HashSet<string> CollectPdfResourceNames(string content) {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+#if NET9_0_OR_GREATER
+        HashSet<string>.AlternateLookup<ReadOnlySpan<char>> lookup = names.GetAlternateLookup<ReadOnlySpan<char>>();
+#endif
+        for (int index = content.IndexOf('/'); index >= 0 && index < content.Length; index = content.IndexOf('/', index)) {
+            int start = index + 1;
+            int end = start;
+            while (end < content.Length && content[end] != '/' && !char.IsWhiteSpace(content[end])) end++;
+            if (end == content.Length || char.IsWhiteSpace(content[end])) {
+#if NET9_0_OR_GREATER
+                lookup.Add(content.AsSpan(start, end - start));
+#else
+                names.Add(content.Substring(start, end - start));
+#endif
+            }
+            index = end;
         }
         return names;
     }
@@ -2095,7 +2226,8 @@ internal static partial class PdfWriter {
             options.PageWidth.ToPoints(),
             options.PageHeight.ToPoints(),
             image.Fit);
-        string? stateName = image.Opacity < 1D
+        bool flatten = options.WritesOpaqueArtwork && image.ImageInfo.Format != OfficeImageFormat.Svg;
+        string? stateName = image.Opacity < 1D && !flatten
             ? EnsureHeaderFooterGraphicsState(page, image.Opacity, image.Opacity)
             : null;
 
@@ -2109,6 +2241,7 @@ internal static partial class PdfWriter {
             H = renderPlan.ImagePlacement.Height,
             IsBackgroundDecoration = true,
             Opacity = image.Opacity,
+            FlattenedOpacity = flatten ? image.Opacity : 1D,
             GraphicsStateName = stateName
         });
     }
@@ -2116,7 +2249,8 @@ internal static partial class PdfWriter {
     private static void AddImageWatermark(LayoutResult.Page page, PdfCreateOptions options, PdfImageWatermark watermark) {
         double x = (options.PageWidth.ToPoints() - watermark.Width.ToPoints()) / 2D;
         double y = (options.PageHeight.ToPoints() - watermark.Height.ToPoints()) / 2D;
-        string? stateName = watermark.Opacity < 1D
+        bool flatten = options.WritesOpaqueArtwork && watermark.ImageInfo.Format != OfficeImageFormat.Svg;
+        string? stateName = watermark.Opacity < 1D && !flatten
             ? EnsureHeaderFooterGraphicsState(page, watermark.Opacity, watermark.Opacity)
             : null;
 
@@ -2130,6 +2264,7 @@ internal static partial class PdfWriter {
             H = watermark.Height.ToPoints(),
             IsBackgroundDecoration = true,
             Opacity = watermark.Opacity,
+            FlattenedOpacity = flatten ? watermark.Opacity : 1D,
             RotationAngle = watermark.RotationAngle,
             GraphicsStateName = stateName
         });

@@ -16,9 +16,10 @@ public sealed class PdfAExportOptions : OfficeOutputOptions {
     private PdfAFontSubstitution _fontSubstitution = PdfAFontSubstitution.InstalledFonts;
 
     /// <summary>
-    /// Gets or sets the target profile: <see cref="PdfComplianceProfile.PdfA2B"/> (the default), <see cref="PdfComplianceProfile.PdfA2U"/>,
+    /// Gets or sets the target profile: <see cref="PdfComplianceProfile.PdfA1B"/>, <see cref="PdfComplianceProfile.PdfA2B"/> (the default), <see cref="PdfComplianceProfile.PdfA2U"/>,
     /// <see cref="PdfComplianceProfile.PdfA3B"/>, <see cref="PdfComplianceProfile.PdfA3U"/>, <see cref="PdfComplianceProfile.PdfA4"/>
-    /// or <see cref="PdfComplianceProfile.PdfA4F"/>. PDF/A-4 files are written as PDF 2.0; PDF/A-4f requires at least one
+    /// or <see cref="PdfComplianceProfile.PdfA4F"/>. PDF/A-1b files are written as PDF 1.4 and
+    /// cannot hold transparency, so a source that draws with any is refused. PDF/A-4 files are written as PDF 2.0; PDF/A-4f requires at least one
     /// embedded file in the source. Other profiles are rejected with <see cref="ArgumentException"/>.
     /// </summary>
     public PdfComplianceProfile Profile { get; set; } = PdfComplianceProfile.PdfA2B;
@@ -42,7 +43,7 @@ public sealed class PdfAExportOptions : OfficeOutputOptions {
     internal void SetOutputIntent(PdfOutputIntent? value) => OutputIntent = value;
 
     /// <summary>
-    /// Gets or sets what happens to embedded files when the target is PDF/A-2 or PDF/A-4, which cannot carry arbitrary
+    /// Gets or sets what happens to embedded files when the target is PDF/A-1, PDF/A-2 or PDF/A-4, which cannot carry arbitrary
     /// attachments. PDF/A-3 and PDF/A-4f keep attachments. Defaults to <see cref="PdfAAttachmentPolicy.Remove"/>.
     /// </summary>
     public PdfAAttachmentPolicy Attachments { get; set; } = PdfAAttachmentPolicy.Remove;
@@ -78,9 +79,9 @@ public sealed class PdfAExportOptions : OfficeOutputOptions {
         if (Profile == PdfComplianceProfile.PdfA4E) {
             throw new ArgumentException("PDF/A-4e conversion is not supported: it permits 3D and rich-media content that this converter does not check. Use PdfA4 or PdfA4F.", nameof(Profile));
         }
-        if (Profile is not (PdfComplianceProfile.PdfA2B or PdfComplianceProfile.PdfA2U or PdfComplianceProfile.PdfA3B
+        if (Profile is not (PdfComplianceProfile.PdfA1B or PdfComplianceProfile.PdfA2B or PdfComplianceProfile.PdfA2U or PdfComplianceProfile.PdfA3B
             or PdfComplianceProfile.PdfA3U or PdfComplianceProfile.PdfA4 or PdfComplianceProfile.PdfA4F)) {
-            throw new ArgumentException("PDF/A conversion supports PdfA2B, PdfA2U, PdfA3B, PdfA3U, PdfA4 and PdfA4F.", nameof(Profile));
+            throw new ArgumentException("PDF/A conversion supports PdfA1B, PdfA2B, PdfA2U, PdfA3B, PdfA3U, PdfA4 and PdfA4F.", nameof(Profile));
         }
         if (Attachments is not (PdfAAttachmentPolicy.Remove or PdfAAttachmentPolicy.Refuse)) {
             throw new ArgumentOutOfRangeException(nameof(Attachments), "The attachment policy is not a defined PdfAAttachmentPolicy value.");

@@ -261,13 +261,26 @@ internal static class PdfLogicalTableValueParser {
         return yearFirst || yearLast;
     }
 
-    private static bool TryParseUnambiguousDateTime(string value, out DateTime result) =>
-        DateTime.TryParseExact(
+    private static bool TryParseUnambiguousDateTime(string value, out DateTime result) {
+        // Every format starts with a four-digit year, so other cells need not be tried against each of them.
+        if (value.Length < 10 || !StartsWithFourDigits(value)) {
+            result = default;
+            return false;
+        }
+        return DateTime.TryParseExact(
             value,
             UnambiguousDateTimeFormats,
             CultureInfo.InvariantCulture,
             DateTimeStyles.AllowWhiteSpaces,
             out result);
+    }
+
+    private static bool StartsWithFourDigits(string value) {
+        for (int index = 0; index < 4; index++) {
+            if (value[index] is < '0' or > '9') return false;
+        }
+        return true;
+    }
 
     private static bool HasExplicitFourDigitYear(string value) {
         int digits = 0;

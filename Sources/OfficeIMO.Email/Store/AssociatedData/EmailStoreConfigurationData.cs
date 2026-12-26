@@ -5,7 +5,7 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Lossless roaming XML and dictionary streams projected from one FAI message.</summary>
 public sealed class EmailStoreConfigurationData {
     internal EmailStoreConfigurationData(EmailDocument document, int maxXmlBytes,
-        IList<EmailStoreDiagnostic> diagnostics, string location) {
+        IList<EmailDiagnostic> diagnostics, string location) {
         MessageClass = document.MessageClass;
         RoamingDatatypes = document.Mapi.GetNullableValue(MapiKnownProperties.PidTag.RoamingDatatypes);
         XmlBytes = Copy(document.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.RoamingXmlStream));
@@ -17,7 +17,7 @@ public sealed class EmailStoreConfigurationData {
                     EmailStoreConfigurationXml.Parse(XmlBytes, maxXmlBytes, "The roaming XML stream")));
             } catch (Exception exception) when (exception is InvalidDataException ||
                 exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_XML_INVALID", exception.Message,
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_FAI_XML_INVALID", exception.Message,
                     OfficeDiagnosticSeverity.Error, location));
             }
         }
@@ -26,14 +26,14 @@ public sealed class EmailStoreConfigurationData {
                 Dictionary = EmailStoreConfigurationDictionary.Parse(DictionaryBytes, maxXmlBytes);
             } catch (Exception exception) when (exception is InvalidDataException ||
                 exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_DICTIONARY_INVALID", exception.Message,
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_FAI_DICTIONARY_INVALID", exception.Message,
                     OfficeDiagnosticSeverity.Error, location));
             }
         }
         bool xmlFlag = (RoamingDatatypes.GetValueOrDefault() & 0x00000002) != 0;
         bool dictionaryFlag = (RoamingDatatypes.GetValueOrDefault() & 0x00000004) != 0;
         if (XmlBytes != null != xmlFlag || DictionaryBytes != null != dictionaryFlag) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_ROAMING_FLAGS_MISMATCH",
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_FAI_ROAMING_FLAGS_MISMATCH",
                 "PidTagRoamingDatatypes does not match the roaming streams present on the associated message.",
                 OfficeDiagnosticSeverity.Warning, location));
         }

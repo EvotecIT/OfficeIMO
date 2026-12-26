@@ -3,19 +3,19 @@ namespace OfficeIMO.Html;
 public static partial class HtmlComputedStyleEngine {
     // Authored layer indices start at zero. This slot ranks normal presentation hints
     // before the first authored layer.
-    private static readonly CascadeLayerOrder PresentationalHintLayerOrder = new CascadeLayerOrder(new[] { -1 });
+    private static readonly CascadeLayerOrder PresentationalHintLayerOrder = new CascadeLayerOrder(new[] { -2 });
 
     private static readonly OfficeIMO.Html.Css.HtmlCssTokenizationOptions UnboundedPropertyTokenization =
         new OfficeIMO.Html.Css.HtmlCssTokenizationOptions { MaxInputCharacters = null, MaxTokens = null };
 
-    private static void ApplyInlineDeclarations(
+    private static IReadOnlyList<IgnoredDeclaration>? ApplyInlineDeclarations(
         IDictionary<string, CascadedProperty> properties,
         IReadOnlyDictionary<string, string>? parentProperties,
         string? styleText,
         IReadOnlyDictionary<string, CustomPropertyRegistration>? customPropertyRegistrations,
         HtmlCssProcessingBudget budget, DeclarationSyntaxReuseCache? syntaxReuse = null) {
         if (string.IsNullOrWhiteSpace(styleText)) {
-            return;
+            return null;
         }
 
         OfficeIMO.Html.Css.HtmlCssStyleBlock block;
@@ -31,7 +31,9 @@ public static partial class HtmlComputedStyleEngine {
                 OfficeIMO.Html.Css.HtmlCssPropertyParser.Parse(declaration, UnboundedPropertyTokenization);
             string value = StripCssCommentsOutsideStrings(parsed.AuthoredValue).Trim();
             if (declaration.Name.Length > 0 && value.Length > 0) {
-                ApplyDeclaration(properties, parentProperties, declaration.Name, value, declaration.IsImportant,
+                string name = GetCanonicalPropertyName(declaration.Name);
+                if (!name.StartsWith("--", StringComparison.Ordinal)) value = HtmlCssValueFunctions.FoldNumericMath(value);
+                ApplyDeclaration(properties, parentProperties, name, value, declaration.IsImportant,
                     Specificity.Inline, int.MaxValue, layerOrder: null, declarationOrder: declarationOrder,
                     customPropertyRegistrations: customPropertyRegistrations,
                     source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.InlineStyle,
@@ -39,6 +41,7 @@ public static partial class HtmlComputedStyleEngine {
             }
             declarationOrder++;
         }
+        return FindIgnoredDeclarations(block.Declarations);
     }
 
     private static void ApplyDeclaration(IDictionary<string, CascadedProperty> properties, IReadOnlyDictionary<string, string>? parentProperties,
@@ -296,6 +299,9 @@ public static partial class HtmlComputedStyleEngine {
         }
 
         if (isImportant) {
+            // An important declaration about the host beats even an important inline style of the page.
+            bool candidateShadow = CascadeLayerOrder.IsShadowTree(layerOrder);
+            if (CascadeLayerOrder.IsShadowTree(existing.LayerOrder) != candidateShadow) return candidateShadow;
             bool existingInline = ReferenceEquals(existing.Specificity, Specificity.Inline);
             bool candidateInline = ReferenceEquals(specificity, Specificity.Inline);
             if (existingInline != candidateInline) return candidateInline;

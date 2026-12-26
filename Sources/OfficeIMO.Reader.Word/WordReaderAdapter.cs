@@ -112,6 +112,8 @@ internal static class WordReaderAdapter {
     }
 
     internal static OfficeDocumentReadResult Project(WordDocument document, string sourceName, ReaderOptions readerOptions, ReaderWordOptions options, CancellationToken cancellationToken, IReadOnlyList<string>? sourceWarnings = null, string capabilityId = OfficeDocumentReaderBuilderWordExtensions.HandlerId) {
+        using WordDocument? filled = document.CreateSnapshotWithPropertyFields();
+        if (filled != null) document = filled;
         bool lean = readerOptions.Projection == ReaderProjection.TextAndMetadata;
         // Text and metadata need only text, structure, links and notes, not formatting, images or statistics.
         WordDocumentInfo snapshot = NativeReaderAdmission.Load(() => document.InspectForReader(lean, cancellationToken));
@@ -190,7 +192,7 @@ internal static class WordReaderAdapter {
                         richTableIndex++,
                         headings.Path,
                         readerOptions.MaxTableRows);
-                    string? markdown = lean ? null : RenderTable(readerTable);
+                    string? markdown = lean ? null : RenderTable(readerTable) + (options.IncludeFootnotes ? RenderCellNotes(table, readerTable.Rows.Count) : string.Empty);
                     chunks.Add(new ReaderChunk {
                         Id = chunkIdPrefix + "table:" + tableIndex.ToString("D4", CultureInfo.InvariantCulture),
                         Kind = ReaderInputKind.Word,
@@ -258,7 +260,7 @@ internal static class WordReaderAdapter {
         if (paragraph.AuthoredHeadingLevel is int level) prefix = new string('#', Math.Min(level, 6)) + " ";
         else if (paragraph.IsListItem) prefix = paragraph.IsOrderedList == true ? "1. " : "- ";
 
-        foreach (WordRunInfo run in paragraph.Runs) {
+        foreach (WordRunInfo run in paragraph.RunsWithFieldResults) {
             int firstRunFragmentIndex = fragments.Count;
             string runText = run.Text ?? string.Empty;
             int maximumLinkDestinationLength = Math.Min(2048, Math.Max(0, limit / 4));
@@ -475,6 +477,21 @@ internal static class WordReaderAdapter {
         result.Append('|').Append(string.Join(" | ", table.Columns.Select(static _ => "---"))).AppendLine(" |");
         foreach (IReadOnlyList<string> row in table.Rows) result.Append('|').Append(string.Join(" | ", row.Select(Escape))).AppendLine(" |");
         return result.ToString().TrimEnd();
+    }
+
+    // A table row holds one line per cell, so the notes its cells refer to follow the table. Rows left out have none.
+    private static string RenderCellNotes(WordTableInfo table, int dataRows) {
+        var result = new StringBuilder();
+        IEnumerable<WordBlockInfo> content = table.Rows.Take(dataRows + (table.RepeatHeaderRow ? 1 : 0))
+            .SelectMany(row => row.Cells).SelectMany(cell => cell.Content);
+        foreach (WordRunInfo run in WordRichMapping.EnumerateWordParagraphs(content).SelectMany(paragraph => paragraph.RunsWithFieldResults)) {
+            foreach (IReadOnlyList<WordParagraphInfo>? note in new[] { run.Footnote?.Paragraphs, run.Endnote?.Paragraphs }) {
+                if (note == null) continue;
+                string text = string.Join(" ", note.Select(static item => item.Text).Where(static item => !string.IsNullOrWhiteSpace(item)));
+                if (text.Length > 0) result.AppendLine().AppendLine().Append("[^note: ").Append(text).Append(']');
+            }
+        }
+        return result.ToString();
     }
 
     private static string Escape(string value) => (value ?? string.Empty).Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");

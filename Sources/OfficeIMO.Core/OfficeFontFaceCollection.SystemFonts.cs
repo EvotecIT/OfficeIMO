@@ -80,7 +80,7 @@ public sealed partial class OfficeFontFaceCollection {
             ? familyName : CreateResourceFamilyName(familyName, descriptor, OfficeFontUnicodeRangeSet.All);
         if (!TryAddCore(familyName, data, descriptor.ToStyle(), descriptor, OfficeFontUnicodeRangeSet.All,
                 resourceFamily, maximumDecodedBytes, out decodedBytes, out error,
-                applyDescriptorWeight: variable, useOwnedDataSnapshot: shareData)) return false;
+                applyDescriptorAxes: variable, useOwnedDataSnapshot: shareData)) return false;
         OfficeFontFace registeredFace = _faces.FindLast(face =>
             face.FamilyName == familyName && face.ResourceFamilyName == resourceFamily)!;
         registeredFace.InstalledSubstituteFamily = isGenericAlias || font.MatchesFamilyName(familyName)

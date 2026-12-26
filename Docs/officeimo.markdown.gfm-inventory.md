@@ -31,7 +31,7 @@ Remove-Item Env:\OFFICEIMO_UPDATE_GFM_INVENTORY
 | `test/spec.txt` | 216680 | `7d8e5814befec287ac116786d81ff14e0adc9b13295b4494649e995408fd871c` | Full GFM specification examples |
 | `test/pathological_tests.py` | 5778 | `b200aa0fd6c3199cc0fdaff59c759f862f8f18b5824dc4b33afd8892376aaf69` | Adversarial performance-case inventory |
 
-Checked-in examples stay bounded and auditable; upstream files are identified by immutable commit and hash rather than copied wholesale.
+All 672 examples of `test/spec.txt` are checked in as `gfm-0.29-spec.json`, converted to JSON with the visible tab arrows turned back into tabs, under the CC BY-SA 4.0 license of that file. They are test data only. The other upstream files are identified by commit and hash.
 
 ## Section Inventory
 

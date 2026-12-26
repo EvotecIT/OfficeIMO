@@ -258,6 +258,11 @@ namespace OfficeIMO.Excel {
             bool allowMultipleResults,
             CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (options.Scope != ExcelImageExportScope.Range && ranges.Count > 0) {
+                // One area asked for by address stands on its own; an image of the sheet also says what it leaves out.
+                IReadOnlyList<OfficeDiagnostic> omissions = BuildSheetOmissionDiagnostics(options);
+                if (omissions.Count > 0) ranges = ranges.Select((range, index) => index == 0 ? range.WithDiagnostics(omissions) : range).ToList().AsReadOnly();
+            }
             if (!(options.PageBreaks == ExcelImageExportPageBreaks.Manual)) {
                 return ranges;
             }
@@ -306,6 +311,27 @@ namespace OfficeIMO.Excel {
             }
 
             return splitRanges.AsReadOnly();
+        }
+
+        private IReadOnlyList<OfficeDiagnostic> BuildSheetOmissionDiagnostics(ExcelImageExportOptions options) {
+            var diagnostics = new List<OfficeDiagnostic>();
+            if (options.PageBreaks != ExcelImageExportPageBreaks.Manual && HasHeaderFooterContent()) {
+                diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
+                    OfficeDiagnosticSeverity.Warning,
+                    ExcelImageExportDiagnosticCodes.HeaderFooterUnsupported,
+                    "Page headers and footers are not drawn on an image of the whole sheet. Export page images to include them.",
+                    Name + "!headerFooter"));
+            }
+
+            int controls = CountFormControls();
+            if (controls > 0) {
+                diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
+                    OfficeDiagnosticSeverity.Warning,
+                    OfficeDiagnosticCodes.FormControlsOmitted,
+                    controls.ToString(System.Globalization.CultureInfo.InvariantCulture) + " form or ActiveX control(s) are not drawn, including their captions.",
+                    Name));
+            }
+            return diagnostics;
         }
 
         private IReadOnlyList<OfficeDiagnostic> BuildPageLevelUnsupportedDiagnostics(bool includePrintTitlesUnsupported, bool includeHeaderFooterUnsupported) {

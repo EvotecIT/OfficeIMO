@@ -1993,5 +1993,125 @@
       "url": "/browser/unlock-pdf/",
       "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
     }
+  ],
+  "template-invoice": [
+    {
+      "title": "Word to PDF",
+      "url": "/browser/word-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-invoice/template.docx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-invoice/template.docx"
+    }
+  ],
+  "template-quote": [
+    {
+      "title": "Word to PDF",
+      "url": "/browser/word-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-quote/template.docx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-quote/template.docx"
+    }
+  ],
+  "template-letter": [
+    {
+      "title": "Word to PDF",
+      "url": "/browser/word-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-letter/template.docx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-letter/template.docx"
+    }
+  ],
+  "template-cv": [
+    {
+      "title": "Word to PDF",
+      "url": "/browser/word-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-cv/template.docx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-cv/template.docx"
+    }
+  ],
+  "template-meeting-minutes": [
+    {
+      "title": "Word to PDF",
+      "url": "/browser/word-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-meeting-minutes/template.docx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-meeting-minutes/template.docx"
+    }
+  ],
+  "template-project-report": [
+    {
+      "title": "Word to PDF",
+      "url": "/browser/word-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-project-report/template.docx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-project-report/template.docx"
+    }
+  ],
+  "template-timesheet": [
+    {
+      "title": "Excel to PDF",
+      "url": "/browser/excel-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-timesheet/template.xlsx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-timesheet/template.xlsx"
+    }
+  ],
+  "template-budget": [
+    {
+      "title": "Excel to PDF",
+      "url": "/browser/excel-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-budget/template.xlsx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-budget/template.xlsx"
+    }
+  ],
+  "template-expense-claim": [
+    {
+      "title": "Excel to PDF",
+      "url": "/browser/excel-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-expense-claim/template.xlsx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-expense-claim/template.xlsx"
+    }
+  ],
+  "template-slide-deck": [
+    {
+      "title": "PowerPoint to PDF",
+      "url": "/browser/powerpoint-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-slide-deck/template.pptx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-slide-deck/template.pptx"
+    }
   ]
 }

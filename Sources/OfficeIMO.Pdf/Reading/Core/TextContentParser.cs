@@ -175,6 +175,11 @@ internal static partial class TextContentParser {
             budget.EnsureActualTextMayFit(text.Length);
             return text;
         }
+
+        /// <summary>Decodes a text of at most this many characters, or returns null for a longer one.</summary>
+        internal string? DecodeUpTo(int maximumCharacters) =>
+            (_bytes != null ? PdfTextString.GetDecodedCharacterCount(_bytes) : _text?.Length ?? 0) > maximumCharacters ? null
+                : _bytes != null ? PdfTextString.Decode(_bytes) : _text ?? string.Empty;
     }
 
     internal sealed partial class MarkedContentState {
@@ -243,6 +248,8 @@ internal static partial class TextContentParser {
             internal bool _hasDrawingPaint;
             internal bool _hasDrawingAnchor;
             internal bool HasVisibleDrawingText;
+            internal bool _hasRightToLeftDrawingText;
+            internal System.Text.StringBuilder? _drawingText;
             internal double DrawingAnchorX;
             internal double DrawingAnchorY;
         }
@@ -487,6 +494,7 @@ internal static partial class TextContentParser {
         bool retainEditingEvidence = true,
         FormInvocationCollector? formInvocations = null,
         int maxGraphicsStateDepth = PdfReadLimits.DefaultMaxGraphicsStateDepth,
+        Func<string, bool>? isForm = null,
         Action<string>? operatorVisitor = null,
         List<PdfTextSpan>? output = null) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxActualTextCharacters);
@@ -705,11 +713,117 @@ internal static partial class TextContentParser {
                 case "Tz": if (args.Count >= 1) { hScale = args.NumberOrZero(args.Count - 1) / 100.0; args.Clear(); } break;
                 case "Ts": if (args.Count >= 1) { textRise = args.NumberOrZero(args.Count - 1); args.Clear(); } break;
                 case "Tr": if (args.Count >= 1) { textRenderingMode = ReadTextRenderingMode(args.NumberOrZero(args.Count - 1)); args.Clear(); } break;
-                case "cm": if (args.Count >= 6) { var m2 = new Matrix2D(args.NumberOrZero(args.Count - 6), args.NumberOrZero(args.Count - 5), args.NumberOrZero(args.Count - 4), args.NumberOrZero(args.Count - 3), args.NumberOrZero(args.Count - 2), args.NumberOrZero(args.Count - 1)); ctm = Matrix2D.Multiply(ctm, m2); args.Clear(); } break;
+                case "cm": if (args.Count >= 6) { ConcatenateMatrix(); args.Clear(); } break;
                 case "w": if (args.Count >= 1) strokeWidth = args.NumberOrZero(args.Count - 1); args.Clear(); break;
                 case "J": if (args.Count >= 1) strokeLineCap = (int)args.NumberOrZero(args.Count - 1); args.Clear(); break;
                 case "j": if (args.Count >= 1) strokeLineJoin = (int)args.NumberOrZero(args.Count - 1); args.Clear(); break;
                 case "M": if (args.Count >= 1) miterLimit = args.NumberOrZero(args.Count - 1); args.Clear(); break;
+                case "re": case "m": case "l": case "c": case "v": case "y": case "h": case "n":
+                case "f": case "F": case "f*": case "S": case "B": case "B*": case "s": case "b": case "b*":
+                    InterpretPathOperator(op);
+                    break;
+                case "Tj": if (args.Count >= 1) { ShowTextRun(BorrowTextOperand(args.Count - 1), paintOrder, forceCannotRestamp: false); args.Clear(); } break;
+                case "TJ": if (args.Count >= 1) { ShowTextArray(args[args.Count - 1], paintOrder); args.Clear(); } break;
+                case "q": SaveGraphicsState(); break;
+                case "Q": RestoreGraphicsState(); break;
+                case "rg": case "RG": case "g": case "G": case "k": case "K": case "sc": case "scn": case "SC": case "SCN":
+                    InterpretColorOperator(op);
+                    break;
+                case "BDC": case "BMC": case "EMC":
+                    InterpretMarkedContentOperator(op, operation);
+                    markedContentKeepsText = !HasActiveHiddenContent() && !HasActiveArtifact() && GetActiveActualTextState() is null;
+                    break;
+                default: InterpretStateOperator(op, operation, paintOrder); break;
+            }
+        }, inlineImageComponentCount: inlineImageComponentCount, maxNestingDepth: maxNestingDepth, maxOperands: maxOperands, inlineImageArrayComponentCount: inlineImageArrayComponentCount, operandBuffer: args, maxGraphicsStateDepth: maxGraphicsStateDepth, isForm: isForm);
+        ApplyPendingTextClippingPath();
+        CloseTextClips(-1, contentOrderPrefix?.Append(int.MaxValue));
+        ReturnGlyphMemos(glyphMemos);
+        PlainRunReader.Return(plainRuns);
+        ParseBuffers.Return(buffers);
+        return spans;
+
+        // Helpers
+        // Graphics-state, color, marked-content and less frequent operators run outside the per-operation callback,
+        // so the callback keeps a small stack frame: the runtime clears a method's whole frame on every call.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        void SaveGraphicsState() {
+            gstack.Push(new TextGraphicsState(ctm, font, size, leading, charSpacing, wordSpacing, hScale, textRise, fillColor, fillColorSpace, strokeColor, strokeColorSpace, fillOpacity, strokeOpacity, textRenderingMode, clipPath, blendMode, hasSoftMask, hasUnsupportedEffect, fillColorResolved, renderingIntent, fillColorSelection, strokeColorSelection, strokeWidth, strokeLineCap, strokeLineJoin, miterLimit, strokeDashIdentity, strokeColorResolved));
+            args.Clear();
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        void RestoreGraphicsState() {
+            if (gstack.Count > 0) {
+                ref readonly TextGraphicsState state = ref gstack.Top;
+                ctm = state.Ctm;
+                font = state.Font;
+                size = state.Size;
+                leading = state.Leading;
+                charSpacing = state.CharSpacing;
+                wordSpacing = state.WordSpacing;
+                hScale = state.HScale;
+                textRise = state.TextRise;
+                fillColor = state.FillColor;
+                fillColorSpace = state.FillColorSpace;
+                strokeColor = state.StrokeColor;
+                strokeColorSpace = state.StrokeColorSpace;
+                fillOpacity = state.FillOpacity;
+                strokeOpacity = state.StrokeOpacity;
+                textRenderingMode = state.TextRenderingMode;
+                clipPath = state.ClipPath;
+                blendMode = state.BlendMode;
+                hasSoftMask = state.HasSoftMask;
+                hasUnsupportedEffect = state.HasUnsupportedEffect;
+                fillColorResolved = state.FillColorResolved;
+                strokeColorResolved = state.StrokeColorResolved;
+                renderingIntent = state.RenderingIntent;
+                fillColorSelection = state.FillColorSelection;
+                strokeColorSelection = state.StrokeColorSelection;
+                strokeWidth = state.StrokeWidth;
+                strokeLineCap = state.StrokeLineCap;
+                strokeLineJoin = state.StrokeLineJoin;
+                miterLimit = state.MiterLimit;
+                strokeDashIdentity = state.StrokeDashIdentity;
+                gstack.DiscardTop();
+                CloseTextClips(gstack.Count, CurrentContentOrderKey());
+            } else {
+                ctm = Matrix2D.Identity;
+                fillColor = effectiveInitialFillColor;
+                fillColorSpace = effectiveInitialFillColorSpace;
+                strokeColor = effectiveInitialStrokeColor;
+                strokeColorSpace = effectiveInitialStrokeColorSpace;
+                fillOpacity = null;
+                strokeOpacity = null;
+                textRenderingMode = 0;
+                clipPath = null;
+                blendMode = OfficeBlendMode.Normal;
+                hasSoftMask = false;
+                hasUnsupportedEffect = initialUnsupportedEffect;
+                fillColorResolved = initialFillColorResolved && effectiveInitialFillColorSpace.Kind != PdfPageColorSpaceKind.Pattern;
+                strokeColorResolved = initialStrokeColorResolved && effectiveInitialStrokeColorSpace.Kind != PdfPageColorSpaceKind.Pattern;
+                renderingIntent = initialRenderingIntent;
+                fillColorSelection = effectiveInitialFillColorSelection;
+                strokeColorSelection = effectiveInitialStrokeColorSelection;
+                strokeWidth = initialStrokeWidth;
+                strokeLineCap = initialStrokeLineCap;
+                strokeLineJoin = initialStrokeLineJoin;
+                miterLimit = initialMiterLimit;
+                strokeDashIdentity = initialStrokeDashIdentity;
+                CloseTextClips(-1, CurrentContentOrderKey());
+            }
+            args.Clear();
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        void ConcatenateMatrix() {
+            var m2 = new Matrix2D(args.NumberOrZero(args.Count - 6), args.NumberOrZero(args.Count - 5), args.NumberOrZero(args.Count - 4), args.NumberOrZero(args.Count - 3), args.NumberOrZero(args.Count - 2), args.NumberOrZero(args.Count - 1));
+            ctm = Matrix2D.Multiply(ctm, m2);
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        void InterpretPathOperator(string op) {
+            switch (op) {
                 case "re":
                     if (args.Count >= 4) {
                         clipPathBuilder.AddRectanglePath(
@@ -798,97 +912,7 @@ internal static partial class TextContentParser {
                     clipPathBuilder.Clear();
                     args.Clear();
                     break;
-                case "Tj": if (args.Count >= 1) { ShowTextRun(BorrowTextOperand(args.Count - 1), paintOrder, forceCannotRestamp: false); args.Clear(); } break;
-                case "TJ": if (args.Count >= 1) { ShowTextArray(args[args.Count - 1], paintOrder); args.Clear(); } break;
-                case "q": SaveGraphicsState(); break;
-                case "Q": RestoreGraphicsState(); break;
-                case "rg": case "RG": case "g": case "G": case "k": case "K": case "sc": case "scn": case "SC": case "SCN":
-                    InterpretColorOperator(op);
-                    break;
-                case "BDC": case "BMC": case "EMC":
-                    InterpretMarkedContentOperator(op, operation);
-                    markedContentKeepsText = !HasActiveHiddenContent() && !HasActiveArtifact() && GetActiveActualTextState() is null;
-                    break;
-                default: InterpretStateOperator(op, operation, paintOrder); break;
             }
-        }, inlineImageComponentCount: inlineImageComponentCount, maxNestingDepth: maxNestingDepth, maxOperands: maxOperands, inlineImageArrayComponentCount: inlineImageArrayComponentCount, operandBuffer: args, maxGraphicsStateDepth: maxGraphicsStateDepth);
-        ApplyPendingTextClippingPath();
-        CloseTextClips(-1, contentOrderPrefix?.Append(int.MaxValue));
-        ReturnGlyphMemos(glyphMemos);
-        PlainRunReader.Return(plainRuns);
-        ParseBuffers.Return(buffers);
-        return spans;
-
-        // Helpers
-        // Graphics-state, color, marked-content and less frequent operators run outside the per-operation callback,
-        // so the callback keeps a small stack frame: the runtime clears a method's whole frame on every call.
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        void SaveGraphicsState() {
-            gstack.Push(new TextGraphicsState(ctm, font, size, leading, charSpacing, wordSpacing, hScale, textRise, fillColor, fillColorSpace, strokeColor, strokeColorSpace, fillOpacity, strokeOpacity, textRenderingMode, clipPath, blendMode, hasSoftMask, hasUnsupportedEffect, fillColorResolved, renderingIntent, fillColorSelection, strokeColorSelection, strokeWidth, strokeLineCap, strokeLineJoin, miterLimit, strokeDashIdentity, strokeColorResolved));
-            args.Clear();
-        }
-
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        void RestoreGraphicsState() {
-            if (gstack.Count > 0) {
-                ref readonly TextGraphicsState state = ref gstack.Top;
-                ctm = state.Ctm;
-                font = state.Font;
-                size = state.Size;
-                leading = state.Leading;
-                charSpacing = state.CharSpacing;
-                wordSpacing = state.WordSpacing;
-                hScale = state.HScale;
-                textRise = state.TextRise;
-                fillColor = state.FillColor;
-                fillColorSpace = state.FillColorSpace;
-                strokeColor = state.StrokeColor;
-                strokeColorSpace = state.StrokeColorSpace;
-                fillOpacity = state.FillOpacity;
-                strokeOpacity = state.StrokeOpacity;
-                textRenderingMode = state.TextRenderingMode;
-                clipPath = state.ClipPath;
-                blendMode = state.BlendMode;
-                hasSoftMask = state.HasSoftMask;
-                hasUnsupportedEffect = state.HasUnsupportedEffect;
-                fillColorResolved = state.FillColorResolved;
-                strokeColorResolved = state.StrokeColorResolved;
-                renderingIntent = state.RenderingIntent;
-                fillColorSelection = state.FillColorSelection;
-                strokeColorSelection = state.StrokeColorSelection;
-                strokeWidth = state.StrokeWidth;
-                strokeLineCap = state.StrokeLineCap;
-                strokeLineJoin = state.StrokeLineJoin;
-                miterLimit = state.MiterLimit;
-                strokeDashIdentity = state.StrokeDashIdentity;
-                gstack.DiscardTop();
-                CloseTextClips(gstack.Count, CurrentContentOrderKey());
-            } else {
-                ctm = Matrix2D.Identity;
-                fillColor = effectiveInitialFillColor;
-                fillColorSpace = effectiveInitialFillColorSpace;
-                strokeColor = effectiveInitialStrokeColor;
-                strokeColorSpace = effectiveInitialStrokeColorSpace;
-                fillOpacity = null;
-                strokeOpacity = null;
-                textRenderingMode = 0;
-                clipPath = null;
-                blendMode = OfficeBlendMode.Normal;
-                hasSoftMask = false;
-                hasUnsupportedEffect = initialUnsupportedEffect;
-                fillColorResolved = initialFillColorResolved && effectiveInitialFillColorSpace.Kind != PdfPageColorSpaceKind.Pattern;
-                strokeColorResolved = initialStrokeColorResolved && effectiveInitialStrokeColorSpace.Kind != PdfPageColorSpaceKind.Pattern;
-                renderingIntent = initialRenderingIntent;
-                fillColorSelection = effectiveInitialFillColorSelection;
-                strokeColorSelection = effectiveInitialStrokeColorSelection;
-                strokeWidth = initialStrokeWidth;
-                strokeLineCap = initialStrokeLineCap;
-                strokeLineJoin = initialStrokeLineJoin;
-                miterLimit = initialMiterLimit;
-                strokeDashIdentity = initialStrokeDashIdentity;
-                CloseTextClips(-1, CurrentContentOrderKey());
-            }
-            args.Clear();
         }
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
@@ -1041,7 +1065,7 @@ internal static partial class TextContentParser {
                     if (args.Count >= 1 && TryReadColorSpace(ToName(args[args.Count - 1]), out PdfPageColorSpace parsedColorSpace)) {
                         fillColorSelection = null;
                         fillColorSpace = parsedColorSpace;
-                        fillColorResolved = TryCreateInitialTextPaint(parsedColorSpace, renderingIntent,
+                        fillColorResolved = PdfPaintColorSelection.TryCreateInitial(parsedColorSpace, renderingIntent,
                             outputIntentColorTransform, out fillColorSelection, out OfficeColor initialSpaceFill);
                         if (fillColorResolved) fillColor = initialSpaceFill;
                     } else {
@@ -1056,7 +1080,7 @@ internal static partial class TextContentParser {
                     if (args.Count >= 1 && TryReadColorSpace(ToName(args[args.Count - 1]), out PdfPageColorSpace parsedStrokeColorSpace)) {
                         strokeColorSelection = null;
                         strokeColorSpace = parsedStrokeColorSpace;
-                        strokeColorResolved = TryCreateInitialTextPaint(parsedStrokeColorSpace, renderingIntent,
+                        strokeColorResolved = PdfPaintColorSelection.TryCreateInitial(parsedStrokeColorSpace, renderingIntent,
                             outputIntentColorTransform, out strokeColorSelection, out OfficeColor initialSpaceStroke);
                         if (strokeColorResolved) strokeColor = initialSpaceStroke;
                     } else {
@@ -1218,6 +1242,7 @@ internal static partial class TextContentParser {
         bool ShowTextRun(byte[] bytes, double paintOrder, bool forceCannotRestamp, double[]? kerningAfterByte = null,
             bool retryAsOperands = false) {
             if (!inText || bytes == null || bytes.Length == 0) return true;
+            if (GetVerticalFont() is { } verticalFont) return ShowVerticalTextRun(verticalFont, bytes, paintOrder);
             if (plainRuns is not null && unknownTextPosition is null && TryShowPlainRun(plainRuns, bytes, paintOrder, kerningAfterByte)) return true;
             if (onUnmappableText is null || !useLogicalTextFilters || requireMappedText) {
                 return ProcessTextRun(bytes, paintOrder, forceCannotRestamp, kerningAfterByte, retryAsOperands: false);
@@ -1238,6 +1263,30 @@ internal static partial class TextContentParser {
                 onUnmappableText(failure, CurrentContentStreamObjectNumber());
                 return true;
             }
+        }
+
+        // Drawing places the glyphs of a column one by one. Reading text keeps a column as one run.
+        PdfFontResource? GetVerticalFont() => !useLogicalTextFilters && twoByteFontForResource?.Invoke(font) is { VerticalMetrics: not null } vertical ? vertical : null;
+
+        // Each glyph hangs from its vertical origin, and the text position moves down the column (ISO 32000-1, 9.4.4 and 9.7.4.3).
+        bool ShowVerticalTextRun(PdfFontResource vertical, byte[] bytes, double paintOrder) {
+            for (int index = 0; index < bytes.Length;) {
+                cancellationCheck?.Invoke();
+                int length = Math.Min(vertical.GetCompositeCodeLength(bytes, index), bytes.Length - index);
+                var code = new byte[length];
+                Buffer.BlockCopy(bytes, index, code, 0, length);
+                index += length;
+                int? cid = vertical.PredefinedCMap is { } mapping
+                    ? mapping.Value.TryGetPaintedCid(code, 0, length, out int mapped) ? mapped : null
+                    : length == 2 ? (code[0] << 8) | code[1] : null;
+                (double advance, double originX, double originY) = vertical.VerticalMetrics!.Get(cid, GetGlyphWidth1000(code));
+                Matrix2D columnMatrix = textMatrix;
+                textMatrix = Matrix2D.Multiply(columnMatrix, Matrix2D.Translation(-originX / 1000D * size * hScale, -originY / 1000D * size));
+                ProcessTextRun(code, paintOrder, forceCannotRestamp: true, kerningAfterByte: null, retryAsOperands: false);
+                double spacing = charSpacing + (length == 1 && code[0] == 0x20 ? wordSpacing : 0D);
+                textMatrix = Matrix2D.Multiply(columnMatrix, Matrix2D.Translation(0D, advance / 1000D * size + spacing));
+            }
+            return true;
         }
 
         // The span and text position the complete path gives a filled run of independently mapped codes.
@@ -1591,7 +1640,7 @@ internal static partial class TextContentParser {
             OfficeColor visibleColor = ApplyTextOpacity(paintColor, useStrokePaint);
             PdfPageClipPath? spanClipPath = clipPath;
             if (onCompletedDrawingScope != null && !isHidden)
-                GetActiveDrawingActualTextState()?.ObserveDrawingText(isVisibleText,
+                GetActiveDrawingActualTextState()?.ObserveDrawingText(isVisibleText, paintedRun,
                     textRenderingMode == 3 && string.IsNullOrWhiteSpace(paintedRun), dx, pageHeight - dy);
             if (isHidden) {
                 // Hidden optional-content still advances text state but should not emit visible/logical spans.
@@ -2088,8 +2137,10 @@ internal static partial class TextContentParser {
         }
 
         void MoveByTextArrayAdjustment(double number) {
-            double delta = -number / 1000.0 * size * hScale;
-            textMatrix = Matrix2D.Multiply(textMatrix, Matrix2D.Translation(delta, 0));
+            double delta = -number / 1000.0 * size;
+            textMatrix = Matrix2D.Multiply(textMatrix, GetVerticalFont() != null
+                ? Matrix2D.Translation(0D, delta)
+                : Matrix2D.Translation(delta * hScale, 0D));
         }
 
         static string ToName(object o) { return o as string ?? string.Empty; }
@@ -2800,7 +2851,7 @@ internal static partial class TextContentParser {
                     fillColorSelection = null;
                     if (args.Count >= 1 && TryReadColorSpace(ToName(args[args.Count - 1]), out PdfPageColorSpace parsedColorSpace)) {
                         fillColorSpace = parsedColorSpace;
-                        fillColorResolved = TryCreateInitialTextPaint(parsedColorSpace, renderingIntent,
+                        fillColorResolved = PdfPaintColorSelection.TryCreateInitial(parsedColorSpace, renderingIntent,
                             outputIntentColorTransform, out fillColorSelection, out OfficeColor initialSpaceFill);
                         if (fillColorResolved) fillColor = initialSpaceFill;
                     } else {
@@ -2814,7 +2865,7 @@ internal static partial class TextContentParser {
                     strokeColorSelection = null;
                     if (args.Count >= 1 && TryReadColorSpace(ToName(args[args.Count - 1]), out PdfPageColorSpace parsedStrokeColorSpace)) {
                         strokeColorSpace = parsedStrokeColorSpace;
-                        strokeColorResolved = TryCreateInitialTextPaint(parsedStrokeColorSpace, renderingIntent,
+                        strokeColorResolved = PdfPaintColorSelection.TryCreateInitial(parsedStrokeColorSpace, renderingIntent,
                             outputIntentColorTransform, out strokeColorSelection, out OfficeColor initialSpaceStroke);
                         if (strokeColorResolved) strokeColor = initialSpaceStroke;
                     } else {

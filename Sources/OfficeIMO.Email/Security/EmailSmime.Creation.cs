@@ -4,7 +4,7 @@ using OfficeIMO.Security;
 
 namespace OfficeIMO.Email;
 
-public static partial class EmailSmime {
+internal static partial class EmailSmime {
     /// <summary>Creates a clear-signed or opaque-signed S/MIME message.</summary>
     public static EmailSmimeCreationResult Sign(
         EmailDocument document,

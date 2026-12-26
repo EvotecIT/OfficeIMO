@@ -10,7 +10,8 @@ internal static partial class PdfWriter {
 
     private static double MeasureImportedTableTextWidth(TableCellLayout cell,
         PdfStandardFont font, double size, PdfCreateOptions? options, double runFontSizeScale = 1D, double minimumShrinkFontSize = 0D,
-        bool wholeLine = false, bool objectsOnly = false, TableCellTextLayout? noWrapLayout = null) {
+        bool wholeLine = false, bool objectsOnly = false, TableCellTextLayout? noWrapLayout = null,
+        bool exactIndents = false, bool earlierLayoutIndents = false) {
         TableCellTextLayout layout = noWrapLayout ?? CreateImportedTableNoWrapLayout(cell, font, size, options,
             runFontSizeScale, minimumShrinkFontSize);
         double minimum = 0D;
@@ -19,22 +20,32 @@ internal static partial class PdfWriter {
             var line = layout.Lines[lineIndex];
             // An empty paragraph paints nothing, so a spacer column keeps its source width despite the paragraph's indent.
             if (MeasureRichLineWidth(line, options) <= 0D) continue;
+            // An automatic table lets text hang into the cell margins, which makes it ask for less.
+            double leastIndents = exactIndents ? double.MinValue : 0D;
             double indents = layout.LineWidths != null
-                ? Math.Max(0D, TableCellNoWrapWidth - layout.LineWidths[lineIndex]) : 0D;
+                ? Math.Max(leastIndents, TableCellNoWrapWidth - layout.LineWidths[lineIndex]) : 0D;
             double firstLineIndents = indents;
             bool startsParagraph = false;
-            if (wholeLine || cell.NoWrap) {
-                minimum = Math.Max(minimum, MeasureRichLineWidth(line, options) + indents);
-                continue;
-            }
+            PdfTableCellParagraph? paragraph = null;
             if (layout.ParagraphRanges is { Count: > 0 } ranges) {
                 while (paragraphIndex + 1 < ranges.Count && ranges[paragraphIndex + 1].StartLine <= lineIndex)
                     paragraphIndex++;
-                PdfTableCellParagraph paragraph = ranges[paragraphIndex].Paragraph;
+                paragraph = ranges[paragraphIndex].Paragraph;
                 startsParagraph = ranges[paragraphIndex].StartLine == lineIndex;
+                if (earlierLayoutIndents) {
+                    indents = GetEarlierLayoutIndents(paragraph);
+                    firstLineIndents = indents + (startsParagraph ? GetEarlierLayoutMarkerTabGrowth(line, paragraph) : 0D);
+                }
+            }
+            if (wholeLine || cell.NoWrap) {
+                minimum = Math.Max(minimum, MeasureRichLineWidth(line, options) + firstLineIndents);
+                continue;
+            }
+            if (paragraph != null && !earlierLayoutIndents) {
                 // Only the opening word of a hanging paragraph is sure to have the first line's
                 // extra room. Any later word may need the full body indent.
-                indents = Math.Max(indents, Math.Max(0D, paragraph.LeftIndent.ToPoints() + paragraph.RightIndent.ToPoints()));
+                double bodyIndents = paragraph.LeftIndent.ToPoints() + paragraph.RightIndent.ToPoints();
+                indents = exactIndents ? bodyIndents : Math.Max(indents, Math.Max(0D, bodyIndents));
             }
             if (objectsOnly) {
                 // A constrained source grid can wrap text below its word
@@ -74,6 +85,24 @@ internal static partial class PdfWriter {
             minimum = Math.Max(minimum, MeasureWord());
         }
         return minimum;
+    }
+
+    // Layouts before Word 2013 size a column as if every word stood at the hanging first line, and leave a positive
+    // first-line indent out.
+    private static double GetEarlierLayoutIndents(PdfTableCellParagraph paragraph) =>
+        paragraph.LeftIndent.ToPoints() + paragraph.RightIndent.ToPoints() + Math.Min(0D, paragraph.FirstLineIndent.ToPoints());
+
+    // They also make the tab after a list marker as wide as the whole left indent, measured from where the marker starts.
+    private static double GetEarlierLayoutMarkerTabGrowth(System.Collections.Generic.IReadOnlyList<RichSeg> line, PdfTableCellParagraph paragraph) {
+        double marker = 0D;
+        foreach (RichSeg segment in line) {
+            if (segment.LeadingSpace || segment.LeadingIsTab) return 0D;
+            double width = GetRichSegmentWidth(segment);
+            if (segment.InlineElement is PdfInlineBox { IsTextSpacer: true })
+                return paragraph.LeftIndent.ToPoints() > marker ? paragraph.LeftIndent.ToPoints() - marker - width : 0D;
+            marker += width;
+        }
+        return 0D;
     }
 
     private static double MeasureImportedTableWordMinimumWithIndents(System.Collections.Generic.IReadOnlyList<RichSeg> segments,

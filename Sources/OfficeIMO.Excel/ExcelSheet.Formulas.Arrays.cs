@@ -93,7 +93,8 @@ namespace OfficeIMO.Excel {
                     bool supported = IsSupportedArrayExpression(formula);
                     ScalarExpressionNode? operatorPlan = dynamic && (!supported || formula.TrimStart().StartsWith("{", StringComparison.Ordinal))
                         ? GetArrayOperatorPlan(formula) : null;
-                    if (!supported && operatorPlan == null && !YieldsArray(formula)) continue;
+                    // An array formula entered over several cells fills them all, even with one value.
+                    if (!supported && operatorPlan == null && (dynamic || top == bottom && left == right) && !YieldsArray(formula)) continue;
                     var owner = new FixedArrayOwner { Cell = candidate, Top = top, Left = left,
                         Bottom = bottom, Right = right, Dynamic = dynamic, OperatorPlan = operatorPlan };
                     if (dynamic && ExcelFormulaExpressionParser.TryParseFunctionCall(formula, out var call)
@@ -170,7 +171,14 @@ namespace OfficeIMO.Excel {
             FixedArrayOwner? dynamicOwner = null;
             if (cell.HasCellMetaIndex && _formulaEvaluationCache != null)
                 GetFixedArraySheetIndex().DynamicByCell.TryGetValue(cell, out dynamicOwner);
-            if (dynamicOwner == null && !IsSupportedArrayExpression(formula) && !YieldsArray(formula)) return TryEvaluateFormulaValue(formula, out result);
+            if (dynamicOwner == null && !IsSupportedArrayExpression(formula) && !YieldsArray(formula)) {
+                if (!TryEvaluateFormulaValue(formula, out result)) return false;
+                object? metadata = null;
+                return !TryFixedArrayBounds(cell.FormulaReference ?? string.Empty, out int top, out int left, out int bottom, out int right)
+                    || top == bottom && left == right || cell.HasCellMetaIndex && IsDynamicArrayFormula(cell, ref metadata)
+                    || TryGetFormulaArrayCellCount(top, left, bottom, right, out _)
+                        && TryPublishFixedArray(cell, formula, new FormulaArrayValue(1, 1, new[] { NormalizeLookupResult(result) }), top, left, bottom, right, out result);
+            }
             FormulaArgumentValue previousError = _formulaReferenceError;
             _formulaReferenceError = default;
             try {
@@ -214,6 +222,13 @@ namespace OfficeIMO.Excel {
             }
             array = new FormulaArrayValue(array.Rows, array.Columns, output, array.IsScalarArgument);
             if (dynamicOwner != null) return TryPlanDynamicArray(dynamicOwner, array, out result);
+            return TryPublishFixedArray(cell, formula, array, r1, c1, r2, c2, out result);
+        }
+
+        /// <summary>Lays a result over the cells of its array formula, unless one of them holds another formula or is merged.</summary>
+        private bool TryPublishFixedArray(ExcelFormulaCell cell, string formula, FormulaArrayValue array, int r1, int c1, int r2, int c2,
+            out FormulaArgumentValue result) {
+            result = default;
             if (array.Rows != r2 - r1 + 1 || array.Columns != c2 - c1 + 1) array = FitFixedArray(formula, array, r2 - r1 + 1, c2 - c1 + 1);
             // Imported or subsequently edited ranges can contain another formula.
             // Never replace that formula with an array cache.
@@ -322,7 +337,10 @@ namespace OfficeIMO.Excel {
             if ((call == null || !call.IsBuiltIn) && expression.IndexOf('(') >= 0
                 && TryGetLambdaInvocation(expression, out FormulaLambda lambda, out string lambdaArguments))
                 return TryEvaluateLambdaArrayResult(lambda, lambdaArguments, depth, out array);
-            if (function == "REPLACE") return TryEvaluateArrayReplaceText(call!.Arguments, depth, out array);
+            if (function == "REPLACE" && !SplitFormulaArguments(call!.Arguments, preserveEmpty: true).Skip(1).Any(token => OperandYieldsArray(token, 0)))
+                return TryEvaluateArrayReplaceText(call!.Arguments, depth, out array);
+            if (function is "N" or "T" && HasReferenceList(function, call!.Arguments))
+                return TryEvaluateElementwiseCall(call.Name, function, SplitFormulaArguments(call.Arguments, preserveEmpty: true), depth, out array);
             if (IsInformationProjection(function)) return TryEvaluateInformationArray(function, call!.Arguments, depth, out array);
             if (IsLegacyCharacterFunction(function)) return TryEvaluateLegacyCharacterArray(function, call!.Arguments, depth, out array);
             if (IsTrimRangeFunction(function)) return TryEvaluateTrimRange(call!, depth, out array);
@@ -332,8 +350,8 @@ namespace OfficeIMO.Excel {
             if (IsRegexTextFunction(function)) return TryEvaluateRegexTextArray(function, call!.Arguments, depth, out array);
             if (function == "VALUE") return TryEvaluateValueConversionArray(call!.Arguments, depth, out array);
             if (function == "INDEX") {
-                return TrySelectIndexSource(call!.Arguments, out FormulaLookupSource selected)
-                    && TryMaterializeLookupArray(selected, out array);
+                return TryEvaluateIndexArray(call!.Arguments, depth, out array)
+                    || TrySelectIndexSource(call.Arguments, out FormulaLookupSource selected) && TryMaterializeLookupArray(selected, out array);
             }
             if (function is "XLOOKUP" or "XMATCH") {
                 IReadOnlyList<string> searchArgs = SplitFormulaArguments(call!.Arguments, preserveEmpty: true);
@@ -391,6 +409,11 @@ namespace OfficeIMO.Excel {
             if (function == "SEQUENCE") return TryEvaluateSequence(SplitFormulaArguments(call!.Arguments, preserveEmpty: true), out array);
             var args = SplitFormulaArguments(call!.Arguments, preserveEmpty: true);
             if (args.Count < 1 || !TryEvaluateArrayValue(args[0], depth + 1, out FormulaArrayValue input)) return false;
+            // SORT(FILTER(...)) without a match is the error FILTER gives, which IFERROR can then replace.
+            if (input.IsScalarArgument && input.First.IsError && !input.First.IsUnevaluatedFormulaCache) {
+                array = input;
+                return args.Count <= (function == "SORT" ? 4 : 3) && (function != "FILTER" || args.Count > 1) && CanEvaluateArguments(args, 1, depth);
+            }
             if (function == "FILTER") return TryEvaluateArrayFilter(args, input, depth, out array);
             if (function == "SORT") return TryEvaluateArraySort(args, input, out array);
             if (function == "UNIQUE") return TryEvaluateArrayUnique(args, input, out array);

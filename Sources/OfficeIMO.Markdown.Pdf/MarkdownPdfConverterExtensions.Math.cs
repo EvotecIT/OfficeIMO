@@ -65,6 +65,7 @@ public static partial class MarkdownPdfConverterExtensions {
             out OfficeDrawing drawing, out OfficeMathLayoutMetrics metrics) {
             drawing = null!;
             metrics = default;
+            if (string.IsNullOrWhiteSpace(tex)) return false;
             OfficeMathExpression expression;
             try {
                 expression = OfficeMathMarkup.FromLatex(tex);

@@ -32,6 +32,19 @@ public sealed class ExcelChartAutomaticAppearanceTests {
         Assert.Equal(ReadReference().Single(chart => chart.Number == number).Fills, fills.Distinct().ToArray());
     }
 
+    // The title, lines and frame that the Excel export shows for a chart without stored formatting.
+    [Fact]
+    public void AutomaticFrameMatchesTheExcelExport() {
+        using ExcelDocument document = ExcelDocument.Load(Path.Combine(FixtureFolder, "automatic-colors.xlsx"));
+
+        Assert.True(document.Sheets.Single(sheet => sheet.Name == "Chart1").Charts.Single().TryGetSnapshot(out ExcelChartInfo snapshot));
+
+        OfficeChartStyle style = snapshot.Style!;
+        Assert.Equal((18D, OfficeFontStyle.Regular, "Arial"), (style.TitleFontSize.ToPoints(), style.TitleFontStyle, style.TitleFontFamily));
+        Assert.Equal(OfficeColor.Black, style.ValueGridlineColor);
+        Assert.Equal((true, "898989"), (style.ShowBorder, style.BorderColor.ToRgbHex()));
+    }
+
     [Fact]
     public void StockChartExportsAsALineProjectionWithHighLowLines() {
         using ExcelDocument document = ExcelDocument.Load(Path.Combine(FixtureFolder, "automatic-colors.xlsx"));

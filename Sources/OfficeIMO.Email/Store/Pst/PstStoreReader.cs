@@ -33,6 +33,7 @@ internal sealed partial class PstStoreReader {
         MapiKnownProperties.PidTag.RenderingPosition, MapiKnownProperties.PidTag.AttachLongPathname,
         MapiKnownProperties.PidTag.AttachMimeTag, MapiKnownProperties.PidTag.AttachContentId,
         MapiKnownProperties.PidTag.AttachContentLocation, MapiKnownProperties.PidTag.AttachmentHidden,
+        MapiKnownProperties.PidTag.AttachmentContactPhoto,
         MapiKnownProperties.PidTag.InternetCodepage, MapiKnownProperties.PidTag.CodePageId,
         MapiKnownProperties.PidTag.MessageCodepage);
     private static readonly ISet<ushort> DeferredAttachmentPropertyIds =
@@ -49,7 +50,7 @@ internal sealed partial class PstStoreReader {
         MapiKnownProperties.PidTag.IpmDraftsEntryId);
     private readonly EmailStoreReaderOptions _options;
     private readonly EmailStoreSessionLifetime _lifetime;
-    private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
     private readonly Dictionary<uint, PstNodeReference> _folderNodes = new Dictionary<uint, PstNodeReference>();
     private readonly List<EmailStoreFolderInfo> _folderInfos = new List<EmailStoreFolderInfo>();
     private CancellationToken _cancellationToken;
@@ -62,8 +63,6 @@ internal sealed partial class PstStoreReader {
     private EmailStoreFormat _format;
     private string? _displayName;
     private long _sourceLength;
-    private PstAttachmentAggregateBudget _attachmentBudget;
-    private bool _completeIndexesLoaded;
     private bool _isPasswordProtected;
     private bool _isOfficeImoWriterStore;
 
@@ -71,14 +70,13 @@ internal sealed partial class PstStoreReader {
         EmailStoreSessionLifetime? lifetime = null) {
         _options = options;
         _lifetime = lifetime ?? new EmailStoreSessionLifetime();
-        _attachmentBudget = new PstAttachmentAggregateBudget(options.MaxTotalAttachmentBytes);
     }
 
     internal EmailStoreFormat Format => _format;
     internal string? DisplayName => _displayName;
     internal long SourceLength => _sourceLength;
     internal IReadOnlyList<EmailStoreFolderInfo> Folders => _folderInfos;
-    internal IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
+    internal IReadOnlyList<EmailDiagnostic> Diagnostics => _diagnostics;
     internal bool IsPasswordProtected => _isPasswordProtected;
     internal bool IsOfficeImoWriterStore => _isOfficeImoWriterStore;
 
@@ -86,51 +84,11 @@ internal sealed partial class PstStoreReader {
         EmailStoreValidationOptions options, CancellationToken cancellationToken) =>
         Ndb.ValidateStructure(options, cancellationToken);
 
-    internal EmailStoreReadResult Read(Stream stream, EmailStoreFormat format,
-        CancellationToken cancellationToken) {
-        Open(stream, format, loadCompleteIndexes: true, cancellationToken);
-        var store = new EmailStore { Format = format, DisplayName = _displayName };
-        var folders = new Dictionary<uint, EmailStoreFolder>();
-        foreach (EmailStoreFolderInfo info in _folderInfos) {
-            uint nid = ParseId(info.Id.Value);
-            var folder = new EmailStoreFolder(info.Id.Value, info.ParentId?.Value, info.Name,
-                info.SpecialFolderKind, info.ClassificationSource,
-                info.ContainerClass, info.IsSearchFolder, info.MapiProperties);
-            folders.Add(nid, folder);
-            store.MutableFolders.Add(folder);
-        }
-
-        List<ItemSelection> selections = EnumerateSelections(
-                folders.Keys, includeRegularItems: true,
-                _options.IncludeAssociatedItems, _options.IncludeOrphanedItems)
-            .Take(_options.MaxItemCount == int.MaxValue ? int.MaxValue : _options.MaxItemCount + 1)
-            .ToList();
-        if (selections.Count > _options.MaxItemCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
-                selections.Count, _options.MaxItemCount);
-        }
-
-        ResetAttachmentBudget();
-        foreach (ItemSelection selection in selections) {
-            _cancellationToken.ThrowIfCancellationRequested();
-            EmailStoreFolder folder = folders[selection.FolderNid];
-            EmailStoreItem item = ReadItem(selection.Node, folder.Id.Value, format,
-                selection.IsAssociated, selection.IsOrphaned, EmailStoreItemReadOptions.Defaults,
-                selection.Summary);
-            if (selection.IsAssociated) folder.MutableAssociatedItems.Add(item);
-            else folder.MutableItems.Add(item);
-        }
-        return new EmailStoreReadResult(store, _diagnostics.ToArray(), stream.Length);
-    }
-
-    internal void Open(Stream stream, EmailStoreFormat format, bool loadCompleteIndexes,
-        CancellationToken cancellationToken) {
+    internal void Open(Stream stream, EmailStoreFormat format, CancellationToken cancellationToken) {
         _cancellationToken = cancellationToken;
         _format = format;
         _sourceLength = stream.Length;
         _displayName = null;
-        ResetAttachmentBudget();
-        _completeIndexesLoaded = loadCompleteIndexes;
         _diagnostics.Clear();
         _folderNodes.Clear();
         _folderInfos.Clear();
@@ -146,7 +104,6 @@ internal sealed partial class PstStoreReader {
 
         PstHeader header = PstHeader.Read(stream, format);
         _ndb = new PstNdbReader(stream, header, _options, cancellationToken);
-        if (loadCompleteIndexes) Ndb.LoadIndexes();
 
         if (TryGetNode(0x61, out PstNodeReference? nameToIdNode) && nameToIdNode != null) {
             const string location = "named-properties";
@@ -185,11 +142,11 @@ internal sealed partial class PstStoreReader {
         List<PstNodeReference> folderNodes = EnumerateNodes()
             .Where(node => node.Type == 0x02 || node.Type == 0x03)
             .OrderBy(node => node.Nid)
-            .Take(_options.MaxFolderCount + 1)
+            .Take(_options.MaxFolders + 1)
             .ToList();
-        if (folderNodes.Count > _options.MaxFolderCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount),
-                folderNodes.Count, _options.MaxFolderCount);
+        if (folderNodes.Count > _options.MaxFolders) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders),
+                folderNodes.Count, _options.MaxFolders);
         }
 
         var folderIds = new HashSet<uint>(folderNodes.Select(node => node.Nid));
@@ -200,7 +157,7 @@ internal sealed partial class PstStoreReader {
             // other data hides what it holds, so that is reported.
             if (_folderNodes.TryGetValue(node.Nid, out PstNodeReference? kept)) {
                 if (kept.DataBid != node.DataBid || kept.SubnodeBid != node.SubnodeBid) {
-                    _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
+                    _diagnostics.Add(EmailDiagnostic.CatalogOmission(
                         "EMAIL_STORE_PST_FOLDER_DUPLICATE",
                         "The node B-tree lists the folder twice with different data; the second record was skipped.",
                         string.Concat("folder/", FormatId(node.Nid))));
@@ -326,13 +283,14 @@ internal sealed partial class PstStoreReader {
         }
         var result = new HashSet<uint> { requested };
         if (!options.IncludeDescendants) return result;
-        bool added;
-        do {
-            added = false;
-            foreach (PstNodeReference folder in _folderNodes.Values) {
-                if (result.Contains(folder.ParentNid) && result.Add(folder.Nid)) added = true;
+        ILookup<uint, uint> children = _folderNodes.Values.ToLookup(folder => folder.ParentNid, folder => folder.Nid);
+        var pending = new Queue<uint>();
+        pending.Enqueue(requested);
+        while (pending.Count > 0) {
+            foreach (uint child in children[pending.Dequeue()]) {
+                if (result.Add(child)) pending.Enqueue(child);
             }
-        } while (added);
+        }
         return result;
     }
 
@@ -406,8 +364,8 @@ internal sealed partial class PstStoreReader {
     private static void ObserveTableSelection(ItemSelection selection, HashSet<uint>? referenced,
         bool requireIndexedContents) {
         bool duplicate = referenced != null && !referenced.Add(selection.Node.Nid);
-        if (requireIndexedContents && (selection.Node.ParentNid != selection.FolderNid || duplicate)) {
-            throw new InvalidDataException("A staged PST contents row has inconsistent or duplicate folder membership.");
+        if (requireIndexedContents && duplicate) {
+            throw new InvalidDataException("A staged PST contents row has duplicate folder membership.");
         }
     }
 
@@ -437,7 +395,7 @@ internal sealed partial class PstStoreReader {
             int? rawNid = row.GetNullableMapiValue(MapiKnownProperties.PidTag.LtpRowId);
             if (!rawNid.HasValue) {
                 if (!missingRowIdReported) {
-                    _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
+                    _diagnostics.Add(EmailDiagnostic.CatalogOmission(
                         "EMAIL_STORE_PST_CONTENTS_ROW_ID_MISSING",
                         "At least one contents-table row has no readable item identifier.", location));
                     missingRowIdReported = true;
@@ -448,10 +406,23 @@ internal sealed partial class PstStoreReader {
             if (!TryGetNode(nid, out PstNodeReference? itemNode) ||
                 itemNode == null ||
                 itemNode.Type != (isAssociated ? 0x08 : 0x04)) {
-                _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
+                _diagnostics.Add(EmailDiagnostic.CatalogOmission(
                     "EMAIL_STORE_PST_CONTENTS_ITEM_MISSING",
                     string.Concat("The ", kind, " table references unavailable item NID 0x",
                         nid.ToString("X", CultureInfo.InvariantCulture), "."),
+                    location));
+                continue;
+            }
+            if (itemNode.ParentNid != folderNid) {
+                // A search folder lists messages that other folders hold, so its rows are not a loss.
+                if (_folderNodes[folderNid].Type == 0x03) continue;
+                _diagnostics.Add(EmailDiagnostic.CatalogOmission(
+                    "EMAIL_STORE_PST_CONTENTS_ITEM_INCONSISTENT",
+                    string.Concat("The ", kind, " table lists item NID 0x", nid.ToString("X", CultureInfo.InvariantCulture),
+                        ", which belongs to folder NID 0x", itemNode.ParentNid.ToString("X", CultureInfo.InvariantCulture),
+                        _folderNodes.ContainsKey(itemNode.ParentNid)
+                            ? ". Include orphaned items to read it when that folder does not list it."
+                            : ". The store has no such folder."),
                     location));
                 continue;
             }
@@ -509,7 +480,7 @@ internal sealed partial class PstStoreReader {
     }
 
     private void AddTableDiagnostic(Exception exception, string location) {
-        _diagnostics.Add(new EmailStoreDiagnostic(
+        _diagnostics.Add(EmailDiagnostic.ForStore(
             "EMAIL_STORE_PST_TABLE_CONTEXT",
             exception.Message,
             OfficeDiagnosticSeverity.Error,
@@ -517,7 +488,7 @@ internal sealed partial class PstStoreReader {
     }
 
     private void AddTableCellDiagnostic(string message, string location) {
-        _diagnostics.Add(new EmailStoreDiagnostic(
+        _diagnostics.Add(EmailDiagnostic.ForStore(
             "EMAIL_STORE_PST_TABLE_CELL",
             message,
             OfficeDiagnosticSeverity.Warning,
@@ -525,16 +496,14 @@ internal sealed partial class PstStoreReader {
     }
 
     private void AddMissingParentDiagnostic(PstNodeReference node) {
-        _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
+        _diagnostics.Add(EmailDiagnostic.CatalogOmission(
             "EMAIL_STORE_PST_ORPHAN_ITEM",
             string.Concat("Item 0x", node.Nid.ToString("X", CultureInfo.InvariantCulture),
                 " references a folder that is not present in the NBT."),
             string.Concat("item/0x", node.Nid.ToString("X", CultureInfo.InvariantCulture))));
     }
 
-    private IEnumerable<PstNodeReference> EnumerateNodes() => _completeIndexesLoaded
-        ? Ndb.Nodes.Values
-        : Ndb.EnumerateNodes(_cancellationToken);
+    private IEnumerable<PstNodeReference> EnumerateNodes() => Ndb.EnumerateNodes(_cancellationToken);
 
     private bool TryGetNode(uint nid, out PstNodeReference? node) =>
         Ndb.TryGetNode(nid, out node, _cancellationToken);
@@ -546,7 +515,7 @@ internal sealed partial class PstStoreReader {
 
     private static uint ParseId(string id) {
         if (id == null || id.Length != 12 || !id.StartsWith("pst:", StringComparison.Ordinal)) {
-            throw new ArgumentException("The value is not a valid PST/OST item or folder identifier.", nameof(id));
+            throw UnknownId();
         }
         uint nid = 0;
         for (int index = 4; index < id.Length; index++) {
@@ -556,13 +525,16 @@ internal sealed partial class PstStoreReader {
                 : character >= 'a' && character <= 'f' ? character - 'a' + 10
                 : -1;
             if (digit < 0) {
-                throw new ArgumentException(
-                    "The value is not a valid PST/OST item or folder identifier.", nameof(id));
+                throw UnknownId();
             }
             nid = checked((nid << 4) | (uint)digit);
         }
         return nid;
     }
+
+    // An identifier of another store is unknown here, whatever it looks like.
+    private static KeyNotFoundException UnknownId() =>
+        new KeyNotFoundException("The item or folder identifier does not belong to this PST/OST session.");
 
     private ISet<ushort> GetSummaryPropertyIds() {
         var result = new HashSet<ushort>(SummaryPropertyIds);

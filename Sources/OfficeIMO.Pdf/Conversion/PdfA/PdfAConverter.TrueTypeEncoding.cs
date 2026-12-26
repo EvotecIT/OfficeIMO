@@ -14,7 +14,7 @@ internal sealed partial class PdfAConverter {
         if (GetName(font, "Subtype") != "TrueType" || TrueTypeProgramOf(descriptor) is not PdfStream program) return;
         int flags = Resolve(descriptor.Items.TryGetValue("Flags", out PdfObject? flagValue) ? flagValue : null) is PdfNumber number ? (int)number.Value : 0;
         if ((flags & 4) != 0) {
-            FixSymbolicTrueTypeEncoding(use, program, location);
+            FixSymbolicTrueTypeEncoding(use, descriptor, program, location);
             return;
         }
         if (StreamDecoder.TryDecode(program, _document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] data, _objects) && ReadCmapEncodings(data) is { Count: 1 } maps && maps[0] == (3, 0)) {
@@ -22,28 +22,29 @@ internal sealed partial class PdfAConverter {
             if (Change(PdfAConversionChangeKind.FontDescriptorUpdated, location,
                     "Marked the TrueType font as symbolic, as PDF/A requires of a program whose only character map is a symbol one; every code selects the same glyph.", font)) {
                 descriptor.Items["Flags"] = new PdfNumber((flags | 4) & ~32);
-                FixSymbolicTrueTypeEncoding(use, program, location);
+                FixSymbolicTrueTypeEncoding(use, descriptor, program, location);
             }
             return;
         }
         PdfObject? encoding = Resolve(font.Items.TryGetValue("Encoding", out PdfObject? encodingValue) ? encodingValue : null);
         if (encoding is PdfName { Name: "WinAnsiEncoding" or "MacRomanEncoding" }) return;
         if (encoding is PdfDictionary existing && GetName(existing, "BaseEncoding") is string declared && declared is "WinAnsiEncoding" or "MacRomanEncoding") {
-            if (!existing.Items.ContainsKey("Differences")) return;
+            if (_part != 1 && !existing.Items.ContainsKey("Differences")) return;
             string?[] declaredNames = BuildSimpleEncoding(font);
             string?[] baseNames = PdfFontEncodingNames.Get(declared)!;
-            if (HasWindowsUnicodeCmap(program)) {
+            if (_part != 1 && HasWindowsUnicodeCmap(program)) {
                 ListDifferences(use, existing, declaredNames, baseNames, location);
                 return;
             }
             // Differences need a (3,1) cmap. Entries for codes the pages never draw can go without changing any glyph.
             if (use.Codes.Any(code => !string.Equals(declaredNames[code], baseNames[code], StringComparison.Ordinal))) {
                 AddViolation(PdfAConversionRefusalReason.FontEncodingNotCompliant, location,
-                    "The embedded TrueType font changes drawn codes with Differences but has no Windows Unicode cmap, which PDF/A requires.", font);
+                    _part == 1 ? "The embedded TrueType font changes drawn codes with Differences, which PDF/A-1 forbids; choose PDF/A-2 or later."
+                        : "The embedded TrueType font changes drawn codes with Differences but has no Windows Unicode cmap, which PDF/A requires.", font);
                 return;
             }
             if (Change(PdfAConversionChangeKind.FontDescriptorUpdated, location,
-                    "Removed encoding Differences for codes the pages never draw, which PDF/A forbids without a Windows Unicode cmap.", font)) {
+                    "Declared the encoding by name, without Differences for codes the pages never draw, as this PDF/A part requires for the font.", font)) {
                 font.Items["Encoding"] = new PdfName(declared);
             }
             return;
@@ -63,7 +64,7 @@ internal sealed partial class PdfAConverter {
 
         names = names.Select((name, code) => name is null || !use.Codes.Contains(code) ? name : GetListedGlyphName(name) ?? name).ToArray();
         bool namesAreStandard = use.Codes.All(code => names[code] is null || GetListedGlyphName(names[code]!) is not null);
-        if (namesAreStandard && HasWindowsUnicodeCmap(program)) {
+        if (_part != 1 && namesAreStandard && HasWindowsUnicodeCmap(program)) {
             if (Change(PdfAConversionChangeKind.FontDescriptorUpdated, location,
                     "Declared WinAnsi encoding with differences that select the same glyph names for every drawn code, as PDF/A requires for TrueType fonts.", font)) {
                 string?[] winAnsi = PdfFontEncodingNames.Get("WinAnsiEncoding")!;
@@ -115,7 +116,7 @@ internal sealed partial class PdfAConverter {
     /// PDF/A selects the glyphs of a symbolic TrueType font by code alone, so the font has no Encoding and its program has a
     /// (3,0) cmap or a single one. An Encoding that names the same glyphs is removed, keeping its text in a ToUnicode map.
     /// </summary>
-    private void FixSymbolicTrueTypeEncoding(FontUse use, PdfStream program, string location) {
+    private void FixSymbolicTrueTypeEncoding(FontUse use, PdfDictionary descriptor, PdfStream program, string location) {
         PdfDictionary font = use.Font;
         if (!StreamDecoder.TryDecode(program, _document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] data, _objects)) return;
         List<(int Platform, int Encoding)> cmaps = ReadCmapEncodings(data);
@@ -124,6 +125,7 @@ internal sealed partial class PdfAConverter {
                 "The embedded symbolic TrueType font has several character maps but no Windows symbol one, which PDF/A requires.", font);
             return;
         }
+        if (_part == 1 && cmaps.Count > 1) KeepSymbolCharacterMap(descriptor, program, data, location);
         if (Resolve(font.Items.TryGetValue("Encoding", out PdfObject? encoding) ? encoding : null) is null or PdfNull) return;
         Func<byte, string> decode = CreateNameDecoder(font);
         List<int> different = use.Codes.Where(code => PdfTrueTypeUnicodeCmap.ResolveNamedCodeGlyph(data, code, decode) is int named && named > 0 &&

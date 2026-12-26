@@ -78,21 +78,24 @@ internal static partial class OfficeJpegReader {
         private long _reservedBytes;
         private bool _orientationCanvasReserved;
 
-        public static BaselineState Create(JpegFrame frame, int orientation, long retainedEncodedBytes, bool preserveRaw16 = false) {
+        public static BaselineState Create(JpegFrame frame, int orientation, long retainedEncodedBytes, bool preserveRaw16 = false,
+            int reduction = 1) {
+            JpegFrame output = ReduceFrame(frame, reduction);
             var mcuWidth = frame.MaxH * 8;
             var mcuHeight = frame.MaxV * 8;
             var mcuCols = (frame.Width + mcuWidth - 1) / mcuWidth;
             var mcuRows = (frame.Height + mcuHeight - 1) / mcuHeight;
             var components = new BaselineComponentState[frame.ComponentCount];
             if (!TryInitializeDecodeWorkingSet(
-                    retainedEncodedBytes, frame.Width, frame.Height, orientation, out long aggregateBytes, Math.Max(4, frame.ComponentCount), preserveRaw16 ? 2 : 1)) {
+                    retainedEncodedBytes, output.Width, output.Height, orientation, out long aggregateBytes, Math.Max(4, frame.ComponentCount), preserveRaw16 ? 2 : 1)) {
                 throw new FormatException(JpegDimensionsLimitMessage);
             }
             for (var i = 0; i < frame.ComponentCount; i++) {
                 var component = frame.Components[i];
                 var blocksPerRow = OfficeRasterGuards.EnsureByteCount((long)mcuCols * component.H, JpegDimensionsLimitMessage);
                 var blocksPerCol = OfficeRasterGuards.EnsureByteCount((long)mcuRows * component.V, JpegDimensionsLimitMessage);
-                components[i] = new BaselineComponentState(component, blocksPerRow, blocksPerCol, ref aggregateBytes, frame.Precision);
+                components[i] = new BaselineComponentState(component, blocksPerRow, blocksPerCol, ref aggregateBytes, frame.Precision,
+                    blockSize: 8 / reduction);
             }
 
             return new BaselineState {
@@ -173,6 +176,8 @@ internal static partial class OfficeJpegReader {
         public byte[] BlockPixels;
         public int[] BlockWorkspace;
         public int Stride;
+        /// <summary>Samples each block keeps along an axis: 8, or fewer when the image is decoded at a reduced size.</summary>
+        public readonly int BlockSize;
         public int BlocksPerRow;
         public int BlocksPerCol;
         public int PrevDc;
@@ -184,14 +189,15 @@ internal static partial class OfficeJpegReader {
         // Progressive decoding reserves the plane with the rest of its working set but
         // allocates it only when the image is rendered through component planes.
         public BaselineComponentState(Component component, int blocksPerRow, int blocksPerCol, ref long aggregateBytes, int precision = 8,
-            bool allocatePlane = true) {
+            bool allocatePlane = true, int blockSize = 8) {
+            BlockSize = blockSize;
             Component = component;
             BlocksPerRow = blocksPerRow;
             BlocksPerCol = blocksPerCol;
-            Stride = OfficeRasterGuards.EnsureByteCount((long)blocksPerRow * 8, JpegDimensionsLimitMessage);
+            Stride = OfficeRasterGuards.EnsureByteCount((long)blocksPerRow * blockSize, JpegDimensionsLimitMessage);
             SampleMaximum = (1 << precision) - 1;
             int sampleBytes = precision > 8 ? 2 : 1;
-            _planeLength = OfficeRasterGuards.EnsureByteArrayLength((long)Stride * blocksPerCol * 8 * sampleBytes, ref aggregateBytes, JpegDimensionsLimitMessage);
+            _planeLength = OfficeRasterGuards.EnsureByteArrayLength((long)Stride * blocksPerCol * blockSize * sampleBytes, ref aggregateBytes, JpegDimensionsLimitMessage);
             Buffer = Array.Empty<byte>();
             if (allocatePlane) AllocatePlane();
             BlockCoeffs = new int[OfficeRasterGuards.EnsureInt32ArrayLength(64, ref aggregateBytes, JpegDimensionsLimitMessage)];

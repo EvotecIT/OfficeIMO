@@ -34,17 +34,34 @@ internal static class PdfTextSearchNormalization {
     }
 
     /// <summary>Enumerates source ranges without collecting dense occurrences before a caller can stop.</summary>
-    internal static IEnumerable<(int Start, int End)> FindSourceRanges(string text, string value, StringComparison comparison) {
+    internal static IEnumerable<(int Start, int End)> FindSourceRanges(string text, string value, StringComparison comparison) =>
+        EnumerateSpellings(text, value, comparison).SelectMany(static ranges => ranges);
+
+    /// <summary>Enumerates source ranges by start, longest first, holding only the next range of each spelling.</summary>
+    internal static IEnumerable<(int Start, int End)> FindSourceRangesInOrder(string text, string value, StringComparison comparison) {
+        List<IEnumerator<(int Start, int End)>> pending = EnumerateSpellings(text, value, comparison).Select(static ranges => ranges.GetEnumerator()).ToList();
+        pending.RemoveAll(static ranges => !ranges.MoveNext());
+        while (pending.Count > 0) {
+            IEnumerator<(int Start, int End)> next = pending[0];
+            foreach (IEnumerator<(int Start, int End)> other in pending) {
+                if (other.Current.Start < next.Current.Start || other.Current.Start == next.Current.Start && other.Current.End > next.Current.End) next = other;
+            }
+            yield return next.Current;
+            if (!next.MoveNext()) pending.Remove(next);
+        }
+    }
+
+    private static IEnumerable<IEnumerable<(int Start, int End)>> EnumerateSpellings(string text, string value, StringComparison comparison) {
         string[] queries = NormalizeQueries(value);
         if (queries[0].Length == 0 || text.Length == 0) yield break;
         int[] lineBreaks = GetLineBreakCounts(text);
         PdfNormalizedSearchText joined = PdfNormalizedSearchText.Create(text, lineBreaks, removeLineEndHyphens: false, out bool hasHyphenJunction);
         foreach (string query in queries)
-            foreach ((int Start, int End) range in EnumerateSourceRanges(joined, query, comparison)) yield return range;
+            yield return EnumerateSourceRanges(joined, query, comparison);
         if (hasHyphenJunction) {
             PdfNormalizedSearchText dehyphenated = PdfNormalizedSearchText.Create(text, lineBreaks, removeLineEndHyphens: true, out _);
             foreach (string query in queries)
-                foreach ((int Start, int End) range in EnumerateSourceRanges(dehyphenated, query, comparison)) yield return range;
+                yield return EnumerateSourceRanges(dehyphenated, query, comparison);
         }
     }
 
@@ -95,8 +112,10 @@ internal sealed class PdfNormalizedSearchText {
     /// <summary>
     /// Collapses whitespace runs to one space. A run that contains a line break and follows a letter-hyphen pair before
     /// another letter is dropped when there is exactly one logical line break; with <paramref name="removeLineEndHyphens"/> the hyphen is dropped too.
+    /// Whitespace marked in <paramref name="ignoredWhitespace"/> is letter spacing and is dropped.
     /// </summary>
-    internal static PdfNormalizedSearchText Create(string source, int[] lineBreaks, bool removeLineEndHyphens, out bool hasHyphenJunction) {
+    internal static PdfNormalizedSearchText Create(string source, int[] lineBreaks, bool removeLineEndHyphens, out bool hasHyphenJunction,
+        bool[]? ignoredWhitespace = null) {
         hasHyphenJunction = false;
         var text = new System.Text.StringBuilder(source.Length);
         var starts = new List<int>(source.Length);
@@ -107,6 +126,10 @@ internal sealed class PdfNormalizedSearchText {
                 text.Append(source[index]);
                 starts.Add(index);
                 ends.Add(index + 1);
+                index++;
+                continue;
+            }
+            if (ignoredWhitespace?[index] == true) {
                 index++;
                 continue;
             }

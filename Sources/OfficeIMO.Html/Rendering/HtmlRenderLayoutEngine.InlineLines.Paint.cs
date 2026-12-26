@@ -36,13 +36,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         for (int index = 0; index < mergedLines.Length; index++) mergedLines[index] = MergeAdjacentInlineSegments(lines[index].Segments);
         IReadOnlyList<IReadOnlyList<InlineSegment>>? resolvedBidiLines = ResolveInlineParagraphSegments(
             mergedLines,
-            paragraphStyle.Direction);
+            paragraphStyle.Direction,
+            index => lines[index].HasForcedBreak);
 
         if (floatPlacements != null) {
             foreach (InlineFloatPlacement placement in floatPlacements) {
                 HtmlInlineRun run = placement.Run;
                 HtmlRenderFlowBlock block = run.FloatingBlock!;
-                RecordInlineOwnerGeometry(run, formattingContainer, placement.X, placement.Y, placement.Width, placement.Height, inlineBounds);
+                RecordInlineOwnerGeometry(run, formattingContainer, placement.X, placement.Y, placement.Width, placement.Height, inlineBounds,
+                    decorationFragment: !run.IsFirstLetter);
                 bool ownsAnchorFragment = AtomicRunOwnsAnchorFragment(run, block);
                 if (!ownsAnchorFragment) RecordInlineAnchorGeometry(run, formattingContainer, placement.X, placement.Y,
                     placement.Width, placement.Height, anchorBounds);
@@ -53,6 +55,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (run.Style.PaintVisible) {
                     foreach (HtmlRenderVisual visual in block.Visuals) {
                         HtmlRenderVisual floated = visual.Translate(placement.X, placement.Y, visuals.Count);
+                        if (run.PaintOffsetX != 0D || run.PaintOffsetY != 0D) {
+                            floated = floated.TranslateRelativePaint(run.PaintOffsetX, run.PaintOffsetY, visuals.Count);
+                        }
                         floated.PaintPhase = HtmlRenderPaintPhase.Float;
                         AddInlineOwnedVisual(
                             visuals,
@@ -68,7 +73,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         AddInlineOwnedVisual(
                             visuals,
                             ownedVisuals,
-                            new HtmlRenderShape(linkArea, placement.X, placement.Y, visuals.Count, run.LinkUri, run.Source),
+                            new HtmlRenderShape(linkArea, placement.X, placement.Y, visuals.Count, run.LinkUri, run.Source)
+                                .TranslateRelativePaint(run.PaintOffsetX, run.PaintOffsetY, visuals.Count),
                             run.OwnerElement,
                             formattingContainer);
                     }
@@ -77,6 +83,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         double flowY = 0D;
+        double emphasisSpace = 0D;
         int logicalCharacters = 0;
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             InlineLine current = lines[lineIndex];
@@ -100,7 +107,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 textLineMetrics = false;
                 ordinaryLineCarrier = false;
             }
-            double lineY = current.HasExplicitPlacement ? current.Y : flowY;
+            double lineY = current.HasExplicitPlacement ? current.Y + emphasisSpace : flowY;
+            if (textLineMetrics || aligned != null || alignTextBaseline || current.SharesAtomicBaseline) {
+                (double above, double below) = ResolveEmphasisSpace(current, paragraphStyle, lineHeight, baseline);
+                lineY += above;
+                lineHeight += below;
+                emphasisSpace += above + below;
+            }
             double availableWidth = current.ResolveAvailableWidth(width);
             double lineX = (current.HasExplicitPlacement ? current.X : 0D) + current.IndentOffset;
             double lineExtent = current.Width + lineJustification[lineIndex];
@@ -139,6 +152,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     double boxBaseline = aligned != null ? ResolveAlignedTextBaseline(aligned, segment) : baseline;
                     AddGeneratedInlineBoxPaint(current, segment.Run, lineY + boxBaseline + segment.Run.Style.BaselineOffset, visuals, ownedVisuals, formattingContainer);
                 }
+                if (segment.Run.IsBidiBoundary) continue;
                 if (segment.Run.RunningStringElement != null) {
                     runningStringAssignments.AddRange(ResolveRunningStringAssignments(
                         segment.Run.RunningStringElement,
@@ -293,7 +307,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                                 ? new OfficeFontInfo(segment.Run.Style.Font.FamilyName, segment.Run.Style.Font.Size,
                                     segment.Run.Style.FontDescriptor, segment.Run.Style.Font.Style & ~(OfficeFontStyle.Underline | OfficeFontStyle.Strikethrough))
                                 : segment.Run.Style.Font,
-                            segment.Run.Style.Color,
+                            segment.Run.Style.TextFillColor,
                             OfficeAlignment.Left,
                             textLineHeight,
                             textVisuals.Count,
@@ -325,6 +339,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                                 && segment.Run.Style.Baseline == OfficeTextBaseline.Normal
                                 && segment.Run.Style.BaselineScale == 1D && segment.Run.Style.BaselineOffset == 0D)
                             { SemanticSourceOrder = segment.Run.SemanticSourceOrder }
+                            .SetOutline(segment.Run.Style.TextOutline)
                             .WithPreparedShaping(paintSegment.PreparedShaping));
                     }
                     HtmlRenderVisual textVisual = paintSegments.Count > 1 || segment.BidiResolved ||
@@ -365,6 +380,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         segment.Run.OwnerElement,
                         formattingContainer);
                     AddInlineTextDecorations(visuals, ownedVisuals, segment.Run, formattingContainer, textVisuals, aboveText: true);
+                    AddTextEmphasis(visuals, ownedVisuals, segment.Run, formattingContainer, textVisuals, paragraphStyle.WritingMode);
                 }
                 cursor += rightToLeftLine ? -segment.Advance : segment.Advance;
             }
@@ -391,7 +407,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 });
             }
 
-            flowY = Math.Max(flowY, lineY + lineHeight);
+            flowY = Math.Max(flowY, Math.Max(lineY + lineHeight, lines[lineIndex].ClearedBottom));
             IReadOnlyList<InlineSegment> mergedLine = mergedLines[lineIndex];
             for (int index = 0; index < mergedLine.Count; index++)
                 logicalCharacters = Math.Max(logicalCharacters, mergedLine[index].LogicalEndProgress);

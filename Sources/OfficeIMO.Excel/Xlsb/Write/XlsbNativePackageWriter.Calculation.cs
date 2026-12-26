@@ -21,6 +21,27 @@ internal static partial class XlsbNativePackageWriter {
         return output.ToArray();
     }
 
+    /// <summary>Replaces the workbook protection when it changed.</summary>
+    private static byte[] RewriteWorkbookProtection(ExcelDocument document, XlsbWorkbook source, byte[] original, long maximumBytes) {
+        const int BrtBookViews = 135, BrtBeginBundleShs = 143, BrtBookProtection = 534, BrtBookProtectionIso = 677;
+        OfficeXmlNode protection = XlsbWorkbookMarkup.Child(XlsbWorkbookMarkup.Root(document), XlsbWorkbookProtectionProjector.ElementName);
+        if (XlsbWorkbookProtectionProjector.Matches(protection, source.WorkbookProtection)) return original;
+        using var input = new MemoryStream(original); var records = XlsbRecordReader.ReadAll(input);
+        using var output = new ExcelMemoryLimitStream(maximumBytes);
+        return XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.WorkbookProtection, null, () => {
+            if (protection.Exists && records.Any(static record => record.Type == BrtBookProtectionIso)) throw XlsbWorksheetLayoutRewrite.StrongPassword("the workbook");
+            bool written = false;
+            foreach (XlsbRecord record in records) {
+                bool replaced = record.Type is BrtBookProtection or BrtBookProtectionIso;
+                if (!written && (replaced || record.Type is BrtBookViews or BrtBeginBundleShs)) {
+                    XlsbWorkbookProtectionWriter.Write(output, protection);
+                    written = true;
+                }
+                if (!replaced) XlsbRecordWriter.Write(output, record.Type, record.Data);
+            }
+        }) ? output.ToArray() : original;
+    }
+
     /// <summary>Sets the date-system flag of the workbook properties record to the model's date system.</summary>
     private static byte[] RewriteDateSystem(ExcelDocument document, XlsbWorkbook source, byte[] original, long maximumBytes) {
         bool uses1904 = document.DateSystem == ExcelDateSystem.NineteenFour;

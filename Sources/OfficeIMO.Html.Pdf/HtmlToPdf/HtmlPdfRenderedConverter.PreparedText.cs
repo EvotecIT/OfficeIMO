@@ -12,8 +12,6 @@ internal static partial class HtmlPdfRenderedConverter {
         ClipBounds? logicalClip) {
         cancellationToken.ThrowIfCancellationRequested();
         webFonts.OutlineBudget.ValidateTextLength(prepared.Text.Length);
-        if (webFonts.OutlineBudget.IsPathLimitReached)
-            throw OutlinedTextBudget.PathLimitExceeded();
         if (prepared.Program is not IOfficeBoundedFontProgram) {
             ReportPreparedShapingFallback(report, visual, "unbounded-selected-program");
             return false;
@@ -25,11 +23,12 @@ internal static partial class HtmlPdfRenderedConverter {
         }
         bool painted = TryPaintOutlinedText(canvas, visual, webFonts, report, frameWidth,
             asSpan, logicalTextOwned, cancellationToken, baselineFontSize, suppressLink,
-            preservePositionedFrame, logicalClip, new[] { new OutlinedFontRun(prepared, advance) });
+            preservePositionedFrame, logicalClip, new[] { new OutlinedFontRun(prepared, advance) }, out bool outlined);
         if (!painted) {
             ReportPreparedShapingFallback(report, visual, "selected-outlines-unavailable");
             return false;
         }
+        if (!outlined) return true;
         bool alreadyReported = report.Warnings.Any(warning =>
             warning.Code == HtmlPdfDiagnosticCodes.FontProgramOutlined &&
             warning.Details.TryGetValue("PreparedShaping", out string? retained) && retained == "true" &&

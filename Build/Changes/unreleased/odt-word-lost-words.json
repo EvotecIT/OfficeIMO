@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.OpenDocument", "OfficeIMO.OpenDocument"],
+  "description": "Converting ODT to Word, and through it to PDF, keeps words that were dropped: tables, lists and sections in headers and footers, tables of contents and other indexes, numbered paragraphs, shapes anchored to a page, lists and tables in notes, formulas, form values and text stored under images. Comments become Word comments and ruby text becomes Word ruby text instead of running into the paragraph. Hidden sections, paragraphs and text become Word hidden text, and scripts are left out and reported.",
+  "pr": 4809
+}

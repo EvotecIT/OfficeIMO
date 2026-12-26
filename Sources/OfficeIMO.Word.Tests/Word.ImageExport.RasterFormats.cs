@@ -30,6 +30,15 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void WordDocument_LayoutLimitKeepsItsOwnException() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Text");
+            var options = new WordImageExportOptions();
+            options.LayoutOptions.MaxOutputBytes = 1;
+            Assert.Throws<OfficeLimitExceededException>(() => document.ToImage(options));
+        }
+
+        [Fact]
         public void WordDocument_OptionsChooseTheSharedEncoder() {
             using var package = new MemoryStream();
             using WordDocument document = WordDocument.Create(package);

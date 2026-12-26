@@ -63,7 +63,7 @@ public sealed class DefinitionListDefinition : MarkdownObject {
 
         var sb = new StringBuilder();
         for (int i = 0; i < _blocks.Count; i++) {
-            var rendered = MarkdownBlockRenderDispatcher.RenderMarkdown(_blocks[i]);
+            var rendered = MarkdownBlockRenderDispatcher.RenderMarkdownAfter(i > 0 ? _blocks[i - 1] : null, _blocks[i]);
             if (string.IsNullOrEmpty(rendered)) {
                 continue;
             }

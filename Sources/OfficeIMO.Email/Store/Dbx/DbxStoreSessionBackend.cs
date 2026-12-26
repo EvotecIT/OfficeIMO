@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Exposes active messages in one DBX message database through the common store session.</summary>
-internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
+internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend, IEmailStoreOriginalMessageBackend {
     private const string FolderId = "dbx:folder:root";
     private const string MessageIdPrefix = "dbx:item:";
     private const uint ReadFlag = 0x80;
@@ -16,7 +16,6 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
     private readonly List<uint> _records;
     private readonly HashSet<uint> _recordAddresses;
     private readonly EmailStoreDiagnosticCollection _diagnostics = new EmailStoreDiagnosticCollection();
-    private bool _bulkReadActive;
 
     internal DbxStoreSessionBackend(Stream source, string? sourceName, EmailStoreReaderOptions options,
         CancellationToken cancellationToken, bool isSnapshot = false)
@@ -40,6 +39,7 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
             ? "Mailbox" : Path.GetFileNameWithoutExtension(sourceName) ?? "Mailbox";
         try {
             SourceLength = input.Length;
+            if (_ownsResources) _resources.SourceBytes = SourceLength;
             _guard = new EmailStoreSourceGuard(input, SourceLength, options.MaxInputBytes, _resources.Dispose,
                 cancellationToken, isSnapshot);
             _records = new DbxDatabase(input, options).ReadIndex(folderDatabase: false, cancellationToken,
@@ -57,20 +57,12 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
     public string DisplayName { get; }
     public long SourceLength { get; }
     public IReadOnlyList<EmailStoreFolderInfo> Folders { get; }
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
+    public IReadOnlyList<EmailDiagnostic> Diagnostics => _diagnostics;
 
-    internal IDisposable BeginBulkRead(CancellationToken cancellationToken) {
-        if (_bulkReadActive) throw new InvalidOperationException("A DBX bulk read is already active.");
-        ValidateBulkSource(cancellationToken);
-        var scope = new BulkReadScope(this, cancellationToken);
-        _bulkReadActive = true;
-        return scope;
-    }
+    public EmailStoreReadResources Resources => _resources;
 
-    private void ValidateBulkSource(CancellationToken cancellationToken) {
-        using Stream? owned = _openSource?.Invoke();
-        _guard.Validate(owned ?? _source!, cancellationToken);
-    }
+    public IDisposable? BeginBulkRead(CancellationToken cancellationToken) =>
+        _guard.BeginBulkRead(_openSource ?? (() => _source!), ownsStream: _openSource != null, cancellationToken);
 
     public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,
         CancellationToken cancellationToken) {
@@ -101,8 +93,8 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw EmailStoreMessageReader.ConvertLimit(exception);
         }
-        ApplyIndexedMetadata(document, record, _options.MaxDecodedPropertyBytesPerItem, 0, cancellationToken);
-        _guard.Validate(input, cancellationToken, verifyFingerprint: !_bulkReadActive);
+        ApplyIndexedMetadata(document, record, _options.MaxDecodedPropertyBytes, 0, cancellationToken);
+        _guard.Validate(input, cancellationToken);
         document.ReceivedDate ??= receivedDate;
         CopyDiagnostics(diagnostics, reference.Id.Value);
         bool? hasAttachments = flags.HasValue ? (flags.Value & AttachmentFlag) != 0 : null;
@@ -129,11 +121,11 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
             includeAttachments, options.MaxDecodedPropertyBytes, includeEmbedded, options.PreferStreamingAttachmentContent);
         if (result.Document.Format != EmailFileFormat.Eml)
             throw DbxDatabase.Invalid("The indexed payload is not an RFC message.");
-        long maximumDecodedBytes = Math.Min(options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytesPerItem,
-            _options.MaxDecodedPropertyBytesPerItem);
+        long maximumDecodedBytes = Math.Min(options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytes,
+            _options.MaxDecodedPropertyBytes);
         ApplyIndexedMetadata(result.Document, record, maximumDecodedBytes,
             result.ProcessingBudget.DecodedPropertyBytes, cancellationToken);
-        _guard.Validate(input, cancellationToken, verifyFingerprint: !_bulkReadActive);
+        _guard.Validate(input, cancellationToken);
         _resources.Adopt(result);
         CopyDiagnostics(result.Diagnostics, reference.Id.Value);
 
@@ -153,9 +145,19 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
         return new EmailStoreItem(reference.Id.Value, FolderId, document, loadedParts: loaded, format: Format);
     }
 
+    public byte[]? ReadOriginalMessage(EmailStoreItemReference reference, CancellationToken cancellationToken) {
+        uint address = GetAddress(reference);
+        using Stream? owned = _openSource?.Invoke();
+        Stream input = owned ?? _source!;
+        using Stream message = OpenIndexedMessage(input, address, cancellationToken, out _, out _, out _);
+        byte[] bytes = EmailByteReader.ReadAll(message, _options.MaxMessageBytes, cancellationToken);
+        _guard.Validate(input, cancellationToken);
+        return bytes;
+    }
+
     private Stream OpenIndexedMessage(Stream input, uint address, CancellationToken cancellationToken,
         out DbxIndexedRecord record, out uint? flags, out DateTimeOffset? receivedDate) {
-        _guard.Validate(input, cancellationToken, verifyFingerprint: !_bulkReadActive);
+        _guard.Validate(input, cancellationToken);
         var database = new DbxDatabase(input, _options);
         record = database.ReadIndexedRecord(address, cancellationToken);
         flags = record.ReadUInt32(0x01, cancellationToken);
@@ -189,7 +191,7 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
         if (!value.HasValue || value.Value == 0) return null;
         if (value.Value <= (ulong)DateTimeOffset.MaxValue.ToFileTime())
             return new DateTimeOffset(DateTime.FromFileTimeUtc((long)value.Value));
-        _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_DBX_RECEIVED_TIME_INVALID",
+        _diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_DBX_RECEIVED_TIME_INVALID",
             "The indexed DBX received time is outside the supported date range.",
             OfficeDiagnosticSeverity.Warning,
             MessageIdPrefix + address.ToString("x8", CultureInfo.InvariantCulture)));
@@ -198,38 +200,12 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
 
     private void CopyDiagnostics(IEnumerable<EmailDiagnostic> diagnostics, string itemId) {
         foreach (EmailDiagnostic diagnostic in diagnostics) {
-            OfficeDiagnosticSeverity severity = diagnostic.Severity switch {
-                OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
-                _ => OfficeDiagnosticSeverity.Information
-            };
             string location = diagnostic.Location == null ? itemId : itemId + "/" + diagnostic.Location;
-            _diagnostics.Add(new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message, severity, location,
-                diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue,
-                diagnostic.MaximumValue, diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction,
-                diagnostic.IsRetryable));
+            _diagnostics.Add(diagnostic.InStore(location));
         }
     }
 
     public void Dispose() { if (_ownsResources) _resources.Dispose(); }
-
-    private sealed class BulkReadScope : IDisposable {
-        private readonly DbxStoreSessionBackend _owner;
-        private readonly CancellationToken _cancellationToken;
-        private bool _disposed;
-
-        internal BulkReadScope(DbxStoreSessionBackend owner, CancellationToken cancellationToken) {
-            _owner = owner;
-            _cancellationToken = cancellationToken;
-        }
-
-        public void Dispose() {
-            if (_disposed) return;
-            _disposed = true;
-            _owner._bulkReadActive = false;
-            _owner.ValidateBulkSource(_cancellationToken);
-        }
-    }
 
     private uint GetAddress(EmailStoreItemReference reference) {
         if (!string.Equals(reference.FolderId.Value, FolderId, StringComparison.Ordinal) ||

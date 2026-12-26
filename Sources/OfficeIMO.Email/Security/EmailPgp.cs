@@ -16,7 +16,7 @@ public enum EmailInlinePgpKind {
 /// PGP/MIME (RFC 3156) and inline OpenPGP verification and decryption over a caller-supplied OpenPGP provider and key
 /// set. Nothing reads a user keyring; only the supplied keys are used.
 /// </summary>
-public static class EmailPgp {
+internal static class EmailPgp {
     /// <summary>
     /// Verifies a PGP/MIME multipart/signed message over the exact bytes of its signed part, or an inline
     /// cleartext-signed body.

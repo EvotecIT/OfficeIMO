@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Email"
+  ],
+  "description": "Reading an offline address book from a stream that is not at its start now reports the length and, with `ComputeSourceHash`, the hash of the whole file. Both used to cover only the bytes after the stream's position, although the whole file was read.",
+  "pr": 4909
+}

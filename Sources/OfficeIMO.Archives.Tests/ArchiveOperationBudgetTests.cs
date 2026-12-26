@@ -103,6 +103,59 @@ namespace OfficeIMO.Archives.Tests {
             Assert.Equal(3, budget.Usage.ExpandedBytes);
         }
 
+        /// <summary>A stream that fails after most of it was decoded counts that work, whoever reads it next.</summary>
+        [Theory]
+        [InlineData("gzip", "damaged")]
+        [InlineData("gzip", "work")]
+        [InlineData("gzip", "output")]
+        [InlineData("lz4", "damaged")]
+        [InlineData("lz4", "work")]
+        [InlineData("bzip2", "damaged")]
+        [InlineData("bzip2", "work")]
+        public void ARefusedStreamCountsWhatItDecoded(string format, string cause) {
+            // Zeros compress well, so the compressed size alone would say little about the work.
+            var content = new byte[1_000_000];
+            for (int index = 0; index < 1_000; index++) content[index * 1_000] = (byte)index;
+            using var packed = new MemoryStream();
+            ArchiveCodec.Compress(new MemoryStream(content), packed, format switch {
+                "gzip" => ArchiveCompression.GZip, "lz4" => ArchiveCompression.Lz4, _ => ArchiveCompression.BZip2
+            });
+            byte[] bytes = packed.ToArray();
+            // The end of the compressed data is cut off.
+            if (cause == "damaged") Array.Resize(ref bytes, bytes.Length - 30);
+            foreach (bool single in new[] { false, true }) {
+                var budget = new ArchiveOperationBudget();
+                var options = new ArchiveReaderOptions { OperationBudget = budget };
+                var decompression = new ArchiveDecompressionOptions { OperationBudget = budget };
+                if (cause == "work") options.MaxDecompressionWorkBytes = decompression.MaxDecompressionWorkBytes = 200_000;
+                if (cause == "output") options.MaxExpandedBytes = decompression.MaxExpandedBytes = 900_000;
+                long previous = 0;
+                for (int round = 0; round < 3; round++) {
+                    Exception error = Assert.ThrowsAny<Exception>(() => {
+                        if (single) ArchiveCodec.Decompress(new MemoryStream(bytes), new MemoryStream(), decompression);
+                        else ArchiveReader.Open(new MemoryStream(bytes), options).Dispose();
+                    });
+                    Assert.IsType(cause == "damaged" ? typeof(OfficeInvalidFileException) : typeof(OfficeLimitExceededException), error);
+                    long work = budget.Usage.DecompressionWorkBytes - previous;
+                    Assert.True(work >= (cause == "work" ? 190_000 : cause == "output" ? 890_000 : 700_000), $"{format}, single {single}: {work}");
+                    previous += work;
+                }
+            }
+        }
+
+        [Fact]
+        public void ARefusedZipRecoveryCountsWhatItDecoded() {
+            using var zip = new MemoryStream();
+            using (ArchiveWriter writer = ArchiveWriter.Create(zip, ArchiveFormat.Zip)) writer.Add(ArchiveWriteEntry.File("a.txt", new byte[1_000_000]));
+            var budget = new ArchiveOperationBudget();
+            for (int round = 1; round <= 3; round++) {
+                Assert.Throws<OfficeLimitExceededException>(() => ArchiveRecovery.Recover(new MemoryStream(zip.ToArray()), new MemoryStream(),
+                    options: new ArchiveExtractionOptions { OperationBudget = budget, MaxDecompressionWorkBytes = 200_000 }));
+                // The match that crosses the limit counts in full.
+                Assert.InRange(budget.Usage.DecompressionWorkBytes, round * 199_000, round * 200_258);
+            }
+        }
+
         [Fact]
         public void MemoryReadAndExtractionUseTheSameBudgetAndRollbackOnFailure() {
             byte[] zip = ArchiveZipInspectionTests.Zip(("a.txt", "abc"));

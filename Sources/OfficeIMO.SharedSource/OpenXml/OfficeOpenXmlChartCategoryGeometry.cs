@@ -8,8 +8,9 @@ namespace OfficeIMO.OpenXml.Internal;
 internal static class OfficeOpenXmlChartCategoryGeometry {
     /// <summary>Applies the first bar group's gap width and overlap and the category crossing of its value axis.</summary>
     internal static OfficeChartLayout WithCategoryGeometry(this OfficeChartLayout layout, OfficeXmlNode plot,
-        OfficeXmlNode scheme = default) {
+        OfficeXmlNode scheme = default, OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
         if (plot.IsNone) return layout;
+        layout = layout.WithPlotDetails(plot, scheme, cells);
         OfficeXmlNode highLow = default;
         foreach (OfficeXmlNode element in plot.Children()) {
             if (!(element.IsChart("lineChart") || element.IsChart("line3DChart") || element.IsChart("stockChart"))) continue;
@@ -21,7 +22,8 @@ internal static class OfficeOpenXmlChartCategoryGeometry {
             bool hidden = !outline.Child(NsA, "noFill").IsNone;
             OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveColor(outline.Child(NsA, "solidFill"), scheme);
             double? width = outline.IntAttr("w") is int emus && emus > 0 && emus <= 1584 * 12700 ? emus / 12700D : null;
-            layout = layout with { ShowHighLowLines = !hidden, HighLowLineColor = color, HighLowLineWidth = OfficeChartValues.Points(width) };
+            layout = layout with { ShowHighLowLines = !hidden, HighLowLineColor = color ?? OfficeOpenXmlChartPlotDetails.ReadDarkColor(scheme),
+                HighLowLineWidth = OfficeLength.Points(width ?? 1D) };
         }
         OfficeXmlNode bars = default;
         foreach (OfficeXmlNode element in plot.Children()) {

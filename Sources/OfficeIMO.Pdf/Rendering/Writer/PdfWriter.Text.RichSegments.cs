@@ -46,7 +46,7 @@ internal static partial class PdfWriter {
             int leadingSpaceCount = 1, double leadingSpaceRemainder = 0, double leadingSpaceUnitAdvance = 0,
             bool contributesLineBoxDescent = true, bool isLineBoxStrut = false,
             bool preservesPaintedGlyphs = false, PdfInlineFormField? formField = null, PdfFootnoteDefinition? footnoteReference = null,
-            bool leadingIsOrdinarySpace = false, double baselineShift = 0D, string? layoutAnchor = null, double scriptLineBoxSize = 0D, string? sourceText = null) {
+            bool leadingIsOrdinarySpace = false, double baselineShift = 0D, string? layoutAnchor = null, PdfScriptLineBox scriptLineBox = default, string? sourceText = null) {
             Text = text;
             Bold = bold;
             Italic = italic;
@@ -101,7 +101,7 @@ internal static partial class PdfWriter {
             SourceText = sourceText;
             FootnoteReference = footnoteReference;
             BaselineShift = baselineShift;
-            ScriptLineBoxSize = scriptLineBoxSize;
+            ScriptLineBox = scriptLineBox;
             LineAlignmentRise = baselineShift;
         }
 
@@ -127,6 +127,7 @@ internal static partial class PdfWriter {
             internal RichLineJustificationPolicy? JustificationPolicy;
             internal WordCompressionPlan? CompressionPlan;
             internal RichSeg? TextSeparatorStyle;
+            internal PdfRunEffects? Effects;
         }
 
         public string Text { get; }
@@ -164,22 +165,33 @@ internal static partial class PdfWriter {
         /// <summary>The source run's own baseline offset, part of <see cref="LineAlignmentRise"/>.</summary>
         public double BaselineShift { get; private set; }
 
-        public double ScriptLineBoxSize { get; private set; }
+        public PdfScriptLineBox ScriptLineBox { get; private set; }
 
         /// <summary>The source run's automatic hyphenation, so text that continues in another frame is still hyphenated.</summary>
         internal PdfTextHyphenation? Hyphenation { get; set; }
+        /// <summary>Whether this is the first segment of a source run.</summary>
+        internal bool StartsRun { get; set; }
+        /// <summary>Whether this segment has its own position on a line joined from positioned pieces.</summary>
+        internal bool StartsPositionedPiece { get; set; }
+        /// <summary>The source run's own rules for ending a line inside a word.</summary>
+        internal PdfTextLineBreakRules? LineBreakRules { get; set; }
+        /// <summary>The directions the source run states for itself and its paragraph.</summary>
+        internal PdfTextEmbedding? Embedding { get; set; }
         /// <summary>Whether the last character is a hyphen this layout added, not one the document has.</summary>
         internal bool EndsWithAddedHyphen { get; set; }
         /// <summary>Whether this segment starts a line with the rest of a word that hyphenated text broke after <paramref name="previous"/>.</summary>
         internal bool ContinuesHyphenatedWord(RichSeg previous) =>
-            (previous.EndsWithAddedHyphen || previous.Hyphenation != null) && ReferenceEquals(previous.Hyphenation, Hyphenation) &&
+            (previous.EndsWithAddedHyphen || previous.Hyphenation != null) && ReferenceEquals(previous.Hyphenation, Hyphenation) && ReferenceEquals(previous.LineBreakRules, LineBreakRules) &&
             !previous.EndsWithHardBreak && !previous.EndsWithTextSeparator && !LeadingSpace && !LeadingIsTab &&
             IsPlainWord(previous) && IsPlainWord(this) &&
             previous.Font == Font && previous.NamedFont == NamedFont && previous.FontSize == FontSize && previous.Bold == Bold && previous.Italic == Italic &&
             previous.UnderlineStyle == UnderlineStyle && previous.StrikethroughStyle == StrikethroughStyle && previous.DecorationColor == DecorationColor &&
-            previous.Color == Color && previous.BackgroundColor == BackgroundColor &&
-            previous.Uri == Uri && previous.DestinationName == DestinationName && previous.Contents == Contents && previous.LayoutAnchor == LayoutAnchor &&
-            previous.Baseline == Baseline && previous.BaselineShift == BaselineShift && previous.ScriptLineBoxSize == ScriptLineBoxSize &&
+            previous.Color == Color && previous.BackgroundColor == BackgroundColor && Equals(previous.Effects, Effects) &&
+            previous.Uri == Uri && previous.DestinationName == DestinationName && previous.Contents == Contents && previous.Embedding == Embedding &&
+            // What an anchor marks at the end of one run or the start of the next would move with the joined text.
+            previous.LayoutAnchor?.Contains('!') != true && LayoutAnchor?.Contains('^') != true &&
+            PdfTextRun.KeepLayoutAnchorEdges(previous.LayoutAnchor, false, false) == PdfTextRun.KeepLayoutAnchorEdges(LayoutAnchor, false, false) &&
+            previous.Baseline == Baseline && previous.BaselineShift == BaselineShift && previous.ScriptLineBox == ScriptLineBox &&
             previous.HorizontalTextScaling == HorizontalTextScaling && previous.CharacterSpacing == CharacterSpacing &&
             previous.TextDirection == TextDirection && previous.FeatureSettings.Equals(FeatureSettings) &&
             previous.ContributesLineBoxDescent == ContributesLineBoxDescent;
@@ -195,7 +207,7 @@ internal static partial class PdfWriter {
         /// </summary>
         internal string? ReplacementText => SourceText ?? (EndsWithAddedHyphen ? AuthoredText + "\u00AD" : null);
 
-        public double MeasuredWidth { get; private set; }
+        public double MeasuredWidth { get; internal set; }
 
         public PdfTextShowCommand? KerningCommand { get; set; }
         public double KerningAdvance { get; set; }
@@ -207,8 +219,13 @@ internal static partial class PdfWriter {
             IsLineBoxStrut = source.IsLineBoxStrut;
             LineAlignmentRise = source.LineAlignmentRise;
             BaselineShift = source.BaselineShift;
-            ScriptLineBoxSize = source.ScriptLineBoxSize;
+            ScriptLineBox = source.ScriptLineBox;
             Hyphenation = source.Hyphenation;
+            StartsRun = source.StartsRun;
+            StartsPositionedPiece = source.StartsPositionedPiece;
+            LineBreakRules = source.LineBreakRules;
+            Embedding = source.Embedding;
+            Effects = source.Effects;
             EndsWithAddedHyphen = source.EndsWithAddedHyphen;
             PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;
             FormField = source.FormField;
@@ -262,7 +279,7 @@ internal static partial class PdfWriter {
         /// <summary>Opaque marker whose laid-out rectangles the page records, such as a comment anchor.</summary>
         public string? LayoutAnchor {
             get => _extras?.LayoutAnchor;
-            private set { if (value != null || _extras != null) Extras().LayoutAnchor = value; }
+            internal set { if (value != null || _extras != null) Extras().LayoutAnchor = value; }
         }
         /// <summary>What the document says where this segment paints a replacement; null when it paints the source text.</summary>
         public string? SourceText {
@@ -297,6 +314,12 @@ internal static partial class PdfWriter {
             get => _extras?.SourceTabRun;
             private set { if (value != null || _extras != null) Extras().SourceTabRun = value; }
         }
+        /// <summary>The source run's box, outline and shadow, or null for plain text.</summary>
+        internal PdfRunEffects? Effects {
+            get => _extras?.Effects;
+            set { if (value != null || _extras != null) Extras().Effects = value; }
+        }
+        internal RichSeg WithEffects(PdfRunEffects? effects) { Effects = effects; return this; }
         internal RichSeg WithSourceTabRun(PdfTextRun? source) { SourceTabRun = source; return this; }
         internal RichSeg WithTabPlacement(double advance, PdfTabStop? stop, PdfTabAlignment alignment, PdfTabLeaderStyle leader) =>
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents,
@@ -349,7 +372,8 @@ internal static partial class PdfWriter {
         private bool SharesSeparatorFormatting(RichSeg separator) =>
             separator.Font == Font && separator.NamedFont == NamedFont && separator.FontSize == FontSize &&
             separator.Baseline == Baseline && separator.BaselineShift == BaselineShift &&
-            separator.FontMetricScale == FontMetricScale && separator.FeatureSettings.Equals(FeatureSettings);
+            separator.FontMetricScale == FontMetricScale && separator.FeatureSettings.Equals(FeatureSettings) &&
+            Equals(separator.Effects, Effects);
 
         public RichSeg WithEndsWithTextSeparator() =>
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, LeadingSpace, LeadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, true, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
@@ -365,19 +389,21 @@ internal static partial class PdfWriter {
                 HorizontalTextScaling, CharacterSpacing, TextDirection, FontMetricScale);
             var slice = new RichSeg(text, Bold, Italic, Underline, Strike, Color, BackgroundColor,
                 Uri, DestinationName, Contents, Font, FontSize, Baseline, width, first && LeadingSpace,
-                first ? LeadingAdvance : 0D, LeadingSpaceIsExpandable, endsWithHardBreak: last && EndsWithHardBreak,
+                first ? LeadingAdvance : 0D, LeadingSpaceIsExpandable, first ? LeadingTabLeader : PdfTabLeaderStyle.None, endsWithHardBreak: last && EndsWithHardBreak,
                 endsWithTextSeparator: last && EndsWithTextSeparator, namedFont: NamedFont, underlineStyle: UnderlineStyle,
                 strikethroughStyle: StrikethroughStyle, decorationColor: DecorationColor, featureSettings: FeatureSettings,
                 textDirection: TextDirection, leadingUnderlineStyle: LeadingUnderlineStyle, leadingDecorationColor: LeadingDecorationColor,
                 leadingDecorationFontSize: LeadingDecorationFontSize, leadingDecorationTextRise: LeadingDecorationTextRise, leadingStrikethroughStyle: LeadingStrikethroughStyle,
                 horizontalTextScaling: HorizontalTextScaling, characterSpacing: CharacterSpacing, fontMetricScale: FontMetricScale,
                 leadingSpaceCount: first ? LeadingSpaceCount : 0, leadingSpaceRemainder: first ? LeadingSpaceRemainder : 0D,
-                leadingSpaceUnitAdvance: first ? LeadingSpaceUnitAdvance : 0D)
+                leadingSpaceUnitAdvance: first ? LeadingSpaceUnitAdvance : 0D, leadingTabStop: first ? LeadingTabStop : null,
+                leadingIsTab: first && LeadingIsTab, leadingTabAlignment: LeadingTabAlignment)
                 .CopyLayoutMetadataFrom(this);
             slice.KerningCommand = null;
             slice.KerningAdvance = 0D;
             slice.CompressionPlan = null;
             slice.TextSeparatorStyle = last ? TextSeparatorStyle : null;
+            slice.StartsRun = first && StartsRun;
             slice.EndsWithAddedHyphen = last && EndsWithAddedHyphen;
             slice.LeadingIsOrdinarySpace = first && LeadingIsOrdinarySpace;
             slice.FootnoteReference = first ? FootnoteReference : null;

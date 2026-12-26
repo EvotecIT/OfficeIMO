@@ -985,7 +985,3 @@ var options = new OfficeRasterTextOptions { DiagnosticSink = diagnostics };
 // After
 var options = new OfficeRasterTextOptions { DiagnosticSink = diagnostics.Add };
 ```
-
-## The Open XML compatibility level is removed
-
-Removed in 4.0.2. The setting reproduced how the Open XML SDK wrote packages, and only PowerPoint read it. Delete the assignment; presentations are written as they were without it.

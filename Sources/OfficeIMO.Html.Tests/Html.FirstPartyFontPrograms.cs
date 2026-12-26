@@ -52,12 +52,12 @@ public sealed class HtmlFirstPartyFontProgramTests {
     [Theory]
     [InlineData("Adobe Variable CFF2", "AdobeVFPrototype-Subset.otf", "font/otf", "$$$")]
     [InlineData("Roboto Flex", "RobotoFlex.ttf", "font/ttf", "Variable OfficeIMO")]
-    public void HtmlPdfVariableFontsUseAccessibleDeterministicVectorOutlines(
+    public void HtmlPdfFontsThatCannotBeEmbeddedUseAccessibleDeterministicVectorOutlines(
         string family,
         string fileName,
         string mediaType,
         string text) {
-        byte[] fontData = ReadFont(fileName);
+        byte[] fontData = ReadOutlineOnlyFont(fileName);
         HtmlConversionDocument source = HtmlConversionDocument.Parse(FontHtml(family, mediaType, fontData, text, link: false));
         var options = new HtmlPdfExportOptions();
         if (fileName == "RobotoFlex.ttf") {
@@ -85,7 +85,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
 
     [Fact]
     public void HtmlPdfOutlinedTextAppliesForegroundAlphaOnce() {
-        byte[] fontData = ReadFont("RobotoFlex.ttf");
+        byte[] fontData = ReadOutlineOnlyFont("RobotoFlex.ttf");
         string html = FontHtml("Roboto Flex", "font/ttf", fontData, "Pale", link: false)
             .Replace("<p", "<p style='color:rgba(175,47,47,.2)'");
         var options = new HtmlPdfExportOptions();
@@ -109,50 +109,6 @@ public sealed class HtmlFirstPartyFontProgramTests {
     }
 
     [Fact]
-    public void HtmlPdfTrueTypeCollectionUsesAccessibleVectorOutlines() {
-        const string text = "OfficeIMO 0123456789";
-        byte[] collection = ManagedTextShapingTestAssets.CreateFontCollection(
-            text.Select(character => (int)character).ToArray());
-        HtmlConversionDocument source = HtmlConversionDocument.Parse(
-            FontHtml("Collection Face", "font/ttf", collection, text, link: false));
-
-        PdfCore.PdfDocumentConversionResult result = source.ConvertToPdfWithEvidence(new HtmlPdfExportOptions());
-        byte[] pdf = result.ToBytes();
-
-        Assert.Contains(text, PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
-        Assert.Contains(result.Report.Warnings, warning =>
-            warning.Code == HtmlPdfDiagnosticCodes.FontProgramOutlined
-            && warning.Details.TryGetValue("StaticPdfEmbeddable", out string? staticEmbeddable)
-            && staticEmbeddable == "false");
-        Assert.NotEmpty(PaintedShapes(pdf));
-        Assert.True(HtmlPdfAccessibilityValidator.Validate(source, pdf).IsValid);
-    }
-
-    [Fact]
-    public void HtmlPdfVariableFontInsideSvgDrawingUsesVectorOutlines() {
-        byte[] fontData = ReadFont("RobotoFlex.ttf");
-        const string marker = "VariableSvgMarker";
-        const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 36'><text x='4' y='26' font-family='Variable Svg' font-size='22'>" + marker + "</text></svg>";
-        string html = "<style>@font-face{font-family:'Variable Svg';src:url('data:font/ttf;base64,"
-            + Convert.ToBase64String(fontData)
-            + "')}</style><img style='width:220px;height:36px' src='data:image/svg+xml;base64,"
-            + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg))
-            + "' alt='variable font drawing'>";
-        var options = new HtmlPdfExportOptions();
-        options.Fonts.FontVariationResolver = _ => new Dictionary<string, float> { ["wght"] = 725F };
-
-        PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(options);
-        byte[] pdf = result.ToBytes();
-
-        Assert.Contains(marker, PdfCore.PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
-        Assert.Contains(result.Report.Warnings, warning =>
-            warning.Code == HtmlPdfDiagnosticCodes.FontProgramOutlined
-            && warning.Details.TryGetValue("Representation", out string? representation)
-            && representation == "vector-outlines-plus-actual-text");
-        Assert.NotEmpty(PaintedShapes(pdf));
-    }
-
-    [Fact]
     public void HtmlFontFaceLoaderAppliesConfiguredVariableFontInstance() {
         byte[] fontData = ReadFont("RobotoFlex.ttf");
         HtmlConversionDocument source = HtmlConversionDocument.Parse(
@@ -170,7 +126,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
 
     [Fact]
     public void HtmlPdfOutlinedVariableFontPaintsConfiguredShapedGlyphs() {
-        byte[] fontData = ReadFont("RobotoFlex.ttf");
+        byte[] fontData = ReadOutlineOnlyFont("RobotoFlex.ttf");
         HtmlConversionDocument source = HtmlConversionDocument.Parse(
             FontHtml("Roboto Flex", "font/ttf", fontData, "AA", link: false));
         var unshapedOptions = new HtmlPdfExportOptions();
@@ -267,7 +223,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
 
     [Fact]
     public void HtmlPdfOutlinedGlyphGeometryDoesNotAbsorbCssLetterSpacing() {
-        byte[] fontData = ReadFont("RobotoFlex.ttf");
+        byte[] fontData = ReadOutlineOnlyFont("RobotoFlex.ttf");
         string encodedFont = Convert.ToBase64String(fontData);
         string prefix = "<html><style>body{margin:0}@font-face{font-family:'Spacing Variable';src:url('data:font/ttf;base64," +
             encodedFont + "')}p{font-family:'Spacing Variable';font-size:28px;font-variation-settings:'wght' 725;margin:0";
@@ -282,8 +238,8 @@ public sealed class HtmlFirstPartyFontProgramTests {
 
     [Fact]
     public void HtmlPdfOutlinedFallbackFaceSynthesizesRequestedBoldItalicStyle() {
-        byte[] boldLatin = ReadFont("RobotoFlex.ttf");
-        byte[] regularGreek = ReadFont("RobotoFlex.ttf");
+        byte[] boldLatin = ReadOutlineOnlyFont("RobotoFlex.ttf");
+        byte[] regularGreek = ReadOutlineOnlyFont("RobotoFlex.ttf");
         string prefix = "<html><style>" +
             "@font-face{font-family:'Fallback Collection';src:url('data:font/ttf;base64," + Convert.ToBase64String(boldLatin) +
             "');font-style:normal;font-weight:700;unicode-range:U+0041}" +
@@ -329,7 +285,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
 
     [Fact]
     public void HtmlPdfVariableOutlinesRetainHyperlinksAndHonorBudgets() {
-        byte[] fontData = ReadFont("RobotoFlex.ttf");
+        byte[] fontData = ReadOutlineOnlyFont("RobotoFlex.ttf");
         const string text = "Accessible linked outlines";
         HtmlConversionDocument source = HtmlConversionDocument.Parse(FontHtml("Linked Variable", "font/ttf", fontData, text, link: true));
         var options = new HtmlPdfExportOptions();
@@ -362,7 +318,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
 
     [Fact]
     public void HtmlPdfExactOutlineBudgetStillReportsTheNextApproximatedRun() {
-        byte[] fontData = ReadFont("RobotoFlex.ttf");
+        byte[] fontData = ReadOutlineOnlyFont("RobotoFlex.ttf");
         string firstHtml = FontHtml("Exact Variable", "font/ttf", fontData, "A", link: false);
         var options = new HtmlPdfExportOptions();
         options.Fonts.FontVariationResolver = _ => new Dictionary<string, float> { ["wght"] = 800F };
@@ -388,7 +344,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
 
     [Fact]
     public void HtmlPdfOutlineFallbackKeepsCharacterLimitAndOmitsOutlineOnlyPrivateUseGlyph() {
-        byte[] fontData = ReadFont("RobotoFlex.ttf");
+        byte[] fontData = ReadOutlineOnlyFont("RobotoFlex.ttf");
         string html = FontHtml("Limited Variable", "font/ttf", fontData, "A", link: false)
             .Replace("</html>", "<p>\uF50E Visible</p></html>");
         var options = new HtmlPdfExportOptions { MaxOutlinedTextPathCommands = 1 };
@@ -488,6 +444,9 @@ public sealed class HtmlFirstPartyFontProgramTests {
             + Convert.ToBase64String(data) + "')}p,a{font-family:'" + family + "';font-size:28px;line-height:1.25}</style>"
             + content + "</html>";
     }
+
+    // Text from a font whose license forbids embedding is still painted as outlines.
+    private static byte[] ReadOutlineOnlyFont(string name) => ManagedTextShapingTestAssets.ForbidEmbedding(ReadFont(name));
 
     private static byte[] ReadFont(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", name));
 

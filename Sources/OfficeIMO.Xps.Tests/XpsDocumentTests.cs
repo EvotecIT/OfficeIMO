@@ -124,7 +124,7 @@ public sealed class XpsDocumentTests {
         string second = page.ToSvg().Svg;
         Assert.Equal(first.Replace("aria-label=\"AB\"", "aria-label=\"ZZ\""), second);
         glyphs.SetAttributeValue("Indices", "65535;37"); page.ReplaceMarkup(xml);
-        Assert.Throws<ArgumentOutOfRangeException>(() => page.ToSvg());
+        Assert.Throws<InvalidDataException>(() => page.ToSvg());
     }
     [Theory]
     [InlineData(XpsFormat.Xps)]

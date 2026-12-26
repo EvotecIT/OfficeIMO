@@ -91,6 +91,7 @@ namespace OfficeIMO.Core.Internal {
                     default:
                         return false;
                 }
+                if (!reader.IsWithinWork(outputCount)) return false;
             } while (!final);
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -102,7 +103,8 @@ namespace OfficeIMO.Core.Internal {
             ref long outputCount,
             long maximumOutputBytes,
             ref bool outputLimitExceeded) {
-            if (!TryReadStoredLength(reader, out int length) || !reader.TrySkipBytes(length)) {
+            if (!TryReadStoredLength(reader, out int length) || !reader.IsWithinWork(outputCount + 2L * length)
+                || !reader.TrySkipBytes(length)) {
                 return false;
             }
             if (outputCount > maximumOutputBytes - length) {
@@ -224,8 +226,12 @@ namespace OfficeIMO.Core.Internal {
             fast.Build(literalLength, distance);
 #endif
             while (true) {
+                if (reader.MaximumWork != long.MaxValue && !reader.IsWithinWork(outputCount)) return false;
 #if NET8_0_OR_GREATER
-                if (fast.Ready && TryCountBlockFast(reader, fast, ref outputCount, maximumOutputBytes, ref decodedSymbols, cancellationToken)) return true;
+                // A decoded byte takes less than two compressed ones, so a quarter of the remaining work can't exceed it.
+                long unverified = reader.MaximumWork == long.MaxValue ? maximumOutputBytes
+                    : Math.Min(maximumOutputBytes, outputCount + (reader.MaximumWork - reader.ConsumedBytes - outputCount) / 4);
+                if (fast.Ready && TryCountBlockFast(reader, fast, ref outputCount, unverified, ref decodedSymbols, cancellationToken)) return true;
 #endif
                 if (!literalLength.TryDecode(reader, out int symbol)) return false;
                 if ((decodedSymbols++ & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
@@ -385,8 +391,8 @@ namespace OfficeIMO.Core.Internal {
             }
         }
 
-        private sealed partial class DeflateBitReader {
-            private readonly byte[] _bytes;
+        private sealed partial class DeflateBitReader : IDisposable {
+            private byte[] _bytes;
             private readonly long _start;
             private readonly long _end;
             private long _byteOffset;
@@ -414,14 +420,40 @@ namespace OfficeIMO.Core.Internal {
             internal DeflateBitReader(Stream source, long count) {
                 _stream = source;
                 _streamStart = source.Position;
-                _bytes = new byte[(int)Math.Max(1, Math.Min(81920, count))];
+                _bytes = RentBytes((int)Math.Max(1, Math.Min(81920, count)));
                 _end = count;
+            }
+
+            /// <summary>Gives a stream reader's input buffer back, once. The reader can't be used afterwards.</summary>
+            public void Dispose() {
+                if (_stream == null || _bytes.Length == 0) return;
+                byte[] rented = _bytes;
+                _bytes = Array.Empty<byte>();
+                _streamBufferCount = 0;
+                ReturnBytes(rented);
+            }
+
+            /// <summary>The most compressed and decoded bytes together.</summary>
+            internal long MaximumWork { get; set; } = long.MaxValue;
+
+            internal bool WorkExceeded { get; private set; }
+
+            /// <summary>Whether bits after the end were needed. Looking ahead for a code doesn't count.</summary>
+            internal bool NeededMore { get; private set; }
+
+            internal bool IsWithinWork(long outputBytes) {
+                if (outputBytes <= MaximumWork - ConsumedBytes) return true;
+                WorkExceeded = true;
+                return false;
             }
 
             internal long ConsumedBytes => _byteOffset - _start + (_bitOffset == 0 ? 0 : 1);
 
             internal bool TryReadBits(int count, out int value) {
-                if (!TryPeekBits(count, out value)) return false;
+                if (!TryPeekBits(count, out value)) {
+                    NeededMore = _readOffset >= _end;
+                    return false;
+                }
                 DropBits(count);
                 return true;
             }

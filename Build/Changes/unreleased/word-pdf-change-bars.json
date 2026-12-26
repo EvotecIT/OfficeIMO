@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4886,
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Word"],
+  "description": "Word to PDF export with tracked changes draws change bars beside the same lines, tables and paragraphs as Word. Inserted, deleted and moved equations are typeset in their author's color, and text boxes in tracked text keep their list numbers and frames."
+}

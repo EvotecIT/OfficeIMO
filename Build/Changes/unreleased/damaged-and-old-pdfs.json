@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "pr": 4776,
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Workflows",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "PDF 1.0 to 1.3 files can be repaired, optimized and sanitized; these steps failed because the copy is written as PDF 1.4 or later. Comparing two PDFs no longer reports a damaged file as a difference: a file that lost pages is refused by name, and one that opened through recovery is named in `InputWarnings`, the comparison report, the `officeimo` tools and a `Compare-OfficeDocument` warning."
+}

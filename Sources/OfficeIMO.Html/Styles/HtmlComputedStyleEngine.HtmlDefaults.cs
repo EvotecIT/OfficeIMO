@@ -46,8 +46,11 @@ public static partial class HtmlComputedStyleEngine {
             inheritedProperties, resetProperties, originRevertedProperties, cascadePriorities, cascadeTraces);
     }
 
-    /// <summary>Materializes semantic font defaults before descendants resolve inheritance and relative weights.</summary>
-    private static void ApplyHtmlFontDefaults(
+    /// <summary>
+    /// Materializes semantic font defaults before descendants resolve inheritance and relative weights.
+    /// Returns the relative keyword behind an applied default weight.
+    /// </summary>
+    private static string? ApplyHtmlFontDefaults(
         IElement element,
         IDictionary<string, CascadedProperty> declarations,
         IReadOnlyDictionary<string, string>? parentProperties,
@@ -64,7 +67,7 @@ public static partial class HtmlComputedStyleEngine {
             ApplyHtmlUserAgentDefault("font-family", "math", declarations.ContainsKey("font-family"), properties,
                 inheritedProperties, resetProperties, originRevertedProperties, cascadePriorities, cascadeTraces);
         }
-        if (element.NamespaceUri != "http://www.w3.org/1999/xhtml") return;
+        if (element.NamespaceUri != "http://www.w3.org/1999/xhtml") return null;
         if (fontDefaults.HasValue && (tag is "pre" or "code" or "kbd" or "samp")) {
             ApplyHtmlUserAgentDefault("font-family", "monospace", declarations.ContainsKey("font-family"), properties,
                 inheritedProperties, resetProperties, originRevertedProperties, cascadePriorities, cascadeTraces);
@@ -76,17 +79,15 @@ public static partial class HtmlComputedStyleEngine {
         string? weight = tag is "b" or "strong" ? "bolder"
             : tag is "h1" or "h2" or "h3" or "h4" or "h5" or "h6" or "th" ? "bold"
             : null;
-        if (weight == null) return;
-        int inheritedWeight = parentProperties != null && parentProperties.TryGetValue("font-weight", out string? parentWeight)
-            && OfficeFontFaceCssParser.TryWeight(parentWeight, 400, out int parsedWeight) ? parsedWeight : 400;
-        OfficeFontFaceCssParser.TryWeight(weight, inheritedWeight, out int defaultWeight);
-        ApplyHtmlUserAgentDefault("font-weight", defaultWeight.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            declarations.ContainsKey("font-weight"), properties,
-            inheritedProperties, resetProperties, originRevertedProperties, cascadePriorities, cascadeTraces);
+        if (weight == null) return null;
+        string computedWeight = weight == "bolder" ? ResolveRelativeFontWeight(weight, parentProperties) : "700";
+        return ApplyHtmlUserAgentDefault("font-weight", computedWeight, declarations.ContainsKey("font-weight"), properties,
+                inheritedProperties, resetProperties, originRevertedProperties, cascadePriorities, cascadeTraces)
+            && weight == "bolder" ? weight : null;
     }
 
     /// <summary>Exposes an HTML default only when no local author value survives the cascade.</summary>
-    private static void ApplyHtmlUserAgentDefault(
+    private static bool ApplyHtmlUserAgentDefault(
         string property,
         string defaultValue,
         bool hasLocalDeclaration,
@@ -96,7 +97,7 @@ public static partial class HtmlComputedStyleEngine {
         ISet<string> originRevertedProperties,
         IDictionary<string, HtmlCssCascadePriority> cascadePriorities,
         IDictionary<string, HtmlCssCascadeTrace>? cascadeTraces) {
-        if (hasLocalDeclaration && !originRevertedProperties.Contains(property)) return;
+        if (hasLocalDeclaration && !originRevertedProperties.Contains(property)) return false;
 
         // A local author value, including explicit inheritance or an initial reset,
         // wins. Implicit parent inheritance and author-origin rollback expose the UA default.
@@ -108,6 +109,7 @@ public static partial class HtmlComputedStyleEngine {
             cascadeTraces[property] = new HtmlCssCascadeTrace(property, defaultValue,
                 false, false, trace.Candidates);
         }
+        return true;
     }
 
     private static bool HasHtmlNoBreakAncestor(IElement element) {

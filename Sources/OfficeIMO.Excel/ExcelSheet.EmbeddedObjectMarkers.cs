@@ -1,4 +1,7 @@
+using System.Xml;
+using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
@@ -6,8 +9,37 @@ namespace OfficeIMO.Excel {
         /// <summary>Counts the embedded OLE objects declared by the worksheet.</summary>
         internal int CountOleObjects() => _excelDocument.ExecuteReadWithoutMaterializing(() => CountOleObjects(ViewWorksheetRoot));
 
-        /// <summary>Counts the form and ActiveX control markers declared by the worksheet.</summary>
-        internal int CountFormControls() => _excelDocument.ExecuteReadWithoutMaterializing(() => CountFormControls(ViewWorksheetRoot));
+        /// <summary>
+        /// Counts the form and ActiveX controls of the worksheet. Older workbooks describe their buttons and check boxes
+        /// only in the sheet's VML drawing, captions included.
+        /// </summary>
+        internal int CountFormControls() => _excelDocument.ExecuteReadWithoutMaterializing(() => {
+            int declared = CountFormControls(ViewWorksheetRoot);
+            return declared > 0 ? declared : CountVmlFormControls();
+        });
+
+        private int CountVmlFormControls() {
+            XNamespace excel = "urn:schemas-microsoft-com:office:excel";
+            int count = 0;
+            foreach (ExcelPartRef vml in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.VmlDrawing)) {
+                try {
+                    // Header and footer pictures live in a VML part too, without client data; notes and pictures are not controls.
+                    count += ReadStructuralVml(vml).Descendants(excel + "ClientData")
+                        .Count(data => data.Attribute("ObjectType")?.Value is not (null or "Note" or "Pict"));
+                } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
+                    // A drawing no reader can parse has no control to name.
+                }
+            }
+            return count;
+        }
+
+        /// <summary>
+        /// Counts the formulas saved without a result, which an export of stored values shows as an empty cell. A formula
+        /// whose stored result is empty text has one.
+        /// </summary>
+        internal int CountFormulasWithoutResult(Func<int, bool>? includesRow = null) =>
+            EnumerateFormulaCells().Count(cell => !cell.HasValue && !cell.HasInlineString && (includesRow == null
+                || ExcelA1.TryParseCellReferenceFast(cell.Reference, out int row, out _) && includesRow(row)));
 
         internal static int CountOleObjects(OfficeXmlNode worksheet) => CountMarkupElements(worksheet, "oleObject");
 

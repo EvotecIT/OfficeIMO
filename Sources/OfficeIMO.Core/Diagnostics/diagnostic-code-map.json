@@ -1939,6 +1939,14 @@
       ]
     },
     {
+      "oldCode": "footnote-page-bounds-clipped",
+      "catalogCode": "footnote-page-bounds-clipped",
+      "member": "FootnotePageBoundsClipped",
+      "origins": [
+        "Sources/OfficeIMO.Pdf/Rendering/Writer/PdfWriter.Layout.Context.Footnotes.cs"
+      ]
+    },
+    {
       "oldCode": "FootnotesOmitted",
       "catalogCode": "footnotes-omitted",
       "member": "FootnotesOmitted",

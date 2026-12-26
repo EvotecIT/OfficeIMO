@@ -108,7 +108,7 @@ public partial class VisioForeignImageRenderingTests {
 
     [Fact]
     public void OperationCancellationReachesSvgPreviewDecoding() {
-        var document = WithImage(Convert.FromBase64String(AnimatedWebp));
+        var document = WithImage(Convert.FromBase64String(CallerCodecTiff));
         using var cancellation = new CancellationTokenSource();
         var codec = new CancelingPreviewCodec(cancellation);
         var svgOptions = new VisioImageExportOptions { ImageCodec = codec, Content = VisioImageContent.All & ~VisioImageContent.ShapeText };

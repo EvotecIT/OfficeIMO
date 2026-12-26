@@ -186,6 +186,12 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     /// </summary>
     internal int PartsVersion { get; private set; }
 
+    /// <summary>
+    /// Changes whenever a part leaves the package. A caller that only relies on parts being there can keep what it
+    /// found while this stays the same, even as other parts are added.
+    /// </summary>
+    internal int PartDeletions { get; private set; }
+
     internal bool PartExists(string partName) => _byIdentity.TryGetValue(OfficeOpcPackage.GetPartIdentity(partName), out Part? part) && !part.Deleted;
 
     /// <summary><paramref name="stem"/> + <paramref name="extension"/> when no part has that name, otherwise the first
@@ -624,6 +630,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         part.Deleted = true;
         _freePartNumbers.Clear();
         PartsVersion++;
+        PartDeletions++;
         // Parsed XML may still have handles. A deleted binary part no longer needs its stored content.
         if (part.Tree == null) {
             ReturnContent(part);

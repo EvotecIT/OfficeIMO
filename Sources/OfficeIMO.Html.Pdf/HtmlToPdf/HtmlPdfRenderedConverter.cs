@@ -57,7 +57,7 @@ internal static partial class HtmlPdfRenderedConverter {
     /// <summary>Applies PDF font and resource policy to image and display-list requests.</summary>
     internal static HtmlRenderOptions PrepareNonPdfOptions(HtmlRenderRequest request) {
         HtmlRenderOptions source = request.Options;
-        var options = new HtmlPdfExportOptions(source);
+        var options = new HtmlPdfExportOptions(source) { UsesBrowserBlockSpacing = false };
         bool preserveHtmlResourcePolicy = source is not HtmlPdfExportOptions pdfSource || pdfSource.PreservesHtmlResourcePolicy;
         if (preserveHtmlResourcePolicy) {
             // Retained EPUB, email and site-bundle resolvers already enforce their
@@ -379,7 +379,7 @@ internal static partial class HtmlPdfRenderedConverter {
             // Selecting an installed run fallback reads the whole font. When every run's own
             // faces hold a glyph for each of its characters, the writer never consults a run
             // fallback, so only document-font selection remains.
-            string requiredText = CollectRenderedTextForFontFallbackSelection(rendered, webFonts, out bool runFallbackReachable);
+            string requiredText = CollectRenderedTextForFontFallbackSelection(rendered, webFonts, cancellationToken, out bool runFallbackReachable);
             if (!runFallbackReachable) {
                 activeTextFallbacks &= ~(PdfCore.PdfTextFallbackFeatures.MultilingualFonts
                     | PdfCore.PdfTextFallbackFeatures.SymbolAndEmojiFonts);
@@ -404,6 +404,7 @@ internal static partial class HtmlPdfRenderedConverter {
             double pageWidth = renderedPage.Width * PointsPerCssPixel * printLayoutScale;
             double pageHeight = renderedPage.Height * PointsPerCssPixel * printLayoutScale;
             pdf.Page(page => {
+                webFonts.PageOptions = pdf.CompositionOptions;
                 page.Size(global::OfficeIMO.OfficeLength.Points(pageWidth), global::OfficeIMO.OfficeLength.Points(pageHeight))
                     .Margin(global::OfficeIMO.OfficeLength.Points(0D));
                 if (renderedPage.PrintProduction != null) {
@@ -733,12 +734,19 @@ internal static partial class HtmlPdfRenderedConverter {
             ? activeClip.Value
             : ClipBounds.Intersect(activeClip, new ClipBounds(0D, 0D, surfaceWidth, surfaceHeight));
         ClipBounds logicalWindow = currentWindow.InEffectCoordinateSpace(transform);
-        canvas.Effect(scaled, group.Opacity, nested => {
-            foreach (HtmlRenderVisual child in InPaintOrder(group.Visuals)) {
+        if (group.Effects is { CompositesAsGroup: true } effects) {
+            canvas.CompositedGroup(scaled, group.Opacity, effects.BlendMode, nested => AddChildren(nested, group.Visuals),
+                effects.Mask == null ? null : mask => AddChildren(mask, effects.Mask));
+        } else {
+            canvas.Effect(scaled, group.Opacity, nested => AddChildren(nested, group.Visuals));
+        }
+
+        void AddChildren(PdfCore.PdfPageCanvas nested, IReadOnlyList<HtmlRenderVisual> visuals) {
+            foreach (HtmlRenderVisual child in InPaintOrder(visuals)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 AddVisual(nested, child, webFonts, imageResources, conversionReport, surfaceWidth, surfaceHeight, interactiveFormControls, cancellationToken, textAsSpan, logicalWindow, logicalTextOwned, pagePaint);
             }
-        });
+        }
     }
 
     private static void AddClipGroup(

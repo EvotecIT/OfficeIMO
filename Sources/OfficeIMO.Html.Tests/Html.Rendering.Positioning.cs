@@ -308,7 +308,7 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options);
 
-        Assert.True(rendered.Pages.Count >= 4);
+        Assert.Equal(3, rendered.Pages.Count);
         foreach (HtmlRenderPage page in rendered.Pages) {
             HtmlRenderShape fixedShape = Assert.Single(page.Visuals.OfType<HtmlRenderShape>(), shape => shape.Source == "div#fixed" && shape.Shape.FillColor.HasValue);
             Assert.Equal(5D, fixedShape.X, 3);

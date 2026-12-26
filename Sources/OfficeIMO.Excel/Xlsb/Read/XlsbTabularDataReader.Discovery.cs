@@ -46,6 +46,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 bool inSheetData = false;
                 bool sawBeginSheetData = false;
                 bool sawEndSheetData = false;
+                int futureDepth = 0;
                 bool sawDimension = false;
                 int firstRecordType = -1;
                 int lastRecordType = -1;
@@ -137,6 +138,12 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         cancellationToken.ThrowIfCancellationRequested();
                     }
 
+                    if (!inSheetData && (futureDepth != 0 || recordType == XlsbFutureRecord.BrtFRTBegin)) {
+                        // A future record block may hold any record, which then isn't part of the worksheet's own content.
+                        if (recordType == XlsbFutureRecord.BrtFRTBegin) futureDepth++;
+                        else if (recordType == XlsbFutureRecord.BrtFRTEnd) futureDepth--;
+                        continue;
+                    }
                     if (recordType == BrtWsDim) {
                         if (sawDimension) {
                             throw new InvalidDataException(
@@ -370,6 +377,10 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     || lastRecordType != BrtEndSheet) {
                     throw new InvalidDataException(
                         "The XLSB worksheet is missing its outer BrtBeginSheet/BrtEndSheet boundaries.");
+                }
+                if (futureDepth != 0) {
+                    throw new InvalidDataException(
+                        "The XLSB worksheet contains an unterminated future record block.");
                 }
                 if (!sawBeginSheetData) {
                     throw new InvalidDataException(

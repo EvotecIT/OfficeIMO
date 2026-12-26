@@ -43,6 +43,19 @@ public sealed class PdfTableCellVmlPictureTests {
         Assert.True(image.X > left.StartBaseLine.X, "The picture follows the text on its line.");
     }
 
+    // An absolute position takes the picture out of its line, as an anchor does for a DrawingML picture.
+    [Fact]
+    public void FloatingVmlPictureStandsAtItsOffsetsFromTheParagraph() {
+        using WordDocument vml = LoadBodyWithVmlPicture("<w:pict>", "</w:pict>",
+            "position:absolute;margin-left:100pt;margin-top:60pt;z-index:251659264;");
+        byte[] bytes = vml.ToPdf().ToBytes();
+        var image = Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(bytes).Images.GetPlacements());
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        var left = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "LEFT").Letters[0];
+        Assert.Equal(left.StartBaseLine.X + 100D, image.X, 0.1D);
+        Assert.InRange(left.StartBaseLine.Y - (image.Y + image.Height), 45D, 55D);
+    }
+
     // A picture inside a text box in a cell is not part of the cell paragraph's own runs, so it keeps
     // the cell's picture fallback rather than being dropped.
     [Fact]
@@ -51,7 +64,7 @@ public sealed class PdfTableCellVmlPictureTests {
         Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(vml.ToPdf().ToBytes()).Images.GetPlacements());
     }
 
-    private static WordDocument LoadBodyWithVmlPicture(string open, string close) {
+    private static WordDocument LoadBodyWithVmlPicture(string open, string close, string position = "") {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("LEFT");
         using var picture = new MemoryStream(OfficeRasterImageEncoder.Encode(
@@ -60,7 +73,7 @@ public sealed class PdfTableCellVmlPictureTests {
         using var saved = new MemoryStream();
         document.Save(saved);
         return LoadWithVmlPicture(saved.ToArray(), id => open +
-            "<v:shape id=\"bar\" o:spid=\"_x0000_i1025\" type=\"#_x0000_t75\" style=\"width:12pt;height:40pt;visibility:visible;mso-width-percent:0;mso-width-percent:0\" " +
+            "<v:shape id=\"bar\" o:spid=\"_x0000_i1025\" type=\"#_x0000_t75\" style=\"" + position + "width:12pt;height:40pt;visibility:visible;mso-width-percent:0;mso-width-percent:0\" " +
             "xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\"><v:imagedata r:id=\"" + id + "\" o:title=\"\" " +
             "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"/><o:lock v:ext=\"edit\" aspectratio=\"f\"/></v:shape>" + close);
     }

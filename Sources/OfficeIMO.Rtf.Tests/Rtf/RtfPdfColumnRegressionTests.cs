@@ -107,10 +107,22 @@ public class RtfPdfColumnRegressionTests {
     }
 
     [Fact]
-    public void UnsupportedColumnGeometryReportsFlatteningAndKeepsTheBody() {
+    public void ColumnsOfDifferentWidthsKeepTheirWidthsAndGaps() {
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\paperw12240\paperh15840\margl1440\margr1440
+\sectd\cols2\colno1\colw3000\colsr480\colno2\colw5880\pard Narrow one two three four five six seven\column Wide\par}");
+        PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(PortableOptions());
+        Assert.DoesNotContain(result.Warnings, item => item.Code == "SectionColumnsFlattened");
+        using var read = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        var words = read.GetPage(1).GetWords().ToArray();
+        Assert.Equal(246, Assert.Single(words, word => word.Text == "Wide").BoundingBox.Left, 1);
+        Assert.All(words.Where(word => word.Text != "Wide"), word => Assert.InRange(word.BoundingBox.Right, 72, 222));
+    }
+
+    [Fact]
+    public void ColumnsWithoutUsableWidthsReportFlatteningAndKeepTheBody() {
         RtfDocument document = RtfDocument.Create();
         RtfSection section = document.AddSection();
-        section.ColumnCount = 2;
+        section.ColumnCount = 3;
         section.AddColumn(OfficeLength.Points(150), OfficeLength.Points(24));
         section.AddColumn(OfficeLength.Points(294), OfficeLength.Points(0));
         section.AddParagraph("Unequal body marker");

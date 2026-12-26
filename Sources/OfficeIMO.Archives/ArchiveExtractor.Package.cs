@@ -37,7 +37,6 @@ internal static partial class ArchiveExtractor {
         List<ExtractedArchiveFile> files, ref long total, CancellationToken token) {
         var paths = new ArchivePaths(limits, limits.Metadata);
         var directories = new List<(string Path, DateTimeOffset? LastWriteTime)>();
-        var buffer = new byte[StagingCopyBufferSize];
         foreach (ArchiveEntry entry in index.Entries) {
             token.ThrowIfCancellationRequested();
             if (entry.IsAssociatedFile) continue;
@@ -62,10 +61,11 @@ internal static partial class ArchiveExtractor {
             limits.CheckEntry(entry.Length);
             ArchiveLimits.Add(ref total, entry.Length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
             index.ReservePayload(entry.Ordinal, token);
-            using (var output = OpenStagedArchiveFile(staging, path))
-                index.CopyPayload(entry.Ordinal, output, buffer, token);
+            using (var output = OpenStagedArchiveFile(staging, path, limits)) {
+                index.CopyPayload(entry.Ordinal, output, limits.StagingBuffer, token);
+                ApplyFileMetadata(output, staging, path, entry.LastWriteTime, entry.UnixMode, limits);
+            }
             Record(files, new ExtractedArchiveFile(path, entry.Length), limits);
-            ApplyFileMetadata(staging, path, entry.LastWriteTime, entry.UnixMode, limits);
         }
         PublishDirectories(staging, directories, token);
     }

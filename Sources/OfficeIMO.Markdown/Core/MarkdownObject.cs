@@ -15,7 +15,13 @@ public abstract class MarkdownObject {
     /// Every member that reads or writes source information calls this first.
     /// </summary>
     internal void EnsureSourceInformation() {
-        if (System.Threading.Volatile.Read(ref _metadata) is MarkdownDeferredSourceCapture deferred) {
+        object? metadata = System.Threading.Volatile.Read(ref _metadata);
+        if (metadata is MarkdownPendingBinding pending) {
+            pending.Complete(duringRender: true);
+            metadata = System.Threading.Volatile.Read(ref _metadata);
+        }
+
+        if (metadata is MarkdownDeferredSourceCapture deferred) {
             deferred.Capture();
         }
     }
@@ -58,7 +64,9 @@ public abstract class MarkdownObject {
 
     internal bool HasMetadata => _metadata != null;
 
-    internal void DeferSourceInformation(MarkdownDeferredSourceCapture capture) => _metadata = capture;
+    internal void DeferSourceInformation(MarkdownDeferredSourceCapture capture) => System.Threading.Volatile.Write(ref _metadata, capture);
+
+    internal void DeferSourceInformation(MarkdownPendingBinding binding) => _metadata = binding;
 
     // While source capture attaches a source-backed parse to a document, each object of that parse
     // points at the document's object it describes, and gets its own metadata back at the end.

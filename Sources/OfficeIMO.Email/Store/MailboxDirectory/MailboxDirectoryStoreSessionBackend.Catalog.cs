@@ -7,16 +7,26 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     private void Index(CancellationToken cancellationToken) {
         List<MailboxCandidate> candidates = ScanCatalog(cancellationToken, true, out HashSet<string> folders);
         _catalogFolderPaths.UnionWith(folders);
-        Dictionary<string, string> manifestFlags = ReadMaildirManifestFlags(candidates, cancellationToken);
+        ReadFolderManifest(folders, candidates, cancellationToken);
+        Dictionary<string, MaildirManifestState> manifest = ReadMaildirManifest(candidates, cancellationToken);
+        var maildirs = new Dictionary<string, bool>(StringComparer.Ordinal);
         var folderCounts = folders.ToDictionary(path => path, _ => 0, StringComparer.Ordinal);
         foreach (MailboxCandidate candidate in candidates.OrderBy(item => item.RelativePath, StringComparer.Ordinal)) {
             cancellationToken.ThrowIfCancellationRequested();
             _sourceLength = AddBounded(_sourceLength, new FileInfo(candidate.Path).Length);
             string folderId = GetFolderId(candidate.FolderPath);
             string id = string.Concat("directory:item:", candidate.RelativePath);
+            bool listed = manifest.TryGetValue(candidate.RelativePath, out MaildirManifestState state);
             var file = new MailboxFile(id, folderId, candidate.Path, candidate.RelativePath,
-                candidate.IsEmlx, candidate.MaildirFlags ??
-                    (manifestFlags.TryGetValue(candidate.RelativePath, out string? flags) ? flags : null));
+                candidate.IsEmlx, candidate.MaildirFlags ?? (listed ? state.Flags : null));
+            if (!candidate.IsEmlx && !candidate.IsAggregate && !candidate.IsAttachmentStorage) {
+                if (listed && state.HasReceivedTime) {
+                    file.ReceivedTime = new MaildirReceivedTime(state.ReceivedAt, isExact: true);
+                } else if (IsMaildirFile(candidate.Path, maildirs)) {
+                    file.UsesFileTime = true;
+                    file.ReceivedTime = ReadMaildirFileTime(candidate.Path);
+                }
+            }
             _files.Add(file);
             if (candidate.IsAttachmentStorage) {
                 string directory = Path.GetDirectoryName(candidate.Path)!;
@@ -36,7 +46,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                     AddItem(new EmailStoreItemReference(itemId, folderId, false, false), cancellationToken);
                     _aggregateItems.Add(itemId, new AggregateItem(backend, inner, folderId, candidate.RelativePath));
                 }
-                foreach (EmailStoreDiagnostic diagnostic in backend.Diagnostics) AddDiagnostic(diagnostic, candidate.RelativePath);
+                foreach (EmailDiagnostic diagnostic in backend.Diagnostics) AddDiagnostic(diagnostic, candidate.RelativePath);
             } else {
                 _filesById.Add(id, file);
                 AddItem(new EmailStoreItemReference(id, folderId, false, false), cancellationToken);
@@ -49,9 +59,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
 
     private void AddItem(EmailStoreItemReference item, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (_items.Count >= _options.MaxItemCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
-                _items.Count + 1L, _options.MaxItemCount);
+        if (_items.Count >= _options.MaxItems) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItems),
+                _items.Count + 1L, _options.MaxItems);
         }
         _items.Add(item);
     }
@@ -78,14 +88,14 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                             entryCount, _options.MaxDirectoryEntryCount);
                     }
                     if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) {
-                        if (recordDiagnostics) AddDiagnostic(new EmailStoreDiagnostic(
+                        if (recordDiagnostics) AddDiagnostic(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_DIRECTORY_REPARSE_POINT_SKIPPED",
                             "A symbolic link or reparse point was skipped to keep traversal inside the mailbox root.",
                             OfficeDiagnosticSeverity.Information, ToRelativePath(entry.FullName)));
                         continue;
                     }
                     if (entry.Name.StartsWith("._", StringComparison.Ordinal)) {
-                        if (recordDiagnostics) AddDiagnostic(new EmailStoreDiagnostic(
+                        if (recordDiagnostics) AddDiagnostic(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_DIRECTORY_APPLEDOUBLE_SKIPPED",
                             "An AppleDouble filesystem sidecar was skipped.", OfficeDiagnosticSeverity.Information,
                             ToRelativePath(entry.FullName)));
@@ -102,9 +112,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                         if (!current.IsAttachmentStorage &&
                             (directory.Name.EndsWith(".mbox", StringComparison.OrdinalIgnoreCase) || maildirFolder)) {
                             folders.Add(GetLogicalFolderPath(ToRelativePath(directory.FullName)));
-                            if (folders.Count > _options.MaxFolderCount) {
-                                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount),
-                                    folders.Count, _options.MaxFolderCount);
+                            if (folders.Count > _options.MaxFolders) {
+                                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders),
+                                    folders.Count, _options.MaxFolders);
                             }
                         }
                         bool attachmentStorage = current.IsAttachmentStorage ||
@@ -114,7 +124,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                     }
                     if (!(entry is FileInfo file) || !current.IsAttachmentStorage && !IsMailboxFile(file)) continue;
                     if (!IsRegularMailboxFile(file.FullName)) {
-                        if (recordDiagnostics) AddDiagnostic(new EmailStoreDiagnostic(
+                        if (recordDiagnostics) AddDiagnostic(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_DIRECTORY_SPECIAL_FILE_SKIPPED",
                             "A non-regular mailbox candidate was skipped without opening it as a blocking stream.",
                             OfficeDiagnosticSeverity.Warning, ToRelativePath(file.FullName)));
@@ -132,7 +142,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
             } catch (Exception exception) when (!(exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) &&
                 (exception is IOException || exception is UnauthorizedAccessException)) {
                 if (!recordDiagnostics) throw new InvalidDataException("The mailbox-directory catalog is no longer readable.", exception);
-                AddDiagnostic(EmailStoreDiagnostic.CatalogOmission(
+                AddDiagnostic(EmailDiagnostic.CatalogOmission(
                     "EMAIL_STORE_DIRECTORY_ENUMERATION_FAILED", exception.Message, ToRelativePath(current.Path)));
             }
         }
@@ -157,15 +167,17 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         string? parentPath = GetParentPath(path);
         if (parentPath == null && path != "." && _catalogFolderPaths.Contains(".")) parentPath = ".";
         if (parentPath != null) EnsureFolder(parentPath, counts);
-        if (_folders.Count >= _options.MaxFolderCount) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount),
-                _folders.Count + 1L, _options.MaxFolderCount);
+        if (_folders.Count >= _options.MaxFolders) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders),
+                _folders.Count + 1L, _options.MaxFolders);
         }
         string id = GetFolderId(path);
         string? parentId = parentPath == null ? null : GetFolderId(parentPath);
         string name = path == "." ? (DisplayName ?? "Mailbox") : GetLastPart(path);
         int count = counts.TryGetValue(path, out int directCount) ? directCount : 0;
-        var folder = new EmailStoreFolderInfo(id, parentId, name, count, 0);
+        EmailStoreFolderInfo folder = _folderManifest.TryGetValue(path, out FolderManifestEntry original)
+            ? new EmailStoreFolderInfo(id, parentId, original.Name, count, 0, original.Role, original.RoleSource)
+            : new EmailStoreFolderInfo(id, parentId, name, count, 0);
         _folders.Add(folder);
         _foldersById.Add(id, folder);
     }

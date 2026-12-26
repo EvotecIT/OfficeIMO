@@ -40,7 +40,7 @@ Saving produces nbformat 4.5 or retains a higher v4 minor version. Unknown v4
 properties, cell and output types and MIME alternatives are carried forward.
 This is structural preservation. The writer can change formatting and property
 order, gives older cells IDs, and repairs missing, invalid or duplicate IDs.
-Legacy v3 worksheets load as one ordered cell list. Saving their normalized form
+Legacy v3 worksheets load as one ordered cell list, with a `notebook-v3-normalized` diagnostic. Saving their normalized form
 requires `JupyterSaveOptions.LossPolicy = OfficeLossPolicy.Report`, since v4 has no worksheet boundaries.
 
 For v4 inputs, `JupyterDocument.Diagnostics` identifies malformed known fields
@@ -65,7 +65,8 @@ Setting `ExecutionCount` to `null` clears the count independently.
 `FilePath` identifies the default native save path when one exists.
 
 The package handles stored notebook content offline. It does not invoke a
-kernel, load widgets or access remote resources.
+kernel, load widgets or access remote resources. [OfficeIMO.Reader.Jupyter](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reader.Jupyter/README.md)
+reads notebook text for search and AI.
 
 Use the [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Jupyter/SUPPORT.md) to choose a native lifecycle or export
 route and check its fidelity limits.

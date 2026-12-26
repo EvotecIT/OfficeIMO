@@ -91,16 +91,37 @@ internal static class HtmlTextEncoder {
 
         // The five special characters are written the same under both policies, so the range is escaped
         // in place unless a non-ASCII character needs WebUtility's numeric encoding.
-        if (escapeNonAscii) {
-            for (int i = first; i < end; i++) {
-                if (text[i] >= 128) {
-                    builder.Append(System.Net.WebUtility.HtmlEncode(length == text.Length ? text : text.Substring(start, length)));
-                    return;
-                }
-            }
+        if (escapeNonAscii && ContainsNonAscii(text, first, end)) {
+            builder.Append(System.Net.WebUtility.HtmlEncode(length == text.Length ? text : text.Substring(start, length)));
+            return;
         }
 
         AppendEscaped(builder, text, start, end, first);
+    }
+
+    private static bool ContainsNonAscii(string text, int start, int end) {
+#if NET8_0_OR_GREATER
+        return !System.Text.Ascii.IsValid(text.AsSpan(start, end - start));
+#else
+        for (int i = start; i < end; i++) {
+            if (text[i] >= 128) {
+                return true;
+            }
+        }
+
+        return false;
+#endif
+    }
+
+    // The next of the five special characters from start, or end when there is none.
+    private static int FindSpecialCharacter(string value, int start, int end) {
+#if NET8_0_OR_GREATER
+        int found = value.AsSpan(start, end - start).IndexOfAny(AsciiSpecialCharacterValues);
+        return found < 0 ? end : start + found;
+#else
+        int found = value.IndexOfAny(AsciiSpecialCharacters, start, end - start);
+        return found < 0 ? end : found;
+#endif
     }
 
     private static void AppendEscaped(StringBuilder builder, string value, int first) =>
@@ -108,9 +129,9 @@ internal static class HtmlTextEncoder {
 
     private static void AppendEscaped(StringBuilder builder, string value, int start, int end, int first) {
         builder.Append(value, start, first - start);
-        int runStart = first;
-        for (var i = first; i < end; i++) {
-            string? replacement = value[i] switch {
+        int position = first;
+        while (position < end) {
+            string? replacement = value[position] switch {
                 '&' => "&amp;",
                 '<' => "&lt;",
                 '>' => "&gt;",
@@ -118,20 +139,14 @@ internal static class HtmlTextEncoder {
                 '\'' => "&#39;",
                 _ => null
             };
-            if (replacement == null) {
-                continue;
+            if (replacement != null) {
+                builder.Append(replacement);
+                position++;
             }
 
-            if (i > runStart) {
-                builder.Append(value, runStart, i - runStart);
-            }
-
-            builder.Append(replacement);
-            runStart = i + 1;
-        }
-
-        if (runStart < end) {
-            builder.Append(value, runStart, end - runStart);
+            int next = FindSpecialCharacter(value, position, end);
+            builder.Append(value, position, next - position);
+            position = next;
         }
     }
 }

@@ -59,7 +59,8 @@ internal static partial class PdfWriter {
             if (!transform.TryInvert(out _)) return; // Singular paint has no filled area.
             List<OfficeTextInkClip> sourceClips = _diagnosticSourceClipStack;
             List<OfficeTextInkClip> targetClips = _diagnosticTargetClipStack;
-            double pageWidth = currentOpts.PageWidth.ToPoints(), pageHeight = currentOpts.PageHeight.ToPoints();
+            PdfCreateOptions page = physicalPageOptions ?? currentOpts;
+            double pageWidth = page.PageWidth.ToPoints(), pageHeight = page.PageHeight.ToPoints();
             if (_diagnosticPageClip is not { } cachedPage || !cachedPage.Width.Equals(pageWidth) || !cachedPage.Height.Equals(pageHeight)) {
                 cachedPage = (pageWidth, pageHeight, DiagnosticRectangleClip(new TableCellContentFrame(0D, pageHeight,
                     pageWidth, pageHeight), OfficeTransform.Identity));
@@ -94,17 +95,18 @@ internal static partial class PdfWriter {
                     List<RichSeg> line = lines[index];
                     BidiParagraphLine? bidiLevel = lineBidiLevels[index];
                     double lineY = AdjustRichLineBaseline(baseline - (topGaps?[index] ?? 0D), line, currentOpts, fontSize, baselineFont);
+                    RunBackgroundBand backgroundBand = GetRunBackgroundBand(baseline - (topGaps?[index] ?? 0D), line, GetRichLineHeight(heights, index, leading), currentOpts, fontSize, baselineFont);
                     double available = ResolveRichLineWidth(textWidth, firstLineWidth, widths, index);
                     double origin = ResolveRichLineXOrigin(textX, firstLineX, offsets, index);
                     OfficeAlignment alignment = ResolveRichLineAlignment(ResolveParagraphAlignment(block), alignments, index);
-                    List<RichSeg> paintLine = SplitInterleavedBidiSegments(line, bidiLevel, block.ExplicitBidiLevel.HasValue, currentOpts);
+                    List<RichSeg> paintLine = SplitInterleavedBidiSegments(line, bidiLevel, block.ExplicitBidiLevel.HasValue, currentOpts, block.InheritsRightToLeft);
                     RichLineJustification justification = PlanRichLineJustification(paintLine, alignment,
                         block.Style ?? currentOpts.DefaultParagraphStyleSnapshot, available,
                         index == lines.Count - 1 && !hasFollowingParagraphLines, currentOpts);
                     line = justification.Segments;
                     double wordSpacing = justification.WordSpacing;
                     BidiLineLayout? bidi = bidiLevel != null ? CreateBidiLineLayout(line, bidiLevel, wordSpacing,
-                        block.ExplicitBidiLevel.HasValue, DiagnosticTextOptions) : null;
+                        block.ExplicitBidiLevel.HasValue, DiagnosticTextOptions, block.InheritsRightToLeft) : null;
                     double advance = justification.Width + (bidi?.WidthAdjustment ?? 0D);
                     double dx = alignment == OfficeAlignment.Center || justification.AlignCenter ? Math.Max(0D, (available - advance) / 2D)
                         : alignment == OfficeAlignment.Right || justification.AlignRight ? Math.Max(0D, available - advance) : 0D;
@@ -133,12 +135,12 @@ internal static partial class PdfWriter {
                         double runY = lineY + TextRiseForBaseline(segment.FontSize, segment.Baseline) + segment.LineAlignmentRise;
                         double width = bidi?.Widths[partIndex] ?? GetRichSegmentWidth(segment);
                         if (segment.BackgroundColor.HasValue && (width > 0D || gap > 0D)) {
-                            double px = Math.Max(1.4D, size * .14D), py = Math.Max(.45D, size * .05D);
-                            double ascent = GetAscenderForOptions(segment.Font, segment.NamedFont, size, currentOpts);
-                            double descent = GetDescenderForOptions(segment.Font, segment.NamedFont, size, currentOpts);
-                            Paint(DiagnosticRectangle(x - (bidi == null ? gap : 0D) - px, runY - descent - py,
-                                width + (bidi == null ? gap : 0D) + 2D * px, ascent + descent + 2D * py));
-                            if (bidi != null && gap > 0D) Paint(DiagnosticRectangle(gapX, runY - descent - py, gap, ascent + descent + 2D * py));
+                            var background = backgroundBand.GetBox(segment, x - (bidi == null ? gap : 0D), width + (bidi == null ? gap : 0D), lineY, currentOpts);
+                            Paint(DiagnosticRectangle(background.X, background.Y, background.Width, background.Height));
+                            if (bidi != null && gap > 0D) {
+                                var gapBox = backgroundBand.GetBox(segment, gapX, gap, lineY, currentOpts, pad: false);
+                                Paint(DiagnosticRectangle(gapBox.X, gapBox.Y, gapBox.Width, gapBox.Height));
+                            }
                         }
                         if (segment.LeadingSpace && segment.LeadingUnderlineStyle != OfficeTextDecorationStyle.None &&
                             segment.LeadingTabLeader == PdfTabLeaderStyle.None && segment.LeadingSpaceIsExpandable)

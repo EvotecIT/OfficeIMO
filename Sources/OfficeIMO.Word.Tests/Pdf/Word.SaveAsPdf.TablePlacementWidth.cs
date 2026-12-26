@@ -133,6 +133,7 @@ public partial class Word {
             ConfigurePlacementTable(positionedTable, "PosCenter", OfficeHorizontalAlignment.Left);
             positionedTable.Alignment = null;
             positionedTable.Position.HorizontalAnchor = WordTableHorizontalAnchor.Margin;
+            positionedTable.Position.VerticalAnchor = WordTableVerticalAnchor.Text;
             positionedTable.Position.TablePositionXAlignment = WordHorizontalPlacement.Center;
 
             document.Save();
@@ -167,6 +168,7 @@ public partial class Word {
             WordTable positionedTable = document.AddTable(1, 1);
             ConfigureMarginTable(positionedTable, "PositionOffset");
             positionedTable.Position.HorizontalAnchor = WordTableHorizontalAnchor.Margin;
+            positionedTable.Position.VerticalAnchor = WordTableVerticalAnchor.Text;
             positionedTable.Position.TablePositionX = global::OfficeIMO.OfficeLength.Points(36);
 
             document.Save();

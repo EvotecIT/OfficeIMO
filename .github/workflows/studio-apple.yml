@@ -15,6 +15,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && github.run_attempt == 1 && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # A stalled download ends after a minute, and the checkout tries again.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   changes:
     name: Select affected Studio Apple inputs
@@ -23,7 +28,16 @@ jobs:
     outputs:
       selected: ${{ steps.select.outputs.selected }}
     steps:
-      - uses: actions/checkout@v7
+      - id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          persist-credentials: false
+      # The fetch can hang without an error until the job limit. Stop it and check out again.
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - id: select
@@ -49,9 +63,20 @@ jobs:
       engine: ${{ steps.check.outputs.engine }}
       current: ${{ steps.check.outputs.current }}
     steps:
-      - uses: actions/checkout@v7
+      # The parent commit holds the native header from before this change.
+      - id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
       # A four-slice NativeAOT build takes well over an hour here, so the apps compile against the newest engine the
       # Studio Apple engine workflow built from master and kept as an artifact.
       - name: Use the engine artifact from master
@@ -91,12 +116,15 @@ jobs:
         run: |
           set -euo pipefail
           archive="$RUNNER_TEMP/studio-engine.zip"
-          curl -fsSL -o "$archive" https://github.com/EvotecIT/OfficeIMO/releases/download/studio-engine-v1.0.0/OfficeIMOStudioEngine-1.0.0.zip
-          echo "97e882243fffcdc04074552ea22cdfa249a8691e7c6b1e9b9ea9b6ff6070cbea  $archive" | shasum -a 256 -c -
+          pwsh -NoProfile -File Build/Ci/Save-CheckDownload.ps1 \
+            -Uri https://github.com/EvotecIT/OfficeIMO/releases/download/studio-engine-v1.0.0/OfficeIMOStudioEngine-1.0.0.zip \
+            -DestinationPath "$archive" -Sha256 97e882243fffcdc04074552ea22cdfa249a8691e7c6b1e9b9ea9b6ff6070cbea
           unzip -q "$archive" 'OfficeIMOStudioEngine.xcframework/*' -d Apple/OfficeIMOStudioEngine
           test -d Apple/OfficeIMOStudioEngine/OfficeIMOStudioEngine.xcframework
       # The apps compile against the header inside the engine, so an engine built before a new export fails with a missing
-      # symbol. Say which exports are missing and how to get a current engine.
+      # symbol. Exports that master already had before this change get stand-ins, because the pull request that added them
+      # built and linked the real ones. So do all missing exports after a merge, where the engine workflow builds the new
+      # engine. Only exports that this change adds need an engine from the checkout.
       - name: Check the engine against the native header
         id: check
         shell: bash
@@ -110,19 +138,30 @@ jobs:
           exports() { grep -oE 'officeimo_[a-z0-9_]+[[:space:]]*\(' "$1" | tr -d ' (' | sort -u; }
           missing=$(comm -23 <(exports "$header") <(exports "$built"))
           if [ -z "$missing" ]; then
-            echo "current=true" >> "$GITHUB_OUTPUT"
+            { echo "current=true"; echo "build=false"; } >> "$GITHUB_OUTPUT"
             echo "The $ENGINE engine declares every export in $header."
           else
             echo "current=false" >> "$GITHUB_OUTPUT"
-            echo "::warning title=Studio engine is older than the native header::The $ENGINE engine lacks: $(paste -sd, - <<< "$missing"). Building the engine from this checkout."
+            git show "HEAD^1:$header" > "$RUNNER_TEMP/previous-header.h"
+            added=$(comm -23 <(echo "$missing") <(exports "$RUNNER_TEMP/previous-header.h"))
+            if [ -n "$added" ] && [ "$GITHUB_EVENT_NAME" != push ]; then
+              echo "build=true" >> "$GITHUB_OUTPUT"
+              echo "::notice title=Building the Studio engine::This change adds: $(paste -sd, - <<< "$added")."
+            else
+              echo "build=false" >> "$GITHUB_OUTPUT"
+              # shellcheck disable=SC2086 # One argument for each function.
+              Build/Studio/Apple/add-engine-stand-ins.sh Apple/OfficeIMOStudioEngine/OfficeIMOStudioEngine.xcframework $missing
+            fi
           fi
       - uses: actions/setup-dotnet@v6
-        if: steps.check.outputs.current == 'false'
+        if: steps.check.outputs.build == 'true'
         with:
           global-json-file: global.json
       - name: Build the checkout engine for new exports
-        if: steps.check.outputs.current == 'false'
+        if: steps.check.outputs.build == 'true'
         shell: pwsh
+        env:
+          OfficeIMOAnalyzedSeparately: 'true'
         run: ./Build/Studio/Apple/Build-StudioEngine.ps1 -Force -WorkDirectory (Join-Path $env:RUNNER_TEMP 'studio-engine')
       - name: Swift state contracts
         run: >-

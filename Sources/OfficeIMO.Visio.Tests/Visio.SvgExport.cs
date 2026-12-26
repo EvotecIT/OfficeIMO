@@ -1604,11 +1604,12 @@ namespace OfficeIMO.Tests {
                 .Where(element => (string?)element.Attribute("data-officeimo-preserved-geometry") == "true")
                 .ToList();
 
+            // The shape's fill comes first, so its outlines stay visible.
             Assert.Equal(2, paths.Count);
-            Assert.Equal("none", paths[0].Attribute("fill")!.Value);
-            Assert.NotEqual("none", paths[0].Attribute("stroke")!.Value);
-            Assert.NotEqual("none", paths[1].Attribute("fill")!.Value);
-            Assert.Equal("none", paths[1].Attribute("stroke")!.Value);
+            Assert.NotEqual("none", paths[0].Attribute("fill")!.Value);
+            Assert.Equal("none", paths[0].Attribute("stroke")!.Value);
+            Assert.Equal("none", paths[1].Attribute("fill")!.Value);
+            Assert.NotEqual("none", paths[1].Attribute("stroke")!.Value);
             Assert.DoesNotContain(paths, path => path.Attribute("d")!.Value == "M 100 150 L 200 150 L 200 50 L 100 50 Z");
         }
 

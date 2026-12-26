@@ -22,6 +22,119 @@ public sealed class MarkdownAllSeverityBatch15SecurityTests {
         Assert.Contains("data:image/png;base64,AQID", html, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("///tracker.example/a.png")]
+    [InlineData("////tracker.example/a.png")]
+    [InlineData("//tracker..example/a.png")]
+    public void HtmlRenderingBlocksOtherHostsHoweverTheAddressIsWritten(string address) {
+        string RenderWith(MarkdownHtmlExportOptions options) {
+            var document = MarkdownDocument.Create();
+            document.Add(new ParagraphBlock(new InlineSequence().Link("link", address).Image("image", address)));
+            return document.ToHtml(options);
+        }
+
+        var hosts = new MarkdownHtmlExportOptions();
+        hosts.AllowedHttpLinkHosts.Add("docs.example");
+        hosts.AllowedHttpImageHosts.Add("docs.example");
+
+        Assert.DoesNotContain("<img", RenderWith(new MarkdownHtmlExportOptions { BlockExternalHttpImages = true }), StringComparison.Ordinal);
+        Assert.DoesNotContain("tracker", RenderWith(hosts), StringComparison.Ordinal);
+        Assert.DoesNotContain("tracker", RenderWith(new MarkdownHtmlExportOptions {
+            BaseUri = new Uri("https://docs.example/guide/"), RestrictHttpLinksToBaseOrigin = true, RestrictHttpImagesToBaseOrigin = true
+        }), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("https://tracker.example\\é@docs.example/a.png", null)]
+    [InlineData("https://tracker.example\\x@[::1]/a.png", null)]
+    [InlineData("/\\tracker.example/x://é/a.png", null)]
+    [InlineData("https://é@docs.example/a.png", "https://é@docs.example/a.png")]
+    [InlineData("https://x@[::1]/a.png", "https://x@[::1]/a.png")]
+    [InlineData("https://bücher.example/a.png", "https://xn--bcher-kva.example/a.png")]
+    public void HtmlRenderingJudgesTheHostThatItWrites(string address, string? written) {
+        var document = MarkdownDocument.Create();
+        document.Add(new ParagraphBlock(new InlineSequence().Link("link", address).Image("image", address)));
+        foreach (bool normalizeHosts in new[] { true, false }) {
+            var options = new MarkdownHtmlExportOptions { NormalizeUrlHostsToIdn = normalizeHosts };
+            foreach (string host in new[] { "docs.example", "[::1]", "bücher.example" }) {
+                options.AllowedHttpLinkHosts.Add(host);
+                options.AllowedHttpImageHosts.Add(host);
+            }
+
+            string html = System.Net.WebUtility.HtmlDecode(document.ToHtml(options));
+
+            // Without the ASCII form of the host, a backslash is written as an escape or the host is not valid.
+            if (written == null) Assert.DoesNotMatch("(href|src)=\"(https:)?[/\\\\]{2}tracker\\.example[/\\\\]", html);
+            else if (normalizeHosts) Assert.Contains("href=\"" + written + "\"", html, StringComparison.Ordinal);
+            else Assert.Contains("href=", html, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("a.png")]
+    [InlineData("/a//b.png")]
+    [InlineData("../a.png?u=//tracker.example")]
+    [InlineData("//docs.example/a.png")]
+    [InlineData("https://docs.example/a.png")]
+    public void HtmlRenderingKeepsAddressesOfTheBaseOriginAsWritten(string address) {
+        var document = MarkdownDocument.Create();
+        document.Add(new ParagraphBlock(new InlineSequence().Link("link", address).Image("image", address)));
+
+        string html = document.ToHtml(new MarkdownHtmlExportOptions {
+            BaseUri = new Uri("https://docs.example/guide/"),
+            BlockExternalHttpImages = true,
+            RestrictHttpLinksToBaseOrigin = true,
+            RestrictHttpImagesToBaseOrigin = true
+        });
+
+        Assert.Contains("href=\"" + address + "\"", html, StringComparison.Ordinal);
+        Assert.Contains("src=\"" + address + "\"", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("https://docs.example/", "https://docs.example./a.png", false)]
+    [InlineData("https://docs.example./", "https://docs.example/a.png", false)]
+    [InlineData("https://docs.example./", "https://docs.example./a.png", true)]
+    [InlineData("https://bücher.example/", "https://bücher.example/a.png", true)]
+    [InlineData("https://bücher.example/", "https://bücher.example./a.png", false)]
+    public void BaseOriginComparesInternationalHostsAndKeepsATrailingDot(string page, string address, bool allowed) {
+        foreach (bool normalizeHosts in new[] { true, false }) {
+            var links = new MarkdownHtmlExportOptions {
+                BaseUri = new Uri(page), RestrictHttpLinksToBaseOrigin = true, NormalizeUrlHostsToIdn = normalizeHosts
+            };
+            var images = new MarkdownHtmlExportOptions {
+                BaseUri = new Uri(page), BlockExternalHttpImages = true, NormalizeUrlHostsToIdn = normalizeHosts
+            };
+
+            Assert.Equal(allowed, UrlOriginPolicy.IsAllowedHttpLink(links, address));
+            Assert.Equal(allowed, UrlOriginPolicy.IsAllowedHttpImage(images, address));
+        }
+    }
+
+    [Theory]
+    [InlineData("/\\\\tracker.example/a")]
+    [InlineData("&#9;/&#10;/tracker.example/a")]
+    [InlineData("\\\\\\\\tracker.example/a")]
+    public void ReaderRejectsAddressesAsABrowserReadsThem(string destination) {
+        var document = MarkdownDocument.Parse("[label](" + destination + ")", new MarkdownLoadOptions { AllowProtocolRelativeUrls = false });
+
+        Assert.DoesNotContain("href", document.ToHtml(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("file:///C:/docs/", false, "file", true)]
+    [InlineData("file:///C:/docs/", false, "https", false)]
+    [InlineData("file:///C:/docs/", true, "file", false)]
+    [InlineData("https://docs.example/", false, "file", false)]
+    [InlineData(null, false, "file", false)]
+    public void ReaderKeepsNetworkPathsBesideAFile(string? baseUri, bool disallowFiles, string allowedScheme, bool kept) {
+        var document = MarkdownDocument.Parse(@"[label](\\\\server.example\share\a.txt)",
+            new MarkdownLoadOptions { AllowProtocolRelativeUrls = false, DisallowFileUrls = disallowFiles, BaseUri = baseUri,
+                RestrictUrlSchemes = true, AllowedUrlSchemes = new[] { allowedScheme } });
+
+        Assert.Equal(kept, document.ToHtml().Contains("href", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void PictureSrcSetFiltersEveryCandidateAgainstImageOriginPolicy() {
         var image = new ImageBlock("https://images.example/photo.png", "photo");

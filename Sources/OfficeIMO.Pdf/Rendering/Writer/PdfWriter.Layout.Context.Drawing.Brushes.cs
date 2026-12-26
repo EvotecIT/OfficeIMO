@@ -16,54 +16,16 @@ internal static partial class PdfWriter {
                     throw new NotSupportedException("PDF drawing masks require a transparent backdrop.");
                 }
                 if (mask.Mode == OfficeSoftMaskMode.Luminosity &&
-                    mask.LuminosityStandard != OfficeSoftMaskLuminosityStandard.PdfDeviceRgb) {
+                    !mask.MatchesPdfLuminosity()) {
                     throw new NotSupportedException("PDF luminosity drawing masks require the PdfDeviceRgb luminosity standard.");
                 }
-                int start = sb.Length;
-                bool previousLinks = _suppressDrawingLinks;
-                _suppressDrawingLinks = true;
-                bool previousWrappers = _suppressCanvasAccessibilityWrappers;
-                bool previousText = _suppressCanvasActualTextChildren;
-                bool previousOpacityData = _drawingIsOpacityData;
-                OfficeTransform previousEffectToPage = _canvasEffectToPage;
-                _suppressCanvasAccessibilityWrappers = true;
-                _suppressCanvasActualTextChildren = true;
-                // Luminosity colors encode opacity, so all nested mask resources
-                // retain their numeric values instead of following print conversion.
-                _drawingIsOpacityData |= mask.Mode == OfficeSoftMaskMode.Luminosity;
-                _canvasEffectToPage = ConvertTopLeftCanvasTransform(transform, currentOpts.PageHeight.ToPoints()).Then(previousEffectToPage);
-                try {
-                    RenderEffectGroup(OfficeTransform.Identity, 1D, OfficeBlendMode.Normal, () =>
-                        RenderEffectGroup(ToTopLeftPageTransform(mask.Transform, originX, originTopY), 1D,
-                            () => DrawDrawingElements(mask.InnerDrawing, originX, originTopY, metrics)), forceForm: true);
-                    maskGroup = currentPage!.EffectGroups[currentPage.EffectGroups.Count - 1];
-                } finally {
-                    sb.Length = start;
-                    _suppressDrawingLinks = previousLinks;
-                    _suppressCanvasAccessibilityWrappers = previousWrappers;
-                    _suppressCanvasActualTextChildren = previousText;
-                    _drawingIsOpacityData = previousOpacityData;
-                    _canvasEffectToPage = previousEffectToPage;
-                }
+                maskGroup = RenderMaskGroup(ConvertTopLeftCanvasTransform(transform, currentOpts.PageHeight.ToPoints()), mask.Mode == OfficeSoftMaskMode.Luminosity,
+                    () => RenderEffectGroup(ToTopLeftPageTransform(mask.Transform, originX, originTopY), 1D,
+                        () => DrawDrawingElements(mask.InnerDrawing, originX, originTopY, metrics)));
             }
-            int contentStart = sb.Length;
-            RenderEffectGroup(transform, maskGroup == null ? effect.Opacity : 1D,
-                maskGroup == null ? effect.BlendMode : OfficeBlendMode.Normal,
-                () => DrawDrawingElements(effect.InnerDrawing, originX, originTopY, metrics), forceForm: maskGroup != null);
-            if (maskGroup != null) {
-                PageEffectGroup contentGroup = currentPage!.EffectGroups[currentPage.EffectGroups.Count - 1];
-                contentGroup.SoftMask = maskGroup;
-                contentGroup.SoftMaskMode = effect.SoftMask!.Mode;
-                // Composite the completed masked result before applying group opacity.
-                // Sharing its alpha state with the mask invocation attenuates the mask
-                // as well as the result in PDF consumers.
-                if (effect.Opacity < 1D || effect.BlendMode != OfficeBlendMode.Normal) {
-                    string maskedContent = sb.ToString(contentStart, sb.Length - contentStart);
-                    sb.Length = contentStart;
-                    RenderEffectGroup(OfficeTransform.Identity, effect.Opacity, effect.BlendMode,
-                        () => sb.Append(maskedContent), forceForm: true);
-                }
-            }
+            Action renderContent = () => DrawDrawingElements(effect.InnerDrawing, originX, originTopY, metrics);
+            if (maskGroup == null) RenderEffectGroup(transform, effect.Opacity, effect.BlendMode, renderContent);
+            else RenderMaskedGroup(maskGroup, effect.SoftMask!.Mode, transform, effect.Opacity, effect.BlendMode, renderContent);
         }
     }
 }

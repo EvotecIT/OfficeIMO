@@ -48,20 +48,4 @@ internal static partial class TextContentParser {
         pattern = Array.AsReadOnly(dashes);
         return true;
     }
-
-    // A color-space selection resets its color, even without a following sc/SC.
-    // Keep the authored initial components so later rendering intents can re-evaluate them.
-    private static bool TryCreateInitialTextPaint(PdfPageColorSpace space, OfficeIccRenderingIntent intent,
-        PdfOutputIntentColorTransform? outputTransform, out PdfPaintColorSelection? selection, out OfficeColor color) {
-        selection = null;
-        color = OfficeColor.Black;
-        if (space.Kind == PdfPageColorSpaceKind.Pattern || space.SuppressesPaint) return false;
-        var components = new object[space.ComponentCount];
-        for (int index = 0; index < components.Length; index++) {
-            components[index] = space.Kind is PdfPageColorSpaceKind.Separation or PdfPageColorSpaceKind.DeviceN ||
-                space.Kind == PdfPageColorSpaceKind.DeviceCmyk && index == 3 ? 1D : 0D;
-        }
-        return PdfPaintColorSelection.TryCreate(components, space, intent, out selection, out color, outputTransform);
-    }
-
 }

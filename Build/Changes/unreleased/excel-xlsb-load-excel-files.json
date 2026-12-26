@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4898,
+  "packages": ["OfficeIMO.Excel", "PSWriteOffice"],
+  "description": "Two kinds of `.xlsb` workbooks saved by Excel now open: those where a shared formula's range also covers a cell with an array formula, and those that store newer worksheet settings in a block that contains a cell record. Both kept failing with an error about overlapping formula groups or a cell before its row. Each cell now takes the formula it names, and edited copies keep the original records."
+}

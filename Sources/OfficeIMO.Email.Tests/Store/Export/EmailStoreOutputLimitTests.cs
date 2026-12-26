@@ -12,7 +12,7 @@ public sealed class EmailStoreOutputLimitTests {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-export-limit-" + Guid.NewGuid().ToString("N"));
         try {
             using var source = new MemoryStream(CreateMailbox());
-            using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
+            using EmailStore session = EmailStore.Open(source, "source.mbox");
             var progress = new RecordedProgress();
 
             Assert.Equal(2, Export(session, target, Path.Combine(root, "all"), long.MaxValue, progress));
@@ -39,7 +39,7 @@ public sealed class EmailStoreOutputLimitTests {
         string? blocked = null;
         try {
             using var source = new MemoryStream(CreateMailbox());
-            using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
+            using EmailStore session = EmailStore.Open(source, "source.mbox");
             EmailStoreExportReport all = session.SaveAsMessages(root, new EmailStoreExportOptions { LossPolicy = OfficeLossPolicy.Report });
             blocked = all.Entries[0].DestinationPath!;
             File.SetAttributes(blocked, FileAttributes.ReadOnly);
@@ -77,10 +77,10 @@ public sealed class EmailStoreOutputLimitTests {
     private static int CountMessages(string directory) =>
         Directory.GetFiles(directory, "*", SearchOption.AllDirectories).Count(path => !path.EndsWith(".tsv", StringComparison.Ordinal));
 
-    private static int Export(EmailStoreSession session, string target, string destination,
+    private static int Export(EmailStore session, string target, string destination,
         long maxOutputBytes, IProgress<OfficeProgress>? progress) {
         if (target == "mbox") {
-            EmailStoreMboxExportReport mbox = session.SaveAsMbox(destination + ".mbox", new EmailStoreMboxExportOptions {
+            EmailStoreExportReport mbox = session.SaveAsMbox(destination + ".mbox", new EmailStoreMboxExportOptions {
                 LossPolicy = OfficeLossPolicy.Report,
                 MaxOutputBytes = maxOutputBytes,
                 Progress = progress
@@ -88,7 +88,7 @@ public sealed class EmailStoreOutputLimitTests {
             return mbox.SucceededCount;
         }
         EmailStoreExportReport report = target == "maildir"
-            ? session.SaveAsMailDirectory(destination, new EmailStoreNativeDirectoryExportOptions {
+            ? session.SaveAsMailDirectory(destination, new EmailStoreMailDirectoryExportOptions {
                 LossPolicy = OfficeLossPolicy.Report,
                 MaxOutputBytes = maxOutputBytes,
                 Progress = progress

@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Archives"],
+  "description": "Disposing an `ArchiveWriter` after `Complete` or `CompleteAsync` was cancelled no longer publishes the archive, and an existing file at the path stays as it was.",
+  "pr": 4910
+}

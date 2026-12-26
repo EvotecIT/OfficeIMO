@@ -16,6 +16,7 @@ internal sealed partial class PdfReadDocument {
         var visited = new HashSet<int>();
         var widgetPageNumbers = BuildWidgetPageNumberLookup(cancellationToken);
         var actionBudget = new PdfFormWidgetActionReadBudget();
+        var textStreams = new PdfTextStreamReader(_objects, _decodedStreamBudget);
         int nextDirectValueOwnerKey = -1;
         PdfFormFieldInheritedState inherited = PdfFormFieldInheritedState.FromAcroForm(_acroFormDefaultAppearance, _acroFormQuadding);
         if (fields.Items.Count > _options.Limits.MaxFormFields) {
@@ -24,7 +25,7 @@ internal sealed partial class PdfReadDocument {
 
         for (int i = 0; i < fields.Items.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
-            ReadFormField(fields.Items[i], null, inherited, result, visited, widgetPageNumbers, actionBudget, ref nextDirectValueOwnerKey, depth: 1, cancellationToken);
+            ReadFormField(fields.Items[i], null, inherited, result, visited, widgetPageNumbers, actionBudget, textStreams, ref nextDirectValueOwnerKey, depth: 1, cancellationToken);
         }
 
         javaScriptCount = actionBudget.Count;
@@ -205,7 +206,7 @@ internal sealed partial class PdfReadDocument {
         return widgetPageNumbers;
     }
 
-    private void ReadFormField(PdfObject fieldObject, string? parentName, PdfFormFieldInheritedState inherited, List<PdfFormField> result, HashSet<int> visited, IReadOnlyDictionary<int, int> widgetPageNumbers, PdfFormWidgetActionReadBudget actionBudget, ref int nextDirectValueOwnerKey, int depth, System.Threading.CancellationToken cancellationToken) {
+    private void ReadFormField(PdfObject fieldObject, string? parentName, PdfFormFieldInheritedState inherited, List<PdfFormField> result, HashSet<int> visited, IReadOnlyDictionary<int, int> widgetPageNumbers, PdfFormWidgetActionReadBudget actionBudget, PdfTextStreamReader textStreams, ref int nextDirectValueOwnerKey, int depth, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.Limits.MaxFormFieldDepth) {
             throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxFormFieldDepth), _options.Limits.MaxFormFieldDepth, depth);
@@ -241,19 +242,23 @@ internal sealed partial class PdfReadDocument {
         string? fieldType = TryReadName(field, "FT") ?? inherited.FieldType;
         bool hasOwnValueEntry = field.Items.ContainsKey("V");
         bool hasValueEntry = hasOwnValueEntry || inherited.HasValueEntry;
-        string? value = hasOwnValueEntry ? TryReadSimpleFieldValue(field, "V", cancellationToken) : inherited.Value;
-        IReadOnlyList<string> values = hasOwnValueEntry ? ReadSimpleFieldValues(field, "V", cancellationToken) : inherited.Values;
+        string? value = hasOwnValueEntry ? TryReadSimpleFieldValue(field, "V", textStreams, cancellationToken) : inherited.Value;
+        IReadOnlyList<string> values = hasOwnValueEntry ? ReadSimpleFieldValues(field, "V", textStreams, cancellationToken) : inherited.Values;
+        bool hasUnreadableValue = hasOwnValueEntry ? value is null && ResolveObject(field.Items["V"]) is PdfStream : inherited.HasUnreadableValue;
         int? valueOwnerKey = hasOwnValueEntry ? objectNumber ?? nextDirectValueOwnerKey-- : inherited.ValueOwnerKey;
         bool hasOwnDefaultValueEntry = field.Items.ContainsKey("DV");
         bool hasDefaultValueEntry = hasOwnDefaultValueEntry || inherited.HasDefaultValueEntry;
-        string? defaultValue = hasOwnDefaultValueEntry ? TryReadSimpleFieldValue(field, "DV", cancellationToken) : inherited.DefaultValue;
-        IReadOnlyList<string> defaultValues = hasOwnDefaultValueEntry ? ReadSimpleFieldValues(field, "DV", cancellationToken) : inherited.DefaultValues;
+        string? defaultValue = hasOwnDefaultValueEntry ? TryReadSimpleFieldValue(field, "DV", textStreams, cancellationToken) : inherited.DefaultValue;
+        IReadOnlyList<string> defaultValues = hasOwnDefaultValueEntry ? ReadSimpleFieldValues(field, "DV", textStreams, cancellationToken) : inherited.DefaultValues;
         int? defaultValueOwnerKey = hasOwnDefaultValueEntry ? objectNumber ?? nextDirectValueOwnerKey-- : inherited.DefaultValueOwnerKey;
         bool hasOwnRichValueEntry = field.Items.ContainsKey("RV");
         bool hasRichValueEntry = hasOwnRichValueEntry || inherited.HasRichValueEntry;
-        string? richValue = hasOwnRichValueEntry ? TryReadText(field, "RV") : inherited.RichValue;
-        string? richValuePlainText = hasOwnRichValueEntry
-            ? PdfFreeTextStyleParser.ExtractPlainText(richValue, cancellationToken)
+        PdfStream? richValueStream = hasOwnRichValueEntry ? ResolveObject(field.Items["RV"]) as PdfStream : null;
+        (string? Markup, string? PlainText) richStream = richValueStream is null ? default : textStreams.ReadRich(richValueStream, cancellationToken);
+        string? richValue = richValueStream is not null ? richStream.Markup
+            : hasOwnRichValueEntry ? TryReadText(field, "RV") : inherited.RichValue;
+        string? richValuePlainText = richValueStream is not null ? richStream.PlainText
+            : hasOwnRichValueEntry ? PdfFreeTextStyleParser.ExtractPlainText(richValue, cancellationToken)
             : inherited.RichValuePlainText;
         int? richValueOwnerKey = hasOwnRichValueEntry ? objectNumber ?? nextDirectValueOwnerKey-- : inherited.RichValueOwnerKey;
         string? alternateName = TryReadText(field, "TU");
@@ -323,17 +328,17 @@ internal sealed partial class PdfReadDocument {
                 richValuePlainText: richValuePlainText,
                 richValueOwnerKey: richValueOwnerKey,
                 hasRichValueEntry: hasRichValueEntry,
-                actions: isWidget ? null : ReadWidgetActions(field, actionBudget, cancellationToken)));
+                actions: isWidget ? null : ReadWidgetActions(field, actionBudget, cancellationToken)) { HasUnreadableValue = hasUnreadableValue });
         }
 
         if (fieldKids.Count == 0) {
             return;
         }
 
-        var childInherited = new PdfFormFieldInheritedState(fieldType, value, values, valueOwnerKey, hasValueEntry, defaultValue, defaultValues, defaultValueOwnerKey, hasDefaultValueEntry, flags, maxLength, defaultAppearance, quadding, options, selectedIndices, richValue, richValuePlainText, richValueOwnerKey, hasRichValueEntry);
+        var childInherited = new PdfFormFieldInheritedState(fieldType, value, values, valueOwnerKey, hasValueEntry, defaultValue, defaultValues, defaultValueOwnerKey, hasDefaultValueEntry, flags, maxLength, defaultAppearance, quadding, options, selectedIndices, richValue, richValuePlainText, richValueOwnerKey, hasRichValueEntry) { HasUnreadableValue = hasUnreadableValue };
         for (int i = 0; i < fieldKids.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
-            ReadFormField(fieldKids[i], fullName, childInherited, result, visited, widgetPageNumbers, actionBudget, ref nextDirectValueOwnerKey, depth + 1, cancellationToken);
+            ReadFormField(fieldKids[i], fullName, childInherited, result, visited, widgetPageNumbers, actionBudget, textStreams, ref nextDirectValueOwnerKey, depth + 1, cancellationToken);
         }
     }
 
@@ -405,6 +410,8 @@ internal sealed partial class PdfReadDocument {
         internal int? RichValueOwnerKey { get; }
 
         internal bool HasRichValueEntry { get; }
+
+        internal bool HasUnreadableValue { get; set; }
     }
 
     private int? TryGetObjectNumber(PdfObject sourceObject, PdfDictionary resolvedDictionary, System.Threading.CancellationToken cancellationToken) {

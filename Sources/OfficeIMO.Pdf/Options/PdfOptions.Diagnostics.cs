@@ -33,6 +33,18 @@ public sealed partial class PdfCreateOptions {
     // Clones share report identity, while independent conversions own separate buffers.
     internal PdfLayoutDiagnosticBuffer BeginLayoutDiagnosticBuffer() => new(DiagnosticsReport);
 
+    /// <summary>
+    /// Reports a placed picture whose samples approximate the source. Like image optimization this is information, not loss:
+    /// a plain save refuses loss by default, and the picture is still there.
+    /// </summary>
+    internal void AddImageApproximation(string source, string message) {
+        if (DiagnosticsReport == null) return;
+        if (PdfLayoutDiagnosticBuffer.TryCapture(DiagnosticsReport, () => AddImageApproximation(source, message))) return;
+        if (!PdfOutputDiagnosticScope.Admit("image|" + source + "|" + message, ref _reportedLayoutDiagnostics)) return;
+        DiagnosticsReport.Add(new PdfConversionWarning(_diagnosticsConverter, OfficeDiagnosticCodes.ContentApproximated, source, message,
+            OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None));
+    }
+
     internal void AddUnassessedLayoutWarning(string code, string source, string message) {
         if (DiagnosticsReport == null) return;
         if (PdfLayoutDiagnosticBuffer.TryCapture(DiagnosticsReport, () => AddUnassessedLayoutWarning(code, source, message))) return;

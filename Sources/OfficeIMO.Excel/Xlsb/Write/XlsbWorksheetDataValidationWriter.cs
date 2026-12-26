@@ -91,16 +91,24 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 throw new NotSupportedException($"Native XLSB generation found an out-of-range data-validation prompt position on worksheet '{sheetName}'.");
             }
 
-            var result = new List<XlsbGeneratedRecord>(items.Length + 2);
+            // One rule that can't be encoded is left out alone; the others still guard their cells.
+            var encoded = new List<XlsbGeneratedRecord>(items.Length);
+            foreach (OfficeXmlNode item in items) {
+                XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DataValidation, context.Sheet,
+                    () => encoded.Add(new XlsbGeneratedRecord(BrtDVal, CreateValidation(context, item))), item.Attribute("sqref"));
+            }
+            if (encoded.Count == 0) return Array.Empty<XlsbGeneratedRecord>();
+
+            var result = new List<XlsbGeneratedRecord>(encoded.Count + 2);
             using (var begin = new MemoryStream(18)) {
                 XlsbPayloadWriter.WriteUInt16(begin, XlsbWorkbookMarkup.ReadBoolean(collection, "disablePrompts") == true ? (ushort)1 : (ushort)0);
                 XlsbPayloadWriter.WriteUInt32(begin, xLeft);
                 XlsbPayloadWriter.WriteUInt32(begin, yTop);
                 XlsbPayloadWriter.WriteUInt32(begin, 0U);
-                XlsbPayloadWriter.WriteUInt32(begin, (uint)items.Length);
+                XlsbPayloadWriter.WriteUInt32(begin, (uint)encoded.Count);
                 result.Add(new XlsbGeneratedRecord(BrtBeginDVals, begin.ToArray()));
             }
-            foreach (OfficeXmlNode item in items) result.Add(new XlsbGeneratedRecord(BrtDVal, CreateValidation(context, item)));
+            result.AddRange(encoded);
             result.Add(new XlsbGeneratedRecord(BrtEndDVals, Array.Empty<byte>()));
             return result;
         }
@@ -238,6 +246,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         private static void WriteString(MemoryStream payload, string? value, int maximumLength, string purpose, string sheetName) {
+            // The binary string holds a line break itself where the XML attribute holds _x000a_.
+            if (value != null) value = Utilities.ExcelSanitizer.DecodeXString(value);
             if (value != null && value.Length > maximumLength) {
                 throw new NotSupportedException($"Native XLSB generation supports data-validation {purpose}s of at most {maximumLength} characters on worksheet '{sheetName}'.");
             }

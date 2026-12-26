@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Text;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointSlideReader {
@@ -74,7 +76,8 @@ namespace OfficeIMO.PowerPoint {
             bool hidden = show.HasValue ? !show.Value : IsHiddenShowValue(entry.ListShowValue);
             string? notes = includeNotes && _hasNotesParts ? ReadNotes(_package, entry.PartName, _maximumCharacters, cancellationToken) : null;
             cancellationToken.ThrowIfCancellationRequested();
-            return new PowerPointSlideContent(index + 1, hidden, context.Build(), notes);
+            return new PowerPointSlideContent(index + 1, hidden, context.Build(shown: false), notes,
+                context.HasAlternateContent ? context.Build(shown: true) : null);
         }
 
         private static bool IsHiddenShowValue(string? value) =>
@@ -83,6 +86,10 @@ namespace OfficeIMO.PowerPoint {
         // Reads the children of a shape tree or group in drawing order; the caller is positioned on its start element.
         private static void ReadShapeTree(OfficeXmlPullReader reader, SlideContext context, ShapeBuilder? parent, int depth) {
             for (var children25 = new Children(reader); children25.Next(reader);) {
+                if (IsAlternateContent(reader)) {
+                    ReadShownShapes(reader, context, parent, depth);
+                    continue;
+                }
                 if (reader.NamespaceId != PresentationNamespace) continue;
                 switch (reader.LocalName) {
                     case "sp":
@@ -98,13 +105,16 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        private static void ReadShownShapes(OfficeXmlPullReader reader, SlideContext context, ShapeBuilder? parent, int depth) =>
+            context.ReadShownBranch(reader, () => ReadShapeTree(reader, context, parent, depth));
+
         private static void ReadShape(OfficeXmlPullReader reader, SlideContext context, ShapeBuilder? parent, int depth) {
             context.CancellationToken.ThrowIfCancellationRequested();
             if (depth > MaxGroupDepth) {
                 throw new InvalidOperationException("The grouped-shape nesting depth exceeds the configured limit.");
             }
             string element = reader.LocalName;
-            var shape = new ShapeBuilder(parent, depth);
+            var shape = new ShapeBuilder(parent, depth, context.InAlternateContent);
             int position = context.Reserve(shape);
             switch (element) {
                 case "sp":
@@ -144,6 +154,8 @@ namespace OfficeIMO.PowerPoint {
                             ReadShape(reader, context, shape, depth + 1);
                         } else if (IsPresentation(reader, "nvGrpSpPr")) {
                             ReadNonVisualProperties(reader, shape, readPlaceholder: false);
+                        } else if (IsAlternateContent(reader)) {
+                            ReadShownShapes(reader, context, shape, depth + 1);
                         }
                     }
                     break;
@@ -238,8 +250,13 @@ namespace OfficeIMO.PowerPoint {
                         shape.Table = ReadTable(reader, context, shape);
                         continue;
                     }
-                    if (reader.IsElement(OfficeXmlNamespaces.Chart, "chart")) chart = true;
-                    else if (reader.IsElement(OfficeXmlNamespaces.Diagram, "relIds")) smartArt = true;
+                    if (reader.IsElement(OfficeXmlNamespaces.Chart, "chart") || context.IsExtendedChart(reader)) {
+                        if (!chart) shape.GraphicText = context.ChartText(GetRelationshipAttribute(reader, "id"));
+                        chart = true;
+                    } else if (reader.IsElement(OfficeXmlNamespaces.Diagram, "relIds")) {
+                        if (!smartArt && !chart) shape.GraphicText = context.DiagramText(GetRelationshipAttribute(reader, "dm"));
+                        smartArt = true;
+                    }
                     else if (IsPresentation(reader, "oleObj")) ole = true;
                     continue;
                 }
@@ -311,6 +328,10 @@ namespace OfficeIMO.PowerPoint {
             bool numbered = false;
             PowerPointNumberingScheme? scheme = null;
             for (var children12 = new Children(reader); children12.Next(reader);) {
+                if (context.IsEquation(reader)) {
+                    inlines.Add(new PowerPointInlineContent(PowerPointParagraphInlineKind.Run, ReadEquation(reader, context.Namespaces), null, null));
+                    continue;
+                }
                 if (reader.NamespaceId != DrawingNamespace) continue;
                 switch (reader.LocalName) {
                     case "pPr":
@@ -411,13 +432,7 @@ namespace OfficeIMO.PowerPoint {
                         for (var children6 = new Children(reader); children6.Next(reader);) {
                             if (treeFound || !IsPresentation(reader, "spTree")) continue;
                             treeFound = true;
-                            for (var children5 = new Children(reader); children5.Next(reader);) {
-                                if (!IsPresentation(reader, "sp")) continue;
-                                cancellationToken.ThrowIfCancellationRequested();
-                                string text = ReadNotesShapeText(reader);
-                                if (!string.IsNullOrWhiteSpace(text)) shapes.Add(text);
-                                continue;
-                            }
+                            ReadNotesShapes(reader, package.Namespaces, shapes, cancellationToken);
                             continue;
                         }
                         continue;
@@ -436,7 +451,7 @@ namespace OfficeIMO.PowerPoint {
         private const string PartSizeLimitKey = "OfficeIMO.PartSizeLimit";
 
         // A part over the character limit is reported as an XmlException, as XmlReader reports MaxCharactersInDocument.
-        private static bool IsPartSizeLimit(Exception exception) => exception is XmlException && exception.Data.Contains(PartSizeLimitKey);
+        internal static bool IsPartSizeLimit(Exception exception) => exception is XmlException && exception.Data.Contains(PartSizeLimitKey);
 
         private static XmlException PartSizeLimit(string partName, long maximumCharacters) {
             var exception = new XmlException($"The part '{partName}' has more than {maximumCharacters} characters, the configured maximum.");
@@ -444,8 +459,8 @@ namespace OfficeIMO.PowerPoint {
             return exception;
         }
 
-        // Comments and processing instructions are not reported, and compatibility markup is read as written: text in
-        // markup-compatibility fallbacks is not read, as the remarks on the class say.
+        // Comments and processing instructions are not reported, and compatibility markup is read as written, so the
+        // callers pick the branch PowerPoint shows.
         private static OfficeXmlPullReader OpenPart(OfficeOpcPackage package, string partName, long maximumCharacters,
             out OfficePooledBytes content) {
             // A member that declares more bytes than the limit allows fails before it is inflated.
@@ -470,7 +485,18 @@ namespace OfficeIMO.PowerPoint {
             return false;
         }
 
-        private static string ReadNotesShapeText(OfficeXmlPullReader reader) {
+        private static void ReadNotesShapes(OfficeXmlPullReader reader, OfficeXmlNamespaces.Table namespaces, List<string> shapes,
+            CancellationToken cancellationToken) {
+            for (var children5 = new Children(reader); children5.Next(reader);) {
+                if (IsAlternateContent(reader)) ReadShownBranch(reader, () => ReadNotesShapes(reader, namespaces, shapes, cancellationToken));
+                if (!IsPresentation(reader, "sp")) continue;
+                cancellationToken.ThrowIfCancellationRequested();
+                string text = ReadNotesShapeText(reader, namespaces);
+                if (!string.IsNullOrWhiteSpace(text)) shapes.Add(text);
+            }
+        }
+
+        private static string ReadNotesShapeText(OfficeXmlPullReader reader, OfficeXmlNamespaces.Table namespaces) {
             var paragraphs = new List<string>();
             bool bodySeen = false;
             for (var children4 = new Children(reader); children4.Next(reader);) {
@@ -482,6 +508,10 @@ namespace OfficeIMO.PowerPoint {
                     for (var children2 = new Children(reader); children2.Next(reader);) {
                         if (IsDrawing(reader, "br")) {
                             text.AppendLine();
+                            continue;
+                        }
+                        if (IsEquation(reader, namespaces)) {
+                            text.Append(ReadEquation(reader, namespaces));
                             continue;
                         }
                         if (!IsDrawing(reader, "r") && !IsDrawing(reader, "fld")) continue;
@@ -502,6 +532,46 @@ namespace OfficeIMO.PowerPoint {
             }
             return string.Join(Environment.NewLine, paragraphs);
         }
+
+        // Reads the branch PowerPoint shows of the mc:AlternateContent the reader is positioned on: the first choice it
+        // understands, or else the fallback. The callback is called on the branch's start element.
+        private static void ReadShownBranch(OfficeXmlPullReader reader, Action readBranch) {
+            bool found = false;
+            for (var branches = new Children(reader); branches.Next(reader);) {
+                if (found || !(reader.IsElement(OfficeXmlNamespaces.MarkupCompatibility, "Fallback")
+                    || reader.IsElement(OfficeXmlNamespaces.MarkupCompatibility, "Choice") && PowerPointMarkupCompatibility.SupportsChoice(
+                        GetAttribute(reader, "Requires"), reader.LookupNamespace, OfficeOpenXmlFileFormatVersion.Microsoft365))) continue;
+                found = true;
+                readBranch();
+            }
+        }
+
+        private static bool IsAlternateContent(OfficeXmlPullReader reader) =>
+            reader.IsElement(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent");
+
+        private static string ReadEquation(OfficeXmlPullReader reader, OfficeXmlNamespaces.Table namespaces) {
+            OfficeXmlTree equation = OfficeXmlTree.Create(namespaces, OfficeXmlNamespaces.Math, "oMathPara");
+            CopyMath(reader, new OfficeXmlNode(equation, equation.Root));
+            return PowerPointEquationText.Read(new OfficeXmlNode(equation, equation.Root));
+        }
+
+        // Copies what the text of an equation is read from: its elements, their values and their text.
+        private static void CopyMath(OfficeXmlPullReader reader, OfficeXmlNode target) {
+            for (var children = new Children(reader); children.Next(reader);) {
+                if (IsAlternateContent(reader)) {
+                    ReadShownBranch(reader, () => CopyMath(reader, target));
+                    continue;
+                }
+                if (reader.NamespaceId != OfficeXmlNamespaces.Math) continue;
+                OfficeXmlNode copy = target.Append(target.CreateElement(OfficeXmlNamespaces.Math, reader.LocalName));
+                if (reader.TryGetAttribute(OfficeXmlNamespaces.Math, "val", out string value)) copy.SetAttribute(OfficeXmlNamespaces.Math, "val", value);
+                if (reader.LocalNameEquals("t")) copy.SetInnerText(ReadTextContent(reader));
+                else CopyMath(reader, copy);
+            }
+        }
+
+        private static bool IsEquation(OfficeXmlPullReader reader, OfficeXmlNamespaces.Table namespaces) =>
+            reader.LocalNameEquals("m") && namespaces.GetUri(reader.NamespaceId) == PowerPointEquationText.Namespace;
 
         /// <summary>
         ///     Steps through the direct child elements of the element the reader is positioned on. A child the loop body
@@ -646,6 +716,51 @@ namespace OfficeIMO.PowerPoint {
 
             internal CancellationToken CancellationToken { get; }
 
+            internal OfficeXmlNamespaces.Table Namespaces => _reader._package.Namespaces;
+
+            /// <summary>Whether the shape being read is part of alternate content, at any depth.</summary>
+            internal bool InAlternateContent { get; private set; }
+
+            internal bool HasAlternateContent { get; private set; }
+
+            internal void ReadShownBranch(OfficeXmlPullReader reader, Action readBranch) {
+                bool outer = InAlternateContent;
+                InAlternateContent = HasAlternateContent = true;
+                PowerPointSlideReader.ReadShownBranch(reader, readBranch);
+                InAlternateContent = outer;
+            }
+
+            internal bool IsEquation(OfficeXmlPullReader reader) =>
+                reader.NamespaceId != DrawingNamespace && PowerPointSlideReader.IsEquation(reader, Namespaces);
+
+            internal bool IsExtendedChart(OfficeXmlPullReader reader) =>
+                reader.LocalNameEquals("chart") && Namespaces.GetUri(reader.NamespaceId) == PowerPointChart.Cx;
+
+            internal Func<PowerPointGraphicText?> ChartText(string? relationshipId) => GraphicText(relationshipId, "chart", (reader, content) => {
+                OfficeXmlTree chart = OfficeXmlTree.Parse(content.Array, content.Length, reader._package.Namespaces);
+                return PowerPointGraphicText.FromChart(new OfficeXmlNode(chart, chart.Root));
+            });
+
+            internal Func<PowerPointGraphicText?> DiagramText(string? relationshipId) => GraphicText(relationshipId, "diagramData", (_, content) => {
+                using var stream = new MemoryStream(content.Array, 0, content.Length, writable: false);
+                return PowerPointGraphicText.FromDiagram(PowerPointXmlReader.LoadPackagePartXml(stream));
+            });
+
+            // The part is read when the text is asked for, so reading slides alone does not open it.
+            private Func<PowerPointGraphicText?> GraphicText(string? relationshipId, string relationshipType,
+                Func<PowerPointSlideReader, OfficePooledBytes, PowerPointGraphicText> read) {
+                PowerPointSlideReader reader = _reader;
+                string slidePart = _slidePart;
+                return () => {
+                    OfficeOpcRelationship? relationship = string.IsNullOrEmpty(relationshipId) ? null
+                        : FindRelationship(reader._package, slidePart, relationshipId!);
+                    if (relationship == null || relationshipType != "chart" && !IsRelationshipType(relationship, relationshipType)
+                        || GetTargetPart(reader._package, relationship) is not { } part) throw new InvalidDataException("The part of the graphic was not found.");
+                    OpenPart(reader._package, part, reader._maximumCharacters, out OfficePooledBytes content);
+                    using (content) return read(reader, content);
+                };
+            }
+
             internal int Reserve(ShapeBuilder shape) {
                 _shapes.Add(shape);
                 return _shapes.Count - 1;
@@ -700,10 +815,11 @@ namespace OfficeIMO.PowerPoint {
             private static Uri SlideFragment(int number) =>
                 new("#slide-" + number.ToString(CultureInfo.InvariantCulture), UriKind.Relative);
 
-            internal IReadOnlyList<PowerPointShapeContent> Build() {
+            /// <summary>The slide's shapes, with those of the shown alternate content when <paramref name="shown"/> is set.</summary>
+            internal IReadOnlyList<PowerPointShapeContent> Build(bool shown) {
                 var shapes = new List<PowerPointShapeContent>(_shapes.Count);
                 foreach (ShapeBuilder? shape in _shapes) {
-                    if (shape != null) shapes.Add(shape.Build());
+                    if (shape != null && (shown || !shape.InAlternateContent)) shapes.Add(shape.Build());
                 }
                 return shapes;
             }
@@ -712,13 +828,15 @@ namespace OfficeIMO.PowerPoint {
         private sealed class ShapeBuilder {
             private PowerPointShapeContent? _built;
 
-            internal ShapeBuilder(ShapeBuilder? parent, int depth) {
+            internal ShapeBuilder(ShapeBuilder? parent, int depth, bool inAlternateContent) {
                 Parent = parent;
                 Depth = depth;
+                InAlternateContent = inAlternateContent;
             }
 
             internal ShapeBuilder? Parent { get; }
             internal int Depth { get; }
+            internal bool InAlternateContent { get; }
             internal PowerPointShapeContentType Kind { get; set; }
             internal uint? Id { get; set; }
             internal string? Name { get; set; }
@@ -733,6 +851,7 @@ namespace OfficeIMO.PowerPoint {
             internal bool NonVisualSeen { get; set; }
             internal bool GraphicSeen { get; set; }
             internal PowerPointShapeContentType? FrameKind { get; set; }
+            internal Func<PowerPointGraphicText?>? GraphicText { get; set; }
 
             internal bool IsVisible => !Hidden && (Parent == null || Parent.IsVisible);
 
@@ -742,7 +861,7 @@ namespace OfficeIMO.PowerPoint {
                     : new PowerPointTableContent(Name, Table.ColumnCount, Table.HasHeaderRow, Table.Rows, TableHasGrid);
                 _built = new PowerPointShapeContent(Kind, Id, Name, AltText, Hidden, IsVisible, Depth, PlaceholderType,
                     Kind == PowerPointShapeContentType.TextBox ? Paragraphs! : Array.Empty<PowerPointParagraphContent>(),
-                    table, Image);
+                    table, Image, GraphicText);
                 return _built;
             }
         }

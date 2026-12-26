@@ -65,14 +65,16 @@ public sealed partial class PdfEmbeddedFontFamily {
     }
 
     private static SystemFontFamilyCacheEntry ResolveSystemFontFamily(string requestedFamily, string exposedFamily) {
-        foreach (string candidate in OfficeIMO.Drawing.OfficeSystemFontFamilyAliases.Expand(requestedFamily)) {
+        string installedFamily = OfficeIMO.Drawing.OfficeFontFaceCollection.GetInstalledFamilyName(requestedFamily);
+        bool generatedName = installedFamily.Length != requestedFamily.Length && exposedFamily == requestedFamily;
+        foreach (string candidate in OfficeIMO.Drawing.OfficeSystemFontFamilyAliases.Expand(installedFamily)) {
             // The PostScript name of a family's regular face, such as ArialMT, names the family with its bold and italic faces.
             string family = SystemFontIndex.Value.GetFamilyOfRegularFace(NormalizeFamilyKey(candidate)) ?? candidate;
             string normalizedCandidate = NormalizeFamilyKey(family);
             if (normalizedCandidate.Length == 0) continue;
             System.Collections.Generic.IReadOnlyList<string> files = SystemFontIndex.Value.Find(normalizedCandidate);
             if (TryFromSystemFontFiles(family, files, out PdfEmbeddedFontFamily? embedded, exposedFamily))
-                return new SystemFontFamilyCacheEntry(embedded);
+                return new SystemFontFamilyCacheEntry(generatedName ? embedded!.WithProgramFontNames() : embedded);
         }
         return new SystemFontFamilyCacheEntry(null);
     }
@@ -455,6 +457,8 @@ public sealed partial class PdfEmbeddedFontFamily {
         FontFaceKind kind = ClassifyMetadataStyle(style, primaryStyle, out score);
         // Name-table style labels may be localized; OS/2 flags identify the face independently of language.
         if (hasStyleFlags) {
+            // The bold faces of some macOS collections declare the regular weight and flags. Only this name differs.
+            bold |= weight == 400 && NormalizeFamilyKey(metadata.SubfamilyName ?? string.Empty) is ("bold" or "bolditalic");
             score = 120 - System.Math.Min(80, System.Math.Abs(weight - (bold ? 700 : 400)) / 10);
             return bold
                 ? (italic || oblique ? FontFaceKind.BoldItalic : FontFaceKind.Bold)

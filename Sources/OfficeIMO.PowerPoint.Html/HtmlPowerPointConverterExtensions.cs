@@ -73,6 +73,11 @@ public static partial class HtmlPowerPointConverterExtensions {
         }
 
         if (!useSemantic) {
+            foreach (IElement embedded in (semanticDocument.VisibleDocument ?? document).QuerySelectorAll("iframe,object,embed,video,audio")) {
+                AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.ContentOmitted,
+                    "Embedded HTML content was left out because slides have no equivalent for it.",
+                    lossKind: OfficeConversionLossKind.Omission, source: embedded.LocalName);
+            }
             ImportGenericDocument(semanticDocument, presentation, options, result, budget, editableLayout);
             return result;
         }

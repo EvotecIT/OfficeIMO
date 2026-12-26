@@ -1,6 +1,6 @@
 # OfficeIMO.Data.Conversions.Excel
 
-Worksheets in OfficeIMO structured-data conversions: worksheets and workbooks to JSON, JSON Lines, YAML, TOML and XML, and the rows of JSON, YAML, TOML and XML data to new workbooks or into existing worksheets.
+Worksheets in OfficeIMO structured-data conversions: worksheets and workbooks to JSON, JSON Lines, YAML, TOML and XML, and the rows of JSON, YAML, TOML and XML data to new workbooks or into existing worksheets. New workbooks are written row by row.
 
 ## Install
 
@@ -49,6 +49,12 @@ DataConversion.Convert("ledger.xls", "ledger.xlsx", options);
 DataConversion.Convert("export.csv", "export.xlsb", options);
 DataConversion.Convert("ledger.xlsx", "ledger.json", options);
 ```
+
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.Data.Conversions` and `OfficeIMO.Excel`.
+- External dependencies: none.
+- License: MIT.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

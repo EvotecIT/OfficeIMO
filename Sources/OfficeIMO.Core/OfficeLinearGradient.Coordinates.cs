@@ -1,6 +1,10 @@
 namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeLinearGradient {
+    internal OfficeLinearGradient WithStops(IReadOnlyList<OfficeGradientStop> stops) {
+        var copy = Clone(); copy.Stops = ValidateStops(stops); return copy;
+    }
+
     /// <summary>
     /// Re-expresses the complete gradient color field in another coordinate system.
     /// Transforming endpoints alone is insufficient under non-uniform scale or shear:

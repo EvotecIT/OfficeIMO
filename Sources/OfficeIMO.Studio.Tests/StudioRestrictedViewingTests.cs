@@ -1,6 +1,8 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using OfficeIMO.Pdf;
@@ -102,6 +104,44 @@ public sealed class StudioRestrictedViewingTests {
                 Assert.False(model.CanReturnToReading);
                 model.DismissSecurityWarningCommand.Execute(null);
                 Assert.False(model.HasSecurityWarning);
+                // Screen readers get the page text only when the document allows them; copying stays blocked and says why.
+                // Page thumbnails are canvases too, and focusing a page can scroll the pane, which recycles page controls.
+                Features.Reader.PdfPageCanvas canvas = null!;
+                await TextEditingReviewTests.WaitUntilAsync(() => {
+                    window.UpdateLayout();
+                    canvas = window.GetVisualDescendants().OfType<Features.Reader.PdfPageCanvas>().FirstOrDefault(item =>
+                        item.Name == "PageCanvas" && item.IsEffectivelyVisible && item.Scene?.PageNumber == model.SelectedPage!.PageNumber)!;
+                    if (canvas is { IsFocused: true }) return true;
+                    canvas?.Focus();
+                    return false;
+                });
+                bool readable = permissions.HasFlag(PdfStandardPermissions.Accessibility);
+                Assert.Equal(readable, ControlAutomationPeer.CreatePeerForElement(canvas).GetChildren()
+                    .Any(peer => peer.GetName().Contains("protected", StringComparison.Ordinal)));
+                string denied = services.Localizer.Get("Capability.CopyingDenied");
+                canvas.SelectAllPageText();
+                Assert.False(canvas.HasTextSelection);
+                window.KeyPress(Key.C, RawInputModifiers.Control, PhysicalKey.C, "c");
+                Assert.Equal(denied, model.ErrorMessage);
+                Assert.True(model.HasVisibleError);
+                // A second attempt from another task moves the notice there.
+                StudioDocumentMode reading = model.DocumentMode;
+                model.DocumentMode = StudioDocumentMode.Annotate;
+                Assert.False(model.HasVisibleError);
+                await model.ExportDocumentCommand.ExecuteAsync("Text");
+                Assert.True(model.HasVisibleError);
+                // While a task from another mode runs, the notice still appears where Copy is pressed.
+                model.IsWorkspaceBusy = true;
+                model.DocumentMode = reading;
+                canvas.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.C, KeyModifiers = KeyModifiers.Control });
+                Assert.True(model.HasVisibleError);
+                model.IsWorkspaceBusy = false;
+                foreach (string kind in new[] { "Text", "Markdown", "Json", "Images" }) {
+                    model.ErrorMessage = null;
+                    await model.ExportDocumentCommand.ExecuteAsync(kind);
+                    Assert.Equal(denied, model.ErrorMessage);
+                }
+                model.ErrorMessage = null;
                 window.FindControl<DocumentWorkspaceView>("DocumentWorkspace")!.FocusSearch();
                 model.SearchQuery = "Visible";
                 if (model.CanSearchDocument) {
@@ -155,6 +195,13 @@ public sealed class StudioRestrictedViewingTests {
                 Assert.Empty(scene.Interactions.Regions);
                 Assert.True(scene.RequiresRasterFallback);
                 Assert.Empty(scene.Drawing.Elements);
+            }
+            string text = Path.Combine(services.Paths.Root, "export.txt");
+            if (contentAllowed) Assert.Equal(1, await workspace.ExportDocumentAsync(PdfExportKind.Text, text, default));
+            else {
+                var denial = await Assert.ThrowsAsync<PdfPermissionDeniedException>(() => workspace.ExportDocumentAsync(PdfExportKind.Text, text, default));
+                Assert.Equal(services.Localizer.Get("Capability.CopyingDenied"), Infrastructure.StudioMessages.Describe(denial));
+                Assert.False(File.Exists(text));
             }
             var rendered = await reader.RenderPageAsync(1, 1, default);
             Assert.NotNull(rendered);

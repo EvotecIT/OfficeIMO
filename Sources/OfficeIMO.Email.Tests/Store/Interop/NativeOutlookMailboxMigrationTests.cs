@@ -43,35 +43,39 @@ public sealed class NativeOutlookMailboxMigrationTests {
             using var interrupted = new CancellationTokenSource();
             long writtenAtInterruption = 0;
             var progress = new InlineProgress(value => {
-                if (value.WrittenItems <= 0) return;
-                writtenAtInterruption = value.WrittenItems;
+                if (value.CompletedCount <= 0) return;
+                writtenAtInterruption = value.CompletedCount;
                 interrupted.Cancel();
             });
-            var options = new EmailStoreMailboxMigrationOptions {
+            var options = new EmailStoreThunderbirdMigrationOptions {
                 LossPolicy = OfficeLossPolicy.Report,
                 CheckpointInterval = 1
             };
 
-            Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.MigrateMailbox(
-                source, resumedDestination, options, progress, interrupted.Token));
+            Assert.ThrowsAny<OperationCanceledException>(() => EmailStore.MigrateToThunderbird(
+                source, resumedDestination, new EmailStoreThunderbirdMigrationOptions {
+                    LossPolicy = OfficeLossPolicy.Report,
+                    CheckpointInterval = 1,
+                    Progress = progress
+                }, interrupted.Token));
             Assert.InRange(writtenAtInterruption, 1L, expectedCount - 1L);
             Assert.False(Directory.Exists(resumedDestination));
 
-            EmailStoreMailboxMigrationReport resumed = EmailStoreConverter.MigrateMailbox(
-                source, resumedDestination, new EmailStoreMailboxMigrationOptions {
+            EmailStoreThunderbirdMigrationReport resumed = EmailStore.MigrateToThunderbird(
+                source, resumedDestination, new EmailStoreThunderbirdMigrationOptions {
                     LossPolicy = OfficeLossPolicy.Report,
                     Resume = true,
                     CheckpointInterval = 1
                 });
-            EmailStoreMailboxMigrationReport uninterrupted = EmailStoreConverter.MigrateMailbox(
+            EmailStoreThunderbirdMigrationReport uninterrupted = EmailStore.MigrateToThunderbird(
                 source, uninterruptedDestination, options);
 
             Assert.True(resumed.WasResumed);
             Assert.False(uninterrupted.WasResumed);
             Assert.Equal(uninterrupted.HasLoss, resumed.HasLoss);
-            foreach (EmailStoreMailboxMigrationReport report in new[] { resumed, uninterrupted }) {
+            foreach (EmailStoreThunderbirdMigrationReport report in new[] { resumed, uninterrupted }) {
                 Assert.True(report.IsCommitted, string.Join(", ", report.Diagnostics.Select(diagnostic => diagnostic.Code)));
-                var verification = Assert.IsType<EmailStoreMailboxMigrationVerification>(report.Verification);
+                var verification = Assert.IsType<EmailStoreThunderbirdMigrationVerification>(report.Verification);
                 Assert.True(verification.IsSuccessful);
                 Assert.Equal(expectedCount, verification.ItemCount);
                 Assert.Equal(expectedCount, verification.AttachmentCount);
@@ -163,11 +167,11 @@ public sealed class NativeOutlookMailboxMigrationTests {
         return BitConverter.ToString(digest.ComputeHash(stream)).Replace("-", string.Empty).ToLowerInvariant();
     }
 
-    private sealed class InlineProgress : IProgress<EmailStoreMailboxMigrationProgress> {
-        private readonly Action<EmailStoreMailboxMigrationProgress> _report;
+    private sealed class InlineProgress : IProgress<OfficeProgress> {
+        private readonly Action<OfficeProgress> _report;
 
-        internal InlineProgress(Action<EmailStoreMailboxMigrationProgress> report) => _report = report;
+        internal InlineProgress(Action<OfficeProgress> report) => _report = report;
 
-        public void Report(EmailStoreMailboxMigrationProgress value) => _report(value);
+        public void Report(OfficeProgress value) => _report(value);
     }
 }

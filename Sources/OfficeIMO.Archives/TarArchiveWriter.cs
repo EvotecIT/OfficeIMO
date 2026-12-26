@@ -27,10 +27,7 @@ internal sealed class TarArchiveWriterOptions : ArchiveWriterOptions {
 /// <remarks>The archive ends with two zero blocks and is padded to a 10,240-byte record, as GNU tar and bsdtar do.
 /// Member names pass the same path checks as extraction.</remarks>
 internal sealed class TarArchiveWriter : ArchiveWriter {
-    private const int Block = 512;
-    private const int Record = 20 * Block;
-    // Largest value of an eleven-digit octal field (077777777777 octal); C# has no octal literals.
-    private const long OctalSizeLimit = 8_589_934_591L;
+    private const int Block = OfficeTarFormat.Block;
     private const int CopyBytes = 81920;
     private static readonly byte[] Zeros = new byte[Block];
 
@@ -164,7 +161,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         ThrowIfUnavailable();
         Guard(() => {
             long end = _written + 2 * Block;
-            long padded = (end + Record - 1) / Record * Record;
+            long padded = (end + OfficeTarFormat.Record - 1) / OfficeTarFormat.Record * OfficeTarFormat.Record;
             WriteZeros(padded - _written);
             if (!ReferenceEquals(_output, _destination)) _output.Dispose();
             _destination.Flush();
@@ -200,110 +197,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
     private void WriteHeader(string name, char type, long size, DateTimeOffset? lastWriteTime, int mode, string? linkName = null,
         byte[]? extensions = null) {
         long seconds = (_options.Resolve(lastWriteTime) ?? DateTimeOffset.FromUnixTimeSeconds(0)).ToUnixTimeSeconds();
-        byte[] nameBytes = Encoding.UTF8.GetBytes(name);
-        bool ascii = IsAscii(nameBytes);
-        bool split = TrySplit(nameBytes, out int prefixLength);
-        var pax = new List<TarPaxRecord>();
-        if (!ascii || !split) pax.Add(new TarPaxRecord("path", nameBytes));
-        if (size > OctalSizeLimit) pax.Add(DecimalRecord("size", size));
-        if (seconds < 0 || seconds > OctalSizeLimit) pax.Add(DecimalRecord("mtime", seconds));
-        byte[]? linkBytes = linkName == null ? null : Encoding.UTF8.GetBytes(linkName);
-        bool linkFits = linkBytes == null || linkBytes.Length <= 100 && IsAscii(linkBytes);
-        if (!linkFits) pax.Add(new TarPaxRecord("linkpath", linkBytes!));
-        if (pax.Count > 0 || extensions != null) {
-            byte[] records = PaxRecords(pax, extensions);
-            string baseName = name.TrimEnd('/');
-            baseName = baseName.Substring(baseName.LastIndexOf('/') + 1);
-            WriteBlock(Header(Placeholder("PaxHeaders/" + baseName), 'x', records.Length, seconds, 0x1a4, 0));
-            Write(records, 0, records.Length);
-            Pad(records.Length);
-        }
-        byte[]? linkField = linkBytes == null ? null : linkFits ? linkBytes : Placeholder(linkName!);
-        if (ascii && split) WriteBlock(Header(nameBytes, type, size, seconds, mode, prefixLength, linkField));
-        else WriteBlock(Header(Placeholder(name), type, size, seconds, mode, 0, linkField));
-    }
-
-    private static bool IsAscii(byte[] text) {
-        foreach (byte value in text) if (value >= 128) return false;
-        return true;
-    }
-
-    private static bool TrySplit(byte[] name, out int prefixLength) {
-        prefixLength = 0;
-        if (name.Length <= 100) return true;
-        // ustar stores longer names as prefix (up to 155 bytes) + '/' + name (up to 100 bytes).
-        for (int index = Math.Min(155, name.Length - 2); index > 0; index--) {
-            if (name[index] != '/') continue;
-            if (name.Length - index - 1 > 100) return false;
-            prefixLength = index;
-            return true;
-        }
-        return false;
-    }
-
-    private static byte[] Placeholder(string name) {
-        // A deterministic ASCII stand-in for readers that ignore pax; pax-aware readers use the "path" record.
-        var builder = new StringBuilder();
-        foreach (char character in name) builder.Append(character < 128 && character >= 32 ? character : '_');
-        string text = builder.ToString();
-        if (text.Length > 100) text = text.Substring(text.Length - 100);
-        return Encoding.ASCII.GetBytes(text);
-    }
-
-    private static TarPaxRecord DecimalRecord(string key, long value) =>
-        new(key, Encoding.ASCII.GetBytes(value.ToString(CultureInfo.InvariantCulture)));
-
-    private static byte[] PaxRecords(List<TarPaxRecord> records, byte[]? extensions) {
-        var output = new MemoryStream();
-        foreach (TarPaxRecord record in records) {
-            // The record is "length key=value\n", and the length counts its own digits.
-            int body = record.Key.Length + record.Value.Length + 3, length = body + 1;
-            while (length.ToString(CultureInfo.InvariantCulture).Length + body != length) length++;
-            foreach (char character in length.ToString(CultureInfo.InvariantCulture) + " " + record.Key + "=") output.WriteByte((byte)character);
-            output.Write(record.Value, 0, record.Value.Length);
-            output.WriteByte((byte)'\n');
-        }
-        if (extensions != null) output.Write(extensions, 0, extensions.Length);
-        return output.ToArray();
-    }
-
-    private byte[] Header(byte[] name, char type, long size, long seconds, int mode, int prefixLength, byte[]? linkName = null) {
-        byte[] block = _header;
-        Array.Clear(block, 0, Block);
-        if (prefixLength > 0) {
-            Array.Copy(name, 0, block, 345, prefixLength);
-            Array.Copy(name, prefixLength + 1, block, 0, name.Length - prefixLength - 1);
-        } else Array.Copy(name, 0, block, 0, name.Length);
-        Octal(block, 100, 8, mode);
-        Octal(block, 108, 8, 0);
-        Octal(block, 116, 8, 0);
-        if (size > OctalSizeLimit) {
-            // GNU base-256 for readers without pax; the pax "size" record is authoritative.
-            block[124] = 0x80;
-            for (int index = 0; index < 8; index++) block[135 - index] = (byte)(size >> (8 * index));
-        } else Octal(block, 124, 12, size);
-        Octal(block, 136, 12, seconds < 0 || seconds > OctalSizeLimit ? 0 : seconds);
-        block[156] = (byte)type;
-        if (linkName != null) Array.Copy(linkName, 0, block, 157, linkName.Length);
-        block[257] = (byte)'u'; block[258] = (byte)'s'; block[259] = (byte)'t'; block[260] = (byte)'a'; block[261] = (byte)'r';
-        block[263] = (byte)'0'; block[264] = (byte)'0';
-        Octal(block, 329, 8, 0);
-        Octal(block, 337, 8, 0);
-        for (int index = 148; index < 156; index++) block[index] = (byte)' ';
-        long checksum = 0;
-        foreach (byte value in block) checksum += value;
-        Octal(block, 148, 7, checksum);
-        block[155] = (byte)' ';
-        return block;
-    }
-
-    private static void Octal(byte[] block, int offset, int length, long value) {
-        for (int index = length - 2; index >= 0; index--) {
-            block[offset + index] = (byte)('0' + (int)(value & 7));
-            value >>= 3;
-        }
-        if (value != 0) throw new InvalidOperationException("A TAR header value does not fit its octal field.");
-        block[offset + length - 1] = 0;
+        _written += OfficeTarFormat.WriteHeader(_output, _header, name, type, size, seconds, mode, linkName, extensions);
     }
 
     private long Copy(Stream source, long length, CancellationToken token) {
@@ -325,10 +219,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         return _copyBuffer;
     }
 
-    private void Pad(long length) {
-        int remainder = (int)(length % Block);
-        if (remainder != 0) WriteZeros(Block - remainder);
-    }
+    private void Pad(long length) => WriteZeros(OfficeTarFormat.Padding(length));
 
     private void WriteZeros(long count) {
         while (count > 0) {
@@ -337,8 +228,6 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
             count -= chunk;
         }
     }
-
-    private void WriteBlock(byte[] block) => Write(block, 0, block.Length);
 
     private void Write(byte[] buffer, int offset, int count) {
         _output.Write(buffer, offset, count);

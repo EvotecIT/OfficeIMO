@@ -22,7 +22,7 @@ internal sealed partial class PdfAConverter {
                     else dictionary.Items.Remove("BitsPerComponent");
                 }
             } else {
-                AddViolation(PdfAConversionRefusalReason.ForbiddenXObject, location, "The image has a sample size PDF does not define; PDF/A allows 1, 2, 4, 8 and 16 bits.", image);
+                AddViolation(PdfAConversionRefusalReason.ForbiddenXObject, location, "The image has a sample size this PDF/A part does not allow; it allows " + AllowedSampleSizes + " bits.", image);
             }
         }
         if (Resolve(dictionary.Items.TryGetValue("Mask", out PdfObject? mask) ? mask : null) is PdfStream stencil &&
@@ -37,7 +37,9 @@ internal sealed partial class PdfAConverter {
         }
     }
 
-    private static bool IsAllowedSampleSize(double bits) => bits is 1D or 2D or 4D or 8D or 16D;
+    private bool IsAllowedSampleSize(double bits) => bits is 1D or 2D or 4D or 8D || bits == 16D && _part != 1;
+
+    private string AllowedSampleSizes => _part == 1 ? "1, 2, 4 and 8" : "1, 2, 4, 8 and 16";
 
     private string? LastFilterName(PdfDictionary dictionary) => Resolve(dictionary.Items.TryGetValue("Filter", out PdfObject? value) ? value : null) switch {
         PdfName name => name.Name,
@@ -47,7 +49,7 @@ internal sealed partial class PdfAConverter {
 
     /// <summary>
     /// PDF/A allows JPEG 2000 images only as JP2 files with one, three or four channels of one depth and one colour
-    /// specification. A bare codestream is wrapped in such a file; other images are stored as the samples they decode to.
+    /// specification, and PDF/A-1 none. A bare codestream is wrapped in such a file; other images are stored as the samples they decode to.
     /// </summary>
     private void RepairJpeg2000(PdfStream image, bool isSoftMask, string location) {
         PdfDictionary dictionary = image.Dictionary;
@@ -59,8 +61,8 @@ internal sealed partial class PdfAConverter {
         PdfObject? space = Resolve(dictionary.Items.TryGetValue("ColorSpace", out PdfObject? declared) ? declared : null);
         if (space is PdfNull) space = null;
         var info = new Jpeg2000Info(data);
-        if (info.IsAllowed(space is not null)) return;
-        if (info.TryWrapCodestream(data) is byte[] wrapped) {
+        if (_part != 1 && info.IsAllowed(space is not null)) return;
+        if (_part != 1 && info.TryWrapCodestream(data) is byte[] wrapped) {
             if (!Change(PdfAConversionChangeKind.StreamReencoded, location,
                     "Wrapped a bare JPEG 2000 codestream in a JP2 file, as PDF/A requires; the compressed image is unchanged.", image)) return;
             dictionary.Items.Remove("DecodeParms");
@@ -81,7 +83,7 @@ internal sealed partial class PdfAConverter {
             return;
         }
         if (!Change(PdfAConversionChangeKind.StreamReencoded, location,
-                "Stored a JPEG 2000 image with channels or a colour specification PDF/A forbids as the samples it decodes to.", image,
+                "Stored a JPEG 2000 image that PDF/A forbids as the samples it decodes to.", image,
                 info.MaximumDepth > 8 ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.None)) return;
         foreach (string key in new[] { "DecodeParms", "SMaskInData", "Decode" }) dictionary.Items.Remove(key);
         foreach (string key in new[] { "Width", "Height", "BitsPerComponent" }) dictionary.Items[key] = samples.Dictionary.Items[key];

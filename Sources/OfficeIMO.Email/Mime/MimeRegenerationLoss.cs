@@ -53,7 +53,7 @@ internal static partial class MimeParser {
 
             if (!MimeAddressParser.HasStructuredList(value, multipleMailboxesAreStructured: !recipientKind.HasValue)) continue;
             (document.MimeRegenerationLosses ??= new List<MimeRegenerationLoss>()).Add(new MimeRegenerationLoss(
-                EmailArtifactDiagnosticCodes.MimeAddressStructureNotPreserved,
+                EmailDiagnosticCodes.MimeAddressStructureNotPreserved,
                 "Regenerating the message can flatten an address group or a multi-author originator field.",
                 "headers/" + header.Name, recipientKind,
                 recipientKind.HasValue && document.Recipients.Any(recipient => recipient.Kind == recipientKind.Value)));
@@ -61,10 +61,7 @@ internal static partial class MimeParser {
     }
 
     private static string GetAlternativeMediaType(IReadOnlyList<EmailHeader> headers) {
-        string mediaType = MimeHeaderParser.GetValue(headers, "Content-Type") ?? "text/plain";
-        int parameterStart = mediaType.IndexOf(';');
-        if (parameterStart >= 0) mediaType = mediaType.Substring(0, parameterStart);
-        return mediaType.Trim().ToLowerInvariant();
+        return MimeValueParser.ParseContentType(headers, "text/plain", new List<EmailDiagnostic>(), string.Empty).Value;
     }
 
     private static int RecordAlternativeRegenerationLoss(EmailDocument document, string mediaType,
@@ -85,7 +82,7 @@ internal static partial class MimeParser {
 
     private static void RecordStructureRegenerationLoss(EmailDocument document, string location, string message) {
         (document.MimeRegenerationLosses ??= new List<MimeRegenerationLoss>()).Add(new MimeRegenerationLoss(
-            EmailArtifactDiagnosticCodes.MimeStructureNotPreserved, message, GetRelativeMimeLocation(location)));
+            EmailDiagnosticCodes.MimeStructureNotPreserved, message, GetRelativeMimeLocation(location)));
     }
 
     private static string GetRelativeMimeLocation(string location) {

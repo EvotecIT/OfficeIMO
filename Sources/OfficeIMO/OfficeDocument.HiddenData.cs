@@ -187,7 +187,7 @@ public static partial class OfficeDocument {
 
     private static HiddenDataFormat GetHiddenDataFormat(string path) => TryGetHiddenDataFormat(path, out HiddenDataFormat format)
         ? format
-        : throw new NotSupportedException("Hidden-data inspection supports Word, Excel, PowerPoint, Visio, OpenDocument, EPUB, PDF and JPEG, PNG, WebP, GIF and TIFF image files.");
+        : throw new NotSupportedException("Hidden-data inspection supports Word, Excel, PowerPoint, Visio, OpenDocument, EPUB, PDF and JPEG, PNG, WebP, GIF, TIFF, AVIF and HEIC image files.");
 
     private static bool TryGetHiddenDataFormat(string path, out HiddenDataFormat format) {
         HiddenDataFormat? resolved = Path.GetExtension(path).ToLowerInvariant() switch {
@@ -198,7 +198,7 @@ public static partial class OfficeDocument {
             ".odt" or ".ods" or ".odp" or ".odg" or ".ott" or ".ots" or ".otp" or ".otg" => HiddenDataFormat.OpenDocument,
             ".epub" => HiddenDataFormat.Epub,
             ".pdf" => HiddenDataFormat.Pdf,
-            ".jpg" or ".jpeg" or ".png" or ".webp" or ".gif" or ".tif" or ".tiff" => HiddenDataFormat.Image,
+            ".jpg" or ".jpeg" or ".png" or ".webp" or ".gif" or ".tif" or ".tiff" or ".avif" or ".heic" or ".heif" => HiddenDataFormat.Image,
             _ => null
         };
         format = resolved ?? default;

@@ -49,9 +49,9 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     public HtmlRenderDocumentState DocumentState { get; set; } = HtmlRenderDocumentState.StaticSource;
 
     /// <summary>
-    /// Whether Chromium MHTML <c>template shadowmode</c> snapshots are projected into static render content.
-    /// <see cref="HtmlSerializedShadowRoots.Auto"/> projects them for MHTML sources and leaves ordinary HTML unchanged.
-    /// Projection is a diagnosed approximation of shadow DOM composition, not a live shadow tree.
+    /// Whether shadow roots written as HTML templates are composed into static render content.
+    /// <see cref="HtmlSerializedShadowRoots.Auto"/> renders declarative <c>template shadowrootmode</c> roots everywhere and
+    /// Chromium's <c>template shadowmode</c> snapshots for MHTML sources. The snapshots are a diagnosed approximation.
     /// </summary>
     public HtmlSerializedShadowRoots SerializedShadowRoots { get; set; }
 
@@ -119,6 +119,9 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     // HTML-to-PDF output is read against a browser's print output, so its Document mode keeps the
     // body's eight-pixel inset. Scene, image and editable projections keep the uninset body.
     internal bool UsesBrowserBodyMargin { get; set; }
+    // PDF output also takes the browser's spacing of headings, lists, quotes and figures and centers table
+    // cells vertically. Image requests made with PDF options switch this off and keep the document spacing.
+    internal bool UsesBrowserBlockSpacing { get; set; }
 
     // Used content widths of query containers from a first layout, so their queries see real sizes.
     internal IReadOnlyDictionary<AngleSharp.Dom.IElement, double>? ContainerInlineSizes { get; set; }
@@ -339,6 +342,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         target._hasExplicitDefaultLineHeight = _hasExplicitDefaultLineHeight;
         target.UserAgentStyles = UserAgentStyles;
         target.UsesBrowserBodyMargin = UsesBrowserBodyMargin;
+        target.UsesBrowserBlockSpacing = UsesBrowserBlockSpacing;
         target.ContainerInlineSizes = ContainerInlineSizes;
         target.TextHyphenationCallback = TextHyphenationCallback;
         target.MediaFeatures = MediaFeatures.Clone();

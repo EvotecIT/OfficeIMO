@@ -1,6 +1,6 @@
 # OfficeIMO and PSWriteOffice API design
 
-This document is the design contract for the OfficeIMO and PSWriteOffice public API: the rules every C# type and PowerShell command follows, and the shared vocabulary between them. Package READMEs and support matrices describe what each package does; open work belongs in the [roadmap](ROADMAP.md#unified-public-api). A new type, member or command follows these rules; a change that cannot follow them changes this document first.
+This document is the design contract for the OfficeIMO and PSWriteOffice public API: the rules every C# type and PowerShell command follows, and the shared vocabulary between them. Package READMEs and support matrices describe what each package does; open work belongs in the [roadmap](Roadmap/public-api.md). A new type, member or command follows these rules; a change that cannot follow them changes this document first.
 
 ## Principles
 
@@ -195,7 +195,7 @@ byte[] bytes = doc.ToBytes();
 - `Save`, `SaveAsync` and `ToBytes` write the document's own format. Conversions use `To{Target}` and `SaveAs{Target}` (see [Conversion](#conversion)).
 - Every public `Save` and `SaveAsync` returns `OfficeConversionReport` or a type derived from it, including saves of a payload taken out of a document (an image, an embedded file, a VBA project), a raster, and settings or run logs stored as JSON.
 - An operation on an existing document takes the open document, never the file's bytes, path or stream together with a second load options object: `pdf.Proof.CompareVisual(other)`, not `Compare(bytes, otherBytes, options, readOptions, otherReadOptions)`. The document already carries the options it was loaded with. Methods that produce a new document from a result, such as `ToDocument(loadOptions)`, keep their load options.
-- Streaming writers and readers are created on the document type: `{Format}Document.CreateWriter(path or stream, {Format}WriterOptions? options = null)` and `{Format}Document.OpenReader(path or stream, {Format}ReaderOptions? options = null, cancellationToken)`. `LeaveOpen`, `Theme`, buffer size, append mode and the file format variant are properties of the options, never extra parameters. A type that writes several container formats keeps the format as an argument (`ArchiveWriter.Create(stream, ArchiveFormat.Zip, options)`).
+- Streaming writers and readers are created on the document type: `{Format}Document.CreateWriter(path or stream, {Format}WriterOptions? options = null)` and `{Format}Document.OpenReader(path or stream, {Format}ReaderOptions? options = null, cancellationToken)`. `LeaveOpen`, `Theme`, buffer size, append mode and the file format variant are properties of the options, never extra parameters. A type that writes several container formats keeps the format as an argument (`ArchiveWriter.Create(stream, ArchiveFormat.Zip, options)`). A mailbox file is the exception: `EmailMailbox.ReadMessages` returns the messages as a plain sequence and `EmailMailbox.WriteMessages` takes one, because an mbox file is nothing but messages in a row. `foreach`, LINQ and `yield return` cover both directions, and a reader object would add only a loop around them.
 - OfficeIMO never closes a stream or text writer the caller passed in, unless asked to. `Load(stream)`, `Save(stream)`, `Create(stream)`, readers, writers and compression streams all leave it open when they finish or are disposed. Options that have `LeaveOpen` default it to `true`; setting it to `false` hands the stream to the reader or writer. Path overloads own the file they open and close it.
 - The cancellation token is always the last argument of the call and never a property of an options object, because options are reused between calls and a token belongs to one.
 - A public method that returns `Task` or `ValueTask` ends in `Async`, so a call that has to be awaited never looks like its synchronous counterpart.
@@ -338,7 +338,7 @@ Every library package carries `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.t
 
 ### Command names
 
-- `Verb-Office{Format}{Noun}` for format commands, with approved verbs only. Format names are `Word`, `Excel`, `PowerPoint`, `Pdf`, `Markdown`, `Visio`, `Html`, `Rtf`, `OpenDocument`, `Csv`, `Email`, `Project`, `Access`, `Epub`, `OneNote`, `IWork`, `Jupyter`, `Yaml`, `Toml`, `AsciiDoc`, `Latex`, `Confluence` and `Archive`.
+- `Verb-Office{Format}{Noun}` for format commands, with approved verbs only. Format names are `Word`, `Excel`, `PowerPoint`, `Pdf`, `Markdown`, `Visio`, `Html`, `Rtf`, `OpenDocument`, `Csv`, `Email`, `Project`, `Access`, `Epub`, `OneNote`, `IWork`, `Jupyter`, `Yaml`, `Toml`, `AsciiDoc`, `Latex`, `Confluence`, `Archive` and `Browser`.
 - `Verb-OfficeDocument{Noun}` for commands that work on any supported format.
 - Every command keeps the `Office` prefix, so PSWriteOffice never collides with another module's `Word` or `Excel` commands.
 - A `Test-` command never changes a file. Changes go through `Repair-`, `Set-` or `Update-`. A `Get-` command never writes a file; extraction to disk is `Export-` or `Expand-`.

@@ -230,6 +230,7 @@ public static partial class HtmlComputedStyleEngine {
                 declaration, UnboundedPropertyTokenization);
             string value = RestoreProtectedDeclarationValue(StripCssCommentsOutsideStrings(parsed.AuthoredValue).Trim());
             if (parsed.Definition != null && !parsed.IsAccepted) return null;
+            if (!propertyName.StartsWith("--", StringComparison.Ordinal)) value = HtmlCssValueFunctions.FoldNumericMath(value);
             if (value.Length == 0 || !IsSupportedDeclarationValue(propertyName, value)) return null;
             if (string.Equals(propertyName, "color", StringComparison.OrdinalIgnoreCase)
                 && (parsed.Value?.Kind == OfficeIMO.Html.Css.HtmlCssPropertyValueKind.NamedColor

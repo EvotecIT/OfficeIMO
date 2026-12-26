@@ -976,7 +976,7 @@ HTML text
         var written = document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" })
             .TrimEnd();
 
-        Assert.Equal("- Formula:\n\n  Unsupported Word content: equation\n- \\[ref\\]&#58; https://example.com", written);
+        Assert.Equal("- Formula:\n\n  Unsupported Word content: equation\n\n- \\[ref\\]&#58; https://example.com", written);
     }
 
     [Fact]

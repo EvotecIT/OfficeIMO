@@ -10,7 +10,7 @@ namespace OfficeIMO.Html;
 /// </summary>
 internal static class HtmlGenericDocumentProjector {
     private static readonly HashSet<string> IgnoredElements = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-        "script", "style", "noscript", "template", "nav"
+        "script", "style", "noscript", "template"
     };
 
     internal static IReadOnlyList<HtmlGenericSectionProjection> CreateSections(IHtmlDocument document) {
@@ -165,7 +165,30 @@ internal static class HtmlGenericDocumentProjector {
                 .Select(item => (Is(item, "dt") ? string.Empty : "  ") + Normalize(item.TextContent)));
         }
         if (Is(element, "pre")) return (element.TextContent ?? string.Empty).Trim();
+        if (GetInputText(element) is { } inputText) return Normalize(inputText);
+        if (element.QuerySelector("input") != null) {
+            var text = new System.Text.StringBuilder();
+            AppendTextWithInputs(element, text);
+            return Normalize(text.ToString());
+        }
         return Normalize(element.TextContent);
+    }
+
+    /// <summary>The text typed into an input control. Buttons are controls of the page, not part of the document.</summary>
+    internal static string? GetInputText(IElement element) {
+        if (!Is(element, "input")) return null;
+        string? text = (element.GetAttribute("type") ?? string.Empty).Trim().ToLowerInvariant() switch {
+            "hidden" or "password" or "checkbox" or "radio" or "file" or "range" or "color"
+                or "button" or "submit" or "reset" or "image" => null,
+            _ => NativeFormState.Get(element)?.Value ?? element.GetAttribute("value")
+        };
+        return string.IsNullOrWhiteSpace(text) ? null : text;
+    }
+
+    private static void AppendTextWithInputs(INode node, System.Text.StringBuilder text) {
+        if (node is IText value) text.Append(value.Data);
+        else if (node is IElement element && GetInputText(element) is { } inputText) text.Append(' ').Append(inputText).Append(' ');
+        else foreach (INode child in node.ChildNodes) AppendTextWithInputs(child, text);
     }
 
     internal static IEnumerable<IElement> EnumerateBlocks(HtmlGenericSectionProjection section) {
@@ -264,7 +287,7 @@ internal static class HtmlGenericDocumentProjector {
 
     private static bool IsContainerBoundary(IElement element) =>
         IsIgnoredElement(element) || IsSemanticBlockBoundary(element)
-        || Is(element, "div") || Is(element, "header") || Is(element, "footer")
+        || Is(element, "div") || Is(element, "nav") || Is(element, "header") || Is(element, "footer")
         || Is(element, "aside") || Is(element, "figure") || Is(element, "figcaption")
         || Is(element, "hr") || Is(element, "li") || Is(element, "dt") || Is(element, "dd");
 

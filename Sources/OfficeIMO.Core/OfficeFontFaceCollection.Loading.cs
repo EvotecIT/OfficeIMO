@@ -11,7 +11,7 @@ public sealed partial class OfficeFontFaceCollection {
         int? maximumDecodedBytes,
         out int decodedBytes,
         out string? error,
-        bool applyDescriptorWeight = false,
+        bool applyDescriptorAxes = false,
         bool useOwnedDataSnapshot = false) {
         decodedBytes = 0;
         error = null;
@@ -36,7 +36,7 @@ public sealed partial class OfficeFontFaceCollection {
                 out error));
         if (useOwnedDataSnapshot) openTypeData = data;
         IReadOnlyDictionary<string, float>? variationValues = null;
-        if (decoded && (FontVariationResolver != null || applyDescriptorWeight)) {
+        if (decoded && (FontVariationResolver != null || applyDescriptorAxes)) {
             try {
                 variationValues = FontVariationResolver?.Invoke(new OfficeFontProgramLoadRequest(
                     familyName!.Trim(),
@@ -44,8 +44,8 @@ public sealed partial class OfficeFontFaceCollection {
                     OfficeFontFace.NormalizeStyle(style),
                     OfficeFontContainerFormat.OpenType,
                     maximumDecodedBytes ?? OfficeFontContainerDecoder.DefaultMaximumDecodedBytes));
-                if (applyDescriptorWeight) {
-                    variationValues = ResolveDescriptorWeightCoordinates(openTypeData, descriptor.Weight, variationValues);
+                if (applyDescriptorAxes) {
+                    variationValues = ResolveDescriptorCoordinates(openTypeData, descriptor, variationValues);
                 }
             } catch (Exception exception) when (!(exception is OutOfMemoryException)) {
                 error = "The variable-font axis selection failed: " + exception.Message;
@@ -197,21 +197,31 @@ public sealed partial class OfficeFontFaceCollection {
         return true;
     }
 
-    /// <summary>Uses a CSS face weight when its variable font defines wght and the caller did not select it.</summary>
-    private static IReadOnlyDictionary<string, float>? ResolveDescriptorWeightCoordinates(
+    /// <summary>
+    /// Selects the CSS face weight, width and oblique angle on the registered axes that the variable font
+    /// defines and the caller did not select. The font's own axis limits clamp each value.
+    /// </summary>
+    private static IReadOnlyDictionary<string, float>? ResolveDescriptorCoordinates(
         byte[] openTypeData,
-        int weight,
+        OfficeFontFaceDescriptor descriptor,
         IReadOnlyDictionary<string, float>? requested) {
-        if (requested != null && requested.ContainsKey("wght")) return requested;
         OfficeOpenTypeReader? reader = OfficeOpenTypeReader.TryCreate(openTypeData);
         if (reader == null) return requested;
-        OfficeFontVariationModel model = OfficeFontVariationModel.Create(reader, null);
-        if (!model.DesignCoordinates.ContainsKey("wght")) return requested;
+        IReadOnlyDictionary<string, float> axes = OfficeFontVariationModel.Create(reader, null).DesignCoordinates;
+        if (axes.Count == 0) return requested;
         var coordinates = new Dictionary<string, float>(StringComparer.Ordinal);
         if (requested != null) {
             foreach (KeyValuePair<string, float> coordinate in requested) coordinates.Add(coordinate.Key, coordinate.Value);
         }
-        coordinates.Add("wght", weight);
-        return coordinates;
+        Select("wght", descriptor.Weight);
+        Select("wdth", descriptor.StretchPercent);
+        // A positive CSS angle leans clockwise, which the slnt axis stores as a negative angle.
+        // Upright faces select zero, because a font can lean by default.
+        if (descriptor.Slant != OfficeFontSlant.Italic) Select("slnt", 0D - descriptor.ObliqueAngleDegrees);
+        return coordinates.Count == 0 ? requested : coordinates;
+
+        void Select(string axis, double value) {
+            if (axes.ContainsKey(axis) && !coordinates.ContainsKey(axis)) coordinates.Add(axis, (float)value);
+        }
     }
 }

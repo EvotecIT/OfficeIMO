@@ -104,7 +104,8 @@ void officeimo_document_close(officeimo_document document);
  *   "canMakeSearchable", "canFillForms", "isEncrypted", "canChangeProtection", "canSign", "canRotatePages",
  *   "canInsertBlankPages", "maxPrintDpi", "requiresOwnerPasswordForProtection", "canAuthorForms" }
  * hasRecovery reports unsaved edits kept from an earlier session for this file. maxRenderPixels is the largest page
- * image officeimo_document_render_page produces. canExtractText allows search; canMutatePages allows deleting,
+ * image officeimo_document_render_page produces. canExtractText allows search and
+ * reading page text to a screen reader; canExtractContent allows copying text and exporting; canMutatePages allows deleting,
  * duplicating and reordering pages; canRotatePages and canInsertBlankPages describe their own operations independently.
  * canExtractPages allows officeimo_document_extract_pages; canEditAnnotations
  * allows adding, changing and removing annotations, which a tagged or signed document may take as an appended revision.
@@ -204,6 +205,13 @@ int32_t officeimo_document_form_fields_json(officeimo_document document, int32_t
  */
 int32_t officeimo_document_fill_form_json(officeimo_document document, const char *request, officeimo_cancellation cancellation,
                                           char **error);
+
+/*
+ * Builds a blank Office document from a template and returns its bytes. id is "Invoice", "Quote", "Letter", "Cv", "Minutes"
+ * or "ProjectReport" for a Word document, "Timesheet", "Budget" or "ExpenseClaim" for an Excel workbook, or "SlideDeck" for
+ * a PowerPoint presentation. Release *output with officeimo_free.
+ */
+int32_t officeimo_template_create(const char *id, officeimo_cancellation cancellation, uint8_t **output, size_t *size, char **error);
 
 /*
  * The document formats that convert and what each converts to, as JSON:
@@ -367,7 +375,8 @@ int32_t officeimo_document_acknowledge_ordered_save(officeimo_document document,
  * { "path", "userPassword", "ownerPassword", "currentOwnerPassword", "allowPrinting", "allowCopying", "allowChanges" }
  * ownerPassword unlocks the permissions and is required when any allow flag is false. It must differ from userPassword
  * after AES-256 FormKC normalization and truncation to 127 UTF-8 bytes. The allow flags default to true. An empty userPassword writes the
- * document without password protection. allowCopying=false disables both content copying and accessibility text extraction.
+ * document without password protection. allowCopying=false denies copying
+ * and exporting content; screen readers keep access to the text.
  * currentOwnerPassword is needed when the document was opened with its
  * user password and its permissions forbid changing security. The document itself keeps its protection and location.
  */
@@ -469,7 +478,7 @@ int32_t officeimo_document_write_json(officeimo_document document, const char *r
  *     status is "valid" (intact and from a trusted certificate), "intact" (unchanged since signing, certificate not
  *     trusted), "invalid", "unknown" or "unchecked"; certificate and timestamp are "valid", "invalid", "unknown" or
  *     "notChecked".
- *   "standard": "pdfa2b", "pdfa2u", "pdfa2a", "pdfa3b", "pdfa3u", "pdfa3a", "pdfa4", "pdfua1", "pdfua2", "pdfx1a" or "pdfx4"
+ *   "standard": "pdfa1b", "pdfa1a", "pdfa2b", "pdfa2u", "pdfa2a", "pdfa3b", "pdfa3u", "pdfa3a", "pdfa4", "pdfua1", "pdfua2", "pdfx1a", "pdfx3", "pdfx4" or "pdfx6"
  *     -> "standard": { "name", "isReady", "requirements": [ { "id", "name", "status", "detail" } ] }, status "met",
  *     "missing" or "unsupported".
  *   "health": true -> "health": { "fileSize", "pages", "version", "canRead", "canRewrite", "isEncrypted", "isSigned",

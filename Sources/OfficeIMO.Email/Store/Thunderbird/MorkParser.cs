@@ -11,8 +11,8 @@ internal sealed class MorkParser {
     private const int MaxNestedMetaDepth = 8;
 
     private readonly byte[] _data;
-    private readonly ThunderbirdSummaryReaderOptions _options;
-    private readonly List<EmailStoreDiagnostic> _diagnostics;
+    private readonly ThunderbirdSummaryLoadOptions _options;
+    private readonly List<EmailDiagnostic> _diagnostics;
     private readonly Dictionary<string, string> _columns = new Dictionary<string, string>(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.Ordinal);
     private readonly Dictionary<MorkKey, MorkRow> _rows = new Dictionary<MorkKey, MorkRow>();
@@ -22,7 +22,7 @@ internal sealed class MorkParser {
     private readonly List<byte> _literal = new List<byte>();
     private int _position;
 
-    internal MorkParser(byte[] data, ThunderbirdSummaryReaderOptions options, List<EmailStoreDiagnostic> diagnostics) {
+    internal MorkParser(byte[] data, ThunderbirdSummaryLoadOptions options, List<EmailDiagnostic> diagnostics) {
         _data = data;
         _options = options;
         _diagnostics = diagnostics;
@@ -83,7 +83,7 @@ internal sealed class MorkParser {
         int close = FindGroupEnd(contentStart);
         // Groups do not nest: a new start marker before this group's end means this group was never committed.
         if (close < 0 || StartsWithAt("@$${", close)) {
-            if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
+            if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(EmailDiagnostic.ForStore("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
                 string.Concat("Mork group ", groupId, " has no end marker; its changes were ignored, as Thunderbird does for an interrupted write."),
                 OfficeDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
             if (close < 0) {
@@ -102,7 +102,7 @@ internal sealed class MorkParser {
         string closeId = Encoding.ASCII.GetString(_data, close + 4, closeIdEnd - close - 4);
         if (!SameGroupId(closeId, groupId)) {
             // The end marker belongs to another group, so this group was never committed under its own id.
-            if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
+            if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(EmailDiagnostic.ForStore("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
                 string.Concat("Mork group ", groupId, " ends with the marker of group ", closeId, "; its changes were ignored."),
                 OfficeDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
             _position = closeIdEnd + 2;
@@ -184,7 +184,7 @@ internal sealed class MorkParser {
             string text = ReadLiteral();
             Dictionary<string, string> target = columnScope ? _columns : _values;
             if (!target.ContainsKey(id) && _columns.Count + _values.Count >= _options.MaxAtoms) {
-                throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxAtoms), _columns.Count + _values.Count + 1L, _options.MaxAtoms);
+                throw Limit(nameof(ThunderbirdSummaryLoadOptions.MaxAtoms), _columns.Count + _values.Count + 1L, _options.MaxAtoms);
             }
             target[id] = text;
         }
@@ -199,7 +199,7 @@ internal sealed class MorkParser {
         MorkKey key = ReadObjectId(null, "table");
         if (!_tables.TryGetValue(key, out MorkTable? table)) {
             if (_tables.Count >= _options.MaxTables) {
-                throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxTables), _tables.Count + 1L, _options.MaxTables);
+                throw Limit(nameof(ThunderbirdSummaryLoadOptions.MaxTables), _tables.Count + 1L, _options.MaxTables);
             }
             table = new MorkTable(key);
             _tables.Add(key, table);
@@ -298,7 +298,7 @@ internal sealed class MorkParser {
             }
             if (!row.Cells.ContainsKey(column)) {
                 if (row.Cells.Count >= _options.MaxCellsPerRow) {
-                    throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxCellsPerRow), row.Cells.Count + 1L, _options.MaxCellsPerRow);
+                    throw Limit(nameof(ThunderbirdSummaryLoadOptions.MaxCellsPerRow), row.Cells.Count + 1L, _options.MaxCellsPerRow);
                 }
             }
             row.Cells[column] = value;
@@ -307,7 +307,7 @@ internal sealed class MorkParser {
 
     private MorkRow AddRow(MorkKey key) {
         if (_rows.Count >= _options.MaxRows) {
-            throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxRows), _rows.Count + 1L, _options.MaxRows);
+            throw Limit(nameof(ThunderbirdSummaryLoadOptions.MaxRows), _rows.Count + 1L, _options.MaxRows);
         }
         var row = new MorkRow(key);
         _rows.Add(key, row);
@@ -403,7 +403,7 @@ internal sealed class MorkParser {
 
     private void AppendLiteral(byte value) {
         if (_literal.Count >= _options.MaxValueBytes) {
-            throw Limit(nameof(ThunderbirdSummaryReaderOptions.MaxValueBytes), _literal.Count + 1L, _options.MaxValueBytes);
+            throw Limit(nameof(ThunderbirdSummaryLoadOptions.MaxValueBytes), _literal.Count + 1L, _options.MaxValueBytes);
         }
         _literal.Add(value);
     }
@@ -518,7 +518,7 @@ internal sealed class MorkParser {
 
     private void AddUnresolved(string kind, string id) {
         if (_diagnostics.Count >= _options.MaxDiagnostics) return;
-        _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_UNRESOLVED_ATOM",
+        _diagnostics.Add(EmailDiagnostic.ForStore("THUNDERBIRD_SUMMARY_UNRESOLVED_ATOM",
             string.Concat("A Mork ", kind, " reference ^", id, " has no dictionary entry."),
             OfficeDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
     }
@@ -582,30 +582,63 @@ internal sealed class MorkRow {
 }
 
 internal sealed class MorkTable {
-    private readonly Dictionary<MorkKey, long> _membership = new Dictionary<MorkKey, long>();
-    private long _next;
+    private const int BlockSize = 1024;
+
+    // A file can move every row, so the order is kept in blocks: a move changes one or two of them, not the whole table.
+    private readonly List<List<MorkKey>> _blocks = new List<List<MorkKey>>();
+    private Dictionary<MorkKey, List<MorkKey>> _blockOf = new Dictionary<MorkKey, List<MorkKey>>();
 
     internal MorkTable(MorkKey key) { Key = key; }
     internal MorkKey Key { get; }
     internal string? Kind { get; set; }
 
     internal void Add(MorkKey row) {
-        if (!_membership.ContainsKey(row)) _membership.Add(row, _next++);
+        if (!_blockOf.ContainsKey(row)) Insert(row, ulong.MaxValue);
     }
 
-    internal void Remove(MorkKey row) => _membership.Remove(row);
+    internal bool Remove(MorkKey row) {
+        if (!_blockOf.TryGetValue(row, out List<MorkKey>? block)) return false;
+        _blockOf.Remove(row);
+        block.Remove(row);
+        if (block.Count == 0) _blocks.Remove(block);
+        return true;
+    }
 
     /// <summary>Moves a member row to a zero-based position; a position past the end moves it last.</summary>
     internal void Move(MorkKey row, ulong position) {
-        if (!_membership.ContainsKey(row)) return;
-        List<MorkKey> ordered = Rows.Where(key => !key.Equals(row)).ToList();
-        ordered.Insert(position >= (ulong)ordered.Count ? ordered.Count : (int)position, row);
-        _membership.Clear();
-        _next = 0;
-        foreach (MorkKey key in ordered) _membership.Add(key, _next++);
+        if (Remove(row)) Insert(row, position);
     }
 
-    internal void Clear() => _membership.Clear();
+    internal void Clear() {
+        _blocks.Clear();
+        _blockOf = new Dictionary<MorkKey, List<MorkKey>>();
+    }
 
-    internal IEnumerable<MorkKey> Rows => _membership.OrderBy(static pair => pair.Value).Select(static pair => pair.Key);
+    internal IEnumerable<MorkKey> Rows => _blocks.SelectMany(static block => block);
+
+    private void Insert(MorkKey row, ulong position) {
+        List<MorkKey>? block = null;
+        if (position < (ulong)_blockOf.Count) {
+            foreach (List<MorkKey> candidate in _blocks) {
+                block = candidate;
+                if (position < (ulong)candidate.Count) break;
+                position -= (ulong)candidate.Count;
+            }
+        } else if (_blocks.Count > 0) {
+            block = _blocks[_blocks.Count - 1];
+            position = (ulong)block.Count;
+        }
+        if (block == null) {
+            block = new List<MorkKey>();
+            _blocks.Add(block);
+            position = 0;
+        }
+        block.Insert((int)position, row);
+        _blockOf.Add(row, block);
+        if (block.Count <= BlockSize) return;
+        List<MorkKey> second = block.GetRange(BlockSize / 2, block.Count - BlockSize / 2);
+        block.RemoveRange(BlockSize / 2, second.Count);
+        _blocks.Insert(_blocks.IndexOf(block) + 1, second);
+        foreach (MorkKey moved in second) _blockOf[moved] = second;
+    }
 }

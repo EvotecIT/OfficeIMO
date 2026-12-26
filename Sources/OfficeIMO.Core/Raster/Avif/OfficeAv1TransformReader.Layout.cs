@@ -21,7 +21,7 @@ internal sealed partial class OfficeAv1TransformReader {
         }
         return output.ToArray();
     }
-    private static int ChromaSize(OfficeAv1BlockRegion b) {
+    internal static int ChromaSize(OfficeAv1BlockRegion b) {
         int size=OfficeAv1TransformSize.Maximum(Math.Max(4,b.Width/2),Math.Max(4,b.Height/2));
         int w=OfficeAv1TransformSize.Width(size), h=OfficeAv1TransformSize.Height(size);
         if (w==64 || h==64) return OfficeAv1TransformSize.Find(w==16?16:32,h==16?16:32);

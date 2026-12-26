@@ -67,7 +67,7 @@ public sealed class EmailMailboxTests {
             "From second@example.com Fri Jul 10 13:00:00 2026\n" +
             "From: second@example.com\nSubject: Second\nContent-Type: text/plain; charset=utf-8\n\nsecond body\n";
         var messageOptions = new EmailLoadOptions { PreserveRawSource = true };
-        var reader = new EmailMailboxReader(new EmailMailboxLoadOptions { MessageOptions = messageOptions });
+        var reader = new EmailMailboxReader(new EmailMailboxLoadOptions { LoadOptions = messageOptions });
 
         EmailMailboxReadResult result = reader.Read(Encoding.UTF8.GetBytes(source));
 
@@ -79,7 +79,7 @@ public sealed class EmailMailboxTests {
 
         var writerOptions = new EmailMailboxSaveOptions {
             MessageOptions = new EmailSaveOptions { PreserveRawSource = true },
-            Variant = MboxVariant.Mboxrd
+            MboxVariant = MboxVariant.Mboxrd
         };
         byte[] rewritten = new EmailMailboxWriter(writerOptions).ToBytes(result.Mailbox);
         EmailMailboxReadResult reparsed = reader.Read(rewritten);
@@ -102,7 +102,7 @@ public sealed class EmailMailboxTests {
         Assert.True(stream.CanRead);
         Assert.Equal(7, stream.Position);
         Assert.Throws<OfficeLimitExceededException>(() => new EmailMailboxReader(
-            new EmailMailboxLoadOptions { MaxMessageCount = 1 }).Read(source));
+            new EmailMailboxLoadOptions { MaxItems = 1 }).Read(source));
         stream.Dispose();
     }
 
@@ -114,9 +114,9 @@ public sealed class EmailMailboxTests {
             "From c@example.com Fri Jul 10 14:00:00 2026\nSubject: C\n\nC\n");
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailMailboxReader(new EmailMailboxLoadOptions { MaxMessageCount = 1 }).Read(source));
+            new EmailMailboxReader(new EmailMailboxLoadOptions { MaxItems = 1 }).Read(source));
 
-        Assert.Equal(nameof(EmailMailboxLoadOptions.MaxMessageCount), exception.LimitName);
+        Assert.Equal(nameof(EmailMailboxLoadOptions.MaxItems), exception.LimitName);
         Assert.Equal(2, exception.Actual);
     }
 
@@ -157,14 +157,136 @@ public sealed class EmailMailboxTests {
         Assert.Equal(output.Length, result.BytesWritten);
     }
 
+    [Theory]
+    [InlineData("\nFrom b@example.com Fri Jul 10 13:00:00 2026\nSubject: B\n\nB\n")]
+    // Not every program writes the blank line, the date or a header field.
+    [InlineData("From b@example.com Fri Jul 10 13:00:00 2026\nSubject: B\n\nB\n")]
+    [InlineData("From b@example.com Fri Jul 10 13:00:00 2026\n\nB\n")]
+    [InlineData("From root Fri Jul 10 13:00:00 2026 remote from host\r\r\nSubject: B\n\nB\n")]
+    [InlineData("\nFrom vendor@example.test Vendor-Date-Token\nDate: Fri, 10 Jul 2026 13:00:00 +0000\n\nB\n")]
+    [InlineData("\nFrom {long}@example.com Fri Jul 10 13:00:00 2026\n\nB\n")]
+    public void SingleDocumentReaderDirectsMboxToAggregateApi(string second) {
+        byte[] source = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: A\n\nA\n" +
+            second.Replace("{long}", new string('b', 242)));
+
+        foreach (EmailReadContentStorage storage in new[] { EmailReadContentStorage.Memory, EmailReadContentStorage.TemporaryFiles }) {
+            using EmailReadResult result = new EmailDocumentReader().ReadDocument(new MemoryStream(source), storage, "mail.eml");
+
+            Assert.Equal(EmailFileFormat.Mbox, result.Document.Format);
+            Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MBOX_REQUIRES_MAILBOX_READER");
+        }
+    }
+
+    [Theory]
+    [InlineData("\r")]
+    [InlineData("\r\r\n")]
+    public void AQuotedSenderAndABlankLineDoNotStartASecondMessage(string lineEnding) {
+        // The reader works in blocks of 81920 bytes, and the padding moves the line endings across the end of a block.
+        string start = ("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: A\n\n").Replace("\n", lineEnding);
+        const string Quotation = "From vendor@example.test";
+        for (int shift = -1; shift < 2 * lineEnding.Length; shift++) {
+            string padding = new string('x', 81920 - start.Length - lineEnding.Length - Quotation.Length - shift);
+            string quoted = start + padding + (lineEnding + Quotation);
+
+            Assert.Equal(EmailFileFormat.Eml, Read(quoted + lineEnding + lineEnding + "Subject: quotation" + lineEnding));
+            Assert.Equal(EmailFileFormat.Mbox, Read(quoted + lineEnding + "Subject: B" + lineEnding + lineEnding + "B" + lineEnding));
+        }
+
+        static EmailFileFormat Read(string source) {
+            var formats = new List<EmailFileFormat>();
+            foreach (EmailReadContentStorage storage in new[] { EmailReadContentStorage.Memory, EmailReadContentStorage.TemporaryFiles }) {
+                using EmailReadResult result = new EmailDocumentReader().ReadDocument(new MemoryStream(Encoding.ASCII.GetBytes(source)), storage, "mail.eml");
+                formats.Add(result.Document.Format);
+            }
+            return Assert.Single(formats.Distinct());
+        }
+    }
+
+    [Theory]
+    [InlineData("Mon Mar  2 10:00:00 2026", "2026-03-02T10:00:00Z")]
+    // Exporters often write a weekday that does not match the date.
+    [InlineData("Tue Mar 12 10:00:00 2026", "2026-03-12T10:00:00Z")]
+    [InlineData("Thu Mar 12 10:00 2026", "2026-03-12T10:00:00Z")]
+    [InlineData("Thu Mar 12 10:00:00 +0100 2026", "2026-03-12T09:00:00Z")]
+    [InlineData("Thu Mar 12 10:00:00 EST 2026", "2026-03-12T15:00:00Z")]
+    [InlineData("Thu Mar 12 10:00:00 2026 +0100", "2026-03-12T09:00:00Z")]
+    [InlineData("Mon Mar  2 10:00:00 +0100 2026 remote from host", "2026-03-02T09:00:00Z")]
+    [InlineData("2026-03-02T10:00:00+01:00", "2026-03-02T09:00:00Z")]
+    [InlineData("2026-03-02 10:00 +01:00", "2026-03-02T09:00:00Z")]
+    // Only one of the numbers can be the month.
+    [InlineData("03/25/2026 10:00", "2026-03-25T10:00:00Z")]
+    public void EnvelopeDatesOfOtherMailProgramsAreRead(string date, string expected) {
+        byte[] source = Encoding.ASCII.GetBytes("From a@example.com " + date + "\nSubject: A\n\nA\n");
+
+        EmailMailboxEntry entry = Assert.Single(new EmailMailboxReader().Read(source).Mailbox.Messages);
+
+        Assert.Equal(DateTimeOffset.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), entry.EnvelopeDate);
+    }
+
+    [Theory]
+    [InlineData("10:00")]
+    [InlineData("Mar 2 10:00:00")]
+    [InlineData("Mon Mar  2 10:00:00 +0100")]
+    [InlineData("Mar 2026 10:00")]
+    [InlineData("Mon Mar  2 2026")]
+    // The colon belongs to the zone.
+    [InlineData("2026-03-02 +01:00")]
+    [InlineData("2 Mar 2026 +01:00")]
+    // Either the second of March or the third of February.
+    [InlineData("02/03/2026 10:00")]
+    public void AnEnvelopeDateWithMissingPartsStaysUnknown(string date) {
+        byte[] source = Encoding.ASCII.GetBytes("From a@example.com " + date + "\nSubject: A\n\nA\n");
+
+        EmailMailboxEntry entry = Assert.Single(new EmailMailboxReader().Read(source).Mailbox.Messages);
+
+        Assert.Null(entry.EnvelopeDate);
+        Assert.Equal("a@example.com", entry.EnvelopeSender);
+        Assert.Equal("From a@example.com " + date, entry.RawFromLine);
+    }
+
     [Fact]
-    public void SingleDocumentReaderDirectsMboxToAggregateApi() {
-        byte[] source = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: A\n\nA\n");
+    public void ASecondSpaceBeforeTheSenderDoesNotHideIt() {
+        byte[] source = Encoding.ASCII.GetBytes("From  alice@example.com 2 Mar 2026 10:00 +0000\nSubject: A\n\nA\n");
 
-        EmailReadResult result = new EmailDocumentReader().ReadDocument(source);
+        EmailMailboxEntry entry = Assert.Single(new EmailMailboxReader().Read(source).Mailbox.Messages);
 
-        Assert.Equal(EmailFileFormat.Mbox, result.Document.Format);
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MBOX_REQUIRES_MAILBOX_READER");
+        Assert.Equal("alice@example.com", entry.EnvelopeSender);
+        Assert.Equal(new DateTimeOffset(2026, 3, 2, 10, 0, 0, TimeSpan.Zero), entry.EnvelopeDate);
+    }
+
+    [Fact]
+    public void AnEnvelopeWithoutASenderKeepsItsDate() {
+        byte[] source = Encoding.ASCII.GetBytes("From  Mon Mar  2 10:00:00 2026\nSubject: A\n\nA\n");
+
+        EmailMailboxEntry entry = Assert.Single(new EmailMailboxReader().Read(source).Mailbox.Messages);
+
+        Assert.Null(entry.EnvelopeSender);
+        Assert.Equal(new DateTimeOffset(2026, 3, 2, 10, 0, 0, TimeSpan.Zero), entry.EnvelopeDate);
+    }
+
+    [Theory]
+    [InlineData(MboxVariant.Mboxo, "\n")]
+    [InlineData(MboxVariant.Mboxrd, "\r\n")]
+    public void TheBlankLineBetweenMessagesIsWrittenAndIsNotPartOfTheBody(MboxVariant variant, string lineEnding) {
+        var mailbox = EmailMailbox.Create();
+        foreach (string subject in new[] { "A", "B" }) {
+            mailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Load(
+                Encoding.ASCII.GetBytes("Subject: " + subject + "\n\nbody\n\nend\n"), new EmailLoadOptions { PreserveRawSource = true })));
+        }
+
+        string written = Encoding.ASCII.GetString(new EmailMailboxWriter(new EmailMailboxSaveOptions {
+            MboxVariant = variant, MessageOptions = new EmailSaveOptions { PreserveRawSource = true } }).ToBytes(mailbox));
+        Assert.Contains("\nend\n\nFrom ", written, StringComparison.Ordinal);
+        Assert.EndsWith("\nend\n\n", written, StringComparison.Ordinal);
+
+        byte[] source = Encoding.ASCII.GetBytes(written.Replace("\n", lineEnding));
+        byte[] first = Encoding.ASCII.GetBytes(written.Substring(0, written.IndexOf("\nFrom ", StringComparison.Ordinal) + 1)
+            .Replace("\n", lineEnding));
+        using EmailReadResult selected = MboxSelectedMessageReader.Read(new MemoryStream(first), new EmailMailboxLoadOptions(),
+            CancellationToken.None, out EmailMailboxEntry entry);
+        Assert.All(new EmailMailboxReader().Read(source).Mailbox.Messages
+                .Concat(new EmailMailboxReader().ReadEntries(new MemoryStream(source)).Select(item => item.Entry)).Append(entry),
+            item => Assert.Equal("body\n\nend\n".Replace("\n", lineEnding), item.Document.Body.Text));
     }
 
     [Fact]
@@ -196,8 +318,7 @@ public sealed class EmailMailboxTests {
         EmailDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics,
             item => item.Code == "EMAIL_OUTLOOK_ITEM_EML_REPRESENTATION_MISSING");
         Assert.Equal("artifact-conversion", diagnostic.Operation);
-        Assert.Equal(EmailDataLossRisk.Confirmed, diagnostic.DataLossRisk);
-        Assert.Equal(EmailDiagnosticDisposition.Observed, diagnostic.Disposition);
+        Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
         Assert.StartsWith("message[0]/", diagnostic.Location, StringComparison.Ordinal);
         Assert.False(string.IsNullOrWhiteSpace(diagnostic.SuggestedAction));
         Assert.Equal(EmailConversionLossDisposition.Accepted, result.LossDisposition);
@@ -255,7 +376,7 @@ public sealed class EmailMailboxTests {
             "From b@example.com Fri Jul 10 13:00:00 2026\nSubject: B\n\n1234567890\n");
         var options = new EmailMailboxLoadOptions {
             MaxInputBytes = 200,
-            MessageOptions = new EmailLoadOptions { MaxInputBytes = 80 }
+            LoadOptions = new EmailLoadOptions { MaxInputBytes = 80 }
         };
 
         EmailMailboxEntryReadResult[] entries = new EmailMailboxReader(options)
@@ -300,6 +421,115 @@ public sealed class EmailMailboxTests {
             diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
+    [Theory]
+    [InlineData(MboxVariant.Mboxcl, MboxVariant.Mboxcl)]
+    [InlineData(MboxVariant.Mboxcl2, MboxVariant.Mboxcl2)]
+    [InlineData(MboxVariant.Mboxcl2, MboxVariant.Auto)]
+    public void ContentLengthVariantsRoundTripBodiesWithSeparatorLines(MboxVariant written, MboxVariant read) {
+        // Auto treats a dated separator inside a body as a message, so only a stated mboxcl2 can carry one.
+        string separatorLine = read == MboxVariant.Auto ? "From here on, nothing changes" : "From x@example.com Fri Jul 10 12:00:00 2026";
+        string first = "Subject: First\nContent-Length:\n 999\nContent-Type: text/plain\n\nintro\n\n" + separatorLine + "\nend\n";
+        const string second = "Subject: Second\nContent-Type: text/plain\n\nlast\n";
+        var load = new EmailMailboxLoadOptions { MboxVariant = read, LoadOptions = new EmailLoadOptions { PreserveRawSource = true } };
+        var mailbox = EmailMailbox.Create();
+        foreach (string message in new[] { first, second }) {
+            mailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Load(Encoding.ASCII.GetBytes(message), load.LoadOptions)));
+        }
+
+        byte[] bytes = new EmailMailboxWriter(new EmailMailboxSaveOptions {
+            MboxVariant = written, MessageOptions = new EmailSaveOptions { PreserveRawSource = true }
+        }).ToBytes(mailbox);
+        string text = Encoding.ASCII.GetString(bytes);
+        EmailMailboxReadResult result = new EmailMailboxReader(load).Read(bytes);
+        EmailMailboxEntryReadResult[] streamed = new EmailMailboxReader(load).ReadEntries(new ForwardOnlyStream(bytes)).ToArray();
+
+        // The declared size covers the stored body, including any escaping, and replaces the one the message carried.
+        string storedBody = "intro\n\n" + (written == MboxVariant.Mboxcl ? ">" : string.Empty) + separatorLine + "\nend\n";
+        Assert.Contains("Content-Length: " + storedBody.Length + "\n\n" + storedBody + "\nFrom ", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("999", text, StringComparison.Ordinal);
+        Assert.Equal(new[] { "First", "Second" }, result.Mailbox.Messages.Select(entry => entry.Document.Subject));
+        Assert.Equal(new[] { "First", "Second" }, streamed.Select(entry => entry.Entry.Document.Subject));
+        Assert.All(new[] { result.Mailbox.Messages[0], streamed[0].Entry }, entry =>
+            Assert.Contains("\n" + separatorLine + "\nend", entry.Document.Body.Text!.Replace("\r\n", "\n"), StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MBOX_CONTENT_LENGTH_INVALID");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Content-Length: 3\n")]
+    [InlineData("Content-Length: 7\n")]
+    [InlineData("Content-Length: 4096\n")]
+    [InlineData("Content-Length: 99999999999999999999\n")]
+    [InlineData("Content-Length: ten\n")]
+    [InlineData("Content-Length: 11\nContent-Length: 12\n")]
+    public void WrongContentLengthFallsBackToTheNextSeparator(string header) {
+        byte[] source = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: First\n" + header + "\nfirst body\n\n" +
+            "From b@example.com Fri Jul 10 13:00:00 2026\nSubject: Second\nContent-Length: 12\n\nsecond body\n");
+        foreach (MboxVariant variant in new[] { MboxVariant.Auto, MboxVariant.Mboxcl, MboxVariant.Mboxcl2 }) {
+            EmailMailboxEntryReadResult[] entries = new EmailMailboxReader(new EmailMailboxLoadOptions { MboxVariant = variant })
+                .ReadEntries(new MemoryStream(source)).ToArray();
+
+            Assert.Equal(new[] { "First", "Second" }, entries.Select(entry => entry.Entry.Document.Subject));
+            Assert.Equal("first body", entries[0].Entry.Document.Body.Text!.Trim());
+            Assert.Equal("second body", entries[1].Entry.Document.Body.Text!.Trim());
+            // Only a caller that asked for a Content-Length convention hears about messages without a usable one.
+            Assert.Equal(variant != MboxVariant.Auto, entries[0].Diagnostics.Any(IsLengthWarning));
+            Assert.DoesNotContain(entries[1].Diagnostics, IsLengthWarning);
+        }
+
+        // Some writers leave out the empty line in front of a separator.
+        byte[] tight = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: First\n" + header + "\nfirst body\n" +
+            "From b@example.com Fri Jul 10 13:00:00 2026\nSubject: Second\n\nsecond body\n");
+        var mboxcl2 = new EmailMailboxLoadOptions { MboxVariant = MboxVariant.Mboxcl2 };
+        Assert.Equal(2, EmailMailbox.Load(tight, mboxcl2).Messages.Count);
+        Assert.Equal(2, new EmailMailboxReader(mboxcl2).ReadEntries(new MemoryStream(tight)).Count());
+
+        static bool IsLengthWarning(EmailDiagnostic diagnostic) => diagnostic.Code == "EMAIL_MBOX_CONTENT_LENGTH_INVALID";
+    }
+
+    [Fact]
+    public void AutoDetectionDoesNotLetAStaleContentLengthHideMessages() {
+        const string hidden = "hidden body\n\n";
+        string middle = "From b@example.com Fri Jul 10 13:00:00 2026\nSubject: Hidden\n\n" + hidden;
+        // The first length was copied from another system and happens to end exactly at the third separator.
+        const string body = "first\n>From escaped\n\n";
+        byte[] source = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: First\nContent-Length: " +
+            (body.Length + middle.Length) + "\n\n" + body + middle +
+            "From c@example.com Fri Jul 10 14:00:00 2026\nSubject: Third\n\nthird\n");
+
+        EmailMailbox mailbox = EmailMailbox.Load(source);
+
+        Assert.Equal(new[] { "First", "Hidden", "Third" }, mailbox.Messages.Select(entry => entry.Document.Subject));
+        Assert.Contains("\nFrom escaped", mailbox.Messages[0].Document.Body.Text!.Replace("\r\n", "\n"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FramedMessageOverTheLimitIsReportedInsteadOfCut() {
+        string body = new string('x', 400) + "\n\nFrom b@example.com Fri Jul 10 13:00:00 2026\nquoted\n";
+        byte[] source = Encoding.ASCII.GetBytes("From a@example.com Fri Jul 10 12:00:00 2026\nSubject: First\nContent-Length: " + body.Length + "\n\n" + body);
+        var options = new EmailMailboxLoadOptions { MboxVariant = MboxVariant.Mboxcl2, LoadOptions = new EmailLoadOptions { MaxInputBytes = 450 } };
+
+        OfficeLimitExceededException aggregate = Assert.Throws<OfficeLimitExceededException>(() => EmailMailbox.Load(source, options));
+        OfficeLimitExceededException streamed = Assert.Throws<OfficeLimitExceededException>(() =>
+            new EmailMailboxReader(options).ReadEntries(new MemoryStream(source)).ToArray());
+
+        OfficeLimitExceededException forwardOnly = Assert.Throws<OfficeLimitExceededException>(() =>
+            new EmailMailboxReader(options).ReadEntries(new ForwardOnlyStream(source)).ToArray());
+
+        Assert.All(new[] { aggregate, streamed, forwardOnly }, exception => Assert.Equal(nameof(EmailLoadOptions.MaxInputBytes), exception.LimitName));
+        // A wrong length beyond the limit still recovers at the separator.
+        byte[] wrong = Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(source).Replace("Content-Length: " + body.Length, "Content-Length: " + (body.Length - 5)));
+        Assert.Equal(2, new EmailMailboxReader(options).ReadEntries(new ForwardOnlyStream(wrong)).Count());
+    }
+
+    private sealed class ForwardOnlyStream : MemoryStream {
+        internal ForwardOnlyStream(byte[] bytes) : base(bytes) { }
+        public override bool CanSeek => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override long Seek(long offset, SeekOrigin loc) => throw new NotSupportedException();
+    }
+
     [Fact]
     public void PreservesHeaderlessMboxEntryBody() {
         byte[] source = Encoding.ASCII.GetBytes(
@@ -336,7 +566,7 @@ public sealed class EmailMailboxTests {
             new string('x', 100) + "\n");
         var options = new EmailMailboxLoadOptions {
             MaxInputBytes = source.Length + 10,
-            MessageOptions = new EmailLoadOptions { MaxInputBytes = 64 }
+            LoadOptions = new EmailLoadOptions { MaxInputBytes = 64 }
         };
         var reader = new EmailMailboxReader(options);
 
@@ -355,7 +585,7 @@ public sealed class EmailMailboxTests {
             "From sender@example.com Fri Jul 10 12:00:00 2026\n" + new string('x', 10000));
         var options = new EmailMailboxLoadOptions {
             MaxInputBytes = source.Length + 10,
-            MessageOptions = new EmailLoadOptions { MaxInputBytes = 64 }
+            LoadOptions = new EmailLoadOptions { MaxInputBytes = 64 }
         };
         using var stream = new GuardedMemoryStream(source, maximumReads: 200);
 
@@ -372,7 +602,7 @@ public sealed class EmailMailboxTests {
             "From sender@example.com Fri Jul 10 12:00:00 2026\nFrom " + new string('x', 10000));
         var options = new EmailMailboxLoadOptions {
             MaxInputBytes = source.Length + 10,
-            MessageOptions = new EmailLoadOptions { MaxInputBytes = 64 }
+            LoadOptions = new EmailLoadOptions { MaxInputBytes = 64 }
         };
         using var stream = new GuardedMemoryStream(source, maximumReads: 200);
 

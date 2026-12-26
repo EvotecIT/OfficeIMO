@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Kind of change in a typed MAPI property patch.</summary>
-public enum MapiPropertyPatchOperation {
+internal enum MapiPropertyPatchOperation {
     /// <summary>Set or replace one canonical property.</summary>
     Set = 0,
     /// <summary>Remove every property with one canonical identity.</summary>
@@ -9,7 +9,7 @@ public enum MapiPropertyPatchOperation {
 }
 
 /// <summary>One immutable change in a typed MAPI property patch.</summary>
-public sealed class MapiPropertyPatchChange {
+internal sealed class MapiPropertyPatchChange {
     internal MapiPropertyPatchChange(MapiPropertyPatchOperation operation, MapiPropertyKey key,
         object? value, MapiPropertyType? wireType, uint? flags) {
         Operation = operation;
@@ -37,8 +37,7 @@ public sealed class MapiPropertyPatchChange {
 public sealed class MapiPropertyPatch {
     private readonly List<MapiPropertyPatchChange> _changes = new List<MapiPropertyPatchChange>();
 
-    /// <summary>Ordered immutable view of the staged changes.</summary>
-    public IReadOnlyList<MapiPropertyPatchChange> Changes => _changes;
+    internal IReadOnlyList<MapiPropertyPatchChange> Changes => _changes;
     /// <summary>Whether the patch has no changes.</summary>
     public bool IsEmpty => _changes.Count == 0;
 
@@ -83,6 +82,10 @@ public sealed class MapiPropertyPatch {
             else bag.SetValue(change.Key, change.Value!, change.WireType!.Value, change.Flags);
         }
     }
+
+    /// <summary>Drops staged values of standard properties that a caller regenerates. Staged removals stay.</summary>
+    internal void RemoveSets(Func<ushort, bool> matches) => _changes.RemoveAll(change =>
+        change.Operation == MapiPropertyPatchOperation.Set && change.Key.PropertyId is ushort id && matches(id));
 
     internal void Apply(MsgPropertyBuilder builder) {
         foreach (MapiPropertyPatchChange change in _changes) {

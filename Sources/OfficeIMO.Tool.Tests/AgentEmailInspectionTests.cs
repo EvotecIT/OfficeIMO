@@ -6,6 +6,7 @@ using OfficeIMO.Email.AddressBook.Tests;
 using OfficeIMO.Email.AddressBook;
 using OfficeIMO.Email.Data;
 using OfficeIMO.Email.Store;
+using OfficeIMO.Email.Tests;
 
 namespace OfficeIMO.Tool.Tests;
 
@@ -39,6 +40,24 @@ public sealed class AgentEmailInspectionTests {
             Assert.NotEqual(first.SourceId, second.SourceId);
         } finally {
             Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task NsfSearchRefusesAReadStateFilterInsteadOfFindingNothing() {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-nsf-agent-" + Guid.NewGuid().ToString("N") + ".nsf");
+        var database = new NsfTestDatabase();
+        database.AddNote(new[] {
+            NsfTestDatabase.Text("Form", "Memo"), NsfTestDatabase.Text("Subject", "Plan"), NsfTestDatabase.Text("From", "ada@example.com")
+        });
+        try {
+            await File.WriteAllBytesAsync(path, database.ToArray());
+            var service = new OfficeImoAgentService(new AgentPathPolicy(new[] { path }));
+            Assert.Single((await service.SearchAsync(path, subject: "Plan")).Results);
+            await Assert.ThrowsAsync<AgentUsageException>(() => service.SearchAsync(path, subject: "Plan", isRead: false));
+            await Assert.ThrowsAsync<AgentUsageException>(() => service.SearchEmailContentAsync(path, "Plan", isRead: false));
+        } finally {
+            File.Delete(path);
         }
     }
 

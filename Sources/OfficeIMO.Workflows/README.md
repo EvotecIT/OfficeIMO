@@ -165,7 +165,7 @@ Each job validates its output before publishing it and reports what a conversion
 ## Targets and dependencies
 
 - Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
-- Dependencies: the OfficeIMO format, conversion and PDF packages it orchestrates.
+- Dependencies: the OfficeIMO format, conversion and PDF packages it orchestrates. It starts no browser, calls no hosted service and bundles no provenance tool.
 - License: MIT.
 
 <!-- officeimo-operation-catalog:start -->

@@ -188,6 +188,7 @@ namespace OfficeIMO.Excel {
                 DifferentialFontUnderlineStyle = ReadDifferentialUnderline(ExcelStylesheet.StyleCollection(font, "u")),
                 DifferentialFontName = string.IsNullOrWhiteSpace(fontName) ? null : fontName,
                 DifferentialFontSize = fontSize is > 0D ? OfficeLength.Points(fontSize.Value) : null,
+                DifferentialNumberFormat = ReadDifferentialNumberFormat(ExcelStylesheet.StyleCollection(differential, "numFmt")),
                 DifferentialBorder = RemoveDifferentialColorOnlyBorderSides(BuildBorderSnapshot(border, ResolveColor)),
                 Formulas = rule.Children(WorksheetMarkup, "formula").ToList().Select(formula => formula.InnerText).ToArray(),
                 ColorScaleColors = ConditionalChildren(rule.Child(WorksheetMarkup, "colorScale"), "color", extended: false)
@@ -210,6 +211,13 @@ namespace OfficeIMO.Excel {
             ReadConditionalFormattingTokens(info, rule, rule.Child(WorksheetMarkup, "iconSet"));
             CaptureConditionalFormattingProjectionSignatures(info);
             return info;
+        }
+
+        private static (uint Id, string Code)? ReadDifferentialNumberFormat(OfficeXmlNode format) {
+            if (format.IsNone) return null;
+            uint id = format.UInt32Attribute("numFmtId") ?? 0U;
+            string? code = format.Attribute("formatCode") ?? ExcelBuiltInNumberFormats.GetCode(id);
+            return string.IsNullOrEmpty(code) ? null : (id, code!);
         }
 
         private static int NormalizeConditionalFormattingPriority(OfficeXmlNode rule) {

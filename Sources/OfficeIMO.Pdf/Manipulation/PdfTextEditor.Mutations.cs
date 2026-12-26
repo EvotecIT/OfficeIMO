@@ -41,13 +41,15 @@ internal static partial class PdfTextEditor {
     }
 
     internal static IReadOnlyList<PdfTextMatch> Find(byte[] pdf, string text, PdfTextSearchOptions? options, PdfLoadOptions? readOptions) {
+        if (SearchesOtherSources(options)) return FindInSources(pdf, text, options!.Snapshot(), readOptions, pageSearched: null, default);
         return FindHits(pdf, text, options, readOptions).Select(static hit => hit.Match).ToArray();
     }
 
     /// <summary>Finds text page by page, reporting each page's matches, in order, as soon as the page is searched.</summary>
     internal static IReadOnlyList<PdfTextMatch> Find(byte[] pdf, string text, PdfTextSearchOptions? options, PdfLoadOptions? readOptions,
-        Action<int, int, IReadOnlyList<PdfTextMatch>> pageSearched, System.Threading.CancellationToken cancellationToken) =>
-        FindHits(pdf, text, options, readOptions, cancellationToken: cancellationToken,
+        Action<int, int, IReadOnlyList<PdfTextMatch>> pageSearched, System.Threading.CancellationToken cancellationToken) => SearchesOtherSources(options)
+        ? FindInSources(pdf, text, options!.Snapshot(), readOptions, pageSearched, cancellationToken)
+        : FindHits(pdf, text, options, readOptions, cancellationToken: cancellationToken,
             pageSearched: (searched, count, hits) => pageSearched(searched, count, hits.Select(static hit => hit.Match).ToArray()))
             .Select(static hit => hit.Match).ToArray();
 
@@ -197,6 +199,7 @@ internal static partial class PdfTextEditor {
         Guard.NotNull(text, nameof(text));
         Guard.NotNull(replacement, nameof(replacement));
         if (text.Length == 0) throw new ArgumentException("Search text cannot be empty.", nameof(text));
+        RequirePageTextSource(searchOptions);
         IReadOnlyList<TextSearchHit> hits = FindHits(pdf, text, searchOptions, readOptions);
         if (hits.Count == 0) return new TextMutationResult(pdf.ToArray(), 0, Array.Empty<string>());
         return ReplaceHits(pdf, hits, replacement, editOptions, readOptions);
@@ -205,6 +208,7 @@ internal static partial class PdfTextEditor {
     internal static TextMutationResult ReplaceSelected(byte[] pdf, string text, string replacement, int[] indexes,
         PdfTextSearchOptions? searchOptions, PdfTextEditOptions? editOptions, PdfLoadOptions? readOptions) {
         Guard.NotNull(replacement, nameof(replacement));
+        RequirePageTextSource(searchOptions);
         IReadOnlyList<TextSearchHit> hits = FindHits(pdf, text, searchOptions, readOptions);
         if (indexes.Any(index => index < 0 || index >= hits.Count)) throw new ArgumentOutOfRangeException(nameof(indexes), "Selected occurrence indexes must identify current search results.");
         if (indexes.Distinct().Count() != indexes.Length) throw new ArgumentException("Duplicate occurrence indexes are not supported.", nameof(indexes));

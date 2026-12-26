@@ -82,7 +82,15 @@ public static partial class HtmlPowerPointConverterExtensions {
         HtmlUrlPolicy hyperlinkPolicy,
         bool useHeaderTextColor = false) {
         if (RequiresSemanticTableRunProjection(cell.Runs)) {
-            ApplySemanticRuns(targetCell.Paragraphs[0], cell.Runs, hyperlinkPolicy);
+            // The lines of a cell stay in one paragraph, separated by line breaks.
+            PptCore.PowerPointParagraph paragraph = targetCell.Paragraphs[0];
+            List<List<HtmlSemanticRun>> lines = SplitSemanticLines(cell.Runs);
+            paragraph.Text = string.Empty;
+            ApplySemanticRuns(paragraph, lines[0], hyperlinkPolicy);
+            foreach (List<HtmlSemanticRun> line in lines.Skip(1)) {
+                paragraph.AddLineBreak();
+                foreach (HtmlSemanticRun run in line) ApplySemanticRun(paragraph.AddText(run.Text), run, hyperlinkPolicy);
+            }
         }
         if (cell.IsHeader) {
             foreach (PptCore.PowerPointTextRun run in targetCell.Runs) run.Bold = true;

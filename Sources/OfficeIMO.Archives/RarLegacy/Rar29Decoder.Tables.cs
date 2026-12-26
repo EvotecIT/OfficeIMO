@@ -13,13 +13,13 @@ internal sealed partial class Rar29Decoder {
     // Reserve workspace for the retained lengths, four symbol arrays and canonical indexes, and their owner objects.
     internal const int CachedTableMetadataBytes = 3072;
 
-    private static Tables ReadTables(PackedBits bits, Tables? previous, CancellationToken token) {
-        int flags = bits.Read(2);
-        if ((flags & 2) != 0)
-            throw new UnsupportedProfileException("The legacy RAR member uses PPMd compression, which is not supported.");
-        if (flags == 1 && previous == null)
+    /// <summary>Reads an LZ table after the bit that tells it from a PPMd header. Without an earlier table, only the first block of
+    /// a member or solid group is refused for asking to keep it; after PPMd blocks the lengths count from zero.</summary>
+    private static Tables ReadTables(PackedBits bits, Tables? previous, bool first, CancellationToken token) {
+        bool keepsLengths = bits.Read(1) != 0;
+        if (keepsLengths && first)
             throw new UnsupportedProfileException("A standalone legacy RAR version-29 member needs a fresh first table.");
-        byte[]? baseline = flags == 1 ? previous!.Lengths : null;
+        byte[]? baseline = keepsLengths ? previous?.Lengths : null;
 
         var precode = new byte[PrecodeLengthCount];
         for (int index = 0; index < precode.Length;) {
@@ -88,6 +88,8 @@ internal sealed partial class Rar29Decoder {
             Skip(count);
             return (int)(_reservoir >> _available) & ((1 << count) - 1);
         }
+
+        internal int NextByte() => Read(8);
 
         /// <summary>Returns the next bits without consuming them, with zero bits after the end of the data.</summary>
         internal int Peek(int count) {

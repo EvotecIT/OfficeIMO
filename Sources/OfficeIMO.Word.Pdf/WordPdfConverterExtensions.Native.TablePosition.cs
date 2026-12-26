@@ -5,7 +5,7 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private static bool IsNativeFloatingTablePosition(OfficeXmlNode position) => position.HasAttributes;
 
-        private static PdfCore.PdfTablePosition CreateNativeTablePosition(OfficeXmlNode position, bool allowOverlap) {
+        private static PdfCore.PdfTablePosition CreateNativeTablePosition(OfficeXmlNode position, bool allowOverlap, bool modernLayout) {
             string verticalAnchorToken = position.WAttr("vertAnchor") ?? "margin";
             PdfCore.PdfTableAnchor horizontalAnchor = position.WAttr("horzAnchor") == "page"
                 ? PdfCore.PdfTableAnchor.Page : PdfCore.PdfTableAnchor.Margin;
@@ -32,7 +32,7 @@ namespace OfficeIMO.Word.Pdf {
                 global::OfficeIMO.OfficeLength.Points(Math.Max(0, (position.WInt32("topFromText") ?? 0) / 20D)),
                 global::OfficeIMO.OfficeLength.Points(Math.Max(0, (position.WInt32("bottomFromText") ?? 0) / 20D)),
                 mirrorHorizontalOnEvenPages: horizontal == "inside" || horizontal == "outside",
-                allowOverlap: allowOverlap) { UsesWordOutsideEdges = true };
+                allowOverlap: allowOverlap) { UsesWordOutsideEdges = true, SplitsAtTextBottom = modernLayout, TakesKeptTextAlong = modernLayout };
         }
     }
 }

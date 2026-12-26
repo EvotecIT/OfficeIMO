@@ -4,6 +4,9 @@ internal sealed partial class PdfTrueTypeFontProgram {
     private const uint TrueTypeChecksumMagic = 0xB1B0AFBA;
     private byte[] BuildSubsetFontFileUncached(int[] usedGlyphIds, bool compact, out int[]? glyphOrder, byte[]? replacementCmap = null) {
         glyphOrder = null;
+        if (_instanceSource != null) {
+            return Parse(_instanceSource.BuildInstanceWithGlyphs(usedGlyphIds), FontName).BuildSubsetFontFileUncached(usedGlyphIds, compact, out glyphOrder, replacementCmap);
+        }
         if (SubsettingForbidden) {
             // The licence requires the whole program: keep every glyph under its original id, replacing only a cmap that a
             // symbolic font needs to be addressed by code.

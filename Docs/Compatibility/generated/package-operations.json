@@ -1469,7 +1469,7 @@
       "publicApi":"OfficeProvenanceWorkflowCatalog",
       "evidence":"OfficeIMO.Provenance::core-images::inspect",
       "sourceCatalog":"OfficeIMO.Provenance",
-      "extensions":[".gif",".jpeg",".jpg",".png",".svg",".tif",".tiff",".webp"],
+      "extensions":[".avif",".gif",".heic",".heif",".jpeg",".jpg",".png",".svg",".tif",".tiff",".webp"],
       "limitation":"File contents must match the registered image format; unrelated media containers are not inferred from signatures."
     },
     {
@@ -1483,7 +1483,7 @@
       "publicApi":"OfficeProvenanceWorkflowCatalog",
       "evidence":"OfficeIMO.Provenance::core-images::assess",
       "sourceCatalog":"OfficeIMO.Provenance",
-      "extensions":[".gif",".jpeg",".jpg",".png",".svg",".tif",".tiff",".webp"],
+      "extensions":[".avif",".gif",".heic",".heif",".jpeg",".jpg",".png",".svg",".tif",".tiff",".webp"],
       "limitation":"File contents must match the registered image format; unrelated media containers are not inferred from signatures."
     },
     {
@@ -1497,7 +1497,7 @@
       "publicApi":"OfficeProvenanceWorkflowCatalog",
       "evidence":"OfficeIMO.Provenance::core-images::remove",
       "sourceCatalog":"OfficeIMO.Provenance",
-      "extensions":[".gif",".jpeg",".jpg",".png",".svg",".tif",".tiff",".webp"],
+      "extensions":[".avif",".gif",".heic",".heif",".jpeg",".jpg",".png",".svg",".tif",".tiff",".webp"],
       "limitation":"File contents must match the registered image format; unrelated media containers are not inferred from signatures."
     },
     {
@@ -2558,7 +2558,7 @@
       "capabilityId":"smime-envelope",
       "operation":"Create",
       "state":"Supported",
-      "publicApi":"EmailSmime.Encrypt / Decrypt / SignAndEncrypt",
+      "publicApi":"EmailDocument.Security.Encrypt / Decrypt / SignAndEncrypt",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-envelope::create",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".eml",".mime"],
@@ -2572,7 +2572,7 @@
       "capabilityId":"smime-signature",
       "operation":"Create",
       "state":"Supported",
-      "publicApi":"EmailSmime.Sign / Verify",
+      "publicApi":"EmailDocument.Security.Sign / Verify",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-signature::create",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".eml",".mime"],
@@ -2586,7 +2586,7 @@
       "capabilityId":"smime-envelope",
       "operation":"Read",
       "state":"Supported",
-      "publicApi":"EmailSmime.Encrypt / Decrypt / SignAndEncrypt",
+      "publicApi":"EmailDocument.Security.Encrypt / Decrypt / SignAndEncrypt",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-envelope::open",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".eml",".mime"],
@@ -2600,7 +2600,7 @@
       "capabilityId":"smime-signature",
       "operation":"Read",
       "state":"Supported",
-      "publicApi":"EmailSmime.Sign / Verify",
+      "publicApi":"EmailDocument.Security.Sign / Verify",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-signature::open",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".eml",".mime"],
@@ -2614,7 +2614,7 @@
       "capabilityId":"smime-envelope",
       "operation":"Edit",
       "state":"Preserved",
-      "publicApi":"EmailSmime.Encrypt / Decrypt / SignAndEncrypt",
+      "publicApi":"EmailDocument.Security.Encrypt / Decrypt / SignAndEncrypt",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-envelope::mutate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".eml",".mime"],
@@ -2628,7 +2628,7 @@
       "capabilityId":"smime-signature",
       "operation":"Edit",
       "state":"Preserved",
-      "publicApi":"EmailSmime.Sign / Verify",
+      "publicApi":"EmailDocument.Security.Sign / Verify",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-signature::mutate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".eml",".mime"],
@@ -2642,7 +2642,7 @@
       "capabilityId":"smime-envelope",
       "operation":"Inspect",
       "state":"Supported",
-      "publicApi":"EmailSmime.Encrypt / Decrypt / SignAndEncrypt",
+      "publicApi":"EmailDocument.Security.Encrypt / Decrypt / SignAndEncrypt",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-envelope::inspect",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".eml",".mime"],
@@ -2656,7 +2656,7 @@
       "capabilityId":"smime-signature",
       "operation":"Inspect",
       "state":"Supported",
-      "publicApi":"EmailSmime.Sign / Verify",
+      "publicApi":"EmailDocument.Security.Sign / Verify",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-signature::inspect",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".eml",".mime"],
@@ -2670,7 +2670,7 @@
       "capabilityId":"smime-envelope",
       "operation":"Validate",
       "state":"NotApplicable",
-      "publicApi":"EmailSmime.Encrypt / Decrypt / SignAndEncrypt",
+      "publicApi":"EmailDocument.Security.Encrypt / Decrypt / SignAndEncrypt",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-envelope::validate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".eml",".mime"],
@@ -2684,7 +2684,7 @@
       "capabilityId":"smime-signature",
       "operation":"Validate",
       "state":"Supported",
-      "publicApi":"EmailSmime.Sign / Verify",
+      "publicApi":"EmailDocument.Security.Sign / Verify",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-signature::validate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".eml",".mime"],
@@ -2698,7 +2698,7 @@
       "capabilityId":"smime-envelope",
       "operation":"Remove",
       "state":"NotApplicable",
-      "publicApi":"EmailSmime.Encrypt / Decrypt / SignAndEncrypt",
+      "publicApi":"EmailDocument.Security.Encrypt / Decrypt / SignAndEncrypt",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-envelope::remove",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".eml",".mime"],
@@ -2712,7 +2712,7 @@
       "capabilityId":"smime-signature",
       "operation":"Remove",
       "state":"NotApplicable",
-      "publicApi":"EmailSmime.Sign / Verify",
+      "publicApi":"EmailDocument.Security.Sign / Verify",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-signature::remove",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".eml",".mime"],
@@ -2726,7 +2726,7 @@
       "capabilityId":"email-address-book-oab",
       "operation":"Create",
       "state":"Unsupported",
-      "publicApi":"OfflineAddressBookSession.Open / Search / Validate / OfflineAddressBookInspector.Inspect",
+      "publicApi":"OfflineAddressBook.Open / Search / Validate / Discover",
       "evidence":"OfficeIMO.Email.Tests bounded OAB session, search, inspection, validation, identity-index, and malformed-input contracts::Create",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".oab"],
@@ -2740,7 +2740,7 @@
       "capabilityId":"email-address-book-oab",
       "operation":"Read",
       "state":"Supported",
-      "publicApi":"OfflineAddressBookSession.Open / Search / Validate / OfflineAddressBookInspector.Inspect",
+      "publicApi":"OfflineAddressBook.Open / Search / Validate / Discover",
       "evidence":"OfficeIMO.Email.Tests bounded OAB session, search, inspection, validation, identity-index, and malformed-input contracts::Read",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".oab"],
@@ -2754,7 +2754,7 @@
       "capabilityId":"email-address-book-oab",
       "operation":"Edit",
       "state":"Unsupported",
-      "publicApi":"OfflineAddressBookSession.Open / Search / Validate / OfflineAddressBookInspector.Inspect",
+      "publicApi":"OfflineAddressBook.Open / Search / Validate / Discover",
       "evidence":"OfficeIMO.Email.Tests bounded OAB session, search, inspection, validation, identity-index, and malformed-input contracts::Edit",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".oab"],
@@ -2768,7 +2768,7 @@
       "capabilityId":"email-address-book-oab",
       "operation":"Preserve",
       "state":"Unsupported",
-      "publicApi":"OfflineAddressBookSession.Open / Search / Validate / OfflineAddressBookInspector.Inspect",
+      "publicApi":"OfflineAddressBook.Open / Search / Validate / Discover",
       "evidence":"OfficeIMO.Email.Tests bounded OAB session, search, inspection, validation, identity-index, and malformed-input contracts::Preserve",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".oab"],
@@ -2782,7 +2782,7 @@
       "capabilityId":"email-address-book-oab",
       "operation":"Inspect",
       "state":"Supported",
-      "publicApi":"OfflineAddressBookSession.Open / Search / Validate / OfflineAddressBookInspector.Inspect",
+      "publicApi":"OfflineAddressBook.Open / Search / Validate / Discover",
       "evidence":"OfficeIMO.Email.Tests bounded OAB session, search, inspection, validation, identity-index, and malformed-input contracts::Inspect",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".oab"],
@@ -2796,7 +2796,7 @@
       "capabilityId":"email-address-book-oab",
       "operation":"Validate",
       "state":"Supported",
-      "publicApi":"OfflineAddressBookSession.Open / Search / Validate / OfflineAddressBookInspector.Inspect",
+      "publicApi":"OfflineAddressBook.Open / Search / Validate / Discover",
       "evidence":"OfficeIMO.Email.Tests bounded OAB session, search, inspection, validation, identity-index, and malformed-input contracts::Validate",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".oab"],
@@ -3048,7 +3048,7 @@
       "capabilityId":"email-store-dbx",
       "operation":"Create",
       "state":"Unsupported",
-      "publicApi":"EmailStoreSession.Open / Inspect / Validate / SaveAsMessages",
+      "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
       "evidence":"OfficeIMO.Email.Tests DBX folder, MIME, bounds, and EML export contracts::Create",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".dbx"],
@@ -3062,7 +3062,7 @@
       "capabilityId":"email-store-dbx",
       "operation":"Read",
       "state":"Supported",
-      "publicApi":"EmailStoreSession.Open / Inspect / Validate / SaveAsMessages",
+      "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
       "evidence":"OfficeIMO.Email.Tests DBX folder, MIME, bounds, and EML export contracts::Read",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".dbx"],
@@ -3076,7 +3076,7 @@
       "capabilityId":"email-store-dbx",
       "operation":"Edit",
       "state":"Unsupported",
-      "publicApi":"EmailStoreSession.Open / Inspect / Validate / SaveAsMessages",
+      "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
       "evidence":"OfficeIMO.Email.Tests DBX folder, MIME, bounds, and EML export contracts::Edit",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".dbx"],
@@ -3090,7 +3090,7 @@
       "capabilityId":"email-store-dbx",
       "operation":"Preserve",
       "state":"Unsupported",
-      "publicApi":"EmailStoreSession.Open / Inspect / Validate / SaveAsMessages",
+      "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
       "evidence":"OfficeIMO.Email.Tests DBX folder, MIME, bounds, and EML export contracts::Preserve",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".dbx"],
@@ -3104,7 +3104,7 @@
       "capabilityId":"email-store-dbx",
       "operation":"Inspect",
       "state":"Supported",
-      "publicApi":"EmailStoreSession.Open / Inspect / Validate / SaveAsMessages",
+      "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
       "evidence":"OfficeIMO.Email.Tests DBX folder, MIME, bounds, and EML export contracts::Inspect",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".dbx"],
@@ -3118,7 +3118,7 @@
       "capabilityId":"email-store-dbx",
       "operation":"Validate",
       "state":"Supported",
-      "publicApi":"EmailStoreSession.Open / Inspect / Validate / SaveAsMessages",
+      "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
       "evidence":"OfficeIMO.Email.Tests DBX folder, MIME, bounds, and EML export contracts::Validate",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".dbx"],
@@ -3132,7 +3132,7 @@
       "capabilityId":"email-store-dbx",
       "operation":"Export",
       "state":"Supported",
-      "publicApi":"EmailStoreSession.Open / Inspect / Validate / SaveAsMessages",
+      "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
       "evidence":"OfficeIMO.Email.Tests DBX folder, MIME, bounds, and EML export contracts::Export",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".dbx"],
@@ -3146,7 +3146,7 @@
       "capabilityId":"email-store-emlx",
       "operation":"Create",
       "state":"Supported",
-      "publicApi":"EmailStoreSession / EmailStoreEmlxWriter / SaveAsMailDirectory",
+      "publicApi":"EmailStore / EmailStoreEmlxWriter / SaveAsMailDirectory",
       "evidence":"OfficeIMO.Email.Tests EMLX bounded read, edit, write, native export, metadata, inspection, and validation contracts::Create",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".emlx"],
@@ -3160,7 +3160,7 @@
       "capabilityId":"email-store-emlx",
       "operation":"Read",
       "state":"Supported",
-      "publicApi":"EmailStoreSession / EmailStoreEmlxWriter / SaveAsMailDirectory",
+      "publicApi":"EmailStore / EmailStoreEmlxWriter / SaveAsMailDirectory",
       "evidence":"OfficeIMO.Email.Tests EMLX bounded read, edit, write, native export, metadata, inspection, and validation contracts::Read",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".emlx"],
@@ -3174,7 +3174,7 @@
       "capabilityId":"email-store-emlx",
       "operation":"Edit",
       "state":"Supported",
-      "publicApi":"EmailStoreSession / EmailStoreEmlxWriter / SaveAsMailDirectory",
+      "publicApi":"EmailStore / EmailStoreEmlxWriter / SaveAsMailDirectory",
       "evidence":"OfficeIMO.Email.Tests EMLX bounded read, edit, write, native export, metadata, inspection, and validation contracts::Edit",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".emlx"],
@@ -3188,7 +3188,7 @@
       "capabilityId":"email-store-emlx",
       "operation":"Preserve",
       "state":"Partial",
-      "publicApi":"EmailStoreSession / EmailStoreEmlxWriter / SaveAsMailDirectory",
+      "publicApi":"EmailStore / EmailStoreEmlxWriter / SaveAsMailDirectory",
       "evidence":"OfficeIMO.Email.Tests EMLX bounded read, edit, write, native export, metadata, inspection, and validation contracts::Preserve",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".emlx"],
@@ -3202,7 +3202,7 @@
       "capabilityId":"email-store-emlx",
       "operation":"Inspect",
       "state":"Supported",
-      "publicApi":"EmailStoreSession / EmailStoreEmlxWriter / SaveAsMailDirectory",
+      "publicApi":"EmailStore / EmailStoreEmlxWriter / SaveAsMailDirectory",
       "evidence":"OfficeIMO.Email.Tests EMLX bounded read, edit, write, native export, metadata, inspection, and validation contracts::Inspect",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".emlx"],
@@ -3216,7 +3216,7 @@
       "capabilityId":"email-store-emlx",
       "operation":"Validate",
       "state":"Supported",
-      "publicApi":"EmailStoreSession / EmailStoreEmlxWriter / SaveAsMailDirectory",
+      "publicApi":"EmailStore / EmailStoreEmlxWriter / SaveAsMailDirectory",
       "evidence":"OfficeIMO.Email.Tests EMLX bounded read, edit, write, native export, metadata, inspection, and validation contracts::Validate",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".emlx"],
@@ -3230,7 +3230,7 @@
       "capabilityId":"email-store-emlx",
       "operation":"Export",
       "state":"Supported",
-      "publicApi":"EmailStoreSession / EmailStoreEmlxWriter / SaveAsMailDirectory",
+      "publicApi":"EmailStore / EmailStoreEmlxWriter / SaveAsMailDirectory",
       "evidence":"OfficeIMO.Email.Tests EMLX bounded read, edit, write, native export, metadata, inspection, and validation contracts::Export",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".emlx"],
@@ -3244,7 +3244,7 @@
       "capabilityId":"email-store-mbox",
       "operation":"Create",
       "state":"Supported",
-      "publicApi":"EmailMailboxReader / EmailMailboxWriter / EmailStoreSession",
+      "publicApi":"EmailMailbox / EmailStore",
       "evidence":"OfficeIMO.Email.Tests mboxo and mboxrd streaming read, edit, write, inspection, validation, and interoperability contracts::Create",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".mbox",".mbx"],
@@ -3258,7 +3258,7 @@
       "capabilityId":"email-store-mbox",
       "operation":"Read",
       "state":"Supported",
-      "publicApi":"EmailMailboxReader / EmailMailboxWriter / EmailStoreSession",
+      "publicApi":"EmailMailbox / EmailStore",
       "evidence":"OfficeIMO.Email.Tests mboxo and mboxrd streaming read, edit, write, inspection, validation, and interoperability contracts::Read",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".mbox",".mbx"],
@@ -3272,7 +3272,7 @@
       "capabilityId":"email-store-mbox",
       "operation":"Edit",
       "state":"Supported",
-      "publicApi":"EmailMailboxReader / EmailMailboxWriter / EmailStoreSession",
+      "publicApi":"EmailMailbox / EmailStore",
       "evidence":"OfficeIMO.Email.Tests mboxo and mboxrd streaming read, edit, write, inspection, validation, and interoperability contracts::Edit",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".mbox",".mbx"],
@@ -3286,7 +3286,7 @@
       "capabilityId":"email-store-mbox",
       "operation":"Preserve",
       "state":"Partial",
-      "publicApi":"EmailMailboxReader / EmailMailboxWriter / EmailStoreSession",
+      "publicApi":"EmailMailbox / EmailStore",
       "evidence":"OfficeIMO.Email.Tests mboxo and mboxrd streaming read, edit, write, inspection, validation, and interoperability contracts::Preserve",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".mbox",".mbx"],
@@ -3300,7 +3300,7 @@
       "capabilityId":"email-store-mbox",
       "operation":"Inspect",
       "state":"Supported",
-      "publicApi":"EmailMailboxReader / EmailMailboxWriter / EmailStoreSession",
+      "publicApi":"EmailMailbox / EmailStore",
       "evidence":"OfficeIMO.Email.Tests mboxo and mboxrd streaming read, edit, write, inspection, validation, and interoperability contracts::Inspect",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".mbox",".mbx"],
@@ -3314,7 +3314,7 @@
       "capabilityId":"email-store-mbox",
       "operation":"Validate",
       "state":"Supported",
-      "publicApi":"EmailMailboxReader / EmailMailboxWriter / EmailStoreSession",
+      "publicApi":"EmailMailbox / EmailStore",
       "evidence":"OfficeIMO.Email.Tests mboxo and mboxrd streaming read, edit, write, inspection, validation, and interoperability contracts::Validate",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".mbox",".mbx"],
@@ -3328,11 +3328,109 @@
       "capabilityId":"email-store-mbox",
       "operation":"Export",
       "state":"Supported",
-      "publicApi":"EmailMailboxReader / EmailMailboxWriter / EmailStoreSession",
+      "publicApi":"EmailMailbox / EmailStore",
       "evidence":"OfficeIMO.Email.Tests mboxo and mboxrd streaming read, edit, write, inspection, validation, and interoperability contracts::Export",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".mbox",".mbx"],
       "limitation":"Writing emits deterministic mboxo or mboxrd from the typed messages. Envelope and escaping semantics are retained, but edited output is normalized and byte-identical aggregate preservation is not promised."
+    },
+    {
+      "id":"native:email-store-nsf:create",
+      "packageId":"OfficeIMO.Email",
+      "formatId":"Email.Store.Nsf",
+      "targetFormatId":"",
+      "capabilityId":"email-store-nsf",
+      "operation":"Create",
+      "state":"Unsupported",
+      "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
+      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, calendar, contact, damage, and opt-in independent database contracts::Create",
+      "sourceCatalog":"OfficeIMO.NativeLifecycle",
+      "extensions":[".nsf"],
+      "limitation":"Messages, calendar entries, tasks, contacts and groups of unencrypted Notes and Domino databases with on-disk structure 43, 52, 53 or 55. Notes rich text becomes text and basic HTML. Encrypted content, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
+    },
+    {
+      "id":"native:email-store-nsf:read",
+      "packageId":"OfficeIMO.Email",
+      "formatId":"Email.Store.Nsf",
+      "targetFormatId":"",
+      "capabilityId":"email-store-nsf",
+      "operation":"Read",
+      "state":"Supported",
+      "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
+      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, calendar, contact, damage, and opt-in independent database contracts::Read",
+      "sourceCatalog":"OfficeIMO.NativeLifecycle",
+      "extensions":[".nsf"],
+      "limitation":"Messages, calendar entries, tasks, contacts and groups of unencrypted Notes and Domino databases with on-disk structure 43, 52, 53 or 55. Notes rich text becomes text and basic HTML. Encrypted content, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
+    },
+    {
+      "id":"native:email-store-nsf:edit",
+      "packageId":"OfficeIMO.Email",
+      "formatId":"Email.Store.Nsf",
+      "targetFormatId":"",
+      "capabilityId":"email-store-nsf",
+      "operation":"Edit",
+      "state":"Unsupported",
+      "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
+      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, calendar, contact, damage, and opt-in independent database contracts::Edit",
+      "sourceCatalog":"OfficeIMO.NativeLifecycle",
+      "extensions":[".nsf"],
+      "limitation":"Messages, calendar entries, tasks, contacts and groups of unencrypted Notes and Domino databases with on-disk structure 43, 52, 53 or 55. Notes rich text becomes text and basic HTML. Encrypted content, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
+    },
+    {
+      "id":"native:email-store-nsf:preserve",
+      "packageId":"OfficeIMO.Email",
+      "formatId":"Email.Store.Nsf",
+      "targetFormatId":"",
+      "capabilityId":"email-store-nsf",
+      "operation":"Preserve",
+      "state":"Unsupported",
+      "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
+      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, calendar, contact, damage, and opt-in independent database contracts::Preserve",
+      "sourceCatalog":"OfficeIMO.NativeLifecycle",
+      "extensions":[".nsf"],
+      "limitation":"Messages, calendar entries, tasks, contacts and groups of unencrypted Notes and Domino databases with on-disk structure 43, 52, 53 or 55. Notes rich text becomes text and basic HTML. Encrypted content, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
+    },
+    {
+      "id":"native:email-store-nsf:inspect",
+      "packageId":"OfficeIMO.Email",
+      "formatId":"Email.Store.Nsf",
+      "targetFormatId":"",
+      "capabilityId":"email-store-nsf",
+      "operation":"Inspect",
+      "state":"Supported",
+      "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
+      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, calendar, contact, damage, and opt-in independent database contracts::Inspect",
+      "sourceCatalog":"OfficeIMO.NativeLifecycle",
+      "extensions":[".nsf"],
+      "limitation":"Messages, calendar entries, tasks, contacts and groups of unencrypted Notes and Domino databases with on-disk structure 43, 52, 53 or 55. Notes rich text becomes text and basic HTML. Encrypted content, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
+    },
+    {
+      "id":"native:email-store-nsf:validate",
+      "packageId":"OfficeIMO.Email",
+      "formatId":"Email.Store.Nsf",
+      "targetFormatId":"",
+      "capabilityId":"email-store-nsf",
+      "operation":"Validate",
+      "state":"Supported",
+      "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
+      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, calendar, contact, damage, and opt-in independent database contracts::Validate",
+      "sourceCatalog":"OfficeIMO.NativeLifecycle",
+      "extensions":[".nsf"],
+      "limitation":"Messages, calendar entries, tasks, contacts and groups of unencrypted Notes and Domino databases with on-disk structure 43, 52, 53 or 55. Notes rich text becomes text and basic HTML. Encrypted content, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
+    },
+    {
+      "id":"native:email-store-nsf:export",
+      "packageId":"OfficeIMO.Email",
+      "formatId":"Email.Store.Nsf",
+      "targetFormatId":"",
+      "capabilityId":"email-store-nsf",
+      "operation":"Export",
+      "state":"Supported",
+      "publicApi":"EmailStore.Open / Inspect / Validate / SaveAsMessages",
+      "evidence":"OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, calendar, contact, damage, and opt-in independent database contracts::Export",
+      "sourceCatalog":"OfficeIMO.NativeLifecycle",
+      "extensions":[".nsf"],
+      "limitation":"Messages, calendar entries, tasks, contacts and groups of unencrypted Notes and Domino databases with on-disk structure 43, 52, 53 or 55. Notes rich text becomes text and basic HTML. Encrypted content, external attachment stores, and NSF creation, editing, and round-trip output are unsupported."
     },
     {
       "id":"native:email-store-olm:create",
@@ -3342,7 +3440,7 @@
       "capabilityId":"email-store-olm",
       "operation":"Create",
       "state":"Unsupported",
-      "publicApi":"EmailStoreSession",
+      "publicApi":"EmailStore",
       "evidence":"OfficeIMO.Email.Tests OLM traversal, inspection, validation, and export contracts::Create",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".olm"],
@@ -3356,7 +3454,7 @@
       "capabilityId":"email-store-olm",
       "operation":"Read",
       "state":"Supported",
-      "publicApi":"EmailStoreSession",
+      "publicApi":"EmailStore",
       "evidence":"OfficeIMO.Email.Tests OLM traversal, inspection, validation, and export contracts::Read",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".olm"],
@@ -3370,7 +3468,7 @@
       "capabilityId":"email-store-olm",
       "operation":"Edit",
       "state":"Unsupported",
-      "publicApi":"EmailStoreSession",
+      "publicApi":"EmailStore",
       "evidence":"OfficeIMO.Email.Tests OLM traversal, inspection, validation, and export contracts::Edit",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".olm"],
@@ -3384,7 +3482,7 @@
       "capabilityId":"email-store-olm",
       "operation":"Preserve",
       "state":"Unsupported",
-      "publicApi":"EmailStoreSession",
+      "publicApi":"EmailStore",
       "evidence":"OfficeIMO.Email.Tests OLM traversal, inspection, validation, and export contracts::Preserve",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".olm"],
@@ -3398,7 +3496,7 @@
       "capabilityId":"email-store-olm",
       "operation":"Inspect",
       "state":"Supported",
-      "publicApi":"EmailStoreSession",
+      "publicApi":"EmailStore",
       "evidence":"OfficeIMO.Email.Tests OLM traversal, inspection, validation, and export contracts::Inspect",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".olm"],
@@ -3412,7 +3510,7 @@
       "capabilityId":"email-store-olm",
       "operation":"Validate",
       "state":"Supported",
-      "publicApi":"EmailStoreSession",
+      "publicApi":"EmailStore",
       "evidence":"OfficeIMO.Email.Tests OLM traversal, inspection, validation, and export contracts::Validate",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".olm"],
@@ -3426,7 +3524,7 @@
       "capabilityId":"email-store-olm",
       "operation":"Export",
       "state":"Supported",
-      "publicApi":"EmailStoreSession",
+      "publicApi":"EmailStore",
       "evidence":"OfficeIMO.Email.Tests OLM traversal, inspection, validation, and export contracts::Export",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".olm"],
@@ -3440,7 +3538,7 @@
       "capabilityId":"email-store-ost",
       "operation":"Create",
       "state":"Unsupported",
-      "publicApi":"EmailStoreSession",
+      "publicApi":"EmailStore",
       "evidence":"OfficeIMO.Email.Tests OST traversal, inspection, validation, and export contracts::Create",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".ost"],
@@ -3454,7 +3552,7 @@
       "capabilityId":"email-store-ost",
       "operation":"Read",
       "state":"Supported",
-      "publicApi":"EmailStoreSession",
+      "publicApi":"EmailStore",
       "evidence":"OfficeIMO.Email.Tests OST traversal, inspection, validation, and export contracts::Read",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".ost"],
@@ -3468,7 +3566,7 @@
       "capabilityId":"email-store-ost",
       "operation":"Edit",
       "state":"Unsupported",
-      "publicApi":"EmailStoreSession",
+      "publicApi":"EmailStore",
       "evidence":"OfficeIMO.Email.Tests OST traversal, inspection, validation, and export contracts::Edit",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".ost"],
@@ -3482,7 +3580,7 @@
       "capabilityId":"email-store-ost",
       "operation":"Preserve",
       "state":"Unsupported",
-      "publicApi":"EmailStoreSession",
+      "publicApi":"EmailStore",
       "evidence":"OfficeIMO.Email.Tests OST traversal, inspection, validation, and export contracts::Preserve",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".ost"],
@@ -3496,7 +3594,7 @@
       "capabilityId":"email-store-ost",
       "operation":"Inspect",
       "state":"Supported",
-      "publicApi":"EmailStoreSession",
+      "publicApi":"EmailStore",
       "evidence":"OfficeIMO.Email.Tests OST traversal, inspection, validation, and export contracts::Inspect",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".ost"],
@@ -3510,7 +3608,7 @@
       "capabilityId":"email-store-ost",
       "operation":"Validate",
       "state":"Supported",
-      "publicApi":"EmailStoreSession",
+      "publicApi":"EmailStore",
       "evidence":"OfficeIMO.Email.Tests OST traversal, inspection, validation, and export contracts::Validate",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".ost"],
@@ -3524,7 +3622,7 @@
       "capabilityId":"email-store-ost",
       "operation":"Export",
       "state":"Supported",
-      "publicApi":"EmailStoreSession",
+      "publicApi":"EmailStore",
       "evidence":"OfficeIMO.Email.Tests OST traversal, inspection, validation, and export contracts::Export",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".ost"],
@@ -3538,7 +3636,7 @@
       "capabilityId":"email-store-pst",
       "operation":"Create",
       "state":"Supported",
-      "publicApi":"EmailStoreSession / EmailStorePstWriter / EmailStoreConverter.ConvertToPst / EmailStoreConverter.MergeToPst / EmailStorePstMutationTransaction",
+      "publicApi":"EmailStore / EmailStorePstWriter / EmailStore.SaveAsPst / EmailStore.MergeToPst / EmailStorePstMutationTransaction",
       "evidence":"OfficeIMO.Email.Tests PST read, inspection, validation, export, conversion, merge, and verified rewrite contracts::Create",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".pst"],
@@ -3552,7 +3650,7 @@
       "capabilityId":"email-store-pst",
       "operation":"Read",
       "state":"Supported",
-      "publicApi":"EmailStoreSession / EmailStorePstWriter / EmailStoreConverter.ConvertToPst / EmailStoreConverter.MergeToPst / EmailStorePstMutationTransaction",
+      "publicApi":"EmailStore / EmailStorePstWriter / EmailStore.SaveAsPst / EmailStore.MergeToPst / EmailStorePstMutationTransaction",
       "evidence":"OfficeIMO.Email.Tests PST read, inspection, validation, export, conversion, merge, and verified rewrite contracts::Read",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".pst"],
@@ -3566,7 +3664,7 @@
       "capabilityId":"email-store-pst",
       "operation":"Edit",
       "state":"Supported",
-      "publicApi":"EmailStoreSession / EmailStorePstWriter / EmailStoreConverter.ConvertToPst / EmailStoreConverter.MergeToPst / EmailStorePstMutationTransaction",
+      "publicApi":"EmailStore / EmailStorePstWriter / EmailStore.SaveAsPst / EmailStore.MergeToPst / EmailStorePstMutationTransaction",
       "evidence":"OfficeIMO.Email.Tests PST read, inspection, validation, export, conversion, merge, and verified rewrite contracts::Edit",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".pst"],
@@ -3580,7 +3678,7 @@
       "capabilityId":"email-store-pst",
       "operation":"Preserve",
       "state":"Partial",
-      "publicApi":"EmailStoreSession / EmailStorePstWriter / EmailStoreConverter.ConvertToPst / EmailStoreConverter.MergeToPst / EmailStorePstMutationTransaction",
+      "publicApi":"EmailStore / EmailStorePstWriter / EmailStore.SaveAsPst / EmailStore.MergeToPst / EmailStorePstMutationTransaction",
       "evidence":"OfficeIMO.Email.Tests PST read, inspection, validation, export, conversion, merge, and verified rewrite contracts::Preserve",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".pst"],
@@ -3594,7 +3692,7 @@
       "capabilityId":"email-store-pst",
       "operation":"Inspect",
       "state":"Supported",
-      "publicApi":"EmailStoreSession / EmailStorePstWriter / EmailStoreConverter.ConvertToPst / EmailStoreConverter.MergeToPst / EmailStorePstMutationTransaction",
+      "publicApi":"EmailStore / EmailStorePstWriter / EmailStore.SaveAsPst / EmailStore.MergeToPst / EmailStorePstMutationTransaction",
       "evidence":"OfficeIMO.Email.Tests PST read, inspection, validation, export, conversion, merge, and verified rewrite contracts::Inspect",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".pst"],
@@ -3608,7 +3706,7 @@
       "capabilityId":"email-store-pst",
       "operation":"Validate",
       "state":"Supported",
-      "publicApi":"EmailStoreSession / EmailStorePstWriter / EmailStoreConverter.ConvertToPst / EmailStoreConverter.MergeToPst / EmailStorePstMutationTransaction",
+      "publicApi":"EmailStore / EmailStorePstWriter / EmailStore.SaveAsPst / EmailStore.MergeToPst / EmailStorePstMutationTransaction",
       "evidence":"OfficeIMO.Email.Tests PST read, inspection, validation, export, conversion, merge, and verified rewrite contracts::Validate",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".pst"],
@@ -3622,7 +3720,7 @@
       "capabilityId":"email-store-pst",
       "operation":"Export",
       "state":"Supported",
-      "publicApi":"EmailStoreSession / EmailStorePstWriter / EmailStoreConverter.ConvertToPst / EmailStoreConverter.MergeToPst / EmailStorePstMutationTransaction",
+      "publicApi":"EmailStore / EmailStorePstWriter / EmailStore.SaveAsPst / EmailStore.MergeToPst / EmailStorePstMutationTransaction",
       "evidence":"OfficeIMO.Email.Tests PST read, inspection, validation, export, conversion, merge, and verified rewrite contracts::Export",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".pst"],
@@ -3678,7 +3776,7 @@
       "capabilityId":"smime-envelope-msg-tnef",
       "operation":"Create",
       "state":"Unsupported",
-      "publicApi":"EmailSmime.Decrypt",
+      "publicApi":"EmailDocument.Security.Decrypt",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-envelope-msg-tnef::create",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".dat",".msg",".tnef"],
@@ -3692,7 +3790,7 @@
       "capabilityId":"smime-signature-msg-tnef",
       "operation":"Create",
       "state":"Unsupported",
-      "publicApi":"EmailSmime.Verify",
+      "publicApi":"EmailDocument.Security.Verify",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-signature-msg-tnef::create",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".dat",".msg",".tnef"],
@@ -3706,7 +3804,7 @@
       "capabilityId":"smime-envelope-msg-tnef",
       "operation":"Read",
       "state":"Supported",
-      "publicApi":"EmailSmime.Decrypt",
+      "publicApi":"EmailDocument.Security.Decrypt",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-envelope-msg-tnef::open",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".dat",".msg",".tnef"],
@@ -3720,7 +3818,7 @@
       "capabilityId":"smime-signature-msg-tnef",
       "operation":"Read",
       "state":"Supported",
-      "publicApi":"EmailSmime.Verify",
+      "publicApi":"EmailDocument.Security.Verify",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-signature-msg-tnef::open",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".dat",".msg",".tnef"],
@@ -3734,7 +3832,7 @@
       "capabilityId":"smime-envelope-msg-tnef",
       "operation":"Edit",
       "state":"Preserved",
-      "publicApi":"EmailSmime.Decrypt",
+      "publicApi":"EmailDocument.Security.Decrypt",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-envelope-msg-tnef::mutate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".dat",".msg",".tnef"],
@@ -3748,7 +3846,7 @@
       "capabilityId":"smime-signature-msg-tnef",
       "operation":"Edit",
       "state":"Preserved",
-      "publicApi":"EmailSmime.Verify",
+      "publicApi":"EmailDocument.Security.Verify",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-signature-msg-tnef::mutate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".dat",".msg",".tnef"],
@@ -3762,7 +3860,7 @@
       "capabilityId":"smime-envelope-msg-tnef",
       "operation":"Inspect",
       "state":"Supported",
-      "publicApi":"EmailSmime.Decrypt",
+      "publicApi":"EmailDocument.Security.Decrypt",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-envelope-msg-tnef::inspect",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".dat",".msg",".tnef"],
@@ -3776,7 +3874,7 @@
       "capabilityId":"smime-signature-msg-tnef",
       "operation":"Inspect",
       "state":"Supported",
-      "publicApi":"EmailSmime.Verify",
+      "publicApi":"EmailDocument.Security.Verify",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-signature-msg-tnef::inspect",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".dat",".msg",".tnef"],
@@ -3790,7 +3888,7 @@
       "capabilityId":"smime-envelope-msg-tnef",
       "operation":"Validate",
       "state":"NotApplicable",
-      "publicApi":"EmailSmime.Decrypt",
+      "publicApi":"EmailDocument.Security.Decrypt",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-envelope-msg-tnef::validate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".dat",".msg",".tnef"],
@@ -3804,7 +3902,7 @@
       "capabilityId":"smime-signature-msg-tnef",
       "operation":"Validate",
       "state":"Supported",
-      "publicApi":"EmailSmime.Verify",
+      "publicApi":"EmailDocument.Security.Verify",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-signature-msg-tnef::validate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".dat",".msg",".tnef"],
@@ -3818,7 +3916,7 @@
       "capabilityId":"smime-envelope-msg-tnef",
       "operation":"Remove",
       "state":"NotApplicable",
-      "publicApi":"EmailSmime.Decrypt",
+      "publicApi":"EmailDocument.Security.Decrypt",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-envelope-msg-tnef::remove",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".dat",".msg",".tnef"],
@@ -3832,7 +3930,7 @@
       "capabilityId":"smime-signature-msg-tnef",
       "operation":"Remove",
       "state":"NotApplicable",
-      "publicApi":"EmailSmime.Verify",
+      "publicApi":"EmailDocument.Security.Verify",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::smime-signature-msg-tnef::remove",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".dat",".msg",".tnef"],
@@ -3888,7 +3986,7 @@
       "capabilityId":"pst-password",
       "operation":"Create",
       "state":"Unsupported",
-      "publicApi":"EmailStoreSession.IsPstPasswordProtected",
+      "publicApi":"EmailStore.IsPstPasswordProtected",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::pst-password::create",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".pst"],
@@ -3902,7 +4000,7 @@
       "capabilityId":"pst-password",
       "operation":"Read",
       "state":"Supported",
-      "publicApi":"EmailStoreSession.IsPstPasswordProtected",
+      "publicApi":"EmailStore.IsPstPasswordProtected",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::pst-password::open",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".pst"],
@@ -3916,7 +4014,7 @@
       "capabilityId":"pst-password",
       "operation":"Edit",
       "state":"Rejected",
-      "publicApi":"EmailStoreSession.IsPstPasswordProtected",
+      "publicApi":"EmailStore.IsPstPasswordProtected",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::pst-password::mutate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".pst"],
@@ -3930,7 +4028,7 @@
       "capabilityId":"pst-password",
       "operation":"Inspect",
       "state":"Supported",
-      "publicApi":"EmailStoreSession.IsPstPasswordProtected",
+      "publicApi":"EmailStore.IsPstPasswordProtected",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::pst-password::inspect",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".pst"],
@@ -3944,7 +4042,7 @@
       "capabilityId":"pst-password",
       "operation":"Validate",
       "state":"NotApplicable",
-      "publicApi":"EmailStoreSession.IsPstPasswordProtected",
+      "publicApi":"EmailStore.IsPstPasswordProtected",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::pst-password::validate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".pst"],
@@ -3958,7 +4056,7 @@
       "capabilityId":"pst-password",
       "operation":"Remove",
       "state":"Unsupported",
-      "publicApi":"EmailStoreSession.IsPstPasswordProtected",
+      "publicApi":"EmailStore.IsPstPasswordProtected",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::pst-password::remove",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".pst"],
@@ -5124,7 +5222,35 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Existing package parts are preservation-owned. Unsupported cross-format output either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:modern-to-legacy",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel",
+      "targetFormatId":"Excel.Xlsb",
+      "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::modern-to-legacy",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
+      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:modern-to-legacy",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel",
+      "targetFormatId":"Excel.Xlsb",
+      "capabilityId":"Excel.Xlsb.Analytics.Sparklines",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Sparklines::modern-to-legacy",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
+      "limitation":"Sparklines project and are written natively, and can be added, edited and removed in a loaded XLSB. The format stores every color, so a color the group leaves out is written as black."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Calculation.Settings:modern-to-legacy",
@@ -5180,7 +5306,21 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Color criteria remain preserved on import and block on save; native generation and loaded-package criteria rewrites support the other criteria when the filter range is unchanged."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Filters can be added, edited, resized and removed in a loaded XLSB; a loaded filter whose criteria the model cannot show can only be kept or removed."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:modern-to-legacy",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel",
+      "targetFormatId":"Excel.Xlsb",
+      "capabilityId":"Excel.Xlsb.Data.ExternalLinks",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::modern-to-legacy",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:modern-to-legacy",
@@ -5194,7 +5334,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort state, query tables, and adding or removing a table in a loaded XLSB block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:modern-to-legacy",
@@ -5222,7 +5362,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively for new workbooks; a loaded XLSB keeps them unchanged and updates their sheet references on rename. ChartEx charts, chart edits in a loaded XLSB, and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:modern-to-legacy",
@@ -5236,7 +5376,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Worksheet drawings project into the editable model, and new workbooks write their DrawingML drawing, image, and shape parts natively. A loaded XLSB keeps its drawings unchanged; adding, removing, or editing them, SmartArt, and controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:modern-to-legacy",
@@ -5259,12 +5399,12 @@
       "targetFormatId":"Excel.Xlsb",
       "capabilityId":"Excel.Xlsb.Embedded.Vba",
       "operation":"Convert",
-      "state":"Rejected",
+      "state":"Preserved",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Embedded.Vba::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Exact package copy and preservation-aware rewrites retain the carrier; conversion never treats unprojected BIFF12 records as editable parity."
+      "limitation":"The VBA project and its signatures are copied unchanged between macro-enabled XLSX and XLSB; macros are never run. Saving as plain .xlsx needs the macros removed first."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Conditional:modern-to-legacy",
@@ -5278,7 +5418,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Conditional::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Office 2010 extension rules are preserved on import and block on generation or edit."
+      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Excel 2010 rules, with their data bar axes, custom icon sets and references to other sheets, are written natively too; a text rule that looks for the text of a cell becomes the same formula rule."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Styles:modern-to-legacy",
@@ -5292,7 +5432,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"A useful style subset projects and can be generated, including built-in and custom named cell styles and differential formats. Complex gradients, style extensions, and custom table styles remain guarded."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:modern-to-legacy",
@@ -5306,7 +5446,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Supported scalar, shared and fixed-array formulas can be edited, with native cached-result and calculation policies. Unchanged unsupported payloads remain native; new expressions use the bounded token encoder, including other-sheet, multi-sheet, and defined-name references."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:modern-to-legacy",
@@ -5432,7 +5572,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Comments project and are written natively, and edits to existing comments are rewritten in place. Threaded comments block, as does adding comments to a sheet of a loaded XLSB that has none."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:modern-to-legacy",
@@ -7583,12 +7723,40 @@
       "targetFormatId":"",
       "capabilityId":"Excel.Xlsb.Analytics.Pivots",
       "operation":"Create",
-      "state":"Rejected",
+      "state":"Partial",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Existing package parts are preservation-owned. Unsupported cross-format output either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:new-legacy-write",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
+      "operation":"Create",
+      "state":"Rejected",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::new-legacy-write",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:new-legacy-write",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.Sparklines",
+      "operation":"Create",
+      "state":"Partial",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Sparklines::new-legacy-write",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Sparklines project and are written natively, and can be added, edited and removed in a loaded XLSB. The format stores every color, so a color the group leaves out is written as black."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Calculation.Settings:new-legacy-write",
@@ -7644,7 +7812,21 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Color criteria remain preserved on import and block on save; native generation and loaded-package criteria rewrites support the other criteria when the filter range is unchanged."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Filters can be added, edited, resized and removed in a loaded XLSB; a loaded filter whose criteria the model cannot show can only be kept or removed."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:new-legacy-write",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Data.ExternalLinks",
+      "operation":"Create",
+      "state":"Partial",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::new-legacy-write",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:new-legacy-write",
@@ -7658,7 +7840,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort state, query tables, and adding or removing a table in a loaded XLSB block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:new-legacy-write",
@@ -7686,7 +7868,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively for new workbooks; a loaded XLSB keeps them unchanged and updates their sheet references on rename. ChartEx charts, chart edits in a loaded XLSB, and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:new-legacy-write",
@@ -7700,7 +7882,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and new workbooks write their DrawingML drawing, image, and shape parts natively. A loaded XLSB keeps its drawings unchanged; adding, removing, or editing them, SmartArt, and controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:new-legacy-write",
@@ -7723,12 +7905,12 @@
       "targetFormatId":"",
       "capabilityId":"Excel.Xlsb.Embedded.Vba",
       "operation":"Create",
-      "state":"Rejected",
+      "state":"Preserved",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Embedded.Vba::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Exact package copy and preservation-aware rewrites retain the carrier; conversion never treats unprojected BIFF12 records as editable parity."
+      "limitation":"The VBA project and its signatures are copied unchanged between macro-enabled XLSX and XLSB; macros are never run. Saving as plain .xlsx needs the macros removed first."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Conditional:new-legacy-write",
@@ -7742,7 +7924,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Conditional::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Office 2010 extension rules are preserved on import and block on generation or edit."
+      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Excel 2010 rules, with their data bar axes, custom icon sets and references to other sheets, are written natively too; a text rule that looks for the text of a cell becomes the same formula rule."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Styles:new-legacy-write",
@@ -7756,7 +7938,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"A useful style subset projects and can be generated, including built-in and custom named cell styles and differential formats. Complex gradients, style extensions, and custom table styles remain guarded."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:new-legacy-write",
@@ -7770,7 +7952,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Supported scalar, shared and fixed-array formulas can be edited, with native cached-result and calculation policies. Unchanged unsupported payloads remain native; new expressions use the bounded token encoder, including other-sheet, multi-sheet, and defined-name references."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:new-legacy-write",
@@ -7896,7 +8078,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Comments project and are written natively, and edits to existing comments are rewritten in place. Threaded comments block, as does adding comments to a sheet of a loaded XLSB that has none."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:new-legacy-write",
@@ -7961,12 +8143,40 @@
       "targetFormatId":"",
       "capabilityId":"Excel.Xlsb.Analytics.Pivots",
       "operation":"Read",
-      "state":"Preserved",
+      "state":"Supported",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Existing package parts are preservation-owned. Unsupported cross-format output either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:legacy-import",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
+      "operation":"Read",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::legacy-import",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:legacy-import",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.Sparklines",
+      "operation":"Read",
+      "state":"Supported",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Sparklines::legacy-import",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Sparklines project and are written natively, and can be added, edited and removed in a loaded XLSB. The format stores every color, so a color the group leaves out is written as black."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Calculation.Settings:legacy-import",
@@ -8022,7 +8232,21 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Color criteria remain preserved on import and block on save; native generation and loaded-package criteria rewrites support the other criteria when the filter range is unchanged."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Filters can be added, edited, resized and removed in a loaded XLSB; a loaded filter whose criteria the model cannot show can only be kept or removed."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:legacy-import",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Data.ExternalLinks",
+      "operation":"Read",
+      "state":"Supported",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::legacy-import",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-import",
@@ -8036,7 +8260,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort state, query tables, and adding or removing a table in a loaded XLSB block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-import",
@@ -8064,7 +8288,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively for new workbooks; a loaded XLSB keeps them unchanged and updates their sheet references on rename. ChartEx charts, chart edits in a loaded XLSB, and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:legacy-import",
@@ -8078,7 +8302,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and new workbooks write their DrawingML drawing, image, and shape parts natively. A loaded XLSB keeps its drawings unchanged; adding, removing, or editing them, SmartArt, and controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:legacy-import",
@@ -8106,7 +8330,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Embedded.Vba::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Exact package copy and preservation-aware rewrites retain the carrier; conversion never treats unprojected BIFF12 records as editable parity."
+      "limitation":"The VBA project and its signatures are copied unchanged between macro-enabled XLSX and XLSB; macros are never run. Saving as plain .xlsx needs the macros removed first."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Conditional:legacy-import",
@@ -8120,7 +8344,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Conditional::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Office 2010 extension rules are preserved on import and block on generation or edit."
+      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Excel 2010 rules, with their data bar axes, custom icon sets and references to other sheets, are written natively too; a text rule that looks for the text of a cell becomes the same formula rule."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Styles:legacy-import",
@@ -8134,7 +8358,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"A useful style subset projects and can be generated, including built-in and custom named cell styles and differential formats. Complex gradients, style extensions, and custom table styles remain guarded."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:legacy-import",
@@ -8148,7 +8372,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Supported scalar, shared and fixed-array formulas can be edited, with native cached-result and calculation policies. Unchanged unsupported payloads remain native; new expressions use the bounded token encoder, including other-sheet, multi-sheet, and defined-name references."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-import",
@@ -8274,7 +8498,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Comments project and are written natively, and edits to existing comments are rewritten in place. Threaded comments block, as does adding comments to a sheet of a loaded XLSB that has none."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:legacy-import",
@@ -8344,7 +8568,35 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Existing package parts are preservation-owned. Unsupported cross-format output either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:legacy-round-trip-edit",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
+      "operation":"Edit",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::legacy-round-trip-edit",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:legacy-round-trip-edit",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.Sparklines",
+      "operation":"Edit",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Sparklines::legacy-round-trip-edit",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Sparklines project and are written natively, and can be added, edited and removed in a loaded XLSB. The format stores every color, so a color the group leaves out is written as black."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Calculation.Settings:legacy-round-trip-edit",
@@ -8400,7 +8652,21 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Color criteria remain preserved on import and block on save; native generation and loaded-package criteria rewrites support the other criteria when the filter range is unchanged."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Filters can be added, edited, resized and removed in a loaded XLSB; a loaded filter whose criteria the model cannot show can only be kept or removed."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:legacy-round-trip-edit",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Data.ExternalLinks",
+      "operation":"Edit",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::legacy-round-trip-edit",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-round-trip-edit",
@@ -8414,7 +8680,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort state, query tables, and adding or removing a table in a loaded XLSB block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-round-trip-edit",
@@ -8442,7 +8708,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively for new workbooks; a loaded XLSB keeps them unchanged and updates their sheet references on rename. ChartEx charts, chart edits in a loaded XLSB, and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:legacy-round-trip-edit",
@@ -8456,7 +8722,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and new workbooks write their DrawingML drawing, image, and shape parts natively. A loaded XLSB keeps its drawings unchanged; adding, removing, or editing them, SmartArt, and controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:legacy-round-trip-edit",
@@ -8484,7 +8750,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Embedded.Vba::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Exact package copy and preservation-aware rewrites retain the carrier; conversion never treats unprojected BIFF12 records as editable parity."
+      "limitation":"The VBA project and its signatures are copied unchanged between macro-enabled XLSX and XLSB; macros are never run. Saving as plain .xlsx needs the macros removed first."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Conditional:legacy-round-trip-edit",
@@ -8498,7 +8764,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Conditional::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Office 2010 extension rules are preserved on import and block on generation or edit."
+      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Excel 2010 rules, with their data bar axes, custom icon sets and references to other sheets, are written natively too; a text rule that looks for the text of a cell becomes the same formula rule."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Styles:legacy-round-trip-edit",
@@ -8512,7 +8778,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"A useful style subset projects and can be generated, including built-in and custom named cell styles and differential formats. Complex gradients, style extensions, and custom table styles remain guarded."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:legacy-round-trip-edit",
@@ -8526,7 +8792,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Supported scalar, shared and fixed-array formulas can be edited, with native cached-result and calculation policies. Unchanged unsupported payloads remain native; new expressions use the bounded token encoder, including other-sheet, multi-sheet, and defined-name references."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-round-trip-edit",
@@ -8652,7 +8918,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Comments project and are written natively, and edits to existing comments are rewritten in place. Threaded comments block, as does adding comments to a sheet of a loaded XLSB that has none."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:legacy-round-trip-edit",
@@ -8722,7 +8988,35 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Existing package parts are preservation-owned. Unsupported cross-format output either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:legacy-round-trip-preserve",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
+      "operation":"Preserve",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::legacy-round-trip-preserve",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:legacy-round-trip-preserve",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.Sparklines",
+      "operation":"Preserve",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Sparklines::legacy-round-trip-preserve",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Sparklines project and are written natively, and can be added, edited and removed in a loaded XLSB. The format stores every color, so a color the group leaves out is written as black."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Calculation.Settings:legacy-round-trip-preserve",
@@ -8778,7 +9072,21 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Color criteria remain preserved on import and block on save; native generation and loaded-package criteria rewrites support the other criteria when the filter range is unchanged."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Filters can be added, edited, resized and removed in a loaded XLSB; a loaded filter whose criteria the model cannot show can only be kept or removed."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:legacy-round-trip-preserve",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Data.ExternalLinks",
+      "operation":"Preserve",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::legacy-round-trip-preserve",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-round-trip-preserve",
@@ -8792,7 +9100,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort state, query tables, and adding or removing a table in a loaded XLSB block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-round-trip-preserve",
@@ -8820,7 +9128,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively for new workbooks; a loaded XLSB keeps them unchanged and updates their sheet references on rename. ChartEx charts, chart edits in a loaded XLSB, and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:legacy-round-trip-preserve",
@@ -8834,7 +9142,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and new workbooks write their DrawingML drawing, image, and shape parts natively. A loaded XLSB keeps its drawings unchanged; adding, removing, or editing them, SmartArt, and controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:legacy-round-trip-preserve",
@@ -8862,7 +9170,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Embedded.Vba::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Exact package copy and preservation-aware rewrites retain the carrier; conversion never treats unprojected BIFF12 records as editable parity."
+      "limitation":"The VBA project and its signatures are copied unchanged between macro-enabled XLSX and XLSB; macros are never run. Saving as plain .xlsx needs the macros removed first."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Conditional:legacy-round-trip-preserve",
@@ -8876,7 +9184,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Conditional::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Office 2010 extension rules are preserved on import and block on generation or edit."
+      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Excel 2010 rules, with their data bar axes, custom icon sets and references to other sheets, are written natively too; a text rule that looks for the text of a cell becomes the same formula rule."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Styles:legacy-round-trip-preserve",
@@ -8890,7 +9198,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"A useful style subset projects and can be generated, including built-in and custom named cell styles and differential formats. Complex gradients, style extensions, and custom table styles remain guarded."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:legacy-round-trip-preserve",
@@ -8904,7 +9212,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Supported scalar, shared and fixed-array formulas can be edited, with native cached-result and calculation policies. Unchanged unsupported payloads remain native; new expressions use the bounded token encoder, including other-sheet, multi-sheet, and defined-name references."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-round-trip-preserve",
@@ -9030,7 +9338,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Comments project and are written natively, and edits to existing comments are rewritten in place. Threaded comments block, as does adding comments to a sheet of a loaded XLSB that has none."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:legacy-round-trip-preserve",
@@ -9095,12 +9403,40 @@
       "targetFormatId":"Excel",
       "capabilityId":"Excel.Xlsb.Analytics.Pivots",
       "operation":"Convert",
-      "state":"Partial",
+      "state":"Supported",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Existing package parts are preservation-owned. Unsupported cross-format output either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:legacy-to-modern",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"Excel",
+      "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::legacy-to-modern",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:legacy-to-modern",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"Excel",
+      "capabilityId":"Excel.Xlsb.Analytics.Sparklines",
+      "operation":"Convert",
+      "state":"Supported",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Sparklines::legacy-to-modern",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Sparklines project and are written natively, and can be added, edited and removed in a loaded XLSB. The format stores every color, so a color the group leaves out is written as black."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Calculation.Settings:legacy-to-modern",
@@ -9156,7 +9492,21 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.AutoFilter::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Color criteria remain preserved on import and block on save; native generation and loaded-package criteria rewrites support the other criteria when the filter range is unchanged."
+      "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Filters can be added, edited, resized and removed in a loaded XLSB; a loaded filter whose criteria the model cannot show can only be kept or removed."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:legacy-to-modern",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"Excel",
+      "capabilityId":"Excel.Xlsb.Data.ExternalLinks",
+      "operation":"Convert",
+      "state":"Supported",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::legacy-to-modern",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-to-modern",
@@ -9170,7 +9520,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort state, query tables, and adding or removing a table in a loaded XLSB block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables, and the columns of a table, can be added to and removed from a loaded XLSB. Query tables, and removing a column that a slicer or a formula that could not be read uses, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-to-modern",
@@ -9198,7 +9548,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively for new workbooks; a loaded XLSB keeps them unchanged and updates their sheet references on rename. ChartEx charts, chart edits in a loaded XLSB, and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:legacy-to-modern",
@@ -9212,7 +9562,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and new workbooks write their DrawingML drawing, image, and shape parts natively. A loaded XLSB keeps its drawings unchanged; adding, removing, or editing them, SmartArt, and controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:legacy-to-modern",
@@ -9235,12 +9585,12 @@
       "targetFormatId":"Excel",
       "capabilityId":"Excel.Xlsb.Embedded.Vba",
       "operation":"Convert",
-      "state":"Partial",
+      "state":"Preserved",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Embedded.Vba::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Exact package copy and preservation-aware rewrites retain the carrier; conversion never treats unprojected BIFF12 records as editable parity."
+      "limitation":"The VBA project and its signatures are copied unchanged between macro-enabled XLSX and XLSB; macros are never run. Saving as plain .xlsx needs the macros removed first."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Conditional:legacy-to-modern",
@@ -9254,7 +9604,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Conditional::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Office 2010 extension rules are preserved on import and block on generation or edit."
+      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Excel 2010 rules, with their data bar axes, custom icon sets and references to other sheets, are written natively too; a text rule that looks for the text of a cell becomes the same formula rule."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Styles:legacy-to-modern",
@@ -9268,7 +9618,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Styles::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"A useful style subset projects and can be generated, including built-in and custom named cell styles and differential formats. Complex gradients, style extensions, and custom table styles remain guarded."
+      "limitation":"Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formulas.Tokens:legacy-to-modern",
@@ -9282,7 +9632,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Supported scalar, shared and fixed-array formulas can be edited, with native cached-result and calculation policies. Unchanged unsupported payloads remain native; new expressions use the bounded token encoder, including other-sheet, multi-sheet, and defined-name references."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-to-modern",
@@ -9408,7 +9758,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Comments project and are written natively, and edits to existing comments are rewritten in place. Threaded comments block, as does adding comments to a sheet of a loaded XLSB that has none."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:legacy-to-modern",
@@ -9487,12 +9837,12 @@
       "targetFormatId":"",
       "capabilityId":"xls-password",
       "operation":"Create",
-      "state":"Unsupported",
-      "publicApi":"ExcelDocument.Load",
+      "state":"Supported",
+      "publicApi":"ExcelDocument.Load / Save",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::create",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Encrypted legacy XLS read is supported; encrypted legacy authoring is not."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units. VBA projects and some file metadata stay unencrypted; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:open",
@@ -9502,11 +9852,11 @@
       "capabilityId":"xls-password",
       "operation":"Read",
       "state":"Supported",
-      "publicApi":"ExcelDocument.Load",
+      "publicApi":"ExcelDocument.Load / Save",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::open",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Encrypted legacy XLS read is supported; encrypted legacy authoring is not."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units. VBA projects and some file metadata stay unencrypted; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:mutate",
@@ -9515,12 +9865,12 @@
       "targetFormatId":"",
       "capabilityId":"xls-password",
       "operation":"Edit",
-      "state":"Unsupported",
-      "publicApi":"ExcelDocument.Load",
+      "state":"Supported",
+      "publicApi":"ExcelDocument.Load / Save",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::mutate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Encrypted legacy XLS read is supported; encrypted legacy authoring is not."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units. VBA projects and some file metadata stay unencrypted; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:inspect",
@@ -9530,11 +9880,11 @@
       "capabilityId":"xls-password",
       "operation":"Inspect",
       "state":"Supported",
-      "publicApi":"ExcelDocument.Load",
+      "publicApi":"ExcelDocument.Load / Save",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::inspect",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Encrypted legacy XLS read is supported; encrypted legacy authoring is not."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units. VBA projects and some file metadata stay unencrypted; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:validate",
@@ -9544,11 +9894,11 @@
       "capabilityId":"xls-password",
       "operation":"Validate",
       "state":"NotApplicable",
-      "publicApi":"ExcelDocument.Load",
+      "publicApi":"ExcelDocument.Load / Save",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::validate",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Encrypted legacy XLS read is supported; encrypted legacy authoring is not."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units. VBA projects and some file metadata stay unencrypted; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"protection:xls-password:excel:remove",
@@ -9557,12 +9907,12 @@
       "targetFormatId":"",
       "capabilityId":"xls-password",
       "operation":"Remove",
-      "state":"Unsupported",
-      "publicApi":"ExcelDocument.Load",
+      "state":"Supported",
+      "publicApi":"ExcelDocument.Load / Save",
       "evidence":"OfficeProtectionCapabilityCatalog.Current::xls-password::remove",
       "sourceCatalog":"OfficeIMO.ProtectedContent",
       "extensions":[".xla",".xlm",".xls",".xlt",".xlw"],
-      "limitation":"Encrypted legacy XLS read is supported; encrypted legacy authoring is not."
+      "limitation":"Legacy XLS RC4 encryption is weak and takes a password of 1 to 15 UTF-16 code units. VBA projects and some file metadata stay unencrypted; choose XLSX or XLSB for modern encryption."
     },
     {
       "id":"conversion:xlsx-jpeg",

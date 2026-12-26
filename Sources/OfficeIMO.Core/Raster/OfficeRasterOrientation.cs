@@ -87,4 +87,41 @@ internal static class OfficeRasterOrientation {
         return result;
     }
 
+    /// <summary>
+    /// Turns the picture inside its own buffer. The largest pictures leave no room for a second copy within the managed
+    /// limit, so this follows each chain of pixels that replace one another and needs one bit per pixel.
+    /// </summary>
+    internal static OfficeRasterImage ApplyInPlace(OfficeRasterImage image, OfficeImageOrientation orientation, CancellationToken cancellationToken) {
+        if (orientation == OfficeImageOrientation.Normal) return image;
+        int sourceWidth = image.Width, sourceHeight = image.Height;
+        bool swapsAxes = orientation >= OfficeImageOrientation.Transpose;
+        int width = swapsAxes ? sourceHeight : sourceWidth, height = swapsAxes ? sourceWidth : sourceHeight;
+        Span<uint> pixels = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(image.PixelBuffer.AsSpan());
+        var moved = new uint[(pixels.Length + 31) / 32];
+        int steps = 0;
+        for (int start = 0; start < pixels.Length; start++) {
+            if ((moved[start >> 5] & 1U << (start & 31)) != 0) continue;
+            uint first = pixels[start];
+            int target = start;
+            while (true) {
+                if ((++steps & 0xFFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
+                moved[target >> 5] |= 1U << (target & 31);
+                int y = target / width, x = target - y * width;
+                int source = (int)orientation switch {
+                    2 => y * sourceWidth + sourceWidth - 1 - x,
+                    3 => pixels.Length - 1 - target,
+                    4 => (sourceHeight - 1 - y) * sourceWidth + x,
+                    5 => x * sourceWidth + y,
+                    6 => (sourceHeight - 1 - x) * sourceWidth + y,
+                    7 => pixels.Length - 1 - (x * sourceWidth + y),
+                    _ => x * sourceWidth + sourceWidth - 1 - y
+                };
+                if (source == start) break;
+                pixels[target] = pixels[source];
+                target = source;
+            }
+            pixels[target] = first;
+        }
+        return OfficeRasterImage.FromOwnedRgba32(width, height, image.PixelBuffer);
+    }
 }

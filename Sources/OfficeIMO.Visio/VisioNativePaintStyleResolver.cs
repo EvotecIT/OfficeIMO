@@ -30,6 +30,15 @@ namespace OfficeIMO.Visio {
             shape.LineColor = Transparency(cells, "LineColorTrans", Color(cells, "LineColor", shape.LineColor));
             shape.FillColor = Transparency(cells, "FillForegndTrans", Color(cells, "FillForegnd", shape.FillColor));
             shape.StyleSheetTextBackground = TextBackground(source);
+            shape.ThemeCells = ThemeCells(source);
+        }
+
+        /// <summary>The theme and quick style cells of the object and its style sheets, or null when it has none.</summary>
+        private IReadOnlyDictionary<string, string>? ThemeCells(XElement source) {
+            Dictionary<string, string>? theme = null;
+            foreach (var cell in Cells(source, "LineStyle", "FillStyle", "TextStyle"))
+                if (VisioThemeResolver.IsThemeCell(cell.Key)) (theme ??= new(StringComparer.Ordinal))[cell.Key] = cell.Value;
+            return theme;
         }
 
         internal void Apply(VisioConnector connector, XElement source, VisioShape? inherited = null) {
@@ -47,6 +56,8 @@ namespace OfficeIMO.Visio {
             // A connector without its own text style reference uses its master's.
             connector.StyleSheetTextBackground = source.Attribute("TextStyle") != null || inherited == null
                 ? TextBackground(source) : inherited.StyleSheetTextBackground;
+            connector.ThemeCells = VisioThemeResolver.Inherit(inherited?.ThemeCells, ThemeCells(source));
+            connector.InheritArrows();
         }
 
         /// <summary>
@@ -92,7 +103,7 @@ namespace OfficeIMO.Visio {
                 if (style.Elements(ns + "Cell").Any(cell => (string?)cell.Attribute("N") == enabled && (string?)cell.Attribute("V") == "0")) break;
                 foreach (XElement cell in style.Elements(ns + "Cell")) {
                     string? name = (string?)cell.Attribute("N"), value = (string?)cell.Attribute("V");
-                    if (name != null && value != null && name.StartsWith(prefix, StringComparison.Ordinal) && !cells.ContainsKey(name)) cells.Add(name, value);
+                    if (name != null && value != null && (name.StartsWith(prefix, StringComparison.Ordinal) || VisioThemeResolver.IsStyledBy(binding, name)) && !cells.ContainsKey(name)) cells.Add(name, value);
                 }
                 reference = (string?)style.Attribute(binding);
             }

@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Saving as `.xls` keeps more formulas: numbers such as `1E+20`, ranges that end in a function such as `SUM(A1:INDEX(A:A,5))`, names of another sheet such as `Sheet2!Rate`, and `XMATCH`, `F.TEST`, `ENCODEURL`, `VALUETOTEXT` and `ARRAYTOTEXT`. Reading `.xls` now understands names of another sheet. Saving as `.xlsb` also keeps the five functions."
+}

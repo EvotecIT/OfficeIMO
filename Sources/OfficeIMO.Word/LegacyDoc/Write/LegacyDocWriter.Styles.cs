@@ -52,10 +52,6 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             builtInStyleIndexes.Add(0);
 
             LegacyDocStyleCatalog styles = source.Styles;
-            if (!styles.Exists && customStyleIds.Length > 0) {
-                throw new NotSupportedException("Native DOC saving cannot write custom paragraph styles because the document has no style definitions part.");
-            }
-
             // The materializing steps below replace entries with detached copies carrying the effective definitions.
             Dictionary<string, LegacyDocElement> paragraphStyles = styles.Definitions
                 .Where(LegacyDocStyleCatalog.IsParagraphStyle)
@@ -69,10 +65,11 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             MaterializeDocumentDefaultCharacterScale(paragraphStyles, documentDefaults);
 
             var orderedStyleIds = new List<string>();
+            var undefinedStyleIds = new HashSet<string>(StringComparer.Ordinal);
             var visited = new HashSet<string>(StringComparer.Ordinal);
             var visiting = new HashSet<string>(StringComparer.Ordinal);
             foreach (string styleId in customStyleIds) {
-                AddCustomStyleWithBase(styleId, paragraphStyles, orderedStyleIds, builtInStyleIndexes, visited, visiting);
+                AddCustomStyleWithBase(styleId, paragraphStyles, orderedStyleIds, undefinedStyleIds, builtInStyleIndexes, visited, visiting);
             }
 
             AddBuiltInBaseStyles(builtInStyleIndexes, paragraphStyles);
@@ -81,6 +78,8 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             for (int index = 0; index < orderedStyleIds.Count; index++) {
                 styleIndexes[orderedStyleIds[index]] = checked((ushort)(15 + index));
             }
+            // Word formats a paragraph whose style isn't defined as Normal.
+            foreach (string styleId in undefinedStyleIds) styleIndexes[styleId] = 0;
 
             IReadOnlyList<string> fontFamilies = ReadStyleFontFamilies(builtInStyles.Values, orderedStyleIds, paragraphStyles);
             var fontFamilyIndexes = fontFamilies
@@ -106,6 +105,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             string styleId,
             IReadOnlyDictionary<string, LegacyDocElement> paragraphStyles,
             List<string> orderedStyleIds,
+            ISet<string> undefinedStyleIds,
             ISet<ushort> builtInStyleIndexes,
             HashSet<string> visited,
             HashSet<string> visiting) {
@@ -122,22 +122,23 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 return;
             }
 
+            if (!paragraphStyles.TryGetValue(styleId, out LegacyDocElement style)) {
+                undefinedStyleIds.Add(styleId);
+                return;
+            }
+
             if (!visiting.Add(styleId)) {
                 throw new NotSupportedException($"Native DOC saving cannot write custom paragraph style '{styleId}' because its basedOn chain contains a cycle.");
             }
 
-            if (!paragraphStyles.TryGetValue(styleId, out LegacyDocElement style)) {
-                throw new NotSupportedException($"Native DOC saving cannot write custom paragraph style '{styleId}' because the style definition is missing.");
-            }
-
             string? basedOnStyleId = style.Child("basedOn").Val;
             if (!string.IsNullOrWhiteSpace(basedOnStyleId)) {
-                AddCustomStyleWithBase(basedOnStyleId!, paragraphStyles, orderedStyleIds, builtInStyleIndexes, visited, visiting);
+                AddCustomStyleWithBase(basedOnStyleId!, paragraphStyles, orderedStyleIds, undefinedStyleIds, builtInStyleIndexes, visited, visiting);
             }
 
             string? nextStyleId = style.Child("next").Val;
             if (!string.IsNullOrWhiteSpace(nextStyleId) && !string.Equals(nextStyleId, styleId, StringComparison.Ordinal)) {
-                AddCustomStyleWithBase(nextStyleId!, paragraphStyles, orderedStyleIds, builtInStyleIndexes, visited, visiting);
+                AddCustomStyleWithBase(nextStyleId!, paragraphStyles, orderedStyleIds, undefinedStyleIds, builtInStyleIndexes, visited, visiting);
             }
 
             visiting.Remove(styleId);
@@ -211,9 +212,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             return builtInStyles
                 .Concat(styleIds.Select(styleId => paragraphStyles[styleId]))
                 .Select(ReadSupportedStyleRunFormatting)
-                .Select(formatting => formatting.FontFamily)
-                .Where(fontFamily => !string.IsNullOrWhiteSpace(fontFamily))
-                .Select(fontFamily => fontFamily!)
+                .SelectMany(FontNames)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
         }

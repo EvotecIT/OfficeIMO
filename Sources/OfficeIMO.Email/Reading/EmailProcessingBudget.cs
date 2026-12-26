@@ -83,7 +83,7 @@ internal sealed class EmailProcessingBudget {
 
     internal void CountAttachment(long bytes) {
         long count = checked((long)AttachmentCount + 1);
-        Ensure(nameof(EmailLoadOptions.MaxAttachmentCount), count, _limits.MaxAttachmentCount);
+        Ensure(nameof(EmailLoadOptions.MaxAttachments), count, _limits.MaxAttachments);
         EnsureAttachmentBytes(bytes);
         AttachmentCount = checked((int)count);
         AttachmentBytes = checked(AttachmentBytes + bytes);
@@ -91,7 +91,7 @@ internal sealed class EmailProcessingBudget {
 
     internal void CountAttachmentOnly() {
         long count = checked((long)AttachmentCount + 1);
-        Ensure(nameof(EmailLoadOptions.MaxAttachmentCount), count, _limits.MaxAttachmentCount);
+        Ensure(nameof(EmailLoadOptions.MaxAttachments), count, _limits.MaxAttachments);
         AttachmentCount = checked((int)count);
     }
 

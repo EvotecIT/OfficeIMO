@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
 
             string roundTrip = doc.ToHtml();
             Assert.Contains("<figure>", roundTrip, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("<figcaption>Logo caption</figcaption>", roundTrip, StringComparison.OrdinalIgnoreCase);
+            Assert.Matches("<figcaption[^>]*>Logo caption</figcaption>", roundTrip);
         }
 
         [Fact]
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
 
             string roundTrip = doc.ToHtml();
             Assert.Contains("<figure>", roundTrip, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("<figcaption>Logo caption</figcaption>", roundTrip, StringComparison.OrdinalIgnoreCase);
+            Assert.Matches("<figcaption[^>]*>Logo caption</figcaption>", roundTrip);
             Assert.True(
                 roundTrip.IndexOf("<figcaption", StringComparison.OrdinalIgnoreCase) <
                 roundTrip.IndexOf("<img", StringComparison.OrdinalIgnoreCase));
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
 
             string html = doc.ToHtml();
             Assert.Contains("<figure>", html, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("<figcaption>Logo caption</figcaption>", html, StringComparison.OrdinalIgnoreCase);
+            Assert.Matches("<figcaption[^>]*>Logo caption</figcaption>", html);
         }
 
         [Fact]

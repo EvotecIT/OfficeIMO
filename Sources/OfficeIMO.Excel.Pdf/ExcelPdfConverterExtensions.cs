@@ -114,7 +114,7 @@ namespace OfficeIMO.Excel.Pdf {
                                     }
 
                                     item.Table(
-                                        CreatePdfRows(data.Values, data.Styles, data.Hyperlinks, data.CellReferences, data.StructuredTables, data.MergedCells, imagesByCellReference, pageRows, 0, chunk.ColumnIndexes.Count, options.EmptyCellText, sheetDestinations, cellDestinations, plan.SheetName, defaultFontFamily, fontScale: cellFontScale, dateSystem: document.DateSystem, culture: options.Culture),
+                                        CreatePdfRows(data.Values, data.Styles, data.Hyperlinks, data.CellReferences, data.StructuredTables, data.MergedCells, imagesByCellReference, pageRows, 0, chunk.ColumnIndexes.Count, options.EmptyCellText, sheetDestinations, cellDestinations, plan.SheetName, defaultFontFamily, fontScale: cellFontScale, dateSystem: document.DateSystem, culture: options.Culture, richText: data.RichText),
                                         new PdfCore.PdfTableOptions { Style = tableStyle });
                                 }
                             }

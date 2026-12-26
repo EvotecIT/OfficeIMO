@@ -61,11 +61,11 @@ namespace OfficeIMO.Excel.OpenXml {
 
     /// <summary>The first related part of one kind, for as long as the package's parts and the relationships are unchanged.</summary>
     internal sealed class ExcelFirstRelatedPart {
-        internal ExcelFirstRelatedPart(ExcelPackagePart? part, int partsVersion, OfficeXmlTree? relationships) {
+        internal ExcelFirstRelatedPart(ExcelPackagePart? part, int partsVersion, OfficeXmlTree? relationships, int relationshipsVersion) {
             Part = part;
             PartsVersion = partsVersion;
             Relationships = relationships;
-            RelationshipsVersion = relationships?.Version ?? 0;
+            RelationshipsVersion = relationshipsVersion;
         }
 
         internal ExcelPackagePart? Part { get; }
@@ -406,9 +406,12 @@ namespace OfficeIMO.Excel.OpenXml {
                 return found.Part;
             }
 
-            ExcelPackagePart? part = FindFirstRelatedPart(source.Name, sourceKind, kind);
+            // The versions are read before the search: a part added while it runs then leaves the answer stale.
+            int partsVersion = _package.PartsVersion;
             string relationshipsPart = RelationshipsPartName(source.Name);
             OfficeXmlTree? relationships = _package.PartExists(relationshipsPart) ? _package.GetXml(relationshipsPart) : null;
+            int relationshipsVersion = relationships?.Version ?? 0;
+            ExcelPackagePart? part = FindFirstRelatedPart(source.Name, sourceKind, kind);
             ExcelFirstRelatedPart?[]? kinds = source.FirstRelated;
             if (kinds == null || index >= kinds.Length) {
                 var grown = new ExcelFirstRelatedPart?[Math.Max(index + 1, (int)ExcelPartKind.SharedStrings + 1)];
@@ -416,7 +419,7 @@ namespace OfficeIMO.Excel.OpenXml {
                 source.FirstRelated = kinds = grown;
             }
 
-            kinds[index] = new ExcelFirstRelatedPart(part, _package.PartsVersion, relationships);
+            kinds[index] = new ExcelFirstRelatedPart(part, partsVersion, relationships, relationshipsVersion);
             return part;
         }
 

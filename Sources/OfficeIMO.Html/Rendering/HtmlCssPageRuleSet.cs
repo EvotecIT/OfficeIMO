@@ -103,6 +103,8 @@ internal sealed partial class HtmlCssPageRuleSet {
         ApplySide(right, width, height, options.DefaultFontSize, ref resolvedRight);
         ApplySide(bottom, width, height, options.DefaultFontSize, ref resolvedBottom);
         ApplySide(left, width, height, options.DefaultFontSize, ref resolvedLeft);
+        KeepContentArea(ref resolvedLeft, ref resolvedRight, baseMargins.Left, baseMargins.Right, width);
+        KeepContentArea(ref resolvedTop, ref resolvedBottom, baseMargins.Top, baseMargins.Bottom, height);
         HtmlRenderPrintProductionSettings? printProduction = ResolvePrintProduction(matching, width, height, options);
         HtmlRenderMargins margins = HtmlRenderMargins.FromCssPageRule(resolvedLeft, resolvedTop, resolvedRight, resolvedBottom);
         OfficeColor? resolvedBackgroundColor = ResolveBackgroundColor(backgroundColor);
@@ -120,6 +122,14 @@ internal sealed partial class HtmlCssPageRuleSet {
                 margins.Bottom + sheetInset),
             printProduction,
             resolvedBackgroundColor), options);
+    }
+
+    /// <summary>Ignores authored margins that take the whole page, as browsers do. Margins from the caller's options are checked on their own.</summary>
+    private static void KeepContentArea(ref double start, ref double end, double baseStart, double baseEnd, double extent) {
+        if (start + end < extent || start == baseStart && end == baseEnd) return;
+        bool baseFits = baseStart + baseEnd < extent;
+        start = baseFits ? baseStart : 0D;
+        end = baseFits ? baseEnd : 0D;
     }
 
     private static HtmlCssPageGeometry ScaleForPrintFit(HtmlCssPageGeometry geometry, HtmlRenderOptions options) {

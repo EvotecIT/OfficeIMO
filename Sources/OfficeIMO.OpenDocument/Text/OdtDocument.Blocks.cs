@@ -56,10 +56,13 @@ public sealed partial class OdtDocument {
     }
 
     /// <summary>Adds a table initialized with the requested row and column count.</summary>
-    public OdtTable AddTable(int rows, int columns, string? name = null) {
+    public OdtTable AddTable(int rows, int columns, string? name = null) => AddTable(TextBody, rows, columns, name);
+
+    /// <summary>Adds a table at the end of a table cell, header or footer.</summary>
+    internal OdtTable AddTable(XElement container, int rows, int columns, string? name = null) {
         ArgumentOutOfRangeException.ThrowIfLessThan(rows, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(columns, 1);
-        string tableName = string.IsNullOrWhiteSpace(name) ? NextTableName() : name!;
+        string tableName = string.IsNullOrWhiteSpace(name) ? NextTableName(container) : name!;
         var table = new XElement(OdfNamespaces.Table + "table",
             new XAttribute(OdfNamespaces.Table + "name", tableName),
             new XElement(OdfNamespaces.Table + "table-column",
@@ -71,8 +74,8 @@ public sealed partial class OdtDocument {
             }
             table.Add(rowElement);
         }
-        TextBody.Add(table);
-        MarkPartDirty("content.xml");
+        container.Add(table);
+        MarkPartDirty(GetPartPath(container));
         return new OdtTable(this, table);
     }
 
@@ -121,8 +124,9 @@ public sealed partial class OdtDocument {
         }
     }
 
-    private string NextTableName() {
-        var names = new HashSet<string>(TextBody.Descendants(OdfNamespaces.Table + "table")
+    private string NextTableName(XElement container) {
+        var names = new HashSet<string>(new[] { TextBody, container.AncestorsAndSelf().Last() }.Distinct()
+            .SelectMany(root => root.Descendants(OdfNamespaces.Table + "table"))
             .Select(element => (string?)element.Attribute(OdfNamespaces.Table + "name"))
             .Where(value => !string.IsNullOrEmpty(value))!, StringComparer.Ordinal);
         int index = 1;

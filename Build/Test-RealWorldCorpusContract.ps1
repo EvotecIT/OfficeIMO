@@ -304,10 +304,10 @@ try {
         $claimRecord[0].contentKind -ne 'pdf' -or
         $claimRecord[0].outcome -notin @('completed', 'completed-with-warnings') -or
         $claimRecord[0].pdfEvidence.declaredComplianceClaimCount -ne 1 -or
-        $claimRecord[0].pdfEvidence.recognizedComplianceClaimCount -ne 0 -or
+        $claimRecord[0].pdfEvidence.recognizedComplianceClaimCount -ne 1 -or
         $claimRecord[0].pdfEvidence.claimableComplianceClaimCount -ne 0 -or
         $claimStatuses.Count -ne 1 -or
-        $claimStatuses[0] -cne 'PDF/A-1b:UnsupportedProfile') {
+        $claimStatuses[0] -cne 'PDF/A-1b:MissingExternalValidation') {
         $observed = $claimRecord | Select-Object contentKind, outcome, pdfEvidence | ConvertTo-Json -Depth 10 -Compress
         throw "The PDF evidence did not retain the expected per-declaration compliance status: $observed"
     }

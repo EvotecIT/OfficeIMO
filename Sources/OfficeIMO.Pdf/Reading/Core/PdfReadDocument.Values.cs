@@ -25,8 +25,10 @@ internal sealed partial class PdfReadDocument {
             : null;
     }
 
-    private string? TryReadSimpleFieldValue(PdfDictionary dictionary, string key, System.Threading.CancellationToken cancellationToken) {
-        if (!dictionary.Items.TryGetValue(key, out var value) ||
+    private string? TryReadSimpleFieldValue(PdfDictionary dictionary, string key, PdfTextStreamReader textStreams, System.Threading.CancellationToken cancellationToken) {
+        // Long text can be stored as a stream.
+        if (dictionary.Items.TryGetValue(key, out var value) && ResolveObject(value) is PdfStream stream) return textStreams.Read(stream, cancellationToken);
+        if (value is null ||
             ResolveObject(value) is null or PdfNull ||
             !TryFormatSimpleValue(value, out string? text, cancellationToken)) {
             return null;
@@ -35,13 +37,14 @@ internal sealed partial class PdfReadDocument {
         return text;
     }
 
-    private IReadOnlyList<string> ReadSimpleFieldValues(PdfDictionary dictionary, string key, System.Threading.CancellationToken cancellationToken) {
+    private IReadOnlyList<string> ReadSimpleFieldValues(PdfDictionary dictionary, string key, PdfTextStreamReader textStreams, System.Threading.CancellationToken cancellationToken) {
         if (!dictionary.Items.TryGetValue(key, out var value)) {
             return Array.Empty<string>();
         }
 
         PdfObject? resolved = ResolveObject(value);
         if (resolved is null or PdfNull) return Array.Empty<string>();
+        if (resolved is PdfStream stream) return textStreams.Read(stream, cancellationToken) is { } stored ? new[] { stored } : Array.Empty<string>();
         if (resolved is PdfArray array) {
             var values = new List<string>();
             for (int i = 0; i < array.Items.Count; i++) {

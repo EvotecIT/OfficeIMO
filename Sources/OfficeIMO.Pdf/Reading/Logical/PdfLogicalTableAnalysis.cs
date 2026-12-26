@@ -375,11 +375,8 @@ public static class PdfLogicalTableAnalysis {
             return null;
         }
 
-        bool hasExplicitHeaderEvidence = table.Evidence.Any(static evidence =>
-            string.Equals(evidence.Code, "table-header-emphasis", StringComparison.Ordinal) ||
-            string.Equals(evidence.Code, "table-tagged-header-row", StringComparison.Ordinal));
         // Column types are weaker than tags or styling; a table that tags any header cell never carries that evidence.
-        if (!hasExplicitHeaderEvidence && !HasStyledHeaderRow(table) && !HasTypedColumnHeaderEvidence(table)) {
+        if (!HasExplicitHeaderEvidence(table) && !HasStyledHeaderRow(table) && !HasTypedColumnHeaderEvidence(table)) {
             return null;
         }
 
@@ -394,6 +391,10 @@ public static class PdfLogicalTableAnalysis {
 
         return headers;
     }
+
+    internal static bool HasExplicitHeaderEvidence(PdfLogicalTable table) => table.Evidence.Any(static evidence =>
+        string.Equals(evidence.Code, "table-header-emphasis", StringComparison.Ordinal) ||
+        string.Equals(evidence.Code, "table-tagged-header-row", StringComparison.Ordinal));
 
     /// <summary>
     /// A first row whose cells are filled or bold while the next row is styled differently is a header row, as

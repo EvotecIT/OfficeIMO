@@ -254,7 +254,7 @@ internal static partial class RtfSemanticReader {
                 BeginTableRow();
             }
 
-            state.CurrentParagraphBorderSide = null;
+            state.CurrentParagraphBorderSides = null;
             state.CurrentPageBorderSide = null;
             _pendingCellProperties.CurrentBorderSide = null;
             _currentRowBorderSide = side;
@@ -284,12 +284,12 @@ internal static partial class RtfSemanticReader {
             }
         }
 
-        private void BeginParagraphBorder(CharacterState state, RtfParagraphBorderSide side) {
-            state.CurrentParagraphBorderSide = side;
+        private void BeginParagraphBorder(CharacterState state, params RtfParagraphBorderSide[] sides) {
+            state.CurrentParagraphBorderSides = sides;
             state.CurrentPageBorderSide = null;
             _currentRowBorderSide = null;
             _pendingCellProperties.CurrentBorderSide = null;
-            state.GetParagraphBorder(side).Style = RtfBorderStyle.Single;
+            state.UpdateCurrentParagraphBorders(static border => border.Style = RtfBorderStyle.Single);
         }
 
         private void ApplyCurrentBorderStyle(CharacterState state, RtfBorderStyle style, bool explicitTableReset = false) {
@@ -297,11 +297,7 @@ internal static partial class RtfSemanticReader {
                 return;
             }
 
-            RtfParagraphBorder? paragraphBorder = state.GetCurrentParagraphBorder();
-            if (paragraphBorder != null) {
-                paragraphBorder.Style = style;
-                return;
-            }
+            if (state.UpdateCurrentParagraphBorders(border => border.Style = style)) return;
 
             if (state.CurrentCharacterBorderActive) {
                 state.CharacterBorder.Style = style;
@@ -323,11 +319,7 @@ internal static partial class RtfSemanticReader {
                 return;
             }
 
-            RtfParagraphBorder? paragraphBorder = state.GetCurrentParagraphBorder();
-            if (paragraphBorder != null) {
-                paragraphBorder.WidthTwips = width;
-                return;
-            }
+            if (state.UpdateCurrentParagraphBorders(border => border.WidthTwips = width)) return;
 
             if (state.CurrentCharacterBorderActive) {
                 state.CharacterBorder.WidthTwips = width;
@@ -348,11 +340,7 @@ internal static partial class RtfSemanticReader {
                 return;
             }
 
-            RtfParagraphBorder? paragraphBorder = state.GetCurrentParagraphBorder();
-            if (paragraphBorder != null) {
-                paragraphBorder.ColorIndex = colorIndex;
-                return;
-            }
+            if (state.UpdateCurrentParagraphBorders(border => border.ColorIndex = colorIndex)) return;
 
             if (state.CurrentCharacterBorderActive) {
                 state.CharacterBorder.ColorIndex = colorIndex;

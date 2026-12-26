@@ -106,7 +106,7 @@ public static partial class OfficeSvgDrawingReader {
                 _resolved[id] = definition;
             }
             try {
-                if (definition!.UserSpaceOnUse || definition.GradientTransform != OfficeTransform.Identity || definition.SpreadMode != SvgGradientSpreadMode.Pad || definition.UseFirstRadialIntersection) {
+                if (definition!.UserSpaceOnUse || definition.GradientTransform != OfficeTransform.Identity || definition.SpreadMode != OfficeGradientSpreadMode.Pad || definition.UseFirstRadialIntersection) {
                     paint = new SvgResolvedPaint(definition);
                 } else if (definition.Kind == SvgGradientKind.Linear) {
                     paint = new SvgResolvedPaint(OfficeLinearGradient.CreateImported(
@@ -164,7 +164,7 @@ public static partial class OfficeSvgDrawingReader {
                 if (!UsesSupportedGradientOptions(element)) return false;
                 if (!TryResolveGradientUnits(element, inherited, out bool userSpaceOnUse)) return false;
                 if (!TryResolveGradientTransform(element, inherited, out OfficeTransform gradientTransform)) return false;
-                if (!TryResolveSpreadMode(element, inherited, out SvgGradientSpreadMode spreadMode)) return false;
+                if (!TryResolveSpreadMode(element, inherited, out OfficeGradientSpreadMode spreadMode)) return false;
                 IReadOnlyList<OfficeGradientStop>? stops = null;
                 if (element.Elements().Any(child => child.Name.LocalName.Equals("stop", StringComparison.OrdinalIgnoreCase))) {
                     if (!TryReadStops(element, out stops)) return false;
@@ -221,15 +221,15 @@ public static partial class OfficeSvgDrawingReader {
         private static bool TryResolveSpreadMode(
             XElement element,
             SvgGradientDefinition? inherited,
-            out SvgGradientSpreadMode spreadMode) {
+            out OfficeGradientSpreadMode spreadMode) {
             string? value = element.Attribute("spreadMethod")?.Value.Trim();
             if (string.IsNullOrEmpty(value)) {
-                spreadMode = inherited?.SpreadMode ?? SvgGradientSpreadMode.Pad;
+                spreadMode = inherited?.SpreadMode ?? OfficeGradientSpreadMode.Pad;
                 return true;
             }
-            if (value!.Equals("pad", StringComparison.OrdinalIgnoreCase)) spreadMode = SvgGradientSpreadMode.Pad;
-            else if (value.Equals("repeat", StringComparison.OrdinalIgnoreCase)) spreadMode = SvgGradientSpreadMode.Repeat;
-            else if (value.Equals("reflect", StringComparison.OrdinalIgnoreCase)) spreadMode = SvgGradientSpreadMode.Reflect;
+            if (value!.Equals("pad", StringComparison.OrdinalIgnoreCase)) spreadMode = OfficeGradientSpreadMode.Pad;
+            else if (value.Equals("repeat", StringComparison.OrdinalIgnoreCase)) spreadMode = OfficeGradientSpreadMode.Repeat;
+            else if (value.Equals("reflect", StringComparison.OrdinalIgnoreCase)) spreadMode = OfficeGradientSpreadMode.Reflect;
             else {
                 spreadMode = default;
                 return false;
@@ -444,12 +444,6 @@ public static partial class OfficeSvgDrawingReader {
         Radial
     }
 
-    private enum SvgGradientSpreadMode {
-        Pad,
-        Repeat,
-        Reflect
-    }
-
     private sealed partial class SvgGradientDefinition {
         internal SvgGradientKind Kind { get; private set; }
         internal SvgGradientCoordinate X1 { get; private set; }
@@ -460,7 +454,7 @@ public static partial class OfficeSvgDrawingReader {
         internal SvgGradientCoordinate Radius2 { get; private set; }
         internal bool UserSpaceOnUse { get; private set; }
         internal OfficeTransform GradientTransform { get; private set; }
-        internal SvgGradientSpreadMode SpreadMode { get; private set; }
+        internal OfficeGradientSpreadMode SpreadMode { get; private set; }
         internal OfficeGradientColorInterpolation ColorInterpolation { get; set; }
         internal bool UseFirstRadialIntersection { get; set; }
         internal IReadOnlyList<OfficeGradientStop> Stops { get; private set; } = Array.Empty<OfficeGradientStop>();
@@ -473,7 +467,7 @@ public static partial class OfficeSvgDrawingReader {
             IReadOnlyList<OfficeGradientStop> stops,
             bool userSpaceOnUse,
             OfficeTransform gradientTransform,
-            SvgGradientSpreadMode spreadMode) =>
+            OfficeGradientSpreadMode spreadMode) =>
             new SvgGradientDefinition { Kind = SvgGradientKind.Linear, X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Stops = stops, UserSpaceOnUse = userSpaceOnUse, GradientTransform = gradientTransform, SpreadMode = spreadMode };
 
         internal static SvgGradientDefinition Radial(
@@ -486,7 +480,7 @@ public static partial class OfficeSvgDrawingReader {
             IReadOnlyList<OfficeGradientStop> stops,
             bool userSpaceOnUse,
             OfficeTransform gradientTransform,
-            SvgGradientSpreadMode spreadMode) =>
+            OfficeGradientSpreadMode spreadMode) =>
             new SvgGradientDefinition { Kind = SvgGradientKind.Radial, X1 = x1, Y1 = y1, Radius1 = radius1, X2 = x2, Y2 = y2, Radius2 = radius2, Stops = stops, UserSpaceOnUse = userSpaceOnUse, GradientTransform = gradientTransform, SpreadMode = spreadMode };
 
         internal bool TryCreateForShape(
@@ -514,8 +508,10 @@ public static partial class OfficeSvgDrawingReader {
                     }
                     OfficeLinearGradient field = OfficeLinearGradient.CreateImported(
                         first.X, first.Y, second.X, second.Y, Stops).TransformCoordinates(coordinates);
-                    if (!TryCreateLinearSpread(field.StartX, field.StartY, field.EndX, field.EndY, out linear)) return false;
-                    linear = linear!.WithColorInterpolation(ColorInterpolation).WithSeparateAlphaInterpolation();
+                    linear = OfficeLinearGradient.CreateSpread(field.StartX, field.StartY, field.EndX, field.EndY, Stops, SpreadMode,
+                        ColorInterpolation, interpolateAlphaSeparately: true, MaximumGradientStops);
+                    if (linear == null) return false;
+                    linear = linear.WithColorInterpolation(ColorInterpolation).WithSeparateAlphaInterpolation();
                     return true;
                 }
                 double diagonal = Math.Sqrt((viewportWidth * viewportWidth) + (viewportHeight * viewportHeight)) / Math.Sqrt(2D);
@@ -534,7 +530,7 @@ public static partial class OfficeSvgDrawingReader {
                     radial = new OfficeRadialGradient(first.X, first.Y, radius1, second.X, second.Y, radius2, Stops)
                         .TransformCoordinates(radialCoordinates);
                 }
-                if (UseFirstRadialIntersection && SpreadMode == SvgGradientSpreadMode.Pad && radial.StartRadiusX == 0D) {
+                if (UseFirstRadialIntersection && SpreadMode == OfficeGradientSpreadMode.Pad && radial.StartRadiusX == 0D) {
                     radial = radial.WithFirstIntersection();
                 }
                 if (!TryCreateRadialSpread(radial, shape, out radial)) return false;

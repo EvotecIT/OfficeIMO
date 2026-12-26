@@ -305,7 +305,7 @@ internal static partial class RtfSemanticReader {
 
         private void BeginPageBorder(CharacterState state, RtfPageBorderSide side) {
             state.CurrentPageBorderSide = side;
-            state.CurrentParagraphBorderSide = null;
+            state.CurrentParagraphBorderSides = null;
             _currentRowBorderSide = null;
             _pendingCellProperties.CurrentBorderSide = null;
             EnsureCurrentSection().PageSetup.PageBorders.GetBorder(side).Style = RtfPageBorderStyle.Single;

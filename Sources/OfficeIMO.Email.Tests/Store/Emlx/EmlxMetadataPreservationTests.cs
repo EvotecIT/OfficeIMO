@@ -29,7 +29,7 @@ public sealed class EmlxMetadataPreservationTests {
         using var output = new MemoryStream();
         EmailSaveReport result = new EmailStoreEmlxWriter().Write(original, output);
         result.ThrowIfLoss();
-        EmailDocument rewritten = new EmailStoreReader().Read(output, "rewritten.emlx").Store.Folders.Single().Items.Single().Document;
+        EmailDocument rewritten = EmailStore.ReadAll(output, "rewritten.emlx").Store.Folders.Single().Items.Single().Document;
 
         IReadOnlyDictionary<string, object?> values = Metadata(rewritten);
         Assert.Equal(1L << 40, values["flags"]);
@@ -61,7 +61,7 @@ public sealed class EmlxMetadataPreservationTests {
         document.Properties["Emlx:Metadata"] = exact;
         using var output = new MemoryStream();
         new EmailStoreEmlxWriter().Write(document, output).ThrowIfLoss();
-        EmailDocument rewritten = new EmailStoreReader().Read(output, "edited.emlx")
+        EmailDocument rewritten = EmailStore.ReadAll(output, "edited.emlx")
             .Store.Folders.Single().Items.Single().Document;
         Assert.Equal("new", Metadata(rewritten)["vendor"]);
         Assert.False(Metadata(rewritten).ContainsKey("remove"));
@@ -86,13 +86,50 @@ public sealed class EmlxMetadataPreservationTests {
             Assert.Equal(new byte[] { 123 }, output.ToArray());
         } else {
             Assert.Equal(EmailConversionLossDisposition.Accepted, result.LossDisposition);
-            EmailDocument loaded = new EmailStoreReader().Read(output, "opaque.emlx").Store.Folders.Single().Items.Single().Document;
+            EmailDocument loaded = EmailStore.ReadAll(output, "opaque.emlx").Store.Folders.Single().Items.Single().Document;
             Assert.Equal(raw, Assert.IsType<byte[]>(loaded.Properties["Emlx:RawMetadata"]));
             using var second = new MemoryStream();
             await writer.WriteAsync(loaded, second);
-            EmailDocument reloaded = new EmailStoreReader().Read(second, "opaque-again.emlx").Store.Folders.Single().Items.Single().Document;
+            EmailDocument reloaded = EmailStore.ReadAll(second, "opaque-again.emlx").Store.Folders.Single().Items.Single().Document;
             Assert.Equal(raw, Assert.IsType<byte[]>(reloaded.Properties["Emlx:RawMetadata"]));
         }
+    }
+
+    [Theory]
+    [InlineData(OfficeLossPolicy.Fail, false)]
+    [InlineData(OfficeLossPolicy.Report, false)]
+    [InlineData(OfficeLossPolicy.Report, true)]
+    public void APropertyListTheReaderWouldRefuseIsReportedAndNotWritten(OfficeLossPolicy policy, bool longSubject) {
+        // As values of a binary property list, which has no such limit, these fit in the source file.
+        EmailDocument document = Read(Convert.FromBase64String(BinaryFixture), out _);
+        var exact = Metadata(document).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        exact["bytes"] = new byte[4 * 1024 * 1024];
+        document.Properties["Emlx:Metadata"] = exact;
+        document.MessageMetadata.IsRead = true;
+        // Each of these takes five characters in XML.
+        if (longSubject) document.Subject = new string('&', 900_000);
+        using var output = new MemoryStream();
+
+        EmailSaveReport result = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { LossPolicy = policy }).Write(document, output);
+
+        EmailDiagnostic loss = Assert.Single(result.NativeDiagnostics, item => item.Code == "EMAIL_EMLX_METADATA_TOO_LARGE");
+        if (policy == OfficeLossPolicy.Fail) {
+            Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
+            Assert.Equal(0, output.Length);
+            return;
+        }
+        Assert.Equal(OfficeConversionLossKind.Omission, loss.LossKind);
+        Assert.Equal(EmailConversionLossDisposition.Accepted, result.LossDisposition);
+        if (longSubject) {
+            Assert.DoesNotContain("<plist", Encoding.ASCII.GetString(output.ToArray()), StringComparison.Ordinal);
+            return;
+        }
+        EmailStoreReadResult read = EmailStore.ReadAll(output, "written.emlx");
+        Assert.Empty(read.Diagnostics);
+        EmailDocument written = read.Store.Folders.Single().Items.Single().Document;
+        Assert.Equal("Original", written.Subject);
+        Assert.True(written.MessageMetadata.IsRead);
+        Assert.DoesNotContain("bytes", Metadata(written).Keys);
     }
 
     [Fact]
@@ -103,7 +140,7 @@ public sealed class EmlxMetadataPreservationTests {
         Assert.Empty(result.Diagnostics);
         using var output = new MemoryStream();
         new EmailStoreEmlxWriter().Write(original, output).ThrowIfLoss();
-        EmailDocument rewritten = new EmailStoreReader().Read(output, "integers.emlx").Store.Folders.Single().Items.Single().Document;
+        EmailDocument rewritten = EmailStore.ReadAll(output, "integers.emlx").Store.Folders.Single().Items.Single().Document;
         foreach (long value in new[] { 128L, 255L, 32768L, 65535L, 2147483648L, 4294967295L, -1L, -2L }) {
             string key = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
             Assert.Equal(value, Metadata(original)[key]);
@@ -116,7 +153,7 @@ public sealed class EmlxMetadataPreservationTests {
         byte[] metadata = Convert.FromBase64String(BinaryFixture);
         using var input = Envelope(metadata);
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailStoreReader(new EmailStoreReaderOptions { MaxPropertiesPerItem = 2 }).Read(input, "bounded.emlx"));
+            EmailStore.ReadAll(input, "bounded.emlx", new EmailStoreReaderOptions { MaxPropertiesPerItem = 2 }));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem), error.LimitName);
     }
 
@@ -141,7 +178,7 @@ public sealed class EmlxMetadataPreservationTests {
 
     private static EmailDocument Read(byte[] metadata, out EmailStoreReadResult result) {
         using var input = Envelope(metadata);
-        result = new EmailStoreReader().Read(input, "fixture.emlx");
+        result = EmailStore.ReadAll(input, "fixture.emlx");
         return Assert.Single(Assert.Single(result.Store.Folders).Items).Document;
     }
 

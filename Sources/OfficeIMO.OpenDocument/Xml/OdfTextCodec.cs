@@ -61,10 +61,15 @@ internal static partial class OdfTextCodec {
     }
 
     internal static string ReadJoined(IEnumerable<XElement> elements) {
+        int remaining = MaximumDecodedCharacters;
+        return ReadJoined(elements, ref remaining);
+    }
+
+    /// <summary>Reads elements as lines while charging a budget that the caller shares between several reads.</summary>
+    internal static string ReadJoined(IEnumerable<XElement> elements, ref int remaining) {
         ArgumentNullException.ThrowIfNull(elements);
         var builder = new StringBuilder();
         bool first = true;
-        int remaining = MaximumDecodedCharacters;
         foreach (XElement element in elements) {
             if (element == null) throw new ArgumentException("Text elements cannot contain null entries.", nameof(elements));
             if (!first) {

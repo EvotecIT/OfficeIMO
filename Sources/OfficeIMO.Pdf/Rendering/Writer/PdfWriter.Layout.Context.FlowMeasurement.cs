@@ -34,6 +34,7 @@ internal static partial class PdfWriter {
             double savedY = y;
             var savedFloats = floatingTables.ToArray();
             var savedPictures = pictureAnchors.Working.ToArray();
+            var savedDisplacements = pictureAnchors.Displacements.ToArray();
             try {
                 if (initialY.HasValue) {
                     y = initialY.Value;
@@ -57,6 +58,9 @@ internal static partial class PdfWriter {
                         else measuredNonFlowTablePaint = true;
                         continue;
                     }
+                    RecordPictureDisplacement(block, frameX, frameWidth, fontSize);
+                    double flowTop = y;
+                    if (block is TableBlock table) ClearMeasuredTableOfPictures(table, frameX, frameWidth);
                     double? height = block is RichParagraphBlock paragraph &&
                         (floatingTables.Count > savedFloats.Length || HasPictureExclusions || HasParagraphPictures(EffectiveParagraphStyle(paragraph)))
                         ? MeasurePictureParagraph(paragraph, frameX, frameWidth, fontSize)
@@ -66,10 +70,11 @@ internal static partial class PdfWriter {
                     }
 
                     if (block is TableBlock overlay && RestoresMeasuredTableFlow(
-                        overlay.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light(), height.Value,
+                        overlay.GetLayoutStyle(currentOpts), height.Value,
                         y - currentOpts.MarginBottom.ToPoints())) {
                         if (isRunningContent)
                             measuredRunningPaintBottom = Math.Min(measuredRunningPaintBottom, y - height.Value);
+                        y = flowTop;
                         continue;
                     }
 
@@ -94,6 +99,8 @@ internal static partial class PdfWriter {
                 floatingTables.Clear(); floatingTables.AddRange(savedFloats);
                 pictureAnchors.Working.Clear();
                 foreach (var entry in savedPictures) pictureAnchors.Working.Add(entry.Key, entry.Value);
+                pictureAnchors.Displacements.Clear();
+                foreach (var entry in savedDisplacements) pictureAnchors.Displacements.Add(entry.Key, entry.Value);
             }
         }
 
@@ -146,6 +153,7 @@ internal static partial class PdfWriter {
             }
 
             if (block is FlowBlock flow) {
+                if (IsHiddenOccurrence(flow)) return 0D;
                 IReadOnlyList<IPdfBlock>? flowBlocks = flow.StaticBlocks;
                 if (flow.IsReplayable || flow.Options.ShowIf != null ||
                     flow.Options.MinimumRemainingHeight.ToPoints() > 0D ||

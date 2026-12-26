@@ -74,6 +74,7 @@ public class SpreadsheetNumberFormatDisplayContractsTests {
     [Fact]
     public void FractionalSecondTimeFormatsStayTimes() {
         Assert.Equal("12:00:00.00", SpreadsheetNumberFormatDisplay.FormatSerialValue(0.5, "hh:mm:ss.00"));
+        Assert.Equal("00:00:01", SpreadsheetNumberFormatDisplay.FormatSerialValue(46027 + 1.4996 / 86400, "hh:mm:ss"));
         Assert.Equal("0.50", SpreadsheetNumberFormatDisplay.FormatSerialValue(0.5, "0.00"));
     }
 

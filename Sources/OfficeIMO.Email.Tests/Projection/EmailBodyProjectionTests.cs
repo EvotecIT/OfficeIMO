@@ -102,7 +102,7 @@ public sealed class EmailBodyProjectionTests {
             Length = 3
         });
 
-        EmailBodyProjectionResult result = EmailBodyProjection.Create(document);
+        EmailBodyProjectionResult result = document.ProjectBody();
 
         Assert.Equal(EmailBodySourceKind.Html, result.SourceKind);
         Assert.DoesNotContain("<script", result.Html, StringComparison.OrdinalIgnoreCase);
@@ -129,7 +129,7 @@ public sealed class EmailBodyProjectionTests {
         var document = EmailDocument.Create();
         document.Body.Html = doctype + "<html><body><p>Hello</p></body></html>";
 
-        EmailBodyProjectionResult result = EmailBodyProjection.Create(document);
+        EmailBodyProjectionResult result = document.ProjectBody();
 
         // A browser renders a message without a doctype in quirks mode.
         Assert.StartsWith(expected, result.Html, StringComparison.Ordinal);
@@ -161,7 +161,7 @@ public sealed class EmailBodyProjectionTests {
             Length = 2
         });
 
-        EmailBodyProjectionResult result = EmailBodyProjection.Create(document);
+        EmailBodyProjectionResult result = document.ProjectBody();
 
         Assert.Contains("src=\"cid:logo@example.test\"", result.Html, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("src=\"cid:banner@example.test\"", result.Html, StringComparison.OrdinalIgnoreCase);
@@ -186,7 +186,7 @@ public sealed class EmailBodyProjectionTests {
             Length = 1
         });
 
-        EmailBodyProjectionResult result = EmailBodyProjection.Create(document);
+        EmailBodyProjectionResult result = document.ProjectBody();
         string alias = Assert.Single(result.Document.CreateDocumentForConversion()
             .QuerySelectorAll("img[src]")).GetAttribute("src")!;
 
@@ -207,7 +207,7 @@ public sealed class EmailBodyProjectionTests {
             Length = 1
         });
 
-        EmailBodyProjectionResult result = EmailBodyProjection.Create(document);
+        EmailBodyProjectionResult result = document.ProjectBody();
         string alias = Assert.Single(result.Document.CreateDocumentForConversion()
             .QuerySelectorAll("img[src]")).GetAttribute("src")!;
 
@@ -223,7 +223,7 @@ public sealed class EmailBodyProjectionTests {
             "<img id='file' src='file:///tmp/image.png'><img id='cid' src='cid:logo'>" +
             "<img id='data' src='data:image/png;base64,AQ=='>";
 
-        EmailBodyProjectionResult result = EmailBodyProjection.Create(document,
+        EmailBodyProjectionResult result = document.ProjectBody(
             new EmailBodyProjectionOptions {
                 RemoteResourcePolicy = EmailRemoteResourcePolicy.AllowByConsumerResolver
             });
@@ -244,15 +244,15 @@ public sealed class EmailBodyProjectionTests {
         document.Body.Html = "<p>html choice</p>";
         document.Body.Rtf = @"{\rtf1\ansi rtf choice}";
 
-        EmailBodyProjectionResult reader = EmailBodyProjection.Create(document,
+        EmailBodyProjectionResult reader = document.ProjectBody(
             new EmailBodyProjectionOptions {
                 SelectionPolicy = EmailBodySelectionPolicy.PlainTextFirst
             });
-        EmailBodyProjectionResult renderer = EmailBodyProjection.Create(document,
+        EmailBodyProjectionResult renderer = document.ProjectBody(
             new EmailBodyProjectionOptions {
                 SelectionPolicy = EmailBodySelectionPolicy.Richest
             });
-        EmailBodyProjectionResult rtf = EmailBodyProjection.Create(document,
+        EmailBodyProjectionResult rtf = document.ProjectBody(
             new EmailBodyProjectionOptions {
                 SelectionPolicy = EmailBodySelectionPolicy.RtfFirst
             });
@@ -275,7 +275,7 @@ public sealed class EmailBodyProjectionTests {
             Content = new byte[] { 1, 2, 3, 4 },
             Length = 4
         });
-        EmailBodyProjectionResult result = EmailBodyProjection.Create(document,
+        EmailBodyProjectionResult result = document.ProjectBody(
             new EmailBodyProjectionOptions { MaxResourceBytes = 3 });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
@@ -291,7 +291,7 @@ public sealed class EmailBodyProjectionTests {
             new byte[] { 2 });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailBodyProjection.Create(document,
+            document.ProjectBody(
                 new EmailBodyProjectionOptions { MaxResourceCount = 1 }));
 
         Assert.Equal("EmailBodyProjectionOptions.MaxResourceCount", exception.LimitName);
@@ -305,7 +305,7 @@ public sealed class EmailBodyProjectionTests {
             new byte[] { 4, 5, 6 });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailBodyProjection.Create(document,
+            document.ProjectBody(
                 new EmailBodyProjectionOptions { MaxTotalResourceBytes = 5 }));
 
         Assert.Equal("EmailBodyProjectionOptions.MaxTotalResourceBytes", exception.LimitName);
@@ -316,7 +316,7 @@ public sealed class EmailBodyProjectionTests {
     public void Open_stream_enforces_actual_size_when_declared_length_is_unknown() {
         EmailDocument document = CreateInlineResourceDocument(new byte[] { 1, 2, 3, 4 });
         document.Attachments[0].Length = 0;
-        EmailBodyResource resource = EmailBodyProjection.Create(document,
+        EmailBodyResource resource = document.ProjectBody(
             new EmailBodyProjectionOptions { MaxResourceBytes = 3 }).Resources[0];
 
         using Stream source = resource.OpenReadStream();
@@ -335,7 +335,7 @@ public sealed class EmailBodyProjectionTests {
             new byte[] { 4, 5, 6 });
         document.Attachments[0].Length = 0;
         document.Attachments[1].Length = 0;
-        EmailBodyProjectionResult projection = EmailBodyProjection.Create(document,
+        EmailBodyProjectionResult projection = document.ProjectBody(
             new EmailBodyProjectionOptions { MaxTotalResourceBytes = 5 });
 
         using (var first = new MemoryStream()) {
@@ -353,7 +353,7 @@ public sealed class EmailBodyProjectionTests {
     [Fact]
     public async Task Open_stream_honors_operation_and_read_cancellation() {
         EmailDocument document = CreateInlineResourceDocument(new byte[] { 1, 2, 3 });
-        EmailBodyResource resource = EmailBodyProjection.Create(document).Resources[0];
+        EmailBodyResource resource = document.ProjectBody().Resources[0];
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
@@ -369,7 +369,7 @@ public sealed class EmailBodyProjectionTests {
         document.Attachments[0].Content = null;
         document.Attachments[0].ContentSource = content;
         document.Attachments[0].Length = 0;
-        EmailBodyResource resource = EmailBodyProjection.Create(document,
+        EmailBodyResource resource = document.ProjectBody(
             new EmailBodyProjectionOptions { MaxResourceBytes = 3 }).Resources[0];
         var buffer = new byte[] { 9, 9, 9, 9 };
 
@@ -399,7 +399,7 @@ public sealed class EmailBodyProjectionTests {
         document.Attachments[1].Content = null;
         document.Attachments[1].ContentSource = secondContent;
         document.Attachments[1].Length = 0;
-        EmailBodyProjectionResult projection = EmailBodyProjection.Create(document,
+        EmailBodyProjectionResult projection = document.ProjectBody(
             new EmailBodyProjectionOptions { MaxTotalResourceBytes = 3 });
 
         Assert.Equal(new byte[] { 1, 2, 3 }, projection.Resources[0].ReadAllBytes());
@@ -421,7 +421,7 @@ public sealed class EmailBodyProjectionTests {
         document.Attachments[0].Content = null;
         document.Attachments[0].ContentSource = content;
         document.Attachments[0].Length = 0;
-        EmailBodyResource resource = EmailBodyProjection.Create(document).Resources[0];
+        EmailBodyResource resource = document.ProjectBody().Resources[0];
         using var cancellation = new CancellationTokenSource();
         using Stream source = await resource.OpenReadStreamAsync(cancellation.Token);
         Task<int> read = source.ReadAsync(new byte[1], 0, 1, CancellationToken.None);
@@ -439,7 +439,7 @@ public sealed class EmailBodyProjectionTests {
         document.Attachments[0].Content = null;
         document.Attachments[0].ContentSource = content;
         document.Attachments[0].Length = 0;
-        EmailBodyResource resource = EmailBodyProjection.Create(document).Resources[0];
+        EmailBodyResource resource = document.ProjectBody().Resources[0];
         using Stream first = await resource.OpenReadStreamAsync();
         using Stream waiting = await resource.OpenReadStreamAsync();
         using var cancellation = new CancellationTokenSource();
@@ -468,7 +468,7 @@ public sealed class EmailBodyProjectionTests {
         document.Attachments[1].Content = null;
         document.Attachments[1].ContentSource = secondContent;
         document.Attachments[1].Length = 0;
-        EmailBodyProjectionResult projection = EmailBodyProjection.Create(document,
+        EmailBodyProjectionResult projection = document.ProjectBody(
             new EmailBodyProjectionOptions { MaxTotalResourceBytes = 2 });
         using Stream first = await projection.Resources[0].OpenReadStreamAsync();
         using Stream second = await projection.Resources[1].OpenReadStreamAsync();
@@ -494,7 +494,7 @@ public sealed class EmailBodyProjectionTests {
             new byte[] { 1, 2 },
             new byte[] { 3, 4 });
 
-        EmailBodyProjectionResult projection = EmailBodyProjection.Create(document,
+        EmailBodyProjectionResult projection = document.ProjectBody(
             new EmailBodyProjectionOptions {
                 IncludeResources = false,
                 MaxResourceCount = 1,

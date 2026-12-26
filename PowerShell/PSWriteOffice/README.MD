@@ -61,6 +61,20 @@ Read rows back from a workbook:
 Import-OfficeExcel -Path .\Processes.xlsx | Sort-Object CPU -Descending | Select-Object -First 5
 ```
 
+Move browser bookmarks to a new PC, or to another browser:
+
+```powershell
+# On the old PC
+Get-OfficeBrowserProfile -Browser Chrome | Backup-OfficeBrowserProfile -Path .\old-pc.zip
+
+# On the new PC, with Edge closed
+$target = Get-OfficeBrowserProfile -Browser Edge | Where-Object IsDefault
+Get-OfficeBrowserProfile -Path .\old-pc.zip | Get-OfficeBrowserBookmark | Merge-OfficeBrowserBookmark |
+    Restore-OfficeBrowserBookmark -Profile $target
+```
+
+These commands never read passwords, cookies, form data, payment cards or sign-in tokens.
+
 ## Word
 
 Inside a content block, each command adds to the document. The block saves and closes the file when it ends:

@@ -10,15 +10,27 @@ internal static partial class PdfWriter {
             if (padding.HasValue) scope.Style.ContinuationPaddingTopOverride = padding;
         }
 
-        /// <summary>Resolves a continued native grid's own outward paint without mutating captured frame styles during preview.</summary>
+        /// <summary>
+        /// Resolves the space above a continued table without mutating captured frame styles during preview. Every part
+        /// of the table's first row has the whole cell gap above it, other rows have half of it.
+        /// </summary>
         private static double? ResolveTableFrameContinuationTopPadding(ContainerBlock container, int rowIndex) {
-            if (container.FrameTableTopOutsets is not { } outsets || outsets.Count == 0 || container.FrameTable is not { } table)
-                return null;
+            if (container.FrameTable is not { } table) return null;
+            if (container.FrameTableTopOutsets is not { Count: > 0 } outsets)
+                return rowIndex == 0 ? container.Style.PaddingTopOverride : container.FrameTableContinuationTopPadding;
             PdfTableStyle style = table.Style!;
             bool repeatsHeader = GetTableRepeatHeaderRowCount(style) > 0 && rowIndex >= style.HeaderRowCount;
             int firstRow = repeatsHeader ? 0 : Math.Min(rowIndex, outsets.Count - 1);
             return outsets[firstRow];
         }
+
+        /// <summary>
+        /// The rest of the closing gap that every fragment of a spaced table's last row keeps below it. Fragments of
+        /// other rows need only the part that the frame already reserves.
+        /// </summary>
+        private double GetLastRowFrameClosing(TableBlock table, int rowIndex) =>
+            rowIndex == table.Rows.Count - 1 && tableFrameScopes.TryGetValue(table, out ContainerRenderScope? scope) &&
+            scope.Style.ContinuationPaddingBottomOverride != null ? GetUnreservedClosingPadding(scope.Style) : 0D;
 
         private void RecordTableFrameContentBottom(TableBlock table, double bottom) {
             if (tableFrameScopes.TryGetValue(table, out ContainerRenderScope? scope))

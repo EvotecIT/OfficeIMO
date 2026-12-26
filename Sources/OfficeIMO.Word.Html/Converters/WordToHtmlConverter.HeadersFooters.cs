@@ -60,7 +60,10 @@ namespace OfficeIMO.Word.Html {
             Action resetParagraphFlow,
             WordHtmlExportOptions options,
             CancellationToken cancellationToken) {
-            if (headerFooter == null || !HasRenderableHeaderFooterContent(headerFooter)) {
+            if (headerFooter == null) return;
+            IReadOnlyList<WordElement> stored = headerFooter.Elements;
+            IReadOnlyList<WordElement> elements = WordDocumentTraversal.ExpandBlockContentControls(stored, cancellationToken, includeGalleries: true);
+            if (!HasRenderableHeaderFooterContent(elements)) {
                 return;
             }
 
@@ -83,7 +86,11 @@ namespace OfficeIMO.Word.Html {
             // Elements holds one object per run or content control of a paragraph, and each one writes the whole paragraph.
             // The one that carries the paragraph's bookmark is preferred, as in the document body.
             var appendedParagraphs = new HashSet<WordParagraph>(ParagraphElementComparer.Instance);
-            var elements = headerFooter.Elements.ToList();
+            if (!ReferenceEquals(elements, stored)) {
+                AddExportDiagnostic(options, "block-content-control-flattened",
+                    "Word block content controls were exported as static content. Their editing behavior is not represented in HTML.",
+                    OfficeConversionLossKind.Approximation);
+            }
             for (int index = 0; index < elements.Count; index++) {
                 var child = elements[index];
                 cancellationToken.ThrowIfCancellationRequested();
@@ -107,8 +114,8 @@ namespace OfficeIMO.Word.Html {
             parent.AppendChild(element);
         }
 
-        private static bool HasRenderableHeaderFooterContent(WordHeaderFooter headerFooter) {
-            foreach (var element in headerFooter.Elements) {
+        private static bool HasRenderableHeaderFooterContent(IReadOnlyList<WordElement> elements) {
+            foreach (var element in elements) {
                 if (element is WordParagraph paragraph) {
                     if (IsRenderableHeaderFooterParagraph(paragraph)) {
                         return true;

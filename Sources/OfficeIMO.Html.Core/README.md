@@ -1,6 +1,6 @@
 # OfficeIMO.Html.Core
 
-Owned HTML document, node, mutation, CSS syntax, typed value, and selected selector contracts. This package has no third-party runtime dependencies and does not load resources or execute scripts. HTML parsing and serialization, plus selector features outside the owned subset, are supplied through explicit providers.
+Owned HTML document, node, mutation, CSS syntax, typed value, and selected selector contracts. Documents keep their standards, limited-quirks or quirks mode. This package has no third-party runtime dependencies, needs no graphics library or browser, and does not load resources or execute scripts. HTML parsing and serialization, plus selector features outside the owned subset, are supplied through explicit providers.
 
 ```sh
 dotnet add package OfficeIMO.Html.Core

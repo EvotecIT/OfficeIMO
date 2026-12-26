@@ -5,6 +5,7 @@ internal sealed class HtmlCssProcessingBudget {
     private readonly HtmlConversionLimits _limits;
     private readonly bool _hasConfiguredLimits;
     private readonly System.Func<string, bool>? _selectorPresence;
+    private readonly System.Func<OfficeIMO.Html.Css.IHtmlCssSelectorElement, string, bool>? _providerMatcher;
     private long _declarations;
     private long _rules;
     private long _ruleCandidates;
@@ -16,13 +17,26 @@ internal sealed class HtmlCssProcessingBudget {
         _hasConfiguredLimits = limits != null;
         _limits = (limits ?? new HtmlConversionLimits()).Clone();
         _selectorPresence = selectorPresence;
-        SelectorMatchContext = new OfficeIMO.Html.Css.HtmlCssSelectorMatchContext(
+        TreeSelectorElements = SelectorElements;
+        _providerMatcher = providerMatcher;
+        SelectorMatchContext = TreeSelectorMatchContext = new OfficeIMO.Html.Css.HtmlCssSelectorMatchContext(
             RecordSelectorEvaluation, default, providerMatcher);
     }
 
     internal OfficeIMO.Html.Css.HtmlCssSelectorMatchContext SelectorMatchContext { get; }
 
     internal HtmlComputedStyleEngine.AngleSharpSelectorElementCache SelectorElements { get; } = new();
+
+    /// <summary>Elements whose ancestors stay inside their shadow tree; the same as <see cref="SelectorElements"/> without shadow trees.</summary>
+    internal HtmlComputedStyleEngine.AngleSharpSelectorElementCache TreeSelectorElements { get; private set; }
+
+    /// <summary>Match state for <see cref="TreeSelectorElements"/>. It retains elements, so the two views cannot share one.</summary>
+    internal OfficeIMO.Html.Css.HtmlCssSelectorMatchContext TreeSelectorMatchContext { get; private set; }
+
+    internal void SeparateShadowTrees() {
+        TreeSelectorElements = new HtmlComputedStyleEngine.AngleSharpSelectorElementCache { FollowsShadowTrees = true };
+        TreeSelectorMatchContext = new OfficeIMO.Html.Css.HtmlCssSelectorMatchContext(RecordSelectorEvaluation, default, _providerMatcher);
+    }
 
     internal HtmlComputedStyleEngine.ProviderDeclarationQueryCache ProviderDeclarationQueries { get; } = new();
 

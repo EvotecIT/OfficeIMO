@@ -46,10 +46,10 @@ public partial class DrawingTests {
     }
 
     [Fact]
-    public void OfficeSvgDrawingReader_DiagnosesObjectBoundingBoxMasksInsteadOfApplyingWrongCoordinates() {
+    public void OfficeSvgDrawingReader_PlacesDefaultMaskRegionOnTheReferencingObject() {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 4'><defs>"
-            + "<mask id='default-units'><rect width='1' height='1' fill='white'/></mask></defs>"
-            + "<rect width='10' height='4' fill='red' mask='url(#default-units)'/></svg>";
+            + "<mask id='default-units'><rect width='8' height='4' fill='white'/></mask></defs>"
+            + "<rect x='6' width='4' height='4' fill='red' mask='url(#default-units)'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
             Encoding.UTF8.GetBytes(svg), null,
@@ -57,10 +57,10 @@ public partial class DrawingTests {
             out int unsupported));
 
         Assert.NotNull(drawing);
-        Assert.Equal(1, unsupported);
-        OfficeDrawingEffectGroup effect = Assert.Single(drawing!.Elements.OfType<OfficeDrawingEffectGroup>());
-        Assert.Null(effect.SoftMask);
-        Assert.Single(effect.Drawing.Shapes);
+        Assert.Equal(0, unsupported);
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!, background: OfficeColor.White);
+        Assert.Equal(OfficeColor.Red, image.GetPixel(7, 2));
+        Assert.Equal(OfficeColor.White, image.GetPixel(9, 2));
     }
 
     [Fact]

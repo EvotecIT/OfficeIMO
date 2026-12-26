@@ -59,7 +59,7 @@ namespace OfficeIMO.Word.Html {
         /// measured in the font it is exported in: the function gets each run, or null for the paragraph mark.
         /// </summary>
         internal static double GetParagraphSingleLineRatio(WordParagraph paragraph, Func<WordParagraph?, string?>? exportedFont = null,
-            WordContentControlExpansion expansion = WordContentControlExpansion.None) {
+            WordContentControlExpansion expansion = WordContentControlExpansion.Pictures) {
             double? tallest = null;
             // Only the font is resolved: every paragraph is measured, so the rest of the formatting would cost for nothing.
             foreach (WordParagraph run in paragraph.GetRuns(expansion)) {

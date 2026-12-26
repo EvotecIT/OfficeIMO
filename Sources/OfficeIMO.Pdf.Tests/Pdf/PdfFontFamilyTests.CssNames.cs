@@ -25,6 +25,31 @@ public partial class PdfFontFamilyTests {
             OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(bytes)).GetPixels());
     }
 
+    [Fact]
+    public void NamedFontRequestsFollowFamiliesAndSubstitutionsRegisteredAfterALookup() {
+        const string request = "Preferred, Second";
+        byte[] narrow = ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 400, 'B');
+        byte[] wide = ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 900, 'B');
+        var options = new PdfCreateOptions();
+        Assert.False(options.HasNamedFontFamily(request));
+
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Second", narrow));
+        Assert.Equal("Second", Resolve(options));
+        PdfCreateOptions clone = options.Clone();
+        clone.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Preferred", wide));
+        Assert.Equal("Preferred", Resolve(clone));
+        Assert.Equal("Second", Resolve(options));
+
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Other", wide));
+        options.RegisterFontFamilySubstitution("Preferred", "Other");
+        Assert.Equal("Other", Resolve(options));
+
+        static string Resolve(PdfCreateOptions options) {
+            Assert.True(options.TryResolveNamedFontFace(request, false, false, out PdfNamedFontFace face));
+            return face.FamilyName;
+        }
+    }
+
     [Theory]
     [InlineData("comma-registered")]
     [InlineData("comma-unregistered")]

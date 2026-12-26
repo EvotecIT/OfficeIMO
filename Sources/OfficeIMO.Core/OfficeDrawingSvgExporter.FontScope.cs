@@ -7,7 +7,8 @@ internal static partial class OfficeDrawingSvgExporter {
     // names when necessary, and scope them for inline pages sharing a document.
     private static string ScopeEmbeddedFontFamilies(string svg, OfficeFontFaceCollection fonts,
         string prefix, CancellationToken cancellationToken) {
-        if (fonts.Faces.Count == 0 || !ContainsFontFamilyAttribute(svg)) return svg;
+        bool generatedNames = svg.IndexOf(OfficeFontFaceCollection.GeneratedNameMarker, StringComparison.Ordinal) >= 0;
+        if (fonts.Faces.Count == 0 && !generatedNames || !ContainsFontFamilyAttribute(svg)) return svg;
         var families = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var face in fonts.Faces) {
             if (!face.AllowsOutlineEmbedding) continue;
@@ -16,18 +17,21 @@ internal static partial class OfficeDrawingSvgExporter {
         }
         // Parse only markup produced above by our renderer, never external SVG.
         var root = XElement.Parse(svg, LoadOptions.PreserveWhitespace);
-        bool changed = false;
+        bool changed = generatedNames && prefix.Length == 0 && SeparateInstalledFamilies(root, families);
         foreach (var element in root.DescendantsAndSelf()) {
             cancellationToken.ThrowIfCancellationRequested();
             var attribute = element.Attribute("font-family");
             if (attribute == null) continue;
             var names = OfficeFontFamilyParser.ParseCssReferences(attribute.Value);
-            if (!names.Any(name => families.ContainsKey(name.Name))) continue;
+            if (!names.Any(name => families.ContainsKey(name.Name) || GetExternalFamily(name.Name) != name.Name)) continue;
             string reference = string.Join(", ", names.Select(name => {
                 if (!name.IsQuoted && IsGenericCssFamily(name.Name)) return name.Name;
-                return prefix.Length > 0 && families.TryGetValue(name.Name, out var scoped)
-                    ? QuoteCssFamily(scoped)
-                    : name.IsQuoted || RequiresQuotedCssFamily(name.Name) ? QuoteCssFamily(name.Name) : name.Name;
+                if (families.TryGetValue(name.Name, out var scoped)) {
+                    if (!scoped.Equals(name.Name, StringComparison.OrdinalIgnoreCase)) return QuoteCssFamily(scoped);
+                    return name.IsQuoted || RequiresQuotedCssFamily(name.Name) ? QuoteCssFamily(name.Name) : name.Name;
+                }
+                string external = GetExternalFamily(name.Name);
+                return name.IsQuoted && external == name.Name || RequiresQuotedCssFamily(external) ? QuoteCssFamily(external) : external;
             }));
             if (string.Equals(attribute.Value, reference, StringComparison.Ordinal)) continue;
             attribute.Value = reference;
@@ -35,7 +39,34 @@ internal static partial class OfficeDrawingSvgExporter {
         }
         cancellationToken.ThrowIfCancellationRequested();
         return changed ? root.ToString(SaveOptions.DisableFormatting) : svg;
+
+        // A viewer finds a font that the SVG does not embed by the name its document wrote.
+        string GetExternalFamily(string family) => families.ContainsKey(family) ? family : OfficeFontFaceCollection.GetAuthoredFamilyName(family);
     }
+
+    // An iframe can refer to the installed font of a family that the page embeds a face for. The embedded one gets
+    // another name, because both would otherwise use the same one.
+    private static bool SeparateInstalledFamilies(XElement root, Dictionary<string, string> families) {
+        var shared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var attribute in root.DescendantsAndSelf().Attributes("font-family")) {
+            foreach (var name in OfficeFontFamilyParser.ParseCssReferences(attribute.Value)) {
+                if (families.ContainsKey(name.Name)) continue;
+                string authored = OfficeFontFaceCollection.GetAuthoredFamilyName(name.Name);
+                if (authored != name.Name && families.ContainsKey(authored)) shared.Add(authored);
+            }
+        }
+        if (shared.Count == 0) return false;
+        foreach (string family in shared) {
+            string renamed = OfficeFontFaceCollection.CreateGeneratedName(families[family], OfficeFontFaceCollection.GeneratedNameMarker + "embedded");
+            string rule = FontFaceRuleStart(families[family]);
+            foreach (var style in root.Descendants().Where(element => element.Name.LocalName == "style"))
+                style.Value = style.Value.Replace(rule, FontFaceRuleStart(renamed));
+            families[family] = renamed;
+        }
+        return true;
+    }
+
+    private static string FontFaceRuleStart(string family) => "@font-face{font-family:" + QuoteCssFamily(family) + ";";
 
     // An XML attribute is its name, optional white space and '='. Style sheet declarations
     // use ':' instead, so markup without such an attribute needs no parse.

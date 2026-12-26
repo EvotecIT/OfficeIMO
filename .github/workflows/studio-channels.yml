@@ -1,0 +1,47 @@
+name: Check Studio channels
+
+# Keeps one issue open while Studio is behind the libraries or a download channel is behind Studio.
+# The daily run also starts what an earlier run had to leave, such as the Store update after the WinGet one.
+on:
+  schedule:
+    - cron: '41 6 * * *'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release-result:
+        description: Result of the release run that calls this one, which GitHub still lists as running.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  channels:
+    if: github.repository == 'EvotecIT/OfficeIMO' && (github.ref == 'refs/heads/master' || github.event_name == 'release')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      STUDIO_CATALOG_SUBMIT: ${{ vars.STUDIO_CATALOG_SUBMIT }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Start open website and store updates
+        if: github.event_name == 'schedule'
+        run: python Build/studio_release.py finish
+      - name: Open, update or close the issue
+        if: always()
+        env:
+          RELEASE_RESULT: ${{ inputs.release-result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python Build/studio_release.py channels --issue

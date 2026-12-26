@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 4798,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "JPEG 2000 images are decoded on several processor cores, so PDF pages that contain them turn into images faster. The pixels and memory limits are the same."
+}

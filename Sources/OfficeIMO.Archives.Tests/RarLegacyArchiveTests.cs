@@ -65,7 +65,7 @@ public sealed class RarLegacyArchiveTests {
         var budget = new ArchiveOperationBudget();
         using var inspection = ArchiveReader.Open(fixture, new ArchiveReaderOptions {
             MaxEntryBytes = length - 1,
-            DeferRarLegacyEntrySizeLimitUntilRead = true,
+            DeferSizeLimitsUntilRead = true,
             OperationBudget = budget
         });
         var entry = Assert.Single(inspection.Entries);

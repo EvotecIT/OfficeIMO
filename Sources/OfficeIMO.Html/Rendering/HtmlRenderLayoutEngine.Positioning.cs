@@ -13,6 +13,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderFlowBlock linked = AttachAnchorBoxFragment(OrderBoxFlowPaint(block), style, containingWidth, element);
         HtmlRenderFlowBlock effected = ApplyElementPaintEffects(linked, style, containingWidth, element, out bool effectStackingContext);
         string source = HtmlRenderStyleResolver.DescribeSource(element);
+        if (_usesBlendModes && !effectStackingContext && (style.Position is "fixed" or "sticky"
+            || style.Position is "relative" or "absolute" && !style.ZIndex.Equals("auto", StringComparison.OrdinalIgnoreCase))) {
+            IReadOnlyList<HtmlRenderVisual> isolated = IsolateBlending(effected.Visuals, source);
+            if (!ReferenceEquals(isolated, effected.Visuals)) effected = effected.WithVisuals(isolated);
+        }
         HtmlRenderFlowBlock positioned = ApplyPositioning(effected, style, containingWidth, containingHeight, source);
         if (style.Position == "relative" || style.Position == "sticky") {
             return positioned.WithStacking(ResolvePositionedZIndex(element, style), GetPositionedSourceOrder(element));

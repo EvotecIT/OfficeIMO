@@ -248,7 +248,9 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Value("Workbook extension metadata");
             }, (package, worksheetPart) => {
                 package.WorkbookPart!.Workbook.Append(new WorkbookExtensionList(
-                    new WorkbookExtension { Uri = "{4F3E2D1C-0000-4000-8000-000000000001}" }));
+                    new WorkbookExtension(new OpenXmlUnknownElement("test", "content", "urn:officeimo:test")) {
+                        Uri = "{4F3E2D1C-0000-4000-8000-000000000001}"
+                    }));
                 package.WorkbookPart!.Workbook.Save();
             });
         }
@@ -1490,7 +1492,9 @@ namespace OfficeIMO.Tests {
             PreflightPackageEdits.AssertSaveNotSupported("workbook metadata extensions", (document, sheet) => {
                 sheet.Cell(1, 1).Value("Metadata extension");
             }, (package, worksheetPart) => {
-                package.WorkbookPart!.AddNewPart<CellMetadataPart>();
+                using var metadata = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
+                    "<metadata xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><metadataTypes count=\"1\"><metadataType name=\"XLRICHVALUE\" minSupportedVersion=\"120000\"/></metadataTypes></metadata>"));
+                package.WorkbookPart!.AddNewPart<CellMetadataPart>().FeedData(metadata);
             });
         }
 
@@ -1961,27 +1965,15 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void LegacyXls_NativeSave_BlocksWorksheetImagesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("drawings, images, or charts", (document, sheet) => {
+        public void LegacyXls_NativeSave_BlocksUnreadableImagesBeforeWriting() {
+            AssertNativeXlsSaveNotSupported("the image format of the picture 'Broken'", (document, sheet) => {
                 sheet.Cell(1, 1).Value("Worksheet image");
-                sheet.AddImage(2, 1, new byte[] { 0x89, 0x50, 0x4E, 0x47 }, new OfficeIMO.Excel.ExcelImageOptions {
+                sheet.AddImage(2, 1, new byte[] { 0x01, 0x02, 0x03, 0x04 }, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
+                    Name = "Broken",
                     Width = OfficeIMO.OfficeLength.Pixels(24),
                     Height = OfficeIMO.OfficeLength.Pixels(16)
                 });
-            });
-        }
-
-        [Fact]
-        public void LegacyXls_NativeSave_BlocksChartsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("drawings, images, or charts", (document, sheet) => {
-                sheet.Cell(1, 1).Value("Month");
-                sheet.Cell(1, 2).Value("Value");
-                sheet.Cell(2, 1).Value("Jan");
-                sheet.Cell(2, 2).Value(10d);
-                sheet.Cell(3, 1).Value("Feb");
-                sheet.Cell(3, 2).Value(15d);
-                sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, HasHeaders = true, Title = "Chart" });
             });
         }
 

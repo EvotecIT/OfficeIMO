@@ -19,8 +19,8 @@ public static partial class WordRtfConverterExtensions {
             if (modelChild && (child.IsW("footnoteReference") || child.IsW("endnoteReference"))) {
                 hasContent |= AppendWordRunTextSpan(wordRun, textChildren, paragraph, ref previousRun, rtfDocument, revisionKind, revisionAuthorIndex);
                 RtfNote note = child.IsW("footnoteReference")
-                    ? CopyNote(wordRun.FootNoteView(child).Paragraphs, RtfNoteKind.Footnote, rtfDocument, revisionAuthorIndexes)
-                    : CopyNote(wordRun.EndNoteView(child).Paragraphs, RtfNoteKind.Endnote, rtfDocument, revisionAuthorIndexes);
+                    ? CopyNote(wordRun.FootNoteView(child).ContentParagraphs, RtfNoteKind.Footnote, rtfDocument, revisionAuthorIndexes)
+                    : CopyNote(wordRun.EndNoteView(child).ContentParagraphs, RtfNoteKind.Endnote, rtfDocument, revisionAuthorIndexes);
                 if (previousRun != null && previousRun.Note == null) {
                     previousRun.Note = note;
                 } else {
@@ -41,7 +41,7 @@ public static partial class WordRtfConverterExtensions {
 
             hasContent |= AppendWordRunTextSpan(wordRun, textChildren, paragraph, ref previousRun, rtfDocument, revisionKind, revisionAuthorIndex);
             foreach (WordImage wordImage in images) {
-                RtfImage? image = CreateRtfImage(wordImage, out _, out _);
+                RtfImage? image = CreateRtfImage(wordImage, out _, out _, out _);
                 if (image == null) continue;
                 CopyImage(image, paragraph.AddImage(image.Data, options: new RtfImageOptions { Format = image.Format }));
                 hasContent = true;

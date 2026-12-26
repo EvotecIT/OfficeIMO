@@ -102,10 +102,7 @@ namespace OfficeIMO.Word {
 
             var entries = new List<TocHeadingEntry>();
             var bookmarks = new TocBookmarkState(body);
-            var styles = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
-            foreach (OfficeXmlNode style in GetTocStylesRoot().Children(W, "style")) {
-                if (style.Attribute(W, "styleId") is { } id && !styles.ContainsKey(id)) styles.Add(id, style);
-            }
+            Dictionary<string, OfficeXmlNode> styles = ReadTocStyles();
 
             OfficeXmlNode control = SdtNode;
             var sectionStarts = new WordSectionPageStarts(body);
@@ -249,12 +246,23 @@ namespace OfficeIMO.Word {
             int pageNumber,
             out TocHeadingEntry? entry) {
             entry = null;
+            if (!TryReadTocEntry(instruction, tcEntryTypeFilter, out string text, out int level)) return false;
+
+            string bookmarkName = EnsureBookmark(paragraph, bookmarks, entryIndex);
+            entry = new TocHeadingEntry(text, level, pageNumber, bookmarkName, applyLevelRange: false);
+            return true;
+        }
+
+        /// <summary>Reads a TC field that this table lists: one with text, a valid level and the entry type the table asks for.</summary>
+        private static bool TryReadTocEntry(string instruction, string? tcEntryTypeFilter, out string text, out int level) {
+            text = string.Empty;
+            level = 1;
             WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(instruction);
             if (parsed.FieldType != WordFieldType.TC || parsed.Diagnostics.Count > 0) {
                 return false;
             }
 
-            string text = TrimFieldArgument(parsed.Instructions.FirstOrDefault());
+            text = TrimFieldArgument(parsed.Instructions.FirstOrDefault());
             if (text.Length == 0) {
                 return false;
             }
@@ -265,7 +273,6 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            int level = 1;
             string? levelValue = GetSingleSwitchValue(parsed, "\\l", normalizeQuotes: true);
             if (levelValue != null) {
                 if (!int.TryParse(levelValue, NumberStyles.None, CultureInfo.InvariantCulture, out int parsedLevel)) {
@@ -275,8 +282,6 @@ namespace OfficeIMO.Word {
                 level = ClampLevel(parsedLevel);
             }
 
-            string bookmarkName = EnsureBookmark(paragraph, bookmarks, entryIndex);
-            entry = new TocHeadingEntry(text, level, pageNumber, bookmarkName, applyLevelRange: false);
             return true;
         }
 
@@ -439,6 +444,14 @@ namespace OfficeIMO.Word {
         private OfficeXmlNode GetTocStylesRoot() =>
             WordPackageView.For(_document).Main?.FirstPart(WordPackageView.StylesRelationshipType)
                 ?.RootNamed(TocNamespace, "styles") ?? default;
+
+        private Dictionary<string, OfficeXmlNode> ReadTocStyles() {
+            var styles = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode style in GetTocStylesRoot().Children(TocNamespace, "style")) {
+                if (style.Attribute(TocNamespace, "styleId") is { } id && !styles.ContainsKey(id)) styles.Add(id, style);
+            }
+            return styles;
+        }
 
         private void AddCustomStyleAliases(Dictionary<string, int> levels, IReadOnlyDictionary<string, int> requestedNames) {
             const int W = TocNamespace;

@@ -351,10 +351,53 @@ public sealed class WordChartProjectionQualificationTests {
         Assert.True(chart.TryGetOfficeSnapshot(out _));
     }
 
+    [Fact]
+    public void Snapshot_IgnoresTheListStyleOfADataTable() {
+        using var document = WordDocument.Create();
+        var chart = document.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }) }));
+        WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.Chart>()!.PlotArea!.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true },
+            new C.TextProperties(new A.BodyProperties(), new A.ListStyle(new A.Level1ParagraphProperties { Alignment = A.TextAlignmentTypeValues.Left }),
+                new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(new A.LatinFont { Typeface = "+mn-lt" }))))), true));
+
+        Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
+        // The theme font of the paragraph still applies.
+        Assert.False(string.IsNullOrEmpty(snapshot!.Layout!.PlotDetails!.DataTable!.FontFamily));
+    }
+
+    // The hidden secondary axis comes first in the file and is not automatic, so it only agrees with days in a row,
+    // whatever the order of the cached points.
     [Theory]
-    [InlineData("dropLines")]
-    [InlineData("negative")]
-    [InlineData("dateAxis")]
+    [InlineData("45292", "45293", true)]
+    [InlineData("45292", "45301", false)]
+    public void Snapshot_TakesDatesFromThePrimaryAxisWhenTheOtherAxisAgrees(string first, string second, bool supported) {
+        using var document = WordDocument.Create();
+        var chart = document.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }) }));
+        chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] {
+            new OfficeSeries("Values", new[] { 3d, 4d }),
+            new OfficeSeries("Secondary", new[] { 1d, 2d }) { ShowMarkers = true, ChartType = OfficeChartType.Line, AxisGroup = OfficeChartAxisGroup.Secondary } }));
+        WordChartXml.Edit(document, chart, space => {
+            var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            foreach (var categories in plot.Descendants<C.CategoryAxisData>())
+                categories.InnerXml = "<c:numRef xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:f>Sheet1!$A$2:$A$3</c:f><c:numCache><c:formatCode>m/d/yyyy</c:formatCode><c:ptCount val=\"2\"/>" +
+                    $"<c:pt idx=\"1\"><c:v>{second}</c:v></c:pt><c:pt idx=\"0\"><c:v>{first}</c:v></c:pt></c:numCache></c:numRef>";
+            foreach (var text in space.Descendants<C.TextProperties>().ToList()) text.Remove();
+            var axes = plot.Elements<C.CategoryAxis>().ToList();
+            var primary = axes.Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Bottom);
+            var secondary = axes.Single(axis => axis != primary);
+            var dates = new C.DateAxis();
+            foreach (var child in primary.ChildElements.Where(child => child is not (C.LabelAlignment or C.NoMultiLevelLabels))) dates.Append(child.CloneNode(true));
+            plot.ReplaceChild(dates, primary);
+            secondary.GetFirstChild<C.AutoLabeled>()!.Val = false;
+            secondary.Remove();
+            plot.InsertBefore(secondary, dates);
+        });
+
+        bool read = chart.TryGetOfficeSnapshot(null, null, out var snapshot, out string? reason, out _);
+        Assert.True(read == supported, reason);
+        if (supported) Assert.NotNull(snapshot!.Layout!.PlotDetails!.DateAxis);
+    }
+
+    [Theory]
     [InlineData("legendEntry")]
     [InlineData("rotation")]
     [InlineData("labelSkip")]
@@ -364,24 +407,25 @@ public sealed class WordChartProjectionQualificationTests {
     [InlineData("differentCategories")]
     [InlineData("titleParagraphs")]
     [InlineData("titleBreak")]
-    [InlineData("dataTable")]
-    [InlineData("hierarchy")]
+    [InlineData("dataTableEffect")]
+    [InlineData("dataTableRotation")]
+    [InlineData("dataTableSuperscript")]
+    [InlineData("radialHierarchy")]
     [InlineData("secondaryCategory")]
     [InlineData("labelOffset")]
     [InlineData("rounded")]
     [InlineData("labelAlignment")]
     [InlineData("barShape")]
     [InlineData("barSeriesShape")]
-    [InlineData("seriesLines")]
     [InlineData("userShapes")]
     [InlineData("radialInsideEnd")]
     [InlineData("radialNoVary")]
     public void Snapshot_RejectsUnrepresentedNativeChartContent(string feature) {
         using var document = WordDocument.Create();
         var kind = feature.StartsWith("radial", StringComparison.Ordinal) ? OfficeChartType.Pie :
-            feature == "negative" || feature.StartsWith("bar", StringComparison.Ordinal) || feature == "seriesLines" ? OfficeChartType.ColumnClustered : OfficeChartType.Line;
+            feature.StartsWith("bar", StringComparison.Ordinal) ? OfficeChartType.ColumnClustered : OfficeChartType.Line;
         var chart = document.AddChart(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Values", new[] { 3d, feature == "negative" ? -4d : 4d }) }), new OfficeIMO.Word.WordChartOptions { Title = "Revenue" });
+            new OfficeSeries("Values", new[] { 3d, 4d }) }), new OfficeIMO.Word.WordChartOptions { Title = "Revenue" });
         if (feature == "secondaryCategory") chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Values", new[] { 3d, -4d }),
             new OfficeSeries("Secondary", new[] { 1d, 2d }) {
@@ -402,9 +446,7 @@ public sealed class WordChartProjectionQualificationTests {
             var plot = native.PlotArea!;
             var layer = plot.ChildElements.OfType<OpenXmlCompositeElement>().First(item => item.LocalName.EndsWith("Chart", StringComparison.Ordinal));
             var series = layer.ChildElements.OfType<OpenXmlCompositeElement>().First(item => item.LocalName == "ser");
-            if (feature == "dropLines") layer.AddChild(new C.DropLines(), true);
-            else if (feature == "negative") series.AddChild(new C.InvertIfNegative { Val = true }, true);
-            else if (feature == "legendEntry") native.GetFirstChild<C.Legend>()!.AddChild(new C.LegendEntry(new C.Index { Val = 0 }, new C.TextProperties(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties { FontSize = 2400 })))), true);
+            if (feature == "legendEntry") native.GetFirstChild<C.Legend>()!.AddChild(new C.LegendEntry(new C.Index { Val = 0 }, new C.TextProperties(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties { FontSize = 2400 })))), true);
             else if (feature == "rotation") space.AddChild(new C.TextProperties(new A.BodyProperties { Rotation = 5400000 }, new A.ListStyle(), new A.Paragraph()), true);
             else if (feature == "labelSkip") plot.GetFirstChild<C.CategoryAxis>()!.AddChild(new C.TickLabelSkip { Val = 2 }, true);
             else if (feature == "unequal") { var cache = series.Descendants<C.Values>().Single(); cache.Descendants<C.NumericPoint>().Last().Remove(); cache.Descendants<C.PointCount>().Single().Val = 1; }
@@ -421,8 +463,12 @@ public sealed class WordChartProjectionQualificationTests {
             }
             else if (feature == "titleParagraphs") native.GetFirstChild<C.Title>()!.Descendants<C.RichText>().Single().Append(new A.Paragraph(new A.Run(new A.Text("2026"))));
             else if (feature == "titleBreak") native.GetFirstChild<C.Title>()!.GetFirstChild<C.ChartText>()!.GetFirstChild<C.RichText>()!.Descendants<A.Paragraph>().Single().Append(new A.Break(), new A.Run(new A.Text("2026")));
-            else if (feature == "dataTable") plot.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }), true);
-            else if (feature == "hierarchy") series.GetFirstChild<C.CategoryAxisData>()!.Append(new C.MultiLevelStringReference());
+            else if (feature == "dataTableEffect") plot.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }, new C.ChartShapeProperties(new A.EffectList(new A.Glow(new A.RgbColorModelHex { Val = "FF0000" }) { Radius = 63500L }))), true);
+            else if (feature == "dataTableRotation") plot.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }, new C.TextProperties(new A.BodyProperties { Rotation = -5400000 }, new A.ListStyle(), new A.Paragraph())), true);
+            else if (feature == "dataTableSuperscript") plot.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true }, new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
+                new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties { Baseline = 30000 })))), true);
+            else if (feature == "radialHierarchy") series.GetFirstChild<C.CategoryAxisData>()!.InnerXml = "<c:multiLvlStrRef xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:multiLvlStrCache><c:ptCount val=\"2\"/>" +
+                "<c:lvl><c:pt idx=\"0\"><c:v>A</c:v></c:pt><c:pt idx=\"1\"><c:v>B</c:v></c:pt></c:lvl><c:lvl><c:pt idx=\"0\"><c:v>Both</c:v></c:pt></c:lvl></c:multiLvlStrCache></c:multiLvlStrRef>";
             else if (feature == "secondaryCategory") plot.Elements<C.CategoryAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Top).GetFirstChild<C.Delete>()!.Val = false;
             else if (feature == "labelOffset") plot.GetFirstChild<C.CategoryAxis>()!.GetFirstChild<C.LabelOffset>()!.Val = 200;
             else if (feature == "rounded") space.GetFirstChild<C.RoundedCorners>()!.Val = true;
@@ -432,7 +478,6 @@ public sealed class WordChartProjectionQualificationTests {
                 shape.SetAttribute(new OpenXmlAttribute("val", "", "cylinder"));
                 (feature == "barShape" ? layer : series).Append(shape);
             }
-            else if (feature == "seriesLines") layer.Append(new C.SeriesLines());
             else if (feature == "userShapes") {
                 var shapes = new OpenXmlUnknownElement("c", "userShapes", "http://schemas.openxmlformats.org/drawingml/2006/chart");
                 shapes.SetAttribute(new OpenXmlAttribute("r", "id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships", userShapesId!));
@@ -442,12 +487,6 @@ public sealed class WordChartProjectionQualificationTests {
                 new C.DataLabelPosition { Val = feature == "radialOutside" ? C.DataLabelPositionValues.OutsideEnd : C.DataLabelPositionValues.InsideEnd },
                 new C.ShowValue { Val = true }), true);
             else if (feature == "radialNoVary") layer.RemoveAllChildren<C.VaryColors>();
-            else if (feature == "dateAxis") {
-                var category = plot.GetFirstChild<C.CategoryAxis>()!;
-                var replacement = new C.DateAxis();
-                foreach (var child in category.ChildElements) replacement.Append(child.CloneNode(true));
-                plot.ReplaceChild(replacement, category);
-            }
         });
         string before = WordChartXml.Read(chart).OuterXml;
         Assert.False(chart.TryGetOfficeSnapshot(out _));

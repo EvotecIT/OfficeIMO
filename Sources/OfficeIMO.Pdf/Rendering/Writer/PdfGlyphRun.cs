@@ -19,6 +19,9 @@ internal sealed class PdfGlyphRun {
         IsScalarBidi = isScalarBidi;
     }
 
+    /// <summary>The usage generation of the font program that last recorded these glyphs; see <c>ReplayGlyphRunUsage</c>.</summary>
+    internal object? UsageRecordedIn;
+
     internal bool PreserveGlyphUnicode { get; }
     internal bool IsAutomaticallyShaped { get; }
     internal bool IsScalarBidi { get; }
@@ -134,6 +137,19 @@ internal sealed class PdfTextShowCommand {
         copy.TotalJustificationAdvance = total;
         copy.HasJustificationAdvances = hasAdvances;
         return copy;
+    }
+
+    /// <summary>
+    /// Takes over the additional advances of <paramref name="source"/>, the same text encoded for another direction.
+    /// Each stays with its character, whatever place that has in the painted order.
+    /// </summary>
+    internal PdfTextShowCommand WithJustificationAdvancesOf(PdfTextShowCommand? source) {
+        if (source is not { HasJustificationAdvances: true, VisualGlyphs: { } sourceGlyphs } || VisualGlyphs is not { } glyphs || glyphs.Count != sourceGlyphs.Count) return this;
+        static int[] InTextOrder(IReadOnlyList<PdfGlyphInfo> run) => Enumerable.Range(0, run.Count).OrderBy(index => run[index].TextIndex).ToArray();
+        int[] from = InTextOrder(sourceGlyphs), to = InTextOrder(glyphs);
+        var advances = new double[to.Length];
+        for (int index = 0; index < to.Length; index++) advances[to[index]] = source.GetJustificationAdvance(from[index]);
+        return WithJustificationAdvances(advances);
     }
 
     internal double GetJustificationAdvance(int glyphIndex) => _justificationAdvances?[glyphIndex] ?? 0D;

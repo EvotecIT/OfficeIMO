@@ -44,6 +44,7 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
         Mode = HtmlRenderMode.Paged;
         UrlPolicy = HtmlUrlPolicy.CreateHyperlinkProfile();
         UsesBrowserBodyMargin = true;
+        UsesBrowserBlockSpacing = true;
     }
 
     /// <summary>

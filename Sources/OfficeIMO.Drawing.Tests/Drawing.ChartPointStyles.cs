@@ -359,4 +359,18 @@ public sealed class DrawingChartPointStylesTests {
     // Thin hatch strokes blend with their background during antialiasing.
     private static bool IsPurpleStroke(OfficeColor pixel) =>
         pixel.R < 200 && pixel.G < 150 && pixel.B > pixel.G + 40 && pixel.R > pixel.G + 20;
+
+    [Fact]
+    public void FilledRadarKeepsTheHatchOfItsSeries() {
+        OfficeColor lines = OfficeColor.FromRgb(9, 8, 7);
+        var series = new OfficeSeries("S", new[] { 4D, 6D, 5D, 7D }) { SeriesStyle = new OfficeChartPointStyle(OfficeColor.White, hatch: OfficeChartHatchPattern.Horizontal, hatchColor: lines) };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Radar,
+            new OfficeChartData(new[] { "A", "B", "C", "D" }, new[] { series })) {
+            Width = OfficeLength.Points(300D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ShowLegend = false, FillRadarSeries = true }
+        });
+
+        Assert.Contains("#090807", OfficeDrawingSvgExporter.ToSvg(drawing), StringComparison.OrdinalIgnoreCase);
+    }
 }

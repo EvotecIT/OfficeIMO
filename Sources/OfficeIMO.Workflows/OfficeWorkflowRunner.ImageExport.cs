@@ -163,9 +163,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
         } catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) {
             ReportInputStagingCleanupFailure(ex, diagnostics);
             IReadOnlyDictionary<string, string> details = CreateFailureDetails(ex);
+            string message = ex.Message;
             diagnostics.Add(WorkflowDiagnostics.Create(
                 "PageImageExportFailed",
-                ex.Message,
+                message,
                 OfficeDiagnosticSeverity.Error,
                 GetDiagnosticStage(failureStage),
                 details));
@@ -177,9 +178,9 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
                 inputBytes,
                 0L,
                 stopwatch.Elapsed,
-                "Page image export failed: " + ex.Message,
+                "Page image export failed: " + message,
                 Array.Empty<PdfPageImageFile>(),
-                diagnostics);
+                diagnostics) { Failure = ex };
         } finally {
             inputs.Cleanup(diagnostics);
             if (stagingDirectory is not null) TryDeleteDirectory(stagingDirectory);

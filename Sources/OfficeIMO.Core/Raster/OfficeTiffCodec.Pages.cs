@@ -43,15 +43,16 @@ internal static partial class OfficeTiffCodec {
         out OfficeRasterContainerInfo? container) {
         container = null;
         if (maximumValidationWorkBytes < 1L ||
-            !IsTiff(encodedBytes) || encodedBytes.Length > options.MaxEncodedBytes ||
+            !IsTiffOrBigTiff(encodedBytes) || encodedBytes.Length > options.MaxEncodedBytes ||
             !OfficeTiffStructureValidator.TryValidate(
-                encodedBytes, 0, encodedBytes.Length, options.CancellationToken)) {
+                encodedBytes, 0, encodedBytes.Length, options.CancellationToken, allowBigTiff: true)) {
             return false;
         }
 
         try {
-            bool littleEndian = encodedBytes[0] == (byte)'I';
-            int ifdOffset = ReadOffset(encodedBytes, 4, littleEndian);
+            var layout = new TiffLayout(encodedBytes);
+            bool littleEndian = layout.LittleEndian;
+            int ifdOffset = layout.FirstDirectory;
             var visitedIfds = new HashSet<int>();
             var frames = new List<OfficeRasterFrameInfo>();
             long validatedPixels = 0L;
@@ -62,12 +63,7 @@ internal static partial class OfficeTiffCodec {
             while (ifdOffset != 0) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (frames.Count >= MaximumIfdCount || !visitedIfds.Add(ifdOffset) ||
-                    !HasBytes(encodedBytes, ifdOffset, 2)) return false;
-                int entryCount = ReadUInt16(encodedBytes, ifdOffset, littleEndian);
-                if (entryCount <= 0 || !HasBytes(encodedBytes, ifdOffset + 2, checked(entryCount * 12 + 4))) return false;
-                var entries = ReadEntries(
-                    encodedBytes, ifdOffset, entryCount, littleEndian, options.CancellationToken);
-                if (entries == null ||
+                    !layout.TryReadDirectory(ifdOffset, options.CancellationToken, out Dictionary<int, TiffEntry> entries, out int nextIfdOffset) ||
                     !TryReadScalar(encodedBytes, entries, 256, littleEndian, out int width) ||
                     !TryReadScalar(encodedBytes, entries, 257, littleEndian, out int height) ||
                     width < 1 || height < 1 ||
@@ -108,8 +104,7 @@ internal static partial class OfficeTiffCodec {
                     dpiX,
                     dpiY,
                     (OfficeImageOrientation)orientation));
-                int nextIfdPointerOffset = checked(ifdOffset + 2 + entryCount * 12);
-                ifdOffset = ReadOffset(encodedBytes, nextIfdPointerOffset, littleEndian);
+                ifdOffset = nextIfdOffset;
             }
             if (frames.Count == 0) return false;
             OfficeRasterFrameInfo first = frames[0];
@@ -170,34 +165,11 @@ internal static partial class OfficeTiffCodec {
         if (!entries.TryGetValue(tag, out TiffEntry entry) || entry.Type != 5 || entry.Count != 1) {
             return false;
         }
-        int offset = ReadOffset(data, entry.ValueFieldOffset, littleEndian);
-        if (!HasBytes(data, offset, 8)) return false;
+        int offset = entry.ValueOffset;
         uint numerator = ReadUInt32(data, offset, littleEndian);
         uint denominator = ReadUInt32(data, offset + 4, littleEndian);
         if (numerator != 0 && denominator != 0) value = numerator / (double)denominator;
         return true;
-    }
-
-    private static Dictionary<int, TiffEntry>? ReadEntries(
-        byte[] encodedBytes,
-        int ifdOffset,
-        int entryCount,
-        bool littleEndian,
-        System.Threading.CancellationToken cancellationToken) {
-        var entries = new Dictionary<int, TiffEntry>();
-        int entryOffset = ifdOffset + 2;
-        for (int index = 0; index < entryCount; index++, entryOffset += 12) {
-            if ((index & 0xFF) == 0) cancellationToken.ThrowIfCancellationRequested();
-            int tag = ReadUInt16(encodedBytes, entryOffset, littleEndian);
-            int type = ReadUInt16(encodedBytes, entryOffset + 2, littleEndian);
-            uint count = ReadUInt32(encodedBytes, entryOffset + 4, littleEndian);
-            if (count == 0 || count > int.MaxValue || entries.ContainsKey(tag) ||
-                !HasValidEntryValueRange(encodedBytes, type, (int)count, entryOffset + 8, littleEndian)) {
-                return null;
-            }
-            entries.Add(tag, new TiffEntry(type, (int)count, entryOffset + 8));
-        }
-        return entries;
     }
 
     private static bool TryReserveAndValidatePage(

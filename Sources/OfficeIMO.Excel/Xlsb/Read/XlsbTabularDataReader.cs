@@ -401,9 +401,13 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             lastColumn = -1;
             bool inSheetData = false;
             bool sawDimension = false;
+            int futureDepth = 0;
             while (TryReadRecord(out XlsbRecordSlice record)) {
                 CheckCancellation();
-                if (record.Type == BrtWsDim) {
+                if (!inSheetData && (futureDepth != 0 || record.Type == XlsbFutureRecord.BrtFRTBegin)) {
+                    if (record.Type == XlsbFutureRecord.BrtFRTBegin) futureDepth++;
+                    else if (record.Type == XlsbFutureRecord.BrtFRTEnd) futureDepth--;
+                } else if (record.Type == BrtWsDim) {
                     if (sawDimension) {
                         throw new InvalidDataException(
                             "The XLSB worksheet contains more than one BrtWsDim record.");

@@ -19,7 +19,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 OfficeDocumentReadResult result = reader.ReadDocument("Notes.one");
 ```
 
-The adapter emits page-aware text and Markdown chunks, structured tables, links, and image/embedded-file asset metadata. Native file parsing remains owned by `OfficeIMO.OneNote`.
+The handler accepts `.one`, `.onetoc2` and `.onepkg` files as paths or streams, including streams that cannot seek, with asynchronous reads, cancellation and an input size limit. It emits page and subpage hierarchy, text and Markdown chunks, structured tables, links, diagnostics, and image and embedded-file metadata, with source and payload hashes when `ComputeHashes` is on. `OfficeIMO.OneNote` parses the files, and `OfficeIMO.OneNote.Markdown` supplies the Markdown.
 
 Current pages are the default ingestion surface. Conflict copies and version-history snapshots remain counted in metadata but enter chunks, page hierarchy, links, and assets only when requested:
 
@@ -46,5 +46,9 @@ Image metadata is emitted even when a native image payload cannot be resolved. R
 
 Before building chunks, tables, assets, links, or metadata, the adapter applies the shared bounded projection validation to the complete model graph. This includes conflict and version relationships because Reader counts them in metadata even when their content is not selected. Caller-created cycles, shared instances, or excessive section-group, related-page, and content depth therefore fail predictably instead of causing recursive traversal or repeated expansion.
 
-Current target frameworks are `netstandard2.0`, `net10.0` and `net472` on Windows. The package is MIT licensed.
+## Targets and dependencies
+
+- Targets: `netstandard2.0`, `net10.0` and `net472` on Windows.
+- OfficeIMO dependencies: `OfficeIMO.Reader.Core`, `OfficeIMO.OneNote` and `OfficeIMO.OneNote.Markdown`.
+- License: MIT.
 

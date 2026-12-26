@@ -14,7 +14,7 @@ public static partial class WordPdfConverterExtensions {
             embedded.CheckBoxes.Count > 0 || embedded.FormFields.Count > 0) return null;
         WordParagraph? paragraph = cell.Paragraphs.FirstOrDefault();
         if (paragraph == null) return null;
-        NativeParagraphStyleDefaults style = GetNativeParagraphStyleDefaults(paragraph);
+        NativeParagraphStyleDefaults style = GetNativeParagraphStyleDefaults(paragraph, tableStyle.RunStyle);
         OfficeXmlNode mark = paragraph.Node().WChild("pPr").WChild("rPr");
         NativeCharacterStyleDefaults characterStyle = GetNativeCharacterStyleDefaults(paragraph._document, mark);
         string? authoredSize = mark.WChild("sz").WVal();

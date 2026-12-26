@@ -44,6 +44,9 @@ public sealed class PdfMultiColumnOptions {
         }
     }
 
+    /// <summary>Whether text starts in the rightmost column and continues to the left.</summary>
+    internal bool RightToLeft { get; set; }
+
     /// <summary>Whether the final page should distribute blocks toward similar column heights.</summary>
     public bool BalanceLastPage { get; set; } = true;
     /// <summary>Whether long paragraphs may be split at already wrapped line boundaries to balance the final page.</summary>
@@ -80,6 +83,7 @@ public sealed class PdfMultiColumnOptions {
         ColumnCount = ColumnCount,
         ColumnDefinitions = ColumnDefinitions,
         Gap = Gap,
+        RightToLeft = RightToLeft,
         BalanceLastPage = BalanceLastPage,
         BalanceParagraphLines = BalanceParagraphLines,
         BalanceKeptParagraphLines = BalanceKeptParagraphLines,

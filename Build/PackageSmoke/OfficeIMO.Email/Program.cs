@@ -31,9 +31,8 @@ Buffer.BlockCopy(storePrefix, 0, emlx, 0, storePrefix.Length);
 Buffer.BlockCopy(storeMessage, 0, emlx, storePrefix.Length, storeMessage.Length);
 
 using (var stream = new MemoryStream(emlx, writable: false)) {
-    using EmailStoreSession storeSession = EmailStoreSession.Open(stream, new EmailStoreReaderOptions { SourceName = "package-smoke.emlx" });
-    EmailStoreReadResult storeResult = storeSession.ReadAll();
-    EmailDocument storeDocument = storeResult.Store.Folders.Single().Items.Single().Document;
+    using EmailStore storeSession = EmailStore.Open(stream, new EmailStoreReaderOptions { SourceName = "package-smoke.emlx" });
+    EmailDocument storeDocument = storeSession.ReadItem(storeSession.EnumerateItems().Single()).Document;
     if (!string.Equals(storeDocument.Subject, "Packed EMLX", StringComparison.Ordinal) ||
         !string.Equals(storeDocument.Body.Text?.Trim(), "Store body", StringComparison.Ordinal)) {
         throw new InvalidOperationException("The packed OfficeIMO.Email dependency graph could not project EMLX through the Store API.");
@@ -62,7 +61,7 @@ try {
 
 byte[] oab = CreateAddressBook();
 using (var stream = new MemoryStream(oab, writable: false))
-using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, new OfflineAddressBookReaderOptions { SourceName = "package-smoke.oab" })) {
+using (OfflineAddressBook session = OfflineAddressBook.Open(stream, new OfflineAddressBookReaderOptions { SourceName = "package-smoke.oab" })) {
     OfflineAddressBookEntry entry = session.EnumerateEntries().Single();
     if (!string.Equals(entry.SmtpAddress, "package@example.test", StringComparison.Ordinal) ||
         !session.Validate().IsValid) {

@@ -297,6 +297,74 @@ public class PdfSignatureProfileTests {
         Assert.True(content.IndexOf("/Im1 Do", StringComparison.Ordinal) < content.LastIndexOf(" re S", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(90)]
+    [InlineData(180)]
+    [InlineData(270)]
+    public void VisibleAppearanceLooksTheSameOnARotatedPage(int rotation) {
+        OfficeRasterImage expected = RenderSigned(0), actual = RenderSigned(rotation);
+        int ink = 0, different = 0;
+        for (int y = 0; y < expected.Height; y++) {
+            for (int x = 0; x < expected.Width; x++) {
+                int before = expected.GetPixel(x, y).G, after = actual.GetPixel(x, y).G;
+                if (before < 128) ink++;
+                if (Math.Abs(before - after) > 128) different++;
+            }
+        }
+        Assert.True(ink > 500, "The signature was not drawn.");
+        Assert.True(different < ink / 20, different + " of " + ink + " pixels differ.");
+    }
+
+    [Fact]
+    public void VisibleAppearanceKeepsLongTextInsideAndBesideTheImage() {
+        OfficeRasterImage page = RenderSigned(0, "Signed by Ada Example\nReason: " + string.Join(" ", Enumerable.Repeat("approved", 16)) + " " + new string('x', 70));
+        // The box covers x 60-260 and y 80-144 as displayed, and the image takes the left 80 points.
+        bool textRight = false, textOverImage = false;
+        for (int y = 82; y < 142; y++) {
+            for (int x = 62; x < 258; x++) {
+                if (page.GetPixel(x, y).G >= 100 || page.GetPixel(x, y).R >= 100) continue;
+                if (x < 138) textOverImage = true;
+                else textRight = true;
+            }
+        }
+        Assert.True(textRight);
+        Assert.False(textOverImage);
+        for (int x = 130; x < 256; x++) {
+            Assert.True(page.GetPixel(x, 82).G > 200 && page.GetPixel(x, 141).G > 200, "Text was cut off at x " + x + ".");
+        }
+    }
+
+    [Fact]
+    public void VisibleAppearanceKeepsVerySmallSizes() {
+        // Sizes are in page units. With a /UserUnit of 20000, these would be a box of 200 by 64 points with text of 9 points.
+        byte[] prepared = PdfDocument.Create(d => d.Page(p => p.Size(OfficeLength.Points(400), OfficeLength.Points(400))))
+            .Security.PrepareExternalSignature(new PdfExternalSignatureOptions {
+                VisibleAppearance = new PdfVisibleSignatureAppearanceOptions {
+                    X = 0.01, Y = 0.01, Width = 0.01, Height = 0.0032, FontSize = 0.00045, Text = "Ada", ShowBorder = false,
+                    Font = PdfSignatureTestFonts.LoadAppearanceFont()
+                }
+            }).PreparedPdf;
+
+        string content = PdfEncoding.Latin1GetString(prepared);
+        Assert.Contains("/F1 0.00045 Tf", content);
+        Assert.Contains("0 0 0.01 0.0032 re f", content);
+    }
+
+    private static OfficeRasterImage RenderSigned(int rotation, string text = "Signed by Ada Example\nDate: 2026-01-02") {
+        PdfDocument source = PdfDocument.Create(d => d.Page(p => p.Size(OfficeLength.Points(400), OfficeLength.Points(400))));
+        if (rotation != 0) source = source.Edited(copy => copy.Pages.RotateBy(rotation));
+        PdfPageRectangle area = source.GetPageLayouts()[0].MapVisualRectangleToUserSpace(60, 80, 260, 144);
+        byte[] prepared = source.Security.PrepareExternalSignature(new PdfExternalSignatureOptions {
+            VisibleAppearance = new PdfVisibleSignatureAppearanceOptions {
+                X = area.Left, Y = area.Bottom, Width = area.Width, Height = area.Height, Text = text, TextBesideImage = true,
+                ImageBytes = PdfPngTestImages.CreateRgbPng(255, 0, 0), ShowBorder = false, Font = PdfSignatureTestFonts.LoadAppearanceFont()
+            }
+        }).PreparedPdf;
+        byte[] png = OfficeDrawingRasterRenderer.ToPng(PdfDocument.Load(prepared).Render.Drawing(1), background: OfficeColor.White);
+        Assert.True(OfficePngReader.TryDecode(png, out OfficeRasterImage? raster));
+        return raster!;
+    }
+
     [Fact]
     public void DocumentTimestampProfileSelectsRfc3161SubFilter() {
         byte[] source = PdfDocument.Create()

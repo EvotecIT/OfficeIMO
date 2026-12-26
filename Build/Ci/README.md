@@ -9,10 +9,21 @@ Linked source and resource inputs also select their consumers. A directly
 changed test project without a declared executable route fails selection so a
 new project cannot silently receive a passing aggregate without running tests.
 
-The `documentation_only` list records reviewed prose paths whose mentions in
+The Ubuntu `Cross-platform build` job is where the libraries are analyzed: it runs
+whenever a project is affected and compiles every affected library in the solution.
+The other jobs set `OfficeIMOLibrariesAnalyzedSeparately`, so they compile those
+libraries for `net10.0` and `netstandard2.0` without analyzers. Studio, tests,
+.NET Framework builds and projects outside the solution keep their analyzers in
+the jobs that build them.
+
+A PR is compared with the first parent of the merge commit that CI checks out, so
+only its own changes count. `fetch-pr-base.sh` confirms that the merge belongs to
+the PR; if it cannot confirm or fetch the base, every check runs.
+
+The `documentation_only` list records reviewed prose paths and patterns whose mentions in
 source or evidence do not establish a build or test dependency. Linked inputs
 and fixture rules still take precedence. Website routing is independent, so a
-roadmap edit still checks the site's links to roadmap sections.
+roadmap edit still checks the roadmap page and the site's links to it.
 
 Ordinary PRs run affected Windows .NET Framework contracts and the newest Linux
 TFM. The smaller platform matrices retain Windows, Linux and macOS on the newest
@@ -60,10 +71,21 @@ The ordinary library build uses maintained solution membership; opt-in
 verification and comparison executables outside that solution keep their own
 validation routes and dependencies.
 
+`master-build.yml` compiles the libraries each merge affects, for `net10.0` and
+without analyzers. Full master runs queue behind each other and only the newest
+waiting one is kept, so this is what shows within minutes that two merged pull
+requests don't compile together.
+
 Master pushes, nightly runs, manual dispatch and the `full-ci` PR label retain
 the full managed matrices and managed/native AOT qualification. Adding or
 removing that label reevaluates PR jobs. Full runs retain all native scenario
 groups. The conversion comparison also runs on master and nightly.
+
+A PR without the label also gets a full run when its diff contains website data,
+website app sources, generated or fixture Markdown and other prose that a build or
+test reads; `ci-coverage.yml` decides that. Otherwise it runs the NativeAOT jobs
+only when it changes one of the `native_aot_inputs` in `pr-suites.json`, or the
+definition of those jobs in `dotnet-tests.yml`.
 
 Run the selector and its focused contracts locally:
 
@@ -89,6 +111,12 @@ the three dependency-free tools listed in `powershell-tools.json` directly from
 the Gallery CDN and verifies their SHA-256 and module manifests. Both PowerShell
 hosts and website preparation use that bootstrap, avoiding Gallery discovery
 requests and NuGet provider setup. Recheck package dependencies when updating pins.
+
+Checks download their files with `Save-CheckDownload.ps1`. HTTP 5xx, 429 and 408
+responses, connection errors and broken transfers are retried with growing pauses
+for a few minutes. A missing file, a file above its size limit or a wrong hash
+fails at once. After the `check-downloads` action, files with an expected hash are
+kept between runs and used only when their hash still matches.
 Chromium installation belongs to HtmlTinkerX;
 the comparison tool delegates installation to that owner and caches its output.
 

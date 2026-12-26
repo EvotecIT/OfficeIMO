@@ -1,0 +1,12 @@
+{
+  "kind": "added",
+  "pr": 4868,
+  "packages": [
+    "OfficeIMO.Rtf",
+    "OfficeIMO.Word.Rtf",
+    "OfficeIMO.Rtf.Pdf",
+    "OfficeIMO.Html.Rtf",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "RTF conversions keep frames, nested tables, picture bullets and more borders. Paragraph frames and drop caps stay in place between RTF and Word, and PDF puts them on the page with text around them. PDF from RTF draws nested tables as tables, borders and shading of paragraphs in table cells, dotted, dashed and double borders, borders around characters, outlined and shadowed text, and right-to-left columns. Picture bullets keep their picture in RTF, Word, HTML and PDF through `RtfListLevel.Picture`, and RTF box borders and lines between paragraphs are read and written, the latter as `RtfParagraph.BetweenBorder`. PDF panels gain `PdfPanelBorder.LineStyle` for double lines, and their borders can be dotted or dashed."
+}

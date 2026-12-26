@@ -77,6 +77,7 @@ internal sealed partial class OfficeOpcEditablePackage {
                 }
             }
 
+            package.PartDeletions++;
             package._contentTypes = null;
             package._overrides = null;
             package._relationshipIds.Clear();

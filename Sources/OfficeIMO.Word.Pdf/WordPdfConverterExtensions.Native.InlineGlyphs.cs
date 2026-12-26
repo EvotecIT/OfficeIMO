@@ -1,15 +1,18 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
-    private static readonly char[] NativeLiteralWhitespace = { '\t', '\r', '\n' };
+    private static readonly char[] NativeLiteralControls = { '\t', '\r', '\n', '\u00AD' };
 
     // Normalize once on the writable snapshot. Header fields can rebuild their
     // runs on each page. Keep xml:space and structural tabs and breaks intact.
-    private static void NormalizeNativeLiteralWhitespace(WordDocument snapshot, CancellationToken cancellationToken) {
+    // Only w:softHyphen is an optional hyphen: Word draws one typed as text wherever it stands.
+    private static void NormalizeNativeLiteralText(WordDocument snapshot, CancellationToken cancellationToken) {
         NormalizeStory(snapshot.BodyNode());
         foreach (OfficeXmlNode story in snapshot.HeaderFooterRootNodes()) NormalizeStory(story);
         NormalizeStory(snapshot.FootnotesNode());
@@ -22,8 +25,8 @@ public static partial class WordPdfConverterExtensions {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (text.Elements().Any()) continue;
                 string value = text.InnerText;
-                if (value.IndexOfAny(NativeLiteralWhitespace) >= 0)
-                    text.SetInnerText(NormalizeNativeDirectText(value));
+                if (value.IndexOfAny(NativeLiteralControls) >= 0)
+                    text.SetInnerText(NormalizeNativeDirectText(value).Replace('\u00AD', '\u2011'));
             }
         }
     }
@@ -120,6 +123,38 @@ public static partial class WordPdfConverterExtensions {
         }
     }
 
+    /// <summary>
+    /// Word draws a legacy check box that sizes itself as a square as tall and as wide as a line of its run's font, with the frame a
+    /// little inside it.
+    /// </summary>
+    private static PdfCore.PdfTextRun? CreateNativeLegacyCheckBoxRun(string text, WordParagraph run, NativeTableStyleDefaults tableStyleDefaults,
+        NativeDocumentDefaults nativeDefaults, NativeFontMap? fontMap, NativeResolvedTextStyle style) {
+        // A drawing carries no link target, so a linked check box stays text.
+        if (text is not (NativeCheckedBoxGlyph or NativeUncheckedBoxGlyph) || run.IsHyperlink && run.Hyperlink != null ||
+            !run.RunNode().WElements("fldChar").Any(field => field.WChild("ffData").WChild("checkBox") is { Exists: true } box && box.WChild("size").IsNone)) return null;
+        PdfCore.PdfTextRun metricStyle = CreateNativeCellTextRun(" ", run, tableStyleDefaults, nativeDefaults, fontMap, style);
+        if (fontMap?.MeasureTextBox(metricStyle) is not { } font) return null;
+        const double Inset = .78D, FrameWidth = .72D, CrossWidth = .48D;
+        double line = style.EffectiveFontSize * ResolveNativeRunSingleLineHeight(run, nativeDefaults, GetNativeParagraphStyleDefaults(run),
+            tableStyleDefaults.RunStyle, fontMap);
+        double frame = line - 2D * Inset, side = frame - FrameWidth;
+        if (!(side > FrameWidth)) return null;
+        OfficeColor color = metricStyle.Color ?? OfficeColor.Black;
+        var drawing = new OfficeDrawing(line, frame);
+        void Add(OfficeShape shape, double width) {
+            shape.StrokeColor = color;
+            shape.StrokeWidth = width;
+            drawing.AddShape(shape, Inset + FrameWidth / 2D, FrameWidth / 2D);
+        }
+        Add(OfficeShape.Rectangle(side, side), FrameWidth);
+        if (text == NativeCheckedBoxGlyph) {
+            Add(OfficeShape.Line(0D, 0D, side, side), CrossWidth);
+            Add(OfficeShape.Line(side, 0D, 0D, side), CrossWidth);
+        }
+        return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing, OfficeLength.Points(line), OfficeLength.Points(frame),
+            text, OfficeLength.Points(Inset - font.Descent)) { SearchableText = text }, metricStyle);
+    }
+
     private static OfficeXmlNode CreateNativeTextElement(OfficeXmlNode context, string text) {
         OfficeXmlNode element = context.CreateElement(WordXml.W, "t");
         element.SetInnerText(text);
@@ -127,38 +162,57 @@ public static partial class WordPdfConverterExtensions {
         return element;
     }
 
+    // Marks the text written for a w:sym, which is Unicode whatever the run's font.
+    private const string NativeProjectedSymbolAttribute = "projectedSymbol";
+
     /// <summary>
     /// Replaces each <c>w:sym</c> of the run with the Unicode character it stands for. A symbol
-    /// without a known character is left out here and reported by the content diagnostics.
+    /// without a known character is left out here and reported by the content diagnostics. Mapped
+    /// symbols get a run of their own, because text typed beside them can be codes of the run's font.
     /// </summary>
-    private static WordParagraph ProjectNativeSymbolRun(WordParagraph source) {
-        if (!source.RunNode().HasDescendant(WordXml.W, "sym")) return source;
+    private static IReadOnlyList<WordParagraph> ProjectNativeSymbolRun(WordParagraph source) {
+        if (!source.RunNode().HasDescendant(WordXml.W, "sym")) return new[] { source };
         List<OfficeXmlNode> content = source.EffectiveRunContentNodes().Where(child => !child.IsW("rPr")).ToList();
-        if (!content.Any(child => child.IsW("sym"))) return source;
-        var projected = new List<OfficeXmlNode>(content.Count);
+        if (!content.Any(child => child.IsW("sym"))) return new[] { source };
+        var runs = new List<WordParagraph>();
+        var pending = new List<OfficeXmlNode>(content.Count);
+        bool pendingSymbols = false;
+        void Add(OfficeXmlNode element, bool symbol) {
+            if (symbol != pendingSymbols) Flush();
+            pendingSymbols = symbol;
+            pending.Add(element);
+        }
+        void Flush() {
+            if (pending.Count > 0) runs.Add(CreateNativeRunContentView(source, pending.ToArray()));
+            pending.Clear();
+        }
         foreach (OfficeXmlNode child in content) {
             if (!child.IsW("sym")) {
-                projected.Add(child);
+                Add(child, symbol: false);
             } else if (TryMapNativeSymbol(child, out string text)) {
-                projected.Add(CreateNativeTextElement(source.Node(), text));
+                OfficeXmlNode element = CreateNativeTextElement(source.Node(), text);
+                element.SetAttribute(OfficeXmlNamespaces.None, NativeProjectedSymbolAttribute, "1");
+                Add(element, symbol: true);
             }
         }
-        return CreateNativeRunContentView(source, projected);
+        Flush();
+        // A run whose symbols are all left out stays, without content, as its paragraph's formatting.
+        return runs.Count > 0 ? runs : new[] { CreateNativeRunContentView(source, pending) };
     }
 
     /// <summary>
-    /// Maps a <c>w:sym</c> to Unicode: Symbol-font codes through the Symbol encoding, and plain
-    /// Unicode characters of other text fonts as written. Private-use codes and symbol fonts such
-    /// as Wingdings have no standard character.
+    /// Maps a <c>w:sym</c> to Unicode: Symbol, Wingdings and Webdings codes through the font's
+    /// encoding, and plain Unicode characters of other text fonts as written. Private-use codes and
+    /// other symbol fonts, such as Wingdings 2, have no standard character.
     /// </summary>
     private static bool TryMapNativeSymbol(OfficeXmlNode symbol, out string text) {
         text = string.Empty;
         if (!int.TryParse(symbol.WAttr("char"), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int code)) return false;
         string font = (symbol.WAttr("font") ?? string.Empty).Trim();
-        if (string.Equals(font, "Symbol", StringComparison.OrdinalIgnoreCase)) {
+        if (OfficeIMO.Pdf.PdfSymbolicFontEncoding.ForFamily(font) is string encoding) {
             int value = code >= 0xF000 && code <= 0xF0FF ? code - 0xF000 : code;
             if (value < 0x20 || value > 0xFF) return false;
-            text = OfficeIMO.Pdf.PdfSymbolicFontEncoding.Decode("SymbolEncoding", new[] { (byte)value }, 8);
+            text = OfficeIMO.Pdf.PdfSymbolicFontEncoding.GetCharacter(encoding, value);
             return text.Length > 0;
         }
         if (IsNativeSymbolEncodedFont(font) || code < 0x20 || code > 0xFFFF ||
@@ -180,7 +234,7 @@ public static partial class WordPdfConverterExtensions {
         if (first < 0) return false;
         string font = NormalizeNativeFontName(fontFamily);
         if (!IsNativeSymbolFont(font)) font = string.Empty;
-        bool symbol = string.Equals(font, "Symbol", StringComparison.OrdinalIgnoreCase);
+        string? encoding = OfficeIMO.Pdf.PdfSymbolicFontEncoding.ForFamily(font);
         var builder = new StringBuilder(text.Length);
         builder.Append(text, 0, first);
         for (int index = first; index < text.Length; index++) {
@@ -189,9 +243,9 @@ public static partial class WordPdfConverterExtensions {
                 builder.Append(character);
                 continue;
             }
-            if (symbol) {
-                // The Symbol font follows the Adobe Symbol encoding at the code minus 0xF000.
-                string decoded = OfficeIMO.Pdf.PdfSymbolicFontEncoding.Decode("SymbolEncoding", new[] { (byte)(character - 0xF000) }, 8);
+            if (encoding != null) {
+                // The font keeps each character code at the private-use character 0xF000 above it.
+                string decoded = OfficeIMO.Pdf.PdfSymbolicFontEncoding.GetCharacter(encoding, character - 0xF000);
                 builder.Append(decoded.Length > 0 ? decoded : character.ToString());
                 continue;
             }
@@ -212,14 +266,44 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static void MapNativeSymbolFontText(ref string text, ref NativeResolvedTextStyle style, WordParagraph? run) {
         string? font = style.FontFamily;
-        if (!IsNativeSymbolFont(NormalizeNativeFontName(font)) && run != null && GetNativeRunSymbolFont(run) is string slot) font = slot;
-        if (!TryMapNativeSymbolFontText(text, font, out string mapped)) return;
+        bool projected = run != null && run.EffectiveRunContentNodes().Any(element => element.Attribute(OfficeXmlNamespaces.None, NativeProjectedSymbolAttribute) != null);
+        // The PDF text draws the codes of these fonts itself, with the font or as the characters they stand for.
+        if (!projected && PdfCore.PdfSymbolicFontEncoding.ForFamily(NormalizeNativeFontName(font)) != null) return;
+        // A font that isn't available is no longer in the style, so it is named again when it is the font of all the run's letters.
+        if (!projected && run != null && !IsNativeSymbolFont(NormalizeNativeFontName(font)) &&
+            GetNativeSymbolLetterFont(style.SymbolFonts) is string letters) {
+            style = style with { FontFamily = letters };
+            return;
+        }
+        if (!IsNativeSymbolFont(NormalizeNativeFontName(font)) && run != null && (GetNativeRunSymbolFont(run) ?? style.SymbolFonts.HighAnsi) is string slot) font = slot;
+        if (!TryMapNativeSymbolFontText(text, font, out string mapped) &&
+            !(projected && IsNativeSymbolFont(NormalizeNativeFontName(font)))) return;
         text = mapped;
-        style = style with { FontFamily = null };
+        // The mapped characters are no codes, so the run's symbol font must not draw its non-ASCII ones either.
+        NativeScriptFonts? scripts = style.ScriptFonts;
+        if (IsNativeSymbolFont(NormalizeNativeFontName(scripts?.HighAnsi))) scripts = scripts! with { HighAnsi = null };
+        style = style with { FontFamily = null, ScriptFonts = scripts };
     }
 
-    private static string? GetNativeRunSymbolFont(WordParagraph run) {
-        OfficeXmlNode fonts = run.RunNode().WChild("rPr").WChild("rFonts");
+    /// <summary>
+    /// The run's effective Latin fonts, from its own formatting or its styles, when non-ASCII characters take a symbol
+    /// font. A run drawn with its complex-script or East Asian font has none.
+    /// </summary>
+    private static NativeRunFontFamilies GetNativeSymbolFontFamilies(WordParagraph run, NativeRunFontFamilies families) {
+        if (!IsNativeSymbolFont(NormalizeNativeFontName(families.HighAnsi))) return default;
+        string? own = EnumerateNativeParagraphOwnFontFamilies(run).FirstOrDefault();
+        return own == null || own == families.Ascii || own == families.HighAnsi ? new(families.Ascii, families.HighAnsi) : default;
+    }
+
+    /// <summary>The font whose codes all the letters are, or null when only some of them, or none, are codes.</summary>
+    private static string? GetNativeSymbolLetterFont(NativeRunFontFamilies fonts) =>
+        string.Equals(fonts.Ascii, fonts.HighAnsi, StringComparison.OrdinalIgnoreCase) &&
+        PdfCore.PdfSymbolicFontEncoding.ForFamily(NormalizeNativeFontName(fonts.HighAnsi)) != null ? fonts.HighAnsi : null;
+
+    private static string? GetNativeRunSymbolFont(WordParagraph run) =>
+        GetNativeSymbolFont(run.RunNode().WChild("rPr").WChild("rFonts"));
+
+    private static string? GetNativeSymbolFont(OfficeXmlNode fonts) {
         if (fonts.IsNone) return null;
         foreach (string slot in new[] { "ascii", "hAnsi", "cs", "eastAsia" }) {
             string? name = fonts.WAttr(slot);
@@ -249,16 +333,19 @@ public static partial class WordPdfConverterExtensions {
     /// drawn; the content diagnostics report it.
     /// </summary>
     private static void AddNativeRubyBaseRuns(List<WordParagraph> runs, WordParagraph paragraph,
-        OfficeXmlNode run, OfficeXmlNode hyperlink) {
+        OfficeXmlNode run, OfficeXmlNode hyperlink, Dictionary<OfficeXmlNode, OfficeXmlNode>? markupRunSources) {
         OfficeXmlNode paragraphNode = paragraph.Node();
-        WordParagraph view = paragraph._document.RunView(paragraphNode, run, hyperlink);
+        OfficeXmlNode markupRun = ApplyMarkup(run);
+        WordParagraph view = paragraph._document.RunView(paragraphNode, markupRun, hyperlink);
         // A hidden run hides its ruby too; its base runs are not projected as visible text.
         if (IsNativeHiddenTextRun(view, paragraph)) {
             runs.Add(view);
             return;
         }
         var pending = new List<OfficeXmlNode>();
-        foreach (OfficeXmlNode child in run.Elements()) {
+        // The markup run is a copy outside the tracked change, so its base runs are read from the run itself.
+        var rubies = new Queue<OfficeXmlNode>(run.WElements("ruby"));
+        foreach (OfficeXmlNode child in markupRun.Elements()) {
             if (child.IsW("rPr")) continue;
             if (!child.IsW("ruby")) {
                 pending.Add(child);
@@ -268,9 +355,31 @@ public static partial class WordPdfConverterExtensions {
                 AppendNativeVisibleRunContent(runs, CreateNativeRunContentView(view, pending.ToArray()));
                 pending.Clear();
             }
-            foreach (OfficeXmlNode baseRun in child.WChild("rubyBase").WElements("r"))
-                AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, baseRun, hyperlink));
+            foreach ((OfficeXmlNode baseRun, OfficeXmlNode baseHyperlink) in EnumerateNativeRubyBaseRuns(rubies.Dequeue().WChild("rubyBase"), hyperlink))
+                AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, ApplyMarkup(baseRun), baseHyperlink));
         }
         if (pending.Count > 0) AppendNativeVisibleRunContent(runs, CreateNativeRunContentView(view, pending));
+
+        OfficeXmlNode ApplyMarkup(OfficeXmlNode source) {
+            OfficeXmlNode markup = ApplyNativeTrackedChangeMarkup(source);
+            if (markup != source && markupRunSources != null) markupRunSources[markup] = source;
+            return markup;
+        }
+    }
+
+    // The runs of a ruby's base text, also inside its fields, links, direction marks and visible tracked changes, each with
+    // the link it is in: one of the base text's own, or the one around the ruby.
+    private static IEnumerable<(OfficeXmlNode Run, OfficeXmlNode Hyperlink)> EnumerateNativeRubyBaseRuns(OfficeXmlNode rubyBase, OfficeXmlNode hyperlink) {
+        var pending = new Stack<(OfficeXmlNode Next, OfficeXmlNode Hyperlink)>();
+        pending.Push((rubyBase.FirstChild, hyperlink));
+        while (pending.Count > 0) {
+            (OfficeXmlNode element, OfficeXmlNode link) = pending.Pop();
+            if (element.IsNone) continue;
+            pending.Push((element.NextSibling, link));
+            if (element.IsW("r")) yield return (element, link);
+            else if (element.IsW("hyperlink")) pending.Push((element.FirstChild, element));
+            else if (element.IsW("fldSimple") || IsNativeInlineWrapper(element)) pending.Push((element.FirstChild, link));
+            else if (GetNativeVisibleRevisionContainer(element) is { Exists: true } revision) pending.Push((revision.FirstChild, link));
+        }
     }
 }

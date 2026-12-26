@@ -13,10 +13,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             loss.Omit(code, sheet, message, cell);
         }
 
+        /// <summary>Records content written in a simpler form while a save collects its loss, and throws otherwise.</summary>
+        internal static void ApproximateOrRefuse(string code, ExcelSheet? sheet, string message) {
+            ExcelBinaryWriteLoss loss = ExcelBinaryWriteLoss.Current ?? throw new NotSupportedException(message);
+            loss.Approximate(code, sheet, message);
+        }
+
         /// <summary>Whether the save in progress left this kind of content out of the worksheet, or out of the workbook when <paramref name="sheet"/> is null.</summary>
         internal static bool Omits(ExcelSheet? sheet, string code) => ExcelBinaryWriteLoss.Current?.Omits(code, sheet) == true;
 
-        /// <summary>Whether the save in progress has left out anything so far.</summary>
+        /// <summary>Whether the save in progress has left out or simplified anything so far.</summary>
         internal static bool HasOmissions => ExcelBinaryWriteLoss.Current?.HasFindings == true;
     }
 }

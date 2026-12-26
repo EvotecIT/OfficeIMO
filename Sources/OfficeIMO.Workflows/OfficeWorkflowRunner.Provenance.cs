@@ -169,8 +169,8 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
                 // Successful encoding preflight does not mean the Unicode scan has started.
                 if (validated.Assessment.InspectTextIntegrity && IsTextLike(structural.Format))
                     checks = checks with { TextIntegrity = OfficeProvenanceCheckStatus.NotRequested };
-                bool hasExternalProviders = _provenanceVerifier != null || _provenanceSignalDetectors.Count != 0;
-                if (hasExternalProviders) {
+                bool readsReferencedFiles = _provenanceVerifier is not (null or IOfficeSelfContainedProvenanceVerifier) || _provenanceSignalDetectors.Count != 0;
+                if (readsReferencedFiles) {
                     inputSnapshot!.CaptureExternalManifestDependencies(
                         validated.InputPath,
                         structural,
@@ -198,7 +198,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
                     cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 inputSnapshot!.VerifyPrimaryFile(cancellationToken);
-                if (hasExternalProviders) inputSnapshot!.VerifyExternalManifestDependencies(cancellationToken);
+                if (readsReferencedFiles) inputSnapshot!.VerifyExternalManifestDependencies(cancellationToken);
                 inputSnapshot!.Dispose();
                 inputSnapshot = null;
                 Report(progress, validated.Id, "complete", "Provenance assessment is ready", 1D);

@@ -46,9 +46,9 @@ namespace OfficeIMO.Excel.GoogleSheets {
             payload.Range = new GoogleSheetsApiGridRangePayload {
                 SheetId = sheetId,
                 StartRowIndex = allRows ? null : rowStart - 1,
-                EndRowIndex = allRows ? null : rowEnd,
+                EndRowIndex = EndRowIndex(rowEnd),
                 StartColumnIndex = allColumns ? null : columnStart - 1,
-                EndColumnIndex = allColumns ? null : columnEnd,
+                EndColumnIndex = EndColumnIndex(columnEnd),
             };
             return true;
         }
@@ -89,12 +89,19 @@ namespace OfficeIMO.Excel.GoogleSheets {
             payload = new GoogleSheetsApiGridRangePayload {
                 SheetId = sheetId,
                 StartRowIndex = rowStart - 1,
-                EndRowIndex = rowEnd,
+                EndRowIndex = EndRowIndex(rowEnd),
                 StartColumnIndex = columnStart - 1,
-                EndColumnIndex = columnEnd,
+                EndColumnIndex = EndColumnIndex(columnEnd),
             };
             return true;
         }
+
+        // A range that reaches Excel's last row or column has no end in Google Sheets, where the grid can be smaller.
+        private static int? EndRowIndex(int endRowExclusive) =>
+            endRowExclusive >= ExcelA1.MaxRows ? null : endRowExclusive;
+
+        private static int? EndColumnIndex(int endColumnExclusive) =>
+            endColumnExclusive >= ExcelA1.MaxColumns ? null : endColumnExclusive;
 
         private static Dictionary<string, GoogleSheetsApiFilterCriteriaPayload> BuildFilterCriteriaMap(
             IReadOnlyList<GoogleSheetsFilterColumnCriteria> criteria) {

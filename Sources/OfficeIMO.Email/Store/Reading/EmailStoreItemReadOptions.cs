@@ -18,7 +18,7 @@ public sealed class EmailStoreItemReadOptions {
 
     /// <summary>
     /// Optional per-read cap for decoded property bytes. Backends may narrow this further and never widen
-    /// <see cref="EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem"/>.
+    /// <see cref="EmailStoreReaderOptions.MaxDecodedPropertyBytes"/>.
     /// </summary>
     public long? MaxDecodedPropertyBytes { get; set; }
 
@@ -27,10 +27,6 @@ public sealed class EmailStoreItemReadOptions {
     /// store's compatibility options normally retain byte arrays.
     /// </summary>
     public bool PreferStreamingAttachmentContent { get; set; }
-
-    // Streaming migration processes and releases one item at a time. Its attachment budget
-    // must not depend on which earlier items happened to be read in this session.
-    internal bool UsePerItemAttachmentBudget { get; init; }
 
     // Name reported when MaxDecodedPropertyBytes stops a read. An operation that fills it from its own option names that option.
     internal string DecodedPropertyLimitName { get; init; } = nameof(MaxDecodedPropertyBytes);

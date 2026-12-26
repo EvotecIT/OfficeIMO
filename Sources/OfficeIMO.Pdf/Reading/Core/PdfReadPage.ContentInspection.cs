@@ -55,8 +55,10 @@ public sealed partial class PdfReadPage {
         }
 
         if (canInspectFormInvocations && content is { Length: > 0 }) {
-            CollectUnsupportedFormFilters(content.ToString(), pageResources, unsupported, new HashSet<PdfStream>(), pageContentBudget,
+            var scan = new StreamScan();
+            CollectUnsupportedFormFilters(content.ToString(), pageResources, unsupported, scan, pageContentBudget,
                 new PdfTextClippingBudget(_limits));
+            if (unsupported.Count == 0) scan.EnsureComplete();
         }
         return unsupported;
     }

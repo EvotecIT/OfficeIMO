@@ -775,6 +775,18 @@ public partial class PdfSanitizerTests {
             finding.Kind == PdfSanitizationFindingKind.UnsafeUri && finding.Detail == "javascript:unsafe");
     }
 
+    [Theory]
+    [InlineData("java\\nscript:safe")]
+    [InlineData("\\\\\\\\ev%69l.test\\\\a")]
+    public void Sanitize_RemovesAnUnsafeUriThatDotNetCannotRead(string address) {
+        byte[] source = Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(BuildUnsafeWidgetUriPdf())
+            .Replace("javascript:unsafe", address));
+
+        PdfSanitizationResult result = PdfSanitizer.Sanitize(source);
+
+        Assert.Contains(result.RemovedFindings, finding => finding.Kind == PdfSanitizationFindingKind.UnsafeUri);
+    }
+
     [Fact]
     public void Reader_ExposesSafeWidgetUriTarget() {
         byte[] source = Encoding.ASCII.GetBytes(

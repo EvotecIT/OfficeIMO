@@ -6,14 +6,10 @@ namespace OfficeIMO.PowerPoint.Html;
 
 public static partial class PowerPointHtmlConverterExtensions {
     private static void AppendSemanticShapes(StringBuilder body, PptCore.PowerPointSlide slide, PowerPointHtmlExportOptions options, IList<HtmlDiagnostic> diagnostics) {
-        foreach (PptCore.PowerPointShape shape in slide.Shapes.OrderBy(shape => shape.DrawingOrder)) {
-            if (!options.IncludeHiddenShapes && shape.Hidden) {
-                continue;
-            }
-
+        foreach (PptCore.PowerPointShape shape in slide.EnumerateShownShapes(options.IncludeHiddenShapes)) {
             if (shape is PptCore.PowerPointTextBox textBox) {
                 IReadOnlyList<PptCore.PowerPointParagraph> paragraphs = textBox.Paragraphs;
-                if (paragraphs.All(paragraph => paragraph.InlineNodes.All(node => string.IsNullOrEmpty(node.Text)))) {
+                if (paragraphs.All(paragraph => paragraph.ShownInlineNodes.All(node => string.IsNullOrEmpty(node.Text)))) {
                     continue;
                 }
 
@@ -37,12 +33,20 @@ public static partial class PowerPointHtmlConverterExtensions {
         for (int paragraphIndex = 0; paragraphIndex < paragraphs.Count; paragraphIndex++) {
             PptCore.PowerPointParagraph paragraph = paragraphs[paragraphIndex];
             if (paragraphIndex > 0) body.Append("<br data-officeimo-powerpoint-paragraph-break=\"true\">");
-            foreach (PptCore.PowerPointParagraphInline node in paragraph.InlineNodes) {
+            foreach (PptCore.PowerPointParagraphInline node in paragraph.ShownInlineNodes) {
                 if (node.Kind == PptCore.PowerPointParagraphInlineKind.Run && node.Run != null) {
                     foreach (PptCore.PowerPointEffectiveTextSegment segment in PptCore.PowerPointEffectiveRunStyleResolver.ResolveSegments(
                                  node.Run, paragraph, listStyle, masterTextStyle, tableTextStyles)) {
                         AppendSemanticTextRun(body, node.Run, segment.Style, segment.Text);
                     }
+                } else if (node.IsEquation) {
+                    body.Append("<span data-officeimo-powerpoint-run=\"true\"");
+                    PptCore.PowerPointEffectiveRunStyle style = PptCore.PowerPointEffectiveRunStyleResolver.ResolveEquation(
+                        paragraph, listStyle, masterTextStyle, tableTextStyles);
+                    AppendSemanticTextStyleAttributes(body, null, style);
+                    body.Append('>');
+                    AppendSemanticTextRunContent(body, null, style, node.Text);
+                    body.Append("</span>");
                 } else if (node.Kind == PptCore.PowerPointParagraphInlineKind.LineBreak) {
                     body.Append("<br data-officeimo-powerpoint-inline-break=\"true\">");
                 } else if (node.Kind == PptCore.PowerPointParagraphInlineKind.Field) {
@@ -77,7 +81,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         IReadOnlyList<OfficeXmlNode> tableTextStyles) {
         IReadOnlyList<PptCore.PowerPointParagraph> paragraphs = cell.Paragraphs;
         if (paragraphs.Count != 1) return true;
-        IReadOnlyList<PptCore.PowerPointParagraphInline> nodes = paragraphs[0].InlineNodes;
+        IReadOnlyList<PptCore.PowerPointParagraphInline> nodes = paragraphs[0].ShownInlineNodes;
         if (nodes.Count != 1 || nodes[0].Kind != PptCore.PowerPointParagraphInlineKind.Run || nodes[0].Run == null) {
             return true;
         }
@@ -111,7 +115,7 @@ public static partial class PowerPointHtmlConverterExtensions {
 
     private static void AppendSemanticTextStyleAttributes(
         StringBuilder body,
-        PptCore.PowerPointTextRun run,
+        PptCore.PowerPointTextRun? run,
         PptCore.PowerPointEffectiveRunStyle effective) {
         var css = new StringBuilder();
         AppendCss(css, "font-weight", effective.Bold == true ? "700" : null);
@@ -164,7 +168,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 .Append(OfficeHtmlText.EscapeAttribute(effective.Language!))
                 .Append('"');
         }
-        if (run.Hyperlink != null) {
+        if (run?.Hyperlink != null) {
             body.Append(" data-officeimo-powerpoint-hyperlink=\"")
                 .Append(OfficeHtmlText.EscapeAttribute(run.Hyperlink.ToString()))
                 .Append('"');
@@ -175,11 +179,11 @@ public static partial class PowerPointHtmlConverterExtensions {
 
     private static void AppendSemanticTextRunContent(
         StringBuilder body,
-        PptCore.PowerPointTextRun run,
+        PptCore.PowerPointTextRun? run,
         PptCore.PowerPointEffectiveRunStyle effective,
         string? text = null) {
         string hyperlink = HtmlUrlPolicyEvaluator.ResolveUrl(
-            run.Hyperlink?.ToString(),
+            run?.Hyperlink?.ToString(),
             null,
             HtmlUrlPolicy.CreateHyperlinkProfile());
         if (hyperlink.Length > 0) {
@@ -189,7 +193,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         }
         AppendPowerPointDecorationStart(body, "underline", GetPowerPointUnderlineCssStyle(effective.UnderlineStyle?.ToOfficeStyle()));
         AppendPowerPointDecorationStart(body, "line-through", GetPowerPointStrikeCssStyle(effective.StrikeStyle));
-        body.Append(OfficeHtmlText.Escape(text ?? run.Text));
+        body.Append(OfficeHtmlText.Escape(text ?? run?.Text ?? string.Empty));
         AppendPowerPointDecorationEnd(body, effective.StrikeStyle.HasValue && effective.StrikeStyle.Value != OfficeTextDecorationStyle.None);
         AppendPowerPointDecorationEnd(body, effective.UnderlineStyle.HasValue && effective.UnderlineStyle.Value != PptCore.PowerPointUnderlineStyle.None);
         if (hyperlink.Length > 0) body.Append("</a>");
@@ -232,19 +236,32 @@ public static partial class PowerPointHtmlConverterExtensions {
         css.Append(name).Append(':').Append(value);
     }
 
+    // The frame of a shape on the slide in points; a shape in a group stores it in the coordinates of the group.
+    private static (double Left, double Top, double Width, double Height, double Rotation, bool HorizontalFlip, bool VerticalFlip)
+        GetSlidePlacement(PptCore.PowerPointShape shape) =>
+        shape.IsNestedOnSlide && PptCore.PowerPointGroupGeometry.TryGetSlideFrame(shape, out var frame)
+            ? frame
+            : (shape.Left.ToPoints(), shape.Top.ToPoints(), shape.Width.ToPoints(), shape.Height.ToPoints(),
+                shape.Rotation ?? 0D, shape.HorizontalFlip == true, shape.VerticalFlip == true);
+
+    private static void AppendPlacementAttributes(StringBuilder body, PptCore.PowerPointShape shape, (double Left, double Top, double Width, double Height,
+        double Rotation, bool HorizontalFlip, bool VerticalFlip) placement) {
+        AppendDataAttribute(body, "data-officeimo-left", placement.Left, omitWhenZero: false);
+        AppendDataAttribute(body, "data-officeimo-top", placement.Top, omitWhenZero: false);
+        AppendDataAttribute(body, "data-officeimo-width", placement.Width, omitWhenZero: false);
+        AppendDataAttribute(body, "data-officeimo-height", placement.Height, omitWhenZero: false);
+        AppendDataAttribute(body, "data-officeimo-rotation", placement.Rotation);
+        AppendDataAttribute(body, "data-officeimo-flip-horizontal", placement.HorizontalFlip);
+        AppendDataAttribute(body, "data-officeimo-flip-vertical", placement.VerticalFlip);
+        AppendDataAttribute(body, "data-officeimo-hidden", shape.IsHiddenOnSlide);
+    }
+
     private static void AppendSemanticShapeAttributes(StringBuilder body, PptCore.PowerPointShape shape, string kind) {
         body.Append(" data-officeimo-layer-kind=\"")
             .Append(kind)
             .Append("\" data-officeimo-layer-index=\"")
-            .Append(shape.DrawingOrder.ToString(CultureInfo.InvariantCulture))
+            .Append(shape.SlideLayerIndex.ToString(CultureInfo.InvariantCulture))
             .Append('"');
-        AppendDataAttribute(body, "data-officeimo-left", shape.Left.ToPoints(), omitWhenZero: false);
-        AppendDataAttribute(body, "data-officeimo-top", shape.Top.ToPoints(), omitWhenZero: false);
-        AppendDataAttribute(body, "data-officeimo-width", shape.Width.ToPoints(), omitWhenZero: false);
-        AppendDataAttribute(body, "data-officeimo-height", shape.Height.ToPoints(), omitWhenZero: false);
-        AppendDataAttribute(body, "data-officeimo-rotation", shape.Rotation ?? 0D);
-        AppendDataAttribute(body, "data-officeimo-flip-horizontal", shape.HorizontalFlip == true);
-        AppendDataAttribute(body, "data-officeimo-flip-vertical", shape.VerticalFlip == true);
-        AppendDataAttribute(body, "data-officeimo-hidden", shape.Hidden);
+        AppendPlacementAttributes(body, shape, GetSlidePlacement(shape));
     }
 }

@@ -627,7 +627,7 @@ namespace OfficeIMO.Word {
                     return false;
                 }
 
-                if (!TryResolveTableAddressRange(rows, startAddress, endAddress, out IReadOnlyList<decimal> values, out diagnostic)) {
+                if (!TryResolveTableAddressRange(candidate, rows, startAddress, endAddress, out IReadOnlyList<decimal> values, out diagnostic)) {
                     return false;
                 }
 
@@ -701,7 +701,7 @@ namespace OfficeIMO.Word {
                     return false;
                 }
 
-                if (TryReadTableCellNumber(sourceCell, out decimal number, out bool hasText)) {
+                if (TryReadTableCellNumber(candidate, sourceCell, out decimal number, out bool hasText)) {
                     resolvedValues.Add(number);
                 } else if (hasText) {
                     diagnostic = $"Formula table reference {referenceName.ToUpperInvariant()} found non-numeric cell text '{GetTableCellText(sourceCell)}'.";
@@ -727,6 +727,7 @@ namespace OfficeIMO.Word {
         }
 
         private static bool TryResolveTableAddressRange(
+            MutableFieldCandidate candidate,
             IReadOnlyList<OfficeXmlNode> rows,
             TableAddress startAddress,
             TableAddress endAddress,
@@ -760,7 +761,7 @@ namespace OfficeIMO.Word {
                         return false;
                     }
 
-                    if (TryReadTableCellNumber(placement.Cell, out decimal number, out bool hasText)) {
+                    if (TryReadTableCellNumber(candidate, placement.Cell, out decimal number, out bool hasText)) {
                         resolvedValues.Add(number);
                     } else if (hasText) {
                         diagnostic = $"Formula table cell reference {startAddress}:{endAddress} found non-numeric cell text '{GetTableCellText(placement.Cell)}'.";
@@ -842,7 +843,9 @@ namespace OfficeIMO.Word {
             return merge.Exists && merge.Attribute(W, "val") != "restart";
         }
 
-        private static bool TryReadTableCellNumber(OfficeXmlNode cell, out decimal value, out bool hasText) {
+        private static bool TryReadTableCellNumber(MutableFieldCandidate candidate, OfficeXmlNode cell, out decimal value, out bool hasText) {
+            candidate.ReadsMarkedCell |= WordFieldInventory.EnumerateFieldContent(cell).Any(node =>
+                (node.Is(FieldNamespace, "fldChar") || node.Is(FieldNamespace, "fldSimple")) && WordFieldInventory.ReadFlag(node, "dirty"));
             string text = GetTableCellText(cell).Replace('\u00A0', ' ').Trim();
             hasText = text.Length > 0;
             if (text.EndsWith("%", StringComparison.Ordinal)) {

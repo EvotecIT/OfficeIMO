@@ -152,12 +152,12 @@ internal sealed class RpmPackage {
         Finish(DigestScope.HeaderAndPayload);
     }
 
-    internal LinuxPackageMetadata ReadMetadata(CancellationToken token) {
+    internal LinuxPackageInfo ReadMetadata(CancellationToken token) {
         string name = _header.Text(RpmTag.Name) ?? throw ArchiveCorruption.Create("The RPM header has no package name.");
         string version = _header.Text(RpmTag.Version) ?? throw ArchiveCorruption.Create("The RPM header has no package version.");
         var files = new RpmFileTable(_header, _limits, token);
         string? sourceRpm = _header.Text(RpmTag.SourceRpm);
-        return new LinuxPackageMetadata(ArchiveFormat.Rpm, name, version) {
+        return new LinuxPackageInfo(ArchiveFormat.Rpm, name, version) {
             Release = _header.Text(RpmTag.Release), Epoch = _header.Number(RpmTag.Epoch, token), Architecture = _header.Text(RpmTag.Architecture),
             // Only binary packages name the source package they came from.
             IsSourcePackage = _header.Has(RpmTag.SourcePackage) || sourceRpm == null, SourcePackage = sourceRpm,

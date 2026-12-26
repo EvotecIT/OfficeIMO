@@ -5,7 +5,7 @@ namespace OfficeIMO.Pdf;
 internal sealed partial class PdfAConverter {
     private const int MaximumGraphicsStateNesting = 28;
     private const int MaximumFormDepth = 64;
-    private const int MaximumStringBytes = 32767;
+    private int MaximumStringBytes => _part == 1 ? 65535 : 32767;
     private const int MaximumNameBytes = 127;
 
     private static readonly HashSet<string> ContentOperators = new(StringComparer.Ordinal) {
@@ -215,10 +215,10 @@ internal sealed partial class PdfAConverter {
                 limits.MaxContentOperations,
                 operation => {
                     IReadOnlyList<object> operands = operation.Operands;
-                    if (_part != 4 && !reportedLimit && !CheckOperandLimits(operands)) {
+                    if (_part != 4 && !reportedLimit && (!CheckOperandLimits(operands) || _part == 1 && operands.Any(ExceedsOperandLimitsOfPart1))) {
                         reportedLimit = true;
                         AddViolation(PdfAConversionRefusalReason.ImplementationLimitExceeded, location,
-                            "The content stream has a number, string or name beyond the PDF/A implementation limits.", owner);
+                            "The content stream has a number, string, name or array beyond the PDF/A implementation limits.", owner);
                     }
                     switch (operation.Name) {
                         case "q":
@@ -347,6 +347,9 @@ internal sealed partial class PdfAConverter {
                             break;
                         case "BDC":
                         case "DP":
+                            if (operands.Count >= 2 && operands[1] is PdfContentDictionary marked && marked.Items.TryGetValue("Type", out object? markedType)) {
+                                CheckLayerMembership(markedType as string, location, owner);
+                            }
                             if (operands.Count >= 2 && operands[1] is string listName) NoteResourceName(names, "Properties", listName, resources, location, owner);
                             if (operands.Count >= 2 && operands[1] is string propertiesName && ResolveResourceObject(resources, "Properties", propertiesName) is null) {
                                 ReportUndefinedResource(location, owner, "property list", propertiesName);
@@ -517,14 +520,14 @@ internal sealed partial class PdfAConverter {
         return 3;
     }
 
-    private static bool CheckOperandLimits(IReadOnlyList<object> operands) {
+    private bool CheckOperandLimits(IReadOnlyList<object> operands) {
         foreach (object operand in operands) {
             if (!CheckOperandLimit(operand)) return false;
         }
         return true;
     }
 
-    private static bool CheckOperandLimit(object operand) {
+    private bool CheckOperandLimit(object operand) {
         switch (operand) {
             case double number:
                 return !IsBeyondNumberLimit(number);

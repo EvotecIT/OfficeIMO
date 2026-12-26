@@ -88,19 +88,24 @@ internal static partial class ZipArchiveContent {
         IReadOnlyList<long>? volumeStarts = null) {
         var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
         source.Position = 0;
-        if (volumeStarts == null && limits.ZipPrefix > 0) volumeStarts = ZipVolumeSnapshots.SingleVolume;
+        if (volumeStarts == null && limits.Prefix > 0) volumeStarts = ZipVolumeSnapshots.SingleVolume;
         scan = volumeStarts == null
             ? OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(source, source.Length, limits.Entries, records, token, maximumMetadataBytes)
-            : OfficeArchiveSafety.ScanZipVolumeDirectory(source, volumeStarts, limits.ZipPrefix, limits.Entries, records, token,
+            : OfficeArchiveSafety.ScanZipVolumeDirectory(source, volumeStarts, limits.Prefix, limits.Entries, records, token,
                 Math.Min(maximumMetadataBytes, limits.Metadata));
+        RequireDirectory(scan, limits);
+        limits.Operation.AdmitEntries(records.Count);
+        BoundStrictLocalExtents(records, token);
+        return records;
+    }
+
+    /// <summary>Throws for a directory that the scan did not accept.</summary>
+    internal static void RequireDirectory(OfficeArchiveSafety.ZipCentralDirectoryScanResult scan, ArchiveLimits limits) {
         if (scan.LimitExceeded) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
         if (!scan.IsValid) {
             string message = scan.Error ?? "The ZIP central directory is malformed.";
             throw scan.ErrorOffset is long offset ? ArchiveCorruption.At(offset, message) : ArchiveCorruption.Create(message);
         }
-        limits.Operation.AdmitEntries(records.Count);
-        BoundStrictLocalExtents(records, token);
-        return records;
     }
 
     private static void BoundStrictLocalExtents(List<OfficeArchiveSafety.ZipCentralDirectoryRecord> records, CancellationToken token) {
@@ -121,10 +126,10 @@ internal static partial class ZipArchiveContent {
         record.CompressionMethod == ZipEncryption.Lzma && (record.Flags & 1) == 0
         || (record.CompressionMethod is ZipEncryption.Deflate64 or ZipEncryption.Xz) && (record.Flags & 9) == 8;
 
-    internal static ArchiveInspectionDiagnostic? Unsupported(OfficeArchiveSafety.ZipCentralDirectoryRecord record, string? password, out ZipMemberScheme scheme) {
-        ArchiveInspectionDiagnostic? problem = ZipEncryption.Inspect(record, out scheme, allowReadOnlyMethods: true);
+    internal static ArchiveDiagnostic? Unsupported(OfficeArchiveSafety.ZipCentralDirectoryRecord record, string? password, out ZipMemberScheme scheme) {
+        ArchiveDiagnostic? problem = ZipEncryption.Inspect(record, out scheme, allowReadOnlyMethods: true);
         if (problem == null && scheme.Encrypted && password == null)
-            return new ArchiveInspectionDiagnostic(PasswordRequired, "The ZIP member is encrypted; supply Password to read it.");
+            return new ArchiveDiagnostic(PasswordRequired, "The ZIP member is encrypted; supply Password to read it.");
         return problem;
     }
 
@@ -158,6 +163,13 @@ internal static partial class ZipArchiveContent {
         ArchiveLimits.Add(ref next, charge, limits.DecompressionWork.MaxBytes, nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes));
         limits.Operation.ReserveRead(record.UncompressedSize, record.UncompressedSize, charge);
         work = next;
+    }
+
+    /// <summary>Refuses what <see cref="Charge"/> would refuse, without charging it. The ratio can be left for later.</summary>
+    internal static void CheckCharge(OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits, long work, bool checksRatio) {
+        long charge = Work(record);
+        ArchiveLimits.Add(ref work, charge, limits.DecompressionWork.MaxBytes, nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes));
+        limits.Operation.CheckRead(record.UncompressedSize, record.UncompressedSize, charge, checksRatio);
     }
 
     internal static long Work(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {

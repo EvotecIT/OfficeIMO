@@ -114,6 +114,22 @@ public sealed class HtmlRenderDrawing : HtmlRenderVisual {
 
     internal OfficeDrawing InnerDrawing => _drawing;
 
+    /// <summary>Maps the painted colours. The encoded source stays for documents that embed the picture itself.</summary>
+    internal HtmlRenderDrawing MapColors(Func<OfficeColor, OfficeColor> color, Func<byte[], byte[]?> image) =>
+        CopyStackingContextTo(new HtmlRenderDrawing(_drawing.MapColors(color, image), X, Y, Width, Height, PaintOrder, AltText, LinkUri, Source, LayoutY,
+            clone: false, _imageData, ImageContentType, SourceCrop, _imageX, _imageY, _imageWidth, _imageHeight) {
+            BlendsWithBackdrop = BlendsWithBackdrop
+        });
+
+    internal HtmlRenderDrawing WithRenamedFonts(Func<string, string> renameFace, Func<string, string> renameRequest,
+        CancellationToken cancellationToken) {
+        OfficeDrawing renamed = _drawing.Clone();
+        renamed.RenameFonts(renameFace, renameRequest, cancellationToken);
+        return CopyStackingContextTo(new HtmlRenderDrawing(renamed, X, Y, Width, Height, PaintOrder, AltText,
+            LinkUri, Source, LayoutY, clone: false, _imageData, ImageContentType, SourceCrop,
+            _imageX, _imageY, _imageWidth, _imageHeight) { BlendsWithBackdrop = BlendsWithBackdrop });
+    }
+
     internal override HtmlRenderVisual TranslateCore(double offsetX, double offsetY, int paintOrder) =>
         new HtmlRenderDrawing(_drawing, X + offsetX, Y + offsetY, Width, Height, paintOrder, AltText,
             LinkUri, Source, LayoutY + offsetY, clone: false, _imageData, ImageContentType, SourceCrop,

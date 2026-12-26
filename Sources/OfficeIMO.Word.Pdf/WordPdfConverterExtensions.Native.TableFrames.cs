@@ -214,16 +214,13 @@ namespace OfficeIMO.Word.Pdf {
             foreach (WordTableCell cell in layout.Rows[rowIndex]) {
                 if (IsNativeHorizontalMergeContinuation(cell)) continue;
                 int span = GetNativeCellColumnSpan(cell);
-                // Native Word includes continuation bottom margins in exact row boxes.
-                // Keep the separately qualified top/text-alignment policy unchanged.
-                if (!top || !IsNativeVerticalMergeContinuation(cell)) {
-                    PdfCore.PdfCellPadding? padding = null;
-                    style.CellPaddings?.TryGetValue((rowIndex, column), out padding);
-                    double margin = top
-                        ? padding?.Top?.ToPoints() ?? style.EffectiveCellPaddingTop
-                        : padding?.Bottom?.ToPoints() ?? style.EffectiveCellPaddingBottom;
-                    maximum = Math.Max(maximum, margin);
-                }
+                // Every row of a merged cell keeps the margins of its own cell.
+                PdfCore.PdfCellPadding? padding = null;
+                style.CellPaddings?.TryGetValue((rowIndex, column), out padding);
+                double margin = top
+                    ? padding?.Top?.ToPoints() ?? style.EffectiveCellPaddingTop
+                    : padding?.Bottom?.ToPoints() ?? style.EffectiveCellPaddingBottom;
+                maximum = Math.Max(maximum, margin);
                 column += span;
             }
             return maximum;

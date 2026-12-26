@@ -7,22 +7,11 @@ namespace OfficeIMO.Word.Pdf;
 public static partial class WordPdfConverterExtensions {
     /// <summary>Admits only source profiles supported by the shared stable-width contained-flow owner.</summary>
     private static bool CanProjectNativeContainedTable(WordTable table, WordPdfExportOptions? options,
-        NativeDocumentDefaults defaults, NativeFontMap fonts, int depth) {
+        NativeDocumentDefaults defaults, NativeFontMap fonts, int depth = 0) {
         EnsureNativeTableDepth(depth);
         options?.CancellationToken.ThrowIfCancellationRequested();
         OfficeXmlNode source = table.Node();
-        if (depth == 0 && NativeTableStoryHasVariableFrame(source)) return false;
-        if (source.WChild("tblPr").WChild("tblpPr").Exists ||
-            source.DescendantElements(WordXml.W, "textDirection").Any(direction =>
-                direction.WVal() is { } directionValue && directionValue != "lrTb") ||
-            source.DescendantElements().Any(element => element.IsW("sdt")) ||
-            source.HasDescendant(WordXml.W, "footnoteReference") || source.HasDescendant(WordXml.W, "endnoteReference"))
-            return false;
-        if (source.Elements().Any(child => !child.IsW("tblPr") && !child.IsW("tblGrid") && !child.IsW("tr")) ||
-            source.Elements(WordXml.W, "tr").Any(row => row.Elements().Any(child =>
-                !child.IsW("trPr") && !child.IsW("tc") && !child.IsW("tblPrEx"))) ||
-            source.Elements(WordXml.W, "tr").SelectMany(row => row.Elements(WordXml.W, "tc")).Any(cell =>
-                cell.Elements().Any(child => !child.IsW("tcPr") && !child.IsW("p") && !child.IsW("tbl"))))
+        if (source.HasDescendant(WordXml.W, "footnoteReference") || source.HasDescendant(WordXml.W, "endnoteReference"))
             return false;
 
         TableLayout layout = TableLayoutCache.GetLayout(table);
@@ -30,57 +19,22 @@ public static partial class WordPdfConverterExtensions {
             ignoreFallbackTableStyle: options?.PdfOptions?.HasExplicitDefaultTableStyle == true);
         PdfCore.PdfTableStyle style = CreateNativeTableStyle(table, layout.Rows.Count, options, null,
             defaults, tableDefaults, layout, fonts);
-        if (style.Position != null || !style.ConsumesVerticalFlow || style.Caption != null || style.ShrinkTextToFit)
-            return false;
-        for (int rowIndex = 0; rowIndex < layout.Rows.Count; rowIndex++) {
-            IReadOnlyList<WordTableCell> row = layout.Rows[rowIndex];
-            foreach (WordTableCell cell in row)
-                if (!CanProjectNativeContainedRowSpan(layout, style, cell, rowIndex)) return false;
-            // Rows without a nested table keep the ordinary row layout and everything it supports.
-            if (!IsNativeContainedFlowRow(row)) continue;
-            if (style.FixedRowHeights != null && rowIndex < style.FixedRowHeights.Count && style.FixedRowHeights[rowIndex].HasValue)
-                return false;
+        if (style.Caption != null || style.ShrinkTextToFit) return false;
+        foreach (IReadOnlyList<WordTableCell> row in layout.Rows)
             foreach (WordTableCell cell in row) {
+                if (IsNativeVerticalMergeContinuation(cell) || !IsNativeContainedFlowCell(cell)) continue;
                 options?.CancellationToken.ThrowIfCancellationRequested();
-                if (style.AutoFitColumns && WordTableWidthNative.CanDisableCellWrapping(cell) && !cell.WrapText)
-                    return false;
-                NativeTableCellEmbeddedContent content = CreateNativeTableCellEmbeddedContent(cell, options,
-                    interactiveControls: defaults.RunningContentContext == null);
-                if (content.CheckBoxes.Count > 0 || content.FormFields.Count > 0 || content.Images.Count > 0)
-                    return false;
+                // Turned cells lay out text alone.
+                if (GetNativeCellTextRotation(cell.TextDirection) != 0) return false;
                 foreach (WordTable nested in EnumerateNativeTableCellElements(cell).OfType<WordTable>())
                     if (!CanProjectNativeContainedTable(nested, options, defaults, fonts, depth + 1)) return false;
             }
-        }
         return true;
     }
 
-    private static bool IsNativeContainedFlowRow(IReadOnlyList<WordTableCell> row) =>
-        row.Any(cell => cell.Node().Elements(WordXml.W, "tbl").Any());
-
-    /// <summary>Whether a vertically merged cell stays inside the body rows and clear of rows laid out as ordered flow.</summary>
-    private static bool CanProjectNativeContainedRowSpan(TableLayout layout, PdfCore.PdfTableStyle style, WordTableCell cell, int row) {
-        int span = GetNativeCellRowSpan(cell);
-        if (span <= 1) return true;
-        int end = Math.Min(layout.Rows.Count, row + span);
-        if (row < style.HeaderRowCount || end > layout.Rows.Count - style.FooterRowCount) return false;
-        for (int covered = row; covered < end; covered++)
-            if (IsNativeContainedFlowRow(layout.Rows[covered]) || HasNativeNoteTableRowConstraint(style, covered)) return false;
-        return !EnumerateNativeTableCellParagraphs(cell).Any(paragraph => EnumerateNativeParagraphImages(paragraph, default).Any());
-    }
-
-    /// <summary>
-    /// Contained table continuation currently needs one stable physical frame. An
-    /// anchored object elsewhere in the same story can leave an active exclusion
-    /// when this table is materialized, so decline that story before capturing blocks.
-    /// </summary>
-    private static bool NativeTableStoryHasVariableFrame(OfficeXmlNode table) {
-        OfficeXmlNode story = table.Ancestors().FirstOrDefault(element =>
-            element.IsW("body") || element.IsW("hdr") || element.IsW("ftr") || element.IsW("footnote") || element.IsW("endnote"));
-        if (story.IsNone) story = table;
-        return story.HasDescendant(WordXml.W, "tblpPr") || 
-            story.DescendantElements(WordXml.Wp, "anchor").Any(anchor => !anchor.Child(WordXml.Wp, "wrapNone").Exists);
-    }
+    /// <summary>Whether a cell holds a table, also one inside a content control.</summary>
+    private static bool IsNativeContainedFlowCell(WordTableCell cell) =>
+        cell.Node().HasDescendant(WordXml.W, "tbl") && EnumerateNativeTableCellElements(cell).Any(element => element is WordTable);
 
     /// <summary>
     /// Keeps source percentage widths relative until the shared owner knows the actual

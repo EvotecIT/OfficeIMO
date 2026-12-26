@@ -1,3 +1,5 @@
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Word;
 using OfficeIMO.Drawing;
@@ -146,10 +148,20 @@ public static partial class WordOdtConverterExtensions {
             : smallCaps == true
                 ? WordCapsStyle.SmallCaps
                 : WordCapsStyle.None;
+        // The Word style of the paragraph may show what the text turns off.
+        if (strike == false || strikeStyle == OdfTextDecorationStyle.None || strikeType == OdfTextDecorationType.None) {
+            TurnOff("strike");
+            TurnOff("dstrike");
+        }
+        if (transform is { } letters && letters != OfficeTextCase.Uppercase) TurnOff("caps");
+        if (smallCaps == false) TurnOff("smallCaps");
+
+        void TurnOff(string name) => WordXmlEdits.ReplaceChild(target.RunNode().GetOrPrependChild(WordXml.W, "rPr"), name, WRPrView.Order, "false");
     }
 
     private static WordUnderlineStyle? MapOdfUnderline(bool? enabled, OdfTextDecorationStyle? style, OdfTextDecorationType? type) {
-        if (enabled != true || style == OdfTextDecorationStyle.None || type == OdfTextDecorationType.None) return null;
+        if (enabled == false || style == OdfTextDecorationStyle.None || type == OdfTextDecorationType.None) return WordUnderlineStyle.None;
+        if (enabled == null) return null;
         if (type == OdfTextDecorationType.Double) {
             return style == OdfTextDecorationStyle.Wave ? WordUnderlineStyle.WavyDouble : WordUnderlineStyle.Double;
         }

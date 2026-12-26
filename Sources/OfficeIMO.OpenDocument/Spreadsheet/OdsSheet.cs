@@ -199,29 +199,39 @@ public sealed partial class OdsSheet {
     }
 
     /// <summary>Gets an editable zero-based column definition, creating a sparse definition when needed.</summary>
-    public OdsColumn Column(long column) {
+    public OdsColumn Column(long column) => ColumnRange(column, 1)[0];
+
+    /// <summary>
+    /// Gets editable definitions that cover exactly the given zero-based columns, one per existing run they cross, so a
+    /// format shared by many columns is written once.
+    /// </summary>
+    internal IReadOnlyList<OdsColumn> ColumnRange(long column, long count) {
         ArgumentOutOfRangeException.ThrowIfNegative(column);
+        ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
+        XName repeated = OdfNamespaces.Table + "number-columns-repeated";
+        var result = new List<OdsColumn>(1);
+        long end = checked(column + count);
         long start = 0;
         foreach (XElement element in ColumnElements().ToList()) {
-            long count = OdsRepeatModel.Read(element, OdfNamespaces.Table + "number-columns-repeated");
-            if (column < checked(start + count)) {
-                XElement target = OdsRepeatModel.Split(element, OdfNamespaces.Table + "number-columns-repeated", column - start);
-                Dirty();
-                return new OdsColumn(_document, target);
+            if (start >= end) break;
+            long next = checked(start + OdsRepeatModel.Read(element, repeated));
+            long first = Math.Max(start, column);
+            if (first < next) {
+                XElement target = OdsRepeatModel.Split(element, repeated, first - start, Math.Min(next, end) - first);
+                result.Add(new OdsColumn(_document, target));
             }
-            start = checked(start + count);
+            start = next;
         }
-        long required = checked(column - start + 1);
-        var added = new XElement(OdfNamespaces.Table + "table-column");
-        OdsRepeatModel.Set(added, OdfNamespaces.Table + "number-columns-repeated", required);
-        XElement? insertionPoint = Element.Elements().FirstOrDefault(child => child.Name == OdfNamespaces.Table + "table-row"
-            || child.Name == OdfNamespaces.Table + "table-header-rows"
-            || child.Name == OdfNamespaces.Table + "table-rows"
-            || child.Name == OdfNamespaces.Table + "table-row-group");
-        if (insertionPoint == null) Element.Add(added); else insertionPoint.AddBeforeSelf(added);
-        XElement result = OdsRepeatModel.Split(added, OdfNamespaces.Table + "number-columns-repeated", required - 1);
+        if (start < end) {
+            long first = Math.Max(start, column);
+            var added = new XElement(OdfNamespaces.Table + "table-column");
+            OdsRepeatModel.Set(added, repeated, end - start);
+            XElement? insertionPoint = Element.Elements().FirstOrDefault(IsRowElement);
+            if (insertionPoint == null) Element.Add(added); else insertionPoint.AddBeforeSelf(added);
+            result.Add(new OdsColumn(_document, OdsRepeatModel.Split(added, repeated, first - start, end - first)));
+        }
         Dirty();
-        return new OdsColumn(_document, result);
+        return result;
     }
 
     /// <summary>Reads a value without splitting or expanding repeat runs.</summary>
@@ -296,8 +306,27 @@ public sealed partial class OdsSheet {
         return null;
     }
 
-    private IEnumerable<XElement> ColumnElements() => Element.Descendants(OdfNamespaces.Table + "table-column")
-        .Where(column => ReferenceEquals(column.Ancestors(OdfNamespaces.Table + "table").FirstOrDefault(), Element));
+    // A table declares its columns before its rows, so finding them visits neither rows nor cells.
+    private IEnumerable<XElement> ColumnElements() => ColumnElements(Element);
+
+    private static IEnumerable<XElement> ColumnElements(XElement container) {
+        foreach (XElement child in container.Elements()) {
+            if (child.Name == OdfNamespaces.Table + "table-column") {
+                yield return child;
+            } else if (child.Name == OdfNamespaces.Table + "table-columns"
+                || child.Name == OdfNamespaces.Table + "table-header-columns"
+                || child.Name == OdfNamespaces.Table + "table-column-group") {
+                foreach (XElement column in ColumnElements(child)) yield return column;
+            } else if (IsRowElement(child)) {
+                yield break;
+            }
+        }
+    }
+
+    private static bool IsRowElement(XElement element) => element.Name == OdfNamespaces.Table + "table-row"
+        || element.Name == OdfNamespaces.Table + "table-header-rows"
+        || element.Name == OdfNamespaces.Table + "table-rows"
+        || element.Name == OdfNamespaces.Table + "table-row-group";
 
     private XElement GetRowForEdit(long rowIndex) {
         if (_editExternalVersion != _document.Package.ExternalXmlEditVersion) {

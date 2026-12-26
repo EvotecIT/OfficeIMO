@@ -49,7 +49,7 @@ public sealed partial class OutlookPstWriterInteropTests {
             Assert.Equal(0xFF, amap[2]);  // The AMap reserves all eight FPMap slots.
         }
 
-        using EmailStoreSession session = EmailStoreSession.Open(path,
+        using EmailStore session = EmailStore.Open(path,
             new EmailStoreReaderOptions { RetainAttachmentContent = false });
         EmailStoreItemReference[] items = session.EnumerateItems().ToArray();
         Assert.Equal(messageCount, items.Length);

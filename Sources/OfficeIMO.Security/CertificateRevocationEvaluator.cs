@@ -558,7 +558,7 @@ internal static class CertificateRevocationEvaluator {
         return true;
     }
 
-    private static BcX509Certificate? FindOcspResponder(BasicOcspResp response, BcX509Certificate issuer, IEnumerable<BcX509Certificate> pool) {
+    internal static BcX509Certificate? FindOcspResponder(BasicOcspResp response, BcX509Certificate issuer, IEnumerable<BcX509Certificate> pool) {
         if (MatchesResponderId(response.ResponderId, issuer)) return issuer;
         IEnumerable<BcX509Certificate> candidates = response.GetCerts() ?? Array.Empty<BcX509Certificate>();
         foreach (BcX509Certificate candidate in candidates.Concat(pool)) {
@@ -628,7 +628,7 @@ internal static class CertificateRevocationEvaluator {
     private static bool IsSelfSigned(BcX509Certificate certificate) =>
         certificate.IssuerDN.Equivalent(certificate.SubjectDN, inOrder: true) && IsSignedBy(certificate, certificate);
 
-    private static bool IsSignedBy(BcX509Certificate certificate, BcX509Certificate issuer) {
+    internal static bool IsSignedBy(BcX509Certificate certificate, BcX509Certificate issuer) {
         try {
             certificate.Verify(issuer.GetPublicKey());
             return true;

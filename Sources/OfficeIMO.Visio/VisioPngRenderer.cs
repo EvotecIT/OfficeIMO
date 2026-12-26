@@ -88,27 +88,12 @@ namespace OfficeIMO.Visio {
                 Func<double, double, Color>? gradientFill = fill.A > 0 ? ResolveGradientFill(page, shape, transform, canvas.Projection) : null;
                 Color stroke = HasVisibleLine(shape) ? shape.LineColor : Color.Transparent;
                 double strokeWidth = Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling);
-                for (int i = 0; i < renderedPaths.Count;) {
-                    RenderedPreservedPath renderedPath = renderedPaths[i];
-                    int fillGroup = renderedPath.Path.FillGroup;
-                    List<List<(double X, double Y)>> contours = new();
-                    int end = i + 1;
-                    while (end < renderedPaths.Count &&
-                           renderedPaths[end].Path.FillGroup == fillGroup) {
-                        end++;
-                    }
-
-                    for (int pathIndex = i; pathIndex < end; pathIndex++) {
-                        if (renderedPaths[pathIndex].Path.CanFill) contours.Add(renderedPaths[pathIndex].Points);
-                    }
-                    // Fill closes each eligible contour implicitly; stroke closure stays native.
-                    if (gradientFill != null && contours.Count > 0) canvas.FillPolygonsEvenOdd(contours, gradientFill);
-                    else if (fill.A > 0 && contours.Count > 0) canvas.FillPolygonsEvenOdd(contours, fill);
-                    for (int pathIndex = i; pathIndex < end; pathIndex++) {
-                        StrokeRenderedPreservedPath(canvas, renderedPaths[pathIndex], stroke, strokeWidth, OfficeStrokeDashStyleMapper.FromVisioLinePattern(shape.LinePattern));
-                    }
-
-                    i = end;
+                List<List<(double X, double Y)>> contours = renderedPaths.Where(path => path.Path.CanFill).Select(path => path.Points).ToList();
+                // Fill closes each eligible contour implicitly; stroke closure stays native.
+                if (gradientFill != null && contours.Count > 0) canvas.FillPolygonsEvenOdd(contours, gradientFill);
+                else if (fill.A > 0 && contours.Count > 0) canvas.FillPolygonsEvenOdd(contours, fill);
+                foreach (RenderedPreservedPath renderedPath in renderedPaths) {
+                    StrokeRenderedPreservedPath(canvas, renderedPath, stroke, strokeWidth, OfficeStrokeDashStyleMapper.FromVisioLinePattern(shape.LinePattern));
                 }
             } else if (kind == "ellipse" || kind == "circle") {
                 (double centerX, double centerY) = GetPagePoint(shape, shape.WidthInches / 2D, shape.HeightInches / 2D);

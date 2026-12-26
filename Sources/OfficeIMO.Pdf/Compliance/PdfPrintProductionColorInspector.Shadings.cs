@@ -23,9 +23,10 @@ internal static partial class PdfPrintProductionColorInspector {
             ResolveObject(objects, functionObject, 0, maximumObjectDepth) is not PdfNull;
         if (functionRequired && !hasFunction) return false;
         if (hasFunction) {
-            bool validFunction = shadingType == 1
+            // A single function only has to be readable here; the shading resolver also limits how many color steps it can redraw.
+            bool validFunction = shadingType == 1 || ResolveObject(objects, functionObject, 0, maximumObjectDepth) is not PdfArray
                 ? PdfColorSpaceFunctionResolver.TryCreateFunction(
-                    functionObject, 2, componentCount, objects, maximumDecodedStreamBytes, out _)
+                    functionObject, shadingType == 1 ? 2 : 1, componentCount, objects, maximumDecodedStreamBytes, out _)
                 : PdfColorSpaceFunctionResolver.TryCreateShadingFunction(
                     functionObject, componentCount, objects, maximumDecodedStreamBytes, out _);
             if (!validFunction) return false;

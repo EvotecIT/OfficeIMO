@@ -2,6 +2,7 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfTextEditor {
     private static TextSearchHit ResolveHit(byte[] pdf, PdfTextMatch match, PdfLoadOptions? readOptions) {
+        RequirePageTextMatch(match);
         if (match.Text.Length == 0) throw new ArgumentException("A located text occurrence must contain text.", nameof(match));
         IReadOnlyList<TextSearchHit> hits = FindHits(
             pdf,

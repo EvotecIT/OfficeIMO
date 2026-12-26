@@ -542,6 +542,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string FontNotEmbedded = "font-not-embedded";
     /// <summary>Stable code: <c>font-to-unicode-review</c>.</summary>
     public const string FontToUnicodeReview = "font-to-unicode-review";
+    /// <summary>Stable code: <c>footnote-page-bounds-clipped</c>.</summary>
+    public const string FootnotePageBoundsClipped = "footnote-page-bounds-clipped";
     /// <summary>Stable code: <c>footnotes-omitted</c>.</summary>
     public const string FootnotesOmitted = "footnotes-omitted";
     /// <summary>Stable code: <c>form-controls-omitted</c>.</summary>

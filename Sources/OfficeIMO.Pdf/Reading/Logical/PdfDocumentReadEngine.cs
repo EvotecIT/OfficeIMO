@@ -34,6 +34,29 @@ internal static partial class PdfDocumentReadEngine {
     }
 
     /// <summary>
+    /// Reads the pages for a caller that keeps only their Markdown, without the document-wide details and table
+    /// styling that a result handed to the user carries.
+    /// </summary>
+    internal static IReadOnlyList<PdfLogicalPage> ReadMarkdownPages(
+        PdfDocument source,
+        PdfLoadOptions options,
+        CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        PdfReadDocument document = source.GetReadDocument(GetSourceReadOptions(source, options), cancellationToken);
+        IReadOnlyList<PdfUnderstandingPageResult> analyses = AnalyzePages(document, options, out int[] pageNumbers, out _, cancellationToken);
+        IReadOnlyList<PdfLogicalPage> pages = PdfDocumentReadResult.BuildPages(
+            document, options.LayoutOptions, pageNumbers, analyses, options.Profile,
+            PdfPageRangeObjectFilter.ShouldUseDocumentWideObjects(document.Pages.Count, pageNumbers), out _,
+            options.IncludeImages, options.IncludeFormWidgets, recoverDecodableText: false, headerStylesOnly: true, cancellationToken);
+        CompleteOperations(analyses);
+        return pages;
+    }
+
+    private static void CompleteOperations(IReadOnlyList<PdfUnderstandingPageResult> analyses) {
+        for (int pageIndex = 0; pageIndex < analyses.Count; pageIndex++) analyses[pageIndex].CompleteOperation();
+    }
+
+    /// <summary>
     /// Pages are parsed with the settings the document was opened with. Artifact text changes which content a page
     /// yields, so a read that asks for it uses the source parsed once with artifact text included.
     /// </summary>
@@ -54,7 +77,28 @@ internal static partial class PdfDocumentReadEngine {
         Guard.NotNull(document, nameof(document));
         Guard.NotNull(options, nameof(options));
         cancellationToken.ThrowIfCancellationRequested();
-        int[] pageNumbers = options.PageSelector?.Resolve(document.Pages.Count).ToArray()
+        IReadOnlyList<PdfUnderstandingPageResult> analyses = AnalyzePages(document, options, out int[] pageNumbers, out pageAnalyses, cancellationToken);
+        PdfDocumentReadResult result = PdfDocumentReadResult.FromPageNumbers(
+            document,
+            options.LayoutOptions,
+            pageNumbers,
+            analyses,
+            options.Profile,
+            cancellationToken,
+            includeImages: options.IncludeImages,
+            includeFormWidgets: options.IncludeFormWidgets);
+        cancellationToken.ThrowIfCancellationRequested();
+        CompleteOperations(analyses);
+        return result;
+    }
+
+    private static IReadOnlyList<PdfUnderstandingPageResult> AnalyzePages(
+        PdfReadDocument document,
+        PdfLoadOptions options,
+        out int[] selectedPageNumbers,
+        out IReadOnlyList<PdfUnderstandingPageResult> pageAnalyses,
+        CancellationToken cancellationToken) {
+        int[] pageNumbers = selectedPageNumbers = options.PageSelector?.Resolve(document.Pages.Count).ToArray()
             ?? Enumerable.Range(1, document.Pages.Count).ToArray();
         PdfUnderstandingPipelineOptions pipelineOptions = PdfUnderstandingPipelineOptions.Resolve(options.Pipeline);
         var pipeline = new PdfUnderstandingPipeline(options.LayoutOptions, pipelineOptions, options.IncludeImages);
@@ -93,20 +137,7 @@ internal static partial class PdfDocumentReadEngine {
             }
         }
         cancellationToken.ThrowIfCancellationRequested();
-        PdfDocumentReadResult result = PdfDocumentReadResult.FromPageNumbers(
-            document,
-            options.LayoutOptions,
-            pageNumbers,
-            analyses,
-            options.Profile,
-            cancellationToken,
-            includeImages: options.IncludeImages,
-            includeFormWidgets: options.IncludeFormWidgets);
-        cancellationToken.ThrowIfCancellationRequested();
-        for (int pageIndex = 0; pageIndex < analyses.Count; pageIndex++) {
-            analyses[pageIndex].CompleteOperation();
-        }
-        return result;
+        return analyses;
 
         // A page whose tables all pass their tagged checks and read as data, whose every visible run the structure tree
         // binds and that is selected once is segmented with its tagged tables, without geometric detection. Any other page that held

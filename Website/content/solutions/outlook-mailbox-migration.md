@@ -15,10 +15,9 @@ OfficeIMO.Email opens Outlook PST and OST files plus OLM, mbox, EMLX, Apple Mail
 using System.Linq;
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.ost");
+using EmailStore session = EmailStore.Open("archive.ost");
 
-foreach (EmailStoreItemReference reference in session.EnumerateItems(
-    new EmailStoreEnumerationOptions { MaxItems = 10_000 })) {
+foreach (EmailStoreItemReference reference in session.EnumerateItems().Take(10_000)) {
     EmailStoreItem item = session.ReadItem(reference);
     string folderPath = string.Join("/",
         session.FolderCatalog.GetPath(reference.FolderKey).Select(folder => folder.Name));
@@ -36,14 +35,13 @@ Conversion writes a new PST. It does not repair or rewrite the source store in p
 using OfficeIMO;
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession source = EmailStoreSession.Open("mailbox.ost");
+using EmailStore source = EmailStore.Open("mailbox.ost");
 
-EmailStorePstConversionReport report = source.SaveAsPst(
+EmailStorePstExportReport report = source.SaveAsPst(
     "mailbox-export.pst",
-    new EmailStorePstConversionOptions {
+    new EmailStorePstExportOptions {
         LossPolicy = OfficeLossPolicy.Report,
-        IncludeAssociatedItems = true,
-        IncludeOrphanedItems = true
+        Scope = { IncludeAssociatedItems = true, IncludeOrphanedItems = true }
     });
 
 Console.WriteLine($"Converted: {report.ConvertedItems}");

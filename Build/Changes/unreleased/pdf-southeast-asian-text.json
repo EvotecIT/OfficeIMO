@@ -1,0 +1,11 @@
+{
+  "pr": 4877,
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "HTML to PDF and generated PDF text write Thai, Lao, Khmer, Burmese and Sinhala with correct marks and syllables, also in bold and italic, using an installed font when the document names none. Khmer and Burmese lines break between words. Keycaps such as 1️⃣ no longer stop a conversion. A PDF built with `TextFallbacks()` chooses script fonts from its own text."
+}

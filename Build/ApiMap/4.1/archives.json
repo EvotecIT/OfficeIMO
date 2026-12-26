@@ -1,0 +1,188 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.1",
+  "id": "archives",
+  "title": "OfficeIMO.Archives",
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "entries": [
+    {
+      "id": "archive-reader-settings",
+      "title": "Fewer reading limits",
+      "action": "merge",
+      "old": [
+        "ArchiveReaderOptions.DeferZipExpansionLimitsUntilRead",
+        "ArchiveReaderOptions.DeferSevenZipEntrySizeLimitUntilRead",
+        "ArchiveReaderOptions.DeferTarEntrySizeLimitUntilRead",
+        "ArchiveReaderOptions.DeferRar5EntrySizeLimitUntilRead",
+        "ArchiveReaderOptions.MaxZipPrefixBytes",
+        "ArchiveReaderOptions.MaxSevenZipPrefixBytes",
+        "ArchiveReaderOptions.MaxRar5DictionaryBytes"
+      ],
+      "new": [
+        "ArchiveReaderOptions.DeferSizeLimitsUntilRead",
+        "ArchiveReaderOptions.MaxPrefixBytes",
+        "ArchiveReaderOptions.MaxWindowBytes"
+      ],
+      "replacement": "Settings that repeated one rule per format are one setting for all of them. The defaults are the same. `DeferSizeLimitsUntilRead` also covers old RAR files. With `MaxPrefixBytes`, a ZIP that ends the file is read as ZIP even when a 7z file is stored inside it. A RAR5 file whose dictionary is larger than `MaxWindowBytes` now fails with `OfficeLimitExceededException` when it is read, instead of being listed as unsupported.",
+      "renames": [
+        {
+          "old": "DeferZipExpansionLimitsUntilRead",
+          "new": "DeferSizeLimitsUntilRead"
+        },
+        {
+          "old": "DeferSevenZipEntrySizeLimitUntilRead",
+          "new": "DeferSizeLimitsUntilRead"
+        },
+        {
+          "old": "DeferTarEntrySizeLimitUntilRead",
+          "new": "DeferSizeLimitsUntilRead"
+        },
+        {
+          "old": "DeferRar5EntrySizeLimitUntilRead",
+          "new": "DeferSizeLimitsUntilRead"
+        },
+        {
+          "old": "MaxZipPrefixBytes",
+          "new": "MaxPrefixBytes"
+        },
+        {
+          "old": "MaxSevenZipPrefixBytes",
+          "new": "MaxPrefixBytes",
+          "note": "The search for a 7z archive stops after 8 MiB, as before."
+        },
+        {
+          "old": "MaxRar5DictionaryBytes",
+          "new": "MaxWindowBytes"
+        }
+      ]
+    },
+    {
+      "id": "archive-diagnostics",
+      "title": "One diagnostic type for archives",
+      "action": "merge",
+      "old": [
+        "ArchiveInspectionDiagnostic",
+        "ArchiveTraversalWarning",
+        "ArchiveTraversalResult.Warnings",
+        "ArchiveTraversalOptions.MaxWarnings"
+      ],
+      "new": [
+        "ArchiveDiagnostic",
+        "ArchiveTraversalResult.Diagnostics",
+        "ArchiveTraversalOptions.MaxDiagnostics"
+      ],
+      "replacement": "`ArchiveDiagnostic` replaces both types. Like every OfficeIMO diagnostic it implements `IOfficeDiagnostic` with a stable `Code`, a `Severity` and a `Message`; `EntryPath` names the archive member.",
+      "renames": [
+        {
+          "old": "ArchiveInspectionDiagnostic",
+          "new": "ArchiveDiagnostic"
+        },
+        {
+          "old": "ArchiveTraversalWarning",
+          "new": "ArchiveDiagnostic"
+        },
+        {
+          "old": "ArchiveTraversalResult.Warnings",
+          "new": "ArchiveTraversalResult.Diagnostics"
+        },
+        {
+          "old": "ArchiveTraversalOptions.MaxWarnings",
+          "new": "ArchiveTraversalOptions.MaxDiagnostics"
+        }
+      ]
+    },
+    {
+      "id": "cab-writer-options",
+      "title": "CAB compression has its own options class",
+      "action": "move",
+      "old": [
+        "ArchiveWriterOptions.CabCompression"
+      ],
+      "new": [
+        "CabArchiveWriterOptions.Compression"
+      ],
+      "replacement": "`CabArchiveWriterOptions` holds the CAB setting, as the other formats already do for theirs. MSZIP is still the default.",
+      "example": {
+        "language": "csharp",
+        "before": "var options = new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx };",
+        "after": "var options = new CabArchiveWriterOptions { Compression = ArchiveCompression.Lzx };"
+      }
+    },
+    {
+      "id": "msi-package-info",
+      "title": "Windows Installer package information",
+      "action": "rename",
+      "old": [
+        "ArchiveReader.ReadMsiMetadata",
+        "MsiPackageMetadata",
+        "MsiPackageSummary.CreatedUtc",
+        "MsiPackageSummary.LastSavedUtc"
+      ],
+      "new": [
+        "ArchiveReader.ReadMsiPackageInfo",
+        "MsiPackageInfo",
+        "MsiPackageSummary.Created",
+        "MsiPackageSummary.LastSaved"
+      ],
+      "replacement": "Read-only snapshots end in `Info` across OfficeIMO. The two times are `DateTimeOffset?`, like the other archive times.",
+      "renames": [
+        {
+          "old": "ArchiveReader.ReadMsiMetadata(...)",
+          "new": "ArchiveReader.ReadMsiPackageInfo(...)"
+        },
+        {
+          "old": "MsiPackageMetadata",
+          "new": "MsiPackageInfo"
+        },
+        {
+          "old": "MsiPackageSummary.CreatedUtc",
+          "new": "MsiPackageSummary.Created"
+        },
+        {
+          "old": "MsiPackageSummary.LastSavedUtc",
+          "new": "MsiPackageSummary.LastSaved"
+        }
+      ]
+    },
+    {
+      "id": "seven-zip-compresses",
+      "title": "7z archives are compressed by default",
+      "action": "behavior",
+      "old": [
+        "SevenZipArchiveWriterOptions.Compression"
+      ],
+      "new": [
+        "SevenZipArchiveWriterOptions.Compression"
+      ],
+      "replacement": "`SevenZipArchiveWriterOptions.Compression` was `Stored`, so a 7z archive was as large as its files. It is now `Lzma2`, which also groups small files and compresses the archive header. Writing takes longer; set `Compression = ArchiveCompression.Stored` for the earlier result, or a faster `CompressionLevel`."
+    },
+    {
+      "id": "archive-internal-members",
+      "title": "Archive members that are no longer public",
+      "action": "internalize",
+      "old": [
+        "ArchiveReader.GetPortablePaths",
+        "ArchiveReader.ReadBytes",
+        "ArchiveReader.DecompressionWorkBytes",
+        "ArchiveTimestamp.SourceDateEpochVariable"
+      ],
+      "new": [
+        "ArchiveEntry.Path",
+        "ArchiveReader.ResourceUsage"
+      ],
+      "replacement": "`ArchiveEntry.Path` is the portable path of a member. `ArchiveReader.ResourceUsage` has the counters as `ExpandedBytes` and `DecompressionWorkBytes`. The environment variable behind `ArchiveTimestamp` is still `SOURCE_DATE_EPOCH`.",
+      "renames": [
+        {
+          "old": "reader.ReadBytes",
+          "new": "reader.ResourceUsage.ExpandedBytes"
+        },
+        {
+          "old": "reader.DecompressionWorkBytes",
+          "new": "reader.ResourceUsage.DecompressionWorkBytes"
+        }
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@ namespace OfficeIMO.Html;
 internal static partial class RtfHtmlWriter {
     private static void AppendTable(StringBuilder builder, RtfTable table, RtfHtmlExportOptions options, RtfDocument document, RtfListNumbering numbering) {
         builder.Append("<table>");
+        RtfTableGrid grid = RtfTableGrid.Create(table);
         bool inHead = false;
         bool inBody = false;
         for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
@@ -31,7 +32,7 @@ internal static partial class RtfHtmlWriter {
                 }
             }
 
-            AppendTableRow(builder, table, rowIndex, options, document, row.RepeatHeader, numbering);
+            AppendTableRow(builder, table, grid, rowIndex, options, document, row.RepeatHeader, numbering);
         }
 
         if (inHead) {
@@ -45,7 +46,7 @@ internal static partial class RtfHtmlWriter {
         builder.Append("</table>");
     }
 
-    private static void AppendTableRow(StringBuilder builder, RtfTable table, int rowIndex, RtfHtmlExportOptions options, RtfDocument document, bool isHeader, RtfListNumbering numbering) {
+    private static void AppendTableRow(StringBuilder builder, RtfTable table, RtfTableGrid grid, int rowIndex, RtfHtmlExportOptions options, RtfDocument document, bool isHeader, RtfListNumbering numbering) {
         builder.Append("<tr");
         RtfTableRow row = table.Rows[rowIndex];
         AppendRowDirectionAttributes(builder, row);
@@ -56,18 +57,23 @@ internal static partial class RtfHtmlWriter {
         builder.Append('>');
         string cellTag = isHeader ? "th" : "td";
         for (int cellIndex = 0; cellIndex < row.Cells.Count; cellIndex++) {
-            RtfTableCell cell = row.Cells[cellIndex];
-            if (IsMergeContinuation(cell)) {
+            RtfTableGridCell placement = grid.Rows[rowIndex][cellIndex];
+            if (placement.IsCovered) {
                 continue;
             }
 
-            int columnSpan = GetColumnSpan(row, cellIndex);
-            int rowSpan = GetRowSpan(table, rowIndex, cellIndex, columnSpan);
+            RtfTableCell cell = placement.Source;
+            int sourceSpan = 1;
+            while (cell.HorizontalMerge == RtfTableCellMerge.First && cellIndex + sourceSpan < row.Cells.Count &&
+                row.Cells[cellIndex + sourceSpan].HorizontalMerge == RtfTableCellMerge.Continue) sourceSpan++;
+            // The first cell also takes the columns to the left of a row that starts further right.
+            int columnSpan = placement.ColumnSpan + (cellIndex == 0 ? placement.Column : 0);
+            int rowSpan = placement.RowSpan;
             builder.Append('<');
             builder.Append(cellTag);
             AppendCellSpanAttributes(builder, columnSpan, rowSpan);
             if (options.IncludeRoundTripMetadata) {
-                AppendTableCellMetadataAttributes(builder, row, cellIndex, columnSpan);
+                AppendTableCellMetadataAttributes(builder, row, cellIndex, columnSpan, sourceSpan);
             }
             AppendCellStyle(builder, cell, document);
             builder.Append('>');
@@ -159,56 +165,6 @@ internal static partial class RtfHtmlWriter {
         }
 
         return direction.Value == RtfTableRowDirection.RightToLeft ? "rtl" : "ltr";
-    }
-
-    private static bool IsMergeContinuation(RtfTableCell cell) {
-        return cell.HorizontalMerge == RtfTableCellMerge.Continue ||
-               cell.VerticalMerge == RtfTableCellMerge.Continue;
-    }
-
-    private static int GetColumnSpan(RtfTableRow row, int cellIndex) {
-        if (row.Cells[cellIndex].HorizontalMerge != RtfTableCellMerge.First) {
-            return 1;
-        }
-
-        int span = 1;
-        for (int i = cellIndex + 1; i < row.Cells.Count; i++) {
-            if (row.Cells[i].HorizontalMerge != RtfTableCellMerge.Continue) {
-                break;
-            }
-
-            span++;
-        }
-
-        return span;
-    }
-
-    private static int GetRowSpan(RtfTable table, int rowIndex, int cellIndex, int columnSpan) {
-        if (table.Rows[rowIndex].Cells[cellIndex].VerticalMerge != RtfTableCellMerge.First) {
-            return 1;
-        }
-
-        int span = 1;
-        for (int nextRowIndex = rowIndex + 1; nextRowIndex < table.Rows.Count; nextRowIndex++) {
-            RtfTableRow nextRow = table.Rows[nextRowIndex];
-            if (cellIndex + columnSpan > nextRow.Cells.Count || !IsVerticalContinuation(nextRow, cellIndex, columnSpan)) {
-                break;
-            }
-
-            span++;
-        }
-
-        return span;
-    }
-
-    private static bool IsVerticalContinuation(RtfTableRow row, int cellIndex, int columnSpan) {
-        for (int offset = 0; offset < columnSpan; offset++) {
-            if (row.Cells[cellIndex + offset].VerticalMerge != RtfTableCellMerge.Continue) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private static void AppendCellSpanAttributes(StringBuilder builder, int columnSpan, int rowSpan) {

@@ -344,7 +344,7 @@ internal static partial class PdfRedactionApplier {
             cleanupChanged = ClearFormFieldsHoldingSearch(objects, (PdfDictionary)objects[catalogObjectNumber].Value, document, areaArray, limits, ref nextFormObjectNumber) || cleanupChanged;
             cleanupChanged = RemoveUnpaintedRedactedResources(objects, plan.Matches
                 .Where(static match => match.Kind == PdfRedactionMatchKind.ImagePlacement && match.RequiresRemoval)
-                .Select(static match => match.ObjectNumber).OfType<int>(), areaArray, limits, sourceStreamIdentities) || cleanupChanged;
+                .Select(static match => match.ObjectNumber).OfType<int>(), areaArray, limits, sourceStreamIdentities, effectiveOptions.CancellationToken) || cleanupChanged;
         }
         if (mutationOperation == PdfMutationOperation.Redact && mutation.HasChanges) {
             cleanupChanged = RemoveHiddenCopies(objects, (PdfDictionary)objects[catalogObjectNumber].Value, document, areaArray, removedWidgets, limits, sourceStreamIdentities, effectiveOptions.CancellationToken) || cleanupChanged;

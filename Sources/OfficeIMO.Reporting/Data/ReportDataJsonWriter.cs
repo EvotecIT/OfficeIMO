@@ -1,13 +1,10 @@
 using System.Data;
 using System.Globalization;
-using System.Text;
 using OfficeIMO.Json;
 
 namespace OfficeIMO.Reporting.Data;
 
 internal sealed class ReportDataJsonWriter(TextWriter output, CancellationToken token) {
-    private readonly StringBuilder _quoted = new();
-
     internal static void Write(Stream destination, IEnumerable<ReportDataTable> datasets, CancellationToken token) {
         using var output = new StreamWriter(destination, ReportDataValue.Utf8, 4096, leaveOpen: true);
         var writer = new ReportDataJsonWriter(output, token);
@@ -125,8 +122,6 @@ internal sealed class ReportDataJsonWriter(TextWriter output, CancellationToken 
             output.Write("null");
             return;
         }
-        _quoted.Clear();
-        JsonData.WriteString(_quoted, value, int.MaxValue);
-        output.Write(_quoted.ToString());
+        output.Write(JsonData.CreateString(value).ToString());
     }
 }

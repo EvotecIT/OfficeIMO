@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static IReadOnlyList<WorksheetImageExportData> ReadWorksheetImages(ExcelSheet? workbookSheet,
-            ExcelPdfExportOptions options, string sheetName, ISet<string>? exportedCells, bool filterToExportedCells,
+            ExcelPdfExportOptions options, string sheetName, Func<string, bool>? exportsAnchor,
             ExcelSourceImageBudget budget, WorksheetGeometryData geometry) {
             if (!options.Uses(ExcelPdfWorksheetFeatures.Images) || workbookSheet == null) {
                 return Array.Empty<WorksheetImageExportData>();
@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel.Pdf {
                     y -= shift;
                 }
                 string cell = ExcelA1.CellReference(row, column);
-                if (filterToExportedCells && exportedCells != null && !exportedCells.Contains(NormalizeCellReference(cell))) continue;
+                if (exportsAnchor?.Invoke(cell) == false) continue;
                 string contentType = image.ContentType;
                 if (!image.TryReadBytes(budget.RemainingBytes, out byte[] bytes)) {
                     AddWarning(options, sheetName, "worksheet-image",
@@ -215,6 +215,10 @@ namespace OfficeIMO.Excel.Pdf {
                         OfficeConversionLossKind.Omission);
                 } else if (IsSupportedChartSnapshot(snapshot, out string? unsupportedReason, out List<(string Code, string Message)> approximationWarnings)) {
                     charts.Add(new WorksheetChartExportData(snapshot));
+                    IReadOnlyList<string> undrawn = chart.GetUndrawnWords();
+                    if (undrawn.Count > 0) AddWarning(options, sheetName, "worksheet-chart",
+                        $"{undrawn.Count.ToString(CultureInfo.InvariantCulture)} custom label(s) or text box(es) of worksheet chart '{GetChartDisplayName(snapshot)}' are not drawn in the PDF.",
+                        OfficeConversionLossKind.Omission);
                     foreach (var approximationWarning in approximationWarnings) {
                         AddWarning(
                             options,

@@ -1,0 +1,17 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.1",
+  "id": "general",
+  "title": "Changes across packages",
+  "packages": [
+    "*"
+  ],
+  "entries": [
+    {
+      "id": "invalid-file-exception-on-save",
+      "title": "Saving a Word or PowerPoint file with a damaged part",
+      "action": "behavior",
+      "replacement": "Parts that a load leaves alone are read when the document saves. When such a part is not valid XML, saving a Word or PowerPoint document now throws `OfficeInvalidFileException`, and `OfficeLimitExceededException` when the part is over `MaxCharactersInPart`. Both were `XmlException`, which is still the `InnerException` of the first. If you catch `XmlException` around `Save`, `SaveCopy` or `ToBytes`, catch these types there instead; both derive from `IOException`. Reading a property that needs a damaged part, such as `Notes.Text`, still throws `XmlException`, so keep that handler where the same block also reads properties."
+    }
+  ]
+}

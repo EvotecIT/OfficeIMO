@@ -251,7 +251,7 @@ internal static class PdfStandardFontDictionaryBuilder {
         }
     }
 
-    internal static string BuildTrueTypeFontDescriptorObject(PdfTrueTypeFontProgram font, int fontFileObjectId, string? fontName = null) {
+    internal static string BuildTrueTypeFontDescriptorObject(PdfTrueTypeFontProgram font, int fontFileObjectId, string? fontName = null, int cidSetObjectId = 0) {
         Guard.NotNull(font, nameof(font));
         if (fontFileObjectId <= 0) {
             throw new ArgumentOutOfRangeException(nameof(fontFileObjectId), "PDF embedded font file object number must be positive.");
@@ -265,11 +265,11 @@ internal static class PdfStandardFontDictionaryBuilder {
             " /Descent " + font.Descent.ToString(System.Globalization.CultureInfo.InvariantCulture) +
             " /CapHeight " + font.CapHeight.ToString(System.Globalization.CultureInfo.InvariantCulture) +
             " /StemV " + font.StemV.ToString(System.Globalization.CultureInfo.InvariantCulture) +
-            " /FontFile2 " + PdfSyntaxEscaper.IndirectReference(fontFileObjectId) +
+            " /FontFile2 " + PdfSyntaxEscaper.IndirectReference(fontFileObjectId) + CidSetEntry(cidSetObjectId) +
             " >>\n";
     }
 
-    internal static string BuildOpenTypeCffFontDescriptorObject(PdfOpenTypeCffFontProgram font, int fontFileObjectId, string? fontName = null) {
+    internal static string BuildOpenTypeCffFontDescriptorObject(PdfOpenTypeCffFontProgram font, int fontFileObjectId, string? fontName = null, int cidSetObjectId = 0) {
         Guard.NotNull(font, nameof(font));
         if (fontFileObjectId <= 0) {
             throw new ArgumentOutOfRangeException(nameof(fontFileObjectId), "PDF embedded font file object number must be positive.");
@@ -283,7 +283,10 @@ internal static class PdfStandardFontDictionaryBuilder {
             " /Descent " + font.Descent.ToString(System.Globalization.CultureInfo.InvariantCulture) +
             " /CapHeight " + font.CapHeight.ToString(System.Globalization.CultureInfo.InvariantCulture) +
             " /StemV " + font.StemV.ToString(System.Globalization.CultureInfo.InvariantCulture) +
-            " /FontFile3 " + PdfSyntaxEscaper.IndirectReference(fontFileObjectId) +
+            " /FontFile3 " + PdfSyntaxEscaper.IndirectReference(fontFileObjectId) + CidSetEntry(cidSetObjectId) +
             " >>\n";
     }
+
+    private static string CidSetEntry(int objectId) =>
+        objectId == 0 ? string.Empty : " /CIDSet " + PdfSyntaxEscaper.IndirectReference(objectId);
 }

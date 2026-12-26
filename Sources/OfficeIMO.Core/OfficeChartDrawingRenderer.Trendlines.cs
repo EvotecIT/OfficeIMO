@@ -6,7 +6,7 @@ public static partial class OfficeChartDrawingRenderer {
     private const int TrendlineSamples = 64;
 
     // Draws series trendlines over the plot. Category charts fit against the 1-based category
-    // number, as Office does; scatter charts fit against the x values. On a logarithmic or reversed
+    // number, as Office does, or the serial date on a date axis; scatter charts fit against the x values. On a logarithmic or reversed
     // axis the fit and moving averages use the source values and only the drawn points are scaled,
     // so a linear fit draws as a curve on a logarithmic axis, as in Office.
     private static void AddTrendlines(OfficeDrawing drawing, OfficeChartSnapshot snapshot, ValueRange primaryRange,
@@ -40,10 +40,19 @@ public static partial class OfficeChartDrawingRenderer {
             Func<double, double>? plotY = sourceY != null ? GetSeriesPlottingTransform(layout, series, horizontal: horizontalBars) : null;
             Func<double, double>? sourceX = scatter ? series.SourceXValue : null;
             Func<double, double>? plotX = sourceX != null ? GetPlottingTransform(layout, horizontal: true) : null;
-            GetTrendlineSamples(series, scatter ? series.XValues ?? sharedX : null, out List<double> xs, out List<double> ys);
+            DateSlots? dates = scatter ? null : layout.PlotDetails?.DateSlots;
+            GetTrendlineSamples(series, scatter ? series.XValues ?? sharedX : dates?.Serials, out List<double> xs, out List<double> ys);
             if (xs.Count < 2) continue;
+            if (dates != null) {
+                int[] order = Enumerable.Range(0, xs.Count).OrderBy(index => xs[index]).ToArray();
+                xs = order.Select(index => xs[index]).ToList();
+                ys = order.Select(index => ys[index]).ToList();
+            }
             Func<double, double> toCategoryPixel = scatter
                 ? value => plotLeft + plotWidth * GetUnclampedPlotRatio(plotX != null ? plotX(value) : value, xRange.Min, xRange.Max)
+                : dates != null
+                    ? value => DateToPixel(dates, value, horizontalBars ? plotTop : plotLeft, horizontalBars ? plotHeight : plotWidth,
+                        UsesTickMarkCategoryPoints(snapshot, layout), layout.ReverseCategoryAxis != horizontalBars)
                 : horizontalBars
                     ? value => BarCategoryNumberToPixel(plotTop, plotHeight, value, categories.Count, layout, UsesTickMarkCategoryPoints(snapshot, layout))
                     : value => CategoryNumberToPixel(snapshot, plotLeft, plotWidth, value, categories.Count, layout);
@@ -75,6 +84,10 @@ public static partial class OfficeChartDrawingRenderer {
                 // Forecasts extend the fitted line before the first and after the last x value, as far as the axis can draw.
                 double first = drawable.Min() - trendline.Backward;
                 double last = drawable.Max() + trendline.Forward;
+                if (dates != null) {
+                    first = dates.Move(drawable.Min(), -trendline.Backward);
+                    last = dates.Move(drawable.Max(), trendline.Forward);
+                }
                 // Only the visible part of a forecast is sampled, so a long forecast keeps the curve's shape inside
                 // the plot, and a forecast the axis cannot draw, such as one reaching zero on a logarithmic axis,
                 // keeps its part from the visible axis edge. The data span itself is always drawn.
@@ -82,7 +95,7 @@ public static partial class OfficeChartDrawingRenderer {
                 (double visibleFirst, double visibleLast) = scatter
                     ? plotX == null ? (xRange.Min, xRange.Max)
                         : sourceX != null ? OrderedPair(sourceX(xRange.Min), sourceX(xRange.Max)) : (double.NegativeInfinity, double.PositiveInfinity)
-                    : (0D, categories.Count + 1D);
+                    : dates?.Extent ?? (0D, categories.Count + 1D);
                 if (!(first >= visibleFirst)) first = IsFiniteChartValue(visibleFirst) ? Math.Min(drawable.Min(), visibleFirst) : drawable.Min();
                 if (!(last <= visibleLast)) last = IsFiniteChartValue(visibleLast) ? Math.Max(drawable.Max(), visibleLast) : drawable.Max();
                 if (plotX != null && !IsFiniteChartValue(plotX(first))) first = drawable.Min();
@@ -96,6 +109,7 @@ public static partial class OfficeChartDrawingRenderer {
                 }
             }
 
+            if (dates?.Clips == true) runs = ClipTrendline(runs, horizontalBars ? plotTop : plotLeft, horizontalBars ? plotHeight : plotWidth, horizontalBars, layout);
             List<List<OfficePoint>> drawn = runs.Where(run => run.Count >= 2).ToList();
             if (drawn.Count == 0) continue;
             OfficeColor color = trendline.Color ?? GetSeriesColor(style, snapshot.Data.Series, seriesIndex);
@@ -131,6 +145,20 @@ public static partial class OfficeChartDrawingRenderer {
             AddChartText(drawing, text, labelX, labelY, width, height, fontSize, style.TextColor, OfficeAlignment.Right, style,
                 layout.DataLabelFontFamily);
         }
+    }
+
+    // Cuts trendlines at the limits of a date axis, which runs upwards below horizontal bars.
+    private static List<List<OfficePoint>> ClipTrendline(List<List<OfficePoint>> runs, double start, double length, bool horizontalBars, OfficeChartLayout layout) {
+        var result = new List<List<OfficePoint>>();
+        foreach (List<OfficePoint> run in runs) {
+            OfficePoint[] points = run.Select(Turn).ToArray();
+            bool[] plotted = Enumerable.Repeat(true, points.Length).ToArray();
+            ClipToDateLimits(ref points, ref plotted, start, length, layout);
+            result.Add(points.Where((_, index) => plotted[index]).Select(Turn).ToList());
+        }
+        return result;
+
+        OfficePoint Turn(OfficePoint point) => horizontalBars ? new OfficePoint(point.Y, point.X) : point;
     }
 
     /// <summary>
@@ -265,8 +293,8 @@ public static partial class OfficeChartDrawingRenderer {
                 }
             case OfficeChartTrendlineType.Polynomial: {
                     int order = trendline.Order ?? 2;
-                    if (n <= order || !TryFitPolynomial(xs, ys, order, trendline.Intercept, out double[] c)) return false;
-                    model = x => { double sum = 0D, power = 1D; for (int k = 0; k < c.Length; k++) { sum += c[k] * power; power *= x; } return sum; };
+                    if (n <= order || !TryFitPolynomial(xs, ys, order, trendline.Intercept, out double[] c, out Func<double, double> curve)) return false;
+                    model = curve;
                     var text = new System.Text.StringBuilder("y = ");
                     bool leading = true;
                     for (int k = order; k >= 1; k--) {
@@ -318,8 +346,25 @@ public static partial class OfficeChartDrawingRenderer {
         return true;
     }
 
+    private static bool TryFitPolynomial(IReadOnlyList<double> xs, IReadOnlyList<double> ys, int order, double? intercept, out double[] coefficients) =>
+        TryFitPolynomial(xs, ys, order, intercept, out coefficients, out _);
+
+    // Values far from zero, such as serial dates, are fitted around their middle, where their powers keep enough digits.
+    // The coefficients are restated for the source values, while the curve is evaluated around the middle.
+    private static bool TryFitPolynomial(IReadOnlyList<double> xs, IReadOnlyList<double> ys, int order, double? intercept,
+        out double[] coefficients, out Func<double, double> curve) {
+        double low = xs.Min(), high = xs.Max(), middle = low / 2D + high / 2D;
+        if (intercept.HasValue || !(Math.Abs(middle) > 10D * (high - low))) middle = 0D;
+        bool fitted = TryFitPolynomialAround(middle == 0D ? xs : xs.Select(x => x - middle).ToList(), ys, order, intercept, out double[] around);
+        curve = x => { double sum = 0D; for (int k = around.Length - 1; k >= 0; k--) sum = sum * (x - middle) + around[k]; return sum; };
+        coefficients = around.ToArray();
+        for (int i = 0; middle != 0D && i < order; i++)
+            for (int k = order - 1; k >= i; k--) coefficients[k] -= middle * coefficients[k + 1];
+        return fitted && coefficients.All(IsFiniteChartValue);
+    }
+
     // Least-squares polynomial fit; coefficients are returned lowest power first.
-    private static bool TryFitPolynomial(IReadOnlyList<double> xs, IReadOnlyList<double> ys, int order, double? intercept, out double[] coefficients) {
+    private static bool TryFitPolynomialAround(IReadOnlyList<double> xs, IReadOnlyList<double> ys, int order, double? intercept, out double[] coefficients) {
         int start = intercept.HasValue ? 1 : 0;
         int size = order + 1 - start;
         coefficients = new double[order + 1];

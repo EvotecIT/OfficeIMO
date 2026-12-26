@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4813,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Turning a one-page PDF into Markdown takes about a fifth less time and memory, and long reports take 7 to 12% less time. The Markdown is unchanged."
+}

@@ -46,7 +46,7 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            if (element.IsW("hyperlink") || GetNativeVisibleRevisionContainer(element).Exists) {
+            if (element.IsW("hyperlink") || IsNativeInlineWrapper(element) || GetNativeVisibleRevisionContainer(element).Exists) {
                 foreach (OfficeXmlNode child in element.Elements()) {
                     AppendNativeHeaderFooterElementText(child, builder, state, ref pageNumberStyle, ref hasConflictingStyles, ref hasFieldToken);
                 }

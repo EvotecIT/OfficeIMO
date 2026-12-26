@@ -135,7 +135,8 @@ namespace OfficeIMO.PowerPoint {
                 }
 
                 var blocks = new List<string>();
-                foreach (OfficeXmlNode shape in tree.Children(P, "sp")) {
+                foreach (OfficeXmlNode shape in PowerPointSlide.ShownElements(tree)) {
+                    if (!shape.Is(P, "sp")) continue;
                     string block = ReadParagraphs(shape.Child(P, "txBody"), Environment.NewLine, skipBlank: true);
                     if (!string.IsNullOrWhiteSpace(block)) blocks.Add(block);
                 }
@@ -230,10 +231,11 @@ namespace OfficeIMO.PowerPoint {
             return string.Join(separator, paragraphs);
         }
 
-        /// <summary>The text of a notes paragraph: runs and fields, with a new line for each break.</summary>
+        /// <summary>The text of a notes paragraph: runs, fields and equations, with a new line for each break.</summary>
         internal static string ReadParagraphText(OfficeXmlNode paragraph) {
             var builder = new StringBuilder();
             foreach (OfficeXmlNode child in paragraph.Children()) {
+                if (PowerPointEquationText.IsEquation(child)) builder.Append(PowerPointEquationText.Read(child));
                 if (child.NamespaceId != D) continue;
                 switch (child.LocalName) {
                     case "r":

@@ -21,6 +21,8 @@ internal sealed class PdfContentOperands : IReadOnlyList<object> {
     private byte[] _strings = Array.Empty<byte>();
     private int _stringsLength;
     private int _count;
+    // Numbers and strings leave their object slot empty until someone reads them as objects.
+    private bool _holdsObjects;
 
     internal PdfContentOperands(int capacity = 8) {
         capacity = Math.Max(1, capacity);
@@ -49,6 +51,7 @@ internal sealed class PdfContentOperands : IReadOnlyList<object> {
                 ? PdfContentNumberBoxes.Box(_numbers[index])
                 : CopyString(index);
             _values[index] = value;
+            _holdsObjects = true;
             return value;
         }
     }
@@ -60,7 +63,10 @@ internal sealed class PdfContentOperands : IReadOnlyList<object> {
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
     internal void Clear() {
-        Array.Clear(_values, 0, _count);
+        if (_holdsObjects) {
+            Array.Clear(_values, 0, _count);
+            _holdsObjects = false;
+        }
         _count = 0;
         _stringsLength = 0;
         // A long inline string should not pin its buffer for the life of a reused list.
@@ -70,6 +76,7 @@ internal sealed class PdfContentOperands : IReadOnlyList<object> {
     internal void AddObject(object value) {
         int index = Reserve();
         _values[index] = value;
+        _holdsObjects = true;
         _kinds[index] = ObjectKind;
     }
 
@@ -176,7 +183,10 @@ internal sealed class PdfContentOperands : IReadOnlyList<object> {
         if (source._stringsLength > _strings.Length) _strings = new byte[Math.Max(source._stringsLength, _strings.Length * 2)];
         Buffer.BlockCopy(source._strings, 0, _strings, 0, source._stringsLength);
         _stringsLength = source._stringsLength;
-        Array.Copy(source._values, _values, source._count);
+        if (source._holdsObjects) {
+            Array.Copy(source._values, _values, source._count);
+            _holdsObjects = true;
+        }
         Array.Copy(source._numbers, _numbers, source._count);
         Array.Copy(source._stringOffsets, _stringOffsets, source._count);
         Array.Copy(source._stringLengths, _stringLengths, source._count);

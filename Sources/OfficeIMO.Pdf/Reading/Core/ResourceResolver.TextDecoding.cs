@@ -77,7 +77,8 @@ internal static partial class ResourceResolver {
                     if (font.Differences.TryGetValue(code, out string? value) && value.Length == 0)
                         throw new PdfUnsupportedTextMappingException(font);
             }
-            bool supportedEncoding = font.HasBuiltinEncoding || font.Encoding is "StandardEncoding" or "MacRomanEncoding" or "SymbolEncoding" or "ZapfDingbatsEncoding" ||
+            bool supportedEncoding = font.HasBuiltinEncoding || font.Encoding is "StandardEncoding" or "MacRomanEncoding" ||
+                PdfSymbolicFontEncoding.IsSymbolicEncoding(font.Encoding) ||
                 font.HasDeclaredEncoding && font.Encoding == "WinAnsiEncoding";
             if (!useWinAnsiFallback && !supportedEncoding) {
                 var text = new StringBuilder();
@@ -116,7 +117,7 @@ internal static partial class ResourceResolver {
         IReadOnlyDictionary<int, string>? differences = font.Differences;
         return code => differences != null && differences.TryGetValue(code, out string? difference)
             ? difference
-            : baseDecoder(new[] { code }, 1);
+            : baseDecoder(new[] { code }, 2); // Wingdings and Webdings have characters that take a surrogate pair.
     }
 
     private static System.Func<byte[], int, string> BuildBudgetedDecoderForFont(PdfFontResource font) {
@@ -184,7 +185,7 @@ internal static partial class ResourceResolver {
             value = difference;
         } else if (font.HasBuiltinEncoding) {
             value = GetBuiltinEncodingValues(font)[code];
-        } else if (font.Encoding is "StandardEncoding" or "MacRomanEncoding" or "SymbolEncoding" or "ZapfDingbatsEncoding" ||
+        } else if (font.Encoding is "StandardEncoding" or "MacRomanEncoding" || PdfSymbolicFontEncoding.IsSymbolicEncoding(font.Encoding) ||
             font.HasDeclaredEncoding && font.Encoding == "WinAnsiEncoding") {
             value = BuildBudgetedBaseEncodingDecoder(font.Encoding)(new[] { code }, 8);
         } else {

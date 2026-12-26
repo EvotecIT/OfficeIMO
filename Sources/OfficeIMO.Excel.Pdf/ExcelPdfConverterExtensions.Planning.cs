@@ -50,7 +50,7 @@ namespace OfficeIMO.Excel.Pdf {
                     EnumerateWorksheetFallbackText(
                         exportPlans,
                         options.EmptyCellText,
-                        options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters)));
+                        options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters), options.Culture));
             }
             if (fallbackFeatures == PdfCore.PdfTextFallbackFeatures.None) {
                 return;
@@ -68,13 +68,14 @@ namespace OfficeIMO.Excel.Pdf {
                 scriptText: EnumerateWorksheetFallbackText(
                     exportPlans,
                     options.EmptyCellText,
-                    options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters)));
+                    options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters), options.Culture));
         }
 
         private static IEnumerable<string?> EnumerateWorksheetFallbackText(
             IReadOnlyList<WorksheetPdfExportPlan> exportPlans,
             string emptyCellText,
-            bool includeHeaderFooterText) {
+            bool includeHeaderFooterText,
+            CultureInfo? culture) {
             yield return emptyCellText;
             foreach (WorksheetPdfExportPlan plan in exportPlans) {
                 yield return plan.SheetName;
@@ -90,8 +91,19 @@ namespace OfficeIMO.Excel.Pdf {
                             row < styles.GetLength(0) &&
                             column < styles.GetLength(1)) {
                             yield return styles[row, column]?.NumberFormatCode;
+                            // Without the Symbol or Wingdings font, the characters its codes stand for need a font.
+                            // A number format can write such codes too.
+                            if (styles[row, column] is { FontFamily: string family } style && PdfCore.PdfSymbolicFontEncoding.ForFamily(family) != null &&
+                                PdfCore.PdfCharacterFallback.TryMapSymbolCodes(family,
+                                    FormatCellValue(values[row, column], style, emptyCellText, ExcelDateSystem.NineteenHundred, culture), out string? symbols)) {
+                                yield return symbols;
+                            }
                         }
                     }
+                }
+
+                foreach (ExcelRichTextRun run in plan.ExportData.RichText?.Values.SelectMany(runs => runs) ?? []) {
+                    if (PdfCore.PdfCharacterFallback.TryMapSymbolCodes(run.FontFamily, run.Text, out string? symbols)) yield return symbols;
                 }
 
                 foreach (var drawing in plan.DrawingObjects) yield return drawing.Text;
@@ -181,6 +193,12 @@ namespace OfficeIMO.Excel.Pdf {
                                 plan.SheetName,
                                 reportSubstitution: style?.IsFontFamilyExplicit == true || !preserveConfiguredFontSlots);
                         }
+                    }
+                }
+
+                foreach (WorksheetPdfExportPlan plan in exportPlans) {
+                    foreach (string? family in plan.ExportData.RichText?.Values.SelectMany(runs => runs).Select(run => run.FontFamily).Distinct() ?? []) {
+                        RegisterWorksheetFontCandidate(family, pdfOptions, registeredFamilies, registeredFontSlots, options, plan.SheetName);
                     }
                 }
             }
@@ -350,6 +368,13 @@ namespace OfficeIMO.Excel.Pdf {
             // Every plan retains its drawing payload until the entire document is rendered.
             var imageBudget = new ExcelSourceImageBudget(ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes);
             long materializedCells = 0;
+            var sharedStringsMayHaveRuns = new Lazy<bool>(document.SharedStringsMayHaveRuns);
+            if (!hasExplicitSheetSelection) {
+                foreach (ExcelChartSheet chartSheet in document.ChartSheets) {
+                    if (chartSheet.Hidden && options.Uses(ExcelPdfWorksheetFeatures.SheetVisibility)) continue;
+                    AddWarning(options, chartSheet.Name, "worksheet-chart", $"Chart sheet '{chartSheet.Name}' is not drawn in the PDF.", OfficeConversionLossKind.Omission);
+                }
+            }
             for (int i = 0; i < sheetNames.Count; i++) {
                 string sheetName = sheetNames[i];
                 ExcelSheet? workbookSheet = GetWorkbookSheet(document, sheetName);
@@ -383,6 +408,7 @@ namespace OfficeIMO.Excel.Pdf {
                         throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", options.MaxMaterializedWorksheetCells, message: "Worksheet PDF export exceeds MaxMaterializedWorksheetCells.");
                     materializedCells += rangeCells;
                     SheetExportData exportData = ReadSheetExportData(document, sheet, workbookSheet, materializedRange, options, defaultFontFamily);
+                    exportData.RichText = ReadRichTextData(metadataSheet, exportData.Values, exportData.Styles, exportData.CellReferences, sharedStringsMayHaveRuns, options);
                     IReadOnlyList<int> manualRowBreaks = options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && metadataSheet != null
                         ? metadataSheet.GetManualRowPageBreaks()
                         : Array.Empty<int>();
@@ -418,19 +444,37 @@ namespace OfficeIMO.Excel.Pdf {
                     }
 
                     ISet<string>? exportedCellReferences = CreateExportedCellReferenceSet(exportData.CellReferences, exportedRows);
-                    bool filterMediaToExportedCells = !boundedRead && HasWorksheetPrintArea(workbookSheet, options) ||
-                                                      options.MaxRowsPerSheet.HasValue ||
-                                                      (options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns) && HasHiddenRowsOrColumns(workbookSheet, options.CancellationToken));
-                    if (filterMediaToExportedCells && exportedCellReferences != null) omissionCells.UnionWith(exportedCellReferences);
+                    bool limitedToRange = !boundedRead && HasWorksheetPrintArea(workbookSheet, options) || options.MaxRowsPerSheet.HasValue;
+                    bool hasHiddenCells = !limitedToRange && options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns) && HasHiddenRowsOrColumns(workbookSheet, options.CancellationToken);
+                    if ((limitedToRange || hasHiddenCells) && exportedCellReferences != null) omissionCells.UnionWith(exportedCellReferences);
                     else wholeSheetExported = true;
                     var geometry = CreateWorksheetGeometry(metadataSheet, normalizedExportRange, options);
+                    // Hidden rows and columns hide the drawings anchored in them. Drawings beside the used cells stay,
+                    // which only a print area or a row limit leaves out.
+                    int hiddenAnchors = 0;
+                    bool IsShown(string cell) {
+                        (int anchorRow, int anchorColumn) = ExcelA1.ParseCellRef(cell);
+                        bool shown = GetWorksheetRowHeightPoints(geometry, anchorRow) > 0D && GetWorksheetColumnWidthPoints(geometry, anchorColumn) > 0D;
+                        if (!shown) hiddenAnchors++;
+                        return shown;
+                    }
+                    Func<string, bool>? exportsAnchor = limitedToRange && exportedCellReferences != null
+                        ? cell => {
+                            if (exportedCellReferences.Contains(cell)) return true;
+                            if (!boundedRead) IsShown(cell);
+                            return false;
+                        }
+                        : hasHiddenCells ? IsShown : null;
                     IReadOnlyList<WorksheetImageExportData> images = boundedRead
                         ? Array.Empty<WorksheetImageExportData>()
-                        : ReadWorksheetImages(workbookSheet, options, sheetName, exportedCellReferences, filterMediaToExportedCells, imageBudget, geometry);
+                        : ReadWorksheetImages(workbookSheet, options, sheetName, exportsAnchor, imageBudget, geometry);
                     IReadOnlyList<WorksheetChartExportData> charts = boundedRead
                         ? Array.Empty<WorksheetChartExportData>()
-                        : FilterChartsByExportedCells(worksheetCharts, exportedCellReferences, filterMediaToExportedCells);
-                    var drawings = ReadWorksheetDrawingObjects(metadataSheet, options, sheetName, exportedCellReferences, filterMediaToExportedCells, imageBudget, geometry);
+                        : exportsAnchor == null ? worksheetCharts
+                        : worksheetCharts.Where(chart => exportsAnchor(ExcelA1.CellReference(chart.Snapshot.RowIndex, chart.Snapshot.ColumnIndex))).ToList();
+                    var drawings = ReadWorksheetDrawingObjects(metadataSheet, options, sheetName, exportsAnchor, imageBudget, geometry);
+                    ReportOmitted(options, sheetName, "worksheet-drawing-object", hiddenAnchors,
+                        " picture(s), chart(s) or shape(s) start in a hidden row or column and are not drawn in the PDF.");
                     if (!hasTable && images.Count == 0 && charts.Count == 0 && drawings.Count == 0) {
                         continue;
                     }

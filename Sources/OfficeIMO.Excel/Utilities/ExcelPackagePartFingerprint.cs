@@ -23,7 +23,7 @@ internal static class ExcelPackagePartFingerprint {
                 text.Flush();
             }
             if (includeContent) {
-                OfficeXmlNode root = writeContent == null ? part.Root : default;
+                OfficeXmlNode root = writeContent == null ? ReadRoot(part) : default;
                 if (writeContent != null || root.Exists) {
                     using var writer = XmlWriter.Create(stream, new XmlWriterSettings { Encoding = new UTF8Encoding(false), CloseOutput = false, OmitXmlDeclaration = true });
                     if (writeContent != null) writeContent(writer); else ExcelPartRef.WriteMarkup(root, writer);
@@ -36,5 +36,14 @@ internal static class ExcelPackagePartFingerprint {
             stream.FlushFinalBlock();
         }
         return Convert.ToBase64String(hash.Hash!);
+    }
+
+    // Excel accepts VML drawings that are not well-formed XML; those are compared by their stored bytes.
+    private static OfficeXmlNode ReadRoot(ExcelPartRef part) {
+        try {
+            return part.Root;
+        } catch (XmlException) when (part.Kind == ExcelPartKind.VmlDrawing) {
+            return default;
+        }
     }
 }

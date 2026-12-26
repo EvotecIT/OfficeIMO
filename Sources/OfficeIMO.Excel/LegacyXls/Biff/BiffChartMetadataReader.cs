@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference>? externSheets = null,
             IReadOnlyList<LegacyXlsExternalReference>? externalReferences = null,
             IReadOnlyList<string>? sheetNames = null,
-            IReadOnlyList<string?>? definedNames = null,
+            IReadOnlyList<BiffDefinedNameEntry>? definedNames = null,
             LegacyXlsDecodedImageBudget? decodedImageBudget = null) {
             if (!BiffUnsupportedRecordDiagnostics.IsChartRecord(record.Type)) {
                 return false;
@@ -588,7 +588,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference>? externSheets,
             IReadOnlyList<LegacyXlsExternalReference>? externalReferences,
             IReadOnlyList<string>? sheetNames,
-            IReadOnlyList<string?>? definedNames,
+            IReadOnlyList<BiffDefinedNameEntry>? definedNames,
             out LegacyXlsChartDataSource? dataSource) {
             dataSource = null;
             if (record.Type != 0x1051 || record.Payload.Length < 8) {
@@ -612,7 +612,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     externSheets ?? Array.Empty<BiffExternSheetReference>(),
                     externalReferences ?? Array.Empty<LegacyXlsExternalReference>(),
                     sheetNames ?? Array.Empty<string>(),
-                    definedNames ?? Array.Empty<string?>(),
+                    definedNames ?? Array.Empty<BiffDefinedNameEntry>(),
                     out formulaText,
                     out formulaFailure);
             }

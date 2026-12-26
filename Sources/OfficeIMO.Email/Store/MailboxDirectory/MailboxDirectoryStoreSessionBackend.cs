@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace OfficeIMO.Email.Store;
 
-internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreSessionBackend {
+internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreBulkReadBackend, IEmailStoreOriginalMessageBackend {
     private readonly string _root;
     private readonly string _unixOpenRoot;
     private readonly string _windowsOpenRoot;
@@ -11,7 +11,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
     private readonly EmailStoreReaderOptions _options;
     private readonly string? _dbxCatalogPath;
     private readonly EmailStoreReadResources _resources;
-    private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
     private readonly List<EmailStoreFolderInfo> _folders = new List<EmailStoreFolderInfo>();
     private readonly List<MailboxFile> _files = new List<MailboxFile>();
     private readonly List<EmailStoreItemReference> _items = new List<EmailStoreItemReference>();
@@ -49,6 +49,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
             try { IndexDbxCatalog(dbxCatalogPath, cancellationToken); }
             catch { _resources.Dispose(); throw; }
         }
+        _resources.SourceBytes = _sourceLength;
     }
 
     public EmailStoreFormat Format => _dbxCatalogPath == null
@@ -56,7 +57,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
     public string? DisplayName { get; }
     public long SourceLength => _sourceLength;
     public IReadOnlyList<EmailStoreFolderInfo> Folders => _folders;
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
+    public IReadOnlyList<EmailDiagnostic> Diagnostics => _diagnostics;
     internal string RootPath => _root;
 
     public IEnumerable<EmailStoreItemReference> EnumerateItems(
@@ -87,7 +88,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
         if (file.Summary != null) {
             using FileStream input = OpenRegularMailboxFile(file.Path);
             ValidateFileSource(file, input, cancellationToken);
-            return file.Summary;
+            RefreshReceivedTime(file);
+            if (file.Summary != null) return file.Summary;
         }
         file.Summary = EmailStoreItemSummary.FromItem(ReadItem(reference,
             new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.Metadata }, cancellationToken));
@@ -100,10 +102,11 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
         cancellationToken.ThrowIfCancellationRequested();
         if (TryGetAggregate(reference, out AggregateItem aggregate)) {
             ValidateDbxCatalog(cancellationToken);
+            JoinBulkRead(aggregate.Backend, cancellationToken);
             EmailStoreItem item = aggregate.Backend.ReadItem(aggregate.Reference, options, cancellationToken);
             ValidateDbxCatalog(cancellationToken);
             ApplyDirectoryProperties(item.Document, reference.Id.Value, reference.FolderId.Value, aggregate.RelativePath);
-            foreach (EmailStoreDiagnostic diagnostic in aggregate.Backend.Diagnostics) {
+            foreach (EmailDiagnostic diagnostic in aggregate.Backend.Diagnostics) {
                 AddDiagnostic(diagnostic, aggregate.RelativePath);
             }
             EmailStoreItemSummary summary = aggregate.Backend is DbxStoreSessionBackend
@@ -128,7 +131,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
                     part => OpenPartialPart(file, part, cancellationToken))
                     .Read(stream, Path.GetFileName(file.Path), cancellationToken);
                 ValidateFileSource(file, stream, cancellationToken);
-                foreach (EmailStoreDiagnostic diagnostic in result.Diagnostics) AddDiagnostic(diagnostic, file.RelativePath);
+                foreach (EmailDiagnostic diagnostic in result.Diagnostics) AddDiagnostic(diagnostic, file.RelativePath);
                 document = result.Store.Folders.SelectMany(folder => folder.Items).Single().Document;
             } else {
                 using EmailReadResult result = EmailStoreMessageReader.Read(stream, _options, cancellationToken,
@@ -140,6 +143,11 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
             }
             ApplyDirectoryProperties(document, file.Id, file.FolderId, file.RelativePath);
             ApplyMaildirFlags(document, file.MaildirFlags);
+            // The manifest has the exact time of a message that is still as it was exported. A file time can come from a
+            // copy that did not keep it, so the time the last server recorded in the message goes first.
+            RefreshReceivedTime(file);
+            if (file.ReceivedTime.IsExact) document.ReceivedDate = file.ReceivedTime.Value;
+            else document.ReceivedDate ??= file.ReceivedTime.Value;
             EmailStoreItemReadParts loadedParts = EmailStoreItemReadParts.All;
             if (!includeAttachmentContent) loadedParts &= ~EmailStoreItemReadParts.AttachmentContent;
             if (!includeEmbeddedMessages) loadedParts &= ~EmailStoreItemReadParts.EmbeddedItems;
@@ -148,12 +156,33 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
         }
     }
 
+    public byte[]? ReadOriginalMessage(EmailStoreItemReference reference, CancellationToken cancellationToken) {
+        if (TryGetAggregate(reference, out AggregateItem aggregate)) {
+            ValidateDbxCatalog(cancellationToken);
+            byte[]? stored = (aggregate.Backend as IEmailStoreOriginalMessageBackend)?.ReadOriginalMessage(aggregate.Reference, cancellationToken);
+            ValidateDbxCatalog(cancellationToken);
+            return stored;
+        }
+        if (!_filesById.TryGetValue(reference.Id.Value, out MailboxFile? file) || file.FolderId != reference.FolderId.Value ||
+            reference.IsAssociated || reference.IsOrphaned) throw new KeyNotFoundException("The item reference does not belong to this mailbox-directory session.");
+        using FileStream stream = OpenRegularMailboxFile(file.Path);
+        ValidateFileSource(file, stream, cancellationToken);
+        stream.Position = 0;
+        byte[]? message = file.IsEmlx
+            ? EmlxStoreReader.ReadOriginalMessage(stream, Path.GetFileName(file.Path), _options, cancellationToken)
+            : EmailByteReader.ReadAll(stream, _options.MaxMessageBytes, cancellationToken);
+        ValidateFileSource(file, stream, cancellationToken);
+        return message;
+    }
+
     public void Dispose() => _resources.Dispose();
 
     private void ValidateFileSource(MailboxFile file, Stream input, CancellationToken cancellationToken) {
         // Directory catalogs remain lazy: pin each selected file at its first projection.
         if (file.SourceGuard == null) file.SourceGuard = new EmailStoreSourceGuard(input, file.Length,
             _options.MaxInputBytes, _resources.Dispose, cancellationToken);
+        // Each file is a source of its own, so a bulk read compares its content before and after it is read.
+        else if (_bulkReads > 0) file.SourceGuard.ValidateComplete(input, cancellationToken);
         else file.SourceGuard.Validate(input, cancellationToken);
     }
 
@@ -171,7 +200,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
         FileStream input = OpenRegularMailboxFile(files[0].Path);
         try {
             ValidateFileSource(files[0], input, cancellationToken);
-            return new EmailStoreValidatedReadStream(input, files[0].SourceGuard!, cancellationToken);
+            return new EmailStoreValidatedReadStream(input, stream => ValidateFileSource(files[0], stream, cancellationToken), cancellationToken);
         }
         catch { input.Dispose(); throw; }
     }
@@ -193,7 +222,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
         document.Properties["EmailStore:RelativePath"] = relativePath;
     }
 
-    private void AddDiagnostic(EmailStoreDiagnostic diagnostic, string? source = null) {
+    private void AddDiagnostic(EmailDiagnostic diagnostic, string? source = null) {
         const int maximum = 10_000;
         if (_diagnostics.Count > maximum) return;
         string? location = source == null ? diagnostic.Location : diagnostic.Location == null
@@ -202,16 +231,13 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
             diagnostic.Message.Length, ":", diagnostic.Message, ":", (int)diagnostic.Severity, ":", location);
         if (!_diagnosticKeys.Add(key)) return;
         if (_diagnostics.Count == maximum) {
-            _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_DIAGNOSTICS_TRUNCATED",
+            _diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_DIAGNOSTICS_TRUNCATED",
                 "Additional mailbox-directory diagnostics were omitted after the 10,000-entry limit.",
                 OfficeDiagnosticSeverity.Warning));
             _diagnosticKeys.Clear();
             return;
         }
-        _diagnostics.Add(new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
-            location, diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName,
-            diagnostic.ActualValue, diagnostic.MaximumValue, diagnostic.Disposition,
-            diagnostic.DataLossRisk, diagnostic.SuggestedAction, diagnostic.IsRetryable));
+        _diagnostics.Add(diagnostic.At(location));
     }
 
     private long AddBounded(long current, long length) {
@@ -259,7 +285,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
 
     private void CopyDiagnostics(IEnumerable<EmailDiagnostic> diagnostics, string location) {
         foreach (EmailDiagnostic diagnostic in diagnostics) {
-            AddDiagnostic(new EmailStoreDiagnostic(
+            AddDiagnostic(EmailDiagnostic.ForStore(
                 diagnostic.Code,
                 diagnostic.Message,
                 diagnostic.Severity == OfficeDiagnosticSeverity.Error
@@ -394,5 +420,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
         internal string RelativePath { get; }
         internal bool IsEmlx { get; }
         internal string? MaildirFlags { get; }
+        internal MaildirReceivedTime ReceivedTime { get; set; }
+        /// <summary>Whether the received time is the time of the file.</summary>
+        internal bool UsesFileTime { get; set; }
     }
 }

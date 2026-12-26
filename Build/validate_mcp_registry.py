@@ -3,7 +3,8 @@
 import argparse
 import json
 from pathlib import Path
-from urllib.request import urlopen
+import subprocess
+import tempfile
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -76,8 +77,10 @@ def main():
     parser.add_argument("mode", choices=("metadata", "package"))
     parser.add_argument("package", nargs="?")
     parser.add_argument("--expected-version")
+    parser.add_argument("--root", type=Path, default=ROOT, help="checkout whose metadata is validated")
     args = parser.parse_args()
-    server = json.loads((ROOT / "Sources/OfficeIMO.Tool/server.json").read_text())
+    root = args.root
+    server = json.loads((root / "Sources/OfficeIMO.Tool/server.json").read_text())
     if args.mode == "package":
         if not args.package:
             parser.error("package mode requires a .nupkg path")
@@ -85,15 +88,18 @@ def main():
     else:
         if server.get("$schema") != SCHEMA_URL:
             raise ValueError("Registry metadata must use the pinned official schema")
-        with urlopen(SCHEMA_URL, timeout=30) as response:
-            schema = json.load(response)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "schema.json"
+            subprocess.run(["pwsh", "-NoProfile", "-File", str(ROOT / "Build/Ci/Save-CheckDownload.ps1"),
+                            "-Uri", SCHEMA_URL, "-DestinationPath", str(path)], check=True)
+            schema = json.loads(path.read_text(encoding="utf-8"))
         validate_metadata(server, schema)
-        validate_subfolder(server)
-        plugin = json.loads((ROOT / ".agents/plugins/officeimo-document-tools/plugin.json").read_text())
+        validate_subfolder(server, root)
+        plugin = json.loads((root / ".agents/plugins/officeimo-document-tools/plugin.json").read_text())
         validate_release_versions(server, plugin["version"])
-        mcp = json.loads((ROOT / ".agents/plugins/officeimo-document-tools/mcp.json").read_text())
+        mcp = json.loads((root / ".agents/plugins/officeimo-document-tools/mcp.json").read_text())
         validate_launcher_version(mcp, plugin["version"])
-        validate_marker((ROOT / "Sources/OfficeIMO.Tool/README.md").read_text(), server)
+        validate_marker((root / "Sources/OfficeIMO.Tool/README.md").read_text(), server)
 
 
 if __name__ == "__main__":

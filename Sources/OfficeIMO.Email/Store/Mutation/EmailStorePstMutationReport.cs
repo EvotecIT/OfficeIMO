@@ -6,13 +6,13 @@ public sealed class EmailStorePstMutationReport : OfficeConversionReport {
 
     internal EmailStorePstMutationReport(string sourcePath, string? backupPath,
         EmailStorePstMutationPlan plan,
-        EmailStorePstWriteReport writeReport, EmailStorePstMutationVerificationReport? verification,
+        EmailStorePstWriteReport writeReport, EmailStorePstVerificationReport? verification,
         int createdFolders, int renamedFolders, int movedFolders, int deletedFolders,
         int addedItems, int copiedItems, int replacedItems, int patchedItems, int movedItems, int deletedItems,
         IReadOnlyDictionary<EmailStoreFolderId, EmailStoreFolderId> folderIdMap,
         IReadOnlyDictionary<EmailStoreItemId, EmailStoreItemId> itemIdMap,
         IReadOnlyList<EmailStorePstMutationOperationResult> operationResults,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+        IReadOnlyList<EmailDiagnostic> diagnostics) {
         SourcePath = sourcePath;
         BackupPath = backupPath;
         Plan = plan;
@@ -60,7 +60,7 @@ public sealed class EmailStorePstMutationReport : OfficeConversionReport {
     public EmailStorePstWriteReport WriteReport { get; }
 
     /// <summary>Post-write semantic verification, or null when explicitly disabled.</summary>
-    public EmailStorePstMutationVerificationReport? Verification { get; }
+    public EmailStorePstVerificationReport? Verification { get; }
 
     /// <summary>Number of folders created by the transaction.</summary>
     public int CreatedFolders { get; }
@@ -102,7 +102,7 @@ public sealed class EmailStorePstMutationReport : OfficeConversionReport {
     public IReadOnlyList<EmailStorePstMutationOperationResult> OperationResults { get; }
 
     /// <summary>Combined transaction, writer, and verification diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> NativeDiagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
 
     /// <summary>Category-preserving Store mutation diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;

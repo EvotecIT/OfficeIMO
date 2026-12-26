@@ -7,18 +7,18 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Reads Outlook for Mac archives through bounded ZIP and XML primitives.</summary>
-internal sealed partial class OlmStoreReader {
+internal sealed partial class OlmStoreReader : IDisposable {
     private readonly EmailStoreReaderOptions _options;
     private readonly bool _isolateItemFailures;
     private readonly EmailStoreDiagnosticCollection _diagnostics = new EmailStoreDiagnosticCollection();
     // Isolated entry and item failures, kept apart from the capped diagnostic catalog so each one still has a
     // recovery row. Their number is bounded by the entry and item limits.
-    private readonly List<EmailStoreDiagnostic> _isolatedFailures = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _isolatedFailures = new List<EmailDiagnostic>();
     private readonly Dictionary<string, EmailStoreFolder> _folders =
         new Dictionary<string, EmailStoreFolder>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ZipArchiveEntry> _entries =
         new Dictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
-    private EmailStore _store = null!;
+    private EmailStoreContents _store = null!;
     private CancellationToken _cancellationToken;
     private int _itemCount;
     private long _totalAttachmentBytes;
@@ -27,10 +27,7 @@ internal sealed partial class OlmStoreReader {
     private EmailStoreItemReadOptions? _readOptions;
     private EmailReadWorkspace? _workspace;
     private string? _selectedEntryPath;
-    private XDocument? _selectedXml;
-    private XElement? _selectedItem;
-    private int _selectedIndex;
-    private OutlookItemKind _selectedKind;
+    private OlmRecordReader? _selectedRecords;
 
     /// <param name="options">Reader limits.</param>
     /// <param name="isolateItemFailures">
@@ -49,7 +46,7 @@ internal sealed partial class OlmStoreReader {
         _cancellationToken = cancellationToken;
         _catalogItem = catalogItem;
         _decodedArchiveBudget = new OlmDecodedArchiveBudget(_options.MaxArchiveDecodedBytes);
-        _store = new EmailStore { Format = EmailStoreFormat.Olm, DisplayName = GetDisplayName(sourceName) };
+        _store = new EmailStoreContents { Format = EmailStoreFormat.Olm, DisplayName = GetDisplayName(sourceName) };
         IndexArchive(archive);
         foreach (ZipArchiveEntry entry in archive.Entries) {
             _cancellationToken.ThrowIfCancellationRequested();
@@ -65,21 +62,18 @@ internal sealed partial class OlmStoreReader {
         _cancellationToken = cancellationToken;
         _readOptions = options;
         _workspace = workspace;
-        _totalAttachmentBytes = 0;
         _decodedArchiveBudget = new OlmDecodedArchiveBudget(_options.MaxArchiveDecodedBytes);
         try {
-            if (_selectedEntryPath != entryPath || _selectedXml == null) {
+            if (_selectedEntryPath != entryPath || _selectedRecords == null) {
                 if (!TryNormalizeArchivePath(entryPath, out string normalized) || !_entries.TryGetValue(normalized, out ZipArchiveEntry? entry))
                     throw new InvalidDataException("The indexed OLM entry is no longer available.");
-                // One bounded XML entry is retained so multi-record Contacts/Calendar entries are not
+                // One entry stays open so multi-record Contacts/Calendar entries are not
                 // decompressed once per selected record. The session requires a stable source.
-                _selectedXml = null;
-                _selectedItem = null;
-                _selectedEntryPath = null;
-                _selectedXml = LoadXml(entry);
+                Dispose();
+                _selectedRecords = OpenRecords(entry);
                 _selectedEntryPath = entryPath;
             }
-            XElement item = FindSelectedItem(index, kind);
+            XElement item = ReadSelectedRecord(index, kind);
             return CreateItem(item, kind, id, folderId, entryPath, entryPath + "#" + index.ToString(CultureInfo.InvariantCulture));
         } finally {
             _readOptions = null;
@@ -87,44 +81,37 @@ internal sealed partial class OlmStoreReader {
         }
     }
 
-    private XElement FindSelectedItem(int index, OutlookItemKind kind) {
-        string elementName = GetItemElementName(kind);
-        IEnumerable<XElement> candidates;
-        int toSkip = index;
-        // Recovery visits selected records in ascending order. Sessions can seek backwards and start
-        // again at the root of the cached collection.
-        if (_selectedItem != null && kind == _selectedKind && index >= _selectedIndex) {
-            if (index == _selectedIndex) return _selectedItem;
-            candidates = _selectedItem.ElementsAfterSelf();
-            toSkip -= _selectedIndex + 1;
-        } else {
-            candidates = _selectedXml?.Root?.Elements() ?? Enumerable.Empty<XElement>();
+    private XElement ReadSelectedRecord(int index, OutlookItemKind kind) {
+        OlmRecordReader records = _selectedRecords!;
+        records.CancellationToken = _cancellationToken;
+        XElement? item;
+        try {
+            item = records.Read(index);
+        } catch {
+            // The position inside the entry is unknown after a failure or a cancellation.
+            Dispose();
+            throw;
         }
-
-        XElement item = candidates.Where(element =>
-            string.Equals(element.Name.LocalName, elementName, StringComparison.OrdinalIgnoreCase))
-            .Skip(toSkip).FirstOrDefault()
-            ?? throw new InvalidDataException("The indexed OLM item is no longer available.");
-        _selectedItem = item;
-        _selectedKind = kind;
-        _selectedIndex = index;
-        return item;
+        return item != null && records.Kind == kind ? item
+            : throw new InvalidDataException("The indexed OLM item is no longer available.");
     }
 
-    internal IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
+    /// <summary>Closes the entry that selected reads keep open.</summary>
+    public void Dispose() {
+        _selectedRecords?.Dispose();
+        _selectedRecords = null;
+        _selectedEntryPath = null;
+    }
+
+    internal IReadOnlyList<EmailDiagnostic> Diagnostics => _diagnostics;
 
     /// <summary>Entries and items skipped in isolation mode, each one reported even after the diagnostic cap.</summary>
-    internal IReadOnlyList<EmailStoreDiagnostic> IsolatedFailures => _isolatedFailures;
+    internal IReadOnlyList<EmailDiagnostic> IsolatedFailures => _isolatedFailures;
 
-    private void AddFailure(EmailStoreDiagnostic diagnostic) {
+    private void AddFailure(EmailDiagnostic diagnostic) {
         _diagnostics.Add(diagnostic);
         if (_isolateItemFailures) _isolatedFailures.Add(diagnostic);
     }
-
-    private static string GetItemElementName(OutlookItemKind kind) => kind switch {
-        OutlookItemKind.Appointment => "appointment", OutlookItemKind.Contact => "contact",
-        OutlookItemKind.Task => "task", OutlookItemKind.Note => "note", _ => "email"
-    };
 
     private void IndexArchive(ZipArchive archive) {
         if (archive.Entries.Count > _options.MaxArchiveEntries) {
@@ -163,8 +150,8 @@ internal sealed partial class OlmStoreReader {
 
     private void AddIgnoredArchiveEntryDiagnostic(ZipArchiveEntry entry, string code, string message, string location) {
         _diagnostics.Add(IsXmlEntry(entry)
-            ? EmailStoreDiagnostic.CatalogOmission(code, message, location)
-            : new EmailStoreDiagnostic(code, message, OfficeDiagnosticSeverity.Warning, location));
+            ? EmailDiagnostic.CatalogOmission(code, message, location)
+            : EmailDiagnostic.ForStore(code, message, OfficeDiagnosticSeverity.Warning, location));
     }
 
     private void IndexEmptyMessageFolder(string normalizedPath) {
@@ -186,34 +173,26 @@ internal sealed partial class OlmStoreReader {
     private void ReadXmlEntry(ZipArchiveEntry entry) {
         string location = entry.FullName;
         try {
-            XDocument xml = LoadXml(entry);
-            XElement? root = xml.Root;
-            if (root == null) return;
-            string rootName = root.Name.LocalName;
-            if (string.Equals(rootName, "emails", StringComparison.OrdinalIgnoreCase)) {
-                ReadItems(entry, root, "email", OutlookItemKind.Message);
-            } else if (string.Equals(rootName, "appointments", StringComparison.OrdinalIgnoreCase)) {
-                ReadItems(entry, root, "appointment", OutlookItemKind.Appointment);
-            } else if (string.Equals(rootName, "contacts", StringComparison.OrdinalIgnoreCase)) {
-                ReadItems(entry, root, "contact", OutlookItemKind.Contact);
-            } else if (string.Equals(rootName, "tasks", StringComparison.OrdinalIgnoreCase)) {
-                ReadItems(entry, root, "task", OutlookItemKind.Task);
-            } else if (string.Equals(rootName, "notes", StringComparison.OrdinalIgnoreCase)) {
-                ReadItems(entry, root, "note", OutlookItemKind.Note);
+            using OlmRecordReader records = OpenRecords(entry);
+            records.CancellationToken = _cancellationToken;
+            // The whole entry has to be well formed before one of its records is listed.
+            int count = records.ReadToEnd();
+            if (records.Kind is { } kind) {
+                ReadItems(entry, records, count, kind);
             } else {
-                _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OLM_XML_UNSUPPORTED",
+                _diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_OLM_XML_UNSUPPORTED",
                     "This XML entry is outside the supported OLM item collections and was not projected.",
                     OfficeDiagnosticSeverity.Warning, location));
             }
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.EmailStore && _isolateItemFailures &&
-                                                                 exception.LimitName != nameof(EmailStoreReaderOptions.MaxItemCount)) {
-            AddFailure(new EmailStoreDiagnostic("EMAIL_STORE_OLM_XML_INVALID", exception.Message,
+                                                                 exception.LimitName != nameof(EmailStoreReaderOptions.MaxItems)) {
+            AddFailure(EmailDiagnostic.ForStore("EMAIL_STORE_OLM_XML_INVALID", exception.Message,
                 OfficeDiagnosticSeverity.Error, location));
         } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
             throw;
         } catch (Exception exception) when (exception is XmlException || exception is InvalidDataException ||
                                              exception is IOException) {
-            AddFailure(new EmailStoreDiagnostic(
+            AddFailure(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_OLM_XML_INVALID",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,
@@ -221,54 +200,49 @@ internal sealed partial class OlmStoreReader {
         }
     }
 
-    private void ReadItems(ZipArchiveEntry entry, XElement root, string itemName, OutlookItemKind kind) {
+    private void ReadItems(ZipArchiveEntry entry, OlmRecordReader records, int count, OutlookItemKind kind) {
         EmailStoreFolder folder = GetOrCreateFolder(GetFolderPath(entry.FullName));
-        int index = 0;
-        foreach (XElement item in root.Elements().Where(element =>
-                     string.Equals(element.Name.LocalName, itemName, StringComparison.OrdinalIgnoreCase))) {
+        for (int index = 0; index < count; index++) {
             _cancellationToken.ThrowIfCancellationRequested();
             _itemCount++;
-            if (_itemCount > _options.MaxItemCount) {
-                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
-                    _itemCount, _options.MaxItemCount);
+            if (_itemCount > _options.MaxItems) {
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItems),
+                    _itemCount, _options.MaxItems);
             }
 
             string id = string.Concat("olm:item:", NormalizeSlashes(entry.FullName), "#", index.ToString(CultureInfo.InvariantCulture));
             string location = string.Concat(entry.FullName, "#", index.ToString(CultureInfo.InvariantCulture));
             EmailStoreItem projected;
-            long attachmentBytes = _totalAttachmentBytes;
             try {
+                XElement item = records.Read(index) ?? throw new InvalidDataException("The OLM source changed while it was being read.");
                 projected = CreateItem(item, kind, id, folder.Id.Value, entry.FullName, location);
             } catch (Exception exception) when (_isolateItemFailures && (exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
                                                                          exception is InvalidDataException ||
                                                                          exception is FormatException ||
                                                                          exception is XmlException)) {
-                // A rejected record leaves the archive's attachment allowance as it found it.
-                _totalAttachmentBytes = attachmentBytes;
-                AddFailure(new EmailStoreDiagnostic("EMAIL_STORE_OLM_ITEM_UNREADABLE", exception.Message,
+                AddFailure(EmailDiagnostic.ForStore("EMAIL_STORE_OLM_ITEM_UNREADABLE", exception.Message,
                     OfficeDiagnosticSeverity.Error, location));
-                index++;
                 continue;
             }
             if (_catalogItem != null) _catalogItem(projected, entry.FullName, index, kind);
             else folder.MutableItems.Add(projected);
-            index++;
         }
     }
 
     private EmailStoreItem CreateItem(XElement item, OutlookItemKind kind, string id, string folderId, string entryPath, string location) {
+        _totalAttachmentBytes = 0;
         long decodedPropertyBytes = CountItemPropertyBytes(item);
         EmailDocument document = ProjectItem(item, kind, id, folderId, entryPath, location);
-        long maximum = Math.Min(_options.MaxDecodedPropertyBytesPerItem,
+        long maximum = Math.Min(_options.MaxDecodedPropertyBytes,
             _readOptions?.MaxDecodedPropertyBytes ?? long.MaxValue);
         if (document.Properties.TryGetValue("Olm:StructuredProperties", out object? structured) && structured is string[] fragments) {
             foreach (string fragment in fragments)
                 decodedPropertyBytes = AddBounded(decodedPropertyBytes, Encoding.UTF8.GetByteCount(fragment),
-                    nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), maximum);
+                    nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes), maximum);
         }
         if (document.Properties.TryGetValue("Olm:ItemAttributes", out object? attributes) && attributes is string attributeXml)
             decodedPropertyBytes = AddBounded(decodedPropertyBytes, Encoding.UTF8.GetByteCount(attributeXml),
-                nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), maximum);
+                nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes), maximum);
         EmailStoreItemReadParts parts = _readOptions?.Parts ?? EmailStoreItemReadParts.All;
         if (_catalogItem != null || (_readOptions == null && !_options.RetainAttachmentContent))
             parts &= ~EmailStoreItemReadParts.AttachmentContent;
@@ -280,21 +254,14 @@ internal sealed partial class OlmStoreReader {
         };
     }
 
-    private XDocument LoadXml(ZipArchiveEntry entry) {
-        var settings = new XmlReaderSettings {
-            DtdProcessing = DtdProcessing.Prohibit,
-            XmlResolver = null,
-            MaxCharactersInDocument = _options.MaxXmlCharactersPerItem,
-            MaxCharactersFromEntities = 0,
-            IgnoreComments = true
-        };
-        using (Stream stream = OpenDecodedEntry(entry, _options.MaxArchiveEntryBytes))
-        using (XmlReader reader = XmlReader.Create(stream, settings))
-        using (var bounded = new OfficeXmlLimitingReader(reader, "OLM XML", _options.MaxBTreeDepth,
-            (int)Math.Min(int.MaxValue, (long)_options.MaxPropertiesPerItem * _options.MaxItemCount + 1),
-            (int)Math.Min(int.MaxValue, (long)_options.MaxPropertiesPerItem * _options.MaxItemCount), _cancellationToken)) {
-            return XDocument.Load(bounded, LoadOptions.None);
-        }
+    private OlmRecordReader OpenRecords(ZipArchiveEntry entry) {
+        OlmDecodedArchiveBudget? budget = _decodedArchiveBudget;
+        return new OlmRecordReader(() => {
+            // The first pass counts towards the archive. Reading the same content again does not, but keeps its own bounds.
+            OlmDecodedArchiveBudget current = budget ?? new OlmDecodedArchiveBudget(_options.MaxArchiveDecodedBytes);
+            budget = null;
+            return OpenDecodedEntry(entry, _options.MaxArchiveEntryBytes, nameof(EmailStoreReaderOptions.MaxArchiveEntryBytes), current);
+        }, _options);
     }
 
     private long CountItemPropertyBytes(XElement item) {
@@ -302,7 +269,7 @@ internal sealed partial class OlmStoreReader {
         long properties = item.Descendants().LongCount() + item.DescendantsAndSelf().Attributes().LongCount();
         if (properties > _options.MaxPropertiesPerItem)
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem), properties, _options.MaxPropertiesPerItem);
-        long maximum = Math.Min(_options.MaxDecodedPropertyBytesPerItem,
+        long maximum = Math.Min(_options.MaxDecodedPropertyBytes,
             _readOptions?.MaxDecodedPropertyBytes ?? long.MaxValue);
         foreach (string value in item.DescendantsAndSelf().Select(element => element.Name.ToString())
             .Concat(item.DescendantNodes().OfType<XText>().Select(node => node.Value))
@@ -310,28 +277,33 @@ internal sealed partial class OlmStoreReader {
             _cancellationToken.ThrowIfCancellationRequested();
             bytes = checked(bytes + Encoding.UTF8.GetByteCount(value));
             if (bytes > maximum)
-                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), bytes, maximum);
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes), bytes, maximum);
         }
         return bytes;
     }
 
     private Stream OpenDecodedEntry(ZipArchiveEntry entry, long maximumBytes,
-        string limitName = nameof(EmailStoreReaderOptions.MaxArchiveEntryBytes)) =>
-        new OlmDecodedEntryStream(entry.Open(), maximumBytes, limitName, _decodedArchiveBudget);
+        string limitName = nameof(EmailStoreReaderOptions.MaxArchiveEntryBytes), OlmDecodedArchiveBudget? budget = null) =>
+        new OlmDecodedEntryStream(entry.Open(), maximumBytes, limitName, budget ?? _decodedArchiveBudget);
 
     private EmailStoreFolder GetOrCreateFolder(string path) {
         string normalized = NormalizeSlashes(path).Trim('/');
         if (normalized.Length == 0) normalized = "Archive";
         string[] parts = normalized.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
+        // Every level keeps its whole path, so a very deep one takes far more memory than its entry name.
+        if (parts.Length > _options.MaxDirectoryDepth) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryDepth),
+                parts.Length, _options.MaxDirectoryDepth);
+        }
         string currentPath = string.Empty;
         string? parentId = null;
         EmailStoreFolder? folder = null;
         foreach (string part in parts) {
             currentPath = currentPath.Length == 0 ? part : string.Concat(currentPath, "/", part);
             if (!_folders.TryGetValue(currentPath, out folder)) {
-                if (_folders.Count >= _options.MaxFolderCount) {
-                    throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolderCount),
-                        _folders.Count + 1L, _options.MaxFolderCount);
+                if (_folders.Count >= _options.MaxFolders) {
+                    throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxFolders),
+                        _folders.Count + 1L, _options.MaxFolders);
                 }
                 string id = string.Concat("olm:folder:", currentPath);
                 folder = new EmailStoreFolder(id, parentId, part);

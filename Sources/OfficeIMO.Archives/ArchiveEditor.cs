@@ -8,8 +8,8 @@ namespace OfficeIMO.Archives;
 public static class ArchiveEditor {
     /// <summary>Applies the edits that <paramref name="configure"/> records against the archive's current entries.</summary>
     /// <remarks>ZIP members that are kept or renamed retain their compressed bytes and descriptors; retained members use
-    /// supported ZIP flags and stored, Deflate, or unencrypted bzip2, Zstandard or XZ compression, and stored and Deflate
-    /// members may use ZipCrypto or WinZip AES. ZIPs with a central-directory digital signature or bytes after their
+    /// supported ZIP flags and stored, Deflate, bzip2, Zstandard or XZ compression, with or without ZipCrypto or
+    /// WinZip AES. ZIPs with a central-directory digital signature or bytes after their
     /// comment are refused, and the archive comment is kept. TAR and 7z archives are rewritten in the same format: member
     /// content, names, modification times and Unix modes are kept, and so are TAR symbolic and hard links and each TAR member's
     /// extended attributes and other pax records. Owners and global pax records are not. Archives holding special files, 7z links or encrypted 7z content are refused. Additions and replacements are

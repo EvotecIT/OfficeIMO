@@ -31,7 +31,7 @@ public static partial class PdfLogicalMarkdownExtensions {
     }
 
     private static void AppendInlineEmphasis(StringBuilder builder, string text, int start, int end,
-        List<(int Start, int End, string Marker)>? emphasis, ref int index) {
+        List<(int Start, int End, string Marker)>? emphasis, ref int index, bool hasTildePair) {
         List<(int Start, int End, int Width)>? spans = null;
         if (emphasis is not null) {
             while (index < emphasis.Count && emphasis[index].Start < end) {
@@ -75,9 +75,9 @@ public static partial class PdfLogicalMarkdownExtensions {
 
                 for (int i = first; i < groupEnd; i++) {
                     var span = spans[i];
-                    AppendEscaped(builder, text, start, span.Start);
+                    AppendEscaped(builder, text, start, span.Start, hasTildePair);
                     builder.Append(marker, span.Width);
-                    AppendEscaped(builder, text, span.Start, span.End);
+                    AppendEscaped(builder, text, span.Start, span.End, hasTildePair);
                     builder.Append(marker, span.Width);
                     start = span.End;
                     marker = marker == '*' ? '_' : '*';
@@ -85,7 +85,7 @@ public static partial class PdfLogicalMarkdownExtensions {
                 groupStart = next;
             }
         }
-        AppendEscaped(builder, text, start, end);
+        AppendEscaped(builder, text, start, end, hasTildePair);
     }
 
     private static bool IsWhiteSpaceOrMarkdownPunctuation(string text, int index) =>

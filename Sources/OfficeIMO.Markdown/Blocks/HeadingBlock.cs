@@ -195,7 +195,7 @@ public sealed class HeadingBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdow
     }
 
     /// <inheritdoc />
-    string IMarkdownBlock.RenderMarkdown() => new string('#', Level) + " " + WithInlineBreaks(Inlines.RenderMarkdown()) + MarkdownAttributeBlockRenderer.RenderTrailing(Attributes);
+    string IMarkdownBlock.RenderMarkdown() => new string('#', Level) + " " + EscapeClosingMarker(WithInlineBreaks(Inlines.RenderMarkdown())) + MarkdownAttributeBlockRenderer.RenderTrailing(Attributes);
     /// <inheritdoc />
     string IMarkdownBlock.RenderHtml() {
         var id = SuppressAutoIdentifier ? string.Empty : MarkdownSlug.Generate(Text, MarkdownHeadingIdentifierStyle.OfficeIMO);
@@ -281,7 +281,34 @@ public sealed class HeadingBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdow
     }
 
     // A heading is one line of Markdown, so a hard break in it is written as HTML.
-    private static string WithInlineBreaks(string text) => text.IndexOf('\n') < 0 ? text : text.Replace("  \n", "<br/>");
+    // "#" characters at the end, after a space, would be read as the closing marker.
+    private static string EscapeClosingMarker(string text) {
+        int markers = text.Length;
+        while (markers > 0 && text[markers - 1] == '#') markers--;
+        return markers < text.Length && (markers == 0 || text[markers - 1] is ' ' or '\t') ? text.Insert(markers, "\\") : text;
+    }
+
+    // A heading is one line, so a hard break becomes a tag and any other line end a space.
+    private static string WithInlineBreaks(string text) {
+        if (text.IndexOf('\n') < 0) return text;
+        var sb = new StringBuilder(text.Length + 8);
+        string[] lines = text.Split('\n');
+        for (int i = 0; i < lines.Length; i++) {
+            string line = i == 0 ? lines[i] : lines[i].TrimStart(' ');
+            if (i == lines.Length - 1) {
+                sb.Append(line);
+                break;
+            }
+
+            string content = line.TrimEnd('\r');
+            int backslashes = content.Length - content.TrimEnd('\\').Length;
+            if (content.EndsWith("  ", StringComparison.Ordinal)) sb.Append(content.TrimEnd(' ')).Append("<br/>");
+            else if (backslashes % 2 == 1) sb.Append(content, 0, content.Length - 1).Append("<br/>");
+            else sb.Append(content).Append(' ');
+        }
+
+        return sb.ToString();
+    }
 
     private static InlineSequence CreateTextInlines(string? text) {
         var inlines = new InlineSequence();

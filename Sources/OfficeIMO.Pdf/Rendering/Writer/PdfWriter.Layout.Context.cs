@@ -15,7 +15,7 @@ internal static partial class PdfWriter {
         private readonly System.Collections.Generic.Stack<PdfCreateOptions> optionsStack = new System.Collections.Generic.Stack<PdfCreateOptions>();
         private readonly System.Collections.Generic.Stack<int> pageGroupStack = new System.Collections.Generic.Stack<int>();
         private readonly System.Collections.Generic.HashSet<string> emittedTableCellNamedDestinations = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
-        private readonly bool emitGeneratedStructure;
+        private bool emitGeneratedStructure;
         private readonly System.Collections.Generic.IReadOnlyList<SectionBlock> sectionDefinitions;
         private readonly System.Collections.Generic.IReadOnlyDictionary<string, int> sectionPageNumbers;
         private readonly System.Collections.Generic.Dictionary<FlowMaterializationKey, System.Collections.Generic.IReadOnlyList<IPdfBlock>> deferredMaterializations;
@@ -136,7 +136,7 @@ internal static partial class PdfWriter {
         private LayoutResult LayoutCore(Action process) {
             // Every text path of this layout, running content included, writes to the current page,
             // so color glyphs take their images and opacity states from that page. Restored even when layout fails.
-            IColorGlyphPage? previousColorGlyphPage = ContentStreamBuilder.ExchangeColorGlyphPage(new PageColorGlyphs(() => currentPage));
+            IColorGlyphPage? previousColorGlyphPage = ContentStreamBuilder.ExchangeColorGlyphPage(new PageColorGlyphs(() => currentPage, () => currentOpts));
             try {
                 cancellationToken.ThrowIfCancellationRequested();
                 process();
@@ -348,6 +348,7 @@ internal static partial class PdfWriter {
         private void NewPage(bool preserveEmptyPage = false, bool forcePhysicalPage = false, double? firstBodyHeight = null,
             bool firstBodyAllowsFooterOverlap = false, bool firstBodyAllowsExactOverflow = false) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (isolatedFrameDepth > 0) throw new InvalidOperationException("Rotated, scaled or repeated PDF content cannot continue on another page.");
             if (isRunningContent) throw new InvalidOperationException("Running PDF content cannot create another page.");
             double? previousBodyHeight = runningFirstBodyHeight;
             bool previousFooterOverlap = runningFirstBodyAllowsFooterOverlap;

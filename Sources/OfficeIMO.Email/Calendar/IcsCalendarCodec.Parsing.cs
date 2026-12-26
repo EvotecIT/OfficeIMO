@@ -1,15 +1,9 @@
 namespace OfficeIMO.Email;
 
 internal static partial class IcsCalendarCodec {
-    private static List<IcsProperty> ParseProperties(string text) {
-        var result = new List<IcsProperty>();
-        foreach (ContentLineComponent root in IcsDocument.Parse(text).Calendars)
-            FlattenComponent(root, result);
-        return result;
-    }
-
-    private static void FlattenComponent(ContentLineComponent component, ICollection<IcsProperty> result) {
-        result.Add(new IcsProperty("BEGIN", component.Name));
+    /// <summary>Reads the properties of a component, without those of the components inside it.</summary>
+    private static List<IcsProperty> ToProperties(ContentLineComponent component) {
+        var result = new List<IcsProperty>(component.Properties.Count);
         foreach (ContentLineProperty source in component.Properties) {
             string name = source.Group == null ? source.Name : string.Concat(source.Group, ".", source.Name);
             var property = new IcsProperty(name.ToUpperInvariant(), source.Value);
@@ -19,90 +13,11 @@ internal static partial class IcsCalendarCodec {
             }
             result.Add(property);
         }
-        foreach (ContentLineComponent child in component.Components) FlattenComponent(child, result);
-        result.Add(new IcsProperty("END", component.Name));
-    }
-
-    private static IReadOnlyList<IcsProperty> SelectActiveComponentProperties(
-        IReadOnlyList<IcsProperty> properties, string componentName) {
-        var selected = new List<IcsProperty>();
-        var components = new List<string>();
-        int activeDepth = -1;
-        bool selectedComponent = false;
-        foreach (IcsProperty property in properties) {
-            if (property.Name == "BEGIN") {
-                components.Add(property.Value.Trim().ToUpperInvariant());
-                if (!selectedComponent && property.Value.Equals(componentName, StringComparison.OrdinalIgnoreCase)) {
-                    activeDepth = components.Count;
-                    selectedComponent = true;
-                }
-                continue;
-            }
-            if (property.Name == "END") {
-                if (components.Count == activeDepth &&
-                    property.Value.Equals(componentName, StringComparison.OrdinalIgnoreCase)) activeDepth = -1;
-                if (components.Count > 0) components.RemoveAt(components.Count - 1);
-                continue;
-            }
-
-            bool calendarProperty = components.Count == 1 &&
-                components[0].Equals("VCALENDAR", StringComparison.OrdinalIgnoreCase);
-            bool componentProperty = activeDepth > 0 && components.Count == activeDepth;
-            bool alarmTrigger = activeDepth > 0 && components.Count == activeDepth + 1 &&
-                components[components.Count - 1].Equals("VALARM", StringComparison.OrdinalIgnoreCase) &&
-                property.Name == "TRIGGER";
-            if (calendarProperty || componentProperty || alarmTrigger) selected.Add(property);
-        }
-        return selected;
-    }
-
-    private static IReadOnlyList<IcsProperty> SelectActiveAlarmProperties(
-        IReadOnlyList<IcsProperty> properties, string componentName) {
-        var selected = new List<IcsProperty>();
-        var components = new List<string>();
-        int activeComponentDepth = -1;
-        int activeAlarmDepth = -1;
-        bool selectedComponent = false;
-        foreach (IcsProperty property in properties) {
-            if (property.Name == "BEGIN") {
-                components.Add(property.Value.Trim().ToUpperInvariant());
-                if (!selectedComponent && property.Value.Equals(componentName, StringComparison.OrdinalIgnoreCase)) {
-                    activeComponentDepth = components.Count;
-                    selectedComponent = true;
-                } else if (activeComponentDepth > 0 && components.Count == activeComponentDepth + 1 &&
-                           property.Value.Equals("VALARM", StringComparison.OrdinalIgnoreCase)) {
-                    activeAlarmDepth = components.Count;
-                }
-                continue;
-            }
-            if (property.Name == "END") {
-                if (components.Count == activeAlarmDepth &&
-                    property.Value.Equals("VALARM", StringComparison.OrdinalIgnoreCase)) activeAlarmDepth = -1;
-                if (components.Count == activeComponentDepth &&
-                    property.Value.Equals(componentName, StringComparison.OrdinalIgnoreCase)) activeComponentDepth = -1;
-                if (components.Count > 0) components.RemoveAt(components.Count - 1);
-                continue;
-            }
-            if (activeAlarmDepth > 0 && components.Count == activeAlarmDepth) selected.Add(property);
-        }
-        return selected;
-    }
-
-    private static DateTimeOffset ResolveExplicitIcalendarDate(OutlookTimeZoneDefinition zone, DateTime local) {
-        OutlookLocalTimeResolution resolution = zone.GetLocalTimeResolution(local);
-        if (resolution.Status != OutlookLocalTimeStatus.Invalid) return resolution.Resolve();
-        // RFC 5545 3.3.5: an explicit DATE-TIME in a forward gap uses the offset
-        // before the transition. A forward change's preceding offset is the
-        // smaller one, including southern and negative daylight-saving rules.
-        // Generated recurrence instances retain their separate invalid-time policy.
-        OutlookTimeZoneRule rule = zone.GetRule(local.Year);
-        TimeSpan before = rule.StandardUtcOffset < rule.DaylightUtcOffset
-            ? rule.StandardUtcOffset : rule.DaylightUtcOffset;
-        return new DateTimeOffset(resolution.LocalTime, before);
+        return result;
     }
 
     private static DateTimeOffset? ParseDate(IcsProperty? property, IList<EmailDiagnostic> diagnostics,
-        string location, out bool isDateOnly, OutlookTimeZoneDefinition? embeddedTimeZone = null) {
+        string location, out bool isDateOnly, IcsCalendarZones? zones = null) {
         isDateOnly = property != null && property.Parameters.TryGetValue("VALUE", out string? valueType) &&
             string.Equals(valueType, "DATE", StringComparison.OrdinalIgnoreCase);
         if (property == null || string.IsNullOrWhiteSpace(property.Value)) return null;
@@ -115,18 +30,7 @@ internal static partial class IcsCalendarCodec {
         if (DateTime.TryParseExact(value, new[] { "yyyyMMdd'T'HHmmss", "yyyyMMdd'T'HHmm" },
             CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime local)) {
             if (property.Parameters.TryGetValue("TZID", out string? timeZoneId)) {
-                if (embeddedTimeZone != null && string.Equals(embeddedTimeZone.KeyName, timeZoneId,
-                        StringComparison.OrdinalIgnoreCase)) {
-                    try { return ResolveExplicitIcalendarDate(embeddedTimeZone, local); }
-                    catch (InvalidOperationException exception) {
-                        diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_DATE_INVALID", exception.Message,
-                            OfficeDiagnosticSeverity.Warning, location));
-                        return null;
-                    }
-                }
-                if (IcsSystemTimeZones.TryFind(timeZoneId!, out TimeZoneInfo zone)) {
-                    return new DateTimeOffset(local, IcsSystemTimeZones.GetUtcOffset(zone, local));
-                }
+                if (zones?.FindClock(timeZoneId) is IcsClock clock) return ToDateTimeOffset(local, clock.Resolve(local).UtcTicks);
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_TIMEZONE_UNRESOLVED",
                     string.Concat("The iCalendar time zone '", timeZoneId,
                         "' could not be resolved and the local clock value was interpreted as UTC."),
@@ -142,5 +46,19 @@ internal static partial class IcsCalendarCodec {
             string.Concat("The iCalendar value '", value, "' could not be parsed."),
             OfficeDiagnosticSeverity.Warning, location));
         return null;
+    }
+
+    /// <summary>Keeps the local time with its offset. .NET has no offsets with seconds, which old local mean times use.</summary>
+    private static DateTimeOffset ToDateTimeOffset(DateTime local, long utcTicks) {
+        long offset = local.Ticks - utcTicks;
+        return offset % TimeSpan.TicksPerMinute == 0 && Math.Abs(offset) <= 14 * TimeSpan.TicksPerHour
+            ? new DateTimeOffset(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), new TimeSpan(offset))
+            : new DateTimeOffset(utcTicks, TimeSpan.Zero);
+    }
+
+    private static int? ReadBusyStatus(IReadOnlyList<IcsProperty> properties) {
+        int? transparency = ParseTransparency(GetValue(properties, "TRANSP"));
+        bool isTentative = string.Equals(GetValue(properties, "STATUS")?.Trim(), "TENTATIVE", StringComparison.OrdinalIgnoreCase);
+        return ParseBusyStatus(GetValue(properties, "X-MICROSOFT-CDO-BUSYSTATUS")) ?? (isTentative && transparency != 0 ? TentativeBusyStatus : transparency);
     }
 }

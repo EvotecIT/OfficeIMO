@@ -15,8 +15,7 @@ public sealed class EmailSmimeLimitTests {
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(message);
         var options = new CmsVerificationOptions { MaxEncodedBytes = 8 };
 
-        EmailSmimeVerificationResult result = EmailSmime.Verify(
-            read.Document,
+        EmailSmimeVerificationResult result = read.Document.Security.Verify(
             OfficeSecurityProvider.Default,
             options);
 
@@ -35,8 +34,7 @@ public sealed class EmailSmimeLimitTests {
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(message);
         var options = new CmsVerificationOptions { MaxEncodedBytes = 8 };
 
-        EmailSmimeVerificationResult result = EmailSmime.Verify(
-            read.Document,
+        EmailSmimeVerificationResult result = read.Document.Security.Verify(
             OfficeSecurityProvider.Default,
             options);
 
@@ -57,8 +55,7 @@ public sealed class EmailSmimeLimitTests {
             MaxContentBytes = 8
         };
 
-        EmailSmimeVerificationResult result = EmailSmime.Verify(
-            read.Document,
+        EmailSmimeVerificationResult result = read.Document.Security.Verify(
             OfficeSecurityProvider.Default,
             options);
 

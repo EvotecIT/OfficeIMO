@@ -131,7 +131,7 @@ internal static partial class EmailReaderProjection {
         });
 
         int firstMessageChunk = projection.Chunks.Count - 1;
-        EmailBodyProjectionResult bodyProjection = EmailBodyProjection.Create(document,
+        EmailBodyProjectionResult bodyProjection = document.ProjectBody(
             new EmailBodyProjectionOptions {
                 IncludeResources = false,
                 SelectionPolicy = EmailBodySelectionPolicy.Richest,

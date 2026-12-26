@@ -290,8 +290,9 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode columns = GetWorksheetColumns();
                 uint index = (uint)columnIndex;
                 OfficeXmlNode column = FindColumn(columns, index);
-                if (column.IsNone) column = AppendColumn(columns, CreateDefaultWidthColumn(columns, index));
+                column = column.IsNone ? AppendColumn(columns, CreateDefaultWidthColumn(columns, index)) : SplitColumn(columns, column, index);
                 column.SetBooleanAttribute("hidden", hidden ? true : (bool?)null);
+                ReorderColumns(columns);
             });
         }
     }

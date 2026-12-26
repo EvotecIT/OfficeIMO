@@ -10,7 +10,7 @@ internal static partial class ExcelReaderAdapter {
         using ExcelDocument document = LoadForProjection(path, readerOptions, cancellationToken, out var sourceWarnings);
         using ExcelDocumentReader reader = CreateProjectionReader(document, options, cancellationToken);
         options = ResolveSheet(options, reader);
-        foreach (var chunk in Extract(reader, path, readerOptions, options, Combine(sourceWarnings, BuildLegacyWarnings(document)), cancellationToken))
+        foreach (var chunk in Extract(document, reader, path, readerOptions, options, Combine(sourceWarnings, BuildDocumentWarnings(document, options)), cancellationToken))
             yield return chunk;
     }
 }

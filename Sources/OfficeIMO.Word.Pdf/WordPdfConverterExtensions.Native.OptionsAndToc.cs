@@ -15,12 +15,15 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfCreateOptions pdfOptions = options?.PdfOptions.Clone() ?? PdfCore.PdfCreateOptions.CreateConversionSnapshot(null);
             pdfOptions.UseFontUnitTextLayout = true;
             pdfOptions.BreaksBetweenIdeographs = UsesNativeEastAsianLayout(document);
-            pdfOptions.TextPlacement = ResolveNativeTextPlacement(options);
             pdfOptions.KeepLastUnstableAnchoredPictureLayout = true;
             pdfOptions.LineSpaceMayRunIntoFootnotes = !UsesModernNativeWordLayout(document);
+            pdfOptions.UsesWord2010PictureLayout = !UsesModernNativeWordLayout(document);
+            pdfOptions.DefersOversizedFootnotes = true;
+            // Up to Word 2010 a header or footer takes at most half of the page.
+            pdfOptions.MaximumRunningContentShare = UsesModernNativeWordLayout(document) ? 1D : 0.5D;
+            pdfOptions.KeepsLinesOfDeferredFootnotes = !UsesModernNativeWordLayout(document);
             if (UsesNativeWordPerfectJustification(document))
                 pdfOptions.WordJustificationOverflowEms = NativeWordPerfectJustificationOverflowEms;
-            pdfOptions.CompressLastJustifiedLine = CompressesNativeUnjustifiedSpaces(document);
             // With font fallbacks turned off the caller asked for strict output, so uncovered text still fails.
             pdfOptions.SubstituteUncoveredText = pdfOptions.TextFallbacks != PdfCore.PdfTextFallbackFeatures.None;
             ConfigureNativeReviewMarkupOverlay(pdfOptions);
@@ -54,6 +57,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             pdfOptions.PageSetup.Size = firstSection == null ? global::OfficeIMO.OfficePageSizes.Letter : GetNativePageSize(firstSection, options);
+            pdfOptions.TextPlacement = ResolveNativeTextPlacement(options);
             pdfOptions.PageSetup.Margins(firstSection == null
                 ? global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(72))
                 : GetNativeMargins(firstSection, options, GetNativeHeaderFooterMarginExpansion(firstSection, options, listMarkers)));
@@ -102,7 +106,7 @@ namespace OfficeIMO.Word.Pdf {
             // Fonts or fallbacks the caller chose keep covering the characters the document's fonts lack.
             nativeFontMap.UsesInstalledFonts = !hasConfiguredPdfOptions && pdfOptions.EmbeddedFontFallbacks == null;
             HashSet<PdfCore.PdfStandardFont> registeredFontSlots = RegisterNativeDocumentFonts(document, pdfOptions, preserveConfiguredFontSlots, allowDocumentFontEmbedding, nativeFontMap);
-            ApplyNativeTextFallbacks(document, options, pdfOptions, registeredFontSlots, allowSystemFontEmbedding, listMarkers);
+            ApplyNativeTextFallbacks(document, options, pdfOptions, registeredFontSlots, allowSystemFontEmbedding, listMarkers, nativeFontMap.SymbolText);
             pdfOptions.BackgroundColor = document.Background?.Color;
             pdfOptions.CreateOutlineFromHeadings = true;
             ApplyNativeBiDiViewerPreferences(document, pdfOptions);
@@ -236,7 +240,8 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfCreateOptions pdfOptions,
             HashSet<PdfCore.PdfStandardFont> reservedFontSlots,
             bool allowSystemFontEmbedding,
-            IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers) {
+            IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers,
+            IReadOnlyCollection<string> symbolText) {
             if (options == null ||
                 !allowSystemFontEmbedding ||
                 pdfOptions.TextFallbacks == PdfCore.PdfTextFallbackFeatures.None) {
@@ -247,7 +252,7 @@ namespace OfficeIMO.Word.Pdf {
             if (document.Charts.Count == 0 && document.SmartArts.Count == 0) {
                 fallbackFeatures = PdfCore.PdfTextDiagnostics.ResolveRequiredFallbackFeatures(
                     fallbackFeatures,
-                    EnumerateNativeDocumentFallbackText(document, listMarkers));
+                    EnumerateNativeDocumentFallbackText(document, listMarkers).Concat(symbolText));
             }
             if (fallbackFeatures == PdfCore.PdfTextFallbackFeatures.None) {
                 return;
@@ -266,7 +271,7 @@ namespace OfficeIMO.Word.Pdf {
                     reservedFontSlots,
                     allowSystemFontEmbedding,
                     preserveCallerFontSlots,
-                    requiredText: string.Join("\n", EnumerateNativeDocumentFallbackText(document, listMarkers)));
+                    requiredText: string.Join("\n", EnumerateNativeDocumentFallbackText(document, listMarkers).Concat(symbolText)));
                 foreach (PdfCore.PdfStandardFont slot in pdfOptions.EmbeddedFontFallbacks?.FontSlots ?? Array.Empty<PdfCore.PdfStandardFont>()) {
                     PdfCore.PdfCreateOptions.AddRegisteredFontFamilySlot(reservedFontSlots, slot);
                 }
@@ -332,31 +337,6 @@ namespace OfficeIMO.Word.Pdf {
 
             foreach (WordSection section in document.Sections) {
                 foreach (WordElement element in CollapseNativeParagraphElements(section.Elements)) {
-                    if (element is WordCoverPage coverPage) {
-                        foreach (WordElement coverElement in GetNativeStructuredBlockElements(coverPage.Document, coverPage.SdtBlockNode())) {
-                            RegisterNativeElementFonts(coverElement, pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
-                        }
-
-                        continue;
-                    }
-
-                    // A table of contents drawn as stored uses its entries' own fonts.
-                    if (element is WordTableOfContents tableOfContent && tableOfContent.ShowsStoredEntries) {
-                        foreach (WordElement entry in GetNativeStructuredBlockElements(tableOfContent.Document, tableOfContent.SdtBlockNode())) {
-                            RegisterNativeElementFonts(entry, pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
-                        }
-
-                        continue;
-                    }
-
-                    if (element is WordStructuredDocumentTag structuredDocumentTag) {
-                        foreach (WordElement structuredElement in GetNativeStructuredBlockElements(structuredDocumentTag.Document, structuredDocumentTag.SdtBlockNode())) {
-                            RegisterNativeElementFonts(structuredElement, pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
-                        }
-
-                        continue;
-                    }
-
                     RegisterNativeElementFonts(element, pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
                 }
 
@@ -367,11 +347,14 @@ namespace OfficeIMO.Word.Pdf {
                 RegisterNativeHeaderFooterFonts(section.ResolveFirstFooter(), pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
                 RegisterNativeHeaderFooterFonts(section.ResolveEvenFooter(), pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
 
-                foreach (WordWatermark watermark in section.Watermarks) {
+                foreach (WordWatermark watermark in section.Watermarks.Concat(
+                             new[] { section.ResolveDefaultHeader(), section.ResolveFirstHeader(), section.ResolveEvenHeader() }.Select(ResolveNativeHeaderWatermark).OfType<WordWatermark>())) {
                     RegisterNativeFontCandidate(watermark.FontFamily, pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
                 }
             }
 
+            RegisterNativeTextBoxFonts(document, document.BodyNode(), pdfOptions, registeredFamilies, registeredFontSlots,
+                allowSystemFontEmbedding, nativeFontMap);
             RegisterNativePageFootnoteFonts(document, pdfOptions, registeredFamilies, registeredFontSlots,
                 allowSystemFontEmbedding, nativeFontMap);
 
@@ -386,6 +369,13 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
+            if (nativeFontMap.RightToLeftText.Count > 0)
+                nativeFontMap.RegisterRightToLeftSubstitutes(pdfOptions, family => {
+                    if (pdfOptions.TryResolveNamedOfficeFontFamily(OfficeFontFamilyParser.Quote(family), out _) ||
+                        pdfOptions.TryResolveEmbeddedFontFamilySlot(family, out _) ||
+                        nativeFontMap.UsesInstalledFonts && allowSystemFontEmbedding && PdfCore.PdfEmbeddedFontFamily.TryFromSystem(family, out _))
+                        RegisterNativeFontCandidate(family, pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
+                });
             return registeredFontSlots;
         }
 
@@ -404,10 +394,15 @@ namespace OfficeIMO.Word.Pdf {
                 RegisterNativeElementFonts(element, pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
             }
 
-            // Text-box paragraphs are laid out with their own fonts.
-            foreach (OfficeXmlNode source in headerFooter.Node().Elements().SelectMany(element => element.ModelDescendants("p"))
-                .Where(source => source.Parent.AncestorOrSelf(WordXml.W, "txbxContent").Exists)) {
-                RegisterNativeParagraphContentFonts(headerFooter.Document.ParagraphView(source), NativeTableRunStyleDefaults.Empty,
+            RegisterNativeTextBoxFonts(headerFooter.Document, headerFooter.Node(), pdfOptions, registeredFamilies, registeredFontSlots,
+                allowSystemFontEmbedding, nativeFontMap);
+        }
+
+        /// <summary>Registers the fonts of the text in text boxes and shapes, whose paragraphs are laid out with their own fonts.</summary>
+        private static void RegisterNativeTextBoxFonts(WordDocument document, OfficeXmlNode story, PdfCore.PdfCreateOptions pdfOptions, HashSet<string> registeredFamilies, HashSet<PdfCore.PdfStandardFont> registeredFontSlots, bool allowSystemFontEmbedding, NativeFontMap nativeFontMap) {
+            foreach (OfficeXmlNode source in story.Elements().SelectMany(element => element.ModelDescendants("txbxContent"))
+                .SelectMany(textBox => textBox.ModelDescendants("p"))) {
+                RegisterNativeParagraphContentFonts(document.ParagraphView(source), NativeTableRunStyleDefaults.Empty,
                     pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
             }
         }
@@ -424,6 +419,18 @@ namespace OfficeIMO.Word.Pdf {
                     nativeFontMap);
             } else if (element is WordTable table) {
                 RegisterNativeTableFonts(table, pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
+            } else {
+                // Content controls, cover pages and a table of contents drawn as stored use the fonts of what they hold.
+                IEnumerable<WordElement> content = element switch {
+                    WordCoverPage coverPage => GetNativeStructuredBlockElements(coverPage.Document, coverPage.SdtBlockNode()),
+                    WordTableOfContents tableOfContent when tableOfContent.ShowsStoredEntries =>
+                        GetNativeStructuredBlockElements(tableOfContent.Document, tableOfContent.SdtBlockNode()),
+                    WordStructuredDocumentTag control => GetNativeStructuredBlockElements(control.Document, control.SdtBlockNode()),
+                    _ => Array.Empty<WordElement>()
+                };
+                foreach (WordElement child in content) {
+                    RegisterNativeElementFonts(child, pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
+                }
             }
         }
 
@@ -577,9 +584,12 @@ namespace OfficeIMO.Word.Pdf {
                 registeredFontSlots,
                 allowSystemFontEmbedding,
                 nativeFontMap);
+            NativeRunFontFamilies families = ResolveNativeEffectiveFontFamilies(paragraph, characterStyleDefaults,
+                paragraphStyleDefaults, tableRunStyleDefaults, GetNativeDocumentDefaults(paragraph._document));
+            if (PdfCore.PdfCharacterFallback.TryMapSymbolCodes(GetNativeSymbolFontFamilies(paragraph, families).HighAnsi, paragraph.Text, out string? symbols))
+                nativeFontMap.SymbolText.UnionWith(OfficeTextElements.Enumerate(symbols!));
             if (HasNativeNonAsciiText(paragraph.Text))
-                RegisterNativeScriptFonts(paragraph, ResolveNativeEffectiveFontFamilies(paragraph, characterStyleDefaults,
-                    paragraphStyleDefaults, tableRunStyleDefaults, GetNativeDocumentDefaults(paragraph._document)),
+                RegisterNativeScriptFonts(paragraph, families,
                     pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
         }
 

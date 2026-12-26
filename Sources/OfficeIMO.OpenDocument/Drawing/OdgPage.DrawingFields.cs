@@ -13,6 +13,7 @@ public sealed partial class OdgPage {
                     if (ReferenceEquals(candidate, page.Element)) pageNumber = pageCount;
                 }
             }
+            Document = page._document;
             Properties = page._document.Properties;
             PageCount = pageCount; PageNumber = pageNumber;
             XElement layout = page.LayoutProperties;
@@ -21,6 +22,7 @@ public sealed partial class OdgPage {
             DateTimeFields = dateTimeFields;
             TextFlowParticipants = FindTextFlowParticipants(page._document, cancellationToken);
         }
+        internal OdgDocument Document { get; }
         internal OdfDocumentProperties Properties { get; }
         internal int PageNumber { get; }
         internal int PageCount { get; }

@@ -73,9 +73,10 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 return criteria;
             }
 
-            var cellMap = worksheet.Cells.ToDictionary(
-                cell => GetWorksheetCellKey(cell.Row, cell.Column),
-                cell => cell);
+            // A filter can cover every row of the sheet, so its values come from the cells that exist.
+            ILookup<int, ExcelCellInfo> cellsByColumn = worksheet.Cells
+                .Where(cell => cell.Row > filter.StartRow && cell.Row <= filter.EndRow)
+                .ToLookup(cell => cell.Column);
 
             foreach (var filterColumn in filter.Columns) {
                 GoogleSheetsBooleanCondition? condition = null;
@@ -90,12 +91,13 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     var observedValues = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     var absoluteColumn = filter.StartColumn + (int)filterColumn.ColumnOffset;
 
-                    for (int row = filter.StartRow + 1; row <= filter.EndRow; row++) {
-                        if (cellMap.TryGetValue(GetWorksheetCellKey(row, absoluteColumn), out var cell)) {
-                            observedValues.Add(ConvertCellToFilterText(cell));
-                        } else {
-                            observedValues.Add(string.Empty);
-                        }
+                    int presentCells = 0;
+                    foreach (ExcelCellInfo cell in cellsByColumn[absoluteColumn]) {
+                        observedValues.Add(ConvertCellToFilterText(cell));
+                        presentCells++;
+                    }
+                    if (presentCells < filter.EndRow - filter.StartRow) {
+                        observedValues.Add(string.Empty);
                     }
 
                     hiddenValues = observedValues

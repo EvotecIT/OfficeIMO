@@ -34,6 +34,9 @@ public sealed class PdfCellBorderSide {
     // Dash and gap lengths as multiples of the width, in place of the preset for the dash style.
     internal double[]? DashPattern { get; set; }
 
+    // How far above the edge between two rows a horizontal side is painted, where a thicker one shares that edge.
+    internal double PaintRise { get; set; }
+
     internal double PaintThickness => Color.HasValue && Width.ToPoints() > 0D
         ? Width.ToPoints() + (LineStyle == PdfCellBorderLineStyle.TwoLine ? DoubleTrackGap(Width.ToPoints()) : 0D) : 0D;
 
@@ -46,6 +49,7 @@ public sealed class PdfCellBorderSide {
         DashStyle = DashStyle,
         LineStyle = LineStyle,
         CenteredPair = CenteredPair,
-        DashPattern = DashPattern
+        DashPattern = DashPattern,
+        PaintRise = PaintRise
     };
 }

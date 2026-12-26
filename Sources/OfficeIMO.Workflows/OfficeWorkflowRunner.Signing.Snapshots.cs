@@ -20,6 +20,7 @@ public sealed partial class OfficeWorkflowRunner {
             BackgroundColor = options.VisibleAppearance.BackgroundColor,
             BorderColor = options.VisibleAppearance.BorderColor,
             TextColor = options.VisibleAppearance.TextColor,
+            TextBesideImage = options.VisibleAppearance.TextBesideImage,
             ImageBytes = options.VisibleAppearance.ImageBytes?.ToArray(),
             ImageFit = options.VisibleAppearance.ImageFit,
             ImagePadding = options.VisibleAppearance.ImagePadding

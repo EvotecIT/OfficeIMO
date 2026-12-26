@@ -55,13 +55,14 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         OfficeChartLayout plottingLayout = layout;
-        if (transformValues) plottingLayout = RestateAxis(plottingLayout, valueOnHorizontal,
+        bool office = layout.PlotDetails?.OfficeAxisSteps == true;
+        if (transformValues) plottingLayout = RestateAxis(plottingLayout, valueOnHorizontal, office,
             GetScaledValues(snapshot, series, layout, valueOnHorizontal, toPlot!, OfficeChartAxisGroup.Primary));
         // A logarithmic X axis is bounded by the plotted points and the trendline forecasts that reach past them.
-        if (transformX) plottingLayout = RestateAxis(plottingLayout, horizontal: true, series.Where(item => item.SourceXValue != null)
+        if (transformX) plottingLayout = RestateAxis(plottingLayout, horizontal: true, office, series.Where(item => item.SourceXValue != null)
             .SelectMany(item => item.XValues!.Concat(GetForecastXExtents(item, item.XValues!)).Concat(GetErrorBarExtents(item, xBars: true))));
         if (transformSecondary) {
-            OfficeChartLayout restated = RestateAxis(secondaryScale!, valueOnHorizontal,
+            OfficeChartLayout restated = RestateAxis(secondaryScale!, valueOnHorizontal, office,
                 GetScaledValues(snapshot, series, secondaryScale!, valueOnHorizontal, secondaryToPlot!, OfficeChartAxisGroup.Secondary));
             plottingLayout = plottingLayout with { SecondaryValueAxis = valueOnHorizontal
                 ? layout.SecondaryValueAxis!.WithPlottingScale(restated.HorizontalAxisMinimum, restated.HorizontalAxisMaximum,
@@ -206,8 +207,8 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     // Restates explicit bounds and the perpendicular axis's crossing in plotting space. A logarithmic axis
-    // spans whole powers of its base with one major tick per power unless the source sets its bounds.
-    private static OfficeChartLayout RestateAxis(OfficeChartLayout layout, bool horizontal, IEnumerable<double> plottedValues) {
+    // spans whole powers of its base with one major tick per power unless the source sets its bounds. Office always includes 1, where the axes cross.
+    private static OfficeChartLayout RestateAxis(OfficeChartLayout layout, bool horizontal, bool office, IEnumerable<double> plottedValues) {
         Func<double, double> toPlot = GetPlottingTransform(layout, horizontal);
         bool reversed = IsReversedValueAxis(layout, horizontal);
         bool logarithmic = GetLogBase(layout, horizontal).HasValue;
@@ -225,6 +226,10 @@ public static partial class OfficeChartDrawingRenderer {
             double[] finite = plottedValues.Where(IsFiniteChartValue).ToArray();
             double low = finite.Length == 0 ? 0D : finite.Min();
             double high = finite.Length == 0 ? 1D : finite.Max();
+            if (office) {
+                low = Math.Min(0D, low);
+                high = Math.Max(0D, high);
+            }
             plotMinimum ??= Math.Floor(low);
             plotMaximum ??= Math.Ceiling(high);
             if (plotMaximum <= plotMinimum) plotMaximum = plotMinimum + 1D;

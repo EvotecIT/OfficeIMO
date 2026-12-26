@@ -24,7 +24,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (HtmlRenderBoxStyle item in itemStyles) {
             CheckCancellation();
             ChargeLayoutOperation("parallel table item qualification");
-            if (HasBoundedCrossSize(item) || item.WritingMode != "horizontal-tb"
+            if (HasBoundedCrossSize(item) && !(item.AutoHeightLayoutStretch && !item.MaxHeight.HasValue && !item.AspectRatio.HasValue) || item.WritingMode != "horizontal-tb"
                 || item.OverflowY != "visible" || item.UsedTransform != "none"
                 || item.UsedIndividualScale != "none" || item.FloatSide != "none") return false;
         }
@@ -42,7 +42,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private bool TryProjectParallelTableItems(IElement element, double width,
-        IReadOnlyList<HtmlRenderFlowBlock> blocks,
+        IReadOnlyList<HtmlRenderFlowBlock> blocks, Func<int, double?, HtmlRenderFlowBlock?> layoutStretched,
         out IReadOnlyList<HtmlRenderFlowBlock> projected) {
         projected = blocks;
         bool retained = _parallelTableProjections.TryGetValue(element, out ParallelTableProjectionContext? context);
@@ -53,10 +53,51 @@ internal sealed partial class HtmlRenderLayoutEngine {
             context = new ParallelTableProjectionContext(attempt.Boundary, attempt.PageNumber,
                 attempt.Geometry, attempt.PageHeight, width, attempt.PageName);
         }
-        if (Math.Abs(context!.Width - width) > 0.0001D
-            || !TryProjectParallelTableBands(blocks, context, out projected)) return false;
+        if (Math.Abs(context!.Width - width) > 0.0001D) return false;
+        // Start from natural heights. The empty end of a stretched table item would repeat with its footer.
+        HtmlRenderFlowBlock[] sources = blocks.Select((block, index) => layoutStretched(index, null) ?? block).ToArray();
+        if (!sources.Any(block => Repeats(block) && block.Height > context.Boundary.RemainingHeight + 0.0001D)
+            || !TryProjectParallelTableBands(sources, context, out projected)) return false;
+        // Repeated headers and footers make the row taller. Stretched neighbors follow, so that their backgrounds reach its end.
+        double height = projected.Max(item => item.Height);
+        double[] contentEnds = Enumerable.Repeat(double.PositiveInfinity, sources.Length).ToArray();
+        bool changed = false;
+        for (int index = 0; index < sources.Length; index++) {
+            HtmlRenderFlowBlock natural = sources[index];
+            if (height <= projected[index].Height + 0.0001D
+                || layoutStretched(index, natural.Height + height - projected[index].Height) is not { } taller) continue;
+            // Extra height can also move content, for example a centered table. Its groups then no longer match.
+            if (!taller.ContinuationGroups.Select(group => group.StartsAfter).SequenceEqual(natural.ContinuationGroups.Select(group => group.StartsAfter))
+                || !taller.TrailingGroups.Select(group => group.ContentEndsAt).SequenceEqual(natural.TrailingGroups.Select(group => group.ContentEndsAt))) continue;
+            contentEnds[index] = natural.ContinuationGroups.Select(group => group.EndsAt)
+                .Concat(natural.TrailingGroups.Select(group => group.SourceEndsAt))
+                .Append(LastAtomicParallelVisualBottom(taller.Visuals)).Max();
+            changed = true;
+            // Footers keep their natural height instead of taking the empty end with them to every page.
+            sources[index] = taller.WithTrailingGroups(natural.TrailingGroups);
+        }
+        if (changed && !TryProjectParallelTableBands(sources, context, out projected, contentEnds)) return false;
         if (!retained) _parallelTableProjectionAttempt!.Projection = context;
         return true;
+
+        static bool Repeats(HtmlRenderFlowBlock block) => block.ContinuationGroups.Count > 0 || block.TrailingGroups.Count > 0;
+    }
+
+    /// <summary>Lays out a stretched item with its natural height, or with the given outer height. Null when it cannot take that height.</summary>
+    private static HtmlRenderFlowBlock? LayoutStretchedItem(FlexItem item, HtmlRenderFlowBlock current, double? height, Func<HtmlRenderFlowBlock> layout) {
+        HtmlRenderBoxStyle stretched = item.Style;
+        if (!stretched.AutoHeightLayoutStretch || !stretched.ExplicitHeight.HasValue) return height.HasValue ? null : current;
+        // More height would move the rows of a table that is the item itself.
+        if (height.HasValue && stretched.Display is ("table" or "inline-table")) return null;
+        item.Style = stretched.Clone();
+        item.Style.ExplicitHeight = height.HasValue
+            ? Math.Max(0.01D, height.Value - stretched.MarginTop - stretched.MarginBottom - (stretched.BorderBox ? 0D : stretched.VerticalInsets)) : null;
+        item.Style.AutoHeightLayoutStretch = height.HasValue;
+        try {
+            return layout();
+        } finally {
+            item.Style = stretched;
+        }
     }
 
     private bool TryRelayoutBlockForParallelTables(HtmlRenderFlowBlock block, double offset,

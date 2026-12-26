@@ -5,9 +5,9 @@ internal static partial class OfficeTiffCodec {
     // declaration. Preserve their precision for unassociation and explicit ICC conversion.
     private static void ConvertFloatingPixel(byte[] source, int offset, int sampleBytes, bool littleEndian,
         int photometric, int alphaIndex, int alphaKind, double[]? colorComponents,
-        out byte red, out byte green, out byte blue, out byte alpha) {
+        int scale, out int red, out int green, out int blue, out int alpha) {
         double alphaSample = alphaIndex >= 0 ? ReadFloatingSample(source, offset + alphaIndex * sampleBytes, sampleBytes, littleEndian) : 1D;
-        alpha = QuantizeFloatingComponent(alphaSample);
+        alpha = QuantizeFloatingComponent(alphaSample, scale);
         double Component(int channel) {
             double value = ReadFloatingSample(source, offset + channel * sampleBytes, sampleBytes, littleEndian);
             if (alphaKind == 1) value = alphaSample <= 0D ? 0D : value / alphaSample;
@@ -19,25 +19,25 @@ internal static partial class OfficeTiffCodec {
             double gray = Component(0);
             if (photometric == 0) gray = 1D - gray;
             if (colorComponents != null) colorComponents[0] = gray;
-            red = green = blue = QuantizeFloatingComponent(gray);
+            red = green = blue = QuantizeFloatingComponent(gray, scale);
         } else if (photometric == 2) {
             double r = Component(0), g = Component(1), b = Component(2);
             if (colorComponents != null) { colorComponents[0] = r; colorComponents[1] = g; colorComponents[2] = b; }
-            red = QuantizeFloatingComponent(r); green = QuantizeFloatingComponent(g); blue = QuantizeFloatingComponent(b);
+            red = QuantizeFloatingComponent(r, scale); green = QuantizeFloatingComponent(g, scale); blue = QuantizeFloatingComponent(b, scale);
         } else {
             double c = Component(0), m = Component(1), y = Component(2), k = Component(3);
             if (colorComponents != null) {
                 colorComponents[0] = c; colorComponents[1] = m; colorComponents[2] = y; colorComponents[3] = k;
             }
-            int black = QuantizeFloatingComponent(k);
-            red = (byte)(255 - Math.Min(255, QuantizeFloatingComponent(c) + black));
-            green = (byte)(255 - Math.Min(255, QuantizeFloatingComponent(m) + black));
-            blue = (byte)(255 - Math.Min(255, QuantizeFloatingComponent(y) + black));
+            int black = QuantizeFloatingComponent(k, scale);
+            red = scale - Math.Min(scale, QuantizeFloatingComponent(c, scale) + black);
+            green = scale - Math.Min(scale, QuantizeFloatingComponent(m, scale) + black);
+            blue = scale - Math.Min(scale, QuantizeFloatingComponent(y, scale) + black);
         }
     }
 
-    private static byte QuantizeFloatingComponent(double value) =>
-        (byte)Math.Floor(Math.Max(0D, Math.Min(1D, value)) * 255D + 0.5D);
+    private static int QuantizeFloatingComponent(double value, int scale) =>
+        (int)Math.Floor(Math.Max(0D, Math.Min(1D, value)) * scale + 0.5D);
 
     private static double ReadFloatingSample(byte[] source, int offset, int sampleBytes, bool littleEndian) {
         ulong bits = 0;

@@ -17,6 +17,8 @@ internal sealed partial class PdfFontResource {
     public string? EmbeddedProgramSubtype { get; }
     public bool HasToUnicode { get; }
     public bool IsVerticalWriting { get; }
+    /// <summary>The glyph advances and origins of a composite font written in columns.</summary>
+    internal PdfVerticalMetrics? VerticalMetrics { get; set; }
     public ToUnicodeCMap? CMap { get; }
     internal Lazy<PdfPredefinedCMap>? PredefinedCMap { get; }
     /// <summary>CID text from the descendant's Adobe collection or the embedded program, for codes ToUnicode does not map.</summary>
@@ -150,7 +152,7 @@ internal sealed partial class PdfFontResource {
 
     // Copies read the source's fields as they are, so naming an alias or deferring drawing work never builds
     // a drawing program or hashes a family that resolves on read.
-    private PdfFontResource(string resourceName, PdfFontResource source, PdfDrawingFontProgram? drawingProgram = null) {
+    internal PdfFontResource(string resourceName, PdfFontResource source, PdfDrawingFontProgram? drawingProgram = null, PdfType3FontResource? type3 = null) {
         byte[]? embeddedTrueTypeFont = drawingProgram?.Program;
         _drawingProgram = drawingProgram ?? source.RawDrawingProgram;
         _deferredDrawing = drawingProgram == null ? source._deferredDrawing : null;
@@ -163,6 +165,7 @@ internal sealed partial class PdfFontResource {
         EmbeddedProgramSubtype = source.EmbeddedProgramSubtype;
         HasToUnicode = source.HasToUnicode;
         IsVerticalWriting = source.IsVerticalWriting;
+        VerticalMetrics = source.VerticalMetrics;
         CMap = source.CMap;
         PredefinedCMap = source.PredefinedCMap;
         _cidTextFallback = source._cidTextFallback;
@@ -197,7 +200,7 @@ internal sealed partial class PdfFontResource {
         FontWeight = source.FontWeight;
         FontDescriptorFlags = source.FontDescriptorFlags;
         IsSymbolicSubstitute = source.IsSymbolicSubstitute;
-        Type3 = source.Type3;
+        Type3 = type3 ?? source.Type3;
         CidWidths = source.CidWidths;
     }
 

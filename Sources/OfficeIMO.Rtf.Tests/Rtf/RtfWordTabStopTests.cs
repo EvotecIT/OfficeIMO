@@ -125,7 +125,7 @@ public class RtfWordTabStopTests {
         AssertWordTab(Assert.Single(noteBody.ParagraphProperties!.Tabs!.Elements<TabStop>()), 4320, TabStopValues.Right, TabStopLeaderCharValues.Dot);
 
         RtfDocument returned = RtfDocument.Parse(reopened.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }));
-        RtfStyle returnedParent = Assert.Single(returned.Styles, item => item.Name == "RtfP7");
+        RtfStyle returnedParent = Assert.Single(returned.Styles, item => item.Name == "Tab parent");
         AssertRtfTab(Assert.Single(returnedParent.TabStops), 4320, RtfTabAlignment.Right, RtfTabLeader.Dots);
         RtfParagraph returnedBody = Assert.Single(returned.Paragraphs, item => item.ToPlainText() == "Styled\tBody");
         AssertRtfTab(Assert.Single(returnedBody.TabStops), 4320, RtfTabAlignment.Right, RtfTabLeader.Dots);

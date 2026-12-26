@@ -133,7 +133,7 @@ Passwords are read only from the environment variables named by --source-passwor
                 ? (int)OfficeImoToolExitCode.OperationFailed
                 : (int)OfficeImoToolExitCode.OutputFailed;
         } catch (Exception exception) {
-            await standardError.WriteLineAsync("Workflow failed: " + exception.GetType().Name + ": " + exception.Message).ConfigureAwait(false);
+            await standardError.WriteLineAsync("Workflow failed: " + (WorkflowFailureText.Permission(exception) ?? exception.GetType().Name + ": " + exception.Message)).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OperationFailed;
         }
     }
@@ -194,7 +194,7 @@ Passwords are read only from the environment variables named by --source-passwor
 
     private static async Task WriteDiagnosticsAsync(IReadOnlyList<OfficeDiagnostic> diagnostics, TextWriter error) {
         foreach (OfficeDiagnostic diagnostic in diagnostics) {
-            await error.WriteLineAsync(diagnostic.Severity + " " + diagnostic.Code + ": " + diagnostic.Message).ConfigureAwait(false);
+            await error.WriteLineAsync(diagnostic.Severity + " " + diagnostic.Code + ": " + WorkflowFailureText.Plain(diagnostic.Message)).ConfigureAwait(false);
         }
     }
 

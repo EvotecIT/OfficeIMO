@@ -57,6 +57,10 @@ internal static partial class PdfWriter {
         return spacingBefore;
     }
 
+    /// <summary>The space after a paragraph that states none, for converters that move it onto the frame around the paragraph.</summary>
+    internal static double GetAutomaticParagraphSpacingAfter(PdfParagraphStyle style, PdfCreateOptions options) =>
+        GetParagraphSpacingAfter(null, GetParagraphLeading(style, (style.FontSize ?? options.DefaultFontSize).ToPoints()));
+
     private static double GetParagraphSpacingAfter(PdfParagraphStyle? style, double leading) {
         double spacingAfter = style?.SpacingAfter?.ToPoints() ?? leading * 0.3;
         if (spacingAfter < 0 || double.IsNaN(spacingAfter) || double.IsInfinity(spacingAfter)) {
@@ -75,8 +79,21 @@ internal static partial class PdfWriter {
         return tabStopWidth;
     }
 
-    private static PdfTabStop[]? GetParagraphTabStops(PdfParagraphStyle? style) =>
-        style?.TabStops.Count > 0 ? style.TabStops.ToArray() : null;
+    /// <summary>
+    /// The paragraph's stops from the start of its text. A start indent that was narrowed to fit the frame moves the text
+    /// but not the stops, except the one at the indent itself.
+    /// </summary>
+    private static PdfTabStop[]? GetParagraphTabStops(PdfParagraphStyle? style, double frameWidth) {
+        if (style == null || style.TabStops.Count == 0) return null;
+        double narrowed = style.FitIndentsToFrame ? style.IndentStart.ToPoints() - GetLeftToRightTextFrame(style, 0D, frameWidth).X : 0D;
+        if (narrowed <= 0.001D) return style.TabStops.ToArray();
+        return style.TabStops.Select(tabStop => {
+            PdfTabStop stop = tabStop.Clone();
+            double position = stop.Position.ToPoints();
+            if (position != 0D && !stop.IsFrameRightRelative) stop.Position = global::OfficeIMO.OfficeLength.Points(position + narrowed);
+            return stop;
+        }).ToArray();
+    }
 
     private static PdfHeadingStyle? ResolveHeadingStyle(HeadingBlock block, PdfCreateOptions options) {
         return block.Style ?? options.DefaultHeadingStylesSnapshot?.GetSnapshot(block.Level);
@@ -211,19 +228,45 @@ internal static partial class PdfWriter {
         return block.Style ?? options.DefaultHorizontalRuleStyleSnapshot ?? new PdfHorizontalRuleStyle();
     }
 
+    private static PdfImageStyle MirrorAlignment(PdfImageStyle style) {
+        OfficeAlignment alignment = PdfDocument.MirrorLogical(style.LogicalAlignment);
+        if (alignment == style.LogicalAlignment) return style;
+        PdfImageStyle mirrored = style.Clone();
+        mirrored.Alignment = alignment;
+        return mirrored;
+    }
+
+    private static PdfDrawingStyle MirrorAlignment(PdfDrawingStyle style) {
+        OfficeAlignment alignment = PdfDocument.MirrorLogical(style.LogicalAlignment);
+        if (alignment == style.LogicalAlignment) return style;
+        PdfDrawingStyle mirrored = style.Clone();
+        mirrored.Alignment = alignment;
+        return mirrored;
+    }
+
     private static PdfImageStyle ResolveImageStyle(ImageBlock block, PdfCreateOptions options) {
-        return block.Style ?? options.DefaultImageStyleSnapshot ?? new PdfImageStyle();
+        PdfImageStyle style = block.Style ?? options.DefaultImageStyleSnapshot ?? new PdfImageStyle();
+        return block.IsRightToLeft ? MirrorAlignment(style) : style;
     }
 
     private static PdfDrawingStyle ResolveDrawingStyle(ShapeBlock block, PdfCreateOptions options) {
-        return block.Style ?? options.DefaultDrawingStyleSnapshot ?? new PdfDrawingStyle();
+        PdfDrawingStyle style = block.Style ?? options.DefaultDrawingStyleSnapshot ?? new PdfDrawingStyle();
+        return block.IsRightToLeft ? MirrorAlignment(style) : style;
     }
 
     private static PdfDrawingStyle ResolveDrawingStyle(DrawingBlock block, PdfCreateOptions options) {
-        return block.Style ?? options.DefaultDrawingStyleSnapshot ?? new PdfDrawingStyle();
+        PdfDrawingStyle style = block.Style ?? options.DefaultDrawingStyleSnapshot ?? new PdfDrawingStyle();
+        return block.IsRightToLeft ? MirrorAlignment(style) : style;
     }
 
     private static (double X, double Width, double FirstLineX, double FirstLineWidth) GetParagraphTextFrame(PdfParagraphStyle? style, double x, double width) {
+        var frame = GetLeftToRightTextFrame(style, x, width);
+        if (style?.IndentsFromRight != true) return frame;
+        double right = 2D * x + width;
+        return (right - frame.X - frame.Width, frame.Width, right - frame.FirstLineX - frame.FirstLineWidth, frame.FirstLineWidth);
+    }
+
+    private static (double X, double Width, double FirstLineX, double FirstLineWidth) GetLeftToRightTextFrame(PdfParagraphStyle? style, double x, double width) {
         double leftIndent = style?.IndentStart.ToPoints() ?? 0;
         double rightIndent = style?.IndentEnd.ToPoints() ?? 0;
         double firstLineIndent = style?.FirstLineIndent.ToPoints() ?? 0;

@@ -19,9 +19,10 @@ internal enum SevenZipCompressionMethod {
 /// <summary>Compression, metadata and portable path settings for a deterministic 7z archive.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class SevenZipArchiveWriterOptions : ArchiveWriterOptions {
-    /// <summary>Compression for nonempty members: <see cref="ArchiveCompression.Stored"/> (the default) or
-    /// <see cref="ArchiveCompression.Lzma2"/> or <see cref="ArchiveCompression.Lzma"/>.</summary>
-    public ArchiveCompression Compression { get; set; } = ArchiveCompression.Stored;
+    /// <summary>Compression for nonempty members: <see cref="ArchiveCompression.Lzma2"/> (the default),
+    /// <see cref="ArchiveCompression.Lzma"/> or <see cref="ArchiveCompression.Stored"/>. LZMA2 keeps content that doesn't
+    /// compress, such as photos, as it is.</summary>
+    public ArchiveCompression Compression { get; set; } = ArchiveCompression.Lzma2;
     /// <summary>Optional instruction transform before compression. Starts at zero for each data folder
     /// and continues across solid members. Defaults to <see cref="ArchiveBranchFilter.None"/>.</summary>
     public ArchiveBranchFilter BranchFilter { get; set; }

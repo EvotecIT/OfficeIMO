@@ -7,7 +7,7 @@ using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 namespace OfficeIMO.Tests.Pdf {
     // Text, rules and borders painted on the grid of a fixed-resolution device.
     public sealed class PdfDeviceGridPaintTests {
-        private static readonly PdfTextPlacement Grid = new(72D / 300D, 0D, WholeAdvances: false);
+        private static readonly PdfTextPlacement Grid = new(72D / 300D, WholeAdvances: false);
 
         [Fact]
         public void TextThatLeavesTheGridReturnsToTheSelectedFontSize() {
@@ -23,8 +23,91 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Contains("/F1 10 Tf", output.ToString().Substring(gridText));
         }
 
-        private sealed class GridPinner : IPdfGlyphTextPinner {
-            public PdfTextPlacement? TextPlacement => Grid;
+        // Sections of one document can have pages of different widths, and each measures its advances against its own.
+        [Fact]
+        public void WholeAdvancesAreMeasuredAgainstTheWidthOfTheirOwnPage() {
+            var options = new PdfCreateOptions { TextPlacement = new PdfTextPlacement(72D / 600D, WholeAdvances: true), PageWidth = OfficeLength.Points(600D) };
+            PdfCreateOptions landscape = options.Clone();
+            landscape.PageWidth = OfficeLength.Points(800D);
+
+            Assert.Equal(1D + 1D / 12000D, options.TextPlacement!.AdvanceScale, 12);
+            Assert.Equal(1D + 1D / 16000D, landscape.TextPlacement!.AdvanceScale, 12);
+        }
+
+        // Word's PDF export of digits in 12 point Arial. Each advances by 56 steps of 1/600 inch where the font has 55.6, and the
+        // difference is taken up one step at a time; the 19th digit would pass 1024 steps and starts a new measure.
+        [Fact]
+        public void WholeStepAdvancesFollowTheLayoutOneStepAtATime() {
+            Assert.Equal("-2 -3 -3 6 -3 -3 6 -3 6 -3 -3 6 -3 6 -3 -3 6 -3 6 -3 -3 6 -3 -3", Adjustments(content => content.ShowText(Glyphs(new string('0', 24), 556), 12D)));
+        }
+
+        // The rounded adjustments leave the pen a little behind the grid. A new run, a hyphen and the text after it start on it.
+        [Theory]
+        [InlineData("00000", false, "-2 -3 -3 6 -3")]
+        [InlineData("00000", true, "-2 -3 -3 4 -3")]
+        [InlineData("000-0", false, "-2 -3 -3 4 -4")]
+        public void RunsAndHyphensStartExactlyOnTheGrid(string text, bool newRun, string expected) {
+            Assert.Equal(expected, Adjustments(content => {
+                content.ShowText(Glyphs(text.Substring(0, 3), 556), 12D);
+                if (newRun) content.RestartGlyphGrid();
+                content.ShowText(Glyphs(text.Substring(3), 556), 12D);
+            }));
+        }
+
+        // Justification widens a space by whole steps: 1.3 points are 11 of them, and the text after it stays on the grid.
+        [Fact]
+        public void JustifiedSpaceWidensByWholeSteps() {
+            Assert.Equal("-2 -109", Adjustments(content => content.ShowText(Glyphs(" ", 500), 12D).TextMatrix(72D + 6D + 1.3D, 400D).ShowText(Glyphs("0", 500), 12D)));
+        }
+
+        // Imported leaders stand at whole multiples of the dot's own advance, which kerning between two dots doesn't change. The text behind them stays clear.
+        [Fact]
+        public void ImportedTabLeaderIsNotKerned() {
+            var options = new PdfCreateOptions { UseFontUnitTextLayout = true };
+            var style = new PdfParagraphStyle();
+            style.AddTabStop(OfficeLength.Points(200D), leader: PdfTabLeaderStyle.Dots);
+            options.FontFamily(new PdfEmbeddedFontFamily("Dots", ManagedTextShapingTestAssets.CreateFontWithKerning('.', '.', 300)));
+            byte[] bytes = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddRuns(new[] {
+                PdfTextRun.Tab(PdfTabLeaderStyle.Dots).WithFeatureSettings(OfficeTextFeatureSettings.Default.With("kern", 1)), PdfTextRun.Create(".") }),
+                style: style).ToBytes();
+            using var pdf = PdfPigDocument.Open(bytes);
+            double[] dots = pdf.GetPage(1).Letters.Select(letter => letter.StartBaseLine.X).ToArray();
+            double advance = dots[1] - dots[0];
+            Assert.All(Enumerable.Range(0, dots.Length - 1), index => Assert.Equal(Math.Round(dots[index] / advance) * advance, dots[index], 1));
+            Assert.InRange(dots[dots.Length - 1] - dots[dots.Length - 2], advance - .01D, 2D * advance);
+        }
+
+        // The glyph that goes backwards is not on the grid, so the text after it moves by the exact distance and not by the space's whole steps.
+        [Fact]
+        public void TextBehindTheGridDoesNotMoveByTheWholeStepsOfAnEarlierSpace() {
+            Assert.Equal("-2 -110.33333", Adjustments(content => content.ShowText(Glyphs(" ", 500), 12D).ShowText(Glyphs("1", -100), 12D)
+                .TextMatrix(72D + 4.8D + 1.3D, 400D).ShowText(Glyphs("0", 500), 12D)));
+        }
+
+        // A letter page is written one step larger than it is, in steps of 1/3000 inch.
+        [Fact]
+        public void WrittenPositionsStretchAcrossThePage() {
+            Assert.Equal(new[] { 72.024D, 540.1D, 612.12D }, new[] { 600D, 4500D, 5100D }.Select(line => Math.Round(WholeSteps.GetX(line, 612D), 3)));
+            Assert.Equal(new[] { 792D, 667.3D, 0D }, new[] { 0D, 1039D, 6599D }.Select(line => Math.Round(WholeSteps.GetY(line, 792D), 3)));
+        }
+
+        private static readonly PdfTextPlacement WholeSteps = new(72D / 600D, WholeAdvances: true, 72D / 3000D, 612D);
+
+        private static PdfTextShowCommand Glyphs(string text, int advance) => new PdfGlyphRun(
+            text.Select(character => new PdfGlyphInfo(character, character.ToString(), 0, advance)).ToArray(),
+            System.Array.Empty<PdfTextEncodingDiagnostic>(), preserveGlyphUnicode: true).ToTextShowCommand().WithPinner(new GridPinner(WholeSteps));
+
+        // The numbers of the only show operator that text starting at the one inch margin is written with.
+        private static string Adjustments(Action<ContentStreamBuilder> write) {
+            var output = new System.Text.StringBuilder();
+            var content = new ContentStreamBuilder(output).BeginText().Font("F1", 12D).TextMatrix(72, 400);
+            write(content);
+            string show = Assert.Single(output.ToString().Split('\n'), line => line.EndsWith("TJ", StringComparison.Ordinal));
+            return string.Join(" ", System.Text.RegularExpressions.Regex.Matches(show, "(?<=[\\[>] ?)-?[0-9.]+").Cast<System.Text.RegularExpressions.Match>().Select(match => match.Value));
+        }
+
+        private sealed class GridPinner(PdfTextPlacement? placement = null) : IPdfGlyphTextPinner {
+            public PdfTextPlacement? TextPlacement => placement ?? Grid;
 
             public bool TryResolveCode(int glyphId, string unicodeText, out int code) {
                 code = glyphId;
@@ -62,8 +145,8 @@ namespace OfficeIMO.Tests.Pdf {
             using var pdf = PdfPigDocument.Open(bytes);
             var rules = pdf.GetPage(1).Paths.Where(path => path.IsStroked || path.IsFilled)
                 .Select(path => path.GetBoundingRectangle()!.Value).Where(rule => rule.Height < 5D).ToArray();
-            Assert.Equal(20D, rules.Min(rule => rule.Left), 1);
-            Assert.Equal(120D, rules.Max(rule => rule.Right), 1);
+            Assert.Equal(20D, rules.Min(rule => rule.Left), 0);
+            Assert.Equal(120D, rules.Max(rule => rule.Right), 0);
             Assert.Single(rules.Select(rule => Math.Round(rule.Bottom, 2)).Distinct());
         }
 

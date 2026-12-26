@@ -42,7 +42,7 @@ internal static class PstPropertyContextWriter {
         IEnumerable<PstWriterSubnode>? additionalSubnodes,
         IReadOnlyDictionary<ushort, PstWriterValueReference>? valueReferences,
         IReadOnlyDictionary<ushort, PstWriterObjectReference>? objectReferences,
-        Action<EmailStoreDiagnostic>? reportDiagnostic, string location) =>
+        Action<EmailDiagnostic>? reportDiagnostic, string location) =>
         WriteCore(file, properties, codePage, additionalSubnodes, valueReferences,
             objectReferences, reportDiagnostic, location, null);
 
@@ -51,7 +51,7 @@ internal static class PstPropertyContextWriter {
         IEnumerable<PstWriterSubnode>? additionalSubnodes,
         IReadOnlyDictionary<ushort, PstWriterValueReference>? valueReferences,
         IReadOnlyDictionary<ushort, PstWriterObjectReference>? objectReferences,
-        Action<EmailStoreDiagnostic>? reportDiagnostic, string location,
+        Action<EmailDiagnostic>? reportDiagnostic, string location,
         MapiPropertyKey<int> sizeProperty) =>
         WriteCore(file, properties, codePage, additionalSubnodes, valueReferences,
             objectReferences, reportDiagnostic, location,
@@ -62,7 +62,7 @@ internal static class PstPropertyContextWriter {
         IEnumerable<PstWriterSubnode>? additionalSubnodes,
         IReadOnlyDictionary<ushort, PstWriterValueReference>? valueReferences,
         IReadOnlyDictionary<ushort, PstWriterObjectReference>? objectReferences,
-        Action<EmailStoreDiagnostic>? reportDiagnostic, string location,
+        Action<EmailDiagnostic>? reportDiagnostic, string location,
         ushort? calculatedSizePropertyId) {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(properties);
@@ -179,9 +179,9 @@ internal static class PstPropertyContextWriter {
         return checked(maximum + 1);
     }
 
-    private static void Report(Action<EmailStoreDiagnostic>? callback, string code,
+    private static void Report(Action<EmailDiagnostic>? callback, string code,
         string message, OfficeDiagnosticSeverity severity, string location) =>
-        callback?.Invoke(new EmailStoreDiagnostic(code, message, severity, location));
+        callback?.Invoke(EmailDiagnostic.ForStore(code, message, severity, location));
 
     private sealed class EncodedProperty {
         internal EncodedProperty(ushort propertyId, MapiPropertyType propertyType, uint inlineValue,

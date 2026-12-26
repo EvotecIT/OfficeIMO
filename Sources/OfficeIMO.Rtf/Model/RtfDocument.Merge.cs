@@ -188,6 +188,7 @@ public sealed partial class RtfDocument {
         RemapBorder(paragraph.LeftBorder, colors);
         RemapBorder(paragraph.BottomBorder, colors);
         RemapBorder(paragraph.RightBorder, colors);
+        RemapBorder(paragraph.BetweenBorder, colors);
         if (paragraph.ListText != null) RemapMergedParagraph(paragraph.ListText, fonts, colors, revisionAuthors, remappedNotes, bindings);
 
         foreach (IRtfInline inline in paragraph.Inlines) {

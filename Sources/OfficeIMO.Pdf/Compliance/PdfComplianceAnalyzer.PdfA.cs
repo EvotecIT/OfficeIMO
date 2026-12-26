@@ -4,7 +4,7 @@ internal static partial class PdfComplianceAnalyzer {
 
     private static void AddPdfARequirements(List<PdfComplianceRequirement> requirements, PdfComplianceProfile profile, PdfCreateOptions options, PdfStandardFont[]? generatedStandardFonts, PdfGeneratedFontComplianceEvidence[]? generatedFontUsages, PdfGeneratedDocumentComplianceEvidence? generatedEvidence) {
         PdfAIdentification? identification = options.PdfAIdentification;
-        (int Part, string? Conformance) target = GetPdfAIdentificationTarget(profile);
+        (int Part, string? Conformance) target = profile.PdfAIdentificationTarget();
 
         Add(requirements, "xmp-metadata", "Catalog XMP metadata",
             options.IncludeXmpMetadata || identification != null,
@@ -20,11 +20,11 @@ internal static partial class PdfComplianceAnalyzer {
         Add(requirements, "pdfa-identification", "PDF/A identification XMP",
             hasMatchingIdentification,
             "PDF/A identification metadata matches " + expectedIdentification + ".",
-            IsElectronicInvoice(profile)
+            profile.IsElectronicInvoice()
                 ? "Hybrid invoices support only PDF/A-3a, PDF/A-3b and PDF/A-3u, optionally with PDF/UA-1."
                 : "Set PdfOptions.SetPdfAIdentification(...) to " + expectedIdentification + " before claiming this profile.");
 
-        if (IsElectronicInvoice(profile)) {
+        if (profile.IsElectronicInvoice()) {
             Add(requirements, "einvoice-pdfua-profile", "Invoice PDF/UA profile",
                 options.PdfUaIdentification == null || options.PdfUaIdentification.Part == 1,
                 "The invoice has no PDF/UA declaration or declares PDF/UA-1.",
@@ -43,6 +43,16 @@ internal static partial class PdfComplianceAnalyzer {
         requirements.Add(BuildPdfAEmbeddedFileModificationDateRequirement(options, generatedEvidence));
         PdfEmbeddedFile[] attachments = options.EmbeddedFileSnapshots
             .Concat(generatedEvidence?.StructureAssociatedFiles ?? Array.Empty<PdfEmbeddedFile>()).ToArray();
+        if (target.Part == 1) {
+            Add(requirements, "pdfa-attachment-policy", "Profile attachment policy",
+                attachments.Length == 0 && options.PortfolioSnapshot == null,
+                "No embedded files are present.",
+                "PDF/A-1 forbids embedded files. Remove them, or use PDF/A-3 or PDF/A-4f to keep them.");
+            Add(requirements, "pdfa1-no-optional-content", "PDF/A-1 layer policy",
+                (generatedEvidence?.OptionalContentLayerCount ?? 0) == 0,
+                "No optional-content layers will be generated.",
+                "PDF/A-1 forbids optional-content layers. Remove them, or use PDF/A-2 or later.");
+        }
         if (target.Part == 2 || target.Part == 4 && string.IsNullOrEmpty(target.Conformance)) {
             Add(requirements, "pdfa-attachment-policy", "Profile attachment policy", attachments.Length == 0,
                 "No embedded files are present.",
@@ -285,34 +295,6 @@ internal static partial class PdfComplianceAnalyzer {
         fontData[1] == 0x54 &&
         fontData[2] == 0x54 &&
         fontData[3] == 0x4F;
-
-    private static (int Part, string? Conformance) GetPdfAIdentificationTarget(PdfComplianceProfile profile) {
-        switch (profile) {
-            case PdfComplianceProfile.PdfA2B:
-                return (2, "B");
-            case PdfComplianceProfile.PdfA2U:
-                return (2, "U");
-            case PdfComplianceProfile.PdfA2A:
-                return (2, "A");
-            case PdfComplianceProfile.PdfA3B:
-                return (3, "B");
-            case PdfComplianceProfile.PdfA3U:
-                return (3, "U");
-            case PdfComplianceProfile.PdfA3A:
-                return (3, "A");
-            case PdfComplianceProfile.PdfA4:
-                return (4, string.Empty);
-            case PdfComplianceProfile.PdfA4E:
-                return (4, "E");
-            case PdfComplianceProfile.PdfA4F:
-                return (4, "F");
-            case PdfComplianceProfile.FacturX:
-            case PdfComplianceProfile.Zugferd:
-                return (3, null);
-            default:
-                return (0, null);
-        }
-    }
 
     private static bool IsPdfAConformanceMatch(string? actual, string? expected) {
         if (expected == null) {

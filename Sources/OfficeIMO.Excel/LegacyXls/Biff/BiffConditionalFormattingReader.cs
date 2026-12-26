@@ -157,7 +157,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             IReadOnlyList<string> ranges,
             out LegacyXlsConditionalFormatting? conditionalFormatting) {
             return TryReadRule(payload, workbook, recordOffset, externSheets, externalReferences, sheetNames, definedNames, ranges, out conditionalFormatting, out _);
@@ -170,7 +170,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             IReadOnlyList<string> ranges,
             out LegacyXlsConditionalFormatting? conditionalFormatting,
             out BiffFormulaReadFailure? formulaFailure) {
@@ -184,7 +184,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             IReadOnlyList<string> ranges,
             out LegacyXlsConditionalFormatting? conditionalFormatting,
             out BiffFormulaReadFailure? formulaFailure,
@@ -277,7 +277,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
-            IReadOnlyList<string?> definedNames,
+            IReadOnlyList<BiffDefinedNameEntry> definedNames,
             out string? formula,
             out BiffFormulaReadFailure? formulaFailure) {
             formula = null;

@@ -37,7 +37,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (TableCellLayout cell in rows[rowIndex].Cells) {
                 double height = GetSpanningHeight(rows, rowIndex, cell.RowSpan, spacing);
                 double slack = Math.Max(0D, height - cell.Style.VerticalInsets - cell.Inline.Height);
-                double offset = cell.Style.TableVerticalAlignment == "bottom" ? slack
+                double offset = cell.Inline.VerticalContentWidth.HasValue ? ResolveVerticalCellLineOffset(cell.Style, slack)
+                    : cell.Style.TableVerticalAlignment == "bottom" ? slack
                     : cell.Style.TableVerticalAlignment == "middle" ? slack / 2D
                     : IsBaselineTableCell(cell) ? Math.Max(0D, rows[rowIndex].Baseline - ResolveTableCellBaseline(cell)) : 0D;
                 cell.ContentOffsetY = cell.Style.BorderTopWidth + cell.Style.PaddingTop + offset;
@@ -45,7 +46,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
-    private static bool IsBaselineTableCell(TableCellLayout cell) =>
+    private static bool IsBaselineTableCell(TableCellLayout cell) => !cell.Inline.VerticalContentWidth.HasValue &&
         cell.Style.TableVerticalAlignment != "top" && cell.Style.TableVerticalAlignment != "middle" && cell.Style.TableVerticalAlignment != "bottom";
 
     private static double ResolveTableCellBaseline(TableCellLayout cell) =>

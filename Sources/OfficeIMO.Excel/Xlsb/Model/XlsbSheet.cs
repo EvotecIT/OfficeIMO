@@ -26,8 +26,23 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The relationship id BrtLegacyDrawing stores when it names the VML drawing of the worksheet's comments.</summary>
         internal string? LegacyDrawingRelationshipId { get; set; }
 
+        /// <summary>Whether BrtLegacyDrawing names a drawing that belongs to no notes, such as one with form controls.</summary>
+        internal bool HasOtherLegacyDrawing { get; set; }
+
         /// <summary>The worksheet's legacy comments, or null when it has no Comments part.</summary>
         internal XlsbComments? Comments { get; set; }
+
+        /// <summary>The threaded comment parts, with their worksheet relationship ids.</summary>
+        internal List<(string Id, string PartName)> ThreadedCommentParts { get; } = new();
+
+        /// <summary>The printer-settings part BrtPageSetup refers to.</summary>
+        internal string? PrinterSettingsPartName { get; set; }
+
+        /// <summary>The relationship id BrtLegacyDrawingHF stores for the header and footer pictures.</summary>
+        internal string? HeaderPicturesRelationshipId { get; set; }
+
+        /// <summary>The VML drawing part that holds the header and footer pictures.</summary>
+        internal string? HeaderPicturesPartName { get; set; }
 
         /// <summary>The package path of the drawing part a worksheet's BrtDrawing links, once its relationship is resolved.</summary>
         internal string? DrawingPartName { get; set; }
@@ -99,6 +114,12 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// Worksheet children decoded from BIFF12 record blocks that project directly to SpreadsheetML, such as page
         /// breaks or ignored-error ranges. The rewrite compares the document model against these to keep unchanged records.
         /// </summary>
+        /// <summary>True when the native sort order holds conditions the projection leaves out.</summary>
+        internal bool HasUnprojectedSortState { get; set; }
+
+        /// <summary>The pivot tables that could be decoded.</summary>
+        internal List<XlsbPivotTable> PivotTables { get; } = new List<XlsbPivotTable>();
+
         internal IReadOnlyList<OfficeXmlNode> FeatureElements => _featureElements;
 
         internal void AddFeatureElement(OfficeXmlNode element) => _featureElements.Add(element);
@@ -118,7 +139,13 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// </summary>
         internal bool HasUnprojectedConditionalFormatting { get; set; }
 
+        /// <summary>True when some sparklines are kept as native records only.</summary>
+        internal bool HasUnprojectedSparklines { get; set; }
+
         /// <summary>Tables decoded from the worksheet's Table parts, keyed by their worksheet relationship id.</summary>
         internal Dictionary<string, XlsbTable> Tables { get; } = new Dictionary<string, XlsbTable>(StringComparer.Ordinal);
+
+        /// <summary>True when a listed Table part could not be read, which keeps the worksheet's tables native.</summary>
+        internal bool HasUnreadableTables { get; set; }
     }
 }

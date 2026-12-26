@@ -142,6 +142,12 @@ internal static partial class WordConverterNodes {
     /// <summary>The row's <c>w:tr</c>.</summary>
     internal static OfficeXmlNode Node(this WordTableRow row) => row.RowNode;
 
+    /// <summary>The rows of a <c>w:tbl</c>, also those inside content controls.</summary>
+    internal static IEnumerable<OfficeXmlNode> LogicalTableRows(this OfficeXmlNode table) => WordTableXml.Rows(table);
+
+    /// <summary>The cells of a <c>w:tr</c>, also those inside content controls.</summary>
+    internal static IEnumerable<OfficeXmlNode> LogicalTableCells(this OfficeXmlNode row) => WordTableXml.Cells(row);
+
     /// <summary>The cell's <c>w:tc</c>.</summary>
     internal static OfficeXmlNode Node(this WordTableCell cell) => cell.CellNode;
 
@@ -261,7 +267,7 @@ internal static partial class WordConverterNodes {
             : default;
 
     /// <summary>The text of the Office Math below <paramref name="element"/>.</summary>
-    internal static string MathText(OfficeXmlNode element) => WordMath.GetText(element);
+    internal static string MathText(OfficeXmlNode element) => OfficeMathText.GetText(element);
 
     // ---- Model views over nodes -----------------------------------------------------------------------------------
 
@@ -462,9 +468,9 @@ internal static partial class WordConverterNodes {
     internal static WordComplexFieldRunVisibility FieldVisibilityForParagraph(OfficeXmlNode paragraph) =>
         WordComplexFieldRunVisibility.ForParagraph(paragraph);
 
-    /// <summary>Whether no enclosing field hides <paramref name="element"/>; deleted content counts only when <paramref name="includeRevisionContent"/> is set.</summary>
-    internal static bool IsFieldVisibleBefore(OfficeXmlNode element, bool includeRevisionContent = false) =>
-        WordComplexFieldRunVisibility.IsVisibleBefore(element, includeRevisionContent);
+    /// <summary>Whether no enclosing field hides <paramref name="element"/>; deleted content is hidden.</summary>
+    internal static bool IsFieldVisibleBefore(OfficeXmlNode element) =>
+        WordComplexFieldRunVisibility.IsVisibleBefore(element);
 
     /// <summary>The <c>w:fldChar</c> that began the innermost open field, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode BeginMarkerNode(this WordComplexFieldRunVisibility visibility) =>
@@ -1034,6 +1040,27 @@ internal static partial class WordConverterNodes {
         if (document.StylesNode() is { Exists: true } styles) return styles;
         model.StylesRoot(create: true);
         return document.StylesNode();
+    }
+
+    /// <summary>The bytes of a picture that the numbering part refers to, or null when there is none or it is larger than <paramref name="maxBytes"/>.</summary>
+    internal static byte[]? ReadNumberingImage(this WordDocument document, string relationshipId, long maxBytes, out string? fileName) {
+        fileName = null;
+        WordPartView? part = OwnedModelOf(document) == null ? null : WordPackageView.For(document).Main?.FirstPart(WordPackageView.NumberingRelationshipType);
+        if (part?.PartRelationshipType(relationshipId) != WordPackageView.ImageRelationshipType ||
+            part.GetPartById(relationshipId) is not { } image) return null;
+        fileName = System.IO.Path.GetFileName(image.PartName);
+        using Stream stream = image.OpenRead();
+        try {
+            return OfficeIMO.Core.Internal.OfficeStreamReader.ReadRemainingBytes(stream, maxBytes);
+        } catch (InvalidDataException) {
+            return null;
+        }
+    }
+
+    /// <summary>Stores a bullet picture for the numbering part, adding the part when missing.</summary>
+    internal static string AddNumberingPicture(this WordDocument document, Stream image, OfficeImageFormat format) {
+        document.GetNumberingNode(create: true);
+        return document.AddNumberingImage(image, format);
     }
 
     /// <summary>A new, detached, empty <c>w:numbering</c> root.</summary>

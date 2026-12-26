@@ -92,6 +92,7 @@ internal static class PdfInterop {
                 } catch (Exception error) {
                     status = "failed";
                     Record("profile-failed", error.ToString());
+                    if (error is TimeoutException) Record("page-step", await ReadStepAsync(session));
                     throw;
                 } finally {
                     Record("browser-dispose-begin");
@@ -106,5 +107,14 @@ internal static class PdfInterop {
             SaveProgress();
         }
         File.WriteAllText(Path.Combine(evidence, "pdf-interop.json"), JsonSerializer.Serialize(reports, new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    /// <summary>Where the page stopped: reading a file back, delivering it, or working on the step after it.</summary>
+    private static async Task<string> ReadStepAsync(HtmlBrowserSession session) {
+        try {
+            return await session.Page.EvaluateAsync<string>("() => String(globalThis.pdfContractStep)").WaitAsync(TimeSpan.FromSeconds(10));
+        } catch (Exception error) {
+            return "The page did not answer: " + error.Message;
+        }
     }
 }

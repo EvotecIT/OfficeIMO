@@ -63,21 +63,13 @@ public static partial class OfficeConverter {
     private static bool HasOnlySourceMetadataLoss(IReadOnlyList<EmailDiagnostic> diagnostics) {
         EmailDiagnostic[] losses = diagnostics.Where(IsEmailLoss).ToArray();
         return losses.Length != 0 && losses.All(diagnostic =>
-            diagnostic.Code == EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml);
+            diagnostic.Code == EmailDiagnosticCodes.SourceMetadataNotRepresentedInEml);
     }
 
-    private static bool IsEmailLoss(EmailDiagnostic diagnostic) => ProjectEmailLoss(diagnostic) != OfficeConversionLossKind.None;
-
-    private static OfficeConversionLossKind ProjectEmailLoss(EmailDiagnostic diagnostic) =>
-        diagnostic.LossKind == OfficeConversionLossKind.None && diagnostic.DataLossRisk != EmailDataLossRisk.None
-            ? OfficeConversionLossKind.Unassessed : diagnostic.LossKind;
+    private static bool IsEmailLoss(EmailDiagnostic diagnostic) => diagnostic.LossKind != OfficeConversionLossKind.None;
 
     private static OfficeDiagnostic ToOfficeEmailDiagnostic(EmailDiagnostic diagnostic) => new(diagnostic.Code,
-        diagnostic.Severity switch {
-            OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-            OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
-            _ => OfficeDiagnosticSeverity.Information
-        },
+        diagnostic.Severity,
         string.IsNullOrWhiteSpace(diagnostic.Message) ? diagnostic.Code : diagnostic.Message,
-        diagnostic.Location, "OfficeIMO.Email", ProjectEmailLoss(diagnostic));
+        diagnostic.Location, "OfficeIMO.Email", diagnostic.LossKind);
 }

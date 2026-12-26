@@ -48,6 +48,17 @@ internal static partial class ManagedTextShapingTestAssets {
         ushort windowsDescent, params int[] scalars) =>
         CreateFontWithLineBoxMetrics(new byte[78], ascender, descender, lineGap, windowsDescent, scalars);
 
+    /// <summary>Writes the first PANOSE digits (family kind, serif style, weight, proportion) into the OS/2 table of a generated font.</summary>
+    internal static byte[] WithPanose(byte[] font, params byte[] digits) {
+        for (int record = 12; record < 12 + ((font[4] << 8) | font[5]) * 16; record += 16) {
+            if (System.Text.Encoding.ASCII.GetString(font, record, 4) != "OS/2") continue;
+            int table = (font[record + 8] << 24) | (font[record + 9] << 16) | (font[record + 10] << 8) | font[record + 11];
+            digits.CopyTo(font, table + 32);
+            return font;
+        }
+        throw new InvalidOperationException("The test font has no OS/2 table.");
+    }
+
     /// <summary>The same font, whose OS/2 table also declares the Japanese code page.</summary>
     internal static byte[] CreateEastAsianFontWithLineBoxMetrics(short ascender, short descender, short lineGap,
         ushort windowsDescent, params int[] scalars) {
@@ -81,7 +92,8 @@ internal static partial class ManagedTextShapingTestAssets {
         CreateFontFromCmap(CreateFormat12Cmap(new[] { (int)'A' }), inkedNotdef: true);
 
     internal static byte[] CreateFontWithKerning(int leftScalar, int rightScalar, short adjustment, bool includeSpace = false, bool reciprocal = false) {
-        if (leftScalar == rightScalar) throw new ArgumentException("Kerning test scalars must be distinct.", nameof(rightScalar));
+        if (leftScalar == rightScalar)
+            return CreateFontFromCmap(CreateFormat12Cmap(leftScalar, 1, 32, 2), glyphCount: 3, kern: CreateKernTable(1, 1, adjustment));
         return CreateFontFromCmap(
             CreateFormat12Cmap(leftScalar, 1, rightScalar, 2, includeSpace ? 32 : null, 3),
             glyphCount: includeSpace ? 4 : 3,
@@ -194,8 +206,16 @@ internal static partial class ManagedTextShapingTestAssets {
             baseGlyphHeight: baseGlyphHeight);
     }
 
-    /// <summary>A COLR v1 base glyph: glyph 2 in solid palette red, then glyph 3 moved up with a red-to-blue gradient.</summary>
-    internal static byte[] CreateColrV1Font(int scalar) {
+    /// <summary>A COLR v1 base glyph: glyph 2 in solid palette red, then glyph 3 moved up with a gradient from red at its left edge to blue at x = 500.</summary>
+    internal static byte[] CreateColrV1Font(int scalar, bool withOs2 = false, bool repeatsRadially = false, bool shrinks = false,
+        bool variable = false) {
+        byte[]? os2 = null;
+        if (withOs2) {
+            os2 = new byte[78];
+            WriteUInt16(os2, 4, 400);
+            WriteUInt16(os2, 74, 800);
+            WriteUInt16(os2, 76, 200);
+        }
         var table = new byte[117];
         WriteUInt16(table, 0, 1);
         WriteUInt32(table, 14, 34); // BaseGlyphList
@@ -217,17 +237,64 @@ internal static partial class ManagedTextShapingTestAssets {
         WritePaintGlyph(table, 80, 6, 3);
         table[86] = 4; // PaintLinearGradient
         table[89] = 16;
+        WriteUInt16(table, 94, 500); // x1
+        WriteUInt16(table, 100, 500); // y2
         WriteUInt16(table, 103, 2); // ColorLine stops
         WriteUInt16(table, 109, 0x4000);
         WriteUInt16(table, 111, 0x4000);
         WriteUInt16(table, 113, 1);
         WriteUInt16(table, 115, 0x4000);
+        if (repeatsRadially) {
+            // PaintRadialGradient from radius 0 to 400 around the origin, with stops from -0.5 to 0.5, so it starts at radius -200.
+            table[86] = 6;
+            WriteUInt16(table, 94, 0);
+            WriteUInt16(table, 100, 400);
+            table[102] = 1;
+            WriteUInt16(table, 105, 0xE000);
+            WriteUInt16(table, 111, 0x2000);
+            if (shrinks) {
+                // From radius 800 to 0, with stops from 1.25 to 1.75, so both ends lie below zero: radius -200 and -600.
+                WriteUInt16(table, 94, 800);
+                WriteUInt16(table, 100, 0);
+                WriteUInt16(table, 105, 0x5000);
+                WriteUInt16(table, 111, 0x7000);
+            }
+        }
+        if (variable) {
+            // PaintVarLinearGradient: a variation index follows the points and every stop.
+            Array.Resize(ref table, 129);
+            table[86] = 5;
+            table[89] = 20;
+            Array.Clear(table, 102, 27);
+            WriteUInt16(table, 107, 2);
+            WriteUInt16(table, 113, 0x4000);
+            WriteUInt16(table, 119, 0x4000);
+            WriteUInt16(table, 121, 1);
+            WriteUInt16(table, 123, 0x4000);
+        }
         return CreateFontFromCmap(
             CreateFormat12Cmap(new[] { scalar }),
             glyphCount: 4,
             distinctSecondGlyph: true,
             colr: table,
-            cpal: CreateCpalV1());
+            cpal: CreateCpalV1(), os2: os2,
+            additionalTables: variable ? new[] { ("fvar", CreateWeightAxisFvar()) } : null);
+    }
+
+    private static byte[] CreateWeightAxisFvar() {
+        var fvar = new byte[36];
+        WriteUInt16(fvar, 0, 1);
+        WriteUInt16(fvar, 4, 16);
+        WriteUInt16(fvar, 6, 2);
+        WriteUInt16(fvar, 8, 1);
+        WriteUInt16(fvar, 10, 20);
+        WriteUInt16(fvar, 14, 8);
+        WriteTag(fvar, 16, "wght");
+        WriteUInt32(fvar, 20, 100U << 16);
+        WriteUInt32(fvar, 24, 400U << 16);
+        WriteUInt32(fvar, 28, 900U << 16);
+        WriteUInt16(fvar, 34, 256);
+        return fvar;
     }
 
     private static void WritePaintGlyph(byte[] table, int offset, int childOffset, int glyphId) {

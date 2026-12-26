@@ -701,3 +701,6 @@ OfficeIMO.Markdown.MarkdownInputNormalizationOptions.SeparateOrderedListItems.se
 OfficeIMO.Markdown.MarkdownInputNormalizer
 static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.SeparateOrderedListItems(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
 static OfficeIMO.Markdown.MarkdownInputNormalizer.Normalize(string? markdown, OfficeIMO.Markdown.MarkdownInputNormalizationOptions! options, bool isPartial = false) -> string!
+OfficeIMO.Markdown.MarkdownLoadOptions.Strikethrough.get -> bool
+OfficeIMO.Markdown.MarkdownLoadOptions.Strikethrough.set -> void
+static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Strikethrough(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownLoadOptions!

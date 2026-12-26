@@ -25,7 +25,7 @@ OfficeRasterFrames grayscale = frames.Transform(
 grayscale[0].Image.Save("first-frame.png", cancellationToken: cancellationToken);
 ```
 
-`OfficeRasterFrames.Load` returns every supported page or rendered animation frame in independent buffers. It fails without publishing a partial sequence if a frame is unsupported, incomplete, or over budget. GIF and APNG frames contain the composed canvas after blending and before disposal. Durations retain their source values, including zero; an animation writer must choose how its output format represents them. `PlayCount` expresses total plays: one means once, and zero means infinite. TIFF pages use one play and zero duration.
+`OfficeRasterFrames.Load` returns every supported page or rendered animation frame in independent buffers. It fails without publishing a partial sequence if a frame is unsupported, incomplete, or over budget. GIF, APNG, and WebP frames contain the composed canvas after blending and before disposal. Durations retain their source values, including zero. `PlayCount` expresses total plays: one means once, and zero means infinite. TIFF pages use one play and zero duration.
 
 `OfficeRasterDecodeOptions.MaxFrames` defaults to 256 and accepts up to 4096. `MaxDecodedPixels` applies to the entire decoded sequence. Encoded input and retained decoder working memory also remain bounded. Use `OfficeRasterImage.Load` when only one page or frame is needed; `FrameIndex` selects it. `Load` throws `OfficeLimitExceededException` when the input is over `MaxEncodedBytes`, `MaxDecodedPixels` or `MaxFrames`, `InvalidDataException` when decoding fails for another reason, or `OfficeRasterDecodeException` when the format needs a codec that is not available; `TryLoad` returns `false` for best-effort workflows. `DecodeInfo` on the loaded image or sequence describes the detected container, decoded selection, and normalization independently of filenames. `OfficeRasterImage.Inspect` and `TryInspect` read the format, canvas, and frame list without decoding pixels.
 
@@ -124,7 +124,33 @@ cover.Save("cover.jpg", new OfficeRasterEncodingOptions {
 
 `Save(path)` selects the format from the file extension; `ToBytes(format)` and `Save(stream, format)` take it explicitly. Only `OfficeRasterEncodingOptions.Metadata` is written: a loaded image's own `Metadata` is saved only when it is passed there. `RequireMetadataPreservation` rejects output whose container has no carrier for a supplied metadata profile family; without it those families are omitted. It does not promise lossless JPEG or WebP pixels. The metadata is snapshotted when encoding starts; read the encoded output to inspect exact density after native quantization.
 
-`OfficeRasterFrames.Save` and `ToBytes` write TIFF pages and icon resolutions, or a single still image in any raster format. They throw `NotSupportedException` for several frames in other formats. Metadata describes the primary TIFF image, with a shared page-density setting; it does not promise per-page EXIF or profile preservation. GIF/APNG pixel encoding stays with the animation owner; use `OfficeImageMetadata.Apply` to write metadata into its completed bytes.
+`OfficeRasterFrames.Save` and `ToBytes` write GIF and WebP animations, TIFF pages and icon resolutions, or a single still image in any raster format. They throw `NotSupportedException` for several frames in other formats. Metadata describes the primary TIFF image, with a shared page-density setting, or the whole animation; it does not promise per-page EXIF or profile preservation.
+
+### Write GIF and WebP animations
+
+Durations and the play count come from the frame sequence. All frames must have the same size.
+
+```csharp
+var frames = new OfficeRasterFrames(new[] {
+    new OfficeRasterFrame(first, TimeSpan.FromMilliseconds(400)),
+    new OfficeRasterFrame(second, TimeSpan.FromMilliseconds(400))
+}, playCount: 0); // zero repeats forever
+
+frames.Save("progress.gif", new OfficeRasterEncodingOptions {
+    Gif = new OfficeGifEncodeOptions { MaxColors = 64, Dither = false }
+});
+frames.Save("progress.webp");
+```
+
+| | GIF | WebP |
+| --- | --- | --- |
+| Colors | Up to 256 per frame. Kept exactly when they fit, otherwise reduced per frame with optional dithering | Exact by default; `Webp.Mode = Lossy` for photos and video-like content |
+| Transparency | On or off; alpha below 128 becomes transparent | Full 8-bit alpha |
+| Frame time | Hundredths of a second, up to 655.35 seconds | Milliseconds, up to 16,777.215 seconds |
+| Play count | Up to 65,536, or endless | Up to 65,535, or endless |
+| Size | Up to 65,535 pixels per side | Up to 16,384 pixels per side (16,383 for lossy) |
+
+Rounding errors carry over to the next frame, so the total time of the animation stays right. Very short frames are the exception: nonzero durations are stored as at least 1 ms in WebP and 10 ms in GIF, and GIF durations above 10 ms as at least 20 ms, because browsers slow down shorter ones. Values a format cannot store throw `ArgumentException`. Each frame stores only the area that changed. Saving a single frame writes a still image without its duration or play count.
 
 `OfficeRasterEncodingOptions.Resolution` is an explicit nullable override. Without `Metadata`, null leaves the selected format options' own density settings in control. With `Metadata`, null takes density from the supplied metadata, while a nonnull value overrides it. `WriteResolutionMetadata` controls density emission. This separates an intentional override from reading and reassigning a default scalar value.
 
@@ -170,7 +196,7 @@ byte[] png = OfficeImageReader.NormalizeForEmbedding(source, null, out OfficeIma
 
 `OfficeRasterImageCodecs.Platform` is null by default; no application or command host registers a codec automatically. Each request's explicit `ImageCodec` takes precedence. Other hosts, Windows included, require a caller-supplied codec as a workaround. Without one, decoding reports `image-codec-unavailable` and `NoPlatformCodec`. See [the workaround and licensing caveat](officeimo.image-export-capability-matrix.md#using-your-own-heic-codec); no HEVC implementation is bundled.
 
-Core owns still-item selection, grid assembly, pixel-aligned crop, rotation, mirroring, alpha and supported ICC/SDR nclx color conversion. It sends each coded tile to the system as a minimal HEIC without transform or color properties. EXIF orientation is used only when container rotation/mirroring is absent. Ten-bit inputs are reduced to eight-bit RGBA; HDR gain maps, depth and thumbnails are not applied. Input, pixel, retained-byte and cancellation limits still apply. The [support matrix](officeimo.image-export-capability-matrix.md#heicheif-still-images-with-an-opt-in-codec) describes the precise boundary.
+Core owns still-item selection, grid assembly, pixel-aligned crop, rotation, mirroring, alpha and supported ICC and nclx color conversion, including tone mapping of PQ and HLG pictures to sRGB. It sends each coded tile to the system as a minimal HEIC without transform or color properties. EXIF orientation is used only when container rotation/mirroring is absent. Ten-bit inputs are reduced to eight-bit RGBA; HDR gain maps, depth and thumbnails are not applied. Input, pixel, retained-byte and cancellation limits still apply. The [support matrix](officeimo.image-export-capability-matrix.md#heicheif-still-images-with-an-opt-in-codec) describes the precise boundary.
 
 ## Inspect and replace HEIF metadata
 
@@ -251,7 +277,7 @@ edit has returned its completed result.
 ## Save images to files
 
 `OfficeRasterImage.Save(path)` and `SaveAsync(path)` select the format from the file
-extension (.png, .jpg/.jpeg, .tif/.tiff, .webp, .bmp, .pbm, .tga or .ico) and write through
+extension (.png, .jpg/.jpeg, .tif/.tiff, .webp, .avif, .gif, .bmp, .pbm, .tga or .ico) and write through
 Core's shared atomic file commit. They create missing parent directories, stage in the
 destination directory, and atomically create or replace the output. A missing or unknown
 extension, or `.svg`, throws `NotSupportedException`. `OfficeRasterFrames.Save` and

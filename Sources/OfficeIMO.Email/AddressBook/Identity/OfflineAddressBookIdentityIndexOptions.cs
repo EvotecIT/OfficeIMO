@@ -23,7 +23,7 @@ public sealed class OfflineAddressBookIdentityIndexOptions {
     public bool IncludeDisplayNames { get; set; }
 
     /// <summary>Whether safely framed corrupt records are diagnosed and skipped.</summary>
-    public bool ContinueOnEntryError { get; set; } = true;
+    public bool ContinueOnError { get; set; } = true;
 
     internal OfflineAddressBookIdentityIndexOptions Validated() {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxEntries);

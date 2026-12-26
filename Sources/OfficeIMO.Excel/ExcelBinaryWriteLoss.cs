@@ -72,11 +72,24 @@ namespace OfficeIMO.Excel {
             if (cell != null && finding.Seen.Add(cell)) finding.Cells.Add(cell);
         }
 
+        /// <summary>
+        /// Records content the target format holds only in a simpler form, such as a table that becomes plain cells. The
+        /// content is written, so <see cref="Omits"/> doesn't count it.
+        /// </summary>
+        internal void Approximate(string code, ExcelSheet? sheet, string message) {
+            Finding? finding = _findings.Find(item => item.Approximated && item.Code == code && item.Sheet == sheet?.Name);
+            if (finding == null) _findings.Add(finding = new Finding(code, sheet?.Name, approximated: true));
+            finding.AddMessage(message);
+        }
+
         private sealed class Finding {
-            internal Finding(string code, string? sheet) {
+            internal Finding(string code, string? sheet, bool approximated = false) {
                 Code = code;
                 Sheet = sheet;
+                Approximated = approximated;
             }
+
+            internal bool Approximated { get; }
 
             internal string Code { get; }
             internal string? Sheet { get; }
@@ -98,7 +111,8 @@ namespace OfficeIMO.Excel {
                     details = new Dictionary<string, string>(StringComparer.Ordinal) { ["cells"] = cells };
                 }
                 return new OfficeDiagnostic(Code, OfficeDiagnosticSeverity.Warning, message,
-                    Sheet == null ? null : "sheet:" + Sheet, format, OfficeConversionLossKind.Omission, details);
+                    Sheet == null ? null : "sheet:" + Sheet, format,
+                    Approximated ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.Omission, details);
             }
         }
 
@@ -130,7 +144,9 @@ namespace OfficeIMO.Excel {
             string details = string.Join(" ", loss.Take(8).Select(static finding => finding.Message));
             string more = loss.Count > 8 ? $" The report lists {loss.Count - 8} more." : string.Empty;
             throw saving.Report.Refused($"Saving is blocked because the workbook has content an {extension} file can't hold. "
-                + details + more + " Save as .xlsx, or set ExcelSaveOptions.LossPolicy to Report to leave that content out.");
+                + details + more + " Save as .xlsx, or set ExcelSaveOptions.LossPolicy to Report to "
+                + (loss.Any(static finding => finding.LossKind == OfficeConversionLossKind.Approximation)
+                    ? "simplify that content or leave it out." : "leave that content out."));
         }
     }
 }

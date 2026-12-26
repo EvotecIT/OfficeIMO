@@ -13,7 +13,7 @@ public partial class WordSection {
         IEnumerable<OfficeXmlNode> blocks,
         CancellationToken cancellationToken = default) {
         var elements = new List<WordElement>();
-        foreach (OfficeXmlNode block in blocks) {
+        foreach (OfficeXmlNode block in WordInlineCollections.FlattenBlocks(blocks, expandControls: false)) {
             cancellationToken.ThrowIfCancellationRequested();
             // The typed walk this replaces never matched blocks the package holds untyped.
             if (!block.IsModelElement()) continue;

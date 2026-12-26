@@ -44,9 +44,11 @@ internal static class OfficeFontFaceMatcher {
                 : 0D);
         }
         if (requested.Slant == OfficeFontSlant.Normal) {
-            return (candidate.Slant == OfficeFontSlant.Oblique ? 1 : 2, 0D);
+            return (candidate.Slant == OfficeFontSlant.Oblique ? 1 : 2, Math.Abs(candidate.ObliqueAngleDegrees));
         }
-        return (candidate.Slant == OfficeFontSlant.Normal ? 2 : 1, 0D);
+        if (candidate.Slant == OfficeFontSlant.Normal) return (2, 0D);
+        // CSS matches italic text to an oblique face at 14 degrees.
+        return (1, candidate.Slant == OfficeFontSlant.Oblique ? Math.Abs(candidate.ObliqueAngleDegrees - 14D) : 0D);
     }
 
     private static int CompareWeight(int left, int right, int requested) {

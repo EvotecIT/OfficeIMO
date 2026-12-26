@@ -7,6 +7,9 @@ using static OfficeIMO.Excel.Xlsb.Biff12.XlsbAutoFilterCriteria;
 namespace OfficeIMO.Excel.Xlsb.Read {
     /// <summary>Decodes worksheet AutoFilter columns: equality lists, custom, top 10, dynamic and icon criteria.</summary>
     internal static class XlsbWorksheetAutoFilterReader {
+        /// <summary>The customFilter value SpreadsheetML uses to compare with blank cells.</summary>
+        internal const string BlankText = " ";
+
         internal static XlsbAutoFilterColumn ReadColumn(XlsbRecord record, XlsbAutoFilter autoFilter) {
             if (record.Data.Length != 6) {
                 throw new InvalidDataException($"The BrtBeginFilterColumn record at offset {record.Offset} has invalid payload length {record.Data.Length}.");
@@ -19,7 +22,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 throw new InvalidDataException($"The BrtBeginFilterColumn record at offset {record.Offset} contains an invalid column or reserved flags.");
             }
             return new XlsbAutoFilterColumn(columnId) {
-                HasUnsupportedContent = (flags & 0x0003) != 0
+                HiddenButton = (flags & 0x0001) != 0,
+                HasNoButton = (flags & 0x0002) != 0
             };
         }
 
@@ -41,6 +45,21 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 throw new InvalidDataException($"The BrtFilter record at offset {record.Offset} contains an invalid value.");
             }
             return value;
+        }
+
+        /// <summary>Reads one BrtAFilterDateGroupItem (2.4.5), a checked year, month or other date group of an equality list.</summary>
+        internal static void ReadDateGroup(XlsbRecord record, XlsbAutoFilterColumn column) {
+            if (record.Data.Length != 24) Invalid(record);
+            var cursor = new XlsbBinaryCursor(record.Data);
+            uint year = cursor.ReadUInt16(), month = cursor.ReadUInt16(), day = cursor.ReadUInt32();
+            uint hour = cursor.ReadUInt16(), minute = cursor.ReadUInt16(), second = cursor.ReadUInt16();
+            cursor.Skip(6);
+            uint level = cursor.ReadUInt32();
+            if (level >= DateParts.Length) {
+                column.HasUnsupportedContent = true;
+                return;
+            }
+            column.DateGroups.Add(new[] { year, month, day, hour, minute, second, level });
         }
 
         /// <summary>
@@ -77,6 +96,14 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     if (record.Data.Length != 21 || column.InCustomFilters) Invalid(record);
                     ReadDynamic(record, column);
                     break;
+                case BrtColorFilter: {
+                    if (record.Data.Length != 8 || column.InCustomFilters) Invalid(record);
+                    OfficeXmlNode color = StartCriterion(column, "colorFilter");
+                    if (color.IsNone) break;
+                    color.SetUInt32Attribute("dxfId", BitConverter.ToUInt32(record.Data, 0));
+                    if (BitConverter.ToUInt32(record.Data, 4) == 0U) color.SetBooleanAttribute("cellColor", false);
+                    break;
+                }
                 case BrtIconFilter:
                     if (record.Data.Length != 8 || column.InCustomFilters) Invalid(record);
                     ReadIcon(record, column);
@@ -102,10 +129,12 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 if (cursor.Remaining != 0) Invalid(record);
                 // A string comparison whose text reads as a number would be re-encoded as a numeric one; keep it native.
                 if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double _)) value = null;
-            } else if (valueType is not (0x08 or 0x0C or 0x0E) || record.Data.Length != 10) {
+            } else if (valueType is not (0x08 or BlankValue or NonBlankValue) || record.Data.Length != 10) {
                 Invalid(record);
+            } else if (valueType == BlankValue && filterOperator == "equal" || valueType == NonBlankValue && filterOperator == "notEqual") {
+                value = BlankText;
             }
-            // Boolean, blank and non-blank comparisons have no single SpreadsheetML customFilter value.
+            // Boolean comparisons have no single SpreadsheetML customFilter value.
             OfficeXmlNode custom = column.CriterionMarkup;
             if (value == null || !custom.Is(OfficeXmlNamespaces.SpreadsheetML, "customFilters")
                 || custom.Children().Count >= 2) {

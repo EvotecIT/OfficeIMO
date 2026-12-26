@@ -2,16 +2,16 @@ namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeTiffCodec {
     /// <summary>
-    /// Attempts to decode classic grayscale, RGB, RGBA, or device-CMYK TIFF with unsigned 8/12/16-bit or finite floating 16/24/32/64-bit samples, or packed 1/4-bit grayscale and 1/4/8-bit palette TIFF using
+    /// Attempts to decode grayscale, RGB, RGBA, or device-CMYK TIFF with unsigned 8/12/16-bit or finite floating 16/24/32/64-bit samples, or packed 1/4-bit grayscale and 1/4/8-bit palette TIFF using
     /// chunky or planar strips or tiles with uncompressed, LZW, PackBits, or Deflate payloads.
     /// Bilevel CCITT, baseline eight-bit, extended-sequential eight/twelve-bit and Huffman/arithmetic lossless two-through-sixteen-bit JPEG TIFF
     /// are supported, including bounded legacy compression-6 layouts.
-    /// Floating samples are normalized device components; BigTIFF payloads remain caller-codec responsibilities.
+    /// Floating samples are normalized device components. BigTIFF files hold the same image data behind 64-bit offsets.
     /// </summary>
     public static bool TryDecode(byte[]? encodedBytes, out OfficeRasterImage? image) =>
         TryDecodePage(encodedBytes, 0, options: null, out image);
 
-    /// <summary>Attempts to decode one zero-based page from a bounded classic TIFF container.</summary>
+    /// <summary>Attempts to decode one zero-based page from a bounded TIFF or BigTIFF container.</summary>
     public static bool TryDecodePage(byte[]? encodedBytes, int pageIndex, out OfficeRasterImage? image) =>
         TryDecodePage(encodedBytes, pageIndex, options: null, out image);
 
@@ -27,48 +27,24 @@ internal static partial class OfficeTiffCodec {
         OfficeRasterDecodeOptions effective = options ?? new OfficeRasterDecodeOptions();
         effective.Validate();
         effective.CancellationToken.ThrowIfCancellationRequested();
-        if (!IsTiff(encodedBytes) || encodedBytes == null ||
+        if (!IsTiffOrBigTiff(encodedBytes) || encodedBytes == null ||
             encodedBytes.Length > effective.MaxEncodedBytes ||
             !OfficeTiffStructureValidator.TryValidate(
-                encodedBytes, 0, encodedBytes.Length, effective.CancellationToken)) {
+                encodedBytes, 0, encodedBytes.Length, effective.CancellationToken, allowBigTiff: true)) {
             return false;
         }
         try {
-            bool littleEndian = encodedBytes[0] == (byte)'I';
-            if (ReadUInt16(encodedBytes, 2, littleEndian) != 42) return false;
-            int ifdOffset = ReadOffset(encodedBytes, 4, littleEndian);
+            var layout = new TiffLayout(encodedBytes);
+            bool littleEndian = layout.LittleEndian;
+            int ifdOffset = layout.FirstDirectory;
             var visitedIfds = new System.Collections.Generic.HashSet<int>();
             int currentPageIndex = 0;
             while (ifdOffset != 0) {
                 effective.CancellationToken.ThrowIfCancellationRequested();
                 if (visitedIfds.Count >= MaximumIfdCount || !visitedIfds.Add(ifdOffset) ||
-                    !HasBytes(encodedBytes, ifdOffset, 2)) {
+                    !layout.TryReadDirectory(ifdOffset, effective.CancellationToken, out Dictionary<int, TiffEntry> entries, out int nextIfdOffset)) {
                     return false;
                 }
-                int entryCount = ReadUInt16(encodedBytes, ifdOffset, littleEndian);
-                if (entryCount <= 0 || !HasBytes(encodedBytes, ifdOffset + 2, checked(entryCount * 12 + 4))) return false;
-
-                var entries = new System.Collections.Generic.Dictionary<int, TiffEntry>();
-                int entryOffset = ifdOffset + 2;
-                for (int index = 0; index < entryCount; index++, entryOffset += 12) {
-                    if ((index & 0xFF) == 0) effective.CancellationToken.ThrowIfCancellationRequested();
-                    int tag = ReadUInt16(encodedBytes, entryOffset, littleEndian);
-                    int type = ReadUInt16(encodedBytes, entryOffset + 2, littleEndian);
-                    uint count = ReadUInt32(encodedBytes, entryOffset + 4, littleEndian);
-                    if (count == 0 || count > int.MaxValue || entries.ContainsKey(tag) ||
-                        !HasValidEntryValueRange(
-                            encodedBytes,
-                            type,
-                            (int)count,
-                            entryOffset + 8,
-                            littleEndian)) {
-                        return false;
-                    }
-                    entries.Add(tag, new TiffEntry(type, (int)count, entryOffset + 8));
-                }
-
-                int nextIfdPointerOffset = checked(ifdOffset + 2 + entryCount * 12);
-                int nextIfdOffset = ReadOffset(encodedBytes, nextIfdPointerOffset, littleEndian);
                 if (currentPageIndex != pageIndex) {
                     ifdOffset = nextIfdOffset;
                     currentPageIndex++;
@@ -122,6 +98,9 @@ internal static partial class OfficeTiffCodec {
                     return false;
                 }
 
+                OfficeDeepSamples? deepSamples = effective.DeepSamples;
+                if (deepSamples != null) deepSamples.SourceBits = sampleBits;
+
                 int[]? colorMap = null;
                 if (photometric == 3 &&
                     !TryReadValues(encodedBytes, entries, 320, littleEndian, 3 * (1 << (packedBits == 0 ? 8 : packedBits)), out colorMap)) {
@@ -158,6 +137,10 @@ internal static partial class OfficeTiffCodec {
                     image = OfficeRasterImage.FromOwnedRgba32(width, height, rgba);
                     return true;
                 }
+                // Colors from an ICC profile have eight bits.
+                ushort[]? deep = sampleBytes < 2 || colorProfile != null ? null : OfficeDeepSamples.Allocate(
+                    deepSamples, orientedWidth, orientedHeight, effective.RetainedManagedBytes + encodedBytes.LongLength + rgba.LongLength, source.LongLength);
+                int scale = deep == null ? byte.MaxValue : ushort.MaxValue;
                 for (int y = 0; y < height; y++) {
                     if ((y & 31) == 0) effective.CancellationToken.ThrowIfCancellationRequested();
                     for (int x = 0; x < width; x++) {
@@ -165,29 +148,30 @@ internal static partial class OfficeTiffCodec {
                         int sourcePixel = ((y * width) + x) * samples * sampleBytes;
                         ResolveOrientedPixel(x, y, width, height, orientation, out int targetX, out int targetY);
                         int targetPixel = ((targetY * orientedWidth) + targetX) * 4;
-                        byte red, green, blue, alpha;
+                        int red, green, blue, alpha;
                         if (jpegColor != null) {
                             jpegColor.ConvertPixel(source, sourcePixel, sampleBytes, samples, littleEndian,
-                                alphaIndex, alphaKind, colorComponents, out red, out green, out blue, out alpha);
+                                alphaIndex, alphaKind, colorComponents, scale, out red, out green, out blue, out alpha);
                         } else if (floating) {
                             ConvertFloatingPixel(source, sourcePixel, sampleBytes, littleEndian, photometric,
-                                alphaIndex, alphaKind, colorComponents,
+                                alphaIndex, alphaKind, colorComponents, scale,
                                 out red, out green, out blue, out alpha);
                         } else if (sampleBytes == 2) {
                             ConvertUnsigned16Pixel(source, sourcePixel, littleEndian, photometric, (1 << sampleBits) - 1,
-                                alphaIndex, alphaKind, colorComponents,
+                                alphaIndex, alphaKind, colorComponents, scale,
                                 out red, out green, out blue, out alpha);
                         } else {
                             alpha = alphaIndex >= 0
                                 ? source[sourcePixel + alphaIndex]
-                                : (byte)255;
-                            ConvertPixel(source, sourcePixel, photometric == 6 ? 2 : photometric, alphaKind, alpha, colorMap,
-                                out red, out green, out blue);
+                                : 255;
+                            ConvertPixel(source, sourcePixel, photometric == 6 ? 2 : photometric, alphaKind, (byte)alpha, colorMap,
+                                out byte r, out byte g, out byte b);
+                            red = r; green = g; blue = b;
                             if (colorProfile != null) {
                                 if (photometric == 5) {
                                     for (int channel = 0; channel < 4; channel++) {
                                         byte sample = source[sourcePixel + channel];
-                                        colorComponents![channel] = (alphaKind == 1 ? Unpremultiply(sample, alpha) : sample) / 255D;
+                                        colorComponents![channel] = (alphaKind == 1 ? Unpremultiply(sample, (byte)alpha) : sample) / 255D;
                                     }
                                 } else {
                                     colorComponents![0] = red / 255D;
@@ -199,12 +183,21 @@ internal static partial class OfficeTiffCodec {
                             if (!colorProfile.TryConvert(colorComponents!, renderingIntent, out OfficeColor converted)) return false;
                             red = converted.R; green = converted.G; blue = converted.B;
                         }
-                        rgba[targetPixel] = red;
-                        rgba[targetPixel + 1] = green;
-                        rgba[targetPixel + 2] = blue;
-                        rgba[targetPixel + 3] = alpha;
+                        if (deep != null) {
+                            deep[targetPixel] = (ushort)red;
+                            deep[targetPixel + 1] = (ushort)green;
+                            deep[targetPixel + 2] = (ushort)blue;
+                            deep[targetPixel + 3] = (ushort)alpha;
+                            red = OfficeDeepSamples.ToByte(red); green = OfficeDeepSamples.ToByte(green);
+                            blue = OfficeDeepSamples.ToByte(blue); alpha = OfficeDeepSamples.ToByte(alpha);
+                        }
+                        rgba[targetPixel] = (byte)red;
+                        rgba[targetPixel + 1] = (byte)green;
+                        rgba[targetPixel + 2] = (byte)blue;
+                        rgba[targetPixel + 3] = (byte)alpha;
                     }
                 }
+                if (deepSamples != null) deepSamples.Rgba = deep;
                 image = OfficeRasterImage.FromOwnedRgba32(orientedWidth, orientedHeight, rgba);
                 return true;
             }

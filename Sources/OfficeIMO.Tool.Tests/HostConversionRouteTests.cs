@@ -199,6 +199,7 @@ public sealed class HostConversionRouteTests {
             message.AddRecipient(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("copy@example.test")));
             byte[] attachment = [1, 2, 3];
             message.AddAttachment(new EmailAttachment { FileName = "notes.bin", Content = attachment });
+            message.AddMapiProperty(new MapiProperty(0x1090, MapiPropertyType.Integer32, 2)); // A follow-up flag has no place in EML.
             File.WriteAllBytes(source, message.ToBytes(new EmailSaveOptions { Format = sourceFormat }));
 
             string diagnostics = await ConvertAsync(source, output);
@@ -213,14 +214,14 @@ public sealed class HostConversionRouteTests {
             Assert.Equal("notes.bin", outputAttachment.FileName);
             Assert.Equal(attachment, outputAttachment.Content);
             if (sourceFormat == EmailFileFormat.OutlookMsg) {
-                Assert.Contains("Warning " + EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml,
+                Assert.Contains("Warning " + EmailDiagnosticCodes.SourceMetadataNotRepresentedInEml,
                     diagnostics, StringComparison.Ordinal);
                 byte[] originalOutput = File.ReadAllBytes(output);
                 using var error = new StringWriter();
                 int exit = await OfficeImoToolApp.RunAsync(
                     ["convert", source, output, "--require-no-loss", "--force"], Stream.Null, Stream.Null, error);
                 Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, exit);
-                Assert.Contains("Error " + EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml,
+                Assert.Contains("Error " + EmailDiagnosticCodes.SourceMetadataNotRepresentedInEml,
                     error.ToString(), StringComparison.Ordinal);
                 Assert.Equal(originalOutput, File.ReadAllBytes(output));
             }

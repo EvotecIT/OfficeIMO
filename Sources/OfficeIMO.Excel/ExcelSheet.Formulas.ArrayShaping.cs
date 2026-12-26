@@ -18,6 +18,7 @@ namespace OfficeIMO.Excel {
             if (IsArrayReshapeFunction(function)) return TryEvaluateArrayReshape(function, args, depth, out array);
             var inputs = new FormulaArrayValue[args.Count];
             int cells = 0;
+            FormulaArrayValue? error = null;
             int count = function == "SORTBY" ? 1 : args.Count;
             bool preserveBlanks = function == "TRANSPOSE" && preserveTransposeBlanks;
             for (int index = 0; index < count; index++) {
@@ -25,6 +26,15 @@ namespace OfficeIMO.Excel {
                     preserveScalarValue: preserveBlanks, preserveTransposeBlanks: preserveBlanks)) return false;
                 cells += inputs[index].Length;
                 if (cells > MaxFormulaArrayCells) return false;
+                // An error calculated in place of an argument is the result, while one read from a cell stays in its element.
+                if (inputs[index].IsScalarArgument && inputs[index].First.IsError && !YieldsArray(args[index])
+                    && !TryResolveFormulaRangeReference(args[index], out _, out _, out _, out _, out _)) {
+                    error ??= ArrayError(inputs[index].First.Text!);
+                }
+            }
+            if (error != null) {
+                array = error;
+                return CanEvaluateArguments(args, count, depth);
             }
             switch (function) {
                 case "TRANSPOSE":
@@ -36,6 +46,13 @@ namespace OfficeIMO.Excel {
                 default:
                     return TryStackArrays(inputs, function == "VSTACK", out array);
             }
+        }
+
+        /// <summary>Whether the arguments from an index on can be calculated, without which an error in an earlier one isn't the result.</summary>
+        private bool CanEvaluateArguments(IReadOnlyList<string> args, int start, int depth) {
+            for (int index = start; index < args.Count; index++)
+                if (!string.IsNullOrWhiteSpace(args[index]) && !TryEvaluateArrayValue(args[index], depth + 1, out _)) return false;
+            return true;
         }
 
         private static bool TryTransposeArray(FormulaArrayValue input, bool preserveBlanks, out FormulaArrayValue array) {

@@ -61,6 +61,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double remainingHeight = ResolvePageBodyBottom(pages.Count + 1, pageGeometry) - y;
             HtmlRenderFlowBlock floatAwareBlock = block;
             bool deferredFloat = false;
+            _pagedFloatStartedInRelayout = false;
             if (block.Height > remainingHeight + 0.0001D && remainingHeight > 0.0001D && !HasInternalForcedBreak(block)) {
                 HtmlCssPageGeometry nextPageGeometry = _pageRules.ResolveGeometry(pages.Count + 2, block.PageName, _options);
                 if (SamePageGeometry(pageGeometry, nextPageGeometry)
@@ -97,7 +98,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
             if (TryRelayoutConstrainedOverflow(block,
                 ResolvePageBodyBottom(pages.Count + 1, pageGeometry) - y, contentHeight,
-                pages.Count + 1, pageGeometry, out HtmlRenderFlowBlock constrainedBlock))
+                pages.Count + 1, pageGeometry, out HtmlRenderFlowBlock constrainedBlock, onlyPaintOverflow: deferredFloat || _pagedFloatStartedInRelayout))
                 block = constrainedBlock.ForPagination();
 
             // Auto-height columns need the physical capacity even when their
@@ -236,6 +237,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                                 consumedBoundaries, includeProjectedBoundaries: true)
                                 && footerBreak!.Offset <= blockOffset + 0.0001D) authoredBreak = footerBreak;
                         }
+                        if (authoredBreak == null && !finishedTableFooter
+                            && TryGetNextForcedBreak(block.ForcedBreaks, blockOffset, out HtmlRenderForcedBreak? gapBreak, out int inspectedGapBreaks,
+                                consumedBoundaries, includeProjectedBoundaries: true)
+                            && gapBreak!.GapBefore > 0D && blockOffset >= gapBreak.Offset - gapBreak.GapBefore - 0.0001D) {
+                            // The page ends in the gap before a forced break, so this page change is that break.
+                            ChargeLayoutOperations(inspectedGapBreaks, "page gap boundary cursor");
+                            blockOffset = gapBreak.Offset;
+                            authoredBreak = gapBreak;
+                        }
                         // A wrapper can contain content after the completed table.
                         // Let that content use the space after its final footer.
                         if (finishedTableFooter
@@ -317,7 +327,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             BeginPage(currentPageName);
             CommitPage(pages, visuals, pageGeometry, currentPageName);
         }
-        return new HtmlRenderDocument(HtmlRenderMode.Paged, ApplyPageMarginContent(ProjectRelativePagedPaint(pages)), _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
+        IReadOnlyList<HtmlRenderPage> finished = ApplyPageMarginContent(ProjectRelativePagedPaint(pages));
+        // Print fitting may lay the pages out again, so it draws their effects once it knows that they are final.
+        if (!CapturePrintLayoutBoxes) finished = ProjectPaintEffects(finished);
+        return new HtmlRenderDocument(HtmlRenderMode.Paged, finished, _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
     }
 
 }

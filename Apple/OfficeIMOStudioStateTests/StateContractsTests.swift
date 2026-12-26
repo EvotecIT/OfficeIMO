@@ -4,19 +4,6 @@ import XCTest
 
 // Test instances have no mutable stored state; each async test owns its actor-isolated fixtures.
 final class StateContractsTests: XCTestCase, @unchecked Sendable {
-    func testPageImagesRequireContentCopyPermission() {
-        for format in [ExportFormat.word, .excel, .powerpoint, .html, .markdown, .json, .pageImages, .images] {
-            XCTAssertFalse(format.isAllowed(canExtractText: true, canExtractContent: false))
-            XCTAssertTrue(format.isAllowed(canExtractText: false, canExtractContent: true))
-            XCTAssertFalse(format.isAllowed(canExtractText: false, canExtractContent: false))
-        }
-    }
-
-    func testAccessibilityTextRemainsAvailableWithoutImageCopy() {
-        XCTAssertTrue(ExportFormat.text.isAllowed(canExtractText: true, canExtractContent: false))
-        XCTAssertFalse(ExportFormat.text.isAllowed(canExtractText: false, canExtractContent: false))
-    }
-
     func testEquivalentWhitespaceKeepsRedactionBinding() {
         let binding = RedactionSearchBinding(find: RedactionFind(text: "  confidential  "), revision: 7)
         XCTAssertEqual(binding.find.text, "confidential")

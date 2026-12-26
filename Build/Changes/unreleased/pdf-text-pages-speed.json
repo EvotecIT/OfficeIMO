@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 4807,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "PDF pages full of text turn into pictures about 7 to 13% faster and need a third to almost half less memory when their fonts are CFF fonts. The pictures are unchanged."
+}

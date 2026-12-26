@@ -162,13 +162,15 @@ internal static partial class OfficePngWriter {
     /// <param name="writeScanlines">
     /// Writes every row, each preceded by its filter byte, into the zero-filled buffer starting at the given offset.
     /// </param>
+    /// <param name="paletteAlpha">Opacity of each palette entry, or null for an opaque palette.</param>
     internal static byte[] EncodeStoredScanlines(
         int width,
         int height,
         int bitDepth,
         int colorType,
         byte[]? rgbPalette,
-        Action<byte[], int> writeScanlines) {
+        Action<byte[], int> writeScanlines,
+        byte[]? paletteAlpha = null) {
         long rowPayloadBytes;
         if (colorType == 3) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
@@ -189,7 +191,7 @@ internal static partial class OfficePngWriter {
         ArgumentNullException.ThrowIfNull(writeScanlines);
         int scanlineLength = checked((int)((rowPayloadBytes + 1L) * height));
         return AssemblePng(width, height, bitDepth, colorType, rgbPalette, compressed: null, storedScanlines: null,
-            scanlineLength, writeScanlines);
+            scanlineLength, writeScanlines, colorType == 3 ? paletteAlpha : null);
     }
 
     private static byte[] AssembleScanlines(
@@ -221,12 +223,14 @@ internal static partial class OfficePngWriter {
         byte[]? compressed,
         byte[]? storedScanlines,
         int writtenScanlineLength = 0,
-        Action<byte[], int>? writeScanlines = null) {
+        Action<byte[], int>? writeScanlines = null,
+        byte[]? paletteAlpha = null) {
         byte[] scanlines = storedScanlines ?? Array.Empty<byte>();
         int scanlineLength = writeScanlines is null ? scanlines.Length : writtenScanlineLength;
         int storedBlocks = Math.Max(1, (scanlineLength + 65534) / 65535);
         int idatLength = compressed?.Length ?? checked(2 + storedBlocks * 5 + scanlineLength + 4);
         int paletteChunk = palette is null ? 0 : checked(12 + palette.Length);
+        if (paletteAlpha is not null) paletteChunk = checked(paletteChunk + 12 + paletteAlpha.Length);
         byte[] png = new byte[checked(PngSignature.Length + 25 + paletteChunk + 12 + idatLength + 12)];
         Buffer.BlockCopy(PngSignature, 0, png, 0, PngSignature.Length);
         int position = PngSignature.Length;
@@ -242,6 +246,12 @@ internal static partial class OfficePngWriter {
             Buffer.BlockCopy(palette, 0, png, data, palette.Length);
             position = data + palette.Length;
             CompleteChunk(png, ref position, data, palette.Length);
+        }
+        if (paletteAlpha is not null) {
+            data = BeginChunk(png, ref position, "tRNS", paletteAlpha.Length);
+            Buffer.BlockCopy(paletteAlpha, 0, png, data, paletteAlpha.Length);
+            position = data + paletteAlpha.Length;
+            CompleteChunk(png, ref position, data, paletteAlpha.Length);
         }
         data = BeginChunk(png, ref position, "IDAT", idatLength);
         if (compressed is not null) {

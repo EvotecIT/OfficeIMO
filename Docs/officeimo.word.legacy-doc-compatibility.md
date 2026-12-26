@@ -33,7 +33,7 @@ that decode to those values, including the Western fallback when font metadata
 is absent. Font charset 0 or 1 with an unqualified language fallback retains its
 loss report. Decoded code points alone do not qualify their font appearance.
 
-The [independent Word 6 note fixture](../Sources/OfficeIMO.TestAssets/Documents/LegacyDocCorpus/word69-notes/apache-openoffice-4.1.17-notes.oracle.json) qualifies both note kinds, anchors, multiple paragraphs, literal tabs and selected formatting in the actual binary input. Independent Word 95 qualification covers automatic footnotes. Word 95 endnotes have binary-grammar regression coverage; qualification against an independently produced original remains [open](ROADMAP.md#legacy-word-note-qualification).
+The [independent Word 6 note fixture](../Sources/OfficeIMO.TestAssets/Documents/LegacyDocCorpus/word69-notes/apache-openoffice-4.1.17-notes.oracle.json) qualifies both note kinds, anchors, multiple paragraphs, literal tabs and selected formatting in the actual binary input. Independent Word 95 qualification covers automatic footnotes. Word 95 endnotes have binary-grammar regression coverage; qualification against an independently produced original remains [open](Roadmap/word.md#legacy-documents).
 
 Supported page-count, date/time, document-property, `FILENAME` and `STYLEREF` fields retain their editable representation. Filename and style references retain the source instruction, switches and cached text. Cached result runs retain their formatting and revision marks in DOCX. A style reference without a matching projected source style is reported explicitly. Unsupported or localized field instructions retain cached text under an explicit loss policy. Import does not evaluate fields.
 
@@ -129,6 +129,8 @@ A readable feature is not automatically writable to DOC. DOCX can represent a br
 ## Native DOC write capability
 
 The native writer covers the tested binary subset, including paragraphs and runs, common formatting, styles, sections and page setup, supported headers and footers, simple tables and supported nesting, bookmarks, supported hyperlinks and static fields, footnotes and endnotes, and scalar document properties.
+
+Each run and style keeps its separate fonts for Latin, other Western, East Asian and complex scripts. List levels that a document leaves undefined are written without a number, and a paragraph with an undefined style uses Normal. A comment that no text refers to, a picture bullet and a link from a numbering definition to a list style have no DOC equivalent: strict saving refuses them, and saving with `LossPolicy = OfficeLossPolicy.Report` leaves them out and reports them. A linked list style keeps its levels.
 
 Default, first-page, and even-page headers and footers retain supported tables as editable rows and cells, alongside ordinary story paragraphs. Their tables use the same width, merge, border, palette-shading, nesting, and formatting limits as body tables. Hyperlinks and inline pictures resolve against the containing header or footer part, including pictures within supported nested tables.
 

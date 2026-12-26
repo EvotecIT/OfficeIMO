@@ -18,6 +18,70 @@ public sealed class ZipEncryptionTests {
         foreach (ArchiveMemberData entry in entries) Assert.Equal(ReadInput(entry.RelativePath), entry.Data);
     }
 
+    // 7-Zip writes WinZip AES as AE-2. libarchive writes AE-1, with the CRC, for all but the smallest members.
+    [Theory]
+    [InlineData("bzip2-zipcrypto-7zip.zip", ArchiveCompression.BZip2)]
+    [InlineData("bzip2-aes128-7zip.zip", ArchiveCompression.BZip2)]
+    [InlineData("bzip2-aes256-libarchive.zip", ArchiveCompression.BZip2)]
+    [InlineData("deflate64-zipcrypto-7zip.zip", ArchiveCompression.Deflate64)]
+    [InlineData("deflate64-aes256-7zip.zip", ArchiveCompression.Deflate64)]
+    [InlineData("lzma-zipcrypto-7zip.zip", ArchiveCompression.Lzma)]
+    [InlineData("lzma-aes192-7zip.zip", ArchiveCompression.Lzma)]
+    [InlineData("ppmd-aes128-7zip.zip", ArchiveCompression.Ppmd)]
+    [InlineData("xz-zipcrypto-7zip.zip", ArchiveCompression.Xz)]
+    [InlineData("xz-aes256-7zip.zip", ArchiveCompression.Xz)]
+    [InlineData("zstd-zipcrypto-libarchive.zip", ArchiveCompression.Zstandard)]
+    [InlineData("zstd-aes128-libarchive.zip", ArchiveCompression.Zstandard)]
+    [InlineData("zstd-aes256-libarchive.zip", ArchiveCompression.Zstandard)]
+    public void ReadsEveryCompressionMethodUnderEncryption(string fixture, ArchiveCompression method) {
+        using ArchiveReader reader = ArchiveReader.Open(new MemoryStream(ReadFixture(fixture)), new ArchiveReaderOptions { Password = Password });
+        Assert.Equal(new[] { "empty.bin", "text.txt", "tiny.txt" }, reader.Entries.Select(entry => entry.RawName).OrderBy(name => name, StringComparer.Ordinal));
+        Assert.Equal(method, reader.Entries.Single(entry => entry.RawName == "text.txt").Compression);
+        Assert.All(reader.Verify().Members, member => Assert.Equal(ArchiveVerificationStatus.Verified, member.Status));
+        Assert.All(reader.ReadFiles(), file => Assert.Equal(ReadInput(file.Entry.RawName), file.Bytes.ToArray()));
+        foreach (ArchiveEntry entry in reader.Entries) {
+            using Stream opened = reader.OpenRead(entry.Ordinal);
+            using var content = new MemoryStream();
+            opened.CopyTo(content);
+            Assert.Equal(ReadInput(entry.RawName), content.ToArray());
+        }
+    }
+
+    [Fact]
+    public void RenamingKeepsAnEncryptedMemberReadable() {
+        using var fixtures = new ArchiveFixtures();
+        string path = fixtures.Package(ReadFixture("zstd-aes256-libarchive.zip"));
+        ArchiveEditor.Update(path, edits => edits.Rename(0, "renamed.txt"));
+        using ArchiveReader reader = ArchiveReader.Open(path, new ArchiveReaderOptions { Password = Password });
+        ArchiveEntry renamed = reader.Entries.Single(entry => entry.RawName == "renamed.txt");
+        Assert.Equal(ArchiveCompression.Zstandard, renamed.Compression);
+        using var content = new MemoryStream();
+        reader.CopyTo(renamed.Ordinal, content);
+        Assert.Equal(ReadInput("text.txt"), content.ToArray());
+    }
+
+    // About one wrong password in 256 passes ZipCrypto's check byte, and then only the decoder can tell.
+    [Theory]
+    [InlineData("bzip2-zipcrypto-7zip.zip")]
+    [InlineData("deflate64-zipcrypto-7zip.zip")]
+    [InlineData("lzma-zipcrypto-7zip.zip")]
+    [InlineData("xz-zipcrypto-7zip.zip")]
+    [InlineData("zstd-zipcrypto-libarchive.zip")]
+    public void AWrongPasswordThatPassesTheCheckByteIsStillReportedAsWrong(string fixture) {
+        byte[] archive = ReadFixture(fixture);
+        ZipMember member = FindMember(archive, "text.txt");
+        byte check = (ushort)(archive[member.Central + 8] & 8) != 0 ? archive[member.Central + 13] : archive[member.Central + 19];
+        string[] passing = Enumerable.Range(0, 2000).Select(number => "guess" + number)
+            .Where(guess => DecryptZipCrypto(archive, member.Payload, 12, guess)[11] == check).ToArray();
+        Assert.NotEmpty(passing);
+        foreach (string guess in passing) {
+            using ArchiveReader reader = ArchiveReader.Open(new MemoryStream(archive), new ArchiveReaderOptions { Password = guess });
+            int ordinal = reader.Entries.Single(entry => entry.RawName == "text.txt").Ordinal;
+            Assert.Equal(OfficePasswordFailureReason.Incorrect,
+                Assert.Throws<OfficePasswordException>(() => reader.CopyTo(ordinal, Stream.Null)).Reason);
+        }
+    }
+
     [Fact]
     public void ZipCryptoWithADataDescriptorChecksTheTimeByte() {
         // Info-ZIP reading standard input writes a descriptor and puts the time's high byte in the encryption header.
@@ -77,10 +141,13 @@ public sealed class ZipEncryptionTests {
         }
     }
 
-    [Fact]
-    public void ChangedAesCiphertextFailsAuthenticationAtTheCode() {
-        byte[] archive = ReadFixture("aes256-7zip.zip");
-        ZipMember member = FindMember(archive, "mixed.bin");
+    [Theory]
+    [InlineData("aes256-7zip.zip")]
+    [InlineData("xz-aes256-7zip.zip")]
+    [InlineData("zstd-aes256-libarchive.zip")]
+    public void ChangedAesCiphertextFailsAuthenticationAtTheCode(string fixture) {
+        byte[] archive = ReadFixture(fixture);
+        ZipMember member = FindMember(archive, "text.txt");
         archive[member.Payload + 16 + 2 + 100] ^= 0x01;
         OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveFormatReader.ReadZip(archive, new ArchiveMemberReadOptions { Password = Password }));
@@ -128,6 +195,20 @@ public sealed class ZipEncryptionTests {
     }
 
     [Fact]
+    public void AMemberWithoutItsAesFieldIsReportedAsDamaged() {
+        using var output = new MemoryStream();
+        TestArchives.Write(ArchiveFormat.Zip, output, new[] { ArchiveWriteEntry.File("text.txt", new byte[] { 1 }) },
+            new ZipArchiveWriterOptions { Password = Password });
+        byte[] archive = output.ToArray();
+        ZipMember member = FindMember(archive, "text.txt");
+        int extra = member.Central + 46 + "text.txt".Length;
+        Assert.Equal(0x9901, ReadUInt16(archive, extra));
+        archive[extra] = 0x02;
+        using ArchiveReader reader = ArchiveReader.Open(new MemoryStream(archive), new ArchiveReaderOptions { Password = Password });
+        Assert.Equal(OfficeDiagnosticSeverity.Error, Assert.Single(reader.Entries).Diagnostic?.Severity);
+    }
+
+    [Fact]
     public void StrongEncryptionIsReportedAsUnsupported() {
         byte[] archive = ReadFixture("zipcrypto-7zip.zip");
         ZipMember member = FindMember(archive, "text.txt");
@@ -142,6 +223,11 @@ public sealed class ZipEncryptionTests {
     [InlineData("zipcrypto-7zip.zip")]
     [InlineData("zipcrypto-infozip.zip")]
     [InlineData("aes128-7zip.zip")]
+    [InlineData("bzip2-zipcrypto-7zip.zip")]
+    [InlineData("deflate64-zipcrypto-7zip.zip")]
+    [InlineData("lzma-zipcrypto-7zip.zip")]
+    [InlineData("xz-zipcrypto-7zip.zip")]
+    [InlineData("zstd-zipcrypto-libarchive.zip")]
     public void FlippedBitsFailWithTypedErrorsOnly(string fixture) {
         byte[] original = ReadFixture(fixture);
         var random = new Random(5);
@@ -163,7 +249,7 @@ public sealed class ZipEncryptionTests {
         }
     }
 
-    private readonly struct ZipMember {
+    internal readonly struct ZipMember {
         internal ZipMember(int central, int local, int nameLength, long payload, long compressedSize) {
             Central = central; Local = local; NameLength = nameLength; Payload = payload; CompressedSize = compressedSize;
         }
@@ -188,7 +274,7 @@ public sealed class ZipEncryptionTests {
         Assert.Equal(content, entry.Data);
     }
 
-    private static ZipMember FindMember(byte[] archive, string name) {
+    internal static ZipMember FindMember(byte[] archive, string name) {
         int end = archive.Length - 22;
         while (ReadUInt32(archive, end) != 0x06054b50) end--;
         int cursor = (int)ReadUInt32(archive, end + 16);
@@ -232,18 +318,7 @@ public sealed class ZipEncryptionTests {
     /// <summary>A one-member ZIP whose Deflate payload is encrypted with traditional ZipCrypto (APPNOTE 6.1).</summary>
     private static byte[] ZipCryptoArchive(string name, byte[] content, byte[] deflated) {
         uint crc = Crc32(content);
-        uint[] keys = { 0x12345678, 0x23456789, 0x34567890 };
-        foreach (byte value in Encoding.UTF8.GetBytes(Password)) UpdateKeys(keys, value);
-        var plain = new byte[12 + deflated.Length];
-        for (int index = 0; index < 11; index++) plain[index] = (byte)(index * 37 + 11);
-        plain[11] = (byte)(crc >> 24);
-        Buffer.BlockCopy(deflated, 0, plain, 12, deflated.Length);
-        var cipher = new byte[plain.Length];
-        for (int index = 0; index < plain.Length; index++) {
-            uint temp = (keys[2] | 2) & 0xFFFF;
-            cipher[index] = (byte)(plain[index] ^ (byte)((temp * (temp ^ 1)) >> 8));
-            UpdateKeys(keys, plain[index]);
-        }
+        byte[] cipher = EncryptZipCrypto(deflated, crc, Password);
 
         byte[] nameBytes = Encoding.UTF8.GetBytes(name);
         var zip = new MemoryStream();
@@ -272,6 +347,36 @@ public sealed class ZipEncryptionTests {
         return zip.ToArray();
     }
 
+    /// <summary>Encrypts a ZipCrypto payload, header included, without the library's own cipher.</summary>
+    internal static byte[] EncryptZipCrypto(byte[] payload, uint crc, string password) {
+        uint[] keys = { 0x12345678, 0x23456789, 0x34567890 };
+        foreach (byte value in Encoding.UTF8.GetBytes(password)) UpdateKeys(keys, value);
+        var plain = new byte[12 + payload.Length];
+        for (int index = 0; index < 11; index++) plain[index] = (byte)(index * 37 + 11);
+        plain[11] = (byte)(crc >> 24);
+        Buffer.BlockCopy(payload, 0, plain, 12, payload.Length);
+        var cipher = new byte[plain.Length];
+        for (int index = 0; index < plain.Length; index++) {
+            uint temp = (keys[2] | 2) & 0xFFFF;
+            cipher[index] = (byte)(plain[index] ^ (byte)((temp * (temp ^ 1)) >> 8));
+            UpdateKeys(keys, plain[index]);
+        }
+        return cipher;
+    }
+
+    /// <summary>Decrypts the start of a ZipCrypto payload without the library's own cipher.</summary>
+    internal static byte[] DecryptZipCrypto(byte[] archive, long payload, int count, string password) {
+        uint[] keys = { 0x12345678, 0x23456789, 0x34567890 };
+        foreach (byte value in Encoding.UTF8.GetBytes(password)) UpdateKeys(keys, value);
+        var plain = new byte[count];
+        for (int index = 0; index < count; index++) {
+            uint temp = (keys[2] | 2) & 0xFFFF;
+            plain[index] = (byte)(archive[payload + index] ^ (byte)((temp * (temp ^ 1)) >> 8));
+            UpdateKeys(keys, plain[index]);
+        }
+        return plain;
+    }
+
     private static void UpdateKeys(uint[] keys, byte value) {
         keys[0] = Crc32Byte(keys[0], value);
         keys[1] = (keys[1] + (keys[0] & 0xFF)) * 134775813 + 1;
@@ -284,7 +389,7 @@ public sealed class ZipEncryptionTests {
         return crc;
     }
 
-    private static uint Crc32(byte[] data) {
+    internal static uint Crc32(byte[] data) {
         uint crc = 0xFFFFFFFF;
         foreach (byte value in data) {
             crc ^= value;
@@ -293,7 +398,7 @@ public sealed class ZipEncryptionTests {
         return ~crc;
     }
 
-    private static ushort ReadUInt16(byte[] data, int offset) => (ushort)(data[offset] | data[offset + 1] << 8);
+    internal static ushort ReadUInt16(byte[] data, int offset) => (ushort)(data[offset] | data[offset + 1] << 8);
     private static uint ReadUInt32(byte[] data, int offset) => (uint)(data[offset] | data[offset + 1] << 8 | data[offset + 2] << 16 | data[offset + 3] << 24);
     private static void WriteUInt32(byte[] data, int offset, uint value) {
         for (int index = 0; index < 4; index++) data[offset + index] = (byte)(value >> (8 * index));

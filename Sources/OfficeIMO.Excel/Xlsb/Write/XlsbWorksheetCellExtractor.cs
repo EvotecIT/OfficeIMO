@@ -11,24 +11,25 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ExcelDocument document,
             ExcelSheet sheet,
             XlsbSheet sourceSheet,
-            int availableCellFormatCount, IXlsbFormulaEncodingContext? formulas = null, XlsbCellTextRuns? textRuns = null) {
+            int availableCellFormatCount, IXlsbFormulaEncodingContext? formulas = null, XlsbCellTextRuns? textRuns = null,
+            uint dynamicArrayIndex = 0U, XlsbRichTextFontTable? richText = null) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(sheet);
             ArgumentNullException.ThrowIfNull(sourceSheet);
 
             ThrowIfUnsupportedWorksheetMutation(sheet, sourceSheet);
-            return ExtractCore(document, sheet, sourceSheet, availableCellFormatCount, formulas, textRuns: textRuns);
+            return ExtractCore(document, sheet, sourceSheet, availableCellFormatCount, formulas, richText, textRuns, dynamicArrayIndex);
         }
 
         internal static IReadOnlyList<XlsbWriteCell> ExtractNew(
             ExcelDocument document,
             ExcelSheet sheet, IXlsbFormulaEncodingContext? formulas = null, XlsbRichTextFontTable? richText = null,
-            XlsbCellTextRuns? textRuns = null) {
+            XlsbCellTextRuns? textRuns = null, uint dynamicArrayIndex = Biff12.XlsbDynamicArrayMetadata.CreatedIndex) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(sheet);
 
             ThrowIfUnsupportedNewWorksheetContent(sheet);
-            return ExtractCore(document, sheet, sourceSheet: null, availableCellFormatCount: null, formulas, richText, textRuns);
+            return ExtractCore(document, sheet, sourceSheet: null, availableCellFormatCount: null, formulas, richText, textRuns, dynamicArrayIndex);
         }
 
         private static IReadOnlyList<XlsbWriteCell> ExtractCore(
@@ -36,12 +37,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ExcelSheet sheet,
             XlsbSheet? sourceSheet,
             int? availableCellFormatCount, IXlsbFormulaEncodingContext? formulas, XlsbRichTextFontTable? richText = null,
-            XlsbCellTextRuns? textRuns = null) {
-            textRuns = richText?.TextRuns ?? textRuns
-                ?? XlsbCellTextRuns.ForWorkbook(document);
+            XlsbCellTextRuns? textRuns = null, uint dynamicArrayIndex = 0U) {
+            textRuns ??= richText?.TextRuns ?? XlsbCellTextRuns.ForWorkbook(document);
             var sourceCells = sourceSheet?.Cells.ToDictionary(cell => (cell.Row, cell.Column))
                 ?? new Dictionary<(int Row, int Column), XlsbCell>();
             var visitedSourceCells = new HashSet<(int Row, int Column)>();
+            // No unreadable formula was left when the cells moved, so a cell that looks like the result of one is another cell.
+            bool unreadReplaced = sourceSheet != null && document.MovedXlsbCellsWithoutUnreadableFormulas(sheet);
             var result = new List<XlsbWriteCell>();
             IReadOnlyDictionary<string, string> resolvedFormulaTexts = sheet.BuildResolvedFormulaTextMap();
             ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
@@ -68,7 +70,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         allowNewStyles: sourceSheet == null,
                         availableCellFormatCount);
                     if (sourceCell != null
-                        && CellMatchesSource(sheet, cell, sourceCell, resolvedFormulaTexts, textRuns)) {
+                        && !(unreadReplaced && sourceCell.FormulaBytes != null && sourceCell.FormulaText == null)
+                        && CellMatchesSource(sheet, cell, sourceCell, resolvedFormulaTexts, formulas, textRuns)) {
                         var preserved = XlsbWriteCell.PreserveSource(sourceCell, styleIndex);
                         result.Add(formulas?.RebindSourceCell(preserved) ?? preserved);
                         sequentialColumn = cellColumn + 1;
@@ -90,8 +93,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             if (sourceSheet != null) {
+                // An empty cell with the default format may be left out of the model. A formatted one is there unless it was
+                // removed or moved.
+                var rows = new HashSet<uint>(grid.Rows.Select(static row => row.RowIndex ?? 0U));
                 foreach (XlsbCell sourceCell in sourceSheet.Cells) {
-                    if (sourceCell.Kind == XlsbCellValueKind.Blank
+                    if (sourceCell.Kind == XlsbCellValueKind.Blank && sourceCell.FormulaBytes == null && sourceCell.StyleIndex == 0U
+                        && rows.Contains((uint)sourceCell.Row)
                         && !visitedSourceCells.Contains((sourceCell.Row, sourceCell.Column))) {
                         result.Add(XlsbWriteCell.PreserveSource(sourceCell));
                     }
@@ -102,7 +109,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 int row = left.Row.CompareTo(right.Row);
                 return row != 0 ? row : left.Column.CompareTo(right.Column);
             });
-            return ApplyArrayFormulaGroups(sheet, sheetData, result, formulas).AsReadOnly();
+            return ApplyArrayFormulaGroups(document, sheet, sheetData, result, formulas, dynamicArrayIndex).AsReadOnly();
         }
 
         // Worksheet parts that a feature writer encodes or that the rewrite validates separately: the DrawingML
@@ -129,17 +136,35 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorksheetPart, sheet,
                     $"Native XLSB rewriting currently cannot modify {unsupportedPart} on worksheet '{sheet.Name}'; save as .xlsx to retain that change.");
             }
-            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Layout, sheet, () => XlsbWorksheetGeometryProjector.ValidateUnchanged(sheet, sourceSheet));
-            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.SheetProperties, sheet,
-                () => XlsbWorksheetPropertiesProjector.ValidateUnchanged(sheet, sourceSheet.Properties));
-            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.SheetProtection, sheet,
-                () => XlsbWorksheetProtectionProjector.ValidateUnchanged(sheet, sourceSheet.Protection));
-            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PrintSettings, sheet, () => XlsbWorksheetPrintSettingsProjector.ValidateUnchanged(
-                sheet,
-                sourceSheet.PrintOptions,
-                sourceSheet.PageMargins,
-                sourceSheet.PageSetup,
-                sourceSheet.HeaderFooter));
+            string? unsupported = XlsbWorksheetContent.FindUnsupported(sheet);
+            if (unsupported != null) {
+                XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.WorksheetElement, sheet,
+                    $"Native XLSB rewriting cannot write worksheet metadata '{unsupported}' on worksheet '{sheet.Name}'; save as .xlsx to retain that change.");
+            }
+        }
+
+        /// <summary>
+        /// The cells whose formula could not be read and that still show what was loaded, so that the rewrite keeps their
+        /// records. The model holds only the last result of such a formula.
+        /// </summary>
+        internal static ISet<(int Row, int Column)> FindKeptUnreadFormulas(ExcelDocument document, ExcelSheet sheet, XlsbSheet sourceSheet, XlsbCellTextRuns textRuns) {
+            var result = new HashSet<(int Row, int Column)>();
+            Dictionary<(int Row, int Column), XlsbCell> unread = sourceSheet.Cells
+                .Where(static cell => cell.FormulaBytes != null && cell.FormulaText == null)
+                .ToDictionary(static cell => (cell.Row, cell.Column));
+            if (unread.Count == 0 || document.MovedXlsbCellsWithoutUnreadableFormulas(sheet)) return result;
+            IReadOnlyDictionary<string, string> formulaTexts = sheet.BuildResolvedFormulaTextMap();
+            foreach (ExcelGridRow row in sheet.GetOrCreateSheetData().Rows) {
+                int column = 1;
+                foreach (ExcelGridCell source in row.Cells()) {
+                    var cell = new CellMarkup(source.Markup);
+                    ParseCellReference(cell.Reference, row.RowIndex ?? 0U, column, out int cellRow, out int cellColumn);
+                    column = cellColumn + 1;
+                    if (unread.TryGetValue((cellRow, cellColumn), out XlsbCell? loaded)
+                        && CellMatchesSource(sheet, cell, loaded, formulaTexts, formulas: null, textRuns)) result.Add((cellRow, cellColumn));
+                }
+            }
+            return result;
         }
 
         private static XlsbWriteCell? ConvertCell(
@@ -218,10 +243,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbCellTextRuns textRuns) {
             string formulaText = GetResolvedFormulaText(cell, resolvedFormulaTexts);
             byte[] formulaPayload;
-            if (sourceCell?.FormulaBytes != null
+            bool unchanged = sourceCell?.FormulaBytes != null
                 && !string.IsNullOrWhiteSpace(sourceCell.FormulaText)
-                && string.Equals(sourceCell.FormulaText, formulaText, StringComparison.Ordinal)) {
-                formulaPayload = sourceCell.FormulaPayloadBytes
+                && MatchesSource(formulas, sourceCell.FormulaText, formulaText);
+            if (unchanged) {
+                formulaPayload = sourceCell!.FormulaPayloadBytes
                     ?? throw new InvalidDataException($"The preserved XLSB formula at {ToAddress(row, column)} has no complete formula payload.");
                 formulaPayload = formulas?.RebindSourceFormula(formulaPayload) ?? formulaPayload;
             } else {
@@ -235,7 +261,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
             }
 
-            if (XlsbWorkbookMarkup.ReadBoolean(cell.Formula, "ca") == true && (sourceCell?.FormulaBytes == null || sourceCell.FormulaText != formulaText)) { formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2; }
+            if (XlsbWorkbookMarkup.ReadBoolean(cell.Formula, "ca") == true && !unchanged) { formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2; }
             if (cell.Value.IsNone && cell.InlineString.IsNone) {
                 formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2;
                 return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.FormulaText, string.Empty, formulaPayload);
@@ -275,6 +301,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.FormulaNumber, 0D, formulaPayload);
         }
 
+        private static bool MatchesSource(IXlsbFormulaEncodingContext? formulas, string? source, string? current) =>
+            formulas?.MatchesSource(source, current) ?? string.Equals(source, current, StringComparison.Ordinal);
+
         private static string GetResolvedFormulaText(
             CellMarkup cell,
             IReadOnlyDictionary<string, string> resolvedFormulaTexts) {
@@ -289,6 +318,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             CellMarkup cell,
             XlsbCell sourceCell,
             IReadOnlyDictionary<string, string> resolvedFormulaTexts,
+            IXlsbFormulaEncodingContext? formulas,
             XlsbCellTextRuns textRuns) {
             string? currentFormula = cell.Formula.IsNone
                 ? null
@@ -296,7 +326,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (sourceCell.FormulaBytes != null) {
                 if (sourceCell.FormulaText == null) {
                     if (currentFormula != null) return false;
-                } else if (!string.Equals(sourceCell.FormulaText, currentFormula, StringComparison.Ordinal)) {
+                } else if (!MatchesSource(formulas, sourceCell.FormulaText, currentFormula)) {
                     return false;
                 }
             } else if (currentFormula != null) {
@@ -304,6 +334,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             string rawValue = cell.Value.InnerText;
+            // The same stored value means something else in another type, such as 5 and the fifth shared string.
+            bool sameType = sourceCell.Kind switch {
+                XlsbCellValueKind.Number => cell.DataType is null or "n",
+                XlsbCellValueKind.Boolean => cell.DataType == "b",
+                XlsbCellValueKind.Error => cell.DataType == "e",
+                XlsbCellValueKind.Text => cell.DataType is "s" or "str" or "inlineStr",
+                _ => true
+            };
+            if (!sameType) return false;
             switch (sourceCell.Kind) {
                 case XlsbCellValueKind.Blank:
                     return string.IsNullOrEmpty(rawValue)

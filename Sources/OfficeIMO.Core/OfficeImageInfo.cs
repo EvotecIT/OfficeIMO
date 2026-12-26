@@ -60,6 +60,9 @@ public sealed class OfficeImageInfo {
     /// </summary>
     public int? JpegComponentCount { get; internal set; }
 
+    /// <summary>Bits per sample declared by a JPEG frame header, or zero.</summary>
+    internal int JpegSampleBits { get; set; }
+
     /// <summary>
     /// Raw TIFF PhotometricInterpretation (tag 262) from the first image directory.
     /// Null means absent, malformed, duplicated, or not TIFF. For example, 2 declares RGB

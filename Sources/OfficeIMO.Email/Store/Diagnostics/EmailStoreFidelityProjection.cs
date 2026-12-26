@@ -5,32 +5,32 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Projects Store-specific diagnostics into the common fidelity contract.</summary>
 internal static class EmailStoreFidelityProjection {
     /// <summary>Explains which loss stopped an operation whose policy is Fail, and how to accept it.</summary>
-    internal static string BlockedMessage(string operation, IEnumerable<EmailStoreDiagnostic> diagnostics) {
+    internal static string BlockedMessage(string operation, IEnumerable<EmailDiagnostic> diagnostics) {
         return string.Concat(operation, " reported a loss and LossPolicy is Fail, so nothing was written.", FirstLoss(diagnostics),
             " Set LossPolicy to Report to keep the result and its loss report.");
     }
 
     /// <summary>Explains why an export where every message failed wrote no mailbox.</summary>
-    internal static string NothingWrittenMessage(IEnumerable<EmailStoreDiagnostic> diagnostics) =>
+    internal static string NothingWrittenMessage(IEnumerable<EmailDiagnostic> diagnostics) =>
         string.Concat("Every selected message failed, so nothing was written.", FirstLoss(diagnostics));
 
     /// <summary>Explains which loss a directory export met after writing the messages that kept their content.</summary>
-    internal static string IncompleteMessage(int written, int attempted, IEnumerable<EmailStoreDiagnostic> diagnostics) =>
+    internal static string IncompleteMessage(int written, int attempted, IEnumerable<EmailDiagnostic> diagnostics) =>
         string.Concat("The export reported a loss and LossPolicy is Fail. It wrote ", written.ToString(CultureInfo.InvariantCulture), " of ",
             attempted.ToString(CultureInfo.InvariantCulture), " messages.", FirstLoss(diagnostics),
             " Set LossPolicy to Report to write every message and keep its loss in the report.");
 
-    private static string FirstLoss(IEnumerable<EmailStoreDiagnostic> diagnostics) {
-        EmailStoreDiagnostic? loss = diagnostics.FirstOrDefault(HasLoss);
+    private static string FirstLoss(IEnumerable<EmailDiagnostic> diagnostics) {
+        EmailDiagnostic? loss = diagnostics.FirstOrDefault(HasLoss);
         return loss == null ? string.Empty : string.Concat(" ", loss.Code, ": ", loss.Message);
     }
 
     internal static IReadOnlyList<OfficeDiagnostic> Project(
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics) =>
-        Project((IEnumerable<EmailStoreDiagnostic>)diagnostics);
+        IReadOnlyList<EmailDiagnostic> diagnostics) =>
+        Project((IEnumerable<EmailDiagnostic>)diagnostics);
 
     internal static IReadOnlyList<OfficeDiagnostic> Project(
-        IEnumerable<EmailStoreDiagnostic> diagnostics) =>
+        IEnumerable<EmailDiagnostic> diagnostics) =>
         Array.AsReadOnly(diagnostics.Select(static diagnostic => new global::OfficeIMO.OfficeDiagnostic(
             diagnostic.Code,
             global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
@@ -39,7 +39,7 @@ internal static class EmailStoreFidelityProjection {
                 : diagnostic.Message,
             diagnostic.Location,
             "OfficeIMO.Email.Store",
-            ResolveLossKind(diagnostic))).ToArray());
+            diagnostic.LossKind)).ToArray());
 
     internal static OfficeDiagnostic Create(
         string code,
@@ -69,7 +69,7 @@ internal static class EmailStoreFidelityProjection {
     }
 
     internal static IReadOnlyList<OfficeDiagnostic> ProjectWrite(
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics,
+        IReadOnlyList<EmailDiagnostic> diagnostics,
         bool diagnosticsTruncated,
         string destinationPath) {
         IReadOnlyList<OfficeDiagnostic> projected = Project(diagnostics);
@@ -83,8 +83,8 @@ internal static class EmailStoreFidelityProjection {
     }
 
     internal static IReadOnlyList<OfficeDiagnostic> ProjectExport(
-        IEnumerable<EmailStoreDiagnostic> reportDiagnostics,
-        IEnumerable<IEnumerable<EmailStoreDiagnostic>> entryDiagnostics,
+        IEnumerable<EmailDiagnostic> reportDiagnostics,
+        IEnumerable<IEnumerable<EmailDiagnostic>> entryDiagnostics,
         bool wasTruncated,
         string truncationCode,
         string truncationMessage,
@@ -106,29 +106,7 @@ internal static class EmailStoreFidelityProjection {
         return Append(projected, aggregate.ToArray());
     }
 
-
-    internal static bool HasLoss(EmailStoreDiagnostic diagnostic) =>
-        ResolveLossKind(diagnostic) != OfficeConversionLossKind.None;
-
-    private static OfficeConversionLossKind ResolveLossKind(EmailStoreDiagnostic diagnostic) {
-        if (diagnostic.Disposition == EmailDiagnosticDisposition.Stopped) {
-            return OfficeConversionLossKind.Failure;
-        }
-        if (diagnostic.Disposition == EmailDiagnosticDisposition.Skipped ||
-            diagnostic.DataLossRisk == EmailDataLossRisk.Confirmed) {
-            return OfficeConversionLossKind.Omission;
-        }
-        if (diagnostic.Severity == OfficeDiagnosticSeverity.Error) {
-            return OfficeConversionLossKind.Failure;
-        }
-        if (diagnostic.Severity == OfficeDiagnosticSeverity.Warning ||
-            diagnostic.Disposition == EmailDiagnosticDisposition.Recovered ||
-            diagnostic.DataLossRisk == EmailDataLossRisk.Possible ||
-            diagnostic.DataLossRisk == EmailDataLossRisk.Unknown) {
-            return OfficeConversionLossKind.Approximation;
-        }
-        return OfficeConversionLossKind.None;
-    }
+    internal static bool HasLoss(EmailDiagnostic diagnostic) => diagnostic.LossKind != OfficeConversionLossKind.None;
 
     private static bool SameDiagnostic(
         OfficeDiagnostic left,

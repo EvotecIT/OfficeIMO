@@ -42,12 +42,12 @@ internal static partial class ArchiveExtractor {
         archive.CopySelection((path, length, lastWriteTime, copy) => {
             limits.CheckEntry(length);
             ArchiveLimits.Add(ref staged, length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
-            using (FileStream output = OpenStagedArchiveFile(staging, path)) {
+            using (FileStream output = OpenStagedArchiveFile(staging, path, limits)) {
                 copy(output);
                 if (output.Length != length) throw ArchiveCorruption.Create("Archive member length differs from its declared size.");
+                // The archived time lets OverwriteIfNewer compare against the member, not the extraction time.
+                ApplyFileMetadata(output, staging, path, lastWriteTime, null, limits);
             }
-            // The archived time lets OverwriteIfNewer compare against the member, not the extraction time.
-            ApplyFileMetadata(staging, path, lastWriteTime, null, limits);
             Record(files, new ExtractedArchiveFile(path, length), limits);
         }, path => {
             string target = Path.GetFullPath(Path.Combine(staging, path.Replace('/', Path.DirectorySeparatorChar)));

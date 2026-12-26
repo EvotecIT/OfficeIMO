@@ -31,12 +31,7 @@ public sealed class UnorderedListBlock : MarkdownBlock, IMarkdownListBlock, ISyn
         MarkdownListRendering.RenderMarkdown(
             Attributes,
             Items,
-            (item, _) => {
-                char marker = GetRenderMarker(item);
-                return item.IsTask
-                    ? marker + " [" + (item.Checked ? "x" : " ") + "] "
-                    : marker + " ";
-            });
+            static (item, _) => GetRenderMarker(item).ToString());
     /// <inheritdoc />
     string IMarkdownBlock.RenderHtml() =>
         RenderHtml(renderItemAttributes: false);

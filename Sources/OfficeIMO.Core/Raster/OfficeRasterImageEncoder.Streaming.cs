@@ -144,6 +144,13 @@ internal static partial class OfficeRasterImageEncoder {
             case OfficeImageExportFormat.Tga:
                 OfficeTgaCodec.EncodeTo(image, destination, cancellationToken);
                 break;
+            case OfficeImageExportFormat.Gif:
+                OfficeGifWriter.EncodeTo(image, destination, effective.Gif, cancellationToken);
+                break;
+            case OfficeImageExportFormat.Avif:
+                byte[] avif = OfficeAvifWriter.Encode(image, effective.Avif, cancellationToken);
+                destination.Write(avif, 0, avif.Length);
+                break;
             case OfficeImageExportFormat.Icon:
                 byte[] icon = OfficeIconEncoder.Encode(new[] { image }, effective, cancellationToken);
                 destination.Write(icon, 0, icon.Length);

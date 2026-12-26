@@ -75,7 +75,7 @@ internal static class WordXmlEdits {
         return child.IsNone ? null : child.Attribute(W, "val");
     }
 
-    /// <summary>A parsed token, or <see cref="ArgumentOutOfRangeException"/> for a token the enumeration doesn't map.</summary>
+    /// <summary>A parsed token, or <see cref="OfficeInvalidFileException"/> for a token the file format doesn't define.</summary>
     internal static TEnum Token<TEnum>(bool parsed, TEnum value, string token) where TEnum : struct, Enum =>
-        parsed ? value : throw new ArgumentOutOfRangeException(nameof(token), token, $"Unsupported {typeof(TEnum).Name} token.");
+        parsed ? value : throw new OfficeInvalidFileException(OfficeLimitOwners.Word, $"The document has an unknown {typeof(TEnum).Name} value '{token}'.");
 }

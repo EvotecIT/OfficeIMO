@@ -142,6 +142,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             foreach (OfficeXmlAttribute attribute in hyperlinks.Attributes()) {
+                if (LegacyXlsWritePreflight.IsRevisionIdentifier(attribute)) continue;
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -160,6 +161,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             foreach (OfficeXmlAttribute attribute in hyperlink.Attributes()) {
+                if (LegacyXlsWritePreflight.IsRevisionIdentifier(attribute)) continue;
                 if (string.Equals(attribute.LocalName, "id", StringComparison.Ordinal)) {
                     if (!string.Equals(attribute.NamespaceUri, "http://schemas.openxmlformats.org/officeDocument/2006/relationships", StringComparison.Ordinal)) {
                         return false;

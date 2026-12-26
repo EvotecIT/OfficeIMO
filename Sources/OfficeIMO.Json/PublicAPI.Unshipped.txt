@@ -79,6 +79,8 @@ OfficeIMO.Json.JsonSchemaOptions.ReferenceResolver.get -> System.Func<string!, O
 OfficeIMO.Json.JsonSchemaOptions.ReferenceResolver.set -> void
 OfficeIMO.Json.JsonSchemaOptions.RegexTimeout.get -> System.TimeSpan
 OfficeIMO.Json.JsonSchemaOptions.RegexTimeout.set -> void
+OfficeIMO.Json.JsonSchemaOptions.ReportAlternatives.get -> bool
+OfficeIMO.Json.JsonSchemaOptions.ReportAlternatives.set -> void
 OfficeIMO.Json.JsonSchemaOptions.ValidateFormats.get -> bool
 OfficeIMO.Json.JsonSchemaOptions.ValidateFormats.set -> void
 OfficeIMO.Json.JsonSchemaOptionsFluent
@@ -122,4 +124,5 @@ static OfficeIMO.Json.JsonSchemaOptionsFluent.MaxDepth(this OfficeIMO.Json.JsonS
 static OfficeIMO.Json.JsonSchemaOptionsFluent.MaxErrors(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, int value) -> OfficeIMO.Json.JsonSchemaOptions!
 static OfficeIMO.Json.JsonSchemaOptionsFluent.MaxEvaluationSteps(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, long value) -> OfficeIMO.Json.JsonSchemaOptions!
 static OfficeIMO.Json.JsonSchemaOptionsFluent.RegexTimeout(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, System.TimeSpan value) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.ReportAlternatives(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, bool value = true) -> OfficeIMO.Json.JsonSchemaOptions!
 static OfficeIMO.Json.JsonSchemaOptionsFluent.ValidateFormats(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, bool value = true) -> OfficeIMO.Json.JsonSchemaOptions!

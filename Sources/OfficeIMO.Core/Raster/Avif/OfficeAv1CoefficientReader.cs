@@ -11,6 +11,15 @@ internal sealed partial class OfficeAv1CoefficientReader {
     private readonly int[] _segmentQ=new int[8];
     private readonly int[][] _skipCdf, _dc, _extra, _base, _br, _last, _intra, _inter;
     private readonly int[][][] _eob;
+    // Live probabilities for the encoder's size estimates; only the reader adapts them.
+    internal int[][] SkipCdfs=>_skipCdf;
+    internal int[][] DcSignCdfs=>_dc;
+    internal int[][] ExtraCdfs=>_extra;
+    internal int[][] BaseCdfs=>_base;
+    internal int[][] RangeCdfs=>_br;
+    internal int[][] LastCdfs=>_last;
+    internal int[][] IntraTypeCdfs=>_intra;
+    internal int[][][] EndCdfs=>_eob;
     // Level and DC category, plus a per-leaf written flag. No full-tile clone per leaf.
     private readonly byte[][] _above=new byte[3][], _left=new byte[3][];
     private readonly byte[][] _localAbove=new byte[3][], _localLeft=new byte[3][];

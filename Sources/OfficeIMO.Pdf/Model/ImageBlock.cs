@@ -13,6 +13,8 @@ internal sealed class ImageBlock : IPdfBlock {
     /// <summary>The parsed drawing of an SVG image drawn as vectors; <c>null</c> for raster images.</summary>
     public OfficeDrawing? SvgDrawing { get; }
     public PdfImageStyle? Style { get; }
+    /// <summary>Whether Start and End in the style, or in the page default when there is none, count from the right.</summary>
+    public bool IsRightToLeft { get; set; }
     public string? LinkUri { get; }
     public string? LinkContents { get; }
     public OfficeAlignment Alignment => (Style ?? new PdfImageStyle()).Alignment;

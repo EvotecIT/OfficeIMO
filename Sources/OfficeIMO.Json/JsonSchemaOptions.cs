@@ -61,6 +61,14 @@ public sealed class JsonSchemaOptions {
     /// </summary>
     public Func<string, string, bool?>? FormatChecker { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether a value that matches no schema in <c>anyOf</c> or <c>oneOf</c> is also reported against each
+    /// of them. The finding for the group stays, and the findings of every alternative follow it, with a
+    /// <see cref="JsonSchemaFinding.SchemaPath"/> that names the alternative, such as <c>/oneOf/1/type</c>. They count
+    /// toward <see cref="MaxErrors"/>. The default is false.
+    /// </summary>
+    public bool ReportAlternatives { get; set; }
+
     /// <summary>Gets or sets the number of findings after which validation stops. The default is 100.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is less than 1.</exception>
     public int MaxErrors {

@@ -1,7 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>Composes bounded Main-8/Main10 YUV420 or monochrome planes into owned straight-alpha RGBA.</summary>
-/// <remarks>Converts channel values using CICP range/matrix metadata. ICC, transfer and gamut transforms are not applied.</remarks>
+/// <remarks>Converts channel values using CICP range/matrix metadata, then wide-gamut and HDR pictures to sRGB. ICC transforms are not applied.</remarks>
 internal static partial class OfficeAvifColorConverter {
     internal static OfficeRasterImage Compose(OfficeAv1ReconstructedFrame frame, OfficeAvifColorDescription color,
         OfficeAv1ReconstructedFrame? alpha, OfficeRasterDecodeOptions options, int chromaSamplePosition = 0) {
@@ -31,22 +31,47 @@ internal static partial class OfficeAvifColorConverter {
         double kg = 1 - kr - kb, yRange = color.FullRange ? maximumSample : 219*rangeScale, uvRange = color.FullRange ? maximumSample : 224*rangeScale;
         int biasY = color.FullRange ? 0 : 16*rangeScale;
         byte[] rgba = new byte[checked(pixels * 4)];
-        for (int y = 0; y < frame.Height; y++) {
-            options.CancellationToken.ThrowIfCancellationRequested();
-            for (int x = 0; x < frame.Width; x++) {
-                double luma = (frame.Value(0, x, y) - biasY) / yRange, cb = 0, cr = 0;
-                if (frame.PlaneCount == 3) {
-                    cb = (Chroma(frame, 1, x, y) - biasUV) / uvRange;
-                    cr = (Chroma(frame, 2, x, y) - biasUV) / uvRange;
+        if (options.DeepSamples != null) options.DeepSamples.SourceBits = frame.BitDepth;
+        ushort[]? deep = OfficeDeepSamples.Allocate(options.DeepSamples, frame.Width, frame.Height,
+            options.RetainedManagedBytes + rgba.LongLength, storage - rgba.LongLength);
+        // Other SDR code points keep their samples: BT.709 and unspecified pictures are shown as sRGB.
+        // HDR with primaries that have no conversion is still tone-mapped, with its primaries taken as BT.709: a slightly
+        // wrong hue, reported as an approximation, serves a document better than a missing picture.
+        bool hdr = OfficeCodedColorConverter.IsHdr(color.Transfer);
+        bool convert = hdr || (color.Primaries is 9 or 12 && OfficeCodedColorConverter.IsSupported(color.Primaries, color.Transfer));
+        var converter = convert ? new OfficeCodedColorConverter(color.Primaries, color.Transfer) : null;
+        for (int pass = hdr ? 0 : 1; pass < 2; pass++) {
+            for (int y = 0; y < frame.Height; y++) {
+                options.CancellationToken.ThrowIfCancellationRequested();
+                for (int x = 0; x < frame.Width; x++) {
+                    double luma = (frame.Value(0, x, y) - biasY) / yRange, cb = 0, cr = 0;
+                    if (frame.PlaneCount == 3) {
+                        cb = (Chroma(frame, 1, x, y) - biasUV) / uvRange;
+                        cr = (Chroma(frame, 2, x, y) - biasUV) / uvRange;
+                    }
+                    int index = (y * frame.Width + x) * 4;
+                    double r = luma + 2 * (1 - kr) * cr;
+                    double g = luma - 2 * (kr * (1 - kr) * cr + kb * (1 - kb) * cb) / kg;
+                    double b = luma + 2 * (1 - kb) * cb;
+                    byte opacity = alpha == null ? (byte)255 : (byte)((alpha.Value(0, x, y) * 255 + maximumSample / 2) / maximumSample);
+                    if (pass == 0) {
+                        if (deep == null ? opacity > 0 : alpha == null || alpha.Value(0, x, y) > 0) converter!.Measure(r, g, b);
+                        continue;
+                    }
+                    if (converter != null) {
+                        r = Unit(r); g = Unit(g); b = Unit(b);
+                        converter.Convert(ref r, ref g, ref b);
+                    }
+                    rgba[index] = (byte)Channel(r, 255); rgba[index + 1] = (byte)Channel(g, 255); rgba[index + 2] = (byte)Channel(b, 255);
+                    rgba[index + 3] = opacity;
+                    if (deep == null) continue;
+                    deep[index] = (ushort)Channel(r, 65535); deep[index + 1] = (ushort)Channel(g, 65535); deep[index + 2] = (ushort)Channel(b, 65535);
+                    deep[index + 3] = alpha == null ? (ushort)65535 : (ushort)((alpha.Value(0, x, y) * 65535 + maximumSample / 2) / maximumSample);
                 }
-                int index = (y * frame.Width + x) * 4;
-                rgba[index] = Channel(luma + 2 * (1 - kr) * cr);
-                rgba[index + 1] = Channel(luma - 2 * (kr * (1 - kr) * cr + kb * (1 - kb) * cb) / kg);
-                rgba[index + 2] = Channel(luma + 2 * (1 - kb) * cb);
-                rgba[index + 3] = alpha == null ? (byte)255 : (byte)((alpha.Value(0,x,y)*255+maximumSample/2)/maximumSample);
             }
         }
         options.CancellationToken.ThrowIfCancellationRequested();
+        if (options.DeepSamples != null) options.DeepSamples.Rgba = deep;
         return OfficeRasterImage.FromOwnedRgba32(frame.Width, frame.Height, rgba);
     }
 
@@ -58,5 +83,7 @@ internal static partial class OfficeAvifColorConverter {
             3 * frame.Value(plane, cx, ay) + frame.Value(plane, ax, ay)) / 16.0;
     }
 
-    private static byte Channel(double value) => (byte)Math.Max(0, Math.Min(255, Math.Floor(value * 255 + .5)));
+    private static double Unit(double value) => Math.Max(0, Math.Min(1, value));
+
+    private static double Channel(double value, int scale) => Math.Max(0, Math.Min(scale, Math.Floor(value * scale + .5)));
 }

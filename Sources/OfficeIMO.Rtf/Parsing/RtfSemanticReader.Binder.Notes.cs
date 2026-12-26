@@ -25,6 +25,9 @@ internal static partial class RtfSemanticReader {
             var childState = state.Clone();
             if (kind == RtfNoteKind.Annotation) {
                 ReadAnnotationMetadata(group, note, childState.AnsiCodePage, childState.UnicodeSkipCount);
+                if (_annotationId != null) note.Id ??= EmptyToNull(_annotationId.Trim());
+                if (_annotationAuthor != null) note.Author ??= EmptyToNull(_annotationAuthor.Trim());
+                _annotationId = _annotationAuthor = null;
             }
 
             int? paragraphsAtLastStart = null;
@@ -41,6 +44,12 @@ internal static partial class RtfSemanticReader {
                     case RtfControlWord control when kind == RtfNoteKind.Annotation && control.Name == "chatn":
                         break;
                     case RtfGroup childGroup when kind == RtfNoteKind.Annotation && IsAnnotationMetadataDestination(childGroup.Destination):
+                        break;
+                    case RtfGroup { Destination: "pn" } numbering:
+                        ReadLegacyNumbering(numbering, childState);
+                        break;
+                    case RtfGroup { Destination: "listtext" } marker:
+                        ReadListText(marker, childState, depth + 1);
                         break;
                     case RtfGroup childGroup:
                         WalkGroup(childGroup, childState.Clone(), depth + 1, allowDestinationSkip: true);

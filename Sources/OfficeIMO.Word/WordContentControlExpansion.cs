@@ -6,18 +6,21 @@ namespace OfficeIMO.Word {
     internal enum WordContentControlExpansion {
         /// <summary>Every content control is one object.</summary>
         None,
-        /// <summary>Plain and rich text controls are read as their runs, so their formatting is kept.</summary>
+        /// <summary>Picture controls are read as their runs, so the picture is found like any other.</summary>
+        Pictures,
+        /// <summary>Plain and rich text and picture controls are read as their runs, so their formatting is kept.</summary>
         TextControls,
-        /// <summary>Every control except a picture control is read as its runs.</summary>
-        AllButPictures
+        /// <summary>Every control is read as its runs.</summary>
+        All
     }
 
     internal static class WordContentControlExpansions {
         internal static bool Expands(WordContentControlExpansion expansion, OfficeXmlNode control) {
+            if (expansion == WordContentControlExpansion.None) return false;
             OfficeXmlNode properties = control.WChild("sdtPr");
-            if (!properties.WChild("picture").IsNone) return false;
+            if (!properties.WChild("picture").IsNone) return true;
             return expansion switch {
-                WordContentControlExpansion.AllButPictures => true,
+                WordContentControlExpansion.All => true,
                 WordContentControlExpansion.TextControls => IsTextControl(properties),
                 _ => false
             };

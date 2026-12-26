@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using static OfficeIMO.OpenXml.Internal.OfficeMathText;
 
 namespace OfficeIMO.Word {
     internal static partial class WordMath {

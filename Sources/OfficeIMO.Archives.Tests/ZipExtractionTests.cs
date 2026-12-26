@@ -114,7 +114,7 @@ public sealed partial class ZipExtractionTests {
         string package = fixture.Package(bytes.ToArray());
         if (terminalLocatorInComment) {
             using ArchiveReader inspection = ArchiveReader.Open(package, new ArchiveReaderOptions {
-                MaxZipPrefixBytes = prefixLength, MaxEntryCount = ushort.MaxValue, MaxMetadataBytes = 16 * 1024 * 1024
+                MaxPrefixBytes = prefixLength, MaxEntryCount = ushort.MaxValue, MaxMetadataBytes = 16 * 1024 * 1024
             });
             Assert.Equal(ushort.MaxValue, inspection.Entries.Count);
             Assert.Equal("f65534", inspection.Entries[inspection.Entries.Count - 1].RawName);

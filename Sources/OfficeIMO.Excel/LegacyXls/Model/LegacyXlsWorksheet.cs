@@ -640,7 +640,15 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         }
 
         internal void SetDefaultColumnWidth(double width) {
+            if (!_hasExactDefaultColumnWidth) DefaultColumnWidth = width;
+        }
+
+        // An exact width wins over the count of whole characters, whichever record comes first.
+        private bool _hasExactDefaultColumnWidth;
+
+        internal void SetExactDefaultColumnWidth(double width) {
             DefaultColumnWidth = width;
+            _hasExactDefaultColumnWidth = true;
         }
 
         internal void SetGridLinesVisible(bool visible) {

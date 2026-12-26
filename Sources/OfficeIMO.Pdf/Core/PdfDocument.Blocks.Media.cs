@@ -132,7 +132,7 @@ public sealed partial class PdfDocument {
             ValidateImageStyleForBox(imageStyle, width, height, nameof(clipPath));
         }
 
-        PreparedImage prepared = PrepareImageKeepingSvg(imageBytes);
+        PreparedImage prepared = PrepareImageKeepingSvg(imageBytes, keepDeepSamples: _options.FileVersion >= PdfFileVersion.Pdf15);
         if (imageStyle != null) {
             ValidateImageFitDimensions(prepared.Info, imageStyle.Fit, nameof(fit));
         }

@@ -14,7 +14,7 @@ internal static partial class OfficeRasterImageDecoder {
     /// <summary>
     /// Human-readable summary of raster formats currently decoded by the managed renderer.
     /// </summary>
-    public const string SupportedFormatDescription = "PNG and APNG frames, JPEG, bounded classic TIFF pages, unsigned eight/sixteen-bit and finite fixed/floating-point gray/RGB JPEG XR, uncompressed BMP, explicitly selected GIF frames, lossless VP8L WebP, lossy VP8 WebP image bytes with optional raw or compressed alpha, bounded 8/10-bit YUV420 or monochrome AVIF still items with optional straight alpha, bounded PNG/DIB icon entries, portable bitmap/graymap/pixmap, and the managed TGA subset";
+    public const string SupportedFormatDescription = "PNG and APNG frames, JPEG, bounded classic TIFF pages, unsigned eight/sixteen-bit and finite fixed/floating-point gray/RGB JPEG XR, uncompressed BMP, composed GIF frames, still and animated VP8L and VP8 WebP with optional alpha, bounded 8/10-bit YUV420 or monochrome AVIF still items with optional straight alpha, bounded PNG/DIB icon entries, portable bitmap/graymap/pixmap, and the managed TGA subset";
 
     /// <summary>
     /// Attempts to decode image bytes into an RGBA raster buffer supported by dependency-free export.
@@ -238,21 +238,24 @@ internal static partial class OfficeRasterImageDecoder {
         }
 
         if (format == OfficeImageFormat.Webp && container.IsAnimated) {
-            bool decoded = TryDecodeWithOptionalCodec(bytes, effective, container, out image);
+            bool decoded = OfficeWebpCodec.TryDecodeAnimation(bytes, container, effective.FrameIndex, sequence: null,
+                effective.RetainedManagedBytes, effective.CancellationToken, out image);
             info = new OfficeRasterDecodeInfo(format, frameCount, effective.FrameIndex, decoded,
                 decoded
-                    ? "The caller codec decoded the first WebP frame; animation playback was not retained."
-                    : "Animated WebP pixel decoding remains an explicit caller-codec boundary.", container) { UsedCallerCodec = decoded };
+                    ? "The selected WebP frame was composed; WebP playback semantics were not retained in the static raster result."
+                    : "The selected WebP frame could not be decoded within the configured limits.", container);
             return decoded;
         }
 
         if (format == OfficeImageFormat.Heic) {
             bool decoded = OfficeHeifImageComposer.TryDecode(bytes, effective, out image, out var availability, out string? diagnostic,
-                out OfficeImageOrientation sourceOrientation, out bool orientationNormalized);
-            info = new OfficeRasterDecodeInfo(format, 1, 0, decoded, diagnostic, container) {
+                out OfficeImageOrientation sourceOrientation, out bool orientationNormalized, out bool heicToneMapped);
+            info = new OfficeRasterDecodeInfo(format, 1, 0, decoded,
+                decoded && heicToneMapped ? OfficeRasterDecodeInfo.HdrToneMappedMessage : diagnostic, container) {
                 CodecUnavailableReason = availability.Reason,
                 SourceOrientation = sourceOrientation,
                 OrientationNormalized = orientationNormalized,
+                HdrToneMapped = heicToneMapped,
                 UsedCallerCodec = decoded,
                 Failure = decoded ? OfficeRasterDecodeFailure.None : availability.IsAvailable ? OfficeRasterDecodeFailure.InvalidOrUnsupported : OfficeRasterDecodeFailure.CodecUnavailable
             };
@@ -260,7 +263,7 @@ internal static partial class OfficeRasterImageDecoder {
         }
 
         effective.CancellationToken.ThrowIfCancellationRequested();
-        bool avifCallerCodecEligible = false;
+        bool avifCallerCodecEligible = false, avifToneMapped = false;
         bool success;
         if (inspectedImage != null) {
             image = inspectedImage;
@@ -279,23 +282,23 @@ internal static partial class OfficeRasterImageDecoder {
                     bytes, effective.CancellationToken, effective.RetainedManagedBytes, out image),
                 OfficeImageFormat.JpegXr => OfficeJpegXrDecoder.TryDecode(bytes, effective, out image),
                 OfficeImageFormat.Jpeg2000 or OfficeImageFormat.Jpeg2000Codestream => OfficeJpeg2000Decoder.TryDecodeRaster(bytes, effective, out image),
-                OfficeImageFormat.Avif => OfficeAvifCodec.TryDecode(bytes, effective, out image, out avifCallerCodecEligible),
+                OfficeImageFormat.Avif => OfficeAvifCodec.TryDecode(bytes, effective, out image, out avifCallerCodecEligible, out avifToneMapped),
                 OfficeImageFormat.Icon => OfficeIconDecoder.TryDecode(bytes, effective, out image),
                 _ => false
             };
         }
         success = success && IsDecodedImageWithinLimit(image, effective.MaxDecodedPixels);
-        // Static WebP belongs to the managed decoder. A failed VP8/ALPH stream
+        // WebP belongs to the managed decoder. A failed VP8/ALPH stream
         // must not become valid merely because a caller codec was supplied.
-        // Animated WebP has its explicit inspected caller-codec path above.
         // AVIF reaches a caller only after both selected item payloads validate.
         bool usedCallerCodec = false;
         if (!success && format != OfficeImageFormat.Webp && format != OfficeImageFormat.JpegXr &&
             (format != OfficeImageFormat.Avif || avifCallerCodecEligible))
             success = usedCallerCodec = TryDecodeWithOptionalCodec(bytes, effective, container, out image);
         if (!success) image = null;
+        bool toneMapped = success && !usedCallerCodec && avifToneMapped;
         info = new OfficeRasterDecodeInfo(format, frameCount, effective.FrameIndex, success,
-            success ? null : "Raster bytes are not supported by the managed decoder subset or exceed configured limits.", container) { UsedCallerCodec = usedCallerCodec };
+            success ? (toneMapped ? OfficeRasterDecodeInfo.HdrToneMappedMessage : null) : "Raster bytes are not supported by the managed decoder subset or exceed configured limits.", container) { UsedCallerCodec = usedCallerCodec, HdrToneMapped = toneMapped };
         SetOrientationEvidence(bytes, effective, info);
         return success;
     }

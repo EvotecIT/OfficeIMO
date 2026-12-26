@@ -19,7 +19,7 @@ internal static partial class HtmlPdfRenderedConverter {
         Func<string, OfficeFontInfo, OfficeFontFaceDescriptor, TValue?> measure) where TValue : struct {
         if (options.TextShapingProvider != null) return measure;
 
-        var results = new Dictionary<(string Text, OfficeFontInfo Font, OfficeFontFaceDescriptor Face), TValue>();
+        var results = new Dictionary<(string Text, OfficeFontInfo Font, OfficeFontFaceDescriptor Face), TValue?>();
         PdfCore.PdfCreateOptions? fontSnapshot = null;
         return (text, font, descriptor) => {
             if (text.Length > MaximumReusedMeasurementTextLength
@@ -28,18 +28,17 @@ internal static partial class HtmlPdfRenderedConverter {
             }
 
             var key = (text, font, descriptor);
-            if (results.TryGetValue(key, out TValue found) && !RefreshFontSnapshot()) return found;
+            if (results.TryGetValue(key, out TValue? found) && !RefreshFontSnapshot()) return found;
 
             TValue? value = measure(text, font, descriptor);
             // Fallback planning may have registered a face while measuring. Never
             // keep earlier decisions across that change, even within one request.
             RefreshFontSnapshot();
-            if (value.HasValue) {
-                // A long table measures more distinct strings than one bounded generation holds.
-                // Start a new generation rather than stop reusing, so later width passes still hit.
-                if (results.Count >= MaximumReusedTextMeasurements) results.Clear();
-                results[key] = value.Value;
-            }
+            // A long table measures more distinct strings than one bounded generation holds.
+            // Start a new generation rather than stop reusing, so later width passes still hit.
+            // Text that no registered face covers is remembered too: layout asks for it just as often.
+            if (results.Count >= MaximumReusedTextMeasurements) results.Clear();
+            results[key] = value;
             return value;
         };
 

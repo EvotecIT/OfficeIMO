@@ -6,28 +6,28 @@ public sealed partial class VCardDocument {
     };
 
     /// <summary>Validates version-specific stable vCard contracts while retaining extension properties.</summary>
-    public IReadOnlyList<ContentLineValidationIssue> Validate() {
-        var issues = new List<ContentLineValidationIssue>();
+    public IReadOnlyList<EmailDiagnostic> Validate() {
+        var issues = new List<EmailDiagnostic>();
         if (_cards.Count == 0) {
-            issues.Add(new ContentLineValidationIssue("VCARD_ROOT_REQUIRED",
+            issues.Add(ContentLineFinding.Create("VCARD_ROOT_REQUIRED",
                 "The vCard document must contain at least one VCARD root.",
                 OfficeDiagnosticSeverity.Error, "VCARD"));
         }
         foreach (ContentLineComponent card in _cards) {
             if (!string.Equals(card.Name, "VCARD", StringComparison.OrdinalIgnoreCase)) {
-                issues.Add(new ContentLineValidationIssue("VCARD_ROOT_INVALID",
+                issues.Add(ContentLineFinding.Create("VCARD_ROOT_INVALID",
                     "Every vCard document root must be VCARD.",
                     OfficeDiagnosticSeverity.Error, card.Name));
             }
             foreach (ContentLineComponent nested in card.Components) {
-                issues.Add(new ContentLineValidationIssue("VCARD_COMPONENT_NESTING_INVALID",
+                issues.Add(ContentLineFinding.Create("VCARD_COMPONENT_NESTING_INVALID",
                     "VCARD cannot contain nested components.",
                     OfficeDiagnosticSeverity.Error, nested.Name));
             }
             VCardVersion version;
             try { version = GetVersion(card); }
             catch (InvalidDataException exception) {
-                issues.Add(new ContentLineValidationIssue("VCARD_VERSION_INVALID", exception.Message,
+                issues.Add(ContentLineFinding.Create("VCARD_VERSION_INVALID", exception.Message,
                     OfficeDiagnosticSeverity.Error, card.Name, "VERSION"));
                 continue;
             }
@@ -95,7 +95,7 @@ public sealed partial class VCardDocument {
     }
 
     private static void ValidatePreference(ContentLineComponent card, ContentLineProperty property,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         ContentLineParameter[] preferences = property.Parameters.Where(parameter =>
             string.Equals(parameter.Name, "PREF", StringComparison.OrdinalIgnoreCase)).ToArray();
         if (preferences.Length == 0) return;
@@ -114,13 +114,13 @@ public sealed partial class VCardDocument {
     }
 
     private static void Require(ContentLineComponent card, string propertyName,
-        OfficeDiagnosticSeverity severity, ICollection<ContentLineValidationIssue> issues) {
+        OfficeDiagnosticSeverity severity, ICollection<EmailDiagnostic> issues) {
         if (card.GetFirstProperty(propertyName) == null)
             issues.Add(Issue("VCARD_PROPERTY_REQUIRED", propertyName + " is required for this vCard version.",
                 severity, card, propertyName));
     }
 
-    private static ContentLineValidationIssue Issue(string code, string message,
+    private static EmailDiagnostic Issue(string code, string message,
         OfficeDiagnosticSeverity severity, ContentLineComponent card, string propertyName) =>
-        new ContentLineValidationIssue(code, message, severity, card.Name, propertyName);
+        ContentLineFinding.Create(code, message, severity, card.Name, propertyName);
 }

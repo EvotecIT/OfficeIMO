@@ -97,8 +97,15 @@ internal readonly struct OutlookRecurrenceNeighborBounds {
     internal DateTime? NextStart { get; }
 }
 
+public sealed partial class OutlookRecurrence {
+    /// <summary>Lists the occurrences in the clock time of the recurrence, with deleted and changed ones applied.</summary>
+    /// <param name="options">The window and limits, or null for the defaults. The result says when a limit cut it short.</param>
+    public OutlookRecurrenceExpansionResult Expand(OutlookRecurrenceExpansionOptions? options = null) =>
+        OutlookRecurrenceExpander.Expand(this, options);
+}
+
 /// <summary>Deterministic, bounded expansion for supported Gregorian Outlook recurrences.</summary>
-public static class OutlookRecurrenceExpander {
+internal static class OutlookRecurrenceExpander {
     /// <summary>Expands a recurrence in local-clock space without silently choosing a host time zone.</summary>
     public static OutlookRecurrenceExpansionResult Expand(OutlookRecurrence recurrence,
         OutlookRecurrenceExpansionOptions? options = null) {
@@ -165,6 +172,16 @@ public static class OutlookRecurrenceExpander {
         }
         return new OutlookRecurrenceExpansionResult(occurrences, Math.Min(inspected, effective.MaxCandidateDays),
             truncated, reason);
+    }
+
+    /// <summary>Finds the first occurrence the pattern gives, which is later than the start when the pattern skips that date.</summary>
+    internal static DateTime? FindFirstOccurrence(OutlookRecurrence recurrence) {
+        Validate(recurrence, new OutlookRecurrenceExpansionOptions());
+        foreach (RecurrenceDateCandidate candidate in EnumerateDates(recurrence)) {
+            if (recurrence.RangeKind == OutlookRecurrenceRangeKind.EndDate && candidate.Date.Date > recurrence.EndDate?.Date) break;
+            if (candidate.IsOccurrence) return candidate.Date.Date.Add(recurrence.Start.TimeOfDay);
+        }
+        return null;
     }
 
     internal static HashSet<DateTime> FindBaseOccurrenceDates(OutlookRecurrence recurrence,

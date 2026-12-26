@@ -78,13 +78,13 @@ namespace OfficeIMO.Word.Pdf {
                 ResetSpacingCollapse();
             }
 
-            public void Spacer(double height) {
-                _inner.Spacer(height);
+            public void Spacer(double height, bool leadsLine = false) {
+                _inner.Spacer(height, leadsLine);
                 ResetSpacingCollapse();
             }
 
-            public void EmptyLine(double height, double fitHeight, bool suppressLineNumber) {
-                _inner.EmptyLine(height, fitHeight, suppressLineNumber);
+            public void EmptyLine(double height, double fitHeight, bool suppressLineNumber, (string Name, double SpacingAfter)? layoutAnchor = null) {
+                _inner.EmptyLine(height, fitHeight, suppressLineNumber, layoutAnchor);
                 ResetSpacingCollapse();
             }
 
@@ -227,7 +227,7 @@ namespace OfficeIMO.Word.Pdf {
                 _preservedSpacingAfter = 0D;
                 if (preserve) {
                     double preservedSpacingBefore = spacingBefore - preservedSpacingAfter;
-                    if (preservedSpacingBefore > 0D) _inner.Spacer(preservedSpacingBefore);
+                    if (preservedSpacingBefore > 0D) _inner.Spacer(preservedSpacingBefore, leadsLine: true);
                     return 0D;
                 }
                 return _pendingSpacingAfter.HasValue

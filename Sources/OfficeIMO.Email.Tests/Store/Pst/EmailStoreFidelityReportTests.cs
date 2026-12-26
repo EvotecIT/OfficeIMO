@@ -7,33 +7,22 @@ public sealed class EmailStoreFidelityReportTests {
     [Fact]
     public void StoreFormatExportReportsImplementCommonTypedFidelityContract() {
         var reference = new EmailStoreItemReference("item-1", "folder-1", false, false);
-        var skipped = new EmailStoreDiagnostic(
-            "EMAIL_STORE_TEST_EXPORT_SKIPPED",
-            "The selected source item was not exported.",
-            OfficeDiagnosticSeverity.Warning,
-            "item/item-1",
-            operation: "export",
-            byteOffset: null,
-            limitName: null,
-            actualValue: null,
-            maximumValue: null,
-            disposition: EmailDiagnosticDisposition.Skipped,
-            dataLossRisk: EmailDataLossRisk.Confirmed,
-            suggestedAction: null);
+        var skipped = EmailDiagnostic.ForStore("EMAIL_STORE_TEST_EXPORT_SKIPPED", "The selected source item was not exported.",
+            OfficeDiagnosticSeverity.Warning, "item/item-1", OfficeConversionLossKind.Omission, operation: "export");
         var failedEntry = new EmailStoreExportEntry(reference, null, 0, new[] { skipped });
         var directory = new EmailStoreExportReport(
-            "export", true, manifestPath: null, new[] { failedEntry }, Array.Empty<EmailStoreDiagnostic>());
-        var mbox = new EmailStoreMboxExportReport(
-            "export.mbox", true, Array.Empty<EmailStoreMboxExportEntry>(), Array.Empty<EmailStoreDiagnostic>());
+            "export", true, manifestPath: null, new[] { failedEntry }, Array.Empty<EmailDiagnostic>());
+        var mbox = new EmailStoreExportReport(
+            "export.mbox", true, null, Array.Empty<EmailStoreExportEntry>(), Array.Empty<EmailDiagnostic>(), isMbox: true);
         var discovery = new EmailStoreRecoveryReport(
             itemsScanned: 1,
             stoppedAtLimit: true,
             recoveredItems: Array.Empty<EmailStoreItemReference>(),
-            diagnostics: Array.Empty<EmailStoreDiagnostic>());
+            diagnostics: Array.Empty<EmailDiagnostic>());
         var recovery = new EmailStoreRecoveryExportReport(
             "recovery", discovery, manifestPath: null,
             entries: Array.Empty<EmailStoreExportEntry>(),
-            diagnostics: Array.Empty<EmailStoreDiagnostic>());
+            diagnostics: Array.Empty<EmailDiagnostic>());
 
         OfficeConversionReport[] reports = { directory, mbox, recovery };
         IReadOnlyList<OfficeDiagnostic> flattened =
@@ -65,20 +54,20 @@ public sealed class EmailStoreFidelityReportTests {
         var directory = new EmailStoreExportReport(
             "export", false, manifestPath: null,
             entries: Array.Empty<EmailStoreExportEntry>(),
-            diagnostics: Array.Empty<EmailStoreDiagnostic>());
-        var mbox = new EmailStoreMboxExportReport(
-            "export.mbox", false,
-            entries: Array.Empty<EmailStoreMboxExportEntry>(),
-            diagnostics: Array.Empty<EmailStoreDiagnostic>());
+            diagnostics: Array.Empty<EmailDiagnostic>());
+        var mbox = new EmailStoreExportReport(
+            "export.mbox", false, null,
+            entries: Array.Empty<EmailStoreExportEntry>(),
+            diagnostics: Array.Empty<EmailDiagnostic>(), isMbox: true);
         var discovery = new EmailStoreRecoveryReport(
             itemsScanned: 0,
             stoppedAtLimit: false,
             recoveredItems: Array.Empty<EmailStoreItemReference>(),
-            diagnostics: Array.Empty<EmailStoreDiagnostic>());
+            diagnostics: Array.Empty<EmailDiagnostic>());
         var recovery = new EmailStoreRecoveryExportReport(
             "recovery", discovery, manifestPath: null,
             entries: Array.Empty<EmailStoreExportEntry>(),
-            diagnostics: Array.Empty<EmailStoreDiagnostic>());
+            diagnostics: Array.Empty<EmailDiagnostic>());
 
         foreach (OfficeConversionReport report in new OfficeConversionReport[] { directory, mbox, recovery }) {
             Assert.False(report.HasLoss);
@@ -89,19 +78,9 @@ public sealed class EmailStoreFidelityReportTests {
 
     [Fact]
     public void StoreWriteReport_ClassifiesContinuedAttachmentLossAsOmission() {
-        var omitted = new EmailStoreDiagnostic(
-            "EMAIL_STORE_PST_WRITE_ATTACHMENT_CONTENT_UNAVAILABLE",
-            "Attachment content was unavailable and only metadata was written.",
-            OfficeDiagnosticSeverity.Error,
-            "attachment/0x00000001",
-            operation: "write",
-            byteOffset: null,
-            limitName: null,
-            actualValue: null,
-            maximumValue: null,
-            disposition: EmailDiagnosticDisposition.Skipped,
-            dataLossRisk: EmailDataLossRisk.Confirmed,
-            suggestedAction: null);
+        var omitted = EmailDiagnostic.ForStore("EMAIL_STORE_PST_WRITE_ATTACHMENT_CONTENT_UNAVAILABLE",
+            "Attachment content was unavailable and only metadata was written.", OfficeDiagnosticSeverity.Error, "attachment/0x00000001",
+            OfficeConversionLossKind.Omission, operation: "write");
         var report = new EmailStorePstWriteReport(
             "destination.pst", 1, 1, 128, new[] { omitted });
 
@@ -114,20 +93,9 @@ public sealed class EmailStoreFidelityReportTests {
 
     [Fact]
     public void StoreWriteReportPreservesOmissionAndFailureCategories() {
-        var skipped = new EmailStoreDiagnostic(
-            "EMAIL_STORE_TEST_SKIPPED",
-            "One source item was skipped.",
-            OfficeDiagnosticSeverity.Warning,
-            "folder/item",
-            "write",
-            byteOffset: null,
-            limitName: null,
-            actualValue: null,
-            maximumValue: null,
-            EmailDiagnosticDisposition.Skipped,
-            EmailDataLossRisk.Confirmed,
-            suggestedAction: null);
-        var failed = new EmailStoreDiagnostic(
+        var skipped = EmailDiagnostic.ForStore("EMAIL_STORE_TEST_SKIPPED", "One source item was skipped.", OfficeDiagnosticSeverity.Warning,
+            "folder/item", OfficeConversionLossKind.Omission, operation: "write");
+        var failed = EmailDiagnostic.ForStore(
             "EMAIL_STORE_TEST_FAILED",
             "The destination could not preserve the item.",
             OfficeDiagnosticSeverity.Error,
@@ -150,7 +118,7 @@ public sealed class EmailStoreFidelityReportTests {
 
     [Fact]
     public void PstWriterDiagnosticTruncationFailsClosedAcrossComposedReports() {
-        var retained = new EmailStoreDiagnostic(
+        var retained = EmailDiagnostic.ForStore(
             "EMAIL_STORE_TEST_INFORMATION",
             "One informational writer diagnostic was retained.",
             OfficeDiagnosticSeverity.Information,
@@ -167,7 +135,7 @@ public sealed class EmailStoreFidelityReportTests {
             issues: Array.Empty<EmailStorePstVerificationIssue>(),
             issuesTruncated: false,
             manifestPath: null);
-        var conversion = new EmailStorePstConversionReport(
+        var conversion = new EmailStorePstExportReport(
             EmailStoreFormat.Pst,
             write,
             sourceFolders: 1,
@@ -183,7 +151,7 @@ public sealed class EmailStoreFidelityReportTests {
             resultingFolderCount: 1,
             resultingItemCount: 1,
             estimatedRewriteBytes: 128,
-            diagnostics: Array.Empty<EmailStoreDiagnostic>());
+            diagnostics: Array.Empty<EmailDiagnostic>());
         var mutation = new EmailStorePstMutationReport(
             "source.pst",
             backupPath: null,
@@ -240,24 +208,24 @@ public sealed class EmailStoreFidelityReportTests {
     [Fact]
     public void StoreConversionReportClassifiesSkippedItemsWithoutAggregateOnlyLoss() {
         var write = new EmailStorePstWriteReport(
-            "destination.pst", 1, 1, 128, Array.Empty<EmailStoreDiagnostic>());
+            "destination.pst", 1, 1, 128, Array.Empty<EmailDiagnostic>());
         var identity = new EmailStoreSourceIdentity(
             EmailStoreFormat.Pst, 128, "catalog", "durable");
-        var report = new EmailStorePstConversionReport(
+        var report = new EmailStorePstExportReport(
             EmailStoreFormat.Pst,
             write,
             sourceFolders: 1,
             convertedItems: 1,
             skippedItems: 1,
             verification: null,
-            diagnostics: Array.Empty<EmailStoreDiagnostic>(),
+            diagnostics: Array.Empty<EmailDiagnostic>(),
             sourceIdentity: identity,
             wasResumed: false);
 
         OfficeConversionReport common = report;
         OfficeDiagnostic diagnostic = Assert.Single(common.Diagnostics);
 
-        Assert.Equal(EmailStoreMigrationDisposition.CompletedWithAcceptedLoss, report.Disposition);
+        Assert.True(report.HasLoss);
         Assert.True(report.HasLoss);
         Assert.Equal("EMAIL_STORE_ITEMS_SKIPPED", diagnostic.Code);
         Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
@@ -267,7 +235,7 @@ public sealed class EmailStoreFidelityReportTests {
     [Fact]
     public void StoreComposedReportsFailClosedOnVerificationMismatch() {
         var write = new EmailStorePstWriteReport(
-            "destination.pst", 1, 1, 128, Array.Empty<EmailStoreDiagnostic>());
+            "destination.pst", 1, 1, 128, Array.Empty<EmailDiagnostic>());
         var sourceIdentity = new EmailStoreSourceIdentity(
             EmailStoreFormat.Pst, 128, "catalog", "durable");
         var failedVerification = new EmailStorePstVerificationReport(
@@ -278,39 +246,24 @@ public sealed class EmailStoreFidelityReportTests {
             issues: Array.Empty<EmailStorePstVerificationIssue>(),
             issuesTruncated: false,
             manifestPath: null);
-        var conversion = new EmailStorePstConversionReport(
+        var conversion = new EmailStorePstExportReport(
             EmailStoreFormat.Pst,
             write,
             sourceFolders: 1,
             convertedItems: 1,
             skippedItems: 0,
             verification: failedVerification,
-            diagnostics: Array.Empty<EmailStoreDiagnostic>(),
+            diagnostics: Array.Empty<EmailDiagnostic>(),
             sourceIdentity,
             wasResumed: false);
-        var compactionPlan = new EmailStorePstCompactionPlan(
-            "compacted.pst",
-            new EmailStorePstCompactionOptions(),
-            sourceBytes: 128,
-            itemsScanned: 2,
-            selectedItems: 2,
-            associatedItems: 0,
-            orphanedItems: 0,
-            excludedSearchFolderItems: 0,
-            unknownSizeItems: 0,
-            estimatedOutputBytes: 64,
-            itemLimitReached: false,
-            diagnostics: Array.Empty<EmailStoreDiagnostic>());
-        var compaction = new EmailStorePstCompactionReport(compactionPlan, conversion);
-
         var mutationPlan = new EmailStorePstMutationPlan(
             "source.pst",
             Array.Empty<EmailStorePstMutationPlanOperation>(),
             resultingFolderCount: 1,
             resultingItemCount: 1,
             estimatedRewriteBytes: 128,
-            diagnostics: Array.Empty<EmailStoreDiagnostic>());
-        var mutationVerification = new EmailStorePstMutationVerificationReport(
+            diagnostics: Array.Empty<EmailDiagnostic>());
+        var mutationVerification = new EmailStorePstVerificationReport(
             attemptedFolders: 1,
             matchedFolders: 0,
             mismatchedFolders: 1,
@@ -320,8 +273,9 @@ public sealed class EmailStoreFidelityReportTests {
             matchedItems: 0,
             mismatchedItems: 1,
             failedItems: 0,
-            issues: Array.Empty<EmailStorePstMutationVerificationIssue>(),
-            issuesTruncated: false);
+            issues: Array.Empty<EmailStorePstVerificationIssue>(),
+            issuesTruncated: false,
+            manifestPath: null);
         var mutation = new EmailStorePstMutationReport(
             "source.pst",
             backupPath: null,
@@ -341,9 +295,9 @@ public sealed class EmailStoreFidelityReportTests {
             folderIdMap: new Dictionary<EmailStoreFolderId, EmailStoreFolderId>(),
             itemIdMap: new Dictionary<EmailStoreItemId, EmailStoreItemId>(),
             operationResults: Array.Empty<EmailStorePstMutationOperationResult>(),
-            diagnostics: Array.Empty<EmailStoreDiagnostic>());
+            diagnostics: Array.Empty<EmailDiagnostic>());
 
-        foreach (OfficeConversionReport report in new OfficeConversionReport[] { conversion, compaction, mutation }) {
+        foreach (OfficeConversionReport report in new OfficeConversionReport[] { conversion, mutation }) {
             Assert.True(report.HasLoss);
             Assert.Contains(report.Diagnostics,
                 diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);

@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "HTML blocks with a CSS transform such as `rotate(180deg)`, `scale()` or `skewX()` keep their text when they continue on another page. Each page turns or scales its own part of the block, as browsers do; before, most lines could end up outside the pages without a warning.",
+  "pr": 4922
+}

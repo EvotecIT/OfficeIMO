@@ -30,7 +30,8 @@ internal static class OfficeOpenTypeCmap {
         Func<int, bool>? hasPaintedNotdef = null) {
         ArgumentNullException.ThrowIfNull(text);
         for (int index = 0; index < text.Length;) {
-            int glyph = ReadMappedGlyph(text, ref index, mapGlyph, mapVariationSequence, out int scalar);
+            // Coverage stays exact, so that a font which lists the sequence is preferred.
+            int glyph = ReadMappedGlyph(text, ref index, mapGlyph, mapVariationSequence, out int scalar, requireListedSequence: true);
             if (glyph < 0) continue;
             if (glyph == 0 && !OfficeTextElements.IsFontCoverageWhitespaceControl(scalar) &&
                 hasPaintedNotdef?.Invoke(scalar) != true) return false;
@@ -43,7 +44,8 @@ internal static class OfficeOpenTypeCmap {
         ref int index,
         Func<int, int> mapGlyph,
         Func<int, int, int> mapVariationSequence,
-        out int scalar) {
+        out int scalar,
+        bool requireListedSequence = false) {
         scalar = ReadScalar(text, ref index);
         if (IsVariationSelector(scalar) || OfficeTextElements.IsIgnorableFontCoverageScalar(scalar)) return -1;
 
@@ -53,7 +55,9 @@ internal static class OfficeOpenTypeCmap {
             : -1;
         if (IsVariationSelector(followingScalar)) {
             index = followingIndex;
-            return mapVariationSequence(scalar, followingScalar);
+            int variant = mapVariationSequence(scalar, followingScalar);
+            // A sequence the font does not list shows the character alone (Unicode 23.4).
+            return variant != 0 || requireListedSequence ? variant : mapGlyph(scalar);
         }
 
         return mapGlyph(scalar);

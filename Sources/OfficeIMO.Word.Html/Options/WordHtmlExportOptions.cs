@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 
@@ -327,9 +328,9 @@ namespace OfficeIMO.Word.Html {
             if (MaxEmbeddedImageBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxEmbeddedImageBytes));
             if (MaxTotalEmbeddedImageBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxTotalEmbeddedImageBytes));
             if (MaxOutputCharacters < 1) throw new ArgumentOutOfRangeException(nameof(MaxOutputCharacters));
-            if (MaxEquationNestingDepth < 1 || MaxEquationNestingDepth > WordMath.DefaultMaximumProjectionDepth) {
+            if (MaxEquationNestingDepth < 1 || MaxEquationNestingDepth > OfficeMathText.DefaultMaximumProjectionDepth) {
                 throw new ArgumentOutOfRangeException(nameof(MaxEquationNestingDepth), MaxEquationNestingDepth,
-                    "The equation nesting limit must be between 1 and " + WordMath.DefaultMaximumProjectionDepth + ".");
+                    "The equation nesting limit must be between 1 and " + OfficeMathText.DefaultMaximumProjectionDepth + ".");
             }
             if (!Enum.IsDefined(typeof(WordTrackedChangeExportPolicy), TrackedChangePolicy)) throw new ArgumentOutOfRangeException(nameof(TrackedChangePolicy));
             if (!Enum.IsDefined(typeof(WordFieldExportPolicy), FieldPolicy)) throw new ArgumentOutOfRangeException(nameof(FieldPolicy));

@@ -115,21 +115,6 @@ public sealed class EmailCalendarProjectionEdgeTests {
             recipient => recipient.Address.Address == "user%2Ctag@example.com");
     }
 
-    [Fact]
-    public void BlocksCalendarPriorityBeforeStoreConversion() {
-        byte[] eml = Calendar(
-            "BEGIN:VEVENT\r\nUID:priority@example.com\r\nDTSTART:20260801T100000Z\r\n" +
-            "PRIORITY:1\r\nEND:VEVENT\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
-    }
-
     [Theory]
     [InlineData("VEVENT")]
     [InlineData("VTODO")]
@@ -147,31 +132,10 @@ public sealed class EmailCalendarProjectionEdgeTests {
             diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
     }
 
-    [Theory]
-    [InlineData("DTSTART")]
-    [InlineData("DUE")]
-    [InlineData("COMPLETED")]
-    public void BlocksDateOnlyTaskDatesBeforeStoreConversion(string property) {
+    [Fact]
+    public void BlocksDateOnlyTaskCompletionBeforeStoreConversion() {
         byte[] eml = Calendar(
-            "BEGIN:VTODO\r\nUID:date-only@example.com\r\n" + property +
-            ";VALUE=DATE:20260715\r\nEND:VTODO\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
-    }
-
-    [Theory]
-    [InlineData("VEVENT")]
-    [InlineData("VTODO")]
-    public void BlocksCalendarTimestampsBeforeStoreConversion(string component) {
-        byte[] eml = Calendar(
-            "BEGIN:" + component + "\r\nUID:timestamp@example.com\r\n" +
-            "DTSTART:20260801T100000Z\r\nDTSTAMP:20260715T080000Z\r\nEND:" + component + "\r\n");
+            "BEGIN:VTODO\r\nUID:date-only@example.com\r\nCOMPLETED;VALUE=DATE:20260715\r\nEND:VTODO\r\n");
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
@@ -270,14 +234,12 @@ public sealed class EmailCalendarProjectionEdgeTests {
     }
 
     [Theory]
-    [InlineData("VEVENT", "CREATED:20260715T080000Z")]
-    [InlineData("VTODO", "LAST-MODIFIED:20260715T090000Z")]
     [InlineData("VEVENT", "COMMENT:Bring documents")]
     [InlineData("VTODO", "RESOURCES:Conference room")]
     [InlineData("VEVENT", "GEO:52.2297;21.0122")]
     [InlineData("VEVENT", "CONTACT:calendar@example.com")]
     [InlineData("VTODO", "LOCATION:Warehouse")]
-    public void BlocksUnprojectedCalendarAuditAndDetailFieldsBeforeStoreConversion(
+    public void NamesCalendarFieldsThatStoresCannotHold(
         string component, string property) {
         byte[] eml = Calendar(
             "BEGIN:" + component + "\r\nUID:unprojected@example.com\r\n" +
@@ -288,28 +250,9 @@ public sealed class EmailCalendarProjectionEdgeTests {
             document, EmailFileFormat.OutlookMsg);
 
         Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
+        OfficeDiagnostic loss = Assert.Single(report.Diagnostics,
             diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
-    }
-
-    [Theory]
-    [InlineData("", "ATTENDEE:mailto:attendee@example.com\r\n")]
-    [InlineData("To: recipient@example.com\r\n", "")]
-    public void BlocksMethodlessCalendarsWithRecipientsBeforeStoreConversion(
-        string transportHeaders, string calendarRecipients) {
-        byte[] eml = Encoding.ASCII.GetBytes(
-            transportHeaders + "Content-Type: text/calendar; charset=utf-8\r\n\r\n" +
-            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n" +
-            "UID:methodless@example.com\r\nDTSTART:20260801T100000Z\r\n" + calendarRecipients +
-            "END:VEVENT\r\nEND:VCALENDAR\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
+        Assert.Contains(property.Substring(0, property.IndexOf(':')), loss.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -386,7 +329,7 @@ public sealed class EmailCalendarProjectionEdgeTests {
         byte[] eml = Encoding.ASCII.GetBytes(
             "Content-Type: text/calendar; method=" + method + "; charset=utf-8\r\n\r\n" +
             "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:method@example.com\r\n" +
-            "DTSTART:20260801T100000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+            "DTSTART:20260801T100000Z\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:ann@example.com\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
 
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(
@@ -394,24 +337,6 @@ public sealed class EmailCalendarProjectionEdgeTests {
 
         Assert.Equal(expectedMessageClass, document.MessageClass);
         Assert.Equal(expectedMessageClass, roundTrip.MessageClass);
-    }
-
-    [Fact]
-    public void BlocksPublishCalendarsWhoseTransportRecipientsWouldBecomeAttendees() {
-        byte[] eml = Encoding.ASCII.GetBytes(
-            "To: Distribution <distribution@example.com>\r\n" +
-            "Content-Type: text/calendar; method=PUBLISH; charset=utf-8\r\n\r\n" +
-            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nMETHOD:PUBLISH\r\nBEGIN:VEVENT\r\n" +
-            "UID:publish@example.com\r\nDTSTART:20260801T100000Z\r\n" +
-            "END:VEVENT\r\nEND:VCALENDAR\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
     }
 
     [Fact]
@@ -485,23 +410,6 @@ public sealed class EmailCalendarProjectionEdgeTests {
     }
 
     [Theory]
-    [InlineData("TENTATIVE")]
-    [InlineData("CANCELLED")]
-    public void BlocksVeventStatusWhenTheStoreModelCannotRepresentItExactly(string status) {
-        byte[] eml = Calendar(
-            "BEGIN:VEVENT\r\nUID:status@example.com\r\nDTSTART:20260801T100000Z\r\nSTATUS:" + status +
-            "\r\nEND:VEVENT\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
-    }
-
-    [Theory]
     [InlineData("ACTION:EMAIL\r\nATTENDEE:mailto:notify@example.com\r\n")]
     [InlineData("ACTION:DISPLAY\r\nATTACH:https://example.com/reminder.wav\r\n")]
     public void BlocksAlarmSemanticsThatOutlookReminderPropertiesCannotRepresent(string alarmProperties) {
@@ -509,23 +417,6 @@ public sealed class EmailCalendarProjectionEdgeTests {
             "BEGIN:VEVENT\r\nUID:alarm@example.com\r\nDTSTART:20260801T100000Z\r\n" +
             "BEGIN:VALARM\r\n" + alarmProperties + "TRIGGER:-PT15M\r\n" +
             "END:VALARM\r\nEND:VEVENT\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
-    }
-
-    [Theory]
-    [InlineData("PARTSTAT=ACCEPTED")]
-    [InlineData("RSVP=TRUE")]
-    public void BlocksAttendeeParametersThatStoreRecipientsCannotRepresent(string parameter) {
-        byte[] eml = Calendar(
-            "BEGIN:VEVENT\r\nUID:attendee-state@example.com\r\nDTSTART:20260801T100000Z\r\n" +
-            "ATTENDEE;" + parameter + ":mailto:alice@example.com\r\nEND:VEVENT\r\n");
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
@@ -569,41 +460,6 @@ public sealed class EmailCalendarProjectionEdgeTests {
         Assert.True(report.CanWrite);
         Assert.Equal(signal, document.Appointment!.ReminderSignalTime);
         Assert.Equal(signal, roundTrip.Appointment!.ReminderSignalTime);
-    }
-
-    [Fact]
-    public void BlocksDistinctTransportMessageIdAndCalendarUidBeforeStoreConversion() {
-        byte[] eml = Encoding.ASCII.GetBytes(
-            "Message-ID: <transport@example.com>\r\nContent-Type: text/calendar; charset=utf-8\r\n\r\n" +
-            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:event@example.com\r\n" +
-            "DTSTART:20260801T100000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.False(report.CanWrite);
-        Assert.Equal("transport@example.com", document.MessageId);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
-    }
-
-    [Fact]
-    public void BlocksDistinctTransportFromAndCalendarOrganizerBeforeStoreConversion() {
-        byte[] eml = Encoding.ASCII.GetBytes(
-            "From: Relay <relay@example.com>\r\nContent-Type: text/calendar; charset=utf-8\r\n\r\n" +
-            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:event@example.com\r\n" +
-            "DTSTART:20260801T100000Z\r\nORGANIZER;CN=Owner:mailto:owner@example.com\r\n" +
-            "END:VEVENT\r\nEND:VCALENDAR\r\n");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.False(report.CanWrite);
-        Assert.Equal("relay@example.com", document.From!.Address);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
     }
 
     [Fact]

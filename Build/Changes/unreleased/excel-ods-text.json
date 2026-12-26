@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4819,
+  "packages": [
+    "OfficeIMO.Excel.OpenDocument"
+  ],
+  "description": "Excel workbooks keep their page headers and footers and the text of shapes, text boxes and SmartArt when converted to ODS. File path fields in ODS headers stay paths in Excel."
+}

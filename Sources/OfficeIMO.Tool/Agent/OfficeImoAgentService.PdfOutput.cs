@@ -23,7 +23,7 @@ internal sealed partial class OfficeImoAgentService {
         }, cancellationToken: cancellationToken).ConfigureAwait(false);
         return PdfResult("export-pages", result.Status, result.FailureKind, result.OutputDirectory, result.OutputBytes,
             result.Files.Select(file => new AgentPdfArtifact { Path = file.Path, SizeBytes = file.SizeBytes, FirstSourcePage = file.PageNumber, PageCount = 1 }).ToArray(),
-            result.Diagnostics, maxOutputCharacters);
+            result.Diagnostics, maxOutputCharacters, summary: Reason(result.Failure));
     }
 
     internal async Task<AgentPdfWorkflowResult> AssemblePdfAsync(IReadOnlyList<string> paths, string outputPath,
@@ -44,6 +44,6 @@ internal sealed partial class OfficeImoAgentService {
         }, cancellationToken: cancellationToken).ConfigureAwait(false);
         return PdfResult("assemble", result.Status, result.FailureKind, result.OutputPath, result.OutputBytes,
             result.OutputPath is null ? [] : [new AgentPdfArtifact { Path = result.OutputPath, SizeBytes = result.OutputBytes, PageCount = result.PageCount }],
-            result.Diagnostics, maxOutputCharacters);
+            result.Diagnostics, maxOutputCharacters, summary: Reason(result.Failure));
     }
 }

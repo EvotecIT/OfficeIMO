@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4889,
+  "packages": ["OfficeIMO.Html.Pdf", "OfficeIMO.Html", "OfficeIMO.Pdf", "OfficeIMO.Core"],
+  "description": "Converting short HTML pages to PDF does less work when the page uses vertical writing, Chinese, Japanese or Korean text, shapes that text flows around, or columns: 6 to 16% fewer processor instructions in measurements on ARM64, with byte-identical PDFs."
+}

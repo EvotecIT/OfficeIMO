@@ -53,7 +53,7 @@ internal static partial class MarkdownReader {
         }
 
         // Email form
-        if (LooksLikeEmail(inner)) {
+        if (IsEmailAutolinkAddress(inner)) {
             label = inner;
             href = "mailto:" + inner;
             consumed = gt - start + 1;
@@ -69,11 +69,34 @@ internal static partial class MarkdownReader {
         // Match CommonMark-style absolute URI autolinks instead of limiting support to scheme://...
         // This keeps tel:, urn:, xmpp:, etc. on the same policy-controlled path as http(s)/mailto.
         if (scheme.Length < 2 || scheme.Length > 32) return false;
-        if (inner.Length <= scheme.Length + 1) return false;
+        if (inner.Length <= scheme.Length || inner[scheme.Length] != ':') return false;
 
         for (int i = scheme.Length + 1; i < inner.Length; i++) {
             char c = inner[i];
             if (char.IsWhiteSpace(c) || char.IsControl(c) || c == '<' || c == '>') return false;
+        }
+
+        return true;
+    }
+
+    // The address inside "<...>" as the CommonMark specification defines it. A bare address in text has to pass
+    // the narrower LooksLikeEmail.
+    private static bool IsEmailAutolinkAddress(string address) {
+        int at = address.IndexOf('@');
+        if (at <= 0 || at == address.Length - 1) return false;
+        for (int i = 0; i < at; i++) {
+            if (!(IsAsciiLetter(address[i]) || address[i] is >= '0' and <= '9') && ".!#$%&'*+/=?^_`{|}~-".IndexOf(address[i]) < 0) return false;
+        }
+
+        int labelStart = at + 1;
+        for (int i = labelStart; i <= address.Length; i++) {
+            if (i < address.Length && address[i] != '.') {
+                if (!(IsAsciiLetter(address[i]) || address[i] is >= '0' and <= '9') && address[i] != '-') return false;
+                continue;
+            }
+
+            if (i == labelStart || i - labelStart > 63 || address[labelStart] == '-' || address[i - 1] == '-') return false;
+            labelStart = i + 1;
         }
 
         return true;
@@ -103,6 +126,26 @@ internal static partial class MarkdownReader {
         }
         return true;
     }
+
+    private static readonly MarkdownLoadOptions s_defaultAddressOptions = MarkdownLoadOptions.CreateOfficeIMOProfile();
+    private static readonly MarkdownLoadOptions s_gitHubAddressOptions = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile();
+
+    /// <summary>Finds the first address in a word, when both the default and the GitHub profile make it a link without any markup.</summary>
+    internal static bool TryFindBareAddress(string word, out int start, out int end) {
+        end = 0;
+        start = word.IndexOf("www.", StringComparison.OrdinalIgnoreCase);
+        int scheme = word.IndexOf("://", StringComparison.Ordinal);
+        while (scheme > 0 && char.IsLetter(word[scheme - 1])) scheme--;
+        if (scheme >= 0 && (start < 0 || scheme < start)) start = scheme;
+        if (start < 0
+            || !StartsWithAddress(word, start, s_defaultAddressOptions, out int defaultEnd)
+            || !StartsWithAddress(word, start, s_gitHubAddressOptions, out int gitHubEnd)) return false;
+        end = Math.Min(defaultEnd, gitHubEnd);
+        return true;
+    }
+
+    private static bool StartsWithAddress(string text, int start, MarkdownLoadOptions options, out int end) =>
+        StartsWithHttp(text, start, options, out end) || StartsWithWww(text, start, options, out end);
 
     private static bool StartsWithHttp(string text, int start, MarkdownLoadOptions options, out int end) {
         end = start;
@@ -497,7 +540,8 @@ internal static partial class MarkdownReader {
                 continue;
             }
 
-            while (i > start && IsTrailingAutolinkPunctuation(text[i - 1])) {
+            // Emphasis markers after an address close the emphasis around it.
+            while (i > start && (text[i - 1] is '*' or '_' or '~' || IsTrailingAutolinkPunctuation(text[i - 1]))) {
                 if (options.AutolinkKeepTrailingSemicolonPunctuation && text[i - 1] == ';') {
                     break;
                 }

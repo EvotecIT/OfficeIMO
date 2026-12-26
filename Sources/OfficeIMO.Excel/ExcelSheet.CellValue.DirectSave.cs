@@ -139,7 +139,7 @@ namespace OfficeIMO.Excel {
             // A formula that uses another workbook takes the cell route, which keeps its link in use when the save drops
             // links no formula uses.
             if (ExcelDocument.UsesAnotherWorkbook(formula)) return false;
-            object directValue = new DirectFormulaCellValue(Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true));
+            object directValue = new DirectFormulaCellValue(Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true, definedName: DefinedNameText));
             return TrySetPendingDirectCellCore(row, column, ExcelBufferedCell.FromValue(directValue));
         }
 

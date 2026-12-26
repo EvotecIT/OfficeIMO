@@ -9,13 +9,13 @@ public sealed class EmailStoreSessionTests {
         source.Position = 7;
 
         EmailStoreItemReference reference;
-        using (EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst")) {
+        using (EmailStore session = EmailStore.Open(source, "archive.pst")) {
             Assert.Equal(EmailStoreFormat.Pst, session.Format);
             Assert.Equal("Test Store", session.DisplayName);
             EmailStoreFolderInfo inbox = Assert.Single(session.Folders, folder => folder.Name == "Inbox");
 
             reference = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = inbox.Id, MaxItems = 1 }));
+                new EmailStoreScope { FolderId = inbox.Id }).Take(1));
             EmailStoreItem item = session.ReadItem(reference);
 
             Assert.Equal("Synthetic PST message", item.Document.Subject);
@@ -36,7 +36,7 @@ public sealed class EmailStoreSessionTests {
                 }
                 writer.Complete();
             }
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             using var canceled = new CancellationTokenSource();
             canceled.Cancel();
             var subjects = new List<string?>();
@@ -55,11 +55,11 @@ public sealed class EmailStoreSessionTests {
     [Fact]
     public void Folder_descendant_enumeration_is_explicit() {
         using var source = new MemoryStream(PstTestFileBuilder.Create());
-        using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
+        using EmailStore session = EmailStore.Open(source, "archive.pst");
         EmailStoreFolderInfo root = Assert.Single(session.Folders, folder => folder.Name == "Root");
 
-        Assert.Empty(session.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = root.Id }));
-        Assert.Single(session.EnumerateItems(new EmailStoreEnumerationOptions {
+        Assert.Empty(session.EnumerateItems(new EmailStoreScope { FolderId = root.Id }));
+        Assert.Single(session.EnumerateItems(new EmailStoreScope {
             FolderId = root.Id,
             IncludeDescendants = true
         }));
@@ -69,10 +69,10 @@ public sealed class EmailStoreSessionTests {
     public void Default_session_accepts_virtual_sources_larger_than_legacy_eight_gigabyte_limit() {
         const long virtualLength = 64L * 1024 * 1024 * 1024;
         using var source = new VirtualLengthStream(PstTestFileBuilder.Create(), virtualLength);
-        using EmailStoreSession session = EmailStoreSession.Open(source, "large.pst");
+        using EmailStore session = EmailStore.Open(source, "large.pst");
 
         Assert.Equal(virtualLength, session.SourceLength);
-        Assert.Single(session.EnumerateItems(new EmailStoreEnumerationOptions { MaxItems = 1 }));
+        Assert.Single(session.EnumerateItems().Take(1));
         Assert.True(source.TotalBytesRead < 1024 * 1024,
             $"Opening and enumerating a virtual 64 GiB store read {source.TotalBytesRead} bytes.");
     }
@@ -87,10 +87,10 @@ public sealed class EmailStoreSessionTests {
             MaxCachedBTreePages = 4,
             RetainAttachmentContent = false
         };
-        using EmailStoreSession session = EmailStoreSession.Open(source, "large.pst", readerOptions);
+        using EmailStore session = EmailStore.Open(source, "large.pst", readerOptions);
 
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems(
-            new EmailStoreEnumerationOptions { MaxItems = 1 }));
+            ).Take(1));
         EmailStoreItemSummary summary = session.ReadSummary(reference);
         EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions {
             Parts = EmailStoreItemReadParts.Metadata |
@@ -133,7 +133,7 @@ public sealed class EmailStoreSessionTests {
     public void Durable_fingerprint_rejects_premature_end_of_declared_source() {
         const long virtualLength = 64L * 1024 * 1024 * 1024;
         using var source = new VirtualLengthStream(PstTestFileBuilder.Create(), virtualLength);
-        using EmailStoreSession session = EmailStoreSession.Open(source, "large.pst");
+        using EmailStore session = EmailStore.Open(source, "large.pst");
 
         Assert.Throws<InvalidDataException>(() => session.GetDurableSourceFingerprint());
     }
@@ -145,7 +145,7 @@ public sealed class EmailStoreSessionTests {
         var options = new EmailStoreReaderOptions { MaxInputBytes = 32L * 1024 * 1024 * 1024 };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
-            () => EmailStoreSession.Open(source, "large.pst", options));
+            () => EmailStore.Open(source, "large.pst", options));
 
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxInputBytes), exception.LimitName);
     }
@@ -157,7 +157,7 @@ public sealed class EmailStoreSessionTests {
         source.Write(store, 0, store.Length);
         source.Position = 0;
         var options = new EmailStoreReaderOptions { MaxInputBytes = store.Length + 8L };
-        using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst", options);
+        using EmailStore session = EmailStore.Open(source, "archive.pst", options);
         source.SetLength(store.Length + 9L);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
@@ -176,7 +176,7 @@ public sealed class EmailStoreSessionTests {
             File.WriteAllText(message, "Subject: bounded\r\n\r\nbody");
             long originalLength = new FileInfo(message).Length;
             var options = new EmailStoreReaderOptions { MaxInputBytes = originalLength + 4 };
-            using EmailStoreSession session = EmailStoreSession.Open(root, options);
+            using EmailStore session = EmailStore.Open(root, options);
             File.AppendAllText(message, "growth");
 
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
@@ -195,13 +195,9 @@ public sealed class EmailStoreSessionTests {
             MaxPropertiesPerItem = 3,
             MaxAttachmentBytes = 64
         };
-        using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst", options);
+        using EmailStore session = EmailStore.Open(source, "archive.pst", options);
 
-        EmailStoreSearchResult result = Assert.Single(session.Search(new EmailStoreQuery(
-            subjectContains: "synthetic pst",
-            itemKind: OfficeIMO.Email.OutlookItemKind.Message,
-            maxItemsScanned: 1,
-            maxResults: 1)).Results);
+        EmailStoreSearchResult result = Assert.Single(session.Search(new EmailStoreQuery { SubjectContains = "synthetic pst", ItemKind = OfficeIMO.Email.OutlookItemKind.Message, MaxItemsScanned = 1, MaxResults = 1 }).Results);
 
         Assert.Equal("Synthetic PST message", result.Summary.Subject);
         Assert.Equal("IPM.Note", result.Summary.MessageClass);
@@ -212,25 +208,27 @@ public sealed class EmailStoreSessionTests {
     [Fact]
     public void Search_does_not_match_unknown_values_for_explicit_boolean_filters() {
         using var source = new MemoryStream(PstTestFileBuilder.Create());
-        using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
+        using EmailStore session = EmailStore.Open(source, "archive.pst");
 
-        Assert.Empty(session.Search(new EmailStoreQuery(hasAttachments: false)).Results);
-        Assert.Empty(session.Search(new EmailStoreQuery(isRead: true)).Results);
+        Assert.Empty(session.Search(new EmailStoreQuery { HasAttachments = false }).Results);
+        Assert.Empty(session.Search(new EmailStoreQuery { IsRead = true }).Results);
     }
 
     [Fact]
     public void Query_rejects_unbounded_or_inverted_ranges() {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new EmailStoreQuery(maxItemsScanned: 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new EmailStoreQuery(maxResults: 0));
-        Assert.Throws<ArgumentException>(() => new EmailStoreQuery(
-            since: new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero),
-            before: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new EmailStoreQuery { MaxItemsScanned = 0 });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new EmailStoreQuery { MaxResults = 0 });
+        using var source = new MemoryStream(PstTestFileBuilder.Create());
+        using EmailStore store = EmailStore.Open(source, "archive.pst");
+        Assert.Throws<ArgumentException>(() => store.Search(new EmailStoreQuery {
+            Since = new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero), Before = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+        }));
     }
 
     [Fact]
     public void Inspects_catalog_without_enumerating_item_payloads() {
         using var source = new MemoryStream(PstTestFileBuilder.Create());
-        using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
+        using EmailStore session = EmailStore.Open(source, "archive.pst");
 
         EmailStoreInspectionReport report = session.Inspect();
 
@@ -249,7 +247,7 @@ public sealed class EmailStoreSessionTests {
             MaxPropertiesPerItem = 3,
             MaxAttachmentBytes = 64
         };
-        using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst", readerOptions);
+        using EmailStore session = EmailStore.Open(source, "archive.pst", readerOptions);
 
         EmailStoreValidationReport summaries = session.Validate(
             new EmailStoreValidationOptions { Mode = EmailStoreValidationMode.Summaries });
@@ -269,7 +267,7 @@ public sealed class EmailStoreSessionTests {
     [Fact]
     public void Recovery_discovery_does_not_misclassify_index_fallback_as_orphaned() {
         using var source = new MemoryStream(PstTestFileBuilder.Create());
-        using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
+        using EmailStore session = EmailStore.Open(source, "archive.pst");
 
         EmailStoreRecoveryReport report = session.DiscoverRecoverableItems();
 
@@ -281,7 +279,7 @@ public sealed class EmailStoreSessionTests {
     [Fact]
     public void Validation_and_recovery_require_positive_bounds() {
         using var source = new MemoryStream(PstTestFileBuilder.Create());
-        using EmailStoreSession session = EmailStoreSession.Open(source, new EmailStoreReaderOptions { SourceName = "archive.pst" });
+        using EmailStore session = EmailStore.Open(source, new EmailStoreReaderOptions { SourceName = "archive.pst" });
 
         Assert.Throws<ArgumentOutOfRangeException>(() => session.Validate(new EmailStoreValidationOptions { MaxItems = 0 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => session.DiscoverRecoverableItems(new EmailStoreRecoveryOptions { MaxItemsScanned = 0 }));
@@ -293,7 +291,7 @@ public sealed class EmailStoreSessionTests {
         string destination = Path.Combine(Path.GetTempPath(), "officeimo-store-export-" + Guid.NewGuid().ToString("N"));
         try {
             using var source = new MemoryStream(PstTestFileBuilder.Create());
-            using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
+            using EmailStore session = EmailStore.Open(source, "archive.pst");
 
             EmailStoreExportReport report = session.SaveAsMessages(destination, new EmailStoreExportOptions {
                 LossPolicy = OfficeLossPolicy.Report
@@ -323,7 +321,7 @@ public sealed class EmailStoreSessionTests {
         string destination = Path.Combine(Path.GetTempPath(), "officeimo-store-export-" + Guid.NewGuid().ToString("N"));
         try {
             using var source = new MemoryStream(PstTestFileBuilder.Create());
-            using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
+            using EmailStore session = EmailStore.Open(source, "archive.pst");
             EmailStoreExportReport first = session.SaveAsMessages(destination, new EmailStoreExportOptions {
                 LossPolicy = OfficeLossPolicy.Report
             });
@@ -360,7 +358,7 @@ public sealed class EmailStoreSessionTests {
             Directory.CreateDirectory(sourceRoot);
             string sourceMessage = Path.Combine(sourceRoot, "source.eml");
             File.WriteAllText(sourceMessage, "Subject: Source\r\n\r\nBody\r\n");
-            using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
+            using EmailStore session = EmailStore.Open(sourceRoot);
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => {
                 if (exportKind == "directory") {
@@ -386,9 +384,9 @@ public sealed class EmailStoreSessionTests {
         string destination = Path.Combine(directory, "archive.mbox");
         try {
             using var source = new MemoryStream(PstTestFileBuilder.Create());
-            using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
+            using EmailStore session = EmailStore.Open(source, "archive.pst");
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination, new EmailStoreMboxExportOptions {
+            EmailStoreExportReport report = session.SaveAsMbox(destination, new EmailStoreMboxExportOptions {
                 LossPolicy = OfficeLossPolicy.Report
             });
 
@@ -413,7 +411,7 @@ public sealed class EmailStoreSessionTests {
             Directory.CreateDirectory(directory);
             File.WriteAllText(destination, "existing");
             using var source = new MemoryStream(PstTestFileBuilder.Create());
-            using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
+            using EmailStore session = EmailStore.Open(source, "archive.pst");
 
             Assert.Throws<IOException>(() => session.SaveAsMbox(destination,
                 new EmailStoreMboxExportOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
@@ -429,9 +427,9 @@ public sealed class EmailStoreSessionTests {
         string destination = Path.Combine(Path.GetTempPath(),
             "officeimo-store-denied-" + Guid.NewGuid().ToString("N") + ".mbox");
         try {
-            using EmailStoreSession session = CreateSession(new AttachmentAccessDeniedBackend());
+            using EmailStore session = CreateSession(new AttachmentAccessDeniedBackend());
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination,
+            EmailStoreExportReport report = session.SaveAsMbox(destination,
                 new EmailStoreMboxExportOptions());
 
             Assert.Equal(2, report.Entries.Count);
@@ -454,11 +452,11 @@ public sealed class EmailStoreSessionTests {
         string destination = Path.Combine(Path.GetTempPath(),
             "officeimo-store-strict-" + Guid.NewGuid().ToString("N") + ".mbox");
         try {
-            using EmailStoreSession session = CreateSession(new AttachmentAccessDeniedBackend());
+            using EmailStore session = CreateSession(new AttachmentAccessDeniedBackend());
 
             var refused = Assert.Throws<OfficeConversionException>(() => session.SaveAsMbox(destination,
                 new EmailStoreMboxExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
-            var report = Assert.IsType<EmailStoreMboxExportReport>(refused.Report);
+            var report = Assert.IsType<EmailStoreExportReport>(refused.Report);
 
             Assert.Null(report.DestinationPath);
             Assert.False(File.Exists(destination));
@@ -488,10 +486,10 @@ public sealed class EmailStoreSessionTests {
         string destination = Path.Combine(Path.GetTempPath(),
             "officeimo-store-received-" + Guid.NewGuid().ToString("N") + ".mbox");
         try {
-            using EmailStoreSession session = CreateSession(
+            using EmailStore session = CreateSession(
                 new ReceivedTimeBackend(nativeReceived, hasReceivedHeader ? headerReceived : null));
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination);
+            EmailStoreExportReport report = session.SaveAsMbox(destination);
 
             Assert.Equal(1, report.SucceededCount);
             Assert.False(report.HasLoss);
@@ -514,9 +512,9 @@ public sealed class EmailStoreSessionTests {
         string destination = Path.Combine(Path.GetTempPath(),
             "officeimo-store-received-" + Guid.NewGuid().ToString("N") + ".mbox");
         try {
-            using EmailStoreSession session = CreateSession(new ReceivedTimeBackend(nativeReceived, null));
+            using EmailStore session = CreateSession(new ReceivedTimeBackend(nativeReceived, null));
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination);
+            EmailStoreExportReport report = session.SaveAsMbox(destination);
 
             Assert.DoesNotContain(report.Entries.SelectMany(entry => entry.Diagnostics), item =>
                 item.Code.StartsWith("EMAIL_STORE_EXPORT_RECEIVED_TIME", StringComparison.Ordinal));
@@ -526,8 +524,8 @@ public sealed class EmailStoreSessionTests {
         }
     }
 
-    private static EmailStoreSession CreateSession(IEmailStoreSessionBackend backend) {
-        System.Reflection.ConstructorInfo? constructor = typeof(EmailStoreSession).GetConstructor(
+    private static EmailStore CreateSession(IEmailStoreSessionBackend backend) {
+        System.Reflection.ConstructorInfo? constructor = typeof(EmailStore).GetConstructor(
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
             binder: null,
             new[] {
@@ -536,7 +534,7 @@ public sealed class EmailStoreSessionTests {
             },
             modifiers: null);
         Assert.NotNull(constructor);
-        return (EmailStoreSession)constructor!.Invoke(new object[] {
+        return (EmailStore)constructor!.Invoke(new object[] {
             Stream.Null, true, 0L, EmailStoreReaderOptions.Defaults, backend
         });
     }
@@ -555,7 +553,7 @@ public sealed class EmailStoreSessionTests {
         public string? DisplayName => "Test";
         public long SourceLength => 0;
         public IReadOnlyList<EmailStoreFolderInfo> Folders => _folders;
-        public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => Array.Empty<EmailStoreDiagnostic>();
+        public IReadOnlyList<EmailDiagnostic> Diagnostics => Array.Empty<EmailDiagnostic>();
 
         public IEnumerable<EmailStoreItemReference> EnumerateItems(
             EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {
@@ -611,7 +609,7 @@ public sealed class EmailStoreSessionTests {
         public string? DisplayName => "Test";
         public long SourceLength => 0;
         public IReadOnlyList<EmailStoreFolderInfo> Folders => _folders;
-        public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => Array.Empty<EmailStoreDiagnostic>();
+        public IReadOnlyList<EmailDiagnostic> Diagnostics => Array.Empty<EmailDiagnostic>();
 
         public IEnumerable<EmailStoreItemReference> EnumerateItems(
             EmailStoreEnumerationOptions options, CancellationToken cancellationToken) =>

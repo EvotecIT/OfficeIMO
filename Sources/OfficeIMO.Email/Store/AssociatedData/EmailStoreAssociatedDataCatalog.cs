@@ -4,7 +4,7 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStoreAssociatedDataCatalog {
     internal EmailStoreAssociatedDataCatalog(IReadOnlyList<EmailStoreAssociatedItem> items,
         IReadOnlyList<EmailStoreFolderInfo> folders,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics, bool isComplete, int scannedItems) {
+        IReadOnlyList<EmailDiagnostic> diagnostics, bool isComplete, int scannedItems) {
         Items = items;
         Diagnostics = diagnostics;
         IsComplete = isComplete;
@@ -44,7 +44,7 @@ public sealed class EmailStoreAssociatedDataCatalog {
     public IReadOnlyList<EmailStoreSearchFolderContainer> SearchFolderContainers { get; }
 
     /// <summary>Catalog- and item-level diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 
     /// <summary>True when every item in scope was read within bounds.</summary>
     public bool IsComplete { get; }

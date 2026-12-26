@@ -29,9 +29,9 @@ namespace OfficeIMO.PowerPoint {
             List<uint> ids;
             OfficeXmlTree mainRelationships;
             try {
-                slides = PackageSlideList.Read(package)
+                slides = ReadSlideList(package)
                     ?? throw new InvalidDataException("The presentation's slide relationships could not be read.");
-                List<string> masters = RelatedParts(package, slides.Main, SlideMasterRelationshipType);
+                List<string> masters = slides.Masters(package);
                 ArgumentOutOfRangeException.ThrowIfNegative(masterIndex);
                 ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(masterIndex, masters.Count);
                 List<string> layouts = RelatedParts(package, masters[masterIndex], SlideLayoutRelationshipType);
@@ -52,10 +52,6 @@ namespace OfficeIMO.PowerPoint {
             }
             OfficeXmlTree presentation = slides.Presentation;
             int p14 = package.Namespaces.GetId(PowerPointTreeSections.P14Namespace);
-            HashSet<string> used = ReadPackageRelationshipIds(mainRelationships);
-            if (useBatchRelationshipIds) {
-                foreach ((_, string id, _) in slides.Entries) used.Add(id);
-            }
             long relationshipCursor = useBatchRelationshipIds ? 1 : _slideRelationshipSearchStart;
             string pathPrefix = slides.Main.Substring(0, slides.Main.LastIndexOf('/') + 1) + "slides/slide";
             HashSet<string>? reserved = ClearedSlideTargetReservations(package, slides);
@@ -79,7 +75,7 @@ namespace OfficeIMO.PowerPoint {
                     bool plannedSections = PowerPointTreeSections.TryPlanAdded(presentation, p14, ids, ids.Count - 1,
                         out PowerPointTreeSections.Plan? sections, out int sectionEntry);
 
-                    string relationship = ReserveSlideRelationshipId(used, ref relationshipCursor);
+                    string relationship = NextFreeRelationshipId(package, slides.Main, ref relationshipCursor);
                     string layoutTarget = rootedTargets ? layout : OfficeOpcPartNames.GetRelativeTarget(partName, layout);
                     string slideTarget = rootedTargets ? partName : OfficeOpcPartNames.GetRelativeTarget(slides.Main, partName);
                     bool createdSlide = false;
@@ -111,6 +107,7 @@ namespace OfficeIMO.PowerPoint {
                         throw;
                     }
                     if (sections != null) PowerPointTreeSections.Apply(sections);
+                    slides.Insert(slides.Entries.Count, entry, relationship, partName, id);
 
                     var slide = new PowerPointSlide(this, partName);
                     (_packageSlides ??= new Dictionary<string, PowerPointSlide>(OfficeAsciiIgnoreCaseComparer.Instance)).Add(PartIdentity(partName), slide);
@@ -120,8 +117,9 @@ namespace OfficeIMO.PowerPoint {
                 if (added.Count > 0) {
                     if (!useBatchRelationshipIds) _slideRelationshipSearchStart = relationshipCursor;
                     InvalidatePackageRelationships();
+                    slides.MarkCurrent(package);
                     PackageSlidesChanged();
-                    _deferredSlideCount = slides.Entries.Count + added.Count;
+                    _deferredSlideCount = slides.Entries.Count;
                     MarkPackageEdited();
                 }
             }
@@ -150,9 +148,9 @@ namespace OfficeIMO.PowerPoint {
         private List<(string Name, string? Type, string? RelationshipId)>? TryReadPackageLayouts(int masterIndex) {
             if (GetPackage(edit: false) is not { } package) return null;
             try {
-                PackageSlideList? slides = PackageSlideList.Read(package);
+                PackageSlideList? slides = ReadSlideList(package);
                 if (slides == null) return null;
-                List<string> masters = RelatedParts(package, slides.Main, SlideMasterRelationshipType);
+                List<string> masters = slides.Masters(package);
                 if (masterIndex < 0 || masterIndex >= masters.Count) return null;
                 string master = masters[masterIndex];
                 string masterRelationships = OfficeOpcPartNames.GetRelationshipsPartName(master);

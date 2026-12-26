@@ -19,6 +19,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         string[] stages = script switch {
             "khmr" => KhmerFeatureStages,
             "mym2" => MyanmarFeatureStages,
+            "sinh" => SinhalaFeatureStages,
             _ => OfficeIndicProfiles.IsActiveTag(script) ? IndicFeatureStages : MarkScriptFeatureStages
         };
         List<ArabicFeatureLookup>? lookups = ReadScriptLookups(script, stages, context);

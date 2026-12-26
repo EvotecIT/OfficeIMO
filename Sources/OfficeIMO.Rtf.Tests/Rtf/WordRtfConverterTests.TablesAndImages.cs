@@ -46,8 +46,8 @@ public partial class WordRtfConverterTests {
                 Assert.Equal(300, rtfTable.Rows[1].CellGapTwips);
                 Assert.Equal(1020, rtfTable.Rows[0].LeftIndentTwips);
                 Assert.Equal(1020, rtfTable.Rows[1].LeftIndentTwips);
-                Assert.Equal(1800, rtfTable.Rows[0].Cells[0].RightBoundaryTwips);
-                Assert.Equal(4800, rtfTable.Rows[0].Cells[1].RightBoundaryTwips);
+                Assert.Equal(2820, rtfTable.Rows[0].Cells[0].RightBoundaryTwips);
+                Assert.Equal(5820, rtfTable.Rows[0].Cells[1].RightBoundaryTwips);
                 Assert.Equal(RtfTableWidthUnit.Twips, rtfTable.Rows[0].Cells[0].PreferredWidthUnit);
                 Assert.Equal(1800, rtfTable.Rows[0].Cells[0].PreferredWidthValue);
                 Assert.Equal(RtfTableWidthUnit.Twips, rtfTable.Rows[0].Cells[1].PreferredWidthUnit);
@@ -57,10 +57,10 @@ public partial class WordRtfConverterTests {
         Assert.Contains(@"\trowd", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\trgaph300", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\trleft1020", rtf, StringComparison.Ordinal);
-        Assert.Contains(@"\clftsWidth3\clwWidth1800\cellx1800", rtf, StringComparison.Ordinal);
-        Assert.Contains(@"\clftsWidth3\clwWidth3000\cellx4800", rtf, StringComparison.Ordinal);
-        Assert.Contains(@"\cellx1800", rtf, StringComparison.Ordinal);
-        Assert.Contains(@"\cellx4800", rtf, StringComparison.Ordinal);
+        Assert.Contains(@"\clftsWidth3\clwWidth1800", rtf, StringComparison.Ordinal);
+        Assert.Contains(@"\clftsWidth3\clwWidth3000", rtf, StringComparison.Ordinal);
+        Assert.Contains(@"\cellx2820", rtf, StringComparison.Ordinal);
+        Assert.Contains(@"\cellx5820", rtf, StringComparison.Ordinal);
 
         WordTable roundTripTable = Assert.Single(roundTrip.Tables);
         Assert.Null(roundTripTable.Xml().TableProperties?.TableCellSpacing);
@@ -88,7 +88,7 @@ public partial class WordRtfConverterTests {
         RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();
 
         RtfTable converted = Assert.Single(result.Value.Blocks.OfType<RtfTable>());
-        Assert.Null(Assert.Single(converted.Rows).CellGapTwips);
+        Assert.Equal(108, Assert.Single(converted.Rows).CellGapTwips);
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "WordRtfTableCellSpacingOmitted");
         Assert.True(result.Report.HasLoss);
         Assert.Equal("SPACED", converted.Rows[0].Cells[0].Paragraphs[0].ToPlainText());
@@ -482,7 +482,7 @@ public partial class WordRtfConverterTests {
     }
 
     [Fact]
-    public void Word_Rtf_Image_Diagnostics_Report_Images_In_Skipped_Header_Tables() {
+    public void Word_Rtf_Keeps_Images_Of_Header_Tables_And_Reports_The_Flattened_Table() {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
         using WordDocument word = WordDocument.Create();
         WordTableCell cell = word.Sections[0].PageSetup.Header
@@ -495,9 +495,10 @@ public partial class WordRtfConverterTests {
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
 
+        Assert.Single(conversion.Value.HeaderFooters.SelectMany(header => header.Paragraphs).SelectMany(paragraph => paragraph.Inlines).OfType<RtfImage>());
         RtfConversionDiagnostic diagnostic = Assert.Single(
             conversion.Report.NativeDiagnostics,
-            item => item.Code == "WordRtfImagesOmitted");
+            item => item.Code == "WordRtfStoryTablesFlattened");
         Assert.Equal(1, diagnostic.Count);
         Assert.Throws<RtfConversionLossException>(() => conversion.ThrowIfLoss());
     }

@@ -4,7 +4,7 @@ namespace OfficeIMO.Email;
 /// Projects an already decoded set of MAPI properties onto the common <see cref="EmailDocument"/> model.
 /// Container readers such as PST and OLM readers can use this entry point without duplicating MSG semantics.
 /// </summary>
-public static class EmailMapiProjection {
+internal static class EmailMapiProjection {
     /// <summary>
     /// Applies common message fields, typed Outlook item fields, transport headers, and protection metadata to an
     /// existing document. Existing recipients and attachments are preserved.
@@ -48,6 +48,7 @@ public static class EmailMapiProjection {
             MsgProjection.ApplyTransportHeaderRecipients(document, state,
                 string.Concat(sourceLocation, "/transport-headers"));
         }
+        IcsCalendarCodec.ResolveSenders(document);
         EmailProtectionProjection.Apply(document, state.Diagnostics,
             string.Concat(sourceLocation, "/protection"));
 

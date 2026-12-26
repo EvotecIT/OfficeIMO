@@ -603,8 +603,8 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(pngRaster.GetPixel(60, 15).B > 180);
         Assert.True(pdfRaster.GetPixel(20, 15).B < 40);
         Assert.True(pdfRaster.GetPixel(60, 15).B > 180);
-        Assert.Contains(pdfResult.Report.Warnings, warning => warning.Code == "HtmlPdfDrawingEffectRasterized");
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.ContentType == "image/png");
+        Assert.DoesNotContain(pdfResult.Report.Warnings, warning => warning.Code == "HtmlPdfDrawingEffectRasterized");
+        Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(pdf));
     }
 
     [Fact]

@@ -7,30 +7,20 @@ internal static partial class OpenDocumentReaderAdapter {
         IReadOnlyList<OdgPage> pages = document.Pages;
         if (maximumPages < 1) throw new ArgumentOutOfRangeException(nameof(ReaderOpenDocumentOptions.MaxDrawingPages));
         if (pages.Count > maximumPages) throw ReaderLimit.Exceeded("OpenDocument.MaxDrawingPages", maximumPages);
+        var readShared = new HashSet<XElement>();
         for (int index = 0; index < pages.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             OdgPage page = pages[index];
             string name = budget.Read(page.Name);
             var paragraphs = new List<string>();
-            var pending = new Stack<IEnumerator<OdgShape>>();
-            pending.Push(page.Shapes.GetEnumerator());
-            try {
-                while (pending.Count > 0) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    IEnumerator<OdgShape> current = pending.Peek();
-                    if (!current.MoveNext()) { pending.Pop().Dispose(); continue; }
-                    OdgShape shape = current.Current;
-                    if (shape.IsGroup) pending.Push(shape.Children.GetEnumerator());
-                    else if (!string.IsNullOrWhiteSpace(shape.Text)) paragraphs.Add(budget.Read(shape.Text));
-                }
-            } finally { foreach (var iterator in pending) iterator.Dispose(); }
+            ReadDrawingPageText(document, page.Element, page.Master, Array.Empty<XElement>(), readShared, paragraphs, budget, cancellationToken);
             string text = string.Join(Environment.NewLine, paragraphs);
             yield return new ReaderChunk {
                 Id = BuildId(sourceName, "page", index), Kind = ReaderInputKind.OpenDocument,
                 Text = text, Markdown = options.Projection == ReaderProjection.TextAndMetadata ? null
                     : "## Page " + (index + 1).ToString(CultureInfo.InvariantCulture) + ": " + name + Environment.NewLine + Environment.NewLine + text,
                 Location = new ReaderLocation { Path = sourceName, PageNumber = index + 1, BlockIndex = index, SourceBlockIndex = index, SourceBlockKind = "drawing-page", HeadingPath = name },
-                Warnings = new[] { "Drawing chunks include page-shape text in paint order, including hidden layers. The rich result separately retains master stories and image resources; image OCR and embedded object interpretation are not performed." }
+                Warnings = new[] { "Drawing chunks include page-shape text in paint order, including hidden layers, and the text of each master once. The rich result separately retains master stories and image resources; image OCR is not performed." }
             };
         }
     }

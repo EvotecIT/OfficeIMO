@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Xml;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Core.Internal;
 
@@ -27,11 +28,30 @@ internal static class OfficeInvalidFile {
     internal static T Convert<T>(string owner, Func<T> convert) {
         try {
             return convert();
-        } catch (Exception exception) when (exception is FormatException or OverflowException
-            || exception is not InvalidDataException && IsContentFailure(exception)) {
+        } catch (Exception exception) when (IsConversionFailure(exception)) {
             throw Translate(owner, exception);
         }
     }
+
+    /// <summary>Draws the images of a loaded document like <see cref="Convert{T}"/>. A failure in the caller's consumer stays as it is.</summary>
+    internal static void ConvertImages(string owner, OfficeImageExportConsumer consumer, Action<OfficeImageExportConsumer> export) {
+        Exception? consumerFailure = null;
+        try {
+            export(result => {
+                try {
+                    consumer(result);
+                } catch (Exception exception) {
+                    consumerFailure = exception;
+                    throw;
+                }
+            });
+        } catch (Exception exception) when (!ReferenceEquals(exception, consumerFailure) && IsConversionFailure(exception)) {
+            throw Translate(owner, exception);
+        }
+    }
+
+    private static bool IsConversionFailure(Exception exception) => exception is FormatException or OverflowException
+        || exception is not InvalidDataException && IsContentFailure(exception);
 
     /// <summary>
     /// Runs a save of a loaded document in its own format. A part that the load left alone is parsed here for the first time,

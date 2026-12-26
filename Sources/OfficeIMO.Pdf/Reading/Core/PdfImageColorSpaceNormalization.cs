@@ -88,6 +88,12 @@ internal sealed class PdfImageColorSpaceNormalization {
         color = OfficeColor.Black;
         if (conversionBuffer == null || conversionBuffer.Components.Length < SourceColorCount ||
             offset < 0 || offset > samples.Length - SourceColorCount) return false;
+        uint packed = 0U;
+        int entry = -1;
+        if (SourceColorCount <= sizeof(uint)) {
+            for (int component = 0; component < SourceColorCount; component++) packed = packed << 8 | samples[offset + component];
+            if (conversionBuffer.TryGetRecent(packed, decodeTransform, out entry, out color)) return true;
+        }
         double[] components = conversionBuffer.Components;
         for (int component = 0; component < SourceColorCount; component++) {
             double value = decodeTransform == null
@@ -96,7 +102,9 @@ internal sealed class PdfImageColorSpaceNormalization {
             if (decodeTransform == null) value = MapUnitToComponentRange(component, value);
             components[component] = value;
         }
-        return TryConvertComponents(components, conversionBuffer, out color);
+        if (!TryConvertComponents(components, conversionBuffer, out color)) return false;
+        if (entry >= 0) conversionBuffer.SetRecent(entry, packed, color);
+        return true;
     }
 
     internal bool TryConvertComponents(IReadOnlyList<double> components, out OfficeColor color) =>

@@ -3,7 +3,7 @@ using OfficeIMO.Excel.Xlsb.Model;
 
 namespace OfficeIMO.Excel.Xlsb.Read {
     internal static class XlsbWorksheetViewReader {
-        private const int MaximumSelectionRanges = 8192;
+        internal const int MaximumSelectionRanges = 8192;
 
         internal static bool ReadGridlines(XlsbRecord record) {
             if (record.Data.Length != 30) {

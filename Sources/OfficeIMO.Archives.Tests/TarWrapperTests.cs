@@ -60,7 +60,7 @@ public sealed class TarWrapperTests {
         var strict = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(source, options));
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), strict.LimitName);
 
-        options.DeferTarEntrySizeLimitUntilRead = true;
+        options.DeferSizeLimitsUntilRead = true;
         using var inspection = ArchiveReader.Open(source, options);
         var selectedEntry = Assert.Single(inspection.Entries, entry => entry.RawName == "selected.txt");
         var otherEntry = Assert.Single(inspection.Entries, entry => entry.RawName == "other.bin");
@@ -90,7 +90,7 @@ public sealed class TarWrapperTests {
         ]);
         var operation = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 7 });
         var options = new ArchiveReaderOptions {
-            DeferTarEntrySizeLimitUntilRead = true, MaxEntryBytes = 2, MaxExpandedBytes = 7,
+            DeferSizeLimitsUntilRead = true, MaxEntryBytes = 2, MaxExpandedBytes = 7,
             OperationBudget = operation
         };
 

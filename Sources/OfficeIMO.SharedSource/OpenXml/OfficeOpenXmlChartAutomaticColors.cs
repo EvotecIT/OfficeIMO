@@ -102,7 +102,9 @@ internal static class OfficeOpenXmlChartAutomaticColors {
         OfficeColor? color;
         if (column == 0) {
             color = ResolveTheme("tx1", scheme, colorMap, useSpreadsheetDefaultTheme);
-            if (color.HasValue) color = ChartTint(color.Value, GreyscaleTints[slot]);
+            if (color.HasValue) color = ChartTint(color.Value,
+                // The first series of the greyscale style on a dark plot is nearly white instead of nearly black.
+                style == 41 && slot == 0 ? 0.05D : GreyscaleTints[slot]);
         } else {
             string accent = "accent" + (column == 1 ? slot + 1 : column - 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             color = ResolveTheme(accent, scheme, colorMap, useSpreadsheetDefaultTheme);
@@ -185,6 +187,19 @@ internal static class OfficeOpenXmlChartAutomaticColors {
     internal static OfficeChartMarkerShape ResolveMarker(uint seriesIndex) =>
         AutomaticMarkers[(int)(seriesIndex % (uint)AutomaticMarkers.Length)];
 
+    /// <summary>The fills and the outline that a chart style gives to up and down bars without stored formatting.</summary>
+    internal static (OfficeColor Up, OfficeColor Down, OfficeColor? Outline) ResolveUpDownBars(int style, OfficeXmlNode scheme) {
+        int column = (style - 1) % 8, row = (style - 1) / 8;
+        OfficeColor dark = OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scheme, "dk1") ?? OfficeColor.Black;
+        OfficeColor light = OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scheme, "lt1") ?? OfficeColor.White;
+        if (style == 42) return (light, dark, null);
+        OfficeColor accent = column < 2 ? dark : OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scheme, "accent" + (column - 1)) ?? dark;
+        OfficeColor up = row == 4 ? light : ChartTint(accent, column == 1 ? 0.05D : 0.25D);
+        OfficeColor down = column == 0 ? ChartTint(dark, 0.85D) : column == 1 ? ChartTint(dark, 0.95D) : ChartShade(accent, 0.25D);
+        OfficeColor? outline = row < 2 || row == 4 && column < 2 ? dark : row == 4 ? ChartShade(accent, 0.25D) : null;
+        return (up, down, outline);
+    }
+
     /// <summary>Darkens a colour in linear light, retaining <paramref name="ratio"/> of it.</summary>
     internal static OfficeColor ChartShade(OfficeColor color, double ratio) => MapLinear(color, value => value * ratio);
 
@@ -192,8 +207,8 @@ internal static class OfficeOpenXmlChartAutomaticColors {
     internal static OfficeColor ChartTint(OfficeColor color, double ratio) =>
         MapLinear(color, value => value * ratio + (1D - ratio));
 
-    private static OfficeColor? ResolveTheme(string token, OfficeXmlNode scheme, OfficeXmlNode colorMap,
-        bool useSpreadsheetDefaultTheme) {
+    internal static OfficeColor? ResolveTheme(string token, OfficeXmlNode scheme, OfficeXmlNode colorMap,
+        bool useSpreadsheetDefaultTheme = false) {
         string mapped = OfficeOpenXmlThemeColorResolver.MapSchemeColor(token, colorMap);
         OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scheme, mapped);
         if (color.HasValue || !useSpreadsheetDefaultTheme) return color;

@@ -130,7 +130,7 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
                 foreach (ushort row in blockRows) {
                     token.ThrowIfCancellationRequested();
                     ushort[] columns = cellsByRow.TryGetValue(row, out var rowCells) ? rowCells.Select(cell => cell.Key.Column).ToArray() : Array.Empty<ushort>();
-                    Emit(layout.New(0x0208, LegacyXlsWriter.EncodePreservedRow(row, columns, rows[row].Length == 0 ? null : rows[row])));
+                    Emit(layout.New(0x0208, LegacyXlsWriter.EncodePreservedRow(row, columns, rows[row].Length == 0 ? null : rows[row], sheet.DefaultRowHeight)));
                 }
                 var firstCells = new List<long>();
                 foreach (ushort row in blockRows) {

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Markdown;
 
 namespace OfficeIMO.Markup;
@@ -39,7 +40,8 @@ public static partial class OfficeMarkupParser {
     public static OfficeMarkupParseResult Parse(string text, OfficeMarkupParserOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         options ??= new OfficeMarkupParserOptions();
-        var source = (text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
+        // No target can store control characters. Replacing them keeps the reported positions.
+        var source = OfficeXmlCharacters.Replace(text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
         var diagnostics = new List<OfficeMarkupDiagnostic>();
         var frontMatter = ExtractFrontMatter(ref source, diagnostics);
         var profile = ResolveProfile(options.Profile, frontMatter);

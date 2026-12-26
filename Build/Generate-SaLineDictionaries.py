@@ -1,4 +1,4 @@
-"""Generate OfficeIMO's Thai and Lao line-break tries using pinned word lists and Unicode data."""
+"""Generate OfficeIMO's Thai, Lao, Khmer and Burmese line-break tries using pinned word lists and Unicode data."""
 
 import argparse
 import gzip
@@ -10,13 +10,17 @@ from urllib.request import urlopen
 
 THAI_REVISION = "8edda70fa17b87559bfed80f487d4087fdc7e69f"
 LAO_REVISION = "906682ac591334d06eb417947dfbc5c4cfdeee31"
+ICU_REVISION = "457157a92aa053e632cc7fcfd0e12f8a943b2d11"
+ICU_DICTIONARIES = f"https://raw.githubusercontent.com/unicode-org/icu/{ICU_REVISION}/icu4c/source/data/brkitr/dictionaries"
 SOURCES = {
     "thai": (0x0E00, f"https://raw.githubusercontent.com/PyThaiNLP/pythainlp/{THAI_REVISION}/pythainlp/corpus/words_th.txt"),
     "lao": (0x0E80, f"https://raw.githubusercontent.com/veer66/lao-dictionary/{LAO_REVISION}/Lao-Dictionary.txt"),
+    "khmer": (0x1780, f"{ICU_DICTIONARIES}/khmerdict.txt"),
+    "burmese": (0x1000, f"{ICU_DICTIONARIES}/burmesedict.txt"),
 }
 LINE_BREAK_DATA = "https://www.unicode.org/Public/17.0.0/ucd/LineBreak.txt"
 MAX_WORD_LENGTH = 64
-MAX_NODES = 250_000
+MAX_NODES = 500_000
 
 
 def load_source(url, local, expected_sha256):
@@ -76,7 +80,7 @@ def pack_trie(lines, sa, block_start):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sources", type=Path, help="Local source directory with LineBreak.txt and {thai,lao}-words.txt")
+    parser.add_argument("--sources", type=Path, help="Local source directory with LineBreak.txt and {thai,lao,khmer,burmese}-words.txt")
     args = parser.parse_args()
     output = Path(__file__).resolve().parents[1] / "Sources/OfficeIMO.Core/Typography/LineBreaking"
     output.mkdir(parents=True, exist_ok=True)
@@ -93,7 +97,12 @@ def main():
         print(f"{name}: {words} words")
 
 
-SHA256 = {"thai": "35f65d43ea83b5b981134d5edc3b9afcb64b4ba96146900fc4d312f2940c3265", "lao": "822671c5aa773d0a6f138b882b2810b3ac94251c27d7286d7b974e9c5c2d488d"}
+SHA256 = {
+    "thai": "35f65d43ea83b5b981134d5edc3b9afcb64b4ba96146900fc4d312f2940c3265",
+    "lao": "822671c5aa773d0a6f138b882b2810b3ac94251c27d7286d7b974e9c5c2d488d",
+    "khmer": "87bee2d17cd5148aa36957eb05409eefc124de8ad519b81b789298ef3e60b5d9",
+    "burmese": "61d8abc3d9102b2f9bf0c9f44db0d7ab89b18172d8cd26832e4c83174bd8673b",
+}
 
 if __name__ == "__main__":
     main()

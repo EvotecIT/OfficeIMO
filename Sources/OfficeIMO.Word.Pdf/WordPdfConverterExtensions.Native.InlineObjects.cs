@@ -9,9 +9,12 @@ namespace OfficeIMO.Word.Pdf {
         /// drawing or VML node, so they flow with the text in source order the way Word lays them out.
         /// </summary>
         private static Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> CreateNativeInlineObjects(WordParagraph paragraph,
-            IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, ref int imageCount, double? textWidth, bool supported) {
+            IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, ref int imageCount, double? textWidth, bool supported,
+            Func<IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?> measureLines) {
             var objects = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
             if (!supported) return objects;
+            // Measuring reads every run of the paragraph.
+            var lines = new Lazy<IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?>(measureLines);
             foreach (WordParagraph run in runs) {
                 if (IsNativeHiddenTextRun(run, paragraph)) continue;
                 foreach (WordChart chart in run.EnumerateCharts()) {
@@ -27,9 +30,10 @@ namespace OfficeIMO.Word.Pdf {
                     // A group wider than the text keeps its own size on a line of its own.
                     if (layout.WidthPoints > textWidth) continue;
                     OfficeXmlNode group = GetNativeDrawingShapeGroup(groupDrawing);
-                    var scene = new OfficeDrawing(layout.WidthPoints, layout.HeightPoints);
+                    var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, layOutText: null);
                     if (TryAddNativeGroup(scene, group, run, groupDrawing, options, ref imageCount))
-                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene);
+                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.Drawing,
+                            lines.Value?.TryGetValue(groupDrawing, out NativeInlineObjectLine line) == true ? line : default);
                 }
                 foreach (WordShape shape in run.EnumerateShapes()) {
                     OfficeXmlNode key = GetNativeInlineShapeKey(shape);
@@ -37,8 +41,8 @@ namespace OfficeIMO.Word.Pdf {
                     // A straight line has no extent across it, and still sits on its text line.
                     if (GetNativeShapeDimensions(shape) is not { } size || size.Width <= 0D && size.Height <= 0D) continue;
                     if (CreateNativeShape(shape) is not { } nativeShape) continue;
-                    var drawing = new OfficeDrawing(Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent));
-                    drawing.AddShape(nativeShape, 0D, 0D);
+                    OfficeDrawing drawing = CreateNativePictureFilledShape(shape, nativeShape, options, ref imageCount) ??
+                        new OfficeDrawing(Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
                     objects[key] = CreateNativeInlineDrawingRun(drawing);
                     ReportNativeLineEnds(shape, options);
                 }
@@ -55,10 +59,10 @@ namespace OfficeIMO.Word.Pdf {
         private static IEnumerable<OfficeXmlNode> EnumerateNativeInlineGroups(WordParagraph run) =>
             run.EffectiveRunContentNodes().Where(node => node.IsW("drawing") && node.Child(Wp, "inline").Exists && IsNativeShapeGroupDrawing(node));
 
-        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing) =>
+        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, NativeInlineObjectLine line = default) =>
             PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing,
                 global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height),
-                null, default));
+                null, default) { SpaceAbove = Math.Max(0D, line.Height - drawing.Height), LeadingBelow = line.Leading });
 
         /// <summary>
         /// The node that identifies a shape placed in line with text: the <c>w:drawing</c> of an inline DrawingML

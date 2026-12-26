@@ -89,7 +89,7 @@ internal static partial class PdfWriter {
             }
         }
 
-        private PdfParagraphStyle? EffectiveParagraphStyle(RichParagraphBlock paragraph) => paragraph.Style ?? currentOpts.DefaultParagraphStyleSnapshot;
+        private PdfParagraphStyle? EffectiveParagraphStyle(RichParagraphBlock paragraph) => paragraph.GetLayoutStyle(currentOpts.DefaultParagraphStyleSnapshot);
 
         private static double MeasureParagraphFirstLinesFrameFitHeight(
             IReadOnlyList<List<RichSeg>> lines, IReadOnlyList<double> heights, double leading, int count,
@@ -123,7 +123,7 @@ internal static partial class PdfWriter {
             var wrap = HasParagraphPictures(paragraphStyle) || HasPictureExclusions
                 ? WrapPictureParagraph(paragraph, frameX, frameWidth, fontSize,
                     y - (suppressSpacingBefore ? 0D : ResolveTopLevelSpacingBefore(spacingBefore)))
-                : WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, textFrame.Width, fontSize, ChooseNormal(currentOpts.DefaultFont), leading, textFrame.FirstLineWidth, textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(paragraphStyle), currentOpts, paragraphStyle?.TabStops.ToArray(), lineSpacing: paragraphStyle?.LayoutLineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode, wordJustificationMode: paragraphStyle?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
+                : WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, textFrame.Width, fontSize, ChooseNormal(currentOpts.DefaultFont), leading, textFrame.FirstLineWidth, textFrame.Width - textFrame.FirstLineWidth, GetParagraphTabStopWidth(paragraphStyle), currentOpts, GetParagraphTabStops(paragraphStyle, frameWidth), lineSpacing: paragraphStyle?.LayoutLineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode, wordJustificationMode: paragraphStyle?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
             if (wrap.LineHeights.Count == 0) {
                 return (spacingBefore, PdfKeepTogetherOverflowBehavior.Reject);
             }
@@ -182,6 +182,7 @@ internal static partial class PdfWriter {
                     allowTableFragments: true, closingSpace: closingSpace));
         }
 
+        // Far more blocks than a page usually holds. A longer chain is measured until it is too tall to keep together.
         private const int MaxKeepWithNextChainBlocks = 256;
 
         private double MeasureKeepWithNextChainHeight(System.Collections.Generic.IList<IPdfBlock> blocks, int startIndex, double frameX, double frameWidth, double fontSize, double precedingHeight,
@@ -223,21 +224,22 @@ internal static partial class PdfWriter {
                 double startY = y;
                 double deepest = y;
                 int inspectedBlocks = 0;
+                IPdfBlock? precedingBlock = continuationLead == null ? GetPrecedingFlowBlock(blocks, startIndex) : null;
                 foreach (IPdfBlock block in EnumerateFollowingKeepBlocks(blocks, startIndex)) {
                     if (IsNonVisualFlowMarker(block)) {
                         continue;
                     }
-                    if (inspectedBlocks >= MaxKeepWithNextChainBlocks) {
-                        throw new NotSupportedException("KeepWithNext chains cannot contain more than " + MaxKeepWithNextChainBlocks + " visual blocks.");
-                    }
-                    inspectedBlocks++;
+                    // Very small lines can still share a page.
+                    if (++inspectedBlocks > MaxKeepWithNextChainBlocks &&
+                        (startY - y > GetFullPageContentHeight() || inspectedBlocks > 16 * MaxKeepWithNextChainBlocks)) break;
 
                     bool keepWithNext = KeepsWithNext(block);
-                    if (block is TableBlock floating && TryMeasureFloatingTable(floating, frameWidth, fontSize, out double floatingBottom)) {
+                    if (block is TableBlock floating && TryMeasureFloatingTable(floating, frameWidth, fontSize, out double floatingBottom, precedingBlock)) {
                         deepest = Math.Min(deepest, floatingBottom);
                         if (!keepWithNext) break;
                         continue;
                     }
+                    if (precedingBlock != null) precedingBlock = block;
                     double blockHeight;
                     if (keepWithNext) {
                         double? measured = MeasureWholeBlockHeight(block, frameX, frameWidth, fontSize);
@@ -247,7 +249,8 @@ internal static partial class PdfWriter {
 
                         blockHeight = measured.Value;
                     } else {
-                        blockHeight = MeasureNextBlockFirstVisualHeight(block, frameX, frameWidth, fontSize);
+                        blockHeight = MeasureNextBlockFirstVisualHeight(block, frameX, frameWidth, fontSize,
+                            allowTableFragments: StartsWithTableRowFragment(block));
                     }
 
                     if (floatingTables.Count > initialFloats || HasPictureExclusions ||
@@ -267,7 +270,7 @@ internal static partial class PdfWriter {
                     deepest = Math.Min(deepest, y - paintHeight);
                     bool restoresTableFlow = false;
                     if (block is TableBlock overlay) {
-                        PdfTableStyle style = overlay.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
+                        PdfTableStyle style = overlay.GetLayoutStyle(currentOpts);
                         if (!style.ConsumesVerticalFlow && style.Position == null)
                             restoresTableFlow = RestoresMeasuredTableFlow(style,
                                 MeasureTableBlockHeight(overlay, frameWidth, fontSize, firstVisualOnly: false),
@@ -330,6 +333,9 @@ internal static partial class PdfWriter {
                 return MeasureDrawingBlockHeight(drawing, frameWidth);
             }
 
+            if (block is TransformBlock transform) {
+                return MeasureTransformHeight(transform, frameWidth);
+            }
 
             if (block is RowBlock row) {
                 return MeasureRowBlockHeight(row, frameX, frameWidth, fontSize, firstVisualOnly: false);
@@ -348,8 +354,8 @@ internal static partial class PdfWriter {
             double spacingAfter = GetHeadingSpacingAfter(headingStyle, headingLeading);
             global::OfficeIMO.OfficeColor? headingColor = heading.Color ?? headingStyle?.Color;
             System.Collections.Generic.IReadOnlyList<PdfTextRun> headingRuns = CreateHeadingTextRuns(heading, headingStyle, headingColor);
-            double indentLeft = Math.Max(0D, headingStyle?.LeftIndent ?? 0D);
-            double indentRight = Math.Max(0D, headingStyle?.RightIndent ?? 0D);
+            double indentLeft = headingStyle?.LeftIndent ?? 0D;
+            double indentRight = headingStyle?.RightIndent ?? 0D;
             if (indentLeft + indentRight > frameWidth - 36D) {
                 indentLeft = 0D;
                 indentRight = 0D;
@@ -368,7 +374,7 @@ internal static partial class PdfWriter {
             double spacingBefore = ResolveTopLevelSpacingBefore(GetParagraphSpacingBefore(paragraphStyle));
             double spacingAfter = GetParagraphSpacingAfter(paragraphStyle, leading);
             var textFrame = GetParagraphTextFrame(paragraphStyle, frameX, frameWidth);
-            var wrap = WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, textFrame.Width, fontSize, ChooseNormal(currentOpts.DefaultFont), leading, textFrame.FirstLineWidth, textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(paragraphStyle), currentOpts, paragraphStyle?.TabStops.ToArray(), lineSpacing: paragraphStyle?.LayoutLineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode, wordJustificationMode: paragraphStyle?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
+            var wrap = WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, textFrame.Width, fontSize, ChooseNormal(currentOpts.DefaultFont), leading, textFrame.FirstLineWidth, textFrame.Width - textFrame.FirstLineWidth, GetParagraphTabStopWidth(paragraphStyle), currentOpts, GetParagraphTabStops(paragraphStyle, frameWidth), lineSpacing: paragraphStyle?.LayoutLineSpacing, textWhitespaceMode: paragraphStyle?.TextWhitespaceMode, wordJustificationMode: paragraphStyle?.WordCompressionMode(paragraph.Alignment), cancellationToken: cancellationToken);
             return spacingBefore + wrap.LineHeights.Sum() + spacingAfter;
         }
 
@@ -379,7 +385,7 @@ internal static partial class PdfWriter {
 
         private bool KeepsTogetherAsWhole(IPdfBlock block) => block switch {
             RowBlock row => row.StyleSnapshot?.KeepTogether == true,
-            ContainerBlock container => (container.UseDefaultPanelStyle ? currentOpts.DefaultPanelStyleSnapshot ?? container.Style : container.Style).KeepTogether,
+            ContainerBlock container => container.ResolveStyle(currentOpts).KeepTogether,
             RichParagraphBlock paragraph => EffectiveParagraphStyle(paragraph)?.KeepTogether == true,
             _ => false
         };
@@ -398,7 +404,7 @@ internal static partial class PdfWriter {
             }
 
             if (block is TableBlock table) {
-                return (table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light()).KeepWithNext;
+                return (table.GetLayoutStyle(currentOpts)).KeepWithNext;
             }
 
             if (block is HorizontalRuleBlock rule) {
@@ -417,6 +423,9 @@ internal static partial class PdfWriter {
                 return ResolveDrawingStyle(drawing, currentOpts).KeepWithNext;
             }
 
+            if (block is TransformBlock transform) {
+                return transform.KeepWithNext;
+            }
 
             if (block is RowBlock row) {
                 return (row.StyleSnapshot ?? currentOpts.DefaultRowStyleSnapshot)?.KeepWithNext == true;
@@ -428,6 +437,16 @@ internal static partial class PdfWriter {
 
             return false;
         }
+
+        /// <summary>
+        /// Whether a table that asks for no whole body rows at its start comes first, so that a row that may break
+        /// across pages starts beside the block before it with the lines that fit.
+        /// </summary>
+        private bool StartsWithTableRowFragment(IPdfBlock block) => block switch {
+            TableBlock table => (table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light()).MinimumBodyRowsOnFirstPage == 0,
+            ContainerBlock container => container.Blocks.FirstOrDefault(nested => !IsNonVisualFlowMarker(nested)) is { } first && StartsWithTableRowFragment(first),
+            _ => false
+        };
 
         private double MeasureNextBlockFirstVisualHeight(IPdfBlock block, double frameX, double frameWidth, double fontSize,
             bool allowTableFragments = false, bool suppressParagraphSpacingBefore = false,
@@ -498,8 +517,9 @@ internal static partial class PdfWriter {
             }
 
             if (block is FlowBlock flow && IsStaticFlow(flow)) {
+                if (IsHiddenOccurrence(flow)) return (0D, reject);
                 // A kept flow arrives whole, like a kept panel, so a preceding keep reserves all of it.
-                if (flow.Options.KeepTogether && MeasureWholeBlockHeight(flow, frameX, frameWidth, fontSize) is double whole &&
+                if ((flow.Options.KeepTogether || flow.Options.Occurrence == PdfFlowOccurrence.Repeat) && MeasureWholeBlockHeight(flow, frameX, frameWidth, fontSize) is double whole &&
                     whole <= GetMaximumBlockContinuationHeight() + .001D) {
                     return (whole, reject);
                 }
@@ -599,6 +619,10 @@ internal static partial class PdfWriter {
 
             if (block is DrawingBlock drawing) {
                 return MeasureDrawingBlockHeight(drawing, frameWidth);
+            }
+
+            if (block is TransformBlock transform) {
+                return MeasureTransformHeight(transform, frameWidth);
             }
 
             if (block is RowBlock row) {
@@ -703,7 +727,7 @@ internal static partial class PdfWriter {
 
         private double MeasureTableBlockHeight(TableBlock table, double frameWidth, double fontSize, bool firstVisualOnly,
             bool allowTableFragments = false, ContainerClosingSpace closingSpace = default) {
-            PdfTableStyle style = table.Style ?? currentOpts.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
+            PdfTableStyle style = table.GetLayoutStyle(currentOpts);
             if (HasContainedCellBlocks(table)) {
                 PreparedTableGeometry geometry = PrepareTableGeometry(table, PreparePairedTableBorders(table, style), frameWidth);
                 if (firstVisualOnly && allowTableFragments) {
@@ -737,13 +761,14 @@ internal static partial class PdfWriter {
             ValidateTableColumnStyleBounds(style, columns);
             ValidateTableRowStyleBounds(style, table.Rows.Count);
             ValidateTableRowSpansWithinRoleBoundaries(table, columns, headerRowCount, footerStartRowIndex);
-            style = PreparePairedTableBorders(table, style);
+            style = FitSetRowHeightsToPage(PreparePairedTableBorders(table, style));
             double tableFontSize = GetTableBodyFontSize(style, fontSize);
             TableColumnLayout columnLayout = ResolveTableColumnLayout(table, currentOpts, style, columns, frameWidth, tableFontSize, headerRowCount, footerStartRowIndex);
 
             PreparedFlowTableRows prepared = PrepareFlowTableRows(table, style, columns, columnLayout.Widths,
                 columnGap, rowGap, headerRowCount, footerStartRowIndex, fallbackFontSize: fontSize);
             double[] rowHeights = prepared.Heights;
+            style = FitRowsToPage(style, rowHeights);
             double captionHeight = 0D;
             if (!string.IsNullOrWhiteSpace(style.Caption)) {
                 double captionSize = style.CaptionFontSize?.ToPoints() ?? fontSize;
@@ -862,15 +887,21 @@ internal static partial class PdfWriter {
             double frameMarginLeft = currentOpts.MarginLeft.ToPoints();
             PdfHorizontalRuleStyle ruleStyle = ResolveHorizontalRuleStyle(block, currentOpts);
             ValidateHorizontalRule(ruleStyle);
+            // The border below a paragraph stays with its last line, whether or not the page holds the space after it.
+            bool closesParagraph = ruleStyle.LeadsParagraph == false;
+            double spacingAfter = ruleStyle.SpacingAfter.ToPoints();
             double spacingBefore = PlaceFixedFlowBlock("Horizontal rule", 0D, ruleStyle.FrameHeight,
-                ruleStyle.SpacingBefore.ToPoints(), ruleStyle.SpacingAfter.ToPoints(), ref containerWidth);
+                ruleStyle.SpacingBefore.ToPoints(), closesParagraph ? 0D : spacingAfter, ref containerWidth);
+            double top = y;
             if (spacingBefore > 0) y -= spacingBefore;
             containerX += currentOpts.MarginLeft.ToPoints() - frameMarginLeft;
             RecordFlowPlacement(y);
             double yLine = y - ruleStyle.LeadingOffset - ruleStyle.Thickness.ToPoints() * 0.5;
             DrawHLine(sb, ruleStyle.Color, ruleStyle.Thickness.ToPoints(), containerX, containerX + containerWidth, yLine, emitGeneratedStructure);
             pageDirty = true;
-            y -= ruleStyle.FrameHeight + ruleStyle.SpacingAfter.ToPoints();
+            y -= ruleStyle.FrameHeight;
+            if (ruleStyle.LeadsParagraph is { } leads) AddLineSpace(top, y - spacingAfter, aboveLine: leads);
+            y -= closesParagraph ? Math.Min(spacingAfter, Math.Max(0D, y - FootnoteBodyBottom)) : spacingAfter;
         }
 
     }

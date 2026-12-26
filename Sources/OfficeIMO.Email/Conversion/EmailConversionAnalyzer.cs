@@ -7,12 +7,8 @@ internal static class EmailConversionAnalyzer {
         ArgumentNullException.ThrowIfNull(options);
 
         var diagnostics = new List<EmailDiagnostic>();
-        bool reusesSource = (options.PreserveRawSource || document.Protection.IsProtected) &&
-            document.Format == targetFormat && document.RawSource != null &&
-            document.RawSourceModelFingerprint != null &&
-            EmailDocumentStateFingerprint.Matches(document, document.RawSourceModelFingerprint);
         // Both source-byte paths keep the MIME content, including any embedded messages.
-        if (!reusesSource && MimeSubjectEditSource.FindEligible(document, targetFormat, options) == null) {
+        if (FindReusableSource(document, targetFormat, options) == null && MimeSubjectEditSource.FindEligible(document, targetFormat, options) == null) {
             EmailTransportIntegrity.Analyze(document, options, diagnostics, targetFormat == EmailFileFormat.Eml);
             AnalyzeDocumentTree(document, targetFormat, options, preservesAppleMailMetadata, diagnostics);
         }
@@ -35,9 +31,9 @@ internal static class EmailConversionAnalyzer {
             // is not a pass-through. Exact MIME part reuse is excluded below instead.
             if (item.Document.Protection.IsProtected) {
                 Add(CreateLossDiagnostic(options.LossPolicy,
-                    EmailArtifactDiagnosticCodes.ProtectedContentRewrite,
+                    EmailDiagnosticCodes.ProtectedContentRewrite,
                     "The protected MIME or Outlook wrapper cannot be regenerated without invalidating its signature or encrypted payload. " +
-                    "Write the unchanged artifact in its source format, or explicitly choose a non-blocking conversion loss policy.",
+                    "Only the unchanged message in its source format keeps it.",
                     "protection"));
             }
             if (item.Document.MimeRegenerationLosses != null) {
@@ -47,9 +43,10 @@ internal static class EmailConversionAnalyzer {
                     }
                 }
             }
+            // Outlook formats keep the text, the HTML and its images side by side, so only MIME output has a structure to lose.
             if (item.Document.MimeRelatedHtmlAlternativeLocation is string relatedAlternativeLocation &&
-                (targetFormat != EmailFileFormat.Eml || !MimeWriter.CanPreserveRelatedHtmlAlternative(item.Document))) {
-                Add(CreateLossDiagnostic(options.LossPolicy, EmailArtifactDiagnosticCodes.MimeStructureNotPreserved,
+                targetFormat == EmailFileFormat.Eml && !MimeWriter.CanPreserveRelatedHtmlAlternative(item.Document)) {
+                Add(CreateLossDiagnostic(options.LossPolicy, EmailDiagnosticCodes.MimeStructureNotPreserved,
                     "The original plain-text alternative and related HTML resource scope cannot be retained in the requested output.",
                     relatedAlternativeLocation));
             }
@@ -57,28 +54,24 @@ internal static class EmailConversionAnalyzer {
             if (targetFormat == EmailFileFormat.Eml) {
                 semanticDiagnostics.AddRange(AnalyzePortableContent(item.Document, options));
                 AnalyzePortableEnvelope(item.Document, options, semanticDiagnostics);
-            } else {
+            } else if (item.Document.OutlookItemKind != OutlookItemKind.Contact || item.Document.VCardProjection == null) {
+                // Outlook formats are written from the contact, so an edit does not add to what the card already lost.
                 AddSemanticMutationDiagnostic(item.Document, options, semanticDiagnostics);
             }
             foreach (EmailDiagnostic diagnostic in semanticDiagnostics) Add(diagnostic);
-            if (targetFormat != EmailFileFormat.Eml && item.Document.MimeSemanticProjectionIsIncomplete) {
-                Add(CreateLossDiagnostic(options.LossPolicy,
-                    "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE",
-                    "The calendar or vCard contains semantics that cannot be projected completely into MSG/TNEF properties.",
-                    "semantic-content"));
+            if (targetFormat != EmailFileFormat.Eml) {
+                foreach (EmailDiagnostic diagnostic in AnalyzeOutlookProjection(item.Document, options.LossPolicy)) Add(diagnostic);
             }
             if ((targetFormat == EmailFileFormat.OutlookMsg || targetFormat == EmailFileFormat.OutlookTemplate) &&
-                TnefWriter.HasUnmanagedRawAttributes(item.Document)) {
+                TnefSourceAttributes.FindUnrepresented(item.Document).Any()) {
                 Add(CreateLossDiagnostic(options.LossPolicy,
                     "EMAIL_TNEF_ATTRIBUTES_NOT_REPRESENTED_IN_MSG",
                     "Raw TNEF message or attachment attributes cannot be represented in an Outlook MSG artifact.",
                     "source-metadata/tnef"));
             }
-            if (targetFormat == EmailFileFormat.Eml &&
-                HasSourceSpecificMetadata(item.Document)) {
-                Add(CreateLossDiagnostic(options.LossPolicy, EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml,
-                    "The common message content is representable, but opaque MAPI, TNEF, compound-storage, conversation, reaction, or editor metadata has no portable EML equivalent.",
-                    "source-metadata"));
+            if (targetFormat == EmailFileFormat.Eml) {
+                bool hasAppleMailFlags = preservesAppleMailMetadata && item.Depth == 0;
+                foreach (EmailDiagnostic diagnostic in EmlSourceMetadata.Analyze(item.Document, options, hasAppleMailFlags)) Add(diagnostic);
             }
             // Only the outer RFC message has an EMLX envelope for its Apple metadata.
             foreach (EmailDiagnostic diagnostic in AnalyzeArchiveMetadata(item.Document,
@@ -89,6 +82,12 @@ internal static class EmailConversionAnalyzer {
                 OutlookTaskCommunicationAttachmentProjection.GetAttachmentsForPreflight(item.Document);
             for (int index = 0; index < attachments.Count; index++) {
                 EmailAttachment attachment = attachments[index];
+                if (attachment.HasReplacedOriginalContent) {
+                    Add(CreateLossDiagnostic(options.LossPolicy, "EMAIL_ATTACHED_MESSAGE_CONTENT_CONFLICT",
+                        "The Content of an attached message was changed and no longer matches its EmbeddedDocument, which is what gets written. " +
+                        "Set EmbeddedDocument to null to write the Content, or Content to null to write the EmbeddedDocument.",
+                        string.Concat("attachment/", index.ToString(CultureInfo.InvariantCulture), "/content")));
+                }
                 if (targetFormat == EmailFileFormat.Eml && MimeWriter.WritesRetainedPart(attachment)) continue;
                 if (attachment.EmbeddedDocument == null) continue;
                 bool taskPayload = targetFormat != EmailFileFormat.Eml && index == 0 &&
@@ -100,12 +99,83 @@ internal static class EmailConversionAnalyzer {
 
             void Add(EmailDiagnostic diagnostic) {
                 if (item.Path.Length == 0) { diagnostics.Add(diagnostic); return; }
-                diagnostics.Add(new EmailDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
-                    item.Path + diagnostic.Location, diagnostic.Operation, diagnostic.ByteOffset,
-                    diagnostic.LimitName, diagnostic.ActualValue, diagnostic.MaximumValue,
-                    diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction,
-                    diagnostic.IsRetryable, diagnostic.LossKind));
+                diagnostics.Add(diagnostic.At(item.Path + diagnostic.Location));
             }
+        }
+    }
+
+    /// <summary>Reports what a calendar or contact holds and Outlook properties do not.</summary>
+    internal static IEnumerable<EmailDiagnostic> AnalyzeOutlookProjection(EmailDocument document, OfficeLossPolicy lossPolicy) {
+        if (document.OutlookItemKind == OutlookItemKind.Contact) {
+            if (VCardCodec.CreateAdjustedDiagnostic(document, "semantic-content") is { } adjusted) yield return adjusted;
+            if (VCardCodec.CreatePhotoAddressDiagnostic(document, "semantic-content") is { } photo) yield return photo;
+        }
+        if (document.MimeSemanticProjectionIsIncomplete) {
+            const string message = "The calendar or vCard contains semantics that cannot be projected completely into MSG/TNEF properties";
+            yield return CreateLossDiagnostic(lossPolicy, "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE",
+                document.VCardProjection is { Lost.Count: > 0 } card
+                    ? "An Outlook contact has no field for this vCard data: " + string.Join(", ", card.Lost) + "."
+                    : document.MimeSemanticProjectionLosses is { Count: > 0 } losses
+                    ? string.Concat(message, ": ", string.Join(", ", losses), ".")
+                    : message + ".",
+                "semantic-content");
+        }
+        CalendarAdjustments textFromMessage = document.CalendarAdjustments & (CalendarAdjustments.Summary | CalendarAdjustments.Description);
+        if (textFromMessage != CalendarAdjustments.None) {
+            yield return new EmailDiagnostic("EMAIL_CALENDAR_TEXT_FROM_MESSAGE",
+                string.Concat("Outlook keeps one subject and one text for the message and its calendar entry. A calendar made from the item takes ",
+                    textFromMessage == CalendarAdjustments.Summary ? "SUMMARY" :
+                    textFromMessage == CalendarAdjustments.Description ? "DESCRIPTION" : "SUMMARY and DESCRIPTION",
+                    " from the message."), OfficeDiagnosticSeverity.Information, "semantic-content");
+        }
+        if ((document.CalendarAdjustments & CalendarAdjustments.TaskTime) != 0) {
+            yield return new EmailDiagnostic("EMAIL_CALENDAR_TASK_TIME_BECOMES_DATE",
+                "Outlook writes the date of a task as midnight UTC. DTSTART and DUE at that time become dates in a calendar made from the item.",
+                OfficeDiagnosticSeverity.Warning, "task/due");
+        }
+        if ((document.CalendarAdjustments & CalendarAdjustments.SeriesEnd) != 0) {
+            yield return new EmailDiagnostic("EMAIL_CALENDAR_SERIES_END_FOLLOWS_CLOCK",
+                "Outlook ends every occurrence of a series at the same clock time. An occurrence during which the clocks change is therefore longer or shorter than in the calendar.",
+                OfficeDiagnosticSeverity.Information, "appointment/recurrence");
+        }
+        if ((document.CalendarAdjustments & CalendarAdjustments.ReminderTime) != 0) {
+            yield return new EmailDiagnostic("EMAIL_CALENDAR_REMINDER_IGNORES_CLOCK_CHANGE",
+                "Outlook has one number of minutes for the reminders of a series. When the clocks change between a reminder and its occurrence, it comes at another time than in the calendar.",
+                OfficeDiagnosticSeverity.Information, "appointment/reminder");
+        }
+        if ((document.CalendarAdjustments & CalendarAdjustments.Coordinates) != 0) {
+            yield return new EmailDiagnostic("EMAIL_CALENDAR_PLACE_COORDINATES_OMITTED",
+                "Outlook keeps the name of a place, but not where X-APPLE-STRUCTURED-LOCATION puts it on a map.",
+                OfficeDiagnosticSeverity.Information, "appointment/location");
+        }
+        if (IcsCalendarCodec.HasSeparateOrganizer(document)) {
+            yield return new EmailDiagnostic("EMAIL_CALENDAR_ORGANIZER_IS_NOT_SENDER",
+                string.Concat("The message is from ", document.From, ", but its calendar entry names ", document.Appointment!.Organizer,
+                    " as organizer. Both are kept, and Outlook shows the first on behalf of the second."),
+                OfficeDiagnosticSeverity.Warning, "appointment/organizer");
+        }
+        if (!document.MimeSemanticProjectionIsIncomplete &&
+            IcsCalendarCodec.OnlyNamesSeriesTimeZone(document, out OutlookTimeZoneDefinition? timeZone) && timeZone == null) {
+            yield return CreateLossDiagnostic(lossPolicy, "EMAIL_OUTLOOK_RECURRENCE_TIMEZONE_UNKNOWN",
+                string.Concat("The series repeats in the time zone ", document.Appointment!.Recurrence!.TimeZoneId,
+                    ", which this system does not know. Set RecurrenceTimeZone, so that Outlook gets its rules."),
+                "appointment/recurrence");
+        }
+        if (document.Appointment?.Recurrence is OutlookRecurrence recurrence &&
+            OutlookRecurrenceBinary.FindUnrepresentableExceptions(recurrence) is { Count: > 0 } exceptions) {
+            yield return CreateLossDiagnostic(lossPolicy, "EMAIL_OUTLOOK_RECURRENCE_EXCEPTION_NOT_REPRESENTED",
+                string.Concat("Outlook keeps every changed occurrence between its neighbours and one a day. The occurrences of ",
+                    string.Join(", ", exceptions.Select(exception => exception.OriginalStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))),
+                    " do not fit and are left out of the series."),
+                "appointment/recurrence");
+        }
+        if (CreateUnclearMeetingLinkDiagnostic(document) is { } unclear) yield return unclear;
+        if (IcsCalendarCodec.FindSeparateDescriptions(document) is { Count: > 0 } described) {
+            yield return CreateLossDiagnostic(lossPolicy, "EMAIL_OUTLOOK_OCCURRENCE_TEXT_NOT_REPRESENTED",
+                string.Concat("Outlook keeps the text of a changed occurrence in an item of its own, which a message about the series does not have. The occurrences of ",
+                    string.Join(", ", described.Select(exception => exception.OriginalStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))),
+                    " get the text of the series."),
+                "appointment/recurrence");
         }
     }
 
@@ -153,7 +223,7 @@ internal static class EmailConversionAnalyzer {
                 CheckAddress(recipient.Address, location);
             } else {
                 diagnostics.Add(CreateLossDiagnostic(options.LossPolicy,
-                    EmailArtifactDiagnosticCodes.RecipientRoleNotRepresentedInEml,
+                    EmailDiagnosticCodes.RecipientRoleNotRepresentedInEml,
                     "An Outlook-specific or unknown recipient role has no equivalent RFC message header and will be omitted.", location));
             }
         }
@@ -191,13 +261,10 @@ internal static class EmailConversionAnalyzer {
                 AddMailboxAddressLoss(location);
                 return;
             }
-            diagnostics.Add(new EmailDiagnostic(EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml,
-                "A native message address has no resolved SMTP mailbox for its RFC message header.",
-                OfficeDiagnosticSeverity.Error, location, "artifact-conversion", null, null, null, null,
-                EmailDiagnosticDisposition.Stopped, EmailDataLossRisk.Confirmed,
-                "Resolve the address to SMTP or use a native message format that retains it.",
-                isRetryable: false,
-                lossKind: OfficeConversionLossKind.Omission));
+            diagnostics.Add(new EmailDiagnostic(EmailDiagnosticCodes.NativeAddressUnresolvedForEml,
+                "A native message address has no resolved SMTP mailbox for its RFC message header.", OfficeDiagnosticSeverity.Error, location,
+                OfficeConversionLossKind.Omission, "artifact-conversion",
+                suggestedAction: "Resolve the address to SMTP or use a native message format that retains it."));
         }
 
         void CheckRetainedHeaders(string name, bool singleAddress = false) {
@@ -225,7 +292,7 @@ internal static class EmailConversionAnalyzer {
 
         void AddMailboxAddressLoss(string location) {
             if (!reportedAddressLosses!.Add(location)) return;
-            diagnostics.Add(CreateLossDiagnostic(options.LossPolicy, EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml,
+            diagnostics.Add(CreateLossDiagnostic(options.LossPolicy, EmailDiagnosticCodes.NativeAddressUnresolvedForEml,
                 "The mailbox archive cannot represent this envelope address as an SMTP mailbox.", location));
         }
     }
@@ -252,20 +319,26 @@ internal static class EmailConversionAnalyzer {
                 "Retained Outlook for Mac XML properties are available in the source projection but are omitted from this message artifact.",
                 "source-metadata/olm"));
         }
+        AddZimbraContactDiagnostic(document, lossPolicy, diagnostics);
 
         if (document.Properties.TryGetValue("Emlx:IsPartial", out object? partial) && partial is true) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_EMLX_PARTIAL_CONTENT",
                 "The source is a partial Apple Mail message. Supported local siblings are included when recovered; missing or remote content cannot be proven complete offline.",
-                lossPolicy == OfficeLossPolicy.Fail ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
-                "source-content/emlx", "artifact-conversion", null, null, null, null,
-                lossPolicy == OfficeLossPolicy.Fail ? EmailDiagnosticDisposition.Stopped : EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Possible,
-                "Recover and verify the missing content before treating the output as a complete archive.", false, OfficeConversionLossKind.Omission));
+                lossPolicy == OfficeLossPolicy.Fail ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning, "source-content/emlx",
+                OfficeConversionLossKind.Omission, "artifact-conversion",
+                suggestedAction: "Recover and verify the missing content before treating the output as a complete archive."));
         }
         return diagnostics;
     }
 
+    private static EmailDiagnostic? CreateUnclearMeetingLinkDiagnostic(EmailDocument document) =>
+        IcsCalendarCodec.FindUnclearMeetingLink(document) is not { } link ? null : new EmailDiagnostic("EMAIL_CALENDAR_JOIN_LINK_UNCLEAR",
+            "The location of the meeting still has the link " + link + ", but the changed text has another link to join. The location is written as it is. Change it when the old link no longer counts.",
+            OfficeDiagnosticSeverity.Warning, "appointment/location");
+
     internal static IReadOnlyList<EmailDiagnostic> AnalyzePortableContent(EmailDocument document, EmailSaveOptions options) {
         var diagnostics = new List<EmailDiagnostic>();
+        if (CreateUnclearMeetingLinkDiagnostic(document) is { } unclear) diagnostics.Add(unclear);
         if (document.OutlookItemKind == OutlookItemKind.Appointment) {
             if ((document.Appointment == null || !document.Appointment.Start.HasValue) &&
                 !HasUnchangedMimeSemanticSource(document)) {
@@ -273,7 +346,7 @@ internal static class EmailConversionAnalyzer {
                     "EMAIL_ICALENDAR_START_REQUIRED",
                     "An appointment needs a start time before it can be represented as an iCalendar VEVENT.",
                     "appointment/start"));
-            } else if (document.Appointment != null && IcsCalendarCodec.HasOpaqueAppointmentState(document.Appointment) &&
+            } else if (document.Appointment != null && IcsCalendarCodec.HasOpaqueAppointmentState(document) &&
                 !HasUnchangedMimeSemanticSource(document)) {
                 diagnostics.Add(CreateLossDiagnostic(options.LossPolicy,
                     "EMAIL_ICALENDAR_OPAQUE_RECURRENCE",
@@ -287,18 +360,18 @@ internal static class EmailConversionAnalyzer {
                     "The appointment has attendee state without portable SMTP recipient addresses from which valid iCalendar ATTENDEE values can be created.",
                     "appointment/attendees"));
             }
-            if (HasNonPortableCalendarOrganizer(document) &&
+            if (IcsCalendarCodec.HasUnportableOrganizer(document) &&
                 !HasUnchangedMimeSemanticSource(document)) {
                 diagnostics.Add(CreateLossDiagnostic(options.LossPolicy,
                     "EMAIL_ICALENDAR_ORGANIZER_ADDRESS_REQUIRED",
                     "The appointment organizer does not have a portable SMTP address from which a valid iCalendar ORGANIZER value can be created.",
                     "appointment/organizer"));
             }
-            if (HasNonPortableMeetingLifecycle(document.MeetingCommunication) &&
+            if (IcsCalendarCodec.HasUnportableMeetingState(document) &&
                 !HasUnchangedMimeSemanticSource(document)) {
                 diagnostics.Add(CreateLossDiagnostic(options.LossPolicy,
                     "EMAIL_ICALENDAR_MEETING_LIFECYCLE_EXTENSION_LOSS",
-                    "The meeting communication contains Outlook lifecycle or counter-proposal properties that the current iCalendar projection cannot represent completely.",
+                    "iCalendar has no message for a forward notification, or for a proposed time outside a counter-proposal.",
                     "appointment/meeting-communication"));
             }
         } else if (document.OutlookItemKind == OutlookItemKind.Task) {
@@ -323,7 +396,7 @@ internal static class EmailConversionAnalyzer {
                     "The task has an assignee recipient without a portable SMTP address from which a valid iCalendar ATTENDEE value can be created.",
                     "task/attendees"));
             }
-            if (HasNonPortableCalendarOrganizer(document, document.Task?.Owner) &&
+            if (HasNonPortableTaskOwner(document) &&
                 !HasUnchangedMimeSemanticSource(document)) {
                 diagnostics.Add(CreateLossDiagnostic(options.LossPolicy,
                     "EMAIL_ICALENDAR_ORGANIZER_ADDRESS_REQUIRED",
@@ -349,8 +422,33 @@ internal static class EmailConversionAnalyzer {
                     " does not yet have a standards-based EML representation."),
                 "outlook-item"));
         }
+        if (document.Appointment != null && document.OutlookItemKind == OutlookItemKind.Appointment &&
+            IcsCalendarCodec.HasUnwrittenSeriesEnds(document) && !HasUnchangedMimeSemanticSource(document)) {
+            diagnostics.Add(CreateLossDiagnostic(options.LossPolicy, "EMAIL_ICALENDAR_SERIES_END_FOLLOWS_CLOCK",
+                "Outlook ends every occurrence at the same clock time, and a calendar makes each equally long. This series has too many occurrences during which the clocks change to write their ends one by one, so these end an hour earlier or later.",
+                "appointment/recurrence"));
+        }
+        if (document.Appointment != null && document.OutlookItemKind == OutlookItemKind.Appointment &&
+            IcsCalendarCodec.LeavesOutTimeZone(document.Appointment) && !HasUnchangedMimeSemanticSource(document)) {
+            diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_TIME_WRITTEN_IN_UTC",
+                "The start and end are written in UTC. The time zone they were entered in is left out.",
+                OfficeDiagnosticSeverity.Information, "appointment/time-zone"));
+        }
+        if (document.Contact?.HasPicture == true && VCardCodec.FindPhoto(document) == null && !HasUnchangedMimeSemanticSource(document)) {
+            diagnostics.Add(new EmailDiagnostic("EMAIL_VCARD_PICTURE_NOT_AVAILABLE",
+                "The contact says that it has a picture, but it holds no picture attachment, so the vCard has none.",
+                OfficeDiagnosticSeverity.Information, "contact/photo"));
+        }
         AddSemanticMutationDiagnostic(document, options, diagnostics);
         return diagnostics.AsReadOnly();
+    }
+
+    /// <summary>Reports contact fields that the contact model, and so every output, has no place for.</summary>
+    internal static void AddZimbraContactDiagnostic(EmailDocument document, OfficeLossPolicy lossPolicy, List<EmailDiagnostic> diagnostics) {
+        if (document.Properties.Keys.Any(static key => key.StartsWith(Store.ZimbraContactProjection.UnmappedPrefix, StringComparison.Ordinal))) {
+            diagnostics.Add(CreateLossDiagnostic(lossPolicy, "EMAIL_ZIMBRA_CONTACT_FIELDS_NOT_REPRESENTED",
+                "The contact has Zimbra fields without a counterpart in the output, so they are left out.", "source-metadata/zimbra"));
+        }
     }
 
     private static void AddSemanticMutationDiagnostic(EmailDocument document, EmailSaveOptions options, List<EmailDiagnostic> diagnostics) {
@@ -364,37 +462,21 @@ internal static class EmailConversionAnalyzer {
 
     }
 
-    internal static bool CanPassThroughProtectedSource(EmailDocument document, EmailFileFormat targetFormat) {
-        return document.Protection.IsProtected && document.Format == targetFormat && document.RawSource != null &&
-            document.RawSourceModelFingerprint != null &&
-            EmailDocumentStateFingerprint.Matches(document, document.RawSourceModelFingerprint);
-    }
+    /// <summary>Returns the original bytes that can be written as they are, or null when the message has to be written again.</summary>
+    internal static byte[]? FindReusableSource(EmailDocument document, EmailFileFormat targetFormat, EmailSaveOptions options) =>
+        (options.PreserveRawSource || document.Protection.IsProtected) && document.Format == targetFormat &&
+        document.RawSource != null && document.RawSourceModelFingerprint != null &&
+        EmailDocumentStateFingerprint.Matches(document, document.RawSourceModelFingerprint) ? document.RawSource : null;
 
     internal static EmailDiagnostic CreateLossDiagnostic(OfficeLossPolicy policy, string code,
         string message, string? location = null) {
         OfficeDiagnosticSeverity severity = policy == OfficeLossPolicy.Fail
             ? OfficeDiagnosticSeverity.Error
             : OfficeDiagnosticSeverity.Warning;
-        return new EmailDiagnostic(code, message, severity, location, "artifact-conversion", null,
-            null, null, null,
-            policy == OfficeLossPolicy.Fail
-                ? EmailDiagnosticDisposition.Stopped
-                : EmailDiagnosticDisposition.Observed,
-            EmailDataLossRisk.Confirmed,
-            policy == OfficeLossPolicy.Fail
-                ? "Choose a target that preserves the source semantics or explicitly select Report after reviewing the loss."
-                : "Review the regenerated artifact and its diagnostics before transport or archival use.",
-            isRetryable: false,
-            lossKind: OfficeConversionLossKind.Omission);
-    }
-
-    private static bool HasSourceSpecificMetadata(EmailDocument document) {
-        EmailMessageMetadata metadata = document.MessageMetadata;
-        return document.MapiProperties.Count > 0 || document.TnefAttributes.Count > 0 ||
-            document.Attachments.Any(attachment => attachment.MapiProperties.Count > 0 ||
-                attachment.TnefAttributes.Count > 0 || attachment.StructuredStorageStreams.Count > 0) ||
-            metadata.ConversationIndex != null || metadata.ConversationId != null || metadata.ReactionsSummary != null ||
-            metadata.OwnerReactionHistory != null || metadata.IconIndex.HasValue || metadata.EditorFormat.HasValue;
+        return new EmailDiagnostic(code, message, severity, location, OfficeConversionLossKind.Omission, "artifact-conversion",
+            suggestedAction: policy == OfficeLossPolicy.Fail
+                ? "To save it anyway and get the loss in the report, set LossPolicy to OfficeLossPolicy.Report."
+                : "Review the regenerated artifact and its diagnostics before transport or archival use.");
     }
 
     private static bool IsDistributionList(EmailDocument document) =>
@@ -404,16 +486,8 @@ internal static class EmailConversionAnalyzer {
         document.MessageClass?.StartsWith("IPM.DistList.", StringComparison.OrdinalIgnoreCase) == true;
 
     internal static bool HasUnchangedMimeSemanticSource(EmailDocument document) =>
-        document.Format == EmailFileFormat.Eml && document.MimeSemanticSourceModelFingerprint != null &&
+        document.MimeSemanticSourceModelFingerprint != null &&
         EmailDocumentStateFingerprint.Matches(document, document.MimeSemanticSourceModelFingerprint);
-
-    private static bool HasNonPortableMeetingLifecycle(OutlookMeetingCommunication? communication) =>
-        communication != null && (communication.RequestTypeValue.HasValue ||
-            communication.OwnerCriticalChange.HasValue || communication.AttendeeCriticalChange.HasValue ||
-            communication.IsSilent.HasValue || communication.IsCounterProposal == true ||
-            communication.ProposedStart.HasValue || communication.ProposedEnd.HasValue ||
-            communication.ProposedDurationMinutes.HasValue || communication.ReplyAt.HasValue ||
-            communication.ReplyName != null);
 
     private static bool HasAddresslessAttendeeDisplayState(EmailDocument document) {
         OutlookAppointment appointment = document.Appointment!;
@@ -443,10 +517,12 @@ internal static class EmailConversionAnalyzer {
         if (displayValues.Length > recipients.Count) return true;
 
         var used = new bool[recipients.Count];
-        foreach (string displayValue in displayValues) {
+        // Outlook puts some names in quotes here that the recipient has without them, or the other way round.
+        string[] names = recipients.Select(recipient => MsgAddressProjection.Unquote(recipient.Address.DisplayName ?? string.Empty)).ToArray();
+        foreach (string displayValue in displayValues.Select(MsgAddressProjection.Unquote)) {
             int match = -1;
             for (int index = 0; index < recipients.Count; index++) {
-                if (used[index] || !AttendeeDisplayMatches(displayValue, recipients[index].Address)) continue;
+                if (used[index] || !AttendeeDisplayMatches(displayValue, names[index], recipients[index].Address)) continue;
                 match = index;
                 break;
             }
@@ -456,24 +532,21 @@ internal static class EmailConversionAnalyzer {
         return false;
     }
 
-    private static bool AttendeeDisplayMatches(string displayValue, EmailAddress address) {
-        if (string.Equals(displayValue, address.DisplayName, StringComparison.OrdinalIgnoreCase) ||
+    private static bool AttendeeDisplayMatches(string displayValue, string name, EmailAddress address) {
+        if (string.Equals(displayValue, name, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(displayValue, address.Address, StringComparison.OrdinalIgnoreCase)) return true;
         return !string.IsNullOrWhiteSpace(address.Address) &&
             displayValue.EndsWith(string.Concat("<", address.Address, ">"), StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool HasNonPortableCalendarRecipient(EmailDocument document) => document.Recipients.Any(recipient =>
+    private static bool HasNonPortableCalendarRecipient(EmailDocument document) => IcsCalendarCodec.GetInvited(document).Any(recipient =>
         (recipient.Kind == EmailRecipientKind.To || recipient.Kind == EmailRecipientKind.Cc ||
          recipient.Kind == EmailRecipientKind.Room || recipient.Kind == EmailRecipientKind.Resource) &&
         IcsCalendarCodec.GetPortableAttendeeMailbox(recipient.Address) == null);
 
-    private static bool HasNonPortableCalendarOrganizer(EmailDocument document, string? taskOwner = null) {
-        EmailAddress? from = document.From;
-        string? fromAddress = from?.Address;
-        if (string.IsNullOrWhiteSpace(fromAddress) ||
-            document.OutlookItemKind == OutlookItemKind.Task &&
-            !string.Equals(fromAddress, taskOwner, StringComparison.OrdinalIgnoreCase)) return false;
-        return EmailSmtpAddress.Normalize(from) == null;
-    }
+    /// <summary>A task owner without an address is written as a name.</summary>
+    private static bool HasNonPortableTaskOwner(EmailDocument document) =>
+        document.From?.Address?.IndexOf('@') >= 0 &&
+        string.Equals(document.From!.Address, document.Task?.Owner, StringComparison.OrdinalIgnoreCase) &&
+        EmailSmtpAddress.Normalize(document.From) == null;
 }

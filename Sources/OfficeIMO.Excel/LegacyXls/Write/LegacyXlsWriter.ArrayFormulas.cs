@@ -48,7 +48,7 @@ internal static partial class LegacyXlsWriter {
                     }
 
                     string formulaText = ReadCellScalarText(formula);
-                    if (!LegacyXlsFormulaEncoder.TryEncode(formulaText, formulaNameIndex, sheetIndex, out byte[] formulaTokens, out string? reason)) {
+                    if (!LegacyXlsFormulaEncoder.TryEncodeFormulaRecord(formulaText, formulaNameIndex, sheetIndex, out byte[] formulaTokens, out byte[] formulaExtraData, out string? reason)) {
                         OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, $"Native XLS saving does not yet support array formula '{formulaText}' at {ToA1Address(anchorRow, anchorColumn)}: {reason} Save as .xlsx or remove this formula before saving as .xls.");
                         continue;
                     }
@@ -57,7 +57,7 @@ internal static partial class LegacyXlsWriter {
                         OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, $"Native XLS saving does not yet support array formula '{formulaText}' at {ToA1Address(anchorRow, anchorColumn)}: {reason}");
                         continue;
                     }
-                    EnsureSupportedArrayFormulaPayloadLength(formulaTokens, ToA1Address(anchorRow, anchorColumn));
+                    EnsureSupportedArrayFormulaPayloadLength(formulaTokens, formulaExtraData, ToA1Address(anchorRow, anchorColumn));
                     AddDefinition(new LegacyXlsArrayFormulaDefinition(
                         anchorRow,
                         anchorColumn,
@@ -65,7 +65,7 @@ internal static partial class LegacyXlsWriter {
                         firstColumn,
                         lastRow,
                         lastColumn,
-                        BuildArrayFormulaPayload(firstRow, firstColumn, lastRow, lastColumn, formulaTokens),
+                        BuildArrayFormulaPayload(firstRow, firstColumn, lastRow, lastColumn, formulaTokens, formulaExtraData),
                         isDataTable: false));
                 }
 

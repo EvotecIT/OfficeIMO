@@ -54,17 +54,13 @@ public sealed class RarLegacyMultiMemberTests {
     }
 
     [Theory]
-    [InlineData("authored-ppm-neighbor", ArchiveVerificationStatus.Unsupported)]
-    [InlineData("control-corrupt-ppm-neighbor", ArchiveVerificationStatus.Unsupported)]
+    [InlineData("authored-ppm-neighbor", ArchiveVerificationStatus.Verified)]
+    [InlineData("control-corrupt-ppm-neighbor", ArchiveVerificationStatus.Invalid)]
     [InlineData("control-supported-neighbor-data-crc", ArchiveVerificationStatus.Invalid)]
-    public void VerifiesIndependentSiblingsBesideAnUnavailableMember(string fixture, ArchiveVerificationStatus middleStatus) {
+    public void VerifiesIndependentSiblingsBesideAPpmdOrDamagedMember(string fixture, ArchiveVerificationStatus middleStatus) {
         using var inspection = ArchiveReader.Open(Fixture(fixture));
         Assert.Equal(new[] { ArchiveVerificationStatus.Verified, middleStatus, ArchiveVerificationStatus.Verified },
             inspection.Verify().Members.Select(member => member.Status));
-        if (middleStatus == ArchiveVerificationStatus.Unsupported) {
-            Assert.Equal("RAR_LEGACY_COMPRESSION", inspection.Entries[1].Diagnostic?.Code);
-            Assert.Contains("PPMd", inspection.Entries[1].Diagnostic!.Message, StringComparison.Ordinal);
-        }
         using var batch = inspection.ReadMembers(new[] { 2, 0 }, 41 + 1065);
         Assert.Equal(AuthoredLastHash, Digest(batch.Members[0].Content));
         Assert.Equal(AuthoredFirstHash, Digest(batch.Members[1].Content));

@@ -8,9 +8,11 @@ internal sealed class PdfTableBorderFrame {
     internal global::OfficeIMO.OfficeColor? Background { get; set; }
     /// <summary>Contains the outward paint of collapsed cell borders in ordinary table flow.</summary>
     internal bool ReserveCellBorderOutsets { get; set; }
+    /// <summary>Marks a table that never continues on another page, such as one in a header, whose inner rows need no closing border space.</summary>
+    internal bool StaysOnPage { get; set; }
 
     internal PdfTableBorderFrame Clone() => new() {
         Spacing = Spacing, Border = Border?.Clone(), HorizontalInset = HorizontalInset, Background = Background,
-        ReserveCellBorderOutsets = ReserveCellBorderOutsets
+        ReserveCellBorderOutsets = ReserveCellBorderOutsets, StaysOnPage = StaysOnPage
     };
 }

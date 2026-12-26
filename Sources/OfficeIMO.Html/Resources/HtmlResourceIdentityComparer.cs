@@ -54,10 +54,19 @@ internal sealed class HtmlResourceIdentityComparer : IEqualityComparer<string> {
         return true;
     }
 
+    private static string Host(Uri uri) {
+        try {
+            return uri.IdnHost;
+        } catch (UriFormatException) {
+            // The host has no ASCII form, so it is compared as written.
+            return uri.Host;
+        }
+    }
+
     private static int AuthorityHash(Uri uri) {
         unchecked {
             int hash = StringComparer.OrdinalIgnoreCase.GetHashCode(uri.Scheme);
-            hash = (hash * 397) ^ StringComparer.OrdinalIgnoreCase.GetHashCode(uri.IdnHost);
+            hash = (hash * 397) ^ StringComparer.OrdinalIgnoreCase.GetHashCode(Host(uri));
             hash = (hash * 397) ^ uri.Port;
             return (hash * 397) ^ StringComparer.Ordinal.GetHashCode(uri.UserInfo);
         }
@@ -89,7 +98,7 @@ internal sealed class HtmlResourceIdentityComparer : IEqualityComparer<string> {
         if (left.Scheme.Equals("cid", StringComparison.OrdinalIgnoreCase)) {
             return left.AbsoluteUri.Equals(right.AbsoluteUri, StringComparison.OrdinalIgnoreCase);
         }
-        return left.IdnHost.Equals(right.IdnHost, StringComparison.OrdinalIgnoreCase)
+        return Host(left).Equals(Host(right), StringComparison.OrdinalIgnoreCase)
             && left.Port == right.Port
             && left.UserInfo.Equals(right.UserInfo, StringComparison.Ordinal)
             && left.GetComponents(UriComponents.PathAndQuery, UriFormat.UriEscaped).Equals(

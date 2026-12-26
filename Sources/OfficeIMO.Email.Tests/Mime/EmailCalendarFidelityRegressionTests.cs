@@ -5,24 +5,6 @@ using Xunit;
 namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailCalendarFidelityRegressionTests {
-    [Theory]
-    [InlineData("ROOM")]
-    [InlineData("RESOURCE")]
-    public void BlocksRoomAndResourceAttendeesWithoutExplicitNonParticipantRole(string calendarUserType) {
-        byte[] eml = Calendar(
-            "BEGIN:VEVENT\r\nUID:room-role@example.com\r\nDTSTART:20260801T100000Z\r\n" +
-            "ATTENDEE;CUTYPE=" + calendarUserType + ":mailto:asset@example.com\r\nEND:VEVENT\r\n",
-            "REQUEST");
-        EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
-
-        EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
-            document, EmailFileFormat.OutlookMsg);
-
-        Assert.False(report.CanWrite);
-        Assert.Contains(report.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE");
-    }
-
     [Fact]
     public void BlocksParameterizedCalendarLocationsBeforeStoreConversion() {
         byte[] eml = Calendar(

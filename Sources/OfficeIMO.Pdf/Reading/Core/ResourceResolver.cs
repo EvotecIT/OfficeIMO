@@ -34,7 +34,8 @@ internal static partial class ResourceResolver {
             string resourceName = fontEntry.Key;
             PdfDictionary? font = ResolveDict(fontEntry.Value, objects);
             if (font is null) continue;
-            fonts[resourceName] = fontFactory?.Invoke(resourceName, font, objects) ?? CreateFontResource(resourceName, font, objects);
+            PdfFontResource created = fontFactory?.Invoke(resourceName, font, objects) ?? CreateFontResource(resourceName, font, objects);
+            fonts[resourceName] = created.Type3 is { InheritsResources: true } glyphs ? new PdfFontResource(resourceName, created, type3: glyphs.WithResources(resources)) : created;
         }
         return fonts;
     }
@@ -131,6 +132,8 @@ internal static partial class ResourceResolver {
                     if (PdfWriter.TryGetStandardFontByBaseFontName(fontResource.BaseFont, out var standardFont)) {
                         var decoder = BuildDecoderForFont(fontResource, PdfReadLimits.DefaultMaxDecodedTextCharacters);
                         map[kv.Key] = bytes => PdfWriter.EstimateSimpleTextWidth1000(decoder(bytes), standardFont);
+                    } else if (PdfSymbolicFontEncoding.ForFontName(StripSubsetPrefix(fontResource.BaseFont)) is string symbolic) {
+                        map[kv.Key] = bytes => PdfSymbolicFontEncoding.SumWidths1000(symbolic, bytes);
                     } else {
                         map[kv.Key] = bytes => (bytes?.Length ?? 0) * 500.0;
                     }
@@ -348,7 +351,7 @@ internal static partial class ResourceResolver {
                             continue;
                         }
 
-                        emit(BuildExtractedImage(pageNumber, kv.Key, objectNumber, directStreamIdentity, stream, objects, resources: resources, maxDecodedStreamBytes: limits.MaxDecodedStreamBytes, outputIntentColorTransform: outputIntentColorTransform, colorFunctionEvaluationBudget: colorFunctionEvaluationBudget, functionResolutionContext: functionResolutionContext, maxImageReferenceSteps: limits.MaxImageReferenceSteps, deferredPayloads: deferredPayloads, cancellationToken: cancellationToken));
+                        emit(BuildExtractedImage(pageNumber, kv.Key, objectNumber, directStreamIdentity, stream, objects, resources: resources, colorizeImageMask: colorizeImageMasks, maxDecodedStreamBytes: limits.MaxDecodedStreamBytes, outputIntentColorTransform: outputIntentColorTransform, colorFunctionEvaluationBudget: colorFunctionEvaluationBudget, functionResolutionContext: functionResolutionContext, maxImageReferenceSteps: limits.MaxImageReferenceSteps, deferredPayloads: deferredPayloads, cancellationToken: cancellationToken));
                     } else {
                         List<EffectiveImageIntent> effectiveIntents = GetDistinctImageIntents(
                             matchingPlacements,
@@ -369,6 +372,7 @@ internal static partial class ResourceResolver {
                                 stream,
                                 objects,
                                 resources: resources,
+                                colorizeImageMask: colorizeImageMasks,
                                 maxDecodedStreamBytes: limits.MaxDecodedStreamBytes,
                                 inheritedRenderingIntent: renderingIntent,
                                 outputIntentColorTransform: outputIntentColorTransform,
@@ -472,10 +476,15 @@ internal static partial class ResourceResolver {
         IReadOnlyDictionary<int, string>? differences = null;
         if (fontVal.Items.TryGetValue("Encoding", out var encodingObj)) {
             PdfObject? resolvedEncoding = ResolveObject(encodingObj, objects);
+            // Wingdings and Webdings have no letters, so a Latin encoding declared for them says nothing about their glyphs.
+            bool ignoresLatinEncoding = PdfSymbolicFontEncoding.IsCodeOnly(encoding) &&
+                !string.Equals(fontVal.Get<PdfName>("Subtype")?.Name, "Type0", System.StringComparison.Ordinal);
             if (resolvedEncoding is PdfName encodingName) {
-                hasDeclaredEncoding = true;
-                encoding = encodingName.Name;
-                isVerticalWriting = IsVerticalCMapName(encoding);
+                if (!ignoresLatinEncoding) {
+                    hasDeclaredEncoding = true;
+                    encoding = encodingName.Name;
+                    isVerticalWriting = IsVerticalCMapName(encoding);
+                }
             } else if (resolvedEncoding is PdfStream encodingStream) {
                 hasDeclaredEncoding = true;
                 encoding = encodingStream.Dictionary.Get<PdfName>("CMapName")?.Name ?? "CustomCMap";
@@ -487,8 +496,9 @@ internal static partial class ResourceResolver {
                     objects) is PdfNumber { Value: 1D } ||
                     encodingData != null && DeclaresVerticalWritingMode(encodingData);
             } else if (resolvedEncoding is PdfDictionary encodingDict) {
-                hasDeclaredEncoding = encodingDict.Get<PdfName>("BaseEncoding") is not null;
-                encoding = encodingDict.Get<PdfName>("BaseEncoding")?.Name ?? encoding;
+                PdfName? baseEncoding = ignoresLatinEncoding ? null : encodingDict.Get<PdfName>("BaseEncoding");
+                hasDeclaredEncoding = baseEncoding is not null;
+                encoding = baseEncoding?.Name ?? encoding;
                 differences = BuildDifferencesMap(encodingDict.Items.TryGetValue("Differences", out var diffObj) ? diffObj : null, objects, encoding, preserveUnmappedGlyphs: cffStream != null);
             }
         }
@@ -540,6 +550,7 @@ internal static partial class ResourceResolver {
             hasDeclaredEncoding,
             embeddedProgram);
         if (string.Equals(resource.FontSubtype, "Type0", StringComparison.Ordinal)) {
+            if (isVerticalWriting) resource.VerticalMetrics = PdfVerticalMetrics.Read(fontVal, objects);
             SetCompositeTextSources(resource, fontVal, objects, graph, embeddedProgram);
         }
         if (!hasDeclaredEncoding && cffKind == "Type1" && cffStream != null) {
@@ -738,12 +749,13 @@ internal static partial class ResourceResolver {
             }
         }
 
-        PdfDictionary resources = font.Items.TryGetValue("Resources", out PdfObject? resourcesObject)
-            ? ResolveDict(resourcesObject, objects) ?? new PdfDictionary()
-            : new PdfDictionary();
+        PdfDictionary? resources = font.Items.TryGetValue("Resources", out PdfObject? resourcesObject)
+            ? ResolveDict(resourcesObject, objects)
+            : null;
         int paintType = TryReadType3Integer(font, "PaintType", objects, out int resolvedPaintType) ? resolvedPaintType : 1;
         if (paintType is not 1 and not 2) return null;
-        return new PdfType3FontResource(fontMatrix, resources, paintType == 2, glyphNames, glyphStreams, firstCharacter, widths);
+        return new PdfType3FontResource(fontMatrix, resources ?? new PdfDictionary(), paintType == 2, glyphNames, glyphStreams,
+            firstCharacter, widths, inheritsResources: resources == null);
     }
 
     private static bool TryReadType3Integer(PdfDictionary dictionary, string key, Dictionary<int, PdfIndirectObject> objects, out int value) {
@@ -898,11 +910,8 @@ internal static partial class ResourceResolver {
 
     private static string GetDefaultEncodingForBaseFont(string baseFont) {
         string fontName = StripSubsetPrefix(baseFont);
+        if (PdfSymbolicFontEncoding.ForFontName(fontName) is string symbolic) return symbolic;
         switch (fontName) {
-            case "Symbol":
-                return "SymbolEncoding";
-            case "ZapfDingbats":
-                return "ZapfDingbatsEncoding";
             case "Courier":
             case "Courier-Bold":
             case "Courier-Oblique":
@@ -1453,6 +1462,15 @@ internal static partial class ResourceResolver {
         bool ownsBytes = false;
         string? transparencyMaskKind = GetTransparencyMaskKind(stream.Dictionary, objects);
         bool transparencyMaskResolved = false;
+        // Only drawing combines a mask with an image of another size; extraction reports the image as stored.
+        if (colorizeImageMask && !isImageMask && !hasMalformedFilterDeclaration &&
+            TryCompositeFineMask(stream, width, height, transparencyMaskKind, objects, maxDecodedStreamBytes,
+                unmasked => BuildExtractedImagePayload(unmasked, objects, objectNumber: 0, width, height, bitsPerComponent, isImageMask,
+                    colorSpaceObject, effectiveColorSpaceObject, deviceFallback, colorSpace, filter, hasMalformedFilterDeclaration,
+                    hasSupportedOutputIntent, imageMaskColor, colorizeImageMask, maxDecodedStreamBytes, renderingIntent,
+                    outputIntentColorTransform, colorFunctionEvaluationBudget, functionResolutionContext, indexedSoftMaskMemo: null,
+                    compositeSoftMasks: false, cancellationToken),
+                functionResolutionContext, out PdfExtractedImagePayload? composite, cancellationToken)) return composite!;
 
         // An ICC default can pass structural checks yet have neither a readable
         // profile nor a usable alternate. Resolve it only inside the image budget.
@@ -2139,10 +2157,6 @@ internal static partial class ResourceResolver {
         PdfImageColorConversionBuffer? colorComponents = colorNormalization.RequiresColorConversion
             ? colorNormalization.CreateConversionBuffer()
             : null;
-        // A fixed image transform maps repeated RGB samples to the same output color.
-        bool reuseRgb = sourceColorCount == 3 && colorNormalization.Kind == PdfPageColorSpaceKind.DeviceRgb;
-        int previousRgb = -1;
-        OfficeColor previousColor = default;
         for (int row = 0; row < height; row++) {
             cancellationToken.ThrowIfCancellationRequested();
             int outputRow = row * (1 + outputRowLength);
@@ -2152,17 +2166,7 @@ internal static partial class ResourceResolver {
                 for (int pixel = 0; pixel < width; pixel++) {
                     int sourcePixel = sourceRow + pixel * sourceColorCount;
                     int targetPixel = outputRow + 1 + pixel * outputChannels;
-                    OfficeColor color;
-                    if (reuseRgb) {
-                        int rgb = (pixels[sourcePixel] << 16) | (pixels[sourcePixel + 1] << 8) | pixels[sourcePixel + 2];
-                        if (rgb != previousRgb) {
-                            if (!colorNormalization.TryConvertPixel(pixels, sourcePixel, decodeTransform, colorComponents!, out previousColor)) return false;
-                            previousRgb = rgb;
-                        }
-                        color = previousColor;
-                    } else if (!colorNormalization.TryConvertPixel(pixels, sourcePixel, decodeTransform, colorComponents!, out color)) {
-                        return false;
-                    }
+                    if (!colorNormalization.TryConvertPixel(pixels, sourcePixel, decodeTransform, colorComponents!, out OfficeColor color)) return false;
                     scanlines[targetPixel] = color.R;
                     scanlines[targetPixel + 1] = color.G;
                     scanlines[targetPixel + 2] = color.B;

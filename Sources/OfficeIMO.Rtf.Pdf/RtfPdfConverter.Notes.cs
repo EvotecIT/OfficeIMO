@@ -41,17 +41,15 @@ internal static partial class RtfPdfConverter {
                 int bodyStartIndex = runs.Count;
                 AppendParagraphRuns(document, source, runs, options, state, collectNotes: false);
                 EnsureParagraphLineBoxStrut(document, source, runs, state, bodyStartIndex);
-                RtfParagraph formatting = document.GetParagraphFormatting(source);
-                pdf.Paragraph(
-                    paragraph => paragraph.AddRuns(runs),
-                    RtfPdfMapping.ToPdfAlign(formatting.Alignment),
-                    style: RtfPdfMapping.ToPdfParagraphStyle(document, source, runs, state.FontOptions));
+                AddParagraph(document, source, pdf, runs, state.FontOptions, options);
             }
         }
     }
 
     private static string GetNoteLabel(PdfNoteReference reference) {
-        string marker = string.IsNullOrWhiteSpace(reference.Marker)
+        // A comment read from a file stands behind the words it is about, not behind a number.
+        string marker = string.IsNullOrWhiteSpace(reference.Marker) ||
+            reference.Note.Kind == RtfNoteKind.Annotation && !reference.Marker.Trim().All(char.IsDigit)
             ? reference.Ordinal.ToString(System.Globalization.CultureInfo.InvariantCulture)
             : reference.Marker.Trim();
 

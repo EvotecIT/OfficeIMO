@@ -138,7 +138,9 @@ internal static partial class OfficeDrawingRasterRenderer {
         }
         canvas.StrokeContours(contours, width, cap ?? shape.StrokeLineCap ?? OfficeStrokeLineCap.Round,
             shape.StrokeLineJoin ?? OfficeStrokeLineJoin.Round, shape.StrokeMiterLimit, pattern, shape.StrokeDashOffset * strokeScale,
-            (px, py) => SampleStrokeGradient(linear, radial, x, y, w, h, px, py) ?? stroke ?? OfficeColor.Transparent,
+            linear == null && radial == null
+                ? OfficeRasterCanvas.SolidPaint(stroke ?? OfficeColor.Transparent)
+                : (px, py) => SampleStrokeGradient(linear, radial, x, y, w, h, px, py) ?? stroke ?? OfficeColor.Transparent,
             hairline: shape.StrokeHairline);
     }
     private static OfficeColor? GetGradientFallbackStroke(OfficeLinearGradient? strokeGradient, OfficeRadialGradient? strokeRadialGradient) {

@@ -124,7 +124,7 @@ public sealed class StudioNativeSafetyRevisionTests : IDisposable {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Protected_copy_copying_switch_controls_text_and_content_for_user_password(bool allowCopying) {
+    public async Task Protected_copy_copying_switch_controls_export_and_keeps_screen_reader_access(bool allowCopying) {
         string source = Source();
         byte[] original = File.ReadAllBytes(source);
         using var document = await StudioNativeDocument.OpenAsync(source, null, default);
@@ -132,7 +132,9 @@ public sealed class StudioNativeSafetyRevisionTests : IDisposable {
         await document.SaveProtectedCopyAsync(new(protectedCopy, "reader", "owner", null, AllowCopying: allowCopying), default);
         using var user = await StudioNativeDocument.OpenAsync(protectedCopy, "reader", default);
         var facts = await user.GetInfoAsync(default);
-        Assert.Equal(allowCopying, facts.CanExtractText);
+        Assert.True(facts.CanExtractText);
+        Assert.Contains("secret", string.Concat((await user.GetPageTextAsync(1, default)).Texts));
+        Assert.NotEmpty((await user.SearchAsync("secret", default)).Hits);
         Assert.Equal(allowCopying, facts.CanExtractContent);
         Assert.True(facts.CanPrint);
         Assert.True(facts.CanRotatePages);
@@ -145,7 +147,7 @@ public sealed class StudioNativeSafetyRevisionTests : IDisposable {
             Assert.False(File.Exists(text));
         }
         using var owner = await StudioNativeDocument.OpenAsync(protectedCopy, "owner", default);
-        Assert.True((await owner.GetInfoAsync(default)).CanExtractText);
+        Assert.True((await owner.GetInfoAsync(default)).CanExtractContent);
         await owner.WriteAsync(new(Export: new("text", Path.Combine(_root, "owner.txt"))), default);
         Assert.Contains("secret", File.ReadAllText(Path.Combine(_root, "owner.txt")));
         Assert.Equal(original, File.ReadAllBytes(source));

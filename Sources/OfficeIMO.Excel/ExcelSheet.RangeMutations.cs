@@ -347,7 +347,7 @@ namespace OfficeIMO.Excel {
             int sourceColumns = sc2 - sc1 + 1;
             int destinationRows = transpose ? sourceColumns : sourceRows;
             int destinationColumns = transpose ? sourceRows : sourceColumns;
-            MaterializeWorkbookSharedFormulasForStructuralEdit();
+            MaterializeWorkbookSharedFormulasForStructuralEdit(movesCells: move);
             NormalizeImplicitCellReferences();
             PrepareRangeTransferDestinationMetadata(
                 source,

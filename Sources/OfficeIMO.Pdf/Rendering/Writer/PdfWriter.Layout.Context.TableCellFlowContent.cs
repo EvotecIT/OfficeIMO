@@ -48,7 +48,7 @@ internal static partial class PdfWriter {
             TableCellContentFrame contentFrame = textFrame.Content;
             double innerW = textFrame.InnerWidth;
             double cellBottom = cellTop - cellHeight;
-            OfficeAlignment alignment = GetTableCellAlignment(style, rowIndex, c, cell.Text);
+            OfficeAlignment alignment = GetTableCellAlignment(style, rowIndex, c, cell.ColumnSpan, cell.Text);
             var cellFont = GetTableRowFont(currentOpts, rowUsesBold);
             // A neighboring horizontal cell can continue the row after the
             // turned cell's content has already been painted on its first fragment.
@@ -77,7 +77,7 @@ internal static partial class PdfWriter {
             int? cellLinkStructElementIndex = null, textStructElementIndex = null;
             if (visibleLineCount > 0) {
                 // A cell painted whole reads its laid-out lists as they are; only dropping viewport lines needs copies.
-                bool wholeCell = cell.Viewport == null && !style.PreservePartialCellLines && IsWholeTableCellSlice(lines, sourceStartLine, visibleLineCount);
+                bool wholeCell = cell.Viewport == null && !style.PreservesPartialLinesInRow(rowIndex) && IsWholeTableCellSlice(lines, sourceStartLine, visibleLineCount);
                 var visibleLines = wholeCell ? lines.Lines : SliceTableCellLines(lines, sourceStartLine, visibleLineCount);
                 visibleLines = StripRichLineLinksWhenCellLinked(visibleLines, linkUri, linkDestinationName);
                 var visibleHeights = wholeCell ? lines.LineHeights : SliceTableCellLineHeights(lines, sourceStartLine, visibleLineCount, rowLeading);
@@ -88,7 +88,7 @@ internal static partial class PdfWriter {
                 double textClipX = inkClip.Left - textClipBleed;
                 double textClipWidth = inkClip.Width + (textClipBleed * 2D);
                 if (cell.Viewport == null && !style.ClipTextToCellBounds) ExpandTableCellTextClip(cellX + cellPadLeft, visibleXOffsets, visibleWidths, ref textClipX, ref textClipWidth);
-                var paragraph = RichParagraphBlock.ForSnapshot(StripRunLinksWhenCellLinked(cell.Runs, linkUri, linkDestinationName), MapTableCellAlignment(alignment), textColor);
+                var paragraph = RichParagraphBlock.ForSnapshot(StripRunLinksWhenCellLinked(cell.Runs, linkUri, linkDestinationName), MapTableCellAlignment(alignment), textColor).InheritRightToLeft(style.IsRightToLeft);
                 string structureType = renderAsHeader ? "TH" : "TD";
                 int tableColumnSpan = cell.ColumnSpan > 1 ? cell.ColumnSpan : 1;
                 int tableRowSpan = fragmentRowSpan ?? (wholeRowSegment && cell.RowSpan > 1 ? cell.RowSpan : 1);
@@ -98,9 +98,9 @@ internal static partial class PdfWriter {
                 if (cellHasLinkTarget && emitGeneratedStructure && currentPage != null) {
                     PageStructElement? cellElement = rowStructureElement == null
                         ? null
-                        : RegisterStructureContainer(structureType, rowStructureElement, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: c);
+                        : RegisterStructureContainer(structureType, rowStructureElement, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: style.GetReadingOrder(c));
                     int? cellElementIndex = cellElement == null
-                        ? RegisterStructureContainer(structureType, rowStructureElementIndex, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: c)
+                        ? RegisterStructureContainer(structureType, rowStructureElementIndex, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: style.GetReadingOrder(c))
                         : null;
                     markedStructureType = "Link";
                     markedContentId = cellElement == null
@@ -109,8 +109,8 @@ internal static partial class PdfWriter {
                     cellLinkStructElementIndex = FindStructElementIndex(currentPage, markedContentId, markedStructureType);
                 } else {
                     markedContentId = rowStructureElement == null
-                        ? RegisterTextStructureElement(structureType, rowStructureElementIndex, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: c)
-                        : RegisterTextStructureElement(structureType, rowStructureElement, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: c);
+                        ? RegisterTextStructureElement(structureType, rowStructureElementIndex, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: style.GetReadingOrder(c))
+                        : RegisterTextStructureElement(structureType, rowStructureElement, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: style.GetReadingOrder(c));
                 }
 
                 if (cell.AnchoredImages.Count > 0) textStructElementIndex = FindStructElementIndex(currentPage, markedContentId, markedStructureType);
@@ -120,7 +120,7 @@ internal static partial class PdfWriter {
                         visibleLines, visibleHeights, firstBaseline, rowSize, rowLeading, contentFrame.Left + cellPadLeft, innerW,
                         new TableCellContentFrame(textClipX, inkClip.Top + textClipBleed, textClipWidth, inkClip.Height + 2D * textClipBleed),
                         alignments: visibleAlignments, offsets: visibleXOffsets, widths: visibleWidths, baselineFont: cellFont);
-                if (cell.Viewport != null || style.PreservePartialCellLines)
+                if (cell.Viewport != null || style.PreservesPartialLinesInRow(rowIndex))
                     OmitInvisibleTableCellViewportLines(visibleLines, visibleHeights, visibleAlignments, visibleXOffsets, visibleWidths,
                         paragraph.Alignment, firstBaseline, contentFrame.Left + cellPadLeft, innerW,
                         inkClip.Left, inkClip.Top - inkClip.Height, inkClip.Width, inkClip.Height, rowLeading, rowSize, currentOpts, cellFont);
@@ -149,7 +149,9 @@ internal static partial class PdfWriter {
             if (sourceStartLine == 0)
                 RenderTableCellAnchoredImages(cell, contentFrame.Left + cellPadLeft, textFrame.ContentTop, textStructElementIndex);
             if (cell.TextRotation == 0)
-                RenderTableCellParagraphCanvases(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, textFrame.ContentTop);
+                RenderTableCellParagraphDrawings(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, innerW, textFrame.ContentTop,
+                    // A row of a fixed height cuts its text, and with it the border below the text.
+                    style.PreservesPartialLinesInRow(rowIndex) ? GetTableCellInkClipFrame(style, rowIndex, c, cellX, cellTop, cellWidth, cellHeight) : null);
 
             if (HasCellLinkTarget(linkUri, linkDestinationName) && (cell.TextRotation == 0 || sourceStartLine == 0)) {
                 if (visibleLineCount == 0 && emitGeneratedStructure && currentPage != null) {
@@ -157,11 +159,11 @@ internal static partial class PdfWriter {
                     int rowSpan = fragmentRowSpan ?? (wholeRowSegment ? cell.RowSpan : 1);
                     if (rowStructureElement == null) {
                         int? cellIndex = RegisterStructureContainer(structureType, rowStructureElementIndex,
-                            headerScope, cell.ColumnSpan, rowSpan, logicalOrder: c);
+                            headerScope, cell.ColumnSpan, rowSpan, logicalOrder: style.GetReadingOrder(c));
                         cellLinkStructElementIndex = RegisterStructureContainer("Link", cellIndex);
                     } else {
                         PageStructElement? cellElement = RegisterStructureContainer(structureType, rowStructureElement,
-                            headerScope, cell.ColumnSpan, rowSpan, logicalOrder: c);
+                            headerScope, cell.ColumnSpan, rowSpan, logicalOrder: style.GetReadingOrder(c));
                         PageStructElement? linkElement = RegisterStructureContainer("Link", cellElement);
                         if (linkElement != null) cellLinkStructElementIndex = currentPage.StructElements.IndexOf(linkElement);
                     }

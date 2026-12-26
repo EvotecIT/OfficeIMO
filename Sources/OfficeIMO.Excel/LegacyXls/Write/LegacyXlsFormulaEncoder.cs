@@ -41,11 +41,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (ContainsFutureFunctionAlias(normalized)) {
-                reason = "BIFF8 native XLS formulas do not support Excel future-function aliases using the _xlfn. compatibility prefix.";
-                return false;
-            }
-
             if (TryEncodeReferenceOperator(normalized, nameIndex, formulaSheetIndex, out tokens)) {
                 return true;
             }
@@ -62,7 +57,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            if (TryEncodeBuiltInFunction(normalized, nameIndex, formulaSheetIndex, out tokens)) {
+            if (TryEncodeBuiltInFunction(normalized, nameIndex, formulaSheetIndex, out tokens)
+                || TryEncodeNamedFunction(normalized, nameIndex, formulaSheetIndex, out tokens)) {
                 return true;
             }
 
@@ -82,7 +78,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            reason = SupportedSubsetDescription;
+            reason = ContainsFutureFunctionAlias(normalized)
+                ? "The formula calls an Excel function newer than BIFF8 in a form that native XLS formulas can't hold."
+                : SupportedSubsetDescription;
             return false;
         }
 
@@ -121,7 +119,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ushort anchorColumn,
             out byte[] tokens,
             out string? reason) {
-            if (!TryEncodeListSource(formulaText, nameIndex, formulaSheetIndex, out tokens, out reason)) {
+            if (!TryEncodeListSource(formulaText, nameIndex.WithoutAddInFunctions(), formulaSheetIndex, out tokens, out reason)) {
                 return false;
             }
 
@@ -143,7 +141,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ushort anchorColumn,
             out byte[] tokens,
             out string? reason) {
-            if (!TryEncode(formulaText, nameIndex, formulaSheetIndex, out tokens, out reason)) {
+            if (!TryEncode(formulaText, nameIndex.WithoutAddInFunctions(), formulaSheetIndex, out tokens, out reason)) {
                 return false;
             }
 
@@ -212,6 +210,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                         offset += 1;
                         break;
                     case 0x1e:
+                    case 0x29:
+                    case 0x49:
+                    case 0x69:
                         offset += 2;
                         break;
                     case 0x1f:
@@ -397,6 +398,57 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             WriteBuiltInFunction(stream, functionId, isFixed, arguments.Count);
+            tokens = stream.ToArray();
+            return true;
+        }
+
+        /// <summary>Encodes a function BIFF8 calls by name: PtgName or PtgNameX, the arguments, and PtgFuncVar 0x00FF counting the name too.</summary>
+        private static bool TryEncodeNamedFunction(string formulaText, LegacyXlsFormulaNameIndex nameIndex, int formulaSheetIndex, out byte[] tokens) =>
+            TryEncodeNamedFunction(formulaText, nameIndex, formulaSheetIndex, arrayConstants: false, out tokens, out _);
+
+        private static bool TryEncodeNamedFunction(string formulaText, LegacyXlsFormulaNameIndex nameIndex, int formulaSheetIndex, bool arrayConstants,
+            out byte[] tokens, out byte[] extraData) {
+            tokens = Array.Empty<byte>();
+            extraData = Array.Empty<byte>();
+            int openParenthesis = formulaText.IndexOf('(');
+            if (openParenthesis <= 0 || !formulaText.EndsWith(")", StringComparison.Ordinal)) return false;
+
+            string name = formulaText.Substring(0, openParenthesis).Trim();
+            using var stream = new MemoryStream();
+            if (BiffNamedFunctions.TryGetFutureFunctionName(name, out string storedName)) {
+                if (!nameIndex.TryGetFutureFunctionIndex(storedName, out uint futureFunctionIndex)) return false;
+                stream.WriteByte(0x23);
+                WriteUInt16(stream, checked((ushort)futureFunctionIndex));
+                WriteUInt16(stream, 0);
+            } else if (nameIndex.TryGetAddInFunctionIndex(name, out ushort externSheetIndex, out uint addInFunctionIndex)) {
+                stream.WriteByte(0x39);
+                WriteUInt16(stream, externSheetIndex);
+                WriteUInt16(stream, checked((ushort)addInFunctionIndex));
+                WriteUInt16(stream, 0);
+            } else {
+                return false;
+            }
+
+            string argumentText = formulaText.Substring(openParenthesis + 1, formulaText.Length - openParenthesis - 2);
+            IReadOnlyList<string> arguments = Array.Empty<string>();
+            if (!string.IsNullOrWhiteSpace(argumentText)) {
+                if (!TrySplitFunctionArguments(argumentText, out IReadOnlyList<string>? parsedArguments)) return false;
+                arguments = parsedArguments!;
+            }
+            if (arguments.Count > BiffNamedFunctions.MaximumArguments) return false;
+
+            foreach (string argument in arguments) {
+                byte[] argumentExtra = Array.Empty<byte>();
+                if (!(arrayConstants
+                    ? TryEncodeArrayAwareArgument(argument, nameIndex, formulaSheetIndex, out byte[] argumentTokens, out argumentExtra)
+                    : TryEncodeFunctionArgument(argument, allowArea: true, nameIndex, formulaSheetIndex, out argumentTokens))) return false;
+                stream.Write(argumentTokens, 0, argumentTokens.Length);
+                extraData = CombineExtraData(extraData, argumentExtra);
+            }
+
+            stream.WriteByte(0x42);
+            stream.WriteByte(checked((byte)(arguments.Count + 1)));
+            WriteUInt16(stream, 0x00FF);
             tokens = stream.ToArray();
             return true;
         }
@@ -639,6 +691,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     continue;
                 }
 
+                if (currentOperator is "+" or "-" && IsExponentSign(formulaText, i)) {
+                    continue;
+                }
+
                 char previous = PreviousNonWhiteSpace(formulaText, i);
                 if ((currentOperator == "+" || currentOperator == "-")
                     && (previous == '\0' || previous == '+' || previous == '-' || previous == '*' || previous == '/' || previous == '^' || previous == '&' || previous == '=' || previous == '<' || previous == '>')) {
@@ -658,6 +714,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             return parenthesisDepth == 0 && arrayDepth == 0 ? found : -1;
+        }
+
+        /// <summary>Whether the sign belongs to the exponent of a number, such as 1E+20, rather than to a cell or name that ends in E.</summary>
+        private static bool IsExponentSign(string text, int index) {
+            int position = index - 1;
+            if (position < 1 || text[position] is not ('E' or 'e') || index + 1 >= text.Length || !char.IsDigit(text[index + 1])) return false;
+            while (position > 0 && (char.IsDigit(text[position - 1]) || text[position - 1] == '.')) position--;
+            return position < index - 1 && (position == 0 || !(char.IsLetter(text[position - 1]) || text[position - 1] is '_' or '$' or '\\' or '!'));
         }
 
         private static char PreviousNonWhiteSpace(string text, int index) {
@@ -710,7 +774,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            if (TryEncodeBuiltInFunction(text, nameIndex, formulaSheetIndex, out tokens)) {
+            if (TryEncodeBuiltInFunction(text, nameIndex, formulaSheetIndex, out tokens)
+                || TryEncodeNamedFunction(text, nameIndex, formulaSheetIndex, out tokens)) {
                 return true;
             }
 
@@ -977,7 +1042,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            if (TryEncodeExternalDefinedName(text, nameIndex, out tokens)) {
+            if (TryEncodeExternalDefinedName(text, nameIndex, out tokens) || TryEncodeSheetDefinedName(text, nameIndex, formulaSheetIndex, out tokens)) {
                 return true;
             }
 
@@ -1071,6 +1136,22 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             tokens = BuildExternalDefinedNameToken(externSheetIndex, oneBasedNameIndex);
+            return true;
+        }
+
+        /// <summary>Encodes a name with the sheet it belongs to in front, such as Sheet2!Rate.</summary>
+        private static bool TryEncodeSheetDefinedName(string text, LegacyXlsFormulaNameIndex nameIndex, int formulaSheetIndex, out byte[] tokens) {
+            tokens = Array.Empty<byte>();
+            if (!SheetNameLookup.TryParseSheetQualifiedReference(text, out string sheetName, out string name, allowExternalWorkbookReferences: false)
+                || !IsValidExternalNameOperand(name)) return false;
+            if (nameIndex.TryGetSheetNameIndex(sheetName, name, out ushort externSheetIndex, out uint sheetNameIndex)) {
+                tokens = BuildExternalDefinedNameToken(externSheetIndex, sheetNameIndex);
+                return true;
+            }
+
+            // Without such a name on that sheet, it is the name of the whole workbook.
+            if (!nameIndex.TryGetWorkbookNameIndex(sheetName, name, formulaSheetIndex, out uint workbookNameIndex)) return false;
+            tokens = BuildDefinedNameToken(workbookNameIndex);
             return true;
         }
 

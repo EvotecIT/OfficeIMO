@@ -6,7 +6,7 @@ namespace OfficeIMO.Tool.Commands.Mailbox;
 
 internal enum MailboxOperation { Plan, Migrate, Verify }
 
-internal sealed record MailboxArguments(MailboxOperation Operation, string? Source, string Destination, EmailStoreMailboxMigrationOptions? Options) {
+internal sealed record MailboxArguments(MailboxOperation Operation, string? Source, string Destination, EmailStoreThunderbirdMigrationOptions? Options) {
     internal static MailboxArguments Parse(string[] args) {
         if (args[0] == "verify") {
             if (args.Length != 2 || IsOption(args[1])) {
@@ -51,7 +51,7 @@ internal sealed record MailboxArguments(MailboxOperation Operation, string? Sour
         }
 
         return new MailboxArguments(operation, Path.GetFullPath(args[1]), Path.GetFullPath(args[2]),
-            new EmailStoreMailboxMigrationOptions { LossPolicy = lossPolicy, MaxItems = maxItems, Resume = resume, CheckpointInterval = checkpointInterval });
+            new EmailStoreThunderbirdMigrationOptions { LossPolicy = lossPolicy, MaxItems = maxItems, Resume = resume, CheckpointInterval = checkpointInterval });
     }
 
     private static string ReadValue(string[] args, ref int index) {

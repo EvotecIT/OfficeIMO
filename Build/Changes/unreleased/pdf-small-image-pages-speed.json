@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 4804,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "PDF pages with many small images turn into pictures about 30% faster, and pages with converted image colors or gradients about 10% faster. Scaling images down is faster on Arm computers. The pictures are unchanged."
+}

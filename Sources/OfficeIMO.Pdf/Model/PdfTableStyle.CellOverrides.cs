@@ -70,9 +70,20 @@ public partial class PdfTableStyle {
     /// <param name="alignment">Alignment, or <see langword="null"/> to use the column alignment.</param>
     public PdfTableStyle SetCellAlignment(int row, int column, OfficeAlignment? alignment) {
         var key = CellKey(row, column, nameof(CellAlignments));
-        if (alignment is { } value) (_cellAlignments ??= new())[key] = Guard.TableColumnAlign(value, nameof(alignment));
-        else RemoveCell(_cellAlignments, key);
+        if (alignment is { } value) {
+            StoreCellAlignment(_logicalCellAlignments ??= new(), _cellAlignments ??= new(), key, value, nameof(alignment));
+        } else {
+            RemoveCell(_logicalCellAlignments, key);
+            RemoveCell(_cellAlignments, key);
+        }
         return this;
+    }
+
+    /// <summary>The only place that adds a cell alignment, so the authored and the resolved value always change together.</summary>
+    private static void StoreCellAlignment(System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment> logical,
+        System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment> resolved, (int Row, int Column) key, OfficeAlignment value, string paramName) {
+        resolved[key] = Guard.TableColumnAlign(value, paramName);
+        logical[key] = value;
     }
 
     /// <summary>Sets or, with <see langword="null"/>, removes the vertical alignment override of one cell.</summary>

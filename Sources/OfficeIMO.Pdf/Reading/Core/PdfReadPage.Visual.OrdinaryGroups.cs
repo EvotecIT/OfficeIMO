@@ -30,6 +30,22 @@ public sealed partial class PdfReadPage {
         return true;
     }
 
+    // A page's content is an isolated group that the white paper shows through afterwards (ISO 32000-1, 11.4.7).
+    // For the other blend modes, painting straight onto white gives the same color.
+    private static bool BlendsWithPaper(OfficeBlendMode mode) =>
+        mode is not (OfficeBlendMode.Normal or OfficeBlendMode.Multiply or OfficeBlendMode.Darken);
+
+    private static bool BlendsWithPaper(OfficeDrawing group) => group.Elements.Any(static element =>
+        element is OfficeDrawingEffectGroup effect && (BlendsWithPaper(effect.BlendMode) ||
+            effect.InnerDrawing.CompositesOverBackdrop && BlendsWithPaper(effect.InnerDrawing)));
+
+    /// <summary>
+    /// The stroke opacity a form's content starts with. <c>Do</c> composites a transparency group with the nonstroking
+    /// opacity, and the group's own content starts opaque (ISO 32000-1, 11.6.6), so the caller's stroke opacity never enters it.
+    /// </summary>
+    private double? GetFormStrokeOpacity(PdfDictionary form, double? fillOpacity, double? strokeOpacity) =>
+        strokeOpacity != fillOpacity && IsTransparencyGroup(form) ? fillOpacity : strokeOpacity;
+
     private bool IsType3Font(PdfObject value) => ResolveEffectObject(value) is PdfDictionary font &&
         ResolveEffectObject(font.Items.TryGetValue("Subtype", out PdfObject? subtype) ? subtype : null) is PdfName { Name: "Type3" };
 
@@ -119,6 +135,7 @@ public sealed partial class PdfReadPage {
             invocationTextClippingBudget: invocationClipping, patternTextClippingBudget: patternClipping,
             contentOrderPrefix: orderPrefix, initialRenderingIntent: invocation.RenderingIntent,
             initialFillColorSelection: invocation.FillColorSelection, initialStrokeColorSelection: invocation.StrokeColorSelection,
+            scaleStrokeWidthWithTransform: true, outlineStrokes: true, initialStrokeMiterLimit: invocation.StrokeMiterLimit,
             initialTextState: textState, inheritedFontResources: fonts);
 
         var spans = new List<PdfTextSpan>();
@@ -206,6 +223,12 @@ public sealed partial class PdfReadPage {
         /// <summary>Whether the content being read consists of the members of a knockout group.</summary>
         internal bool InsideKnockoutGroup { get; private set; }
 
+        /// <summary>
+        /// Whether the content being read is a soft mask, an annotation appearance or a pattern cell. The page can use each
+        /// of them many times.
+        /// </summary>
+        private bool ReadsContentApartFromPage { get; set; }
+
         internal IDisposable BeginTransparencyGroupProjectionScope() => new TransparencyGroupProjectionScope(this);
 
         internal IDisposable BeginGroupMemberScope(bool knockout) => new GroupMemberScope(this, knockout);
@@ -224,14 +247,18 @@ public sealed partial class PdfReadPage {
             private readonly PageContentBudget _owner;
             private readonly HashSet<PdfContentOrderKey> _previous;
             private readonly bool _previousKnockout;
+            private readonly bool _previousApart;
             internal TransparencyGroupProjectionScope(PageContentBudget owner) {
                 _owner = owner; _previous = owner._projectedTransparencyGroups; _previousKnockout = owner.InsideKnockoutGroup;
+                _previousApart = owner.ReadsContentApartFromPage;
                 owner.InsideKnockoutGroup = false;
+                owner.ReadsContentApartFromPage = true;
                 owner._projectedTransparencyGroups = new HashSet<PdfContentOrderKey>();
             }
             public void Dispose() {
                 _owner._projectedTransparencyGroups = _previous;
                 _owner.InsideKnockoutGroup = _previousKnockout;
+                _owner.ReadsContentApartFromPage = _previousApart;
             }
         }
     }

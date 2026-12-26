@@ -22,6 +22,8 @@ ConfluencePageBody body = MarkdownDocument.Parse("# Status").ToConfluence(
 
 `page.ToMarkdown()` and `page.ToHtml()` project a page body; `MarkdownDocument.ToConfluence()` and `HtmlConversionDocument.ToConfluence()` create one. Each options type's `OnReport` receives the `AdfConversionReport` with the fidelity diagnostics.
 
+The client uses the Confluence Cloud v2 API for pages. `GetPagesAsync` and `GetAttachmentsAsync` return cursor-based lists, and an update must carry the next version number, so it fails when someone else changed the page. Attachments can be listed, downloaded and uploaded as new versions; uploads use the v1 REST API. Page bodies convert to and from ADF or the storage format. Calls accept cancellation, and `RequestTimeout` limits each request.
+
 Use `ConfluenceClient.PlanCreatePage` and `PlanUpdatePage` for non-executing write previews. `ConfluenceManagedSection.Apply` updates only a stable marker pair and returns before/after SHA-256 hashes. Safe reads retry transient failures; creates, updates, and attachment uploads are not automatically retried after an ambiguous write.
 
 OAuth 2.0 bearer sessions set `ConfluenceSessionOptions.CloudId`; the client then retains the Atlassian gateway prefix for every request:
@@ -38,6 +40,12 @@ var oauthSession = new ConfluenceSession(
 Use `PlanDeletePage` before `DeletePageAsync` when a caller needs a reviewable destructive-operation plan. Attachment overloads accepting `Stream` avoid buffering file-sized payloads; caller-owned streams remain open.
 
 Credentials remain caller-owned through `IConfluenceCredentialSource`. The library does not provide a secret store or persist tokens.
+
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.Adf` and `OfficeIMO.Markdown`.
+- External dependencies: `System.Text.Json` on `netstandard2.0` and .NET Framework 4.7.2; no Atlassian SDK.
+- License: MIT.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

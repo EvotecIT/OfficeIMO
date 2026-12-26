@@ -20,7 +20,7 @@ internal static partial class PdfComplianceAnalyzer {
         cancellationToken.ThrowIfCancellationRequested();
         PdfDocumentInfo info = PdfInspector.FromReadDocument(document, probe, cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        IReadOnlyList<PdfExtractedAttachment>? attachments = IsElectronicInvoice(profile)
+        IReadOnlyList<PdfExtractedAttachment>? attachments = profile.IsElectronicInvoice()
             ? document.ExtractAttachments(cancellationToken)
             : null;
         cancellationToken.ThrowIfCancellationRequested();
@@ -28,8 +28,9 @@ internal static partial class PdfComplianceAnalyzer {
             profile,
             info,
             attachments,
-            IsPdfX(profile) ? PdfPrintProductionColorInspector.Inspect(document, cancellationToken) : null,
-            IsPdfX(profile) ? PdfPrintProductionStructureInspector.Inspect(document, cancellationToken) : null,
+            profile.IsPdfX() ? PdfPrintProductionColorInspector.Inspect(document, cancellationToken) : null,
+            profile.IsPdfX() ? PdfPrintProductionStructureInspector.Inspect(document, cancellationToken) : null,
+            profile.IsPdfA1() ? PdfAConverter.Check(document, profile, cancellationToken) : null,
             cancellationToken);
     }
 
@@ -53,6 +54,7 @@ internal static partial class PdfComplianceAnalyzer {
             extractedAttachments: null,
             printColorEvidence: null,
             printStructureEvidence: null,
+            pdfA1Violations: null,
             System.Threading.CancellationToken.None);
     }
 
@@ -70,7 +72,7 @@ internal static partial class PdfComplianceAnalyzer {
         Guard.ComplianceProfile(profile, nameof(profile));
         Guard.NotNull(document, nameof(document));
         cancellationToken.ThrowIfCancellationRequested();
-        IReadOnlyList<PdfExtractedAttachment>? attachments = IsElectronicInvoice(profile)
+        IReadOnlyList<PdfExtractedAttachment>? attachments = profile.IsElectronicInvoice()
             ? document.ExtractAttachments(cancellationToken)
             : null;
         cancellationToken.ThrowIfCancellationRequested();
@@ -78,8 +80,9 @@ internal static partial class PdfComplianceAnalyzer {
             profile,
             info,
             attachments,
-            IsPdfX(profile) ? PdfPrintProductionColorInspector.Inspect(document, cancellationToken) : null,
-            IsPdfX(profile) ? PdfPrintProductionStructureInspector.Inspect(document, cancellationToken) : null,
+            profile.IsPdfX() ? PdfPrintProductionColorInspector.Inspect(document, cancellationToken) : null,
+            profile.IsPdfX() ? PdfPrintProductionStructureInspector.Inspect(document, cancellationToken) : null,
+            profile.IsPdfA1() ? PdfAConverter.Check(document, profile, cancellationToken) : null,
             cancellationToken);
     }
 
@@ -89,6 +92,7 @@ internal static partial class PdfComplianceAnalyzer {
         IReadOnlyList<PdfExtractedAttachment>? extractedAttachments,
         PdfPrintProductionColorEvidence? printColorEvidence,
         PdfPrintProductionStructureEvidence? printStructureEvidence,
+        IReadOnlyList<string>? pdfA1Violations,
         System.Threading.CancellationToken cancellationToken) {
         Guard.ComplianceProfile(profile, nameof(profile));
         Guard.NotNull(info, nameof(info));
@@ -96,58 +100,53 @@ internal static partial class PdfComplianceAnalyzer {
 
         var requirements = new List<PdfComplianceRequirement>();
         if (profile == PdfComplianceProfile.None) {
-            return new PdfComplianceReadinessReport(profile, GetDisplayName(profile), requirements.AsReadOnly());
+            return new PdfComplianceReadinessReport(profile, profile.DisplayName(), requirements.AsReadOnly());
         }
 
-        if (RequiresPdf17FileVersion(profile)) {
-            Add(requirements, "readback-pdf-file-version", "Readback effective PDF 1.7 version",
-                ComparePdfVersion(info.EffectiveVersion, "1.7") == 0,
-                "The saved PDF effective version is PDF 1.7.",
-                "Generate the saved PDF with a PDF 1.7 header or catalog /Version before checking PDF/A-2, PDF/A-3, PDF/UA-1, or e-invoice profile evidence.");
+        if (profile.FileVersion() is PdfFileVersion requiredFileVersion) {
+            string version = DescribeFileVersion(requiredFileVersion);
+            int comparison = ComparePdfVersion(info.EffectiveVersion, version);
+            Add(requirements, "readback-pdf-file-version", "Readback effective PDF " + version + " version",
+                requiredFileVersion == PdfFileVersion.Pdf20 ? comparison >= 0 : comparison == 0,
+                "The saved PDF effective version is PDF " + version + ".",
+                profile.DisplayName() + " requires an effective PDF " + version + " version, from the header or the catalog /Version.");
         }
 
-        if (RequiresPdf20FileVersion(profile)) {
-            Add(requirements, "readback-pdf-file-version", "Readback effective PDF 2.0 version",
-                ComparePdfVersion(info.EffectiveVersion, "2.0") >= 0,
-                "The saved PDF effective version is PDF 2.0 or newer.",
-                "Generate the saved PDF with a PDF 2.0 header or catalog /Version before checking PDF/A-4 or PDF/UA-2 profile evidence.");
-        }
-
-        if (profile == PdfComplianceProfile.PdfX1A2003) {
-            Add(requirements, "readback-pdf-file-version", "Readback effective PDF 1.4 version",
-                ComparePdfVersion(info.EffectiveVersion, "1.4") == 0,
-                "The saved PDF effective version is PDF 1.4.",
-                "PDF/X-1a:2003 requires an effective PDF 1.4 version.");
-        } else if (profile == PdfComplianceProfile.PdfX4) {
-            Add(requirements, "readback-pdf-file-version", "Readback effective PDF 1.6 version",
-                ComparePdfVersion(info.EffectiveVersion, "1.6") == 0,
-                "The saved PDF effective version is PDF 1.6.",
-                "PDF/X-4 requires an effective PDF 1.6 version.");
-        }
-
-        if (IsPdfA(profile) || IsElectronicInvoice(profile)) {
+        if (profile.IsPdfA() || profile.IsElectronicInvoice()) {
             AddPdfAReadbackRequirements(requirements, profile, info, cancellationToken);
+            if (profile.IsPdfA1()) AddPdfA1ReadbackRequirement(requirements, pdfA1Violations);
         }
 
-        if (RequiresAccessibility(profile)) {
+        if (profile.RequiresAccessibility()) {
             AddAccessibilityReadbackRequirements(requirements, profile, info);
         }
 
-        if (IsElectronicInvoice(profile)) {
+        if (profile.IsElectronicInvoice()) {
             AddElectronicInvoiceReadbackRequirements(requirements, info, extractedAttachments, cancellationToken);
         }
 
-        if (IsPdfX(profile)) {
+        if (profile.IsPdfX()) {
             AddPdfXReadbackRequirements(requirements, profile, info, printColorEvidence, printStructureEvidence);
         }
 
-        return new PdfComplianceReadinessReport(profile, GetDisplayName(profile), requirements.AsReadOnly());
+        return new PdfComplianceReadinessReport(profile, profile.DisplayName(), requirements.AsReadOnly());
+    }
+
+    /// <summary>PDF/A-1 forbids so much of what PDF pages can hold that the saved file itself is checked, object by object.</summary>
+    private static void AddPdfA1ReadbackRequirement(List<PdfComplianceRequirement> requirements, IReadOnlyList<string>? violations) {
+        const int shown = 5;
+        Add(requirements, "readback-pdfa1-content", "Readback PDF/A-1 content",
+            violations is { Count: 0 },
+            "The saved PDF uses no transparency, layers, attachments, JPEG 2000 images or other content that PDF/A-1 forbids.",
+            violations is null ? "The PDF/A-1 content rules need the saved PDF itself, not only its inspected metadata."
+                : "PDF/A-1 forbids content of the saved PDF: " + string.Join(" ", violations.Take(shown)) +
+                    (violations.Count > shown ? " And " + (violations.Count - shown).ToString(System.Globalization.CultureInfo.InvariantCulture) + " more." : string.Empty));
     }
 
     private static void AddPdfAReadbackRequirements(List<PdfComplianceRequirement> requirements, PdfComplianceProfile profile, PdfDocumentInfo info,
         System.Threading.CancellationToken cancellationToken) {
         PdfXmpMetadataInfo? xmp = info.XmpMetadata;
-        (int Part, string? Conformance) target = GetPdfAIdentificationTarget(profile);
+        (int Part, string? Conformance) target = profile.PdfAIdentificationTarget();
 
         Add(requirements, "readback-xmp-metadata", "Readback catalog XMP metadata",
             xmp != null && xmp.IsXmlMetadataStream && xmp.IsWellFormedXml,
@@ -159,12 +158,12 @@ internal static partial class PdfComplianceAnalyzer {
             IsPdfAConformanceMatch(xmp.PdfAConformance, target.Conformance);
         Add(requirements, "readback-pdfa-identification", "Readback PDF/A identification XMP",
             hasMatchingIdentification,
-            "The saved PDF contains PDF/A identification metadata for " + GetDisplayName(profile) + ".",
-            IsElectronicInvoice(profile)
+            "The saved PDF contains PDF/A identification metadata for " + profile.DisplayName() + ".",
+            profile.IsElectronicInvoice()
                 ? "Hybrid invoices support only PDF/A-3a, PDF/A-3b and PDF/A-3u, optionally with PDF/UA-1."
-                : "The saved PDF XMP metadata must contain matching pdfaid:part and pdfaid:conformance values for " + GetDisplayName(profile) + ".");
+                : "The saved PDF XMP metadata must contain matching pdfaid:part and pdfaid:conformance values for " + profile.DisplayName() + ".");
 
-        if (IsElectronicInvoice(profile)) {
+        if (profile.IsElectronicInvoice()) {
             Add(requirements, "readback-einvoice-pdfua-profile", "Readback invoice PDF/UA profile",
                 xmp?.PdfUaPart == null || xmp.PdfUaPart == 1,
                 "The saved invoice has no PDF/UA declaration or declares PDF/UA-1.",
@@ -229,22 +228,24 @@ internal static partial class PdfComplianceAnalyzer {
         PdfPrintProductionColorEvidence? colorEvidence,
         PdfPrintProductionStructureEvidence? structureEvidence) {
         PdfXmpMetadataInfo? xmp = info.XmpMetadata;
-        string expectedVersion = profile == PdfComplianceProfile.PdfX1A2003
-            ? "PDF/X-1a:2003"
-            : "PDF/X-4";
-        string? expectedConformance = profile == PdfComplianceProfile.PdfX1A2003
-            ? "PDF/X-1a:2003"
-            : null;
+        string expectedVersion = profile.PdfXVersion()!;
+        string? expectedConformance = profile.PdfXConformance();
 
         Add(requirements, "readback-pdfx-identification", "Readback PDF/X identification XMP",
             xmp?.IsXmlMetadataStream == true &&
             xmp.IsWellFormedXml &&
             string.Equals(xmp.PdfXVersion, expectedVersion, StringComparison.Ordinal) &&
             (expectedConformance == null || string.Equals(xmp.PdfXConformance, expectedConformance, StringComparison.Ordinal)),
-            "The saved PDF contains matching " + GetDisplayName(profile) + " identification metadata.",
-            "The saved PDF XMP metadata must contain matching pdfxid identification for " + GetDisplayName(profile) + ".");
+            "The saved PDF contains matching " + profile.DisplayName() + " identification metadata.",
+            "The saved PDF XMP metadata must contain matching pdfxid identification for " + profile.DisplayName() + ".");
 
-        bool hasReconciledDates = info.Properties.CreationDateIsProductionPrecise &&
+        // The document information dictionary is deprecated in PDF 2.0, so PDF/X-6 keeps this metadata in XMP only.
+        bool usesInfo = profile != PdfComplianceProfile.PdfX6;
+        bool hasReconciledDates = !usesInfo
+            ? xmp?.CreationDate.HasValue == true && xmp.ModificationDate.HasValue &&
+                xmp.CreationDate.Value <= xmp.ModificationDate.Value &&
+                xmp.MetadataDate.Equals(xmp.ModificationDate)
+            : info.Properties.CreationDateIsProductionPrecise &&
             info.Properties.ModificationDateIsProductionPrecise &&
             info.Properties.Created.HasValue &&
             info.Properties.Modified.HasValue &&
@@ -257,7 +258,10 @@ internal static partial class PdfComplianceAnalyzer {
             xmp.ModificationDate.Value.Equals(xmp.MetadataDate.Value);
         Add(requirements, "readback-pdfx-production-dates", "Readback PDF/X production dates",
             hasReconciledDates,
-            "The saved PDF contains synchronized Info and XMP creation, modification, and metadata dates.",
+            usesInfo
+                ? "The saved PDF contains synchronized Info and XMP creation, modification, and metadata dates."
+                : "The saved PDF contains synchronized XMP creation, modification, and metadata dates.",
+            !usesInfo ? "The saved PDF must contain synchronized xmp:CreateDate, xmp:ModifyDate, and xmp:MetadataDate values." :
             "The saved PDF must contain CreationDate and ModDate in Info synchronized with xmp:CreateDate, xmp:ModifyDate, and xmp:MetadataDate.");
 
         Add(requirements, "readback-pdfx-production-identity", "Readback PDF/X production identity",
@@ -268,11 +272,13 @@ internal static partial class PdfComplianceAnalyzer {
             "The saved PDF contains document and instance UUIDs, a version identifier, and a rendition class.",
             "The saved PDF XMP must contain valid xmpMM:DocumentID, xmpMM:InstanceID, xmpMM:VersionID, and xmpMM:RenditionClass values.");
 
-        Add(requirements, "readback-pdfx-info-identification", "Readback PDF/X Info identification",
-            string.Equals(info.Properties.PdfXVersion, expectedVersion, StringComparison.Ordinal) &&
-            (expectedConformance == null || string.Equals(info.Properties.PdfXConformance, expectedConformance, StringComparison.Ordinal)),
-            "The saved PDF Info dictionary contains matching PDF/X identification.",
-            "The saved PDF Info dictionary must contain matching GTS_PDFXVersion and, where required, GTS_PDFXConformance values.");
+        if (usesInfo) {
+            Add(requirements, "readback-pdfx-info-identification", "Readback PDF/X Info identification",
+                string.Equals(info.Properties.PdfXVersion, expectedVersion, StringComparison.Ordinal) &&
+                (expectedConformance == null || string.Equals(info.Properties.PdfXConformance, expectedConformance, StringComparison.Ordinal)),
+                "The saved PDF Info dictionary contains matching PDF/X identification.",
+                "The saved PDF Info dictionary must contain matching GTS_PDFXVersion and, where required, GTS_PDFXConformance values.");
+        }
 
         PdfOutputIntentInfo? outputIntent = info.OutputIntentsAreComplete &&
             TryGetSinglePdfXOutputIntent(info.OutputIntents, out PdfOutputIntentInfo? singleOutputIntent)
@@ -303,9 +309,12 @@ internal static partial class PdfComplianceAnalyzer {
             "The saved PDF must contain a named /GTS_PDFX output intent backed by a size-consistent, parseable CMYK output-device ICC profile with a supported output transform and matching /N value.");
 
         Add(requirements, "readback-pdfx-trapping-status", "Readback PDF/X trapping status",
-            (info.Properties.TrappingStatus == PdfTrappingStatus.False || info.Properties.TrappingStatus == PdfTrappingStatus.True) &&
-            xmp?.TrappingStatus == info.Properties.TrappingStatus,
-            "The saved PDF Info dictionary and XMP packet declare the same boolean trapping status.",
+            xmp?.TrappingStatus is PdfTrappingStatus.False or PdfTrappingStatus.True &&
+            (!usesInfo || xmp?.TrappingStatus == info.Properties.TrappingStatus),
+            usesInfo
+                ? "The saved PDF Info dictionary and XMP packet declare the same boolean trapping status."
+                : "The saved PDF XMP packet declares a boolean trapping status.",
+            !usesInfo ? "The saved PDF XMP packet must contain a pdf:Trapped True or False value." :
             "The saved PDF must contain matching /Trapped and pdf:Trapped True or False values; Unknown is not valid for a formal PDF/X claim.");
 
         Add(requirements, "readback-pdfx-no-encryption", "Readback PDF/X encryption policy",
@@ -391,10 +400,14 @@ internal static partial class PdfComplianceAnalyzer {
                     !colorEvidence.HasDeviceIndependentColorUsage,
                     "Inspected content operators, image XObjects, and shadings use only device or spot-color spaces.",
                     "Convert or remove CalGray, CalRGB, Lab, ICCBased, and device-independent Separation/DeviceN alternate color spaces for PDF/X-1a:2003.");
-                Add(requirements, "readback-pdfx1a-no-transparency", "Readback PDF/X-1a transparency policy",
+            }
+
+            if (profile.ForbidsTransparency()) {
+                Add(requirements, profile == PdfComplianceProfile.PdfX1A2003 ? "readback-pdfx1a-no-transparency" : "readback-pdfx3-no-transparency",
+                    "Readback " + profile.DisplayName() + " transparency policy",
                     !colorEvidence.HasTransparency,
                     "Inspected image XObjects, graphics states, and groups contain no transparency.",
-                    "Flatten image alpha, non-opaque graphics states, soft masks, blend modes, and transparency groups for PDF/X-1a:2003.");
+                    "Flatten image alpha, non-opaque graphics states, soft masks, blend modes, and transparency groups for " + profile.DisplayName() + ".");
             }
         }
 
@@ -437,7 +450,7 @@ internal static partial class PdfComplianceAnalyzer {
             int expectedPart = profile == PdfComplianceProfile.PdfUa2 ? 2 : 1;
             Add(requirements, "readback-pdfua-identification", "Readback PDF/UA identification XMP",
                 xmp?.PdfUaPart == expectedPart,
-                "The saved PDF contains " + GetDisplayName(profile) + " identification metadata.",
+                "The saved PDF contains " + profile.DisplayName() + " identification metadata.",
                 "The saved PDF XMP metadata must contain pdfuaid:part=" + expectedPart.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".");
 
             if (expectedPart == 2) Add(requirements, "readback-pdfua-revision", "PDF/UA-2 revision",
@@ -458,7 +471,7 @@ internal static partial class PdfComplianceAnalyzer {
                 "pdfua-validation",
                 "PDF/UA validator evidence",
                 PdfComplianceRequirementStatus.Unsupported,
-                "Run a PDF/UA validator against the saved PDF before claiming " + GetDisplayName(profile) + " conformance."));
+                "Run a PDF/UA validator against the saved PDF before claiming " + profile.DisplayName() + " conformance."));
         }
 
         Add(requirements, "readback-document-language", "Readback document language",

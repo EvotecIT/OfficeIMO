@@ -122,7 +122,7 @@ For HTML input, add `OfficeIMO.Markdown.Html`, parse with `HtmlConversionDocumen
 - TOC markers: `[TOC]`, `[[TOC]]`, `{:toc}`, and `<!-- TOC -->` are recognized. Markdown -> Word creates a native Word table of contents, and Word -> Markdown exports native TOCs back as `[TOC ...]` markers.
   Parameterized form: `[TOC min=2 max=3 layout=sidebar-right sticky=true scrollspy=true title="On this page"]`.
 - Table cells: inline markdown (code/links/emphasis/images) is supported and `<br>` becomes a real line break in HTML.
-- Native Markdown tables cannot express merged Word cells or cell borders. Word-to-Markdown keeps their text in a flat table and reports the formatting loss in the report passed to `OnReport`.
+- Native Markdown tables cannot express merged Word cells or cell borders. Word-to-Markdown keeps their text in a flat table, writes a table inside a cell as text in that cell, and reports the loss in the report passed to `OnReport`.
 - AST-preserved inline HTML wrappers such as `<u>`, `<sub>`, and `<sup>` map to real Word run formatting during Markdown -> Word conversion.
 - Inline tags without a native Word run equivalent degrade intentionally on the Word leg: `<ins>` is treated as underline semantics and `<q>` roundtrips as literal quoted text.
 
@@ -163,8 +163,10 @@ doc.SaveAsMarkdown("report.md", options);
 
 - `PageBreakMode.SemanticBlock` writes page breaks as fenced semantic blocks so Markdown -> Word can restore real Word page breaks.
 - Set `IncludeHeadersAndFootersAsSemanticBlocks = true` to export running content as semantic Markdown blocks. Omitted running content and explicit page breaks remain visible as omission diagnostics. Native Word table-of-contents fields use semantic markers where supported.
-- `ImageExportMode.Auto`, the default, writes images as files beside a Markdown file saved to a path and embeds them everywhere else. `Embedded` and `Files` choose one for every call.
+- `ImageExportMode.Auto`, the default, writes images as files beside a Markdown file saved to a path and embeds them everywhere else. `Embedded` and `Files` choose one for every call. Each image keeps its real type, SVG, TIFF and metafiles included. The report lists pictures that Word crops or shows larger or smaller than their own size as loss, because the Markdown shows them whole and in their own size. A linked picture keeps its link and is not a loss.
 - `UnsupportedContent = OfficeUnsupportedContentMode.Keep` writes a paragraph that names content Markdown cannot express. The default leaves it out; the report lists it either way.
+- Charts are written as their title and a list of axis titles, series and categories, and SmartArt as a list of its text. The report lists the values and layout left out, and the comments, which Markdown leaves out. It also notes a table of contents rebuilt from the headings, which counts as a loss only when the table lists entries that are not headings.
+- Text Word hides (`w:vanish`) is left out, as Word leaves it out of print, and reported once.
 - `VisualFallbackMode.SvgDataUri` embeds supported Word chart snapshots directly in Markdown as SVG images.
 - `VisualFallbackMode.SvgFile` writes supported chart snapshots into a sidecar `*.assets` directory next to the Markdown file and links to those files. File images and SVG sidecars are staged until loss acceptance; `LossPolicy = OfficeLossPolicy.Fail` leaves existing Markdown and assets unchanged when the report is rejected.
 - Chart SVG fallbacks use the shared Word chart projection. They preserve supported cached values, numeric X coordinates, bubble sizes, category combinations and secondary-axis assignments, dimensions, native plotting order, series and point styles, radial geometry, basic label content, surfaces, axes, and resolved fonts. Secondary scales are automatic; unsupported native settings remain semantic placeholders when `UnsupportedContent` is `Keep`.
@@ -217,7 +219,7 @@ using var doc = MarkdownDocument.Parse("# Report\n\nBody").ToWord(options);
 ## Dependency footprint
 
 - **External:** None beyond the dependencies of its OfficeIMO format packages.
-- **OfficeIMO:** `OfficeIMO.Word`, `OfficeIMO.Markdown`, `OfficeIMO.Markdown.Html`, `OfficeIMO.Word.Html`, and `OfficeIMO.Core`.
+- **OfficeIMO:** `OfficeIMO.Word`, `OfficeIMO.Markdown`, and `OfficeIMO.Core`.
 
 See the [complete OfficeIMO package map](https://github.com/EvotecIT/OfficeIMO/blob/master/README.md) for related formats and conversion paths.
 

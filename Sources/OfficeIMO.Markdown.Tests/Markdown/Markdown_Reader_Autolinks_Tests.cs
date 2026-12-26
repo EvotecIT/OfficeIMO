@@ -628,7 +628,7 @@ public class Markdown_Reader_Autolinks_Tests {
         Assert.Equal(new MarkdownSourceSpan(1, 7, 1, 34), target.SourceSpan);
         Assert.Equal("https://example.com/path_(x)", nativeTarget.Value);
         Assert.Equal(new MarkdownSourceSpan(1, 7, 1, 34), nativeTarget.SourceSpan);
-        Assert.Equal("Visit https://example.com/path_(x)\\). now", written);
+        Assert.Equal("Visit https://example.com/path_(x)). now", written);
         Assert.DoesNotContain("[https://example.com/path_(x)](https://example.com/path_(x))", written, StringComparison.Ordinal);
         MarkdownInvariantAssert.SyntaxTreeIsWellFormed(result.FinalSyntaxTree);
         MarkdownInvariantAssert.SemanticTreeIsWellFormed(result.Document);
@@ -662,7 +662,7 @@ public class Markdown_Reader_Autolinks_Tests {
         Assert.Equal(new MarkdownSourceSpan(1, 7, 1, 31), target.SourceSpan);
         Assert.Equal("https://example.com/path.", nativeTarget.Value);
         Assert.Equal(new MarkdownSourceSpan(1, 7, 1, 31), nativeTarget.SourceSpan);
-        Assert.Equal("Visit https://example.com/path.\\) now", written);
+        Assert.Equal("Visit https://example.com/path.) now", written);
         Assert.DoesNotContain("[https://example.com/path.](https://example.com/path.)", written, StringComparison.Ordinal);
         MarkdownInvariantAssert.SyntaxTreeIsWellFormed(result.FinalSyntaxTree);
         MarkdownInvariantAssert.SemanticTreeIsWellFormed(result.Document);
@@ -696,7 +696,7 @@ public class Markdown_Reader_Autolinks_Tests {
         Assert.Equal(new MarkdownSourceSpan(1, 7, 1, 31), target.SourceSpan);
         Assert.Equal("https://example.com/path,", nativeTarget.Value);
         Assert.Equal(new MarkdownSourceSpan(1, 7, 1, 31), nativeTarget.SourceSpan);
-        Assert.Equal("Visit https://example.com/path,\\) now", written);
+        Assert.Equal("Visit https://example.com/path,) now", written);
         Assert.DoesNotContain("[https://example.com/path,](https://example.com/path,)", written, StringComparison.Ordinal);
         MarkdownInvariantAssert.SyntaxTreeIsWellFormed(result.FinalSyntaxTree);
         MarkdownInvariantAssert.SemanticTreeIsWellFormed(result.Document);

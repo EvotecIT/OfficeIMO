@@ -6,8 +6,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private const ushort RecordStyleTextPropAtomForWrite = 0x0FA1;
         private const ushort RecordTextRulerAtomForWrite = 0x0FA6;
 
-        internal static LegacyPptWriterFontCatalog
-            CreateFontCatalogForWrite() => new(Template.Value.Document);
+        /// <summary>The template's fonts, for text of the presentation in <paramref name="view"/> when it is known.</summary>
+        internal static LegacyPptWriterFontCatalog CreateFontCatalogForWrite(LegacyPptPackageView? view = null) =>
+            new(Template.Value.Document) { HasOneComplexScriptThemeFont = view != null && HasOneComplexScriptThemeFont(view) };
 
         /// <summary>The logical text of a text shape in the presentation captured for the write.</summary>
         internal static string ReadLogicalTextForWrite(
@@ -156,9 +157,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     break;
                 }
             }
-            if (bodyProperties.IsNone || listStyle.IsNone
+            if (bodyProperties.IsNone
                 || HasAnyAttribute(body)
-                || HasAnyAttribute(listStyle) || HasChildElements(listStyle)
+                || !listStyle.IsNone && (HasAnyAttribute(listStyle) || HasChildElements(listStyle))
                 || unsupportedChild) {
                 reason = "The text body contains content outside the base binary text contract.";
                 return false;
@@ -362,8 +363,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 || unsupportedChild
                 || field.Children(A, "rPr").Count > 1
                 || field.Children(A, "pPr").Count > 1
-                || field.Children(A, "t").Count != 1) {
-                reason = "A DrawingML field must contain a valid id, one supported type, one text value, and at most one run or paragraph property element.";
+                || field.Children(A, "t").Count > 1) {
+                reason = "A DrawingML field must contain a valid id, one supported type, and at most one text value and run or paragraph property element.";
                 return false;
             }
             OfficeXmlNode fieldParagraph = field.Child(A, "pPr");

@@ -43,7 +43,7 @@ internal static partial class ArchiveFormatReader {
     private static IReadOnlyList<ArchiveMemberData> Read(Stream source, ArchiveLimits limits, CancellationToken token,
         bool inputAdmitted = false, IReadOnlyList<long>? volumeStarts = null) {
         token.ThrowIfCancellationRequested();
-        if (volumeStarts == null && limits.ZipPrefix == 0 && ArchiveExtractor.Detect(source, token) != ArchiveFormatKind.Zip)
+        if (volumeStarts == null && limits.Prefix == 0 && ArchiveExtractor.Detect(source, token) != ArchiveFormatKind.Zip)
             throw new NotSupportedException("A ZIP archive is required.");
         if (!inputAdmitted) limits.Operation.AdmitInput(source.Length);
         var files = new List<ArchiveMemberData>();

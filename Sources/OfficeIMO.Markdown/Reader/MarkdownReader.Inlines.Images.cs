@@ -226,20 +226,17 @@ internal static partial class MarkdownReader {
         return true;
     }
 
-    private static bool TryParseReferenceImage(string text, int start, out int consumed, out string alt, out string label) =>
-        TryParseReferenceImage(text, start, out consumed, out alt, out label, out _, out _);
-
+    // The alternative text is given as a range, so nested images without a definition are not copied at every level.
     private static bool TryParseReferenceImage(
         string text,
         int start,
         out int consumed,
-        out string alt,
         out string label,
         out int altStart,
         out int altLength,
         InlineHtmlWrapperMatchIndex? inlineHtmlWrapperMatches = null) {
         consumed = 0;
-        alt = label = string.Empty;
+        label = string.Empty;
         altStart = altLength = 0;
         if (start + 1 >= text.Length || text[start] != '!' || text[start + 1] != '[') return false;
         int altEnd = FindMatchingBracket(text, start + 1, inlineHtmlWrapperMatches: inlineHtmlWrapperMatches);
@@ -247,7 +244,6 @@ internal static partial class MarkdownReader {
 
         altStart = start + 2;
         altLength = altEnd - altStart;
-        alt = text.Substring(altStart, altLength);
 
         // Inline image uses "(...)" and is handled elsewhere.
         if (altEnd + 1 < text.Length && text[altEnd + 1] == '(') return false;
@@ -256,15 +252,19 @@ internal static partial class MarkdownReader {
         if (altEnd + 1 < text.Length && text[altEnd + 1] == '[') {
             int labelEnd = FindMatchingBracket(text, altEnd + 1, inlineHtmlWrapperMatches: inlineHtmlWrapperMatches);
             if (labelEnd < 0) return false;
-            label = text.Substring(altEnd + 2, labelEnd - (altEnd + 2));
-            if (string.IsNullOrEmpty(label)) label = alt;
+            int labelLength = labelEnd - (altEnd + 2);
+            label = labelLength == 0 ? GetReferenceLabel(text, altStart, altLength) : GetReferenceLabel(text, altEnd + 2, labelLength);
             consumed = labelEnd - start + 1;
             return true;
         }
 
         // Shortcut: ![label]
-        label = alt;
+        label = GetReferenceLabel(text, altStart, altLength);
         consumed = altEnd - start + 1;
         return true;
     }
+
+    // Longer text cannot name a definition.
+    private static string GetReferenceLabel(string text, int start, int length) =>
+        length > MaxReferenceLabelLength ? string.Empty : text.Substring(start, length);
 }

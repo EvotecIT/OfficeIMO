@@ -186,6 +186,8 @@ internal static partial class LatexSemanticBuilder {
                 int end = index + 1 < itemCommands.Count
                     ? itemCommands[index + 1].Syntax.StartOffset
                     : environment.ContentSpan.End.Offset;
+                // An unclosed argument can reach past the end of its item.
+                end = Math.Max(start, end);
                 TrimWhitespace(source.Text, ref start, ref end);
                 listItems.Add(new LatexListItem(
                     itemCommands[index],

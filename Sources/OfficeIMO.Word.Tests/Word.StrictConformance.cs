@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
                 ["word/document.xml"] =
                     "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
                     "<w:document xmlns:w=\"" + StrictW + "\" xmlns:r=\"" + StrictR + "\" w:conformance=\"strict\"><w:body>" +
-                    "<w:p><w:pPr><w:jc w:val=\"start\"/></w:pPr><w:r><w:t>Leading edge</w:t></w:r></w:p>" +
+                    "<w:p><w:pPr><w:spacing w:before=\"36pt\"/><w:ind w:start=\"1.27cm\"/><w:jc w:val=\"start\"/></w:pPr><w:r><w:rPr><w:sz w:val=\"14pt\"/></w:rPr><w:t>Leading edge</w:t></w:r></w:p>" +
                     "<w:p><w:pPr><w:jc w:val=\"end\"/></w:pPr><w:commentRangeStart w:id=\"0\"/><w:r><w:t>Trailing edge</w:t></w:r>" +
                     "<w:commentRangeEnd w:id=\"0\"/><w:r><w:commentReference w:id=\"0\"/></w:r></w:p>" +
                     "<w:p><w:ins w:id=\"1\" w:author=\"Reviewer\" w:date=\"2026-03-04T05:06:07+02:00\"><w:r><w:t>Inserted</w:t></w:r></w:ins></w:p>" +
@@ -95,6 +95,10 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(OfficeAlignment.Left, document.Paragraphs[0].Alignment);
             Assert.Equal(OfficeAlignment.Right, document.Paragraphs[1].Alignment);
+            // Strict lengths can carry their unit.
+            Assert.Equal(36D, document.Paragraphs[0].SpacingBefore!.Value.ToPoints(), 6);
+            Assert.Equal(36D, document.Paragraphs[0].IndentStart!.Value.ToPoints(), 6);
+            Assert.Equal(14D, document.Paragraphs[0].FontSize!.Value.ToPoints(), 6);
 
             WordTable table = Assert.Single(document.Tables);
             Assert.Equal(OfficeHorizontalAlignment.Right, table.Alignment);

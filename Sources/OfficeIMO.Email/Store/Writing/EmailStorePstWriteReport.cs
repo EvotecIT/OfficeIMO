@@ -5,7 +5,7 @@ public sealed class EmailStorePstWriteReport : OfficeConversionReport {
     private readonly IReadOnlyList<OfficeDiagnostic> _fidelityDiagnostics;
 
     internal EmailStorePstWriteReport(string destinationPath, int folderCount, int itemCount,
-        long bytesWritten, IReadOnlyList<EmailStoreDiagnostic> diagnostics,
+        long bytesWritten, IReadOnlyList<EmailDiagnostic> diagnostics,
         bool diagnosticsTruncated = false) {
         DestinationPath = destinationPath;
         FolderCount = folderCount;
@@ -30,7 +30,7 @@ public sealed class EmailStorePstWriteReport : OfficeConversionReport {
     public long BytesWritten { get; }
 
     /// <summary>Preservation and compatibility diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> NativeDiagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
 
     /// <summary>True when additional diagnostics existed beyond the configured retention limit.</summary>
     public bool DiagnosticsTruncated { get; }

@@ -52,7 +52,7 @@ public sealed partial class PdfDocument {
                         throw new NotSupportedException("Footnote lists cannot contain recursive references or form fields.");
                     break;
                 case ContainerBlock container:
-                    PdfPanelStyle panelStyle = container.UseDefaultPanelStyle ? options.DefaultPanelStyleSnapshot ?? container.Style : container.Style;
+                    PdfPanelStyle panelStyle = container.ResolveStyle(options);
                     if (panelStyle.AnchoredCanvas != null)
                         throw new NotSupportedException("Footnote panels require static flow without anchored canvas content.");
                     ValidateFootnoteBlocks(container.Blocks, options, allowTables);
@@ -62,7 +62,8 @@ public sealed partial class PdfDocument {
                     break;
                 case FlowBlock { IsReplayable: false, StaticBlocks: { } children }:
                     var flow = (FlowBlock)block;
-                    if (flow.Options.KeepTogether || flow.Options.ShowIf != null || flow.Options.MinimumRemainingHeight.ToPoints() > 0D || flow.Options.OverflowBehavior != PdfFlowOverflowBehavior.Continue)
+                    if (flow.Options.KeepTogether || flow.Options.ShowIf != null || flow.Options.MinimumRemainingHeight.ToPoints() > 0D || flow.Options.OverflowBehavior != PdfFlowOverflowBehavior.Continue ||
+                        flow.Options.Occurrence != PdfFlowOccurrence.Default)
                         throw new NotSupportedException("Footnote flow groups cannot introduce conditional or whole-group pagination constraints.");
                     ValidateFootnoteBlocks(children, options, allowTables);
                     break;
@@ -74,7 +75,7 @@ public sealed partial class PdfDocument {
 
     /// <summary>Admits eager inline tables whose cell content has a resumable, inert PDF fragment contract.</summary>
     private static void ValidateFootnoteTable(TableBlock table, PdfCreateOptions options) {
-        PdfTableStyle style = table.Style ?? options.DefaultTableStyleSnapshot ?? PdfTableStyles.Light();
+        PdfTableStyle style = table.GetLayoutStyle(options);
         if (style.Position != null || !style.ConsumesVerticalFlow || style.Caption != null)
             throw new NotSupportedException("Footnote tables require inline flow without floating placement or captions.");
         for (int row = 0; row < table.Cells.Count; row++) {
@@ -106,6 +107,8 @@ public sealed partial class PdfDocument {
     internal static void ValidateFootnoteBodyProfile(IPdfBlock block, PdfCreateOptions options) {
         if (block is MultiColumnBlock or RowBlock)
             throw new NotSupportedException("Page-associated footnotes require single-column body flow.");
+        if (block is TransformBlock or FlowBlock { Options.Occurrence: not PdfFlowOccurrence.Default } && PdfFootnoteTraversal.References(block).Any())
+            throw new NotSupportedException("Page-associated footnote references are not supported in rotated, scaled, shown-once, skipped or repeated content.");
         // Floating tables and anchored drawings take no part in the note area, but cannot hold references of their own.
         if (block is TableBlock or DeferredTableBlock) {
             PdfTableStyle? style = (block is TableBlock table ? table.Style : ((DeferredTableBlock)block).Style)

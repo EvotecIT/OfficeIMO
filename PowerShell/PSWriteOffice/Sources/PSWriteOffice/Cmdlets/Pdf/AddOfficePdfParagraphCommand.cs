@@ -42,7 +42,7 @@ public sealed class AddOfficePdfParagraphCommand : PSCmdlet {
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "DocumentContent")]
     public ScriptBlock? Content { get; set; }
     /// <summary>Paragraph alignment.</summary>
-    [Parameter] public OfficeAlignment Alignment { get; set; } = OfficeAlignment.Left;
+    [Parameter] public OfficeAlignment Alignment { get; set; } = OfficeAlignment.Start;
     /// <summary>Default paragraph color.</summary>
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))] public OfficeColor? Color { get; set; }
     /// <summary>Emit the updated live document.</summary>

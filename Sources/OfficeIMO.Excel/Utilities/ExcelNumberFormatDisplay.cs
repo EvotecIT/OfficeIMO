@@ -96,7 +96,7 @@ namespace OfficeIMO.Excel {
             if (HasElapsedTimeToken(section)) return value.ToString(provider ?? CultureInfo.InvariantCulture);
             DateTime date;
             try {
-                date = HasFractionalSecondToken(section)
+                date = HasSecondToken(section)
                     ? ExcelDateSystemConverter.FromSerialForDisplay(value, dateSystem)
                     : ExcelDateSystemConverter.FromSerial(value, dateSystem);
             } catch (ArgumentException) {

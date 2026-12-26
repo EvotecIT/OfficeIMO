@@ -94,7 +94,7 @@ PDF conversion are outside this profile.
 | Rendering and composed PDF output | Existing destination/PDF packages and `OfficeIMO.Drawing` | Shared layout and rendering owners; complete editable iWork-to-PDF routes retain both stages' evidence and reject omissions; broader native content and appearance remain open I4 work |
 | Packaging and runtime evidence | PowerForge/PSPublishModule and the opt-in iWork benchmark/AOT hosts | Build, package and measurement tooling; recorded executable or benchmark proof does not establish native UI or complete appearance |
 
-Current source contracts and evidence are described here. Public-feed consumer qualification and remaining product work live in the [iWork roadmap](ROADMAP.md#apple-iwork).
+Current source contracts and evidence are described here. Public-feed consumer qualification and remaining product work live in the [iWork roadmap](Roadmap/iwork.md).
 
 ## Native Keynote creation
 
@@ -594,7 +594,9 @@ The [multi-table Numbers reference](../Sources/OfficeIMO.TestAssets/Documents/IW
 
 The [Numbers formula-formatting reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-formula-formatting-v14.5.json) adds two text-valued formula results styled in Numbers 14.5. Saved XLSX font size, bold, italic, underline, strikethrough, opaque black foreground and right/center alignment match Apple's export. Source expressions and cached text survive save/reopen. Complete text caches with uniform effective formatting and whole-cell hyperlinks are supported; mixed result fonts or links, incomplete text or formatting and unsupported paragraph layout retain `IWORK_NUMBERS_EXCEL_RICH_TEXT_PARTIAL`. XLSX formula caches have no rich-span representation. Native PDF inspection covers the two source cells; complete workbook appearance and recalculation are outside this reference.
 
-`IWorkTextBox.Layout` exposes recovered frame properties and `IWorkTextParagraph.ListLayout` exposes selected character-marker geometry. Keep-lines is inactive only in qualified unlinked, horizontal, single-column fixed frames with recovered positive geometry, margins, vertical alignment and fit settings. A reproducible wrapped-text native toggle proves this bounded case. Keep-with-next, page breaks, linked flows, unknown frame layouts, notes and table-cell pagination retain their strict gates. PPTX marker geometry requires uniform known font size, representable measurements and whole-percentage marker scale; interacting paragraph indents remain unqualified. DOCX character-marker geometry requires partial conversion and reports `IWORK_PAGES_LIST_LAYOUT_APPROXIMATED`. Broader native producer/version, pagination and typography qualification remains in [I2 and I3](ROADMAP.md#apple-iwork).
+`IWorkTextBox.Layout` exposes recovered frame properties and `IWorkTextParagraph.ListLayout` exposes selected character-marker geometry. Keep-lines is inactive only in qualified unlinked, horizontal, single-column fixed frames with recovered positive geometry, margins, vertical alignment and fit settings. A reproducible wrapped-text native toggle proves this bounded case. Keep-with-next, page breaks, linked flows, unknown frame layouts, notes and table-cell pagination retain their strict gates. PPTX marker geometry requires uniform known font size, representable measurements and whole-percentage marker scale; interacting paragraph indents remain unqualified. DOCX character-marker geometry requires partial conversion and reports `IWORK_PAGES_LIST_LAYOUT_APPROXIMATED`. Broader native producer/version, pagination and typography qualification remains in the [iWork roadmap](Roadmap/iwork.md).
+
+A new claim needs a source file, independently expected content and a check of the saved output. A claim about appearance also needs every affected page or slide inspected. Simulator runs and sampled memory don't prove support on devices or peak memory use.
 
 ## Corpus evidence
 
@@ -622,7 +624,7 @@ The `currency-formats.numbers` corpus adds eleven independently produced cases a
 
 ## Native lifecycle boundaries
 
-OfficeIMO creates `.key`, `.pages` and `.numbers` files through separate [Keynote](#native-keynote-creation), [Pages](#native-pages-creation) and [Numbers](#native-numbers-creation) models. The [native preservation profile](#native-source-preservation) separately saves captured sources, moves/resizes qualified direct Keynote images and replaces qualified existing Numbers numeric/boolean scalars. General Pages/Numbers semantic editing, Keynote text/table/structural editing and native visual-cache regeneration remain outside that profile. Broader creation and edited-source preservation follow the independent decoding, native reopen/edit/export and operation-level loss requirements in [I6](ROADMAP.md#i6-native-creation-and-lifecycle).
+OfficeIMO creates `.key`, `.pages` and `.numbers` files through separate [Keynote](#native-keynote-creation), [Pages](#native-pages-creation) and [Numbers](#native-numbers-creation) models. The [native preservation profile](#native-source-preservation) separately saves captured sources, moves/resizes qualified direct Keynote images and replaces qualified existing Numbers numeric/boolean scalars. General Pages/Numbers semantic editing, Keynote text/table/structural editing and native visual-cache regeneration remain outside that profile. Further creation and editing count as supported only when an independent reader decodes the file, Apple's app opens, edits, saves and exports it, and each operation reports what it loses. Open work is in the iWork roadmap for [creating](Roadmap/iwork.md#creating-iwork-files) and [editing](Roadmap/iwork.md#editing-iwork-files) files.
 
 ### Table text defaults and selected styles
 

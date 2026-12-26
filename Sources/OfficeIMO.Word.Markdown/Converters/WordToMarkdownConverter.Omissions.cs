@@ -7,6 +7,26 @@ internal partial class WordToMarkdownConverter {
         options.DiagnosticSink?.Invoke(new WordMarkdownConversionDiagnostic(OfficeDiagnosticCodes.WordToMarkdownWarning,
             message, OfficeConversionLossKind.Omission, location: location, format: "Word"));
 
+    // Page numbers mean nothing in Markdown, so a table that lists only headings loses nothing.
+    /// <summary>A reported copy without the text Word hides, which it doesn't print either, or null when nothing is hidden.</summary>
+    internal static WordDocument? LeaveOutHiddenText(WordDocument document, WordMarkdownExportOptions options) {
+        WordDocument? visible = document.CreateSnapshotWithoutHiddenText();
+        if (visible != null) ReportOmission(options, "Hidden Word text was left out of the Markdown, as Word leaves it out of print.", "HiddenText");
+        return visible;
+    }
+
+    internal static void ReportOmittedComments(WordDocument document, WordMarkdownExportOptions options) {
+        if (document.Comments.Count > 0) ReportOmission(options, "Word comments were left out of Markdown.", "Comments");
+    }
+
+    private static void ReportRebuiltTableOfContents(WordMarkdownExportOptions options, bool losesEntries) =>
+        options.DiagnosticSink?.Invoke(new WordMarkdownConversionDiagnostic(OfficeDiagnosticCodes.WordToMarkdownWarning,
+            losesEntries
+                ? "The Word table of contents was written as a marker that Markdown fills from the headings; its entries that are not headings can be missing."
+                : "The Word table of contents was written as a marker that Markdown fills from the headings, without page numbers.",
+            losesEntries ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.None,
+            losesEntries ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information, "TableOfContents", "Word"));
+
     private static void ReportOmittedRunningContent(WordSection section, int index, WordMarkdownExportOptions options, CancellationToken token) {
         Check(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default), "Header/default"); Check(section.PageSetup.GetHeader(OfficeHeaderFooterKind.First), "Header/first"); Check(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Even), "Header/even");
         Check(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default), "Footer/default"); Check(section.PageSetup.GetFooter(OfficeHeaderFooterKind.First), "Footer/first"); Check(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Even), "Footer/even");

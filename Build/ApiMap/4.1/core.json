@@ -1,0 +1,41 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.1",
+  "id": "core",
+  "title": "OfficeIMO.Core and JSON",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Json"
+  ],
+  "entries": [
+    {
+      "id": "json-package",
+      "title": "JSON types have their own package",
+      "action": "package",
+      "old": [
+        "JsonData",
+        "JsonDataKind",
+        "JsonSchema",
+        "JsonSchemaOptions",
+        "JsonSchemaException",
+        "JsonSchemaFinding",
+        "JsonSchemaValidationResult"
+      ],
+      "new": [
+        "JsonData",
+        "JsonSchema"
+      ],
+      "replacement": "`JsonData`, `JsonSchema` and the types around them moved from `OfficeIMO.Core` to the new `OfficeIMO.Json` package. Names and the `OfficeIMO.Json` namespace are the same, so source code compiles unchanged. `OfficeIMO.Yaml` and `OfficeIMO.Toml` bring the package with them; a project that references only `OfficeIMO.Core` adds `OfficeIMO.Json`. Rebuild libraries that were compiled against 4.0."
+    },
+    {
+      "id": "open-xml-compatibility-level",
+      "title": "The Open XML compatibility level is removed",
+      "action": "remove",
+      "old": [
+        "OfficeOpenXmlPackageOptions.CompatibilityLevel",
+        "OfficeOpenXmlCompatibilityLevel"
+      ],
+      "replacement": "The setting reproduced how the Open XML SDK wrote packages, and only PowerPoint read it. Delete the assignment; presentations are written as they were without it."
+    }
+  ]
+}

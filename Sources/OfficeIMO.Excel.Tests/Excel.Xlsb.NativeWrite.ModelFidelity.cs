@@ -69,8 +69,8 @@ public sealed class ExcelXlsbModelFidelityTests {
         xlsx = EditXlsx(xlsx, package => {
             Stylesheet styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             styles.CellStyleFormats!.Append(
-                new CellFormat { FontId = 0U, FillId = 0U, BorderId = 0U, NumberFormatId = 0U },
-                new CellFormat { FontId = 0U, FillId = 0U, BorderId = 0U, NumberFormatId = 10U, ApplyNumberFormat = true });
+                new CellFormat { FontId = 0U, FillId = 0U, BorderId = 0U, NumberFormatId = 0U, ApplyProtection = true, Protection = new Protection { Locked = false } },
+                new CellFormat { FontId = 0U, FillId = 0U, BorderId = 0U, NumberFormatId = 10U, ApplyNumberFormat = true, ApplyFont = false });
             styles.CellStyles!.RemoveAllChildren();
             styles.CellStyles.Append(
                 new CellStyle { Name = "Normal", FormatId = 0U, BuiltinId = 0U },
@@ -78,9 +78,17 @@ public sealed class ExcelXlsbModelFidelityTests {
                 new CellStyle { Name = "Report total", FormatId = 2U, Hidden = true });
         });
 
-        using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
+        byte[] xlsb = SaveAsXlsb(xlsx, out _, out _);
+        using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(xlsb));
 
-        CellStyle[] cellStyles = reloaded.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellStyles!.Elements<CellStyle>().ToArray();
+        // Unlike in a cell format, a set bit in a style format's xfGrbitAtr means the style leaves that property out.
+        Assert.Equal(new[] { 0, 0, 0b10 }, ReadCellFormatRecords(xlsb, styleFormats: true).Select(record => record[14] & 0x3F));
+        Stylesheet stylesheet = reloaded.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+        CellFormat reportTotal = stylesheet.CellStyleFormats!.Elements<CellFormat>().ElementAt(2);
+        Assert.False(reportTotal.ApplyFont?.Value);
+        Assert.NotEqual(false, reportTotal.ApplyNumberFormat?.Value);
+        Assert.False(stylesheet.CellStyleFormats!.Elements<CellFormat>().ElementAt(1).Protection?.Locked?.Value);
+        CellStyle[] cellStyles = stylesheet.CellStyles!.Elements<CellStyle>().ToArray();
         Assert.Equal(new[] { "Normal", "Good", "Report total" }, cellStyles.Select(style => style.Name?.Value));
         Assert.Equal(new uint?[] { 0U, 1U, 2U }, cellStyles.Select(style => style.FormatId?.Value));
         Assert.Equal(new uint?[] { 0U, 26U, null }, cellStyles.Select(style => style.BuiltinId?.Value));
@@ -111,6 +119,24 @@ public sealed class ExcelXlsbModelFidelityTests {
         reloaded.Calculate();
         Assert.True(sheet.TryGetCellText(2, 1, out string doubled));
         Assert.Equal("4", doubled);
+    }
+
+    [Fact]
+    public void Adding_functions_the_loaded_xlsb_did_not_use_keeps_their_formulas() {
+        byte[] xlsx = CreateXlsx(document => {
+            ExcelSheet data = document.AddSheet("Data");
+            data.Cell(1, 1).Value(4);
+            data.Cell(2, 1).Formula("SUM(A1,2)");
+        });
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
+
+        document["Data"].Cell(2, 1).Formula("SUM(A1,1)");
+        document["Data"].Cell(3, 1).Formula("GCD(A1,6)");
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+
+        using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(saved));
+        Assert.Equal("SUM(A1,1)", reloaded["Data"].GetFormulaText(2, 1));
+        Assert.Equal("GCD(A1,6)", reloaded["Data"].GetFormulaText(3, 1));
     }
 
     [Fact]
@@ -422,7 +448,7 @@ public sealed class ExcelXlsbModelFidelityTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Run_edits_with_unchanged_text_in_a_loaded_xlsb_are_refused(bool sourceHasRuns) {
+    public void Run_edits_with_unchanged_text_in_a_loaded_xlsb_are_written(bool sourceHasRuns) {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
             if (sourceHasRuns) sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" plain"));
@@ -439,9 +465,10 @@ public sealed class ExcelXlsbModelFidelityTests {
 
         using ExcelDocument edited = ExcelDocument.Load(new MemoryStream(xlsb));
         edited["Data"].Cell(1, 1).RichText(new ExcelRichTextRun("Bold") { Italic = true }, new ExcelRichTextRun(" plain"));
-        NotSupportedException refused = Assert.Throws<NotSupportedException>(() =>
-            edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
-        Assert.Contains("rich text runs", refused.Message);
+        using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
+        IReadOnlyList<ExcelRichTextRun> runs = saved["Data"].Cell(1, 1).GetRichText();
+        Assert.Equal(new[] { ("Bold", false, true), (" plain", false, false) }, runs.Select(run => (run.Text, run.Bold, run.Italic)));
+        Assert.True(saved["Data"].Cell(2, 1).GetRichText()[0].Italic);
     }
 
     [Fact]
@@ -475,13 +502,14 @@ public sealed class ExcelXlsbModelFidelityTests {
         return loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
     }
 
-    private static byte[][] ReadCellFormatRecords(byte[] xlsb) {
+    private static byte[][] ReadCellFormatRecords(byte[] xlsb, bool styleFormats = false) {
         using var archive = new ZipArchive(new MemoryStream(xlsb), ZipArchiveMode.Read);
         using var styles = new MemoryStream();
         using (Stream entry = archive.GetEntry("xl/styles.bin")!.Open()) entry.CopyTo(styles);
         styles.Position = 0;
         var records = XlsbRecordReader.ReadAll(styles);
-        int begin = records.ToList().FindIndex(record => record.Type == 617); // BrtBeginCellXFs
+        int collection = styleFormats ? 626 : 617; // BrtBeginCellStyleXFs or BrtBeginCellXFs
+        int begin = records.ToList().FindIndex(record => record.Type == collection);
         return records.Skip(begin + 1).TakeWhile(record => record.Type == 47).Select(record => record.Data).ToArray();
     }
 

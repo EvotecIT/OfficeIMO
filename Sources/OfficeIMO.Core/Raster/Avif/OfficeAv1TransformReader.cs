@@ -10,6 +10,7 @@ internal sealed partial class OfficeAv1TransformReader {
     // Each border cell retains transform size, preceding block dimension and inter/skip flags.
     private readonly byte[] _above, _left;
     private readonly int[][] _depth = CreateDepth(), _split = CreateSplit();
+    internal int[][] DepthCdfs => _depth;
     private bool _pending, _failed, _inter, _skip;
     private OfficeAv1BlockRegion _block;
     private OfficeAv1TransformLayout? _layout;

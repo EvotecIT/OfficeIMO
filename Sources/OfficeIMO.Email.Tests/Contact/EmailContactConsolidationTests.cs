@@ -68,13 +68,13 @@ public sealed class EmailContactConsolidationTests {
         EmailContactSource[] sources = { new EmailContactSource("one", first), new EmailContactSource("alias", alias), new EmailContactSource("unrelated", sameName) };
         Assert.Equal(3, EmailContactConsolidation.Review(sources).Groups.Count);
         using var stream = new MemoryStream(new OabV4Fixture().Build());
-        using var session = OfflineAddressBookSession.Open(stream, "contacts.oab");
+        using var session = OfflineAddressBook.Open(stream, "contacts.oab");
         Assert.Equal(2, EmailContactConsolidation.Review(sources, directory: session.BuildIdentityIndex()).Groups.Count);
         var incomplete = EmailContactConsolidation.Review(sources, directory: session.BuildIdentityIndex(new OfflineAddressBookIdentityIndexOptions { MaxEntries = 1 }));
         Assert.Equal(3, incomplete.Groups.Count);
         Assert.Contains(incomplete.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_CONTACT_IDENTITY_UNRESOLVED");
         using var duplicateStream = new MemoryStream(new OabV4Fixture().AddPerson("Duplicate", "ada@example.test", "dup", "Ada", "Duplicate", "Research").Build());
-        using var duplicateSession = OfflineAddressBookSession.Open(duplicateStream, "duplicate.oab");
+        using var duplicateSession = OfflineAddressBook.Open(duplicateStream, "duplicate.oab");
         var ambiguous = EmailContactConsolidation.Review(sources, directory: duplicateSession.BuildIdentityIndex());
         Assert.Equal(3, ambiguous.Groups.Count);
         Assert.Contains(ambiguous.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_CONTACT_IDENTITY_UNRESOLVED");
@@ -83,7 +83,7 @@ public sealed class EmailContactConsolidationTests {
     [Fact]
     public void UsesCanonicalOabMappingAndEnforcesInputOutputAndPropertyBounds() {
         using var stream = new MemoryStream(new OabV4Fixture().Build());
-        using var session = OfflineAddressBookSession.Open(stream, "contacts.oab");
+        using var session = OfflineAddressBook.Open(stream, "contacts.oab");
         OfflineAddressBookEntry entry = session.EnumerateEntries().First();
         EmailContactSource source = EmailContactSource.FromAddressBook(entry, "oab:person");
         Assert.Equal(entry.DisplayName, source.Document.Contact!.DisplayName);
@@ -108,10 +108,10 @@ public sealed class EmailContactConsolidationTests {
         Assert.Equal(2, IcsDocument.Load(collection.ToBytes()).Calendars.Count);
         Assert.Equal(new[] { "a", "b" }, collection.Document.GetComponents("VTIMEZONE").Select(zone => zone.GetFirstProperty("X-SOURCE")!.Value));
         long oneBytes = EmailPortableContentExport.ToCalendar(a.Document).ToBytes().LongLength;
-        Assert.Throws<OfficeLimitExceededException>(() => EmailPortableContentCollection.ToCalendars(new[] { a.Document, b.Document }, new EmailPortableContentExportOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => EmailPortableContentCollection.ToCalendars(new[] { a.Document, b.Document }, new EmailPortableContentOptions {
             MaxOutputBytes = oneBytes
         }));
-        Assert.Throws<OfficeLimitExceededException>(() => EmailPortableContentCollection.ToCalendars(new[] { a.Document, b.Document }, maxItems: 1));
+        Assert.Throws<OfficeLimitExceededException>(() => EmailPortableContentCollection.ToCalendars(new[] { a.Document, b.Document }, new EmailPortableContentOptions { MaxItems = 1 }));
         Assert.Equal(2, EmailPortableContentCollection.ToVCards(new[] { EmailPortableContentExportTests.Contact("A", "a@example.com"), EmailPortableContentExportTests.Contact("B", "b@example.com") }).Document.Cards.Count);
     }
 
@@ -144,7 +144,7 @@ public sealed class EmailContactConsolidationTests {
         string eml = "MIME-Version: 1.0\r\nContent-Type: text/vcard\r\n\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ada\r\nEMAIL:a@elsewhere.test\r\nEMAIL:b@elsewhere.test\r\nEMAIL:c@elsewhere.test\r\nEMAIL:alias-ada@example.test\r\nEND:VCARD\r\n";
         using var read = new EmailDocumentReader().ReadDocument(Encoding.UTF8.GetBytes(eml));
         using var stream = new MemoryStream(new OabV4Fixture().Build());
-        using var directory = OfflineAddressBookSession.Open(stream, "identity.oab");
+        using var directory = OfflineAddressBook.Open(stream, "identity.oab");
         var review = EmailContactConsolidation.Review(new[] {
             new EmailContactSource("retained", read.Document),
             new EmailContactSource("primary", EmailPortableContentExportTests.Contact("Ada", "ada@example.test"))
@@ -161,7 +161,7 @@ public sealed class EmailContactConsolidationTests {
         string eml = "MIME-Version: 1.0\r\nContent-Type: text/vcard\r\n\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ada\r\nEMAIL:" + invalid + "\r\nEMAIL:ada@example.test\r\nEND:VCARD\r\n";
         using var read = new EmailDocumentReader().ReadDocument(Encoding.UTF8.GetBytes(eml));
         using var stream = new MemoryStream(new OabV4Fixture().Build());
-        using var directory = OfflineAddressBookSession.Open(stream, "identity.oab");
+        using var directory = OfflineAddressBook.Open(stream, "identity.oab");
         var review = EmailContactConsolidation.Review(new[] { new EmailContactSource("retained", read.Document) }, directory: directory.BuildIdentityIndex());
         var field = Assert.Single(Assert.Single(review.Groups).Fields, candidate => candidate.Choices[0].Name == "EMAIL");
         Assert.Equal(new[] { invalid, "ada@example.test" }, field.Choices[0].Values);

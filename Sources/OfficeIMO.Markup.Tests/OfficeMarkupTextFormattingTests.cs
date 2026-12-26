@@ -70,9 +70,9 @@ public class OfficeMarkupTextFormattingTests {
         var excelReport = (OfficeMarkupConversionReport)conversionReport1;
 
         var powerPointSource = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
-        powerPointSource.AddBlock(new OfficeMarkupCodeBlock("text", "omitted"));
+        powerPointSource.AddBlock(new OfficeMarkupRawMarkdownBlock("omitted"));
         OfficeIMO.OfficeConversionReport conversionReport2 = null!;
-        var powerPoint = powerPointSource.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false, OnReport = r => conversionReport2 = r });
+        var powerPoint = powerPointSource.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false, IncludeUnsupportedBlocksAsText = false, OnReport = r => conversionReport2 = r });
         var powerPointReport = (OfficeMarkupPowerPointConversionReport)conversionReport2;
 
         var wordSource = new OfficeMarkupDocument(OfficeMarkupProfile.Document);

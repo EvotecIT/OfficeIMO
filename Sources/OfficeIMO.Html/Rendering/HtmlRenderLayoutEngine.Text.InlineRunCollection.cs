@@ -56,7 +56,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         if (!(node is IElement element) || ShouldSkipElement(element)) return;
         string tag = element.TagName.ToLowerInvariant();
-        HtmlRenderBoxStyle style = _styleResolver.Resolve(element, width, inheritedStyle);
+        HtmlRenderBoxStyle style = ResolveCheckedChildStyle(element, width, inheritedStyle, out _);
         style = ForwardContainingHeightBasis(element, style, inheritedStyle);
         style = ResolveColumnFragmentStyle(element, PrepareButtonChildStyle(element, style));
         if (style.FloatSide == "footnote" && _options.Mode != HtmlRenderMode.Paged) {
@@ -72,7 +72,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool isBlock = HtmlRenderStyleResolver.IsBlockElement(element, style)
             && !(flattenInternalTableBoxes && IsInternalTableDisplay(style.Display));
         if (tag == "br") {
-            runs.Add(new HtmlInlineRun("\u2028", inheritedStyle, inheritedLink, HtmlRenderStyleResolver.DescribeSource(element), inheritedPaintOffsetX, inheritedPaintOffsetY, element));
+            runs.Add(new HtmlInlineRun("\u2028", inheritedStyle, inheritedLink, HtmlRenderStyleResolver.DescribeSource(element), inheritedPaintOffsetX, inheritedPaintOffsetY, element) { BreakClearSide = style.ClearSide });
             return;
         }
         bool isPageFloat = TryGetPageFloatSide(element, style, out _);
@@ -228,6 +228,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (style.UsedTransform != "none"
             || style.OpacityWasSpecified && (style.Opacity < 1D || style.UnsupportedOpacity.Length > 0)
             || style.ClipPath != "none"
+            || style.HasGroupEffects
             || HasInlineBoxPaint(style)) {
             _inlineStackingElements.Add(element);
         }
@@ -268,7 +269,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 AssignLogicalTextOrders(runs);
                 if (!ReferenceEquals(targetRuns, runs)) AssignLogicalTextOrders(targetRuns);
             }
-            AddInlineImageRun(element, style, link, paintOffsetX, paintOffsetY, targetRuns);
+            AddInlineImageRun(element, style, link, paintOffsetX, paintOffsetY, targetRuns, inheritedStyle.WritingMode);
             AddUnicodeBidiBoundaryRun(style, element, opening: false, paintOffsetX, paintOffsetY, targetRuns);
             AppendSemanticInlineRuns(element, style, semanticRuns, runs, link, paintOffsetX, paintOffsetY);
             return;
@@ -295,7 +296,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // when wrapping. An extra opening marker would leave those struts on
         // the preceding line after all of the inline's text moved away.
         if (inlineStrutMarker != null && targetRuns.Skip(firstInlineRun + 1)
-            .Any(run => !string.IsNullOrWhiteSpace(run.Text) || run.AtomicBlock != null || run.LeaderPattern != null))
+            .Any(run => !string.IsNullOrWhiteSpace(run.Text) && !run.IsBidiBoundary || run.AtomicBlock != null || run.LeaderPattern != null))
             targetRuns.RemoveAt(firstInlineRun);
         if (style.Display == "inline") CaptureInlineStrutStyles(targetRuns, firstInlineRun, style);
         AppendSemanticInlineRuns(element, style, semanticRuns, runs, link, paintOffsetX, paintOffsetY);
@@ -317,7 +318,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderStyleResolver.DescribeSource(owner),
             paintOffsetX,
             paintOffsetY,
-            owner));
+            owner) { IsBidiBoundary = true });
     }
 
     private static string GetUnicodeBidiBoundary(string unicodeBidi, string direction, bool opening) {

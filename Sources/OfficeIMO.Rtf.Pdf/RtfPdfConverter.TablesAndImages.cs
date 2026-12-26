@@ -5,82 +5,124 @@ namespace OfficeIMO.Rtf.Pdf;
 
 internal static partial class RtfPdfConverter {
     private static void RenderTable(RtfDocument document, RtfTable table, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state) {
+        if (BuildTable(document, table, options, state) is { } block) pdf.Table(block.Cells.Select(static row => row.ToArray()), block.Alignment, block.Style);
+    }
+
+    private static PdfCore.TableBlock? BuildTable(RtfDocument document, RtfTable table, RtfPdfExportOptions options, PdfRenderState state) {
         RtfTableTraversalGuard.EnsureGridSize(table);
+        RtfTableGrid grid = RtfTableGrid.Create(table);
         // A row whose cells all continue a merge from above has nothing to write and takes no part in the row spans.
-        bool[] writtenRows = table.Rows.Select(row => row.Cells.Any(cell => !ContinuesMerge(cell))).ToArray();
+        bool[] writtenRows = grid.Rows.Select(row => row.Any(cell => !cell.IsCovered)).ToArray();
+        // The PDF layout keeps room for every grid column in every row it gets.
+        RtfTableTraversalGuard.EnsureGridSize(grid.ColumnCount, writtenRows.Count(static written => written),
+            grid.Rows.Where((_, index) => writtenRows[index]).Sum(static row => (long)row.Count));
+        bool[] blockRows = FindBlockRows(document, table, grid, state.InColumns, options);
         List<PdfCore.PdfTableCell[]> rows = new List<PdfCore.PdfTableCell[]>();
-        for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
-            RtfTableRow row = table.Rows[rowIndex];
-            List<PdfCore.PdfTableCell> cells = new List<PdfCore.PdfTableCell>();
-            for (int cellIndex = 0; cellIndex < row.Cells.Count; cellIndex++) {
-                RtfTableCell cell = row.Cells[cellIndex];
-                if (ContinuesMerge(cell)) {
+        for (int rowIndex = 0; rowIndex < grid.Rows.Count; rowIndex++) {
+            if (!writtenRows[rowIndex]) continue;
+            var cells = new List<PdfCore.PdfTableCell>();
+            int start = grid.Rows[rowIndex][0].Column;
+            if (start > 0) cells.Add(new PdfCore.PdfTableCell(string.Empty, columnSpan: start));
+            foreach (RtfTableGridCell cell in grid.Rows[rowIndex]) {
+                if (cell.IsCovered) continue;
+                if (blockRows[rowIndex]) {
+                    cells.Add(new PdfCore.PdfTableCell(Array.Empty<PdfCore.PdfTextRun>(), null, columnSpan: cell.ColumnSpan,
+                        blocks: BuildCellBlocks(document, cell.Source, options, state)));
                     continue;
                 }
-
-                List<PdfCore.PdfTableCellParagraph> paragraphs = BuildCellParagraphs(document, cell, options, state, out List<PdfCore.PdfTextRun> runs);
-                List<PdfCore.PdfTableCellImage> images = BuildCellImages(cell, options);
-                int columnSpan = GetHorizontalMergeSpan(row, cellIndex);
-                int rowSpan = GetVerticalMergeSpan(table, rowIndex, cellIndex, writtenRows);
-                cells.Add(new PdfCore.PdfTableCell(runs, paragraphs, columnSpan: columnSpan, rowSpan: rowSpan, images: images));
+                List<PdfCore.PdfTableCellParagraph> paragraphs = BuildCellParagraphs(document, cell.Source, options, state, out List<PdfCore.PdfTextRun> runs);
+                List<PdfCore.PdfTableCellImage> images = BuildCellImages(cell.Source, options);
+                int rowSpan = 0;
+                for (int index = rowIndex; index < rowIndex + cell.RowSpan; index++) if (writtenRows[index]) rowSpan++;
+                cells.Add(new PdfCore.PdfTableCell(runs, paragraphs, columnSpan: cell.ColumnSpan, rowSpan: rowSpan, images: images));
             }
-
-            if (cells.Count > 0) {
-                rows.Add(cells.ToArray());
-            }
+            rows.Add(cells.ToArray());
         }
 
-        if (rows.Count > 0) {
-            pdf.Table(rows, style: RtfPdfMapping.ToPdfTableStyle(document, table, options));
+        return rows.Count == 0 ? null
+            : new PdfCore.TableBlock(rows, RtfPdfMapping.ToPdfTableAlignment(table), RtfPdfMapping.ToPdfTableStyle(document, table, grid, options));
+    }
+
+    /// <summary>
+    /// Finds the rows whose cells hold paragraph borders, shading or nested tables and are laid out as ordered blocks.
+    /// The PDF engine lays out blocks neither in rows with vertical merges nor inside columns, nor under a caller's
+    /// table style that fixes heights, shrinks text, or adds a caption or position. Those rows keep plain cell paragraphs.
+    /// </summary>
+    private static bool[] FindBlockRows(RtfDocument document, RtfTable table, RtfTableGrid grid, bool inColumns, RtfPdfExportOptions options) {
+        var result = new bool[grid.Rows.Count];
+        if (inColumns || options.PdfOptions is { HasExplicitDefaultTableStyle: true, DefaultTableStyle: { } style } &&
+            (style.Position != null || !style.ConsumesVerticalFlow || style.Caption != null || style.ShrinkTextToFit || style.FixedRowHeights != null)) return result;
+        int merged = 0;
+        for (int row = 0; row < result.Length; row++) {
+            foreach (RtfTableGridCell cell in grid.Rows[row]) if (!cell.IsCovered && cell.RowSpan > 1) merged = Math.Max(merged, row + cell.RowSpan);
+            result[row] = row >= merged &&
+                grid.Rows[row].Any(cell => !cell.IsCovered && cell.Source.Blocks.Any(block => block is RtfTable || block is RtfParagraph paragraph && IsDecorated(document, paragraph))) &&
+                grid.Rows[row].All(cell => cell.IsCovered || LeavesRoomForContent(table.Rows[row], cell));
+        }
+        return result;
+
+        bool LeavesRoomForContent(RtfTableRow row, RtfTableGridCell cell) {
+            if (grid.Edges == null) return true;
+            int width = grid.Edges[cell.Column + cell.ColumnSpan] - grid.Edges[cell.Column];
+            int left = Math.Max(0, cell.Source.PaddingLeftTwips ?? row.PaddingLeftTwips ?? row.CellGapTwips ?? 0);
+            int right = Math.Max(0, cell.Source.PaddingRightTwips ?? row.PaddingRightTwips ?? row.CellGapTwips ?? 0);
+            return width - left - right > 20;
         }
     }
 
-    private static bool ContinuesMerge(RtfTableCell cell) =>
-        cell.HorizontalMerge == RtfTableCellMerge.Continue || cell.VerticalMerge == RtfTableCellMerge.Continue;
-
-    private static int GetHorizontalMergeSpan(RtfTableRow row, int cellIndex) {
-        if (row.Cells[cellIndex].HorizontalMerge != RtfTableCellMerge.First) {
-            return 1;
-        }
-
-        int span = 1;
-        for (int index = cellIndex + 1; index < row.Cells.Count; index++) {
-            if (row.Cells[index].HorizontalMerge != RtfTableCellMerge.Continue) {
-                break;
+    /// <summary>Builds the paragraphs, pictures and nested tables of one cell in source order.</summary>
+    private static List<PdfCore.IPdfBlock> BuildCellBlocks(RtfDocument document, RtfTableCell cell, RtfPdfExportOptions options, PdfRenderState state) {
+        var blocks = new List<PdfCore.IPdfBlock>();
+        for (int index = 0; index < cell.Blocks.Count; index++) {
+            options.CancellationToken.ThrowIfCancellationRequested();
+            IRtfBlock? previous = index > 0 ? cell.Blocks[index - 1] : null;
+            IRtfBlock? next = index + 1 < cell.Blocks.Count ? cell.Blocks[index + 1] : null;
+            if (cell.Blocks[index] is RtfTable nested) {
+                if (BuildTable(document, nested, options, state) is { } table) blocks.Add(table);
+            } else if (cell.Blocks[index] is RtfParagraph paragraph) {
+                // The empty paragraph that has to end a cell after a nested table takes no line of its own, unless it is a list item.
+                if (previous is RtfTable && next == null && paragraph.Inlines.Count == 0 && !IsDecorated(document, paragraph) &&
+                    document.ResolveListFormatting(paragraph) == null) continue;
+                RecordParagraphBarTabDiagnostic(document, paragraph, options);
+                var runs = new List<PdfCore.PdfTextRun>();
+                AppendParagraphRuns(document, paragraph, runs, options, state);
+                List<PdfCore.ImageBlock> images = BuildCellImages(paragraph, options).Select(static image => new PdfCore.ImageBlock(image.Bytes,
+                    image.Width.ToPoints(), image.Height.ToPoints(), image.Info, ScaleToCell(image.Style))).ToList();
+                if (images.Count == 0 || runs.Count > 0 || IsDecorated(document, paragraph)) {
+                    bool hasText = runs.Count > 0;
+                    EnsureParagraphLineBoxStrut(document, paragraph, runs, state);
+                    (PdfCore.PdfParagraphStyle style, OfficeAlignment align, PdfCore.PdfPanelStyle? panel) =
+                        PrepareParagraph(document, paragraph, runs, state.FontOptions, options, previous, next, inCell: true);
+                    var content = new List<PdfCore.IPdfBlock>();
+                    if (images.Count == 0 || hasText) content.Add(new PdfCore.RichParagraphBlock(runs, align, null, style));
+                    if (panel != null) {
+                        // The pictures of the paragraph stand inside its borders and shading.
+                        content.AddRange(images);
+                        images.Clear();
+                        content = new List<PdfCore.IPdfBlock> { new PdfCore.ContainerBlock(content, panel) };
+                    }
+                    blocks.AddRange(content);
+                }
+                blocks.AddRange(images);
             }
-
-            span++;
         }
+        return blocks;
 
-        return span;
+        static PdfCore.PdfImageStyle ScaleToCell(PdfCore.PdfImageStyle? style) {
+            style = style?.Clone() ?? new PdfCore.PdfImageStyle();
+            style.ScaleDownToFit = true;
+            return style;
+        }
     }
 
-    private static int GetVerticalMergeSpan(RtfTable table, int rowIndex, int cellIndex, bool[] writtenRows) {
-        if (table.Rows[rowIndex].Cells[cellIndex].VerticalMerge != RtfTableCellMerge.First) {
-            return 1;
-        }
-
-        int span = 1;
-        for (int index = rowIndex + 1; index < table.Rows.Count; index++) {
-            RtfTableRow row = table.Rows[index];
-            if (cellIndex >= row.Cells.Count ||
-                row.Cells[cellIndex].VerticalMerge != RtfTableCellMerge.Continue) {
-                break;
-            }
-
-            if (writtenRows[index]) span++;
-        }
-
-        return span;
-    }
-
-    private static void RenderImage(RtfImage image, PdfCore.PdfDocument pdf, RtfPdfExportOptions options) {
+    private static void RenderImage(RtfImage image, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, OfficeAlignment align = OfficeAlignment.Left) {
         if (!TryGetRenderableImage(image, options, "Image", out byte[] imageBytes)) {
             return;
         }
 
         RtfImageLayout layout = image.ResolveLayout(options.DefaultImageWidth, options.DefaultImageHeight);
-        pdf.Image(imageBytes, layout.VisibleWidthTwips!.Value / 20d, layout.VisibleHeightTwips!.Value / 20d, style: GetImageStyle(image, layout));
+        pdf.Image(imageBytes, layout.VisibleWidthTwips!.Value / 20d, layout.VisibleHeightTwips!.Value / 20d,
+            align is OfficeAlignment.Center or OfficeAlignment.Right ? align : null, style: GetImageStyle(image, layout));
     }
 
     /// <summary>Uses the common payload/crop owner while keeping an RTF picture in its source paragraph's inline order.</summary>
@@ -116,14 +158,17 @@ internal static partial class RtfPdfConverter {
     private static List<PdfCore.PdfTableCellParagraph> BuildCellParagraphs(RtfDocument document, RtfTableCell cell, RtfPdfExportOptions options, PdfRenderState state, out List<PdfCore.PdfTextRun> runs) {
         runs = new List<PdfCore.PdfTextRun>();
         var paragraphs = new List<PdfCore.PdfTableCellParagraph>();
-        foreach (IRtfBlock block in cell.Blocks) {
+        for (int index = 0; index < cell.Blocks.Count; index++) {
+            IRtfBlock block = cell.Blocks[index];
             var paragraphRuns = new List<PdfCore.PdfTextRun>();
             PdfCore.PdfTableCellParagraph? cellParagraph = null;
             if (block is RtfParagraph paragraph) {
                 RecordParagraphBarTabDiagnostic(document, paragraph, options);
+                ReportCellParagraphDecorations(document, paragraph, options);
                 AppendParagraphRuns(document, paragraph, paragraphRuns, options, state);
                 EnsureParagraphLineBoxStrut(document, paragraph, paragraphRuns, state);
-                cellParagraph = ToCellParagraph(document, paragraph, paragraphRuns, state.FontOptions);
+                cellParagraph = ToCellParagraph(document, paragraph, paragraphRuns, state.FontOptions, options,
+                    index > 0 ? cell.Blocks[index - 1] as RtfParagraph : null, index + 1 < cell.Blocks.Count ? cell.Blocks[index + 1] as RtfParagraph : null);
             } else if (block is RtfTable nestedTable) {
                 paragraphRuns.Add(PdfCore.PdfTextRun.Create(FlattenNestedTableText(document, nestedTable, options)));
                 cellParagraph = new PdfCore.PdfTableCellParagraph(paragraphRuns);
@@ -131,7 +176,7 @@ internal static partial class RtfPdfConverter {
                     options,
                     "NestedTableFlattened",
                     "TableCell/NestedTable",
-                    "A nested RTF table was flattened to delimited text inside its PDF table cell.",
+                    "A nested RTF table in a vertically merged row, in a table inside columns or under a table style that rules it out was flattened to delimited text in its PDF table cell.",
                     RtfConversionAction.Flattened);
             }
 
@@ -152,12 +197,15 @@ internal static partial class RtfPdfConverter {
 
     /// <summary>Projects the common resolved paragraph style into the PDF table paragraph contract.</summary>
     private static PdfCore.PdfTableCellParagraph ToCellParagraph(RtfDocument document, RtfParagraph paragraph,
-        List<PdfCore.PdfTextRun> runs, PdfCore.PdfCreateOptions options) {
+        List<PdfCore.PdfTextRun> runs, PdfCore.PdfCreateOptions pageOptions, RtfPdfExportOptions options, RtfParagraph? previous, RtfParagraph? next, bool dropSpacingAfter = false) {
         RtfParagraph formatting = document.GetParagraphFormatting(paragraph);
-        PdfCore.PdfParagraphStyle style = RtfPdfMapping.ToPdfParagraphStyle(document, paragraph, runs, options);
+        PdfCore.PdfParagraphStyle style = RtfPdfMapping.ToPdfParagraphStyle(document, paragraph, runs, pageOptions);
+        ApplyAdjacentSpacing(document, paragraph, formatting, previous, next, style, pageOptions, options);
+        // Automatic spacing separates paragraphs but adds nothing below the last one of a cell.
+        double spacingAfter = style.SpacingAfter?.ToPoints() ?? (next == null ? 0D : PdfCore.PdfWriter.GetAutomaticParagraphSpacingAfter(style, pageOptions));
         return new PdfCore.PdfTableCellParagraph(
             runs,
-            spacingAfter: global::OfficeIMO.OfficeLength.Points(style?.SpacingAfter?.ToPoints() ?? 0D),
+            spacingAfter: global::OfficeIMO.OfficeLength.Points(dropSpacingAfter ? 0D : spacingAfter),
             alignment: RtfPdfMapping.ToPdfAlign(formatting.Alignment),
             spacingBefore: global::OfficeIMO.OfficeLength.Points(style?.SpacingBefore.GetValueOrDefault().ToPoints() ?? 0D),
             leftIndent: global::OfficeIMO.OfficeLength.Points(style?.IndentStart.ToPoints() ?? 0D),
@@ -187,24 +235,25 @@ internal static partial class RtfPdfConverter {
                     .Where(text => !string.IsNullOrWhiteSpace(text)))))));
     }
 
-    private static List<PdfCore.PdfTableCellImage> BuildCellImages(RtfTableCell cell, RtfPdfExportOptions options) {
-        List<PdfCore.PdfTableCellImage> images = new List<PdfCore.PdfTableCellImage>();
-        foreach (RtfParagraph paragraph in cell.Paragraphs) {
-            foreach (IRtfInline inline in paragraph.Inlines) {
-                if (inline is RtfImage image && TryGetRenderableImage(image, options, "TableCell/Image", out byte[] imageBytes)) {
-                    RtfImageLayout layout = image.ResolveLayout(options.DefaultImageWidth, options.DefaultImageHeight);
-                    images.Add(new PdfCore.PdfTableCellImage(imageBytes, global::OfficeIMO.OfficeLength.Points(layout.VisibleWidthTwips!.Value / 20d), global::OfficeIMO.OfficeLength.Points(layout.VisibleHeightTwips!.Value / 20d), GetImageStyle(image, layout)));
-                }
+    private static List<PdfCore.PdfTableCellImage> BuildCellImages(RtfTableCell cell, RtfPdfExportOptions options) =>
+        cell.Paragraphs.SelectMany(paragraph => BuildCellImages(paragraph, options)).ToList();
+
+    private static List<PdfCore.PdfTableCellImage> BuildCellImages(RtfParagraph paragraph, RtfPdfExportOptions options) {
+        var images = new List<PdfCore.PdfTableCellImage>();
+        foreach (IRtfInline inline in paragraph.Inlines) {
+            if (inline is RtfImage image && TryGetRenderableImage(image, options, "TableCell/Image", out byte[] imageBytes)) {
+                RtfImageLayout layout = image.ResolveLayout(options.DefaultImageWidth, options.DefaultImageHeight);
+                images.Add(new PdfCore.PdfTableCellImage(imageBytes, OfficeLength.Points(layout.VisibleWidthTwips!.Value / 20d), OfficeLength.Points(layout.VisibleHeightTwips!.Value / 20d), GetImageStyle(image, layout)));
             }
         }
 
         return images;
     }
 
-    private static bool TryGetRenderableImage(RtfImage image, RtfPdfExportOptions options, string source, out byte[] imageBytes) {
+    private static bool TryGetRenderableImage(RtfImage image, RtfPdfExportOptions options, string source, out byte[] imageBytes, RtfImageLayout? layout = null) {
         if (!TryGetImagePayload(image, options, source, out imageBytes)) return false;
         try {
-            RtfImageLayout layout = image.ResolveLayout(options.DefaultImageWidth, options.DefaultImageHeight);
+            layout ??= image.ResolveLayout(options.DefaultImageWidth, options.DefaultImageHeight);
             if (!HasNegativeImageCrop(image)) return true;
             var decodeOptions = new OfficeRasterDecodeOptions { CancellationToken = options.CancellationToken };
             if (!OfficeRasterImageDecoder.TryDecode(imageBytes, decodeOptions, out OfficeRasterImage? raster, out _) || raster == null) {
@@ -262,8 +311,10 @@ internal static partial class RtfPdfConverter {
         }
 
         if (image.Format == OfficeImageFormat.Png || image.Format == OfficeImageFormat.Jpeg) {
-            imageBytes = image.Data;
-            return true;
+            if (PdfCore.PdfDocument.TryPrepareImageBytes(image.Data, out imageBytes, out _, out _, out string? damage)) return true;
+            AddConversionWarning(options, global::OfficeIMO.OfficeDiagnosticCodes.UnsupportedImage, source, damage ?? "The picture data is damaged.",
+                new Dictionary<string, string> { ["Format"] = image.Format.ToString() });
+            return false;
         }
 
         if (image.Format == OfficeImageFormat.Dib && OfficeImagePngConverter.TryConvertDibToPng(image.Data, out imageBytes)) {

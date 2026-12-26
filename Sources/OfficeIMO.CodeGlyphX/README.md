@@ -84,3 +84,9 @@ OfficeDrawing drawing = barcode.ToDrawing(new BarcodeSvgRenderOptions { LabelTex
 `ToDrawing` throws `NotSupportedException` when the CodeGlyphX SVG uses a feature the drawing importer cannot keep, such as an embedded logo, so a returned drawing is always the complete symbol.
 
 The extension methods use the same neutral route available without this package: render SVG with CodeGlyphX, then pass its UTF-8 bytes to `OfficeSvgDrawingReader.TryRead`.
+
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.Core`.
+- External dependencies: CodeGlyphX.
+- License: MIT.

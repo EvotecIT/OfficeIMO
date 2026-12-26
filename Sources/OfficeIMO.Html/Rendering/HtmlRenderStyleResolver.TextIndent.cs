@@ -46,9 +46,13 @@ internal sealed class HtmlRenderTextIndent {
         _characterAdvance = characterAdvance;
     }
 
-    internal bool TryResolve(double width, out double result) => HtmlRenderCssValues.TryLength(
+    internal bool TryResolve(double width, out double result) {
+        if (!HtmlRenderCssValues.TryLength(
         _value, width, _fontSize, _rootFontSize, _viewportWidth, _viewportHeight,
-        _containerWidth, _containerHeight, out result, _characterAdvance);
+        _containerWidth, _containerHeight, out result, _characterAdvance)) return false;
+        result = HtmlRenderCssValues.LayoutLength(result);
+        return true;
+    }
 
     internal double Resolve(double width) => TryResolve(width, out double result) ? result : 0D;
 

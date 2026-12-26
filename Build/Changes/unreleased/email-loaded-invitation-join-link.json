@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "When you give a loaded meeting invitation a text with a new link to join and save it, the location no longer keeps the old link. Before, this worked only for drafts from `CreateMeetingUpdate`."
+}

@@ -167,7 +167,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Email.Store.EmailStoreMailboxMigrationReport`
+- `OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport`
 
 ## RELATED LINKS
 

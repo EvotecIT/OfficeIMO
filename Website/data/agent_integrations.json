@@ -1,6 +1,6 @@
 {
   "pluginVersion": "4.0.1",
-  "roadmapBase": "https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/ROADMAP.md",
+  "roadmapBase": "/roadmap/",
   "pluginUrl": "https://github.com/EvotecIT/OfficeIMO/tree/master/.agents/plugins/officeimo-document-tools",
   "mcpConfig": "{\"name\":\"officeimo\",\"type\":\"stdio\",\"command\":\"dotnet\",\"args\":[\"dnx\",\"OfficeIMO.Tool@{version}\",\"mcp\",\"serve\",\"--stdio\",\"--yes\"],\"env\":{\"OFFICEIMO_MCP_ALLOWED_ROOTS\":\"${workspaceFolder}\"}}",
   "cursorConfig": "{\"command\":\"dotnet\",\"args\":[\"dnx\",\"OfficeIMO.Tool@{version}\",\"mcp\",\"serve\",\"--stdio\",\"--yes\"],\"env\":{\"OFFICEIMO_MCP_ALLOWED_ROOTS\":\"${workspaceFolder}\"}}",
@@ -27,7 +27,7 @@
       "name": "Codex",
       "kind": "Plugin with skills and MCP server",
       "state": "ready",
-      "detail": "The Codex CLI and app read the same plugin from the repository's plugin marketplace.",
+      "detail": "The Codex CLI and app read the same plugin from the repository's plugin marketplace. Name the folders the server may use in config.toml, as the plugin's README shows; Codex doesn't pass them from your environment.",
       "commands": [
         "codex plugin marketplace add EvotecIT/OfficeIMO --ref master --sparse .agents/plugins",
         "codex plugin add officeimo-document-tools@officeimo"
@@ -88,30 +88,30 @@
     {
       "id": "mcp-registry",
       "name": "Official MCP Registry",
-      "state": "planned",
-      "detail": "io.github.EvotecIT/officeimo, verified against the NuGet package. VS Code, GitHub Copilot and other registries list servers from it.",
-      "roadmap": "product-discovery-and-public-evidence"
+      "state": "listed",
+      "detail": "io.github.EvotecIT/officeimo, verified against the NuGet package. The registry lists version 3.5.1; use the install commands on this page for the current one.",
+      "url": "https://registry.modelcontextprotocol.io/?q=io.github.EvotecIT%2Fofficeimo"
     },
     {
       "id": "claude-directory",
       "name": "Claude plugin directory",
       "state": "planned",
       "detail": "The plugin with its skills, reviewed by Anthropic for Claude Code and the Claude apps.",
-      "roadmap": "product-discovery-and-public-evidence"
+      "roadmap": "agents-and-website-plugin-directories"
     },
     {
       "id": "openai-directory",
       "name": "ChatGPT and Codex plugin directory",
       "state": "planned",
       "detail": "The plugin reviewed by OpenAI for ChatGPT and Codex.",
-      "roadmap": "product-discovery-and-public-evidence"
+      "roadmap": "agents-and-website-plugin-directories"
     },
     {
       "id": "cursor-marketplace",
       "name": "Cursor Marketplace",
       "state": "planned",
       "detail": "The plugin reviewed by Cursor for one-click installation.",
-      "roadmap": "product-discovery-and-public-evidence"
+      "roadmap": "agents-and-website-plugin-directories"
     }
   ],
   "skills": [
@@ -146,6 +146,13 @@
     { "name": "officeimo_flatten_pdf", "writes": true, "detail": "Save a copy with each page replaced by its rendered image" },
     { "name": "officeimo_optimize_pdf", "writes": true, "detail": "Save a smaller copy, or fit a target size" },
     { "name": "officeimo_sanitize_pdf", "writes": true, "detail": "Save a copy without scripts, actions and other active content" },
+    { "name": "officeimo_add_pdf_page_numbers", "writes": true, "detail": "Save a copy with page numbers on all or chosen pages" },
+    { "name": "officeimo_add_pdf_watermark", "writes": true, "detail": "Save a copy with words written across all or chosen pages" },
+    { "name": "officeimo_crop_pdf", "writes": true, "detail": "Save a copy with cropped pages; the cropped content is hidden, not removed" },
+    { "name": "officeimo_protect_pdf", "writes": true, "detail": "Save a copy that needs a password or restricts printing, copying and changes" },
+    { "name": "officeimo_sign_pdf", "writes": true, "detail": "Save a copy signed with a certificate file, with an optional visible signature and timestamp" },
+    { "name": "officeimo_repair_pdf", "writes": true, "detail": "Save a repaired copy of a damaged PDF" },
+    { "name": "officeimo_plan_pdf_repair", "writes": false, "detail": "Check whether a PDF is damaged and can be repaired" },
     { "name": "officeimo_convert_pdf_to_pdfa", "writes": true, "detail": "Convert a PDF to PDF/A, reporting its changes or the reasons it can't be converted" },
     { "name": "officeimo_split_pdf", "writes": true, "detail": "Split a PDF into parts in a new folder" },
     { "name": "officeimo_assemble_pdf", "writes": true, "detail": "Combine PDFs and images, in order, into one PDF" },

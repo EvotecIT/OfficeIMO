@@ -52,7 +52,7 @@ public sealed class PdfDeclaredComplianceClaimsTests {
     }
 
     [Fact]
-    public void DeclaredClaims_ReportUnsupportedPdfAOneWithoutInventingAProfile() {
+    public void DeclaredClaims_RecognizePdfAOne() {
         string path = Path.Combine(
             AppContext.BaseDirectory,
             "Pdf",
@@ -63,10 +63,19 @@ public sealed class PdfDeclaredComplianceClaimsTests {
         PdfDeclaredComplianceClaim claim = Assert.Single(PdfDocument.Load(path).AssessDeclaredComplianceClaims().Claims);
 
         Assert.Equal("PDF/A-1b", claim.Declaration);
-        Assert.Null(claim.Profile);
+        Assert.Equal(PdfComplianceProfile.PdfA1B, claim.Profile);
+        Assert.True(claim.IsRecognized);
+        Assert.Equal(PdfDeclaredComplianceClaimStatus.MissingExternalValidation, claim.Status);
+    }
+
+    [Fact]
+    public void DeclaredClaims_KeepAnUnsupportedPartUnrecognized() {
+        const string xmp = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:pdfaid=\"http://www.aiim.org/pdfa/ns/id/\" pdfaid:part=\"5\" pdfaid:conformance=\"B\"/></rdf:RDF></x:xmpmeta>";
+
+        PdfDeclaredComplianceClaim claim = Assert.Single(PdfDocument.Load(BuildPdfWithXmp(xmp)).AssessDeclaredComplianceClaims().Claims);
+
         Assert.False(claim.IsRecognized);
         Assert.Equal(PdfDeclaredComplianceClaimStatus.UnsupportedProfile, claim.Status);
-        Assert.Contains("not mapped", claim.Diagnostic, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -96,7 +105,7 @@ public sealed class PdfDeclaredComplianceClaimsTests {
             claim => {
                 Assert.Equal(PdfDeclaredComplianceStandard.PdfA, claim.Standard);
                 Assert.Equal("PDF/A-1b", claim.Declaration);
-                Assert.Equal(PdfDeclaredComplianceClaimStatus.UnsupportedProfile, claim.Status);
+                Assert.Equal(PdfComplianceProfile.PdfA1B, claim.Profile);
             },
             claim => {
                 Assert.Equal(PdfDeclaredComplianceStandard.PdfUa, claim.Standard);

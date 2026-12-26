@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4780,
+  "packages": ["OfficeIMO.Word.Markdown", "OfficeIMO.Word.Html", "OfficeIMO.Word.Pdf"],
+  "description": "A Word list level that has a label but no number, such as \"Note:\", keeps the label in Markdown and HTML, also in Markdown when the paragraph has no text. A label that asks for the number of a deeper level is left out in Markdown, HTML and PDF, as Word leaves it out."
+}

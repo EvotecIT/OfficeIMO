@@ -12,7 +12,7 @@ public static partial class PowerPointPdfConverterExtensions {
             RenderSlideBackground(canvas, slide, slideNumber, pageWidth, pageHeight, options);
 
             RenderShapes(canvas, slide.GetInheritedShapesForExport(), slideNumber, pageWidth, pageHeight, options, warnInvalidBounds: false, groupDepth: 0);
-            RenderShapes(canvas, slide.Shapes, slideNumber, pageWidth, pageHeight, options, warnInvalidBounds: true, groupDepth: 0);
+            RenderShapes(canvas, slide.ShapesForExport, slideNumber, pageWidth, pageHeight, options, warnInvalidBounds: true, groupDepth: 0);
         });
     }
 
@@ -143,7 +143,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 RenderSlideBackground(target, slide, slideNumber, size.Width.ToPoints(), size.Height.ToPoints(), options);
                 RenderShapes(target, slide.GetInheritedShapesForExport(), slideNumber, size.Width.ToPoints(), size.Height.ToPoints(),
                     options, warnInvalidBounds: false, groupDepth: 0);
-                RenderShapes(target, slide.Shapes, slideNumber, size.Width.ToPoints(), size.Height.ToPoints(),
+                RenderShapes(target, slide.ShapesForExport, slideNumber, size.Width.ToPoints(), size.Height.ToPoints(),
                     options, warnInvalidBounds: true, groupDepth: 0);
             }));
     }

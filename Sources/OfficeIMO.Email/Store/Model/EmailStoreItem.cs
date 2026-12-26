@@ -21,6 +21,9 @@ public sealed class EmailStoreItem {
             format, document, loadedParts, summary);
     }
 
+    /// <summary>What the item lost when it was read. The writers only see the result, so an export adds these for each item.</summary>
+    internal IReadOnlyList<EmailDiagnostic> SourceLosses { get; set; } = Array.Empty<EmailDiagnostic>();
+
     /// <summary>Stable source identifier.</summary>
     public EmailStoreItemId Id { get; }
 

@@ -221,4 +221,24 @@ public sealed class DrawingImageBoundaryQualityTests {
         if (route == 0) canvas.DrawImage(source, 85D, 60D, 144D, 96D, 33D, 157D, 108D);
         else canvas.DrawAffineImage(source, Rotation, 1D, route == 1 ? OfficeBlendMode.Normal : OfficeBlendMode.Multiply);
     }
+
+    [Theory]
+    [InlineData(2D, 1D)]
+    [InlineData(-1D, -2D)]
+    [InlineData(-9D, 0D)]
+    public void WholePixelMovesKeepEveryPixel(double x, double y) {
+        var source = new OfficeRasterImage(4, 3, OfficeColor.Transparent);
+        for (int index = 0; index < 12; index++) {
+            source.SetPixel(index % 4, index / 4, OfficeColor.FromRgba((byte)(index * 20), 90, (byte)(255 - index * 20), (byte)(index * 23)));
+        }
+        var target = new OfficeRasterImage(5, 5, OfficeColor.Transparent);
+        new OfficeRasterCanvas(target).DrawAffineImage(source, OfficeTransform.Translate(x, y));
+
+        for (int row = 0; row < 5; row++) for (int column = 0; column < 5; column++) {
+            int sourceX = column - (int)x, sourceY = row - (int)y;
+            OfficeColor expected = sourceX >= 0 && sourceX < 4 && sourceY >= 0 && sourceY < 3 ? source.GetPixel(sourceX, sourceY) : OfficeColor.Transparent;
+            Assert.Equal(expected.A, target.GetPixel(column, row).A);
+            if (expected.A != 0) Assert.Equal(expected, target.GetPixel(column, row));
+        }
+    }
 }

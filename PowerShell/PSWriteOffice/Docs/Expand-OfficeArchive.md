@@ -40,6 +40,12 @@ Expand-OfficeArchive -Path ./update.tar.gz -OutputDirectory ./site -Options @{ F
 
 ### EXAMPLE 3
 ```powershell
+(Expand-OfficeArchive -Path ./linux.tar.gz -OutputDirectory ./unpacked -Options @{ UnsupportedMembers = 'Rename' }).AdjustedMembers
+```
+
+
+### EXAMPLE 4
+```powershell
 Expand-OfficeArchive -Path ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -OutputDirectory ./unpacked -Entry 'report.pdf'
 ```
 
@@ -64,8 +70,10 @@ Accept wildcard characters: False
 
 ### -Entry
 One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.
-Matching is exact and case-sensitive. Names with no match are skipped. The extractor validates every discovered member
-path before applying this filter, including unselected members. When Options also selects files, both filters must match.
+Matching is exact and case-sensitive. Names with no match are skipped. The extractor checks every discovered member
+path before applying this filter, including unselected members. Unsafe paths, such as absolute ones or ones with .., always
+fail. Clashing and unsupported names of unselected members are ignored when UnsupportedMembers in Options is Skip or Rename, except in MSI
+packages, which always use Fail. When Options also selects files, both filters must match.
 Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,
 list the regular files explicitly.
 
@@ -101,7 +109,8 @@ Accept wildcard characters: False
 ### -Options
 Finite extraction limits, an optional password, opt-in passive prefix limits, and FileConflict: Fail (the default)
 requires an absent or empty folder; Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's
-SkippedFiles lists the files kept.
+SkippedFiles lists the files kept. UnsupportedMembers decides about repeated names, names the platform does not allow and
+device records: Fail (the default), Skip or Rename. The result's AdjustedMembers lists them. MSI packages always use Fail.
 
 ```yaml
 Type: ArchiveExtractionOptions

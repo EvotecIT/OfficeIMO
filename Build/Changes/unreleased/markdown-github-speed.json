@@ -1,0 +1,5 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Markdown", "OfficeIMO.Markdown.Html"],
+  "description": "Reading GitHub Flavored Markdown and writing it as HTML takes about a quarter less time and uses 10 to 20 percent less memory for ordinary documents, which puts it level with Markdig on the repository README and the PDF guide. Source positions are still available after reading."
+}

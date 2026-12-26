@@ -345,7 +345,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         for (int index = runIndex + 1; index < runs.Count; index++) {
             HtmlInlineRun candidate = runs[index];
             if ((candidate.AtomicBlock != null && !candidate.IsFlowMarker) || candidate.FloatingBlock != null) return true;
-            if (!string.IsNullOrWhiteSpace(candidate.Text)) return true;
+            if (!candidate.IsBidiBoundary && !string.IsNullOrWhiteSpace(candidate.Text)) return true;
         }
         return false;
     }
@@ -447,7 +447,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double MeasureText(string value, OfficeFontInfo font, OfficeFontFaceDescriptor descriptor) {
         ChargeIntrinsicTextMeasurement(value);
         _fontUsage?.Observe(value, font.FamilyName, descriptor);
-        if (_fonts.TryMeasureText(value, font.Size, font.FamilyName, font.Style, out double scopedWidth)) {
+        if (TryMeasureRegisteredText(value, font, out double scopedWidth)) {
             return scopedWidth;
         }
 
@@ -465,6 +465,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double MeasureInlineText(string value, HtmlRenderBoxStyle style, bool preserveContextualFallback = false) {
         if (style.Font.Size <= 0D) return 0D;
         _fontUsage?.Observe(value, style.Font.FamilyName, style.FontDescriptor);
+        if (UsesUprightVerticalText(style)) {
+            OfficeFontInfo uprightFont = GetEffectiveTextFont(style);
+            IReadOnlyList<string> letters = OfficeTextElements.Split(value);
+            return Math.Max(0D, letters.Sum(letter => MeasureUprightAdvance(letter, uprightFont, style.FontDescriptor))
+                + style.LetterSpacing * letters.Count + style.WordSpacing * letters.Count(IsWordSpacingSeparator));
+        }
         double measured = !preserveContextualFallback && TryMeasureWithConfiguredProvider(value, style, out double shapedWidth)
             ? shapedWidth
             : MeasureText(value, GetEffectiveTextFont(style), style.FontDescriptor);
@@ -607,7 +613,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static void TrimCollapsibleTrailingWhitespace(InlineLine line) {
         for (int index = line.Segments.Count - 1; index >= 0; index--) {
             InlineSegment segment = line.Segments[index];
-            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null) continue;
+            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null || segment.Run.IsBidiBoundary) continue;
             if (!IsWhitespaceToken(segment.Text) || segment.Run.Style.PreserveWhitespace) break;
             line.RemoveAt(index);
         }
@@ -616,7 +622,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static void TrimTrailingWhitespace(InlineLine line) {
         for (int index = line.Segments.Count - 1; index >= 0; index--) {
             InlineSegment segment = line.Segments[index];
-            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null) continue;
+            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null || segment.Run.IsBidiBoundary) continue;
             if (!IsWhitespaceToken(segment.Text)) break;
             if (segment.Run.Style.BreakSpaces) break;
             line.RemoveAt(index);
@@ -652,7 +658,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         for (int index = line.Segments.Count - 1; index >= 0; index--) {
             InlineSegment segment = line.Segments[index];
-            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null) continue;
+            if (segment.Run.RunningStringElement != null || segment.Run.RunningElementAssignment != null || segment.Run.IsBidiBoundary) continue;
             return IsWhitespaceToken(segment.Text) && !segment.Run.Style.PreserveWhitespace;
         }
         return false;

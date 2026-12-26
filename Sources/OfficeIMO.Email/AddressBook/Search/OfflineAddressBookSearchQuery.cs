@@ -1,107 +1,111 @@
 namespace OfficeIMO.Email.AddressBook;
 
-/// <summary>Bounded, resumable query over decoded address-entry fields.</summary>
+/// <summary>What <see cref="OfflineAddressBook.Search"/> looks for and how much it reads.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfflineAddressBookSearchQuery {
-    /// <summary>Creates a bounded query.</summary>
-    public OfflineAddressBookSearchQuery(
-        IEnumerable<string> terms,
-        OfflineAddressBookSearchFields fields = OfflineAddressBookSearchFields.All,
-        OfflineAddressBookSearchMatchMode matchMode = OfflineAddressBookSearchMatchMode.AllTerms,
-        string? addressListId = null,
-        OfflineAddressBookObjectType? objectType = null,
-        int maxEntriesScanned = 100_000,
-        int maxResults = 100,
-        int maxSearchableCharactersPerEntry = 1_000_000,
-        int snippetCharacters = 240,
-        int progressInterval = 1_000,
-        bool continueOnEntryError = true,
-        OfflineAddressBookSearchCheckpoint? resumeFrom = null) {
-        ArgumentNullException.ThrowIfNull(terms);
-        const OfflineAddressBookSearchFields known = OfflineAddressBookSearchFields.All;
-        if (fields == OfflineAddressBookSearchFields.None || (fields & ~known) != 0) {
-            throw new ArgumentOutOfRangeException(nameof(fields));
-        }
-        if (!Enum.IsDefined(typeof(OfflineAddressBookSearchMatchMode), matchMode)) {
-            throw new ArgumentOutOfRangeException(nameof(matchMode));
-        }
-        if (objectType.HasValue && !Enum.IsDefined(typeof(OfflineAddressBookObjectType), objectType.Value)) {
-            throw new ArgumentOutOfRangeException(nameof(objectType));
-        }
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxEntriesScanned);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxResults);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxSearchableCharactersPerEntry);
-        ArgumentOutOfRangeException.ThrowIfLessThan(snippetCharacters, 32);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(progressInterval);
+    private int _maxEntriesScanned = 100_000;
+    private int _maxResults = 100;
+    private int _maxSearchableCharactersPerEntry = 1_000_000;
+    private int _snippetCharacters = 240;
+    private List<string> _terms = new List<string>();
 
-        string[] normalized = terms
+    /// <summary>One to 32 words or phrases to find, ignoring case.</summary>
+    public IList<string> Terms => _terms;
+
+    /// <summary>Fields in which <see cref="Terms"/> are looked up.</summary>
+    public OfflineAddressBookSearchFields Fields { get; set; } = OfflineAddressBookSearchFields.All;
+
+    /// <summary>Whether every term or any term must occur.</summary>
+    public EmailSearchMatchMode MatchMode { get; set; } = EmailSearchMatchMode.AllTerms;
+
+    /// <summary>Address list to search. Null searches every list.</summary>
+    public string? AddressListId { get; set; }
+
+    /// <summary>Kind of entry, or null for every kind.</summary>
+    public OfflineAddressBookObjectType? ObjectType { get; set; }
+
+    /// <summary>Maximum entries read by one call. 100,000 by default.</summary>
+    public int MaxEntriesScanned {
+        get => _maxEntriesScanned;
+        set { ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value); _maxEntriesScanned = value; }
+    }
+
+    /// <summary>Maximum matches returned by one call. 100 by default.</summary>
+    public int MaxResults {
+        get => _maxResults;
+        set { ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value); _maxResults = value; }
+    }
+
+    /// <summary>Maximum characters of one entry in which <see cref="Terms"/> are looked up. 1,000,000 by default; the rest is not searched.</summary>
+    public int MaxSearchableCharactersPerEntry {
+        get => _maxSearchableCharactersPerEntry;
+        set { ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value); _maxSearchableCharactersPerEntry = value; }
+    }
+
+    /// <summary>Maximum length of <see cref="OfflineAddressBookSearchResult.Snippet"/>, at least 32.</summary>
+    public int SnippetCharacters {
+        get => _snippetCharacters;
+        set { ArgumentOutOfRangeException.ThrowIfLessThan(value, 32); _snippetCharacters = value; }
+    }
+
+    /// <summary>Whether an entry that cannot be read is reported and skipped. When false the search throws.</summary>
+    public bool ContinueOnError { get; set; } = true;
+
+    /// <summary>Position from <see cref="OfflineAddressBookSearchReport.NextCheckpoint"/> of an earlier call with the same query.</summary>
+    public OfflineAddressBookSearchCheckpoint? ContinueFrom { get; set; }
+
+    internal IReadOnlyList<string> TermList => _terms;
+    internal string Signature { get; private set; } = string.Empty;
+
+    /// <summary>Creates an independent copy.</summary>
+    public OfflineAddressBookSearchQuery Clone() {
+        var copy = (OfflineAddressBookSearchQuery)MemberwiseClone();
+        copy._terms = new List<string>(_terms);
+        return copy;
+    }
+
+    /// <summary>Returns a checked copy, so that changing the query cannot affect a search that has started.</summary>
+    internal OfflineAddressBookSearchQuery Validated() {
+        if (Fields == OfflineAddressBookSearchFields.None || (Fields & ~OfflineAddressBookSearchFields.All) != 0) {
+            throw new ArgumentException("An address-book search needs at least one known field.", nameof(Fields));
+        }
+        if (!Enum.IsDefined(typeof(EmailSearchMatchMode), MatchMode)) {
+            throw new ArgumentException("The match mode is unknown.", nameof(MatchMode));
+        }
+        if (ObjectType.HasValue && !Enum.IsDefined(typeof(OfflineAddressBookObjectType), ObjectType.Value)) {
+            throw new ArgumentException("The object type is unknown.", nameof(ObjectType));
+        }
+        OfflineAddressBookSearchQuery copy = Clone();
+        copy._terms = _terms
             .Where(term => !string.IsNullOrWhiteSpace(term))
             .Select(term => term.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        if (normalized.Length == 0 || normalized.Length > 32) {
-            throw new ArgumentException("Address-book search requires between 1 and 32 non-empty terms.", nameof(terms));
+            .ToList();
+        if (copy._terms.Count == 0 || copy._terms.Count > 32) {
+            throw new ArgumentException("Address-book search requires between 1 and 32 non-empty terms.", nameof(Terms));
         }
-        if (normalized.Any(term => term.Length > 1024)) {
-            throw new ArgumentException("An address-book search term cannot exceed 1,024 characters.", nameof(terms));
+        if (copy._terms.Any(term => term.Length > 1024)) {
+            throw new ArgumentException("An address-book search term cannot exceed 1,024 characters.", nameof(Terms));
         }
-
-        Terms = Array.AsReadOnly(normalized);
-        Fields = fields;
-        MatchMode = matchMode;
-        AddressListId = string.IsNullOrWhiteSpace(addressListId) ? null : addressListId;
-        ObjectType = objectType;
-        MaxEntriesScanned = maxEntriesScanned;
-        MaxResults = maxResults;
-        MaxSearchableCharactersPerEntry = maxSearchableCharactersPerEntry;
-        SnippetCharacters = snippetCharacters;
-        ProgressInterval = progressInterval;
-        ContinueOnEntryError = continueOnEntryError;
-        ResumeFrom = resumeFrom;
-        var signatureMaterial = new StringBuilder("OfficeIMO.OAB.SearchQuery.v2");
-        AppendSignatureValue(signatureMaterial, Terms.Count.ToString(CultureInfo.InvariantCulture));
-        foreach (string term in Terms) {
-            AppendSignatureValue(signatureMaterial, term);
-        }
-        AppendSignatureValue(signatureMaterial, ((int)Fields).ToString(CultureInfo.InvariantCulture));
-        AppendSignatureValue(signatureMaterial, ((int)MatchMode).ToString(CultureInfo.InvariantCulture));
-        AppendSignatureValue(signatureMaterial, AddressListId ?? string.Empty);
-        AppendSignatureValue(signatureMaterial, ObjectType?.ToString() ?? string.Empty);
-        AppendSignatureValue(signatureMaterial, MaxSearchableCharactersPerEntry.ToString(CultureInfo.InvariantCulture));
-        AppendSignatureValue(signatureMaterial, SnippetCharacters.ToString(CultureInfo.InvariantCulture));
-        AppendSignatureValue(signatureMaterial, ContinueOnEntryError.ToString());
-        Signature = EmailHashing.ComputeSha256HexLower(signatureMaterial.ToString());
+        if (string.IsNullOrWhiteSpace(AddressListId)) copy.AddressListId = null;
+        copy.Signature = copy.CreateSignature();
+        return copy;
     }
 
-    /// <summary>Case-insensitive terms.</summary>
-    public IReadOnlyList<string> Terms { get; }
-    /// <summary>Fields searched.</summary>
-    public OfflineAddressBookSearchFields Fields { get; }
-    /// <summary>Term-combination mode.</summary>
-    public OfflineAddressBookSearchMatchMode MatchMode { get; }
-    /// <summary>Optional address-list identifier.</summary>
-    public string? AddressListId { get; }
-    /// <summary>Optional projected object-type filter.</summary>
-    public OfflineAddressBookObjectType? ObjectType { get; }
-    /// <summary>Maximum records decoded in this batch.</summary>
-    public int MaxEntriesScanned { get; }
-    /// <summary>Maximum matches returned in this batch.</summary>
-    public int MaxResults { get; }
-    /// <summary>Maximum searchable characters retained across fields of one entry.</summary>
-    public int MaxSearchableCharactersPerEntry { get; }
-    /// <summary>Maximum snippet characters.</summary>
-    public int SnippetCharacters { get; }
-    /// <summary>Scanned-entry interval between progress reports.</summary>
-    public int ProgressInterval { get; }
-    /// <summary>Whether corrupt or over-limit records are diagnosed and skipped when their boundary is known.</summary>
-    public bool ContinueOnEntryError { get; }
-    /// <summary>Optional exact-position checkpoint from an earlier batch on the same session snapshot.</summary>
-    public OfflineAddressBookSearchCheckpoint? ResumeFrom { get; }
-    internal string Signature { get; }
-
-    private static void AppendSignatureValue(StringBuilder builder, string value) {
-        builder.Append('|')
-            .Append(value.Length.ToString(CultureInfo.InvariantCulture))
-            .Append(':')
-            .Append(value);
+    private string CreateSignature() {
+        var value = new StringBuilder("OfficeIMO.OAB.SearchQuery.v3");
+        Append(value, _terms.Count.ToString(CultureInfo.InvariantCulture));
+        foreach (string term in _terms) Append(value, term);
+        Append(value, ((int)Fields).ToString(CultureInfo.InvariantCulture));
+        Append(value, ((int)MatchMode).ToString(CultureInfo.InvariantCulture));
+        Append(value, AddressListId ?? string.Empty);
+        Append(value, ObjectType?.ToString() ?? string.Empty);
+        Append(value, MaxSearchableCharactersPerEntry.ToString(CultureInfo.InvariantCulture));
+        Append(value, SnippetCharacters.ToString(CultureInfo.InvariantCulture));
+        Append(value, ContinueOnError.ToString());
+        return EmailHashing.ComputeSha256HexLower(value.ToString());
     }
+
+    private static void Append(StringBuilder builder, string value) => builder
+        .Append('|').Append(value.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(value);
 }

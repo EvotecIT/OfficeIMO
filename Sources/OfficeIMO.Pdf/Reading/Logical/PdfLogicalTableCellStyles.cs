@@ -131,8 +131,11 @@ internal static class PdfLogicalTableCellStyleAnalysis {
         }
     }
 
-    internal static void Assign(PdfReadPage page, IReadOnlyList<PdfLogicalTable> tables, CancellationToken cancellationToken) {
-        if (tables.Count == 0 || !tables.Any(static table => table.SourceLines.Count > 0 && table.Columns.Count > 0 && table.Rows.Count > 0)) return;
+    internal static void Assign(PdfReadPage page, IReadOnlyList<PdfLogicalTable> tables, bool headerStylesOnly, CancellationToken cancellationToken) {
+        // Styling decides a header only where neither tags nor emphasis did already.
+        bool NeedsStyles(PdfLogicalTable table) => table.SourceLines.Count > 0 && table.Columns.Count > 0 && table.Rows.Count > 0 &&
+            !(headerStylesOnly && PdfLogicalTableAnalysis.HasExplicitHeaderEvidence(table));
+        if (!tables.Any(NeedsStyles)) return;
         List<FillRectangle> fills;
         try {
             fills = CollectFills(page, cancellationToken);
@@ -143,7 +146,7 @@ internal static class PdfLogicalTableCellStyleAnalysis {
         for (int tableIndex = 0; tableIndex < tables.Count; tableIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfLogicalTable table = tables[tableIndex];
-            if (table.SourceLines.Count == 0 || table.Columns.Count == 0 || table.Rows.Count == 0) continue;
+            if (!NeedsStyles(table)) continue;
             table.CellStyles = Analyze(page, table, fills, cancellationToken);
         }
     }

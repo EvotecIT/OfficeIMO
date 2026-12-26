@@ -8,13 +8,24 @@ internal static partial class PdfWriter {
                 capture.BeginLayoutPass();
             }
 
-            PdfFlowContext context = CreateFlowContext();
-            if (flow.Options.ShowIf != null && !flow.Options.ShowIf(context)) {
+            bool hidden = IsHiddenOccurrence(flow);
+            RecordOccurrence(flow);
+            if (hidden) {
                 capture?.MarkSkipped();
                 return;
             }
 
+            bool repeats = flow.Options.Occurrence == PdfFlowOccurrence.Repeat;
+            bool keepTogether = flow.Options.KeepTogether || repeats;
+            PdfFlowContext context = CreateFlowContext();
+            if (flow.Options.ShowIf != null && !flow.Options.ShowIf(context)) {
+                capture?.MarkSkipped();
+                if (repeats) RegisterRepeatedFlow(flow);
+                return;
+            }
+
             IReadOnlyList<IPdfBlock> blocks = MaterializeFlow(flow, context);
+            if (repeats) ValidateRepeatedFlow(flow, blocks);
             double available = y - FootnoteBodyBottom;
             if (flow.Options.MinimumRemainingHeight.ToPoints() > 0D && available + 0.001D < flow.Options.MinimumRemainingHeight.ToPoints() && y < GetCurrentFramePageStartY() - 0.001D) {
                 NewBlockFrame();
@@ -29,7 +40,7 @@ internal static partial class PdfWriter {
             double? measuredHeight = MeasureFlowBlocks(blocks);
             double beforeFloatClearanceY = y;
             while (HasFloatingTables && (measuredHeight.GetValueOrDefault() > 0.001D || flow.Options.MinimumRemainingHeight.ToPoints() > 0D) &&
-                (flow.Options.KeepTogether || flow.Options.MinimumRemainingHeight.ToPoints() > 0D ||
+                (keepTogether || flow.Options.MinimumRemainingHeight.ToPoints() > 0D ||
                  flow.Options.OverflowBehavior != PdfFlowOverflowBehavior.Continue)) {
                 double previousY = y;
                 AvoidFloatingBlock(Math.Max(measuredHeight.GetValueOrDefault(), flow.Options.MinimumRemainingHeight.ToPoints()));
@@ -44,7 +55,7 @@ internal static partial class PdfWriter {
                 available = y - FootnoteBodyBottom;
             }
             if (!measuredHeight.HasValue &&
-                (flow.Options.KeepTogether || flow.Options.OverflowBehavior != PdfFlowOverflowBehavior.Continue)) {
+                (keepTogether || flow.Options.OverflowBehavior != PdfFlowOverflowBehavior.Continue)) {
                 throw new NotSupportedException("KeepTogether and non-continuing overflow behavior require flow content whose height can be determined before rendering. Remove the constraint or move dynamic, multi-column, deferred-table, canvas, or explicit page-boundary content outside the flow.");
             }
 
@@ -64,7 +75,7 @@ internal static partial class PdfWriter {
                 cannotFitCurrentPage = measuredHeight.HasValue && measuredHeight.Value > available + .001D;
             }
             void AdmitRunningFlowFrame() {
-                while (flow.Options.KeepTogether && fullPageMeasuredHeight.HasValue &&
+                while (keepTogether && fullPageMeasuredHeight.HasValue &&
                     fullPageMeasuredHeight.Value > GetMaximumBlockContinuationHeight() + .001D &&
                     TryAdvanceForRunningContent(ref runningAdmission, fullPageMeasuredHeight.Value,
                         preserve => NewBlockFrame(preserveEmptyPage: preserve), contextualBody: flow.IsReplayable)) {
@@ -75,10 +86,10 @@ internal static partial class PdfWriter {
             bool fitsFullPage = fullPageMeasuredHeight.HasValue &&
                                 fullPageMeasuredHeight.Value <= GetMaximumBlockContinuationHeight() + 0.001D;
             // A fit against full-page capacity in an unused partial column does not finish the width search.
-            bool widthAdaptiveKeep = flow.Options.KeepTogether && fullPageMeasuredHeight.HasValue && !fitsFullPage &&
+            bool widthAdaptiveKeep = keepTogether && fullPageMeasuredHeight.HasValue && !fitsFullPage &&
                 PdfFlowNestingRules.IsColumnFlowSupported(flow, allowTableOfContents: activeColumnFlow != null);
             bool needsWidthFit = widthAdaptiveKeep && CanFlowFitAnotherFlowWidth(blocks, width);
-            bool moveForKeepTogether = flow.Options.KeepTogether && cannotFitCurrentPage && fitsFullPage;
+            bool moveForKeepTogether = keepTogether && cannotFitCurrentPage && fitsFullPage;
             bool moveForOverflow = flow.Options.OverflowBehavior == PdfFlowOverflowBehavior.MoveToNextPage && cannotFitCurrentPage && fitsFullPage;
             bool moveForMinimumHeight = flow.Options.MinimumRemainingHeight.ToPoints() > 0D &&
                 available + 0.001D < flow.Options.MinimumRemainingHeight.ToPoints();
@@ -99,12 +110,12 @@ internal static partial class PdfWriter {
                 cannotFitCurrentPage = measuredHeight.HasValue && measuredHeight.Value > available + 0.001D;
                 fitsFullPage = measuredHeight.HasValue && measuredHeight.Value <= GetMaximumBlockContinuationHeight() + .001D;
                 needsWidthFit = widthAdaptiveKeep && !fitsFullPage && CanFlowFitAnotherFlowWidth(blocks, width);
-                moveForKeepTogether = flow.Options.KeepTogether && cannotFitCurrentPage && fitsFullPage;
+                moveForKeepTogether = keepTogether && cannotFitCurrentPage && fitsFullPage;
                 moveForOverflow = flow.Options.OverflowBehavior == PdfFlowOverflowBehavior.MoveToNextPage && cannotFitCurrentPage && fitsFullPage;
                 moveForMinimumHeight = flow.Options.MinimumRemainingHeight.ToPoints() > 0D && available + .001D < flow.Options.MinimumRemainingHeight.ToPoints();
             }
 
-            if (flow.Options.KeepTogether && fullPageMeasuredHeight.HasValue &&
+            if (keepTogether && fullPageMeasuredHeight.HasValue &&
                 fullPageMeasuredHeight.Value > GetMaximumBlockContinuationHeight() + 0.001D) {
                 throw new ArgumentException("Keep-together flow content exceeds the available full-page content height.");
             }
@@ -122,7 +133,7 @@ internal static partial class PdfWriter {
                 return;
             }
 
-            if (flow.Options.KeepTogether && measuredHeight.HasValue)
+            if (keepTogether && measuredHeight.HasValue)
                 ReserveAtomicFootnoteGroup(blocks, () => MeasureFlowBlocks(blocks) ?? measuredHeight.Value,
                     () => { NewBlockFrame(); RemeasureFlowFrame(); AdmitRunningFlowFrame(); });
             int startPageNumber = pages.Count + 1;
@@ -133,6 +144,7 @@ internal static partial class PdfWriter {
             try { ProcessBlocks(blocks, flow); }
             finally { if (capture != null) activeFloatingFlowCaptures.Pop(); }
             CaptureFlowRegions(capture, startPageNumber, startY, startOptions, paintedRegions);
+            if (repeats) RegisterRepeatedFlow(flow);
         }
 
         private IReadOnlyList<IPdfBlock> MaterializeFlow(FlowBlock flow, PdfFlowContext context) {
@@ -183,6 +195,7 @@ internal static partial class PdfWriter {
             }
 
             void AddCapturedRegion(PdfLayoutRegion region) {
+                region = ToPageRegion(region);
                 var painted = paintedRegions.PaintedRegions.Where(item => item.PageNumber == region.PageNumber).ToList();
                 if (painted.Count == 0) { capture.Add(region); return; }
                 // A float-only group leaves its flow cursor unchanged. Do not let that

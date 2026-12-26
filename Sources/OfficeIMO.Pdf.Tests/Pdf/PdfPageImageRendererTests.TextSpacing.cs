@@ -145,6 +145,26 @@ public partial class PdfPageImageRendererTests {
     }
 
     [Fact]
+    public void RenderPage_RunWithMoreGlyphsThanTheBoundsCacheKeepsItsWorkCharge() {
+        const string font = "5 0 obj\n<< /Type /Font /Subtype /Type0 /BaseFont /Courier /Encoding /Identity-H /DescendantFonts [7 0 R] /ToUnicode 6 0 R >>\nendobj";
+        const string descendant = "7 0 obj\n<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Courier /DW 600 >>\nendobj";
+        const string cmap = "2 beginbfrange\n<0001> <00FF> <0100>\n<0100> <0101> <01FF>\nendbfrange";
+        string glyphs = string.Concat(Enumerable.Range(1, 257).Select(code => code.ToString("X4")));
+        // An earlier run leaves its glyphs in the page's cache; the second run repeats 257 glyphs.
+        byte[] pdf = BuildSingleStreamPdf("BT /F1 10 Tf 1 Tc 1000 100 Td <" + glyphs + "> Tj <" + glyphs + glyphs + "> Tj ET",
+            "<< /Font << /F1 5 0 R >> >>", font, BuildStreamObject(6, "<<", cmap), descendant);
+
+        // Each run remembers 256 glyphs, so only the last glyph is charged every time it is drawn.
+        Assert.Empty(Open(257 + 258).Pages[0].ToDrawing().Elements);
+        var error = Assert.Throws<OfficeLimitExceededException>(() => Open(257 + 257).Pages[0].ToDrawing());
+        Assert.Equal(nameof(PdfReadLimits.MaxPositionedTextWorkCharactersPerPage), error.LimitName);
+
+        PdfReadDocument Open(int limit) => PdfReadDocument.Open(pdf, new PdfLoadOptions {
+            Limits = new PdfReadLimits { MaxPositionedTextWorkCharactersPerPage = limit }
+        });
+    }
+
+    [Fact]
     public void RenderPage_OffPageSpacedTextChargesProjectionWorkBeforeGlyphMeasurement() {
         byte[] pdf = BuildSingleStreamPdf("BT /F1 10 Tf 1 Tc 1000 100 Td (AAAA) Tj ET");
         var document = PdfReadDocument.Open(pdf, new PdfLoadOptions {

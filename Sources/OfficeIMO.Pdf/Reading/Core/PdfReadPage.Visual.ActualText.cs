@@ -11,17 +11,19 @@ public sealed partial class PdfReadPage {
         internal OfficeDrawing Drawing { get; }
     }
 
-    /// <summary>Replays paint in its original order, inside its closed path-only replacement scopes and its text clips.</summary>
+    /// <summary>Replays paint in its original order, inside its closed replacement scopes and its text clips.</summary>
     private void ReplayDrawingElements(OfficeDrawing drawing, double pageHeight, List<PdfPageDrawingElement> elements,
         List<TextContentParser.DrawingScope> drawingScopes, PageContentBudget pageContentBudget,
         Action<OfficeDrawing, PdfPageDrawingElement> paint, CancellationToken cancellationToken) {
+        List<PdfPageDrawingElement> authored = elements;
+        elements = PaintPatternText(drawing, pageHeight, authored, pageContentBudget);
         if (drawingScopes.Count == 0 || elements.Any(static element => element.ContentOrderKey == null)) {
             if (drawingScopes.OfType<TextContentParser.DrawingTextClipScope>().Any()) {
                 pageContentBudget.RecordRenderDegradation(PdfRenderCapabilities.TextClippingId, "paint without a source position");
             }
-            foreach (PdfPageDrawingElement element in elements) {
+            for (int index = 0; index < elements.Count; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                paint(drawing, element);
+                paint(drawing, TakeElement(index));
             }
             return;
         }
@@ -29,20 +31,21 @@ public sealed partial class PdfReadPage {
         List<TextContentParser.DrawingActualTextScope> scopes = drawingScopes.OfType<TextContentParser.DrawingActualTextScope>().ToList();
         TextContentParser.DrawingTextClipScope[] clipScopes = drawingScopes.OfType<TextContentParser.DrawingTextClipScope>().ToArray();
         TextClipReplay? textClips = clipScopes.Length == 0 ? null
-            : new TextClipReplay(drawing, pageHeight, elements, clipScopes, pageContentBudget);
+            : new TextClipReplay(drawing, pageHeight, authored, clipScopes, pageContentBudget);
         scopes.Sort(static (left, right) => {
             int order = left.Start.CompareTo(right.Start);
             return order != 0 ? order : right.End.CompareTo(left.End);
         });
         var stack = new Stack<ActualTextReplayFrame>();
         int nextScope = 0;
-        foreach (PdfPageDrawingElement element in elements) {
+        for (int index = 0; index < elements.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
+            PdfPageDrawingElement element = textClips == null ? TakeElement(index) : elements[index];
             PdfContentOrderKey key = element.ContentOrderKey!;
             while (stack.Count > 0 && stack.Peek().Scope.End.CompareTo(key) <= 0) CloseScope();
             while (nextScope < scopes.Count && scopes[nextScope].Start.CompareTo(key) < 0) {
                 TextContentParser.DrawingActualTextScope scope = scopes[nextScope++];
-                if (scope.End.CompareTo(key) <= 0 || scope.Owner.HasVisibleDrawingText) continue;
+                if (scope.End.CompareTo(key) <= 0) continue;
                 // Locally balanced scopes are nested or disjoint. Never relabel crossing/unowned paint.
                 if (stack.Count > 0 && scope.End.CompareTo(stack.Peek().Scope.End) > 0) continue;
                 if (stack.Count >= _limits.MaxContentNestingDepth)
@@ -59,13 +62,20 @@ public sealed partial class PdfReadPage {
         while (stack.Count > 0) CloseScope();
         textClips?.Flush();
 
+        // The drawing holds its own copy of the geometry, so a painted element need not stay beside it.
+        PdfPageDrawingElement TakeElement(int index) {
+            PdfPageDrawingElement element = elements[index];
+            elements[index] = null!;
+            return element;
+        }
+
         void CloseScope() {
             cancellationToken.ThrowIfCancellationRequested();
             textClips?.Flush();
             ActualTextReplayFrame frame = stack.Pop();
             OfficeDrawing parent = stack.Count > 0 ? stack.Peek().Drawing : drawing;
             if (frame.Drawing.Elements.Count == 0) return;
-            if (!frame.Scope.Owner.HasVisibleDrawingText && IsPathOnlyActualTextDrawing(frame.Drawing, cancellationToken)) {
+            if (IsActualTextPaint(frame.Drawing, frame.Scope.Owner.HasVisibleDrawingText, cancellationToken)) {
                 parent.AddActualTextDrawing(frame.Scope.Text, frame.Drawing,
                     frame.Scope.Owner.DrawingAnchorX, frame.Scope.Owner.DrawingAnchorY);
             } else {
@@ -74,20 +84,21 @@ public sealed partial class PdfReadPage {
         }
     }
 
-    private static bool IsPathOnlyActualTextDrawing(OfficeDrawing drawing, CancellationToken cancellationToken) {
+    private static bool IsActualTextPaint(OfficeDrawing drawing, bool allowText, CancellationToken cancellationToken) {
         bool hasPaint = false;
         foreach (OfficeDrawingElement element in drawing.Elements) {
             cancellationToken.ThrowIfCancellationRequested();
             switch (element) {
                 case OfficeDrawingShape:
+                case OfficeDrawingText when allowText:
                     hasPaint = true;
                     break;
                 case OfficeDrawingGroup group:
-                    if (!IsPathOnlyActualTextDrawing(group.InnerDrawing, cancellationToken)) return false;
+                    if (!IsActualTextPaint(group.InnerDrawing, allowText, cancellationToken)) return false;
                     hasPaint = true;
                     break;
                 case OfficeDrawingEffectGroup effect:
-                    if (!IsPathOnlyActualTextDrawing(effect.InnerDrawing, cancellationToken)) return false;
+                    if (!IsActualTextPaint(effect.InnerDrawing, allowText, cancellationToken)) return false;
                     hasPaint = true;
                     break;
                 default:

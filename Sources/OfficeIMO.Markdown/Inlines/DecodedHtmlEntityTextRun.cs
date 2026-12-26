@@ -22,7 +22,10 @@ internal sealed class DecodedHtmlEntityTextRun : MarkdownInline, IRenderableMark
         SourceTextSourceSpan = sourceTextSourceSpan;
     }
 
-    string IRenderableMarkdownInline.RenderMarkdown() => MarkdownEscaper.EscapeLiteralTextForWriter(Text);
+    // White space written as a reference would be layout as a plain character.
+    string IRenderableMarkdownInline.RenderMarkdown() => SourceText != null && Text is "\n" or "\r" or "\t" or " "
+        ? SourceText!
+        : MarkdownEscaper.EscapeLiteralTextForWriter(Text);
     string IRenderableMarkdownInline.RenderHtml() => HtmlTextEncoder.Encode(Text, HtmlRenderContext.Options);
     void IHtmlAppendableMarkdownInline.AppendHtml(StringBuilder builder) => HtmlTextEncoder.Append(builder, Text, HtmlRenderContext.Options);
     void IPlainTextMarkdownInline.AppendPlainText(System.Text.StringBuilder sb) => sb.Append(Text);

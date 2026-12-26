@@ -13,6 +13,13 @@ internal static class PstHtmlBodyText {
         "head", "script", "style", "template"
     };
 
+    /// <summary>The plain text a PST item without a text body gets when it is read.</summary>
+    internal static string FromRichBody(EmailBody body, int maximumCharacters, CancellationToken cancellationToken) {
+        string text = Extract(body.Html, maximumCharacters, cancellationToken);
+        return text.Length != 0 ? text : EmailStoreSearchText.RtfToText(body.Rtf, maximumCharacters,
+            cancellationToken, preserveParagraphs: true);
+    }
+
     internal static string Extract(string? html, int maximumCharacters, CancellationToken cancellationToken) {
         if (string.IsNullOrEmpty(html) || maximumCharacters <= 0) return string.Empty;
         var text = new StringBuilder(Math.Min(html!.Length, maximumCharacters));

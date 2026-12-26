@@ -6,7 +6,7 @@ This guide shows every `OfficeIMO.Pdf` workflow with an example. Installation an
 
 Embedded fonts follow their OS/2 `fsType` licence, read the least restrictive way when several permissions are set. A font that forbids embedding or allows only bitmaps is never embedded: writing a document that uses it as a registered font family throws `NotSupportedException`, and an installed fallback face like that is skipped. A font that forbids subsetting is embedded whole.
 
-Color emoji fonts keep their color. Text in a run with COLR glyphs (Segoe UI Emoji) or CBDT/sbix PNG glyphs (Noto Color Emoji, Apple Color Emoji) is written as invisible, searchable text, and each glyph's color layers or image are painted at the same position, so extraction and `ActualText` return the exact source. The artwork follows the text's rotation and skew, including in text watermarks, and translucent palette colors keep their alpha. COLR v1 gradients are painted as solid layers, and SVG glyphs are reported by the text encoding preflight.
+Color emoji fonts keep their color. Text in a run with COLR glyphs (Segoe UI Emoji), SVG glyphs or CBDT/sbix PNG glyphs is written as invisible, searchable text, and each glyph's color layers or image are painted at the same position, so extraction and `ActualText` return the exact source. The artwork follows the text's rotation and skew, including in text watermarks, and translucent palette colors keep their alpha. COLR v1 and SVG glyphs keep their gradients, clips and blend modes as vector artwork (an SVG clip path is applied when it holds one shape); additive ("plus") compositing is painted as ordinary layering, and the "atop" and "xor" modes are approximate where both layers are translucent.
 
 Mathematical letters and digits (U+1D400–U+1D7FF, such as `𝑎` or `𝐁`) that no available font covers are written as the base letter or digit in italic or bold, the way the character is styled, so an equation's linear text doesn't stop the document. A font that covers them keeps the original characters.
 
@@ -414,6 +414,54 @@ PdfDocument.Create(document => document
 
 Decorated elements use a scoped flow frame rather than a second layout engine. Rows, sections, multi-column flow, layers, deferred content, nested elements, and explicit page breaks therefore retain their normal pagination behavior inside an element, while its background and borders continue across page fragments. `KeepTogether` and `KeepWithNext` are strict promises: content that depends on a dynamic page callback, automatic multi-column pagination, a deferred table, a generated table of contents, a canvas, or an explicit page boundary cannot be preflighted and is rejected when such a promise requires its complete height. Move that content outside the constrained element or flow instead of relying on best-effort pagination.
 
+#### Rotate, scale or shrink an element
+
+`Rotate` turns an element clockwise by any angle, `Scale` resizes it with its text, borders and links, and `ShrinkToFit` makes it smaller until it fits the space left on the page or in the column. Text in a rotated element runs as wide as on a full page; set `MaxWidth` to wrap it earlier:
+
+```csharp
+document.Content
+    .Row(row => row
+        .FixedColumn(OfficeLength.Points(24), side => side
+            .Element(element => element.Rotate(270).Content(label => label.Paragraph("Quarter 1"))))
+        .RelativeColumn(body => body.Table(quarterRows)))
+    .Element(element => element.ShrinkToFit(minimumScale: 0.7).Content(content => content.Table(wideRows)));
+```
+
+A transformed element takes the space of its bounding box, stays whole and moves to the next page when it doesn't fit. When `ShrinkToFit` would have to go below `minimumScale` (0.5 by default), the element moves to the next page at the size that fits there. Content that is too large for a whole page, or at the minimum scale, throws an exception that says what to change. Tags, links and highlight annotations follow the element at any angle; PDF/A-1 links use the upright box around the turned text. Form fields can be scaled and turned by 90, 180 or 270 degrees; other angles are rejected because PDF fields can't show them. Free-text annotations can be scaled but not turned.
+
+#### Show content once, skip it once or repeat it
+
+`Flow` takes a `PdfFlowOptions`. `Occurrence` decides where its content appears when layout reaches it more than once:
+
+```csharp
+page.Header(header => header.Content(content => content
+    .Flow(flow => flow.Paragraph("Letterhead"), new PdfFlowOptions { Occurrence = PdfFlowOccurrence.ShowOnce })
+    .Flow(flow => flow.Paragraph("Annual report"), new PdfFlowOptions { Occurrence = PdfFlowOccurrence.SkipOnce })));
+
+content.Element(element => element.Content(order => order
+    .Flow(flow => flow.Paragraph("Order lines"), new PdfFlowOptions { Occurrence = PdfFlowOccurrence.Repeat })
+    .Table(orderLines)));
+```
+
+`Repeat` works inside an element, row column, multi-column flow or a panel with `KeepTogether = false`: the content is painted again at the top of each page or column its container continues on. Tagged output reads it once and marks the copies as artifacts. Links in the copies stay clickable without a tag of their own, except in documents that declare PDF/UA, which requires one. Repeated content that leaves no room for the content after it throws an exception.
+
+`MinimumRemainingHeight` starts a new page when less than that height is left. The check happens once, so a value larger than the page starts at most one new page.
+
+#### Right-to-left layout
+
+`PdfCreateOptions.ContentDirection` lays the whole document out from right to left. The first row or table column is on the right, multi-column text starts in the right column, list markers and indents are on the right, and `OfficeAlignment.Start` means right:
+
+```csharp
+var document = PdfDocument.Create(new PdfCreateOptions { ContentDirection = OfficeTextDirection.RightToLeft });
+document.Content
+    .Table(rows)
+    .Element(element => element
+        .ContentDirection(OfficeTextDirection.LeftToRight)
+        .Content(content => content.Table(partNumbers)));
+```
+
+`Element(...).ContentDirection(...)` changes the direction of one part. Table styles, spans, widths and borders keep their logical column numbers and are mirrored with the columns, and tagged output keeps the authored order. `Left` and `Right` alignments stay physical. `PdfParagraph.BaseDirection` still sets the direction of a single paragraph's text.
+
 Add `using OfficeIMO.Drawing;` when applying an `OfficeRenderingProfile`. `Managed` selects the shared dependency-light provider for its [horizontal static-font Arabic/Hebrew/Latin profile](officeimo.core-guide.md#managed-multilingual-shaping), including supported mark attachment and required Arabic ligatures. A declined run reports approximation loss, so `ThrowIfLoss()` rejects its fallback. Supply a profile containing your embedded font family, fallbacks, language and shaping provider when the document requires broader scripts or reproducible font selection.
 
 For a complete generated sample, see [`Pdf.AuthoringModel.cs`](../Sources/OfficeIMO.Examples/Pdf/Pdf.AuthoringModel.cs). The existing report, invoice, label-sheet, ticket, table-style, drawing, dashboard, and statement examples build on the same public content model.
@@ -625,6 +673,12 @@ Set `PdfCreateOptions.EmbedDefaultFonts = false` to write the non-embedded stand
 
 Each embedded font follows the licence in its OS/2 `fsType` field. When a font sets more than one of Restricted License, Preview & Print and Editable, the least restrictive permission applies, so a Restricted font that also allows Preview & Print is embedded. A font that allows no embedding, or only bitmap embedding, is never embedded: writing a document that uses it as a registered font family throws `NotSupportedException` with the reason, and an installed fallback face like that is skipped for the next candidate. A font that forbids subsetting is embedded whole and without a subset tag. A font with no OS/2 table declares no restriction. PDF/A conversion applies the same rule to supplied and installed substitutes and reports a refused one as `FontNotEmbeddable`.
 
+#### Symbol, Wingdings and Webdings
+
+Office documents store text in these fonts as character codes: a check mark in Wingdings is the letter `ü`, or the private-use character U+F0FC. A run with `FontFamily = "Wingdings"` accepts both. With the font registered, the PDF paints its glyph and copies and searches as `✔`. Without it, the run is written as `✔` when an available font has the character. If none does, ordinary codes stay as they were typed, and private-use codes still become the character, which has no glyph to draw. Text in Wingdings 2 and Wingdings 3 is painted when the font is available and keeps the codes as its text.
+
+Reading a PDF gives the same characters for text in Symbol, ZapfDingbats, Wingdings and Webdings when the file doesn't map it to Unicode itself.
+
 #### Embedded-font Latin ligatures
 
 Generated PDFs use `PdfTextShapingMode.OpenTypeLigatures` by default for embedded TrueType and OpenType/CFF fonts. Measurement and painting use the same glyph run; Unicode mappings retain the source text for extraction, search, and redaction.
@@ -641,9 +695,11 @@ When default managed OpenType shaping accepts a complete run, `PdfDocument.Analy
 
 Canonical font-aware normalization retains each complete original Unicode source cluster once. Arabic mark ordering preserves joining controls and CGJ boundaries; retained nonpainting controls have zero advance and verified blank outlines. Native-compatible composition can use a covered composite across a lower-class intervening mark, which differs from UAX #53's adjacent-only recomposition guidance. Supported positioning can legitimately leave a zero-advance mark at its nominal font position when the font supplies no applicable parent anchor; no anchor is invented.
 
-Emoji ZWJ, keycap, skin-tone, flag and tag sequences shape to the font's own ligature with the complete sequence kept for extraction. Variation selectors pick a glyph through the font's variation-sequence map and are skipped when matching ligatures; leftover joiners and selectors are written as zero-advance blank glyphs. Color layers and bitmap emoji glyphs are not painted: COLR fonts write their monochrome outline, and bitmap-only glyphs are reported as unencodable.
+Emoji ZWJ, keycap, skin-tone, flag and tag sequences shape to the font's own ligature with the complete sequence kept for extraction. Variation selectors pick a glyph through the font's variation-sequence map and are skipped when matching ligatures; leftover joiners and selectors are written as zero-advance blank glyphs. Color glyphs are painted as described in [Embedded fonts and color emoji](#embedded-fonts-and-color-emoji). A color font needs ordinary outline tables too: fonts with only bitmaps, such as the CBDT releases of Noto Color Emoji, are not loaded.
 
-The static multilingual profile declines device-dependent or variable anchors, feature variations, Indic and Southeast Asian syllable shaping, and true vertical glyph layout. Keep a full OpenType provider such as the optional `OfficeIMO.Drawing.HarfBuzz` adapter when those operations are needed. These limits are separate from the font loader's broader TrueType, CFF/CFF2 and variation support. Inspect conversion diagnostics and use a strict no-loss policy when approximated fallback is unacceptable.
+The static multilingual profile also shapes the nine main Indic scripts, Sinhala, Thai, Lao, Khmer and Burmese with TrueType fonts that have OpenType layout tables. Thai, Lao, Khmer and Burmese text breaks between dictionary words. With `TextFallbacks()`, a document picks an installed font for each of these scripts from the text it contains, for example Leelawadee UI, Nirmala UI and Myanmar Text on Windows, or Khmer Sangam MN and Sinhala Sangam MN on macOS. A keycap or another enclosing mark that a TrueType font doesn't anchor is centered on its character. OpenType/CFF fonts need a full provider for these scripts.
+
+The profile declines variable anchors, feature variations, other scripts that need syllable shaping such as Tai Tham and Javanese, and true vertical glyph layout. Hinting adjustments on anchors are ignored, since PDF glyphs are placed in font units. Keep a full OpenType provider such as the optional `OfficeIMO.Drawing.HarfBuzz` adapter when those operations are needed. These limits are separate from the font loader's broader TrueType, CFF/CFF2 and variation support. Inspect conversion diagnostics and use a strict no-loss policy when approximated fallback is unacceptable.
 
 See the [PDF font support contract](../Docs/officeimo.pdf.current-state.md#resources-fonts-and-trust) for supported substitutions and limits, and the [shared managed shaping contract](officeimo.core-guide.md#managed-multilingual-shaping) for source-cluster and provider behavior.
 
@@ -819,7 +875,7 @@ Page content is Flate-compressed by default, including direct `PdfDocument.Creat
 
 Supported PNG/JPEG ICC profiles are retained as ICCBased image resources. Indexed PNGs keep their palette and transparency mask. Supported SVG input to `AddImage(...)` and `TryPrepareImageBytes(...)` is rendered through the shared managed drawing engine and normalized to PNG within the image transcode pixel limit. Unsupported SVG features are rejected rather than silently omitted.
 
-EXIF rotation and mirroring use placement matrices, and layout uses the oriented dimensions. JPEG DCT payloads, PNG sample depth, profiles, transparency masks and repeated-image sharing survive orientation changes. Sixteen-bit PNG colour and alpha samples are retained with PDF 1.5+ output; PDF 1.4 rounds them to eight bits. Visible signature images use the same image-resource allocator and target-version rules. Managed display and PDF-to-drawing replay apply the PDF placement exactly once; image extraction retains the original JPEG bytes.
+EXIF rotation and mirroring use placement matrices, and layout uses the oriented dimensions. JPEG DCT payloads, PNG sample depth, profiles, transparency masks and repeated-image sharing survive orientation changes. Sixteen-bit PNG and TIFF and ten-bit AVIF colour and alpha samples are retained with PDF 1.5+ output, for example `FileVersion = PdfFileVersion.Pdf17`; the default PDF 1.4 rounds them to eight bits. Choose the version before adding pictures: they are prepared for the version set at that moment, and a later change to PDF 1.5+ does not bring TIFF and AVIF depth back. TIFF files with an ICC profile are reduced to eight bits when they are converted from HTML or a document model, and `AddImage(...)` does not accept them. The save report lists each picture on a page that loses depth as `content-approximated` information, whether the PDF version, downsampling, print colour conversion or a decoder without deep samples (HEIC, JPEG 2000, JPEG XR, high-precision JPEG) reduced it. That entry does not count as loss, so a save with the default settings succeeds. Visible signature images use the same image-resource allocator and target-version rules. Managed display and PDF-to-drawing replay apply the PDF placement exactly once; image extraction retains the original JPEG bytes.
 
 Attach a `PdfConversionReport` through `ReportDiagnosticsTo(...)` to inspect authored overflow and clipping in rows, fixed boxes, paragraph frames, rotated and viewport cells, free-text annotations, and running content. Paint checks include glyph ink, decorations and inline elements. Standard-font checks use Adobe glyph bounds; embedded-font checks use the selected outlines. Reports distinguish preserved overflow from clipped paint. Bounded inspection reports unassessed geometry when its limits are exceeded or nominal standard-font bounds cannot prove loss through a partial path clip. These checks do not change layout or text emission.
 
@@ -1563,6 +1619,23 @@ Each new `PdfWatermarkOptions` has its own identifier. Reusing that identifier r
 
 For an image watermark, set `ImageBytes = System.IO.File.ReadAllBytes("logo.png")` instead of text. `Width` and `Height` set its size in points. `X` and `Y` use the visual page's top-left origin; leaving either unset centers that axis. Rotation is clockwise around the watermark's center, and opacity ranges from 0 to 1.
 
+Number the pages of an existing document with `Stamp.PageNumbers`:
+
+```csharp
+using OfficeIMO;
+using OfficeIMO.Pdf;
+
+using PdfDocument contract = PdfDocument.Load("contract.pdf");
+contract.Stamp.PageNumbers(new PdfPageNumberOptions {
+    Text = "Page {n} of {total}",
+    Alignment = OfficeAlignment.Right,
+    TargetPages = OfficePageSelector.Parse("all,!1") // Leave the cover without a number.
+});
+contract.Save("contract-numbered.pdf");
+```
+
+The wording stays on one line and gets smaller, down to 6 points, when a page is too narrow for it. Set `RenderingOptions` with an embedded font for wording the standard fonts can't write.
+
 Import a complete source page above or below selected target pages without rasterizing it:
 
 ```csharp
@@ -1639,9 +1712,11 @@ document.TextEditor.Add(
 document.Save("contract-edited.pdf");
 ```
 
-`TextEditor.Find(...)` supports case and whole-word filters over visible, unclipped text. A phrase can continue across consecutive visual lines in the same paragraph, including a line-end hyphen; separate columns and explicit paragraph breaks are not joined. `PdfTextMatch.Text` is the matched text after search normalization, so whitespace may be collapsed and a line-end hyphen may be retained as `-` or omitted. It is not an exact source-text excerpt. `PdfTextMatch.VisualLineBounds` gives one quad per matched visual line for highlighting; `VisualBounds` and `X`/`Y`/`Width`/`Height` remain the combined bounds. `TextEditor.ReplaceAll(...)` preserves unmatched source-span text and keeps wide same-baseline runs such as columns independent. Edits fail closed when an atomic PDF text object would require invisible or clipped text to be recreated without its original rendering state. Region-based add and replace operations preserve the resolved font size by default. Select `RejectOverflow` to reject an over-wide line before mutation, or `ShrinkToFit` to reduce it no lower than `MinimumFontSize`. When `PdfTextEditOptions.Font` is null, safe horizontal runs reuse embedded TrueType fonts and Identity-H CID fonts with readable ToUnicode maps. Replacement text that fits the existing map keeps that font. A missing subset glyph uses the detected standard substitute when its encoding covers the replacement, and adds a warning. Set `Font` explicitly to choose another standard face. Text outside both encodings is rejected before the document changes. Mapped replacement text that requires shaping, bidirectional layout or combining-mark positioning is also rejected by source-font reuse. Other source fonts use the detected standard substitute and report a warning. Clipping, unsupported positioning, shaping and ambiguous ActualText still block edits whose rendering state cannot be recreated safely. `PdfTextEditResult.Warnings` reports source-font substitutions that can change metrics or letterforms.
+`TextEditor.Find(...)` supports case and whole-word filters over visible, unclipped text. A phrase can continue across consecutive visual lines in the same paragraph, including a line-end hyphen; separate columns and explicit paragraph breaks are not joined. A letter-spaced word, such as `S E C R E T` or letters placed one by one, also matches as the plain word when at least three evenly spaced characters are matched; wider gaps still separate words, detected table cells are not joined, and a spaced number matches only in full. `PdfTextMatch.Text` is the matched text after search normalization, so whitespace may be collapsed and a line-end hyphen may be retained as `-` or omitted. It is not an exact source-text excerpt. `PdfTextMatch.VisualLineBounds` gives one quad per matched visual line for highlighting; `VisualBounds` and `X`/`Y`/`Width`/`Height` remain the combined bounds. `TextEditor.ReplaceAll(...)` preserves unmatched source-span text and keeps wide same-baseline runs such as columns independent. Edits fail closed when an atomic PDF text object would require invisible or clipped text to be recreated without its original rendering state. Region-based add and replace operations preserve the resolved font size by default. Select `RejectOverflow` to reject an over-wide line before mutation, or `ShrinkToFit` to reduce it no lower than `MinimumFontSize`. When `PdfTextEditOptions.Font` is null, safe horizontal runs reuse embedded TrueType fonts and Identity-H CID fonts with readable ToUnicode maps. Replacement text that fits the existing map keeps that font. A missing subset glyph uses the detected standard substitute when its encoding covers the replacement, and adds a warning. Set `Font` explicitly to choose another standard face. Text outside both encodings is rejected before the document changes. Mapped replacement text that requires shaping, bidirectional layout or combining-mark positioning is also rejected by source-font reuse. Other source fonts use the detected standard substitute and report a warning. Clipping, unsupported positioning, shaping and ambiguous ActualText still block edits whose rendering state cannot be recreated safely. `PdfTextEditResult.Warnings` reports source-font substitutions that can change metrics or letterforms.
 
 `PdfReadPage.GetTextSpans()` exposes `PdfTextSpan.TryGetGlyphs(out glyphs)` for immutable encoded character codes, UTF-16 text ranges, baseline origins and advances. One glyph can map to several characters. The method returns false with an empty list when evidence is unavailable or ambiguous, including ActualText replacements. Baseline origins are not exact outlines or clipping bounds.
+
+Set `PdfTextSearchOptions.Sources` to search annotation contents and form field values as well as page text. Each match then says where it was found in `Source`, with the `Annotation` or `FormField` itself, and its bounds are those of the annotation or field. Highlights, underlines and strikeouts also match on the page text they cover. Only page text can be replaced through `TextEditor`.
 
 Use `TextEditor.ReplaceSelected(find, replacement, matchIndexes, searchOptions, editOptions)` to apply a reviewed subset of the zero-based occurrences returned by `TextEditor.Find` with the same query and search options. The document and search contract must remain unchanged between discovery and mutation. `PdfTextMatch.SourceFont`, `FontSize`, and `SuggestedFont` expose the detected style for a review interface.
 
@@ -1801,6 +1876,34 @@ form.Save("application-form-filled.pdf");
 ```
 
 `Forms.Fill` keeps the fields editable; set `PdfFormFillerOptions.Flatten` to make the values part of the page instead. Both change the loaded document. Pass a cancellation token as the third argument to cancel a job. Text and choice appearances share the same placement rules for new fields, filled copies and appended revisions; flattening also retains inherited left, center or right alignment when a source field has no saved appearance.
+
+### Form data files and filling from many records
+
+`Forms.ExportFdf` and `Forms.ImportFdf` exchange values as FDF, and `Forms.ExportXfdf` and `Forms.ImportXfdf` as XFDF. A value for a field the form does not have is rejected. Set `PdfFormFillerOptions.SkipUnknownFields` to leave it out instead, and `ReadOnlyFields` to skip or reject values for read-only fields, which are filled by default. `ReportDiagnosticsTo` lists every skipped field.
+
+`Forms.FillRecords` fills one copy of the form for each record, and `Forms.MergeRecords` combines the copies into one document:
+
+```csharp
+using OfficeIMO.Pdf;
+
+using PdfDocument template = PdfDocument.Load("badge.pdf");
+var records = new[] {
+    new PdfFormDataSet(new Dictionary<string, string> { ["Name"] = "Adele Vance", ["Team"] = "Design" }),
+    new PdfFormDataSet(new Dictionary<string, string> { ["Name"] = "Alex Wilber", ["Team"] = "Sales" })
+};
+var options = new PdfFormFillerOptions { Flatten = true };
+
+foreach (PdfFormRecordResult result in template.Forms.FillRecords(records, options)) {
+    using PdfDocument? badge = result.Document;
+    if (badge is null) Console.WriteLine($"Record {result.RecordIndex}: {result.Error!.Message}");
+    else badge.Save($"badge-{result.RecordIndex}.pdf");
+}
+
+using PdfDocument all = template.Forms.MergeRecords(records, options);
+all.Save("badges.pdf");
+```
+
+`FillRecords` makes each copy when the loop asks for it, so memory use does not grow with the number of records. A record that cannot be used is reported in its result, and `Diagnostics` names skipped values and required fields that stay empty. `MergeRecords` holds the filled copies until they are combined, up to `PdfLoadOptions.MaxInputBytes`, and stops at the first failed record unless you pass a callback for the results. Without flattening, fields in the second and later copies get new names, because one document cannot hold two values for the same field.
 
 ### Fill and flatten a PDF form
 
@@ -2038,7 +2141,7 @@ PdfSignatureValidationReport report = contract.Security.ValidateSignatures(crypt
 
 Set `SubFilter = PdfExternalSignatureSubFilter.CadesDetached` in the signature options for PAdES B-B. The built-in signer emits signing-certificate-v2 and omits CMS signing-time for that subfilter. Both RSA and ECDSA certificates are supported. For B-T, set `CmsSigningOptions.SignatureTimestampProvider` to an RFC 3161 token provider, such as `Rfc3161TimestampClient.GetTimestamp`; its transport and trust policy belong to the caller. Document timestamps use a separate RFC 3161 signer.
 
-Text appearances require an explicit `PdfVisibleSignatureAppearanceOptions.Font` containing an embedded TrueType font. Image-only appearances do not require it.
+Text appearances require an explicit `PdfVisibleSignatureAppearanceOptions.Font` containing an embedded TrueType font. Image-only appearances do not require it. Long text wraps, then gets smaller to fit; set `TextBesideImage` to keep the image on the left and the text on the right. On a rotated page the appearance reads upright, as the page is displayed.
 
 #### Long-term validation, revocation and PAdES levels
 
@@ -2121,7 +2224,7 @@ Search also includes live bookmark titles. A matching title is cleared in full, 
 
 Redaction preserves local destination arrays, `/GoTo` actions and standard `/Named` navigation (`NextPage`, `PrevPage`, `FirstPage`, `LastPage`), including safe `/Next` chains and additional actions. The same action proof covers bookmarks, opening actions and link annotations; other named commands remain refused. A matching named-destination identifier or outline `/Dest` string blocks the plan because renaming it could break navigation bindings. URI opening and outline actions, and every other unsupported navigation action type, remain refused. Removing tagged annotations also repairs their OBJR kids and ParentTree entries and detaches reply relationships to removed annotations. Unexplained references still block the rewrite. Existing URI link-annotation handling remains available; its destination strings use the annotation search and residue checks. Presentation navigation (`/PresSteps`, `/NA`, `/PA`) remains refused. These navigation permissions apply only to Redact; other mutation operations keep their existing rules. If post-save search verification exhausts its bounded work budget, application throws `PdfMutationBlockedException` with `FullRewrite.ProofFailed.RedactionResidue`; it returns no verified output.
 
-Use `PdfRedactionSearchOptions.PageSelector` to restrict candidate discovery to selected pages, for example `OfficePageSelector.Parse("2-4")`. Null searches all pages. By default, search marks complete matching logical text blocks, so present the resulting areas for review rather than assuming that only the matched substring will be removed.
+Use `PdfRedactionSearchOptions.PageSelector` to restrict candidate discovery to selected pages, for example `OfficePageSelector.Parse("2-4")`. Null searches all pages. By default, search marks complete matching logical text blocks, so present the resulting areas for review rather than assuming that only the matched substring will be removed. Literal text, regular expressions and entity searches also find letter-spaced words, under the same rules as `TextEditor.Find(...)`, and mark the matched word itself. A regular expression runs on the text as written and again with those words joined.
 
 Set `TextSelection` to `MatchedGlyphs` to select only the encoded glyphs belonging to literal or regular-expression occurrences. This uses the same native text flows, wrapped-line matching, and table boundaries as located text search. `ContentScope` controls the generated areas independently; choose `TextOnly` to preserve artwork and images beneath the selected text:
 
@@ -2171,7 +2274,7 @@ An area knows what it covers, not where else the same words are. The plan adds a
 
 `Redactions.Apply(areas)` returns no evidence, so it checks the rewritten file itself and throws when content remains in an area, unless `AllowImagePlacementOverlays`, `VisualOverlay` or `RemoveIntersectingPaths = false` asked to keep it.
 
-Two things stay visible after any redaction. The gap left in a line has the width of the removed text, so a short list of candidate names can sometimes be told apart by width, and `QuantizedWidth` or `FullLine` widen the mark but not that gap. Text written with a space between its letters is only found by a search that includes those spaces.
+Two limits apply to any redaction. The gap left in a line has the width of the removed text, so a short list of candidate names can sometimes be told apart by width, and `QuantizedWidth` or `FullLine` widen the mark but not that gap. Some letter-spaced text still needs a search that includes its spaces: words of one or two letters, unevenly spaced letters and part of a spaced number.
 
 Each `PdfRedactionArea` carries two independent policies. `TextOnly` removes selected text while preserving intersecting images and paths, except below invisible text such as OCR over a scan, where the image shows the same words and is redacted too; `TextAndUnderlay` also removes supported intersecting underlay content and fails closed when that cannot be done safely. The appearance can remain exact, merge nearby reviewed marks, round widths to a configured quantum, or cover the effective page line. Verification evaluates residue against the selected content scope rather than treating a deliberately preserved underlay as a failure.
 
@@ -2391,7 +2494,7 @@ if (!proof.CanClaimConformance || !declaredClaims.CanClaimAllDeclaredConformance
 }
 ```
 
-Formal generation gates are available for PDF/A-2a/b/u, PDF/A-3a/b/u, PDF/A-4/4e/4f, PDF/UA-1, PDF/UA-2, PDF/X-1a:2003, PDF/X-4, Factur-X, and ZUGFeRD. `PdfA(...)` and `PdfUa(...)` enable strict generation and saved-artifact checks. When combined, both declared profiles must pass those checks. `RequireCompliance(...)` selects a strict gate without configuring its prerequisites. For metadata-only preparation, use `ConfigurePdfAGroundwork(...)` or `ConfigurePdfUaGroundwork(...)`. PDF/A-4 stores document metadata in XMP and omits the trailer Info dictionary. PDF/A-4f requires an emitted embedded file. Configured embedded files and emitted structure-associated files, including tagged Formula MathML supplements, count toward that requirement; supplements suppressed in untagged output do not. A conformance claim still requires a passing external result for the same profile, SHA-256, and byte length; validators are build-time tools and are not runtime dependencies of `OfficeIMO.Pdf`.
+Formal generation gates are available for PDF/A-1a/b, PDF/A-2a/b/u, PDF/A-3a/b/u, PDF/A-4/4e/4f, PDF/UA-1, PDF/UA-2, PDF/X-1a:2003, PDF/X-3:2003, PDF/X-4, PDF/X-6, Factur-X, and ZUGFeRD. `PdfA(...)` and `PdfUa(...)` enable strict generation and saved-artifact checks. When combined, both declared profiles must pass those checks. `RequireCompliance(...)` selects a strict gate without configuring its prerequisites. For metadata-only preparation, use `ConfigurePdfAGroundwork(...)` or `ConfigurePdfUaGroundwork(...)`. PDF/A-4 stores document metadata in XMP and omits the trailer Info dictionary. PDF/A-4f requires an emitted embedded file. PDF/A-1 is written as PDF 1.4 without transparency, embedded files or layers: images with alpha, shadows, background images and image watermarks are flattened over `PdfXTransparencyBackground` (white by default), and opacity on text or shapes, blend modes, masks and other groups that still need transparency stop generation with a list of what to change. A soft shadow over a coloured area is mixed with that background colour too, so it can show a lighter edge. PNG color emoji and a translucent bottom layer of a layered one are flattened the same way; a translucent layer over another one, or a translucent gradient or SVG glyph, stops generation. Configured embedded files and emitted structure-associated files, including tagged Formula MathML supplements, count toward that requirement; supplements suppressed in untagged output do not. A conformance claim still requires a passing external result for the same profile, SHA-256, and byte length; validators are build-time tools and are not runtime dependencies of `OfficeIMO.Pdf`.
 
 For an opened PDF, `pdf.AssessCompliance(profile, cancellationToken)` checks readback readiness and observes cancellation during inspection. These checks do not independently verify the PDF/A-4f catalog `EmbeddedFiles` name tree or all PDF/A-2 and base PDF/A-4 attachment restrictions. Attachment recovery alone does not prove those requirements; validate the exact saved artifact externally before claiming conformance.
 
@@ -2413,7 +2516,7 @@ try {
 }
 ```
 
-`SaveAsPdfA` and `ToPdfA` target PDF/A-2b (the default), 2u, 3b, 3u, 4 and 4f. It fixes only what leaves every page drawn the same: it adds PDF/A identification in XMP and an sRGB output intent, removes encryption, JavaScript and forbidden actions, sets annotation print flags, keeps only normal appearances, gives button fields the state dictionary PDF/A requires, files embedded font programs under the entry for their format, removes the encoding of symbolic TrueType fonts when their codes select the same glyphs without it, re-encodes LZW streams, embeds a non-embedded font, including Symbol and ZapfDingbats, from a substitute face when every drawn glyph has the same width and the face's licence allows embedding, and adds ToUnicode maps for the u-levels. To convert an encrypted file, load it with the owner password in `PdfLoadOptions.Password`. PDF/A-3 and PDF/A-4f keep attachments and mark their relationship; PDF/A-2 and PDF/A-4 remove them, or refuse the file when `Attachments` is `PdfAAttachmentPolicy.Refuse`. PDF/A-4f requires at least one attachment. `Report.Changes` lists every change by object. `SaveAsPdfA` and `SaveAsPdfAAsync` write to a path or a stream and return the report; `ToPdfA` returns the converted document and passes the report to `OnReport`.
+`SaveAsPdfA` and `ToPdfA` target PDF/A-2b (the default), 1b, 2u, 3b, 3u, 4 and 4f. It fixes only what leaves every page drawn the same: it adds PDF/A identification in XMP and an sRGB output intent, removes encryption, JavaScript and forbidden actions, sets annotation print flags, keeps only normal appearances, gives button fields the state dictionary PDF/A requires, files embedded font programs under the entry for their format, removes the encoding of symbolic TrueType fonts when their codes select the same glyphs without it, re-encodes LZW streams, embeds a non-embedded font, including Symbol and ZapfDingbats, from a substitute face when every drawn glyph has the same width and the face's licence allows embedding, and adds ToUnicode maps for the u-levels. To convert an encrypted file, load it with the owner password in `PdfLoadOptions.Password`. PDF/A-3 and PDF/A-4f keep attachments and mark their relationship; PDF/A-1, PDF/A-2 and PDF/A-4 remove them, or refuse the file when `Attachments` is `PdfAAttachmentPolicy.Refuse`. PDF/A-4f requires at least one attachment. PDF/A-1b also removes optional layers that are always shown and transparency groups in which nothing is transparent, and refuses a page that needs transparency, JPEG 2000 or a hidden layer. `Report.Changes` lists every change by object. `SaveAsPdfA` and `SaveAsPdfAAsync` write to a path or a stream and return the report; `ToPdfA` returns the converted document and passes the report to `OnReport`.
 
 `FontSubstitution` chooses where substitutes come from: `PdfAFontSubstitution.InstalledFonts` (the default), `None`, or your own faces with `Supplied(...)`, optionally followed by `ThenInstalledFonts()`. A supplied family is matched by its name against the font the PDF names, its standard substitutes or `Symbol` and `ZapfDingbats`, so a server without those fonts can still convert:
 
@@ -2453,7 +2556,7 @@ PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content =
 File.WriteAllBytes("print-ready.pdf", artifact.ToBytes());
 ```
 
-`ConfigurePdfX` requires a caller-selected CMYK output-device profile because the correct profile depends on the printing condition and profile redistribution terms. For example, the [ICC registry entry for PSOcoated_v3](https://registry.color.org/profile-registry/PSOcoated_v3) identifies it as FOGRA51 and permits use, embedding, and exchange while restricting redistribution. OfficeIMO requires the ICC `prtr` device class, validates the header, declared size, CMYK component count, and a supported output transform, and writes a boolean trapping status (`False` by default). It also creates synchronized Info/XMP production dates, PDF/X identification, document and instance UUIDs, version identity, rendition class, and trapping metadata. It converts generated vector, text, and supported raster colors, applies the selected black-preservation policy, writes production page boxes, and inspects the exact PDF for remaining DeviceRGB content, embedded fonts, prohibited references, and profile-specific transparency. PDF/X-1a:2003 also rejects device-independent color spaces and flattens raster alpha before rejecting any remaining transparency. PDF/X-4 retains its standard color-management and transparency allowances, while OfficeIMO deliberately emits a conservative CMYK generated-content subset.
+`ConfigurePdfX` requires a caller-selected CMYK output-device profile because the correct profile depends on the printing condition and profile redistribution terms. For example, the [ICC registry entry for PSOcoated_v3](https://registry.color.org/profile-registry/PSOcoated_v3) identifies it as FOGRA51 and permits use, embedding, and exchange while restricting redistribution. OfficeIMO requires the ICC `prtr` device class, validates the header, declared size, CMYK component count, and a supported output transform, and writes a boolean trapping status (`False` by default). It also creates synchronized Info/XMP production dates, PDF/X identification, document and instance UUIDs, version identity, rendition class, and trapping metadata. It converts generated vector, text, and supported raster colors, applies the selected black-preservation policy, writes production page boxes, and inspects the exact PDF for remaining DeviceRGB content, embedded fonts, prohibited references, and profile-specific transparency. PDF/X-1a:2003 also rejects device-independent color spaces and flattens raster alpha before rejecting any remaining transparency. PDF/X-3:2003 follows the same rules but keeps raster images in RGB with an ICC profile; vector and text colors still become CMYK. PDF/X-4 retains its standard color-management and transparency allowances, while OfficeIMO deliberately emits a conservative CMYK generated-content subset. PDF/X-6 applies the PDF/X-4 rules to PDF 2.0 and stores identification, dates and trapping in XMP only, without an Info dictionary.
 
 For reproducible builds, replace the generated timestamps and UUIDs with an explicit `PdfXProductionMetadata` value through `SetPdfXProductionMetadata(...)`. Reusing the same value produces stable production metadata; create a new document and instance UUID when the output represents a different resource.
 
@@ -2614,7 +2717,7 @@ Reconstruction from a fixed-layout PDF is semantic: paragraphs, headings, lists 
 | [OfficeIMO.OpenDocument.Ods.Pdf](../Sources/OfficeIMO.OpenDocument.Ods.Pdf/README.md) | Provides direct ODS and PDF façades without Word or PowerPoint dependencies. |
 | [OfficeIMO.OpenDocument.Odp.Pdf](../Sources/OfficeIMO.OpenDocument.Odp.Pdf/README.md) | Provides direct ODP and PDF façades without Word or Excel dependencies. |
 
-The generated [PDF conversion support matrix](../Docs/officeimo.pdf-conversion-support-matrix.md) records current direct and composed routes from the canonical [`Docs/pdf-conversion-scenarios.json`](../Docs/pdf-conversion-scenarios.json) manifest. `OfficeIMO.Pdf` projects the dependency-free `OfficeDocumentModel` through `ReaderPdfExportOptions`; `OfficeIMO.Reader.Pdf` keeps a thin compatibility bridge for existing `OfficeDocumentReadResult` workflows. Email, EPUB, and Visio are advertised as direct conversion only when their route-specific artifact gates are proven. Open PDF work is tracked in the repository [roadmap](../Docs/ROADMAP.md).
+The generated [PDF conversion support matrix](../Docs/officeimo.pdf-conversion-support-matrix.md) records current direct and composed routes from the canonical [`Docs/pdf-conversion-scenarios.json`](../Docs/pdf-conversion-scenarios.json) manifest. `OfficeIMO.Pdf` projects the dependency-free `OfficeDocumentModel` through `ReaderPdfExportOptions`; `OfficeIMO.Reader.Pdf` keeps a thin compatibility bridge for existing `OfficeDocumentReadResult` workflows. Email, EPUB, and Visio are advertised as direct conversion only when their route-specific artifact gates are proven. Open PDF work is tracked in the repository [roadmap](../Docs/Roadmap/pdf.md).
 
 ### Choose converter-friendly text fallbacks
 
@@ -2692,7 +2795,7 @@ Content streams have their own budgets in `PdfReadLimits`: operations and operan
 | `MaxContentOperations` | 16,000,000 | 1,000,000 |
 | `MaxContentOperands` | 16,000,000 | 1,000,000 |
 
-Other limits share the default value in both profiles. `MaxClippingIntersectionWorkPerPage` (1,000,000) bounds clip-path intersection work per page; some dense papers need a few million for text extraction, and raising it also raises render memory because each element keeps its clipped geometry. A file that exceeds a limit fails with `OfficeLimitExceededException`, whose `LimitName` is the name of the option to raise, with the configured value in `Limit` and the value reached in `Actual`. Content nested deeper than the thread's call stack allows stops the same way; page rendering skips only that nested form and reports `render.resource.form-nesting-stack-limit`, and an element beyond the rasterizer's per-element work limit is omitted with `render.raster.element-work-limit`.
+Other limits share the default value in both profiles. Each draw of a form counts as 16 operations towards `MaxContentOperations`, which applies to each page or form content stream on its own, so one stream can draw forms about 1,000,000 times by default and about 62,500 times in the untrusted profile; raise it for a map or plan that repeats more symbols. `MaxClippingIntersectionWorkPerPage` (1,000,000) bounds clip-path intersection work per page; some dense papers need a few million for text extraction, and raising it also raises render memory because each element keeps its clipped geometry. A file that exceeds a limit fails with `OfficeLimitExceededException`, whose `LimitName` is the name of the option to raise, with the configured value in `Limit` and the value reached in `Actual`. Content nested deeper than the thread's call stack allows stops the same way; page rendering skips only that nested form and reports `render.resource.form-nesting-stack-limit`, and an element beyond the rasterizer's per-element work limit is omitted with `render.raster.element-work-limit`.
 
 ### Choose a deployment path
 

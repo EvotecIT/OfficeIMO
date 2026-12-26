@@ -26,6 +26,8 @@ public static class PdfVisualComparer {
         cancellationToken.ThrowIfCancellationRequested();
         PdfReadDocument actual = PdfReadDocument.Open(actualPdf, actualReadOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
+        string[] warnings = new[] { PdfComparisonInput.RequireWholeDocument(expected, "expected"), PdfComparisonInput.RequireWholeDocument(actual, "actual") }
+            .OfType<string>().ToArray();
         var structural = new List<string>();
         if (expected.Pages.Count != actual.Pages.Count) {
             structural.Add("PageCount: expected " + expected.Pages.Count + ", actual " + actual.Pages.Count + ".");
@@ -63,7 +65,7 @@ public static class PdfVisualComparer {
         return new PdfVisualComparisonReport(pages.AsReadOnly(), structural.AsReadOnly(), expected.Pages.Count, actual.Pages.Count,
             expectedPages, actualPages, unmatchedExpected, unmatchedActual,
             PdfArtifactInfo.CaptureKnownPageCount(expectedPdf, expected.Pages.Count, cancellationToken).Sha256,
-            PdfArtifactInfo.CaptureKnownPageCount(actualPdf, actual.Pages.Count, cancellationToken).Sha256, independentSelection || shared);
+            PdfArtifactInfo.CaptureKnownPageCount(actualPdf, actual.Pages.Count, cancellationToken).Sha256, independentSelection || shared, warnings);
     }
 
     private static int[] ResolvePages(OfficePageSelector? selector, int count, int maximum) {

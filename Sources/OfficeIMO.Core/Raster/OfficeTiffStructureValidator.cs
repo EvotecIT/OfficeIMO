@@ -13,7 +13,8 @@ internal static partial class OfficeTiffStructureValidator {
         byte[] bytes,
         int offset,
         int count,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        bool allowBigTiff = false) {
         cancellationToken.ThrowIfCancellationRequested();
         if (bytes == null || offset < 0 || count < 8 || offset > bytes.Length - count) return false;
 
@@ -25,9 +26,13 @@ internal static partial class OfficeTiffStructureValidator {
         } else {
             return false;
         }
-        if (ReadUInt16(bytes, offset + 2, littleEndian) != 42) return false;
+        int version = ReadUInt16(bytes, offset + 2, littleEndian);
+        bool big = version == 43;
+        if (version != 42 && !(big && allowBigTiff)) return false;
+        if (big && (count < 16 || ReadUInt16(bytes, offset + 4, littleEndian) != 8 || ReadUInt16(bytes, offset + 6, littleEndian) != 0)) return false;
+        int countSize = big ? 8 : 2, entrySize = big ? 20 : 12, pointerSize = big ? 8 : 4;
 
-        uint firstIfd = ReadUInt32(bytes, offset + 4, littleEndian);
+        ulong firstIfd = ReadPointer(bytes, offset + (big ? 8 : 4), littleEndian, big);
         if (firstIfd < 8 || firstIfd > int.MaxValue) return false;
         var pending = new Stack<int>();
         pending.Push((int)firstIfd);
@@ -39,65 +44,60 @@ internal static partial class OfficeTiffStructureValidator {
             cancellationToken.ThrowIfCancellationRequested();
             int ifdOffset = pending.Pop();
             if (!visited.Add(ifdOffset)) return false;
-            if (visited.Count > MaximumIfdCount || ifdOffset < 8 || ifdOffset > count - 6) return false;
+            if (visited.Count > MaximumIfdCount || ifdOffset < 8 || ifdOffset > count - countSize - pointerSize) return false;
 
             int absoluteIfd = offset + ifdOffset;
-            int entryCount = ReadUInt16(bytes, absoluteIfd, littleEndian);
-            if (entryCount > MaxEntryCount - totalEntries) return false;
+            ulong declaredEntries = big ? ReadPointer(bytes, absoluteIfd, littleEndian, big: true) : ReadUInt16(bytes, absoluteIfd, littleEndian);
+            if (declaredEntries > (ulong)(MaxEntryCount - totalEntries)) return false;
+            int entryCount = (int)declaredEntries;
             totalEntries += entryCount;
-            long tableLength = 2L + entryCount * 12L + 4L;
+            long tableLength = countSize + (long)entryCount * entrySize + pointerSize;
             if (tableLength > count - ifdOffset) return false;
 
-            int entryOffset = absoluteIfd + 2;
-            for (int index = 0; index < entryCount; index++, entryOffset += 12) {
+            int entryOffset = absoluteIfd + countSize;
+            for (int index = 0; index < entryCount; index++, entryOffset += entrySize) {
                 if ((index & 0xFF) == 0) cancellationToken.ThrowIfCancellationRequested();
                 ushort tag = ReadUInt16(bytes, entryOffset, littleEndian);
                 ushort type = ReadUInt16(bytes, entryOffset + 2, littleEndian);
-                uint valueCount = ReadUInt32(bytes, entryOffset + 4, littleEndian);
-                int typeSize = GetTypeSize(type);
-                if (typeSize == 0) return false;
-                ulong valueSize = (ulong)valueCount * (uint)typeSize;
+                ulong valueCount = ReadPointer(bytes, entryOffset + 4, littleEndian, big);
+                int typeSize = GetTypeSize(type, big);
+                if (typeSize == 0 || valueCount > int.MaxValue) return false;
+                ulong valueSize = valueCount * (uint)typeSize;
                 if (valueSize > int.MaxValue) return false;
 
-                if (valueSize > 4) {
-                    uint valueOffset = ReadUInt32(bytes, entryOffset + 8, littleEndian);
-                    if (valueOffset > int.MaxValue || valueOffset > (uint)count ||
-                        valueSize > (ulong)(count - (int)valueOffset)) return false;
+                int valueField = entryOffset + 4 + pointerSize;
+                int valuesOffset = valueField;
+                if (valueSize > (uint)pointerSize) {
+                    ulong valueOffset = ReadPointer(bytes, valueField, littleEndian, big);
+                    if (valueOffset > (uint)count || valueSize > (ulong)(count - (int)valueOffset)) return false;
+                    valuesOffset = offset + (int)valueOffset;
                 }
 
-                if ((tag == 34665 || tag == 34853 || tag == 40965) && type == 4 && valueCount == 1) {
-                    uint nestedIfd = ReadUInt32(bytes, entryOffset + 8, littleEndian);
-                    if (nestedIfd != 0) {
-                        if (nestedIfd > int.MaxValue) return false;
-                        if (!TryScheduleIfd((int)nestedIfd, pending, scheduled)) return false;
-                    }
-                } else if ((type == 13 || tag == 330 && type == 4) && valueCount > 0) {
-                    if (valueCount > MaximumIfdCount) return false;
-                    int valuesOffset;
-                    if (valueSize <= 4) {
-                        valuesOffset = entryOffset + 8;
-                    } else {
-                        valuesOffset = offset + (int)ReadUInt32(bytes, entryOffset + 8, littleEndian);
-                    }
-                    for (uint valueIndex = 0; valueIndex < valueCount; valueIndex++) {
-                        if ((valueIndex & 0xFFU) == 0U) cancellationToken.ThrowIfCancellationRequested();
-                        uint nestedIfd = ReadUInt32(bytes, valuesOffset + (int)valueIndex * 4, littleEndian);
-                        if (nestedIfd != 0) {
-                            if (nestedIfd > int.MaxValue) return false;
-                            if (!TryScheduleIfd((int)nestedIfd, pending, scheduled)) return false;
-                        }
-                    }
+                bool wide = type == 16 || type == 18;
+                bool nestedIfds = type == 13 || type == 18 || (tag == 330 || valueCount == 1 && IsMetadataIfdTag(tag)) && (type == 4 || type == 16);
+                if (!nestedIfds) continue;
+                if (valueCount > MaximumIfdCount) return false;
+                for (int valueIndex = 0; valueIndex < (int)valueCount; valueIndex++) {
+                    if ((valueIndex & 0xFF) == 0) cancellationToken.ThrowIfCancellationRequested();
+                    ulong nestedIfd = ReadPointer(bytes, valuesOffset + valueIndex * typeSize, littleEndian, wide);
+                    if (nestedIfd > int.MaxValue || nestedIfd != 0 && !TryScheduleIfd((int)nestedIfd, pending, scheduled)) return false;
                 }
             }
 
-            uint nextIfd = ReadUInt32(bytes, entryOffset, littleEndian);
-            if (nextIfd != 0) {
-                if (nextIfd > int.MaxValue) return false;
-                if (!TryScheduleIfd((int)nextIfd, pending, scheduled)) return false;
-            }
+            ulong nextIfd = ReadPointer(bytes, entryOffset, littleEndian, big);
+            if (nextIfd > int.MaxValue || nextIfd != 0 && !TryScheduleIfd((int)nextIfd, pending, scheduled)) return false;
         }
 
         return true;
+    }
+
+    private static bool IsMetadataIfdTag(ushort tag) => tag == 34665 || tag == 34853 || tag == 40965;
+
+    private static ulong ReadPointer(byte[] bytes, int offset, bool littleEndian, bool big) {
+        ulong first = ReadUInt32(bytes, offset, littleEndian);
+        if (!big) return first;
+        ulong second = ReadUInt32(bytes, offset + 4, littleEndian);
+        return littleEndian ? second << 32 | first : first << 32 | second;
     }
 
     /// <summary>
@@ -223,7 +223,8 @@ internal static partial class OfficeTiffStructureValidator {
     private static bool RangesOverlap(int firstOffset, int firstLength, int secondOffset, int secondLength) =>
         firstOffset < secondOffset + secondLength && secondOffset < firstOffset + firstLength;
 
-    private static int GetTypeSize(ushort type) {
+    /// <summary>Returns the size of one value, or zero for a type that the layout does not define.</summary>
+    internal static int GetTypeSize(ushort type, bool bigTiff = false) {
         switch (type) {
             case 1:
             case 2:
@@ -242,6 +243,10 @@ internal static partial class OfficeTiffStructureValidator {
             case 10:
             case 12:
                 return 8;
+            case 16: // LONG8
+            case 17: // SLONG8
+            case 18: // IFD8
+                return bigTiff ? 8 : 0;
             default:
                 return 0;
         }

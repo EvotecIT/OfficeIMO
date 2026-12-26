@@ -169,7 +169,7 @@ public class OpenXmlWordParagraphTextReaderTests {
     [Theory]
     [InlineData("{0}")]
     [InlineData("<w:tbl><w:tr><w:tc>{0}</w:tc></w:tr></w:tbl>")]
-    public void DeclinesWhenAComplexFieldSeparatesInsideASkippedContentControl(string container) {
+    public void ReadsAComplexFieldThatSeparatesInsideAContentControl(string container) {
         // The field's result in the last paragraph shows only if its separate marker, inside the control, is seen.
         byte[] package = CreatePackage(string.Format(container,
             "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r></w:p>"
@@ -179,12 +179,12 @@ public class OpenXmlWordParagraphTextReaderTests {
 
         List<string>? lines = OfficeIMO.Word.WordStreamedBodyText.TryReadLines(stream, 8000, 0, null, includeNotes: true, CancellationToken.None, out string? reason);
 
-        Assert.Null(lines);
-        Assert.Equal("complex field marker in a skipped block", reason);
+        Assert.Null(reason);
+        Assert.Contains("Result", lines!);
     }
 
     [Fact]
-    public void DeclinesWhenANoteFieldSeparatesInsideASkippedBlock() {
+    public void DeclinesATableInANote() {
         const string footnotes = "<w:footnotes xmlns:w=\"" + WordNamespace + "\"><w:footnote w:id=\"1\">"
             + "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r></w:p>"
             + "<w:tbl><w:tr><w:tc><w:p><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r></w:p></w:tc></w:tr></w:tbl>"
@@ -196,7 +196,7 @@ public class OpenXmlWordParagraphTextReaderTests {
         List<string>? lines = OfficeIMO.Word.WordStreamedBodyText.TryReadLines(stream, 8000, 0, null, includeNotes: true, CancellationToken.None, out string? reason);
 
         Assert.Null(lines);
-        Assert.Equal("complex field marker in a skipped block", reason);
+        Assert.Equal("table in a note", reason);
     }
 
     [Theory]

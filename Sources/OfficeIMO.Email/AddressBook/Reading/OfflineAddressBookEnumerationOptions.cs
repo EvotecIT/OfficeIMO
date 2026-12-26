@@ -10,7 +10,7 @@ public sealed class OfflineAddressBookEnumerationOptions {
     /// <summary>Maximum successfully decoded entries returned.</summary>
     public int MaxEntries { get; set; } = int.MaxValue;
     /// <summary>Whether a corrupt or over-limit record is diagnosed and skipped when its boundary is known.</summary>
-    public bool ContinueOnEntryError { get; set; } = true;
+    public bool ContinueOnError { get; set; } = true;
 
     internal OfflineAddressBookEnumerationOptions Validated() {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxEntries);

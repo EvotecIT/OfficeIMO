@@ -1,0 +1,286 @@
+using System.IO.Compression;
+using System.Xml.Linq;
+using OfficeIMO;
+using OfficeIMO.Drawing;
+using OfficeIMO.Excel;
+using OfficeIMO.Excel.LegacyXls;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public sealed class ExcelLegacyXlsNativeWriteChartTests {
+    private static readonly XNamespace C = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+    private static readonly XNamespace A = "http://schemas.openxmlformats.org/drawingml/2006/main";
+
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    [InlineData(OfficeChartType.ColumnStacked)]
+    [InlineData(OfficeChartType.ColumnStacked100)]
+    [InlineData(OfficeChartType.BarClustered)]
+    [InlineData(OfficeChartType.BarStacked)]
+    [InlineData(OfficeChartType.BarStacked100)]
+    [InlineData(OfficeChartType.Line)]
+    [InlineData(OfficeChartType.LineStacked)]
+    [InlineData(OfficeChartType.LineStacked100)]
+    [InlineData(OfficeChartType.Area)]
+    [InlineData(OfficeChartType.AreaStacked)]
+    [InlineData(OfficeChartType.AreaStacked100)]
+    [InlineData(OfficeChartType.Pie)]
+    [InlineData(OfficeChartType.Scatter)]
+    public void ChartKeepsItsTypeSeriesTitlesAndScale(OfficeChartType type) {
+        using ExcelDocument document = CreateWorkbook(type, out ExcelChart chart);
+        if (type != OfficeChartType.Pie) {
+            chart.SetCategoryAxisTitle("Quarter", OfficeChartAxisGroup.Primary);
+            chart.SetValueAxisTitle("Revenue", OfficeChartAxisGroup.Primary);
+            if (type == OfficeChartType.Scatter) chart.SetScatterYAxisScale(0, 40, 10);
+            else chart.SetValueAxisScale(0, 40, 10);
+        }
+
+        XElement expected = Assert.Single(ReadCharts(document));
+        XElement actual = Assert.Single(ReadCharts(document, strict: true, out _));
+
+        Assert.Equal(Describe(expected), Describe(actual));
+        Assert.Equal(Titles(expected), Titles(actual));
+        foreach (string name in new[] { "min", "max", "majorUnit", "gapWidth", "overlap" }) Assert.Equal(Values(expected, name), Values(actual, name));
+    }
+
+    [Fact]
+    public void WorkbookMadeByExcelKeepsItsCharts() {
+        string source = Path.Combine(AppContext.BaseDirectory, "Documents", "DesktopEmbeddedCharts", "WorkshopCharts.xlsx");
+        using ExcelDocument document = ExcelDocument.Load(source);
+
+        IReadOnlyList<XElement> expected = ReadCharts(document), actual = ReadCharts(document, strict: true, out _);
+
+        Assert.Equal(7, expected.Count);
+        Assert.Equal(expected.Select(Describe), actual.Select(Describe));
+        Assert.Equal(expected.Select(Titles), actual.Select(Titles));
+        foreach (string name in new[] { "min", "max", "majorUnit", "gapWidth", "legendPos", "dispBlanksAs" }) {
+            Assert.Equal(expected.Select(chart => Values(chart, name)), actual.Select(chart => Values(chart, name)));
+        }
+    }
+
+    [Fact]
+    public void SeriesSliceAndLineFormattingIsKept() {
+        using ExcelDocument pies = CreateWorkbook(OfficeChartType.Pie, out ExcelChart pie);
+        pie.SetDataPointStyle(0, 1, new OfficeChartPointStyle(fillColor: OfficeColor.FromRgb(0x12, 0x34, 0x56)));
+        XElement slices = Assert.Single(ReadCharts(pies, strict: true, out _));
+        string?[] colors = slices.Descendants(C + "dPt").Select(Color).ToArray();
+        Assert.Equal(4, colors.Distinct().Count());
+        Assert.Equal("123456", colors[1]);
+
+        using ExcelDocument lines = CreateWorkbook(OfficeChartType.Line, out ExcelChart line);
+        line.SetSeriesLineColor(0, OfficeColor.FromRgb(0xAB, 0xCD, 0x12));
+        line.SetSeriesMarker(0, OfficeChartMarkerShape.Triangle);
+        line.SetSeriesSmooth(1);
+        XElement[] series = Assert.Single(ReadCharts(lines, strict: true, out _)).Descendants(C + "ser").ToArray();
+        Assert.Equal("ABCD12", Color(series[0]));
+        Assert.Equal("triangle", Values(series[0], "symbol").First());
+        Assert.Equal(new[] { "0", "1" }, series.Select(item => Values(item, "smooth").Single()));
+    }
+
+    [Theory]
+    [InlineData("marker", false, true)]
+    [InlineData("line", true, false)]
+    [InlineData("smooth", true, false)]
+    [InlineData("lineMarker", true, true)]
+    public void ScatterStyleDecidesWhichLinesAndMarkersShow(string style, bool hasLines, bool hasMarkers) {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Scatter, out _);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            chart.Descendants(C + "scatterStyle").Single().SetAttributeValue("val", style);
+            chart.Descendants(C + "ser").Elements().Where(item => item.Name == C + "marker" || item.Name == C + "spPr" || item.Name == C + "smooth").Remove();
+        });
+
+        foreach (XElement series in Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "ser")) {
+            Assert.Equal(hasLines, !series.Element(C + "spPr")!.Element(A + "ln")!.Elements(A + "noFill").Any());
+            Assert.Equal(hasMarkers, Values(series, "symbol").First() != "none");
+        }
+    }
+
+    [Fact]
+    public void SettingsOfTheChartGroupAndHiddenFramesAreKeptOrReported() {
+        XNamespace xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        using ExcelDocument visible = EditPart(created, "charts/chart", chart => {
+            chart.Descendants(C + "ser").Elements(C + "smooth").Remove();
+            XElement group = chart.Descendants(C + "lineChart").Single();
+            group.Elements(C + "smooth").Remove();
+            group.Elements(C + "axId").First().AddBeforeSelf(new XElement(C + "smooth", new XAttribute("val", 1)));
+        });
+        using ExcelDocument document = EditPart(visible, "drawings/drawing", drawing => drawing.Descendants(xdr + "cNvPr").Single().SetAttributeValue("hidden", 1));
+
+        Assert.All(Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "ser"), series => Assert.Equal(new[] { "1" }, Values(series, "smooth")));
+        // The property for visibility, with its hidden flag set.
+        string saved = BitConverter.ToString(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+        Assert.Contains("BF-03-02-00-02-00", saved, StringComparison.Ordinal);
+
+        using ExcelDocument labeled = EditPart(document, "charts/chart", chart => {
+            chart.Descendants(C + "ser").Elements(C + "dLbls").Remove();
+            XElement group = chart.Descendants(C + "lineChart").Single();
+            group.Elements(C + "dLbls").Remove();
+            group.Elements(C + "ser").Last().AddAfterSelf(new XElement(C + "dLbls", new XElement(C + "dLbl", new XElement(C + "idx", new XAttribute("val", 0)), new XElement(C + "delete", new XAttribute("val", 1))),
+                new XElement(C + "showVal", new XAttribute("val", 1))));
+        });
+        Assert.Throws<OfficeConversionException>(() => labeled.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Fail }));
+    }
+
+    [Fact]
+    public void AxesKeepTheirRolesInAnyOrderAndGetNoTickMarksOfTheirOwn() {
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart source);
+        source.SetValueAxisScale(minimum: 5, maximum: 50);
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            chart.Descendants(C + "majorTickMark").Remove();
+            chart.Descendants(C + "minorTickMark").Remove();
+            XElement[] ids = chart.Descendants(C + "barChart").Single().Elements(C + "axId").ToArray();
+            ids[0].AddBeforeSelf(new XElement(ids[1]));
+            ids[1].Remove();
+        });
+
+        XElement saved = Assert.Single(ReadCharts(document, strict: true, out _));
+        Assert.Equal(new[] { "50" }, Values(saved.Descendants(C + "valAx").Single(), "max"));
+
+        using var import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+        Assert.All(import.Workbook.ChartRecords.Where(record => record.Tick != null), record => Assert.Equal((0, 0), (record.Tick!.MajorTickLocation, record.Tick.MinorTickLocation)));
+    }
+
+    [Fact]
+    public void PointWithOnlyAnOutlineKeepsTheFillOfItsSeries() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
+        chart.SetSeriesFillColor(0, OfficeColor.FromRgb(0xC0, 0x10, 0x20));
+        chart.SetDataPointStyle(0, 1, new OfficeChartPointStyle(outlineColor: OfficeColor.Black));
+
+        XElement point = Assert.Single(Assert.Single(ReadCharts(document, strict: true, out _)).Descendants(C + "dPt"));
+
+        Assert.Equal("C01020", Color(point));
+    }
+
+    // Excel stores no size in the chart's own transform, and leaves the rule for empty cells out when it's the usual one.
+    [Theory]
+    [InlineData("oneCell", 0, 0)]
+    [InlineData("absolute", 0, 0)]
+    [InlineData("oneCell", 2438400, 1524000)]
+    public void ChartThatDoesNotResizeWithCellsKeepsItsSizeAndGaps(string placement, int width, int height) {
+        XNamespace xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+        using ExcelDocument created = CreateWorkbook(OfficeChartType.Line, out _);
+        using ExcelDocument withoutRule = EditPart(created, "charts/chart", chart => chart.Descendants(C + "dispBlanksAs").Remove());
+        using ExcelDocument document = EditPart(withoutRule, "drawings/drawing", drawing => {
+            XElement old = drawing.Elements().Single(), frame = old.Element(xdr + "graphicFrame")!;
+            XElement extent = frame.Element(xdr + "xfrm")!.Element(A + "ext")!;
+            extent.SetAttributeValue("cx", width);
+            extent.SetAttributeValue("cy", height);
+            XElement Marker(string name, int column, int row) => new(xdr + name, new XElement(xdr + "col", column), new XElement(xdr + "colOff", 0), new XElement(xdr + "row", row), new XElement(xdr + "rowOff", 0));
+            old.ReplaceWith(new XElement(xdr + "twoCellAnchor", new XAttribute("editAs", placement), Marker("from", 4, 1), Marker("to", 9, 11), frame, new XElement(xdr + "clientData")));
+        });
+
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Fail });
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved));
+
+        Assert.Equal(new[] { "gap" }, Values(Assert.Single(ReadCharts(reopened)), "dispBlanksAs"));
+        using var package = new ZipArchive(new MemoryStream(reopened.ToBytes()));
+        using Stream stream = package.Entries.Single(entry => entry.FullName.Contains("drawings/drawing") && !entry.FullName.Contains("_rels")).Open();
+        XElement anchor = XElement.Load(stream).Elements().Single();
+        XElement size = anchor.Element(xdr + "ext")!;
+        // About five default columns and ten default rows, unless the chart has a size of its own.
+        int tolerance = width == 0 ? 500000 : 20000;
+        Assert.InRange((long)size.Attribute("cx")! - (width == 0 ? 3048000 : width), -tolerance, tolerance);
+        Assert.InRange((long)size.Attribute("cy")! - (height == 0 ? 1905000 : height), -tolerance, tolerance);
+    }
+
+    [Fact]
+    public void BarsThatOverlapAreStoredAsNegativeSpace() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnStacked, out _);
+        using var import = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+
+        Assert.Equal(-100, Assert.Single(import.Workbook.ChartRecords.Where(record => record.BarOptions != null)).BarOptions!.OverlapPercentage);
+    }
+
+    [Fact]
+    public void ChartTypeWithoutSupportIsRefusedOrLeftOutWhileOthersAreKept() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.Doughnut, out _);
+        document.Sheets[0].AddChart(OfficeChartType.ColumnClustered, Ranges(2), new ExcelChartOptions { Title = "Kept", Row = 30, Column = 5 });
+
+        Assert.Throws<OfficeConversionException>(() => ReadCharts(document, strict: true, out _));
+        XElement kept = Assert.Single(ReadCharts(document, strict: false, out OfficeConversionReport report));
+
+        Assert.Equal(new[] { "Kept" }, Titles(kept));
+        OfficeDiagnostic lost = Assert.Single(report.Diagnostics.Where(item => item.Code == "xls-write-chart"));
+        Assert.Equal(OfficeConversionLossKind.Omission, lost.LossKind);
+        Assert.Contains("doughnut", lost.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ChartDetailsWithoutSupportAreReported() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
+        chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear));
+
+        Assert.Throws<OfficeConversionException>(() => ReadCharts(document, strict: true, out _));
+        Assert.Single(ReadCharts(document, strict: false, out OfficeConversionReport report));
+
+        OfficeDiagnostic lost = Assert.Single(report.Diagnostics.Where(item => item.Code == "xls-write-chart"));
+        Assert.Equal(OfficeConversionLossKind.Approximation, lost.LossKind);
+        Assert.Contains("trendlines", lost.Message, StringComparison.Ordinal);
+    }
+
+    private static ExcelDocument EditPart(ExcelDocument document, string name, Action<XElement> change) {
+        var file = new MemoryStream();
+        byte[] bytes = document.ToBytes();
+        file.Write(bytes, 0, bytes.Length);
+        using (var package = new ZipArchive(file, ZipArchiveMode.Update, leaveOpen: true)) {
+            using Stream part = package.Entries.Single(entry => entry.FullName.Contains(name) && !entry.FullName.Contains("_rels")).Open();
+            XElement content = XElement.Load(part);
+            change(content);
+            part.SetLength(0);
+            content.Save(part);
+        }
+        file.Position = 0;
+        return ExcelDocument.Load(file);
+    }
+
+    private static ExcelChartDataRange Ranges(int count) => ExcelChartDataRange.From(new[] {
+        new ExcelChartSeriesRange("North", "A2:A5", "B2:B5"), new ExcelChartSeriesRange("South", "A2:A5", "C2:C5")
+    }.Take(count).ToArray());
+
+    private static ExcelDocument CreateWorkbook(OfficeChartType type, out ExcelChart chart) {
+        ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Sales");
+        for (int row = 2; row <= 5; row++) {
+            if (type == OfficeChartType.Scatter) sheet.Cell(row, 1).Value(row * 1.5d);
+            else sheet.Cell(row, 1).Value("Q" + (row - 1));
+            sheet.Cell(row, 2).Value(row * 3d);
+            sheet.Cell(row, 3).Value(20d - row);
+        }
+        chart = sheet.AddChart(type, Ranges(type is OfficeChartType.Pie or OfficeChartType.Doughnut ? 1 : 2), new ExcelChartOptions { Title = "Sales", Row = 2, Column = 5 });
+        return document;
+    }
+
+    private static IReadOnlyList<XElement> ReadCharts(ExcelDocument document, bool strict, out OfficeConversionReport report) {
+        OfficeConversionReport? result = null;
+        byte[] workbook = document.ToBytes(new ExcelSaveOptions {
+            Format = ExcelFileFormat.Xls,
+            LossPolicy = strict ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
+            OnReport = value => result = value
+        });
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(workbook));
+        report = result!;
+        return ReadCharts(reopened);
+    }
+
+    private static IReadOnlyList<XElement> ReadCharts(ExcelDocument document) {
+        using var package = new ZipArchive(new MemoryStream(document.ToBytes()));
+        return package.Entries.Where(entry => entry.FullName.Contains("charts/chart")).Where(entry => !entry.FullName.Contains("_rels"))
+            .OrderBy(entry => entry.FullName.Length).ThenBy(entry => entry.FullName, StringComparer.Ordinal).Select(entry => {
+                using Stream stream = entry.Open();
+                return XElement.Load(stream).Element(C + "chart")!;
+            }).ToArray();
+    }
+
+    private static string[] Describe(XElement chart) => chart.Element(C + "plotArea")!.Elements()
+        .Where(layer => layer.Name.LocalName.EndsWith("Chart", StringComparison.Ordinal))
+        .SelectMany(layer => new[] { $"{layer.Name.LocalName}/{string.Concat(layer.Elements(C + "barDir").Concat(layer.Elements(C + "grouping")).Select(item => (string?)item.Attribute("val") + "/"))}" }
+            .Concat(layer.Elements(C + "ser").Select(series => string.Join("|", series.Descendants(C + "f").Select(formula => formula.Value.Replace("'", "")))))).ToArray();
+
+    private static string[] Titles(XElement chart) => chart.Descendants(C + "title").Select(title => string.Concat(title.Descendants(A + "t").Select(text => text.Value))).ToArray();
+
+    private static string?[] Values(XElement element, string name) => element.Descendants(C + name).Select(item => (string?)item.Attribute("val")).ToArray();
+
+    private static string? Color(XElement element) => (string?)element.Element(C + "spPr")?.Descendants(A + "srgbClr").FirstOrDefault()?.Attribute("val");
+}

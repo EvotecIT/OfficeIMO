@@ -60,6 +60,15 @@ internal static partial class PdfConversionEvidence {
         }
     }
 
+    /// <summary>Lays out the PDF whose pages an image export draws, like <see cref="RunOutput"/>. An exceeded limit stays as it is.</summary>
+    internal static T RunPages<T>(PdfDocumentConversionResult conversion, string source, Func<T> layOut) {
+        try { return layOut(); }
+        catch (Exception error) when (error is not OperationCanceledException and not OfficeConversionException and not OfficeLimitExceededException
+            and not OutOfMemoryException and not StackOverflowException) {
+            throw OutputFailure(conversion, source, error);
+        }
+    }
+
     internal static PdfSaveResult RunOutput(PdfDocumentConversionResult conversion, string source, Func<PdfSaveResult> save) {
         try { return save(); }
         catch (Exception error) when (error is not OperationCanceledException and not OfficeConversionException and not OutOfMemoryException and not StackOverflowException) {

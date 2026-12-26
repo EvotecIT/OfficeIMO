@@ -5,14 +5,14 @@ using OfficeIMO.Core.Internal.OpenXml;
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         internal IReadOnlyList<PowerPointShape> GetGroupChildren(PowerPointGroupShape groupShape,
-            int maximumChildren = int.MaxValue) {
+            int maximumChildren = int.MaxValue, bool shown = false) {
             ArgumentNullException.ThrowIfNull(groupShape);
             ArgumentOutOfRangeException.ThrowIfNegative(maximumChildren);
 
             PowerPointPartRef owner = groupShape.OwnerPartRef;
             if (owner.IsNone) owner = PartRef;
             var children = new List<PowerPointShape>();
-            foreach (OfficeXmlNode element in groupShape.XmlElement.Children()) {
+            foreach (OfficeXmlNode element in shown ? ShownElements(groupShape.XmlElement) : groupShape.XmlElement.Children().ToList()) {
                 if (WrapSlideShape(element, owner) is not { } shape) continue;
                 if (children.Count >= maximumChildren) {
                     throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxShapeCount", maximumChildren, message: "The shape count exceeds the configured inspection limit.");

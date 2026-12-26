@@ -46,9 +46,16 @@ public partial class Word {
         Assert.Equal(12.75D, baseline - ExportGridBaselines(11, OfficeLineSpacingRule.AtLeast, 600, "body")[0], 3);
     }
 
+    [Fact]
+    public void SaveAsPdf_LineGridWithoutAPitchKeepsEachLinesOwnHeight() {
+        double[] baselines = ExportGridBaselines(11, OfficeLineSpacingRule.Multiple, 360, "no-pitch");
+        Assert.Equal(16.5D, baselines[0] - baselines[1], 1);
+        Assert.Equal(16.5D, baselines[1] - baselines[2], 1);
+    }
+
     private static double[] ExportGridBaselines(int size, OfficeLineSpacingRule rule, int line, string route) {
         using WordDocument source = WordDocument.Create();
-        WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = 360 }));
+        WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = route == "no-pitch" ? null : 360 }));
         // Style edits go in while the package is still owned: the paragraph edits below move the document to the SDK.
         WordPartXml.EditStyles(source, styles => {
             if (route is "style-disabled" or "direct-enabled") {

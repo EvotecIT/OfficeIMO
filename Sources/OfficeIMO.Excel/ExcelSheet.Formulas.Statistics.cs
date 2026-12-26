@@ -41,6 +41,9 @@ namespace OfficeIMO.Excel {
                 return false;
             }
             if (_formulaReferenceError.IsError) return true;
+            // MODE reads no text written as an argument, not even one that spells a number.
+            if (function is "MODE" or "MODE.SNGL" && SplitFormulaArguments(args).Any(token => ExcelFormulaExpressionParser.TryParseTextLiteral(token, out _)))
+                return FailFormula("#VALUE!");
             foreach (FormulaArgumentValue value in arguments) {
                 if (value.IsError) {
                     _formulaReferenceError = value;

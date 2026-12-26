@@ -44,10 +44,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             uint activeTab = CoerceSheetIndex(XlsbWorkbookMarkup.ReadUInt32(view, "activeTab"), sheetCount, 0U);
-            uint firstSheet = CoerceSheetIndex(XlsbWorkbookMarkup.ReadUInt32(view, "firstSheet"), sheetCount, activeTab);
-            uint width = XlsbWorkbookMarkup.ReadUInt32(view, "windowWidth") ?? 28_800U;
-            uint height = XlsbWorkbookMarkup.ReadUInt32(view, "windowHeight") ?? 17_640U;
-            uint tabRatio = XlsbWorkbookMarkup.ReadUInt32(view, "tabRatio") ?? 600U;
+            uint firstSheet = CoerceSheetIndex(XlsbWorkbookMarkup.ReadUInt32(view, "firstSheet"), sheetCount, 0U);
+            uint width = XlsbWorkbookMarkup.ReadUInt32(view, "windowWidth") ?? Model.XlsbWorkbookWindow.DefaultWidth;
+            uint height = XlsbWorkbookMarkup.ReadUInt32(view, "windowHeight") ?? Model.XlsbWorkbookWindow.DefaultHeight;
+            uint tabRatio = XlsbWorkbookMarkup.ReadUInt32(view, "tabRatio") ?? Model.XlsbWorkbookWindow.DefaultTabRatio;
             if (width == 0U || height == 0U || tabRatio > 1000U) {
                 throw new NotSupportedException("Native XLSB generation requires positive workbook window dimensions and a tabRatio from 0 through 1000.");
             }
@@ -55,10 +55,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             byte flags = view.Attribute("visibility") switch {
                 null or "visible" => 0,
                 "hidden" => 0x01,
-                "veryHidden" => 0x05,
+                "veryHidden" => 0x02,
                 string value => throw new FormatException($"Invalid workbook view visibility '{value}'.")
             };
-            if (XlsbWorkbookMarkup.ReadBoolean(view, "minimized") == true) flags |= 0x02;
+            if (XlsbWorkbookMarkup.ReadBoolean(view, "minimized") == true) flags |= 0x04;
             if (XlsbWorkbookMarkup.ReadBoolean(view, "showHorizontalScroll") ?? true) flags |= 0x08;
             if (XlsbWorkbookMarkup.ReadBoolean(view, "showVerticalScroll") ?? true) flags |= 0x10;
             if (XlsbWorkbookMarkup.ReadBoolean(view, "showSheetTabs") ?? true) flags |= 0x20;

@@ -44,7 +44,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             LegacyDocHighlightColorKind? highlight,
             int? fontSizeHalfPoints,
             string? colorHex,
-            string? fontFamily,
+            LegacyDocFontSet? fonts,
             int? characterSpacingTwips,
             string? language,
             string? eastAsiaLanguage,
@@ -73,7 +73,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             ColorHex = string.IsNullOrWhiteSpace(colorHex)
                 ? null
                 : Helpers.NormalizeOpenXmlColor(colorHex);
-            FontFamily = fontFamily;
+            Fonts = fonts;
             CharacterSpacingTwips = characterSpacingTwips;
             CharacterScalePercentage = characterScalePercentage;
             KerningMinimumFontSizeHalfPoints = kerningMinimumFontSizeHalfPoints;
@@ -118,7 +118,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
         internal string? ColorHex { get; }
 
-        internal string? FontFamily { get; }
+        internal LegacyDocFontSet? Fonts { get; }
 
         internal int? CharacterSpacingTwips { get; }
 
@@ -158,7 +158,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             || Highlight != null
             || FontSizeHalfPoints != null
             || ColorHex != null
-            || FontFamily != null
+            || Fonts != null
             || CharacterSpacingTwips != null
             || CharacterScalePercentage != null
             || KerningMinimumFontSizeHalfPoints != null
@@ -174,10 +174,14 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             return (Specified & property) != 0;
         }
 
-        internal LegacyDocCharacterFormat WithDefaultFont(string? fontFamily) => FontFamily != null || fontFamily == null ? this :
+        /// <summary>Adds the fonts this format doesn't name.</summary>
+        internal LegacyDocCharacterFormat WithDefaultFonts(LegacyDocFontSet? defaults) =>
+            defaults == null ? this : WithFonts(LegacyDocFontSet.Merge(Fonts, defaults)!);
+
+        internal LegacyDocCharacterFormat WithFonts(LegacyDocFontSet fonts) =>
             new LegacyDocCharacterFormat(Bold, Italic, Strike, DoubleStrike, Outline, Shadow, Emboss, Imprint,
                 Hidden, NoProof, Caps, VerticalPosition, Underline, Highlight, FontSizeHalfPoints, ColorHex,
-                fontFamily, CharacterSpacingTwips, Language, EastAsiaLanguage,
+                fonts, CharacterSpacingTwips, Language, EastAsiaLanguage,
                 Specified | LegacyDocCharacterFormatProperties.FontFamily, PictureDataOffset, Revision, KerningMinimumFontSizeHalfPoints, StyleRelative, StyleInverted, CharacterScalePercentage);
 
         public bool Equals(LegacyDocCharacterFormat other) {
@@ -197,7 +201,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 && Highlight == other.Highlight
                 && FontSizeHalfPoints == other.FontSizeHalfPoints
                 && string.Equals(ColorHex, other.ColorHex, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(FontFamily, other.FontFamily, StringComparison.OrdinalIgnoreCase)
+                && Equals(Fonts, other.Fonts)
                 && CharacterSpacingTwips == other.CharacterSpacingTwips
                 && CharacterScalePercentage == other.CharacterScalePercentage
                 && KerningMinimumFontSizeHalfPoints == other.KerningMinimumFontSizeHalfPoints
@@ -232,7 +236,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             hash = (hash * 31) + Highlight.GetHashCode();
             hash = (hash * 31) + FontSizeHalfPoints.GetHashCode();
             hash = (hash * 31) + StringComparer.OrdinalIgnoreCase.GetHashCode(ColorHex ?? string.Empty);
-            hash = (hash * 31) + StringComparer.OrdinalIgnoreCase.GetHashCode(FontFamily ?? string.Empty);
+            hash = (hash * 31) + (Fonts?.GetHashCode() ?? 0);
             hash = (hash * 31) + CharacterSpacingTwips.GetHashCode();
             hash = (hash * 31) + CharacterScalePercentage.GetHashCode();
             hash = (hash * 31) + KerningMinimumFontSizeHalfPoints.GetHashCode();

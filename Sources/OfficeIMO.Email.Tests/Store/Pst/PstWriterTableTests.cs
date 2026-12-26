@@ -41,12 +41,30 @@ public sealed class PstWriterTableTests {
     [Fact]
     public void Folder_table_row_matrix_uses_the_table_budget_by_default() {
         var options = new EmailStoreReaderOptions {
-            MaxDecodedPropertyBytesPerItem = 128,
+            MaxDecodedPropertyBytes = 128,
             MaxDecodedTableBytes = 4096
         };
 
         Assert.Equal(4096, PstTableContextReader.GetMaximumRowMatrixBytes(options, null));
         Assert.Equal(64, PstTableContextReader.GetMaximumRowMatrixBytes(options, 64));
+    }
+
+    [Fact]
+    public void A_number_wider_than_its_row_is_reported_as_damage() {
+        // One column of an eight-byte number, which the table declares with four bytes in a row of five.
+        var info = new byte[30];
+        (info[0], info[1], info[8], info[10], info[14]) = (0x7C, 1, 5, 0x40, 0x80);
+        (info[22], info[25], info[28]) = ((byte)MapiPropertyType.Floating64, 0x30, 4);
+        byte[] block = PstTestFileBuilder.CreateHeapBlock(new List<byte[]> {
+            info, new byte[] { 0xB5, 4, 4, 0, 0x60, 0, 0, 0 }, new byte[8], new byte[] { 0, 0, 0, 0, 0x80 }
+        });
+        block[3] = 0x7C;
+        using var stream = new MemoryStream(PstTestFileBuilder.Create());
+        var ndb = new PstNdbReader(stream, PstHeader.Read(stream, EmailStoreFormat.Pst), EmailStoreReaderOptions.Defaults, default);
+        var heap = new PstHeap(new ArraySegment<byte>(block), new Dictionary<uint, PstSubnodeReference>(), ndb,
+            EmailStoreReaderOptions.Defaults, default);
+
+        Assert.Throws<InvalidDataException>(() => new PstTableContextReader(heap, true, EmailStoreReaderOptions.Defaults, default).ReadRows());
     }
 
     [Fact]
@@ -64,8 +82,8 @@ public sealed class PstWriterTableTests {
             }
             AssertLimit(nameof(EmailStoreReaderOptions.MaxDecodedTableBytes), new EmailStoreReaderOptions { MaxDecodedTableBytes = 1024 },
                 session => session.EnumerateItems().ToArray());
-            AssertLimit(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
-                new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 4096 },
+            AssertLimit(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
+                new EmailStoreReaderOptions { MaxDecodedPropertyBytes = 4096 },
                 session => session.ReadItem(session.EnumerateItems().First()));
             AssertLimit(nameof(EmailStoreItemReadOptions.MaxDecodedPropertyBytes), new EmailStoreReaderOptions(),
                 session => session.ReadItem(session.EnumerateItems().First(), new EmailStoreItemReadOptions { MaxDecodedPropertyBytes = 4096 }));
@@ -73,9 +91,9 @@ public sealed class PstWriterTableTests {
             if (File.Exists(path)) File.Delete(path);
         }
 
-        void AssertLimit(string limitName, EmailStoreReaderOptions options, Action<EmailStoreSession> read) {
+        void AssertLimit(string limitName, EmailStoreReaderOptions options, Action<EmailStore> read) {
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
-                using EmailStoreSession session = EmailStoreSession.Open(path, options);
+                using EmailStore session = EmailStore.Open(path, options);
                 read(session);
             });
             Assert.Equal(limitName, error.LimitName);

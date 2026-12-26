@@ -22,11 +22,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<(double Top, double Bottom)> atomicVisualRanges,
         double fullPageHeight) {
         var breakOffsets = new SortedSet<double>(existingBreaks);
+        double firstBottom = double.PositiveInfinity;
         foreach (InlineFloatPlacement placement in placements) {
+            // No line of text ends between two rows of floats, so the start of the next row is the only place to break there.
+            if (placement.Y >= firstBottom - 0.0001D) breakOffsets.Add(placement.Y);
+            firstBottom = Math.Min(firstBottom, placement.Bottom);
             foreach (double offset in placement.Run.FloatingBlock!.BreakOffsets) {
                 ChargeLayoutOperation("floated page break candidates");
-                // Float entry/exit boundaries already belong to normal flow and
-                // deferred-float relayout. Import only its internal opportunities.
                 if (offset > 0.0001D && offset < placement.Height - 0.0001D) breakOffsets.Add(placement.Y + offset);
             }
         }
@@ -38,7 +40,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (CrossesAtomicParallelVisual(atomicVisualRanges, offset)) return true;
             foreach (InlineFloatPlacement placement in placements) {
                 ChargeLayoutOperation("parallel float break safety");
-                if (offset <= placement.Y + 0.0001D || offset >= placement.Bottom - 0.0001D) continue;
+                // Floats come in the order of their tops, so the rest starts below this offset.
+                if (offset <= placement.Y + 0.0001D) break;
+                if (offset >= placement.Bottom - 0.0001D) continue;
                 HtmlRenderFlowBlock block = placement.Run.FloatingBlock!;
                 double localOffset = offset - placement.Y;
                 // Keep an atomic float intact. A fragmentable float uses the same

@@ -24,8 +24,20 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>Differential formats from the DXFS collection, already in their canonical SpreadsheetML shape.</summary>
         internal IReadOnlyList<OfficeXmlNode> DifferentialFormats => _differentialFormats;
 
+        /// <summary>The formats of Excel 2010 conditional formatting rules, which SpreadsheetML keeps in the rules.</summary>
+        internal List<OfficeXmlNode> ExtensionFormats { get; } = new List<OfficeXmlNode>();
+
+        /// <summary>Positions of the extension formats with a property that <see cref="ExtensionFormats"/> doesn't show.</summary>
+        internal HashSet<int> PartialExtensionFormats { get; } = new HashSet<int>();
+
         /// <summary>Named cell styles; empty when the part has none or they stay preserved as native records.</summary>
         internal IReadOnlyList<XlsbCellStyle> CellStyles { get; set; } = Array.Empty<XlsbCellStyle>();
+
+        /// <summary>The tableStyles element with its custom styles, or None when the part has no readable collection.</summary>
+        internal OfficeXmlNode TableStyles { get; set; }
+
+        /// <summary>The colors element with a changed palette or recent colors, or None.</summary>
+        internal OfficeXmlNode Colors { get; set; }
 
         internal void AddNumberFormat(ushort id, string code) => _numberFormats.Add(id, code);
 
@@ -80,7 +92,21 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         internal XlsbColor? Foreground { get; set; }
         internal XlsbColor? Background { get; set; }
         internal int GradientType { get; set; }
-        internal uint GradientStopCount { get; set; }
+
+        /// <summary>The degree and the left, right, top and bottom fill-to edges.</summary>
+        internal double[] GradientNumbers { get; } = new double[5];
+
+        internal List<XlsbGradientStop> GradientStops { get; } = new List<XlsbGradientStop>();
+    }
+
+    internal sealed class XlsbGradientStop {
+        internal XlsbGradientStop(double position, XlsbColor color) {
+            Position = position;
+            Color = color;
+        }
+
+        internal double Position { get; }
+        internal XlsbColor Color { get; }
     }
 
     internal sealed class XlsbBorder {

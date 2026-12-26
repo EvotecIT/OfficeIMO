@@ -46,7 +46,7 @@ public sealed class RedactionReviewVisualTests {
                     exact.BringIntoView();
                     await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(
                         () => window.UpdateLayout(), Avalonia.Threading.DispatcherPriority.Background);
-                    Click(window, exact);
+                    StudioHeadlessInput.Click(window, exact);
                     Assert.True(model.RedactionSearchMatchedTextOnly);
                     var underlay = inspector.GetVisualDescendants().OfType<CheckBox>()
                         .Single(check => AutomationProperties.GetAutomationId(check) == "RedactionPreserveUnderlay");
@@ -54,11 +54,11 @@ public sealed class RedactionReviewVisualTests {
                     underlay.BringIntoView();
                     await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(
                         () => window.UpdateLayout(), Avalonia.Threading.DispatcherPriority.Background);
-                    Click(window, underlay);
+                    StudioHeadlessInput.Click(window, underlay);
                     Assert.True(model.RedactionSearchPreserveUnderlay);
                     var search = inspector.GetVisualDescendants().OfType<Button>()
                         .Single(button => ReferenceEquals(button.Command, model.SearchRedactionsCommand));
-                    Click(window, search);
+                    StudioHeadlessInput.Click(window, search);
                     if (model.SearchRedactionsCommand.ExecutionTask is { } searchTask) await searchTask;
                     window.UpdateLayout();
                     Assert.True(model.HasError);
@@ -112,11 +112,11 @@ public sealed class RedactionReviewVisualTests {
                     if (precise) {
                         var exact = inspector.GetVisualDescendants().OfType<CheckBox>()
                             .Single(check => AutomationProperties.GetAutomationId(check) == "RedactionMatchedTextOnly");
-                        Click(window, exact);
+                        StudioHeadlessInput.Click(window, exact);
                         Assert.True(model.RedactionSearchMatchedTextOnly);
                         var underlay = inspector.GetVisualDescendants().OfType<CheckBox>()
                             .Single(check => AutomationProperties.GetAutomationId(check) == "RedactionPreserveUnderlay");
-                        Click(window, underlay);
+                        StudioHeadlessInput.Click(window, underlay);
                         Assert.True(model.RedactionSearchPreserveUnderlay);
                         window.UpdateLayout();
                         Capture(window, $"redaction-options-{captureKey}.png");
@@ -133,19 +133,18 @@ public sealed class RedactionReviewVisualTests {
                     Assert.False(model.RedactionMarks[1].IsIncluded);
                     var review = inspector.GetVisualDescendants().OfType<Button>()
                         .Single(button => ReferenceEquals(button.Command, model.ReviewRedactionsCommand));
-                    Click(window, review);
+                    StudioHeadlessInput.Click(window, review);
                     if (model.ReviewRedactionsCommand.ExecutionTask is { } reviewTask) await reviewTask;
                     var apply = inspector.GetVisualDescendants().OfType<Button>()
                         .Single(button => ReferenceEquals(button.Command, model.ApplyPendingRedactionCommand));
                     Assert.True(apply.IsEnabled, model.ErrorMessage ?? model.PendingRedactionSummary);
                     apply.BringIntoView();
-                    await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(
-                        () => window.UpdateLayout(), Avalonia.Threading.DispatcherPriority.Background);
+                    StudioHeadlessInput.WaitForTarget(window, apply);
                     Point position = apply.TranslatePoint(default, window)!.Value;
                     Assert.InRange(position.X, 0, window.Bounds.Width - apply.Bounds.Width + 1);
                     Assert.InRange(position.Y, 0, window.Bounds.Height - apply.Bounds.Height + 1);
                     Capture(window, $"redaction-reviewed-{captureKey}.png");
-                    Click(window, apply);
+                    StudioHeadlessInput.Click(window, apply);
                     if (model.ApplyPendingRedactionCommand.ExecutionTask is { } applyTask) await applyTask;
                     Assert.False(model.HasError, model.ErrorMessage);
                     Assert.True(model.HasRedactionEvidence);
@@ -161,14 +160,6 @@ public sealed class RedactionReviewVisualTests {
                 return true;
             }, CancellationToken.None);
         } finally { Directory.Delete(root, recursive: true); }
-    }
-
-    private static void Click(Window window, Control button) {
-        button.BringIntoView();
-        window.UpdateLayout();
-        Point point = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
-        window.MouseDown(point, MouseButton.Left);
-        window.MouseUp(point, MouseButton.Left);
     }
 
     private static void Capture(Window window, string name) {

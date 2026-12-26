@@ -10,6 +10,17 @@ internal static partial class MarkdownReader {
                && !IsWhiteSpaceFrom(line, contentStartIndex);
     }
 
+    // A lone dash below item text is the underline of a heading, not an empty nested item.
+    private static bool IsSingleDashUnderline(MarkdownSourceLines lines, int lineIndex, int continuationIndent, MarkdownLoadOptions options) {
+        if (!options.StrictListIndentation || !options.Headings || lineIndex >= lines.Length) return false;
+
+        int indent = lines.GetIndentColumns(lineIndex);
+        if (indent < continuationIndent || indent > continuationIndent + 3) return false;
+
+        ReadOnlySpan<char> text = lines.GetSpan(lineIndex).Trim();
+        return text.Length == 1 && text[0] == '-';
+    }
+
     private static bool IsParagraphInterruptingUnorderedListLine(ReadOnlySpan<char> line) {
         return TryGetUnorderedListMarkerInfo(line, out _, out int contentStartIndex)
                && !IsWhiteSpaceFrom(line, contentStartIndex);
@@ -52,8 +63,30 @@ internal static partial class MarkdownReader {
         }
 
         int k = nextIndex;
+        // The item starts with indented code, and only code has followed.
+        bool holdsCode = options.StrictListIndentation && options.IndentedCodeBlocks && CountLeadingIndentColumns(collected[0]) >= 4;
+        // An item that starts with another list holds every line indented to its content.
+        bool leadIsList = !holdsCode && options.StrictListIndentation && initialContent is { Length: > 1 }
+            && (IsUnorderedListLine(initialContent.AsSpan()) || IsOrderedListLine(initialContent.AsSpan(), options));
+
+        int contentLine = k;
 
         while (k < lines.Length) {
+            if (leadIsList || holdsCode) {
+                // The next line with text; blank lines before it are read once.
+                contentLine = Math.Max(contentLine, k);
+                while (contentLine < lines.Length && lines.IsBlank(contentLine)) contentLine++;
+                if (contentLine < lines.Length && lines.GetIndentColumns(contentLine) >= continuationIndent + (holdsCode ? 4 : 0)) {
+                    for (; k <= contentLine; k++) {
+                        string contained = leadIsList && k < contentLine ? string.Empty : StripLeadingIndentColumns(lines[k] ?? string.Empty, continuationIndent);
+                        collected.Add(contained);
+                        sourceLines?.Add(new MarkdownSourceLineSlice(contained, absoluteLineOffset + k + 1, contained.Length == 0 ? 1 : continuationIndent + 1));
+                    }
+
+                    continue;
+                }
+            }
+
             // Only lines the item keeps become strings; the checks read the source in place.
             bool mayStartListItem = lines.MayStartListItem(k);
             bool collectingLeadFencedCode = TryGetOpenLeadFencedCode(collected, out _, out _, out _);
@@ -89,11 +122,15 @@ internal static partial class MarkdownReader {
             var listLine = mayStartListItem ? lines.GetSpan(k) : default;
             bool breakOnOrderedListLine = breakOnAnyOrderedListLine ||
                 (initialLineIndex >= 0 && lineIndentColumns < lines.GetIndentColumns(initialLineIndex)) ||
+                (options.StrictListIndentation && lineIndentColumns < continuationIndent) ||
                 (mayStartListItem && IsMarkdigDefinitionLazyOrderedListBoundary(state, k, listLine, options));
 
             // Stop before the next list item (including nested items).
             if (!underIndentedMarkerContinuation && mayStartListItem &&
-                (IsUnorderedListLine(listLine) ||
+                !(IsSingleDashUnderline(lines, k, continuationIndent, options) && EndsWithOpenParagraph(collected[collected.Count - 1], options) && !holdsCode) &&
+                ((options.StrictListIndentation && lineIndentColumns >= continuationIndent && !string.IsNullOrWhiteSpace(collected[collected.Count - 1])
+                    ? IsParagraphInterruptingUnorderedListLine(listLine)
+                    : IsUnorderedListLine(listLine)) ||
                 (breakOnOrderedListLine ? IsOrderedListLine(listLine, options) : IsParagraphInterruptingOrderedListLine(listLine, options)))) {
                 break;
             }
@@ -118,18 +155,32 @@ internal static partial class MarkdownReader {
 
                 if (IsCodeFenceOpen(slice, out _, out _, out _)) break;
                 if (IsCustomContainerOpeningLine(slice, options)) break;
-                if (sliceTrim.StartsWith(">", StringComparison.Ordinal)) break;
+                if (StartsHeadingOrRule(slice, sliceTrim, options)
+                    && !holdsCode
+                    && EndsWithOpenParagraph(collected[collected.Count - 1], options)
+                    && !HtmlBlockParser.IsHtmlBlockStart(collected[0], options)) break;
+                if (sliceTrim.StartsWith(">", StringComparison.Ordinal)) {
+                    // More lines of the quote that the item starts with; any other quote is a block of its own.
+                    if (!IsQuoteStarter(collected[0]) || string.IsNullOrWhiteSpace(collected[collected.Count - 1]) || !IsQuoteStarter(slice)) break;
+                    collected.Add(slice);
+                    sourceLines?.Add(new MarkdownSourceLineSlice(slice, absoluteLineOffset + k + 1, continuationIndent + 1));
+                    k++;
+                    continue;
+                }
 
                 if (options.HtmlBlocks && sliceTrim.StartsWith("<", StringComparison.Ordinal)) {
                     // Avoid breaking on angle-bracket autolinks like "<https://...>".
                     if (!TryParseAngleAutolink(sliceTrim, 0, out _, out _, out _) &&
-                        (string.IsNullOrWhiteSpace(collected[collected.Count - 1]) ||
-                         HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(slice, options))) break;
+                        (string.IsNullOrWhiteSpace(collected[collected.Count - 1])
+                            ? HtmlBlockParser.IsHtmlBlockStart(slice, options)
+                            : HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(slice, options))) break;
                 }
 
                 // Indented code block inside list item: continuationIndent + 4 spaces.
                 if (options.IndentedCodeBlocks) {
-                    if (lineIndentColumns >= continuationIndent + 4 && !LastCollectedLinePreservesIndentedContinuation(collected, options)) break;
+                    if (lineIndentColumns >= continuationIndent + 4 &&
+                        !(options.StrictListIndentation && EndsWithOpenParagraph(collected[collected.Count - 1], options) && !holdsCode) &&
+                        !LastCollectedLinePreservesIndentedContinuation(collected, options)) break;
                 }
 
                 // Table inside list item: a pipe row followed by an alignment/row.
@@ -174,12 +225,17 @@ internal static partial class MarkdownReader {
             int indentColumns = lineIndentColumns;
             if (indentColumns < continuationIndent) {
                 if (collected.Count > 0 &&
+                    !holdsCode &&
                     !string.IsNullOrWhiteSpace(collected[collected.Count - 1]) &&
-                    LooksLikeParagraphLine(collected, collected.Count - 1, options) &&
+                    (options.StrictListIndentation || LooksLikeParagraphLine(collected, collected.Count - 1, options)) &&
+                    EndsWithOpenParagraph(collected[collected.Count - 1], options) &&
+                    (collected.Count > 1 || !(CountLeadingIndentColumns(collected[0]) >= 4 || HtmlBlockParser.IsHtmlBlockStart(collected[0], options))) &&
                     TryNormalizeListLazyContinuationLine(lines, k, options, breakOnOrderedListLine, out var normalizedLazyLine)) {
                     collected.Add(normalizedLazyLine);
                     if (state != null) {
                         state.LazyListContinuationSeen = true;
+                        // A lazy line continues the paragraph; it cannot be the underline of a heading.
+                        state.SuppressedSetextHeadingUnderlineLines.Add(k);
                     }
                     sourceLines?.Add(new MarkdownSourceLineSlice(
                         normalizedLazyLine,
@@ -199,6 +255,7 @@ internal static partial class MarkdownReader {
             startColumn += CountLeadingIndentColumns(cont);
             cont = cont.TrimStart();
             collected.Add(cont);
+            holdsCode = false;
             sourceLines?.Add(new MarkdownSourceLineSlice(cont, absoluteLineOffset + k + 1, startColumn));
             k++;
         }
@@ -206,6 +263,12 @@ internal static partial class MarkdownReader {
         nextIndex = k;
         return collected;
     }
+
+    // A line of an item that ends the paragraph before it. Dashes make that paragraph a heading instead.
+    private static bool StartsHeadingOrRule(string line, string trimmed, MarkdownLoadOptions options) =>
+        trimmed.Length > 0 && trimmed[0] is '#' or '*' or '_'
+        && CountLeadingIndentColumns(line) < 4
+        && (options.Headings && IsAtxHeading(trimmed, out _, out _) || LooksLikeHr(trimmed));
 
     private static bool IsImmediateListLeadBoundary(
         MarkdownSourceLines lines,
@@ -225,7 +288,7 @@ internal static partial class MarkdownReader {
         bool underIndentedMarkerContinuation = options.StrictListIndentation
             && relativeLineIndentColumns > 3
             && lineIndentColumns < continuationIndent;
-        if (underIndentedMarkerContinuation) {
+        if (underIndentedMarkerContinuation || IsSingleDashUnderline(lines, nextIndex, continuationIndent, options)) {
             return false;
         }
 
@@ -243,6 +306,7 @@ internal static partial class MarkdownReader {
         }
 
         bool breakOnOrderedListLine = breakOnAnyOrderedListLine
+            || (options.StrictListIndentation && lineIndentColumns < continuationIndent)
             || IsMarkdigDefinitionLazyOrderedListBoundary(state, nextIndex, line, options);
         return breakOnOrderedListLine
             ? IsOrderedListLine(line, options)
@@ -303,7 +367,8 @@ internal static partial class MarkdownReader {
         if (IsAtxHeading(trimmed, out _, out _)) return false;
         if (LooksLikeHr(trimmed)) return false;
         if (IsCodeFenceOpen(trimmed, out _, out _, out _)) return false;
-        if (LooksLikeTableRow(trimmed)) return false;
+        // A table still starts here, but a pipe on its own is paragraph text.
+        if (options.StrictListIndentation ? StartsTable(lines is MarkdownSourceLines sourceLines ? sourceLines : lines!.ToArray(), index, options) : LooksLikeTableRow(trimmed)) return false;
         if (ShouldTreatAsDefinitionLine(lines, index, options)) return false;
         if (options.Callouts && IsCalloutHeader("> " + trimmed, options, out _, out _)) return false;
         int sourceIndentColumns = CountLeadingIndentColumns(source);
@@ -319,7 +384,7 @@ internal static partial class MarkdownReader {
             return true;
         }
 
-        if (options.HtmlBlocks && trimmed.StartsWith("<", StringComparison.Ordinal) && !TryParseAngleAutolink(trimmed, 0, out _, out _, out _)) {
+        if (HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(source, options)) {
             return false;
         }
 
@@ -470,6 +535,8 @@ internal static partial class MarkdownReader {
         var collectedSourceLines = new List<MarkdownSourceLineSlice>();
         bool sawQuotedLine = false;
         string? lastQuoteContent = null;
+        string quoteContentBeforeLast = string.Empty;
+        bool lastLineIsLazy = false;
         var nestedQuoteOptions = GetNestedListQuoteOptions(options, state);
         var literalBlock = new QuotedLiteralBlockState(state);
         while (j < lines.Length) {
@@ -515,7 +582,9 @@ internal static partial class MarkdownReader {
                     state.SourceLineOffset + j + 1,
                     markerStartColumn));
                 sawQuotedLine = true;
+                quoteContentBeforeLast = lastQuoteContent ?? string.Empty;
                 lastQuoteContent = quoteContent;
+                lastLineIsLazy = false;
                 j++;
                 continue;
             }
@@ -525,16 +594,19 @@ internal static partial class MarkdownReader {
             if (IsNestedListLineForParentItem(raw, itemLevelAbs, continuationIndent, options)) break;
             var previousQuoteContent = lastQuoteContent;
             if (previousQuoteContent == null || previousQuoteContent.Length == 0) break;
-            var quoteContext = new[] { previousQuoteContent, part };
-            if (!LooksLikeParagraphLine(quoteContext, 0, options) ||
-                !TryNormalizeQuoteLazyContinuationLine(quoteContext, 1, options, out var normalizedLazyLine)) break;
+            var quoteContext = new[] { quoteContentBeforeLast, previousQuoteContent, part };
+            if (!(lastLineIsLazy && CountLeadingIndentColumns(previousQuoteContent) >= 4
+                    || LooksLikeQuoteLazyContinuationPredecessor(quoteContext, 1, options)) ||
+                !TryNormalizeQuoteLazyContinuationLine(quoteContext, 2, options, out var normalizedLazyLine)) break;
 
             collected.Add(normalizedLazyLine);
             collectedSourceLines.Add(new MarkdownSourceLineSlice(
                 normalizedLazyLine,
                 state.SourceLineOffset + j + 1,
-                CountLeadingIndentColumns(raw) + 1));
+                GetLazyLineStartColumn(raw, keepsIndent: normalizedLazyLine.StartsWith("    ", StringComparison.Ordinal))));
+            quoteContentBeforeLast = previousQuoteContent;
             lastQuoteContent = normalizedLazyLine;
+            lastLineIsLazy = true;
             j++;
         }
 

@@ -6,7 +6,7 @@ public sealed class EmailArchiveAnalysisOptions {
     /// <summary>Maximum regular references projected across all folders.</summary>
     public int MaxItems { get; set; } = 10000;
     /// <summary>Maximum decoded properties for one selected item; the session policy can narrow it.</summary>
-    public long MaxDecodedPropertyBytesPerItem { get; set; } = 8L * 1024 * 1024;
+    public long MaxDecodedPropertyBytes { get; set; } = 8L * 1024 * 1024;
     /// <summary>Maximum candidate groups retained in the report.</summary>
     public int MaxDuplicateGroups { get; set; } = 100;
     /// <summary>Maximum source IDs retained per candidate group.</summary>
@@ -22,7 +22,7 @@ public sealed class EmailArchiveAnalysisOptions {
 
     internal EmailArchiveAnalysisOptions Validated() {
         if (MaxItems <= 0 || MaxItems > 100000) throw new ArgumentOutOfRangeException(nameof(MaxItems));
-        if (MaxDecodedPropertyBytesPerItem <= 0 || MaxDecodedPropertyBytesPerItem > 64L * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(MaxDecodedPropertyBytesPerItem));
+        if (MaxDecodedPropertyBytes <= 0 || MaxDecodedPropertyBytes > 64L * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(MaxDecodedPropertyBytes));
         if (MaxDuplicateGroups <= 0 || MaxDuplicateGroups > 1000) throw new ArgumentOutOfRangeException(nameof(MaxDuplicateGroups));
         if (MaxItemsPerDuplicateGroup <= 0 || MaxItemsPerDuplicateGroup > 1000) throw new ArgumentOutOfRangeException(nameof(MaxItemsPerDuplicateGroup));
         if (MaxLargeAttachments <= 0 || MaxLargeAttachments > 1000) throw new ArgumentOutOfRangeException(nameof(MaxLargeAttachments));
@@ -79,7 +79,7 @@ public sealed class EmailArchiveAnalysisReport {
         IReadOnlyList<EmailArchiveDistributionBucket> folders, int otherFolders, IReadOnlyList<EmailArchiveDistributionBucket> months,
         int otherMonths, int unknownDates, IReadOnlyList<EmailArchiveDuplicateCandidateGroup> groups, int groupCount,
         long estimatedBytes, IReadOnlyList<EmailArchiveLargeAttachment> attachments, int largeCount, int unknownSizes,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics, int diagnosticCount, bool sourceWarnings) {
+        IReadOnlyList<EmailDiagnostic> diagnostics, int diagnosticCount, bool sourceWarnings) {
         SourceFingerprint = fingerprint; ItemsScanned = scanned; ItemsProjected = projected; ItemsFailed = failed;
         PartialItemsExcludedFromCandidates = partial; StoppedAtItemLimit = scanLimit;
         Folders = folders; ItemsInOtherFolders = otherFolders; UtcMonths = months; ItemsInOtherMonths = otherMonths;
@@ -128,7 +128,7 @@ public sealed class EmailArchiveAnalysisReport {
     /// <summary>Rows with a zero, negative or unknown available length. This can include empty attachments.</summary>
     public int AttachmentsWithoutPositiveSize { get; }
     /// <summary>Bounded diagnostic sample, without exception content or body previews.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>Total source and analysis diagnostics.</summary>
     public int DiagnosticCount { get; }
 }

@@ -15,12 +15,8 @@ public sealed class OfflineAddressBookValidationOptions {
     public int MaxEntriesPerAddressList { get; set; } = int.MaxValue;
     /// <summary>Maximum bytes hashed in one Full Details component.</summary>
     public long MaxChecksumBytesPerFile { get; set; } = 64L * 1024 * 1024 * 1024;
-    /// <summary>Record interval between progress notifications.</summary>
-    public int ProgressEntryInterval { get; set; } = 10_000;
-    /// <summary>Byte interval between checksum progress notifications.</summary>
-    public long ProgressByteInterval { get; set; } = 64L * 1024 * 1024;
     /// <summary>Whether a value-level decode error is diagnosed and skipped when framing remains trustworthy.</summary>
-    public bool ContinueOnEntryError { get; set; } = true;
+    public bool ContinueOnError { get; set; } = true;
 
     internal OfflineAddressBookValidationOptions Validated() {
         if (!Enum.IsDefined(typeof(OfflineAddressBookValidationMode), Mode)) {
@@ -28,8 +24,6 @@ public sealed class OfflineAddressBookValidationOptions {
         }
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxEntriesPerAddressList);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxChecksumBytesPerFile);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ProgressEntryInterval);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ProgressByteInterval);
         return this;
     }
 }

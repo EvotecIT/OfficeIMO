@@ -232,23 +232,6 @@ public static class EmailArc {
         }
     }
 
-    /// <summary>Validates the ARC chain over the source bytes retained by the reader.</summary>
-    public static Task<EmailArcVerificationResult> VerifyAsync(
-        EmailDocument document,
-        IEmailDkimKeyResolver keyResolver,
-        IOfficePublicKeySignatureVerifier signatureVerifier,
-        EmailAuthenticationOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(document);
-        if (document.RawSource == null) {
-            return Task.FromResult(new EmailArcVerificationResult(EmailArcChainStatus.NotVerified, EmailArcFailureReason.NotEvaluated,
-                "The document does not retain its original bytes.", Array.Empty<EmailArcSet>(),
-                new[] { EmailAuthenticationParsing.RawSourceMissing("arc") }));
-        }
-
-        return VerifyAsync(document.RawSource, keyResolver, signatureVerifier, options, cancellationToken);
-    }
-
     private static bool IsComplete(IEnumerable<int> instances, int highest) {
         int[] sorted = instances.OrderBy(value => value).ToArray();
         if (sorted.Length != highest) return false;
@@ -260,7 +243,7 @@ public static class EmailArc {
     }
 
     /// <summary>Reads the mandatory leading "i=N;" of an ARC-Authentication-Results value; zero when absent or invalid.</summary>
-    private static int ReadAuthenticationResultsInstance(string value, out string? payload) {
+    internal static int ReadAuthenticationResultsInstance(string value, out string? payload) {
         payload = null;
         int position = 0;
         while (position < value.Length && EmailDkimTagList.IsFws(value[position])) position++;

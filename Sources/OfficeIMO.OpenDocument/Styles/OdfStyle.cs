@@ -341,6 +341,10 @@ public sealed class OdfStyle {
 
     internal string PartPath { get; }
     internal XElement Element => _element;
+    /// <summary>Whether the text is hidden, or null when the style does not say.</summary>
+    internal bool? HidesText => (string?)TextProperties?.Attribute(OdfNamespaces.Text + "display") switch {
+        null => null, "none" => true, _ => false
+    };
     internal XElement? TextProperties => _element.Element(OdfNamespaces.Style + "text-properties");
     internal XElement? ParagraphProperties => _element.Element(OdfNamespaces.Style + "paragraph-properties");
 

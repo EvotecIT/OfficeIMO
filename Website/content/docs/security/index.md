@@ -34,7 +34,7 @@ It targets .NET Standard 2.0, .NET 8, .NET 10 and .NET Framework 4.7.2, and depe
 | Sign and verify DOCX, XLSX, PPTX, VSDX and ODT/ODS/ODP packages | [Sign and verify documents](/docs/security/sign-documents/) |
 | Sign, verify and encrypt raw data with CMS; validate certificates; timestamps | [CMS signatures and encryption](/docs/security/cms/) |
 | Sign and verify PDFs | [PDF encryption and signing](/docs/pdf/encrypt-sign/), through `PdfCmsExternalSigner` and `PdfCmsSignatureCryptographyProvider` |
-| Verify and decrypt S/MIME email | [Email safety and verification](/docs/email/safety-and-verification/), through `EmailSmime.Verify` and `EmailSmime.Decrypt` |
+| Verify and decrypt S/MIME email | [Email safety and verification](/docs/email/safety-and-verification/), through `message.Security.Verify` and `message.Security.Decrypt` |
 
 Password encryption for Office, PDF and OpenDocument files is owned by each format package and does not need this provider.
 

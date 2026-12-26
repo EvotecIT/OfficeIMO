@@ -15,15 +15,13 @@ namespace OfficeIMO.Word.Pdf {
                 ignoreFallbackTableStyle: hasExplicitDefaultTableStyle);
             bool hasNestedTables = table.Node().ModelDescendants("tbl").Any();
             bool preservesNestedTables = hasNestedTables &&
-                nativeDefaults.RunningContentContext == null &&
-                (tableNestingDepth > 0 || supportsPositionedTables || nativeDefaults.NoteContentSection != null) &&
                 CanProjectNativeContainedTable(table, options, nativeDefaults, nativeFontMap, tableNestingDepth);
             if (hasNestedTables && !preservesNestedTables && options != null)
                 AddNativeNestedTableLayoutWarning(options, "table");
             bool usesAutoFitLayout = ShouldUseNativeAutoFitTableLayout(
                 table.Node().WChild("tblPr"), tableStyleDefaults);
             var rows = new List<PdfCore.PdfTableCell[]>();
-            var directCellBorders = new Dictionary<(int Row, int Column), WordTableCellBorder>();
+            var directCellBorders = new Dictionary<(int Row, int Column), NativeDirectCellBorders>();
             var cellPaddings = new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>();
             var cellAlignments = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>();
             var cellVerticalAlignments = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeTextVerticalAlignment>();
@@ -80,14 +78,15 @@ namespace OfficeIMO.Word.Pdf {
                         tableColumnCount,
                         visualHeaderRowCount,
                         footerStartRowIndex);
-                    // A table laid out as ordered blocks keeps its drawings in the flow.
-                    Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = flow == null || preservesNestedTables || nativeDefaults.NoteContentSection != null ? null
+                    // The nested tables of an ordered cell bring their own pictures and drawings.
+                    bool ordersBlocks = preservesNestedTables && IsNativeContainedFlowCell(cell);
+                    Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = flow == null || nativeDefaults.NoteContentSection != null ? null
                         : CreateNativeCellDrawings(flow, cell, getMarker, footnoteNumbersById, options, nativeDefaults, nativeFontMap);
                     NativeTableCellEmbeddedContent embeddedContent = CreateNativeTableCellEmbeddedContent(cell, options,
                         // As in the body, a line of pictures alone stands on the leading that its text would carry.
                         paragraph => getMarker?.Invoke(paragraph) != null ? null
                             : MeasureNativePictureLines(paragraph, GetNativeRuns(paragraph, includeInlineContentControls: true), nativeDefaults, nativeFontMap, cellStyleDefaults),
-                        interactiveControls: nativeDefaults.RunningContentContext == null, drawings: drawings);
+                        interactiveControls: nativeDefaults.RunningContentContext == null, drawings: drawings, includeNestedTables: !ordersBlocks);
                     NativeCellText cellText = CreateNativeCellText(
                         cell,
                         footnoteNumbersById,
@@ -107,7 +106,7 @@ namespace OfficeIMO.Word.Pdf {
                         inlineImages: embeddedContent.InlineImages,
                         tableNestingDepth: tableNestingDepth,
                         drawings: drawings,
-                        preserveNestedBlocks: preservesNestedTables && cell.Node().Elements(WordXml.W, "tbl").Any());
+                        preserveNestedBlocks: ordersBlocks, flow: flow);
                     int rowSpan = GetNativeCellRowSpan(cell);
                     nativeCells.Add(new PdfCore.PdfTableCell(
                         cellText.Runs,
@@ -122,15 +121,16 @@ namespace OfficeIMO.Word.Pdf {
                         noWrap: usesAutoFitLayout && WordTableWidthNative.CanDisableCellWrapping(cell) && !cell.WrapText,
                         textRotation: GetNativeCellTextRotation(cell.TextDirection),
                         blocks: cellText.Blocks) {
-                        SuppressEmptyLine = cellText.Runs.Count == 0 && cellText.Paragraphs.Count <= 1 &&
-                            cellText.Blocks == null &&
-                            HasNativeHiddenCellMark(cell),
+                        // The end of a cell takes no line below a nested table, also when that table is hidden.
+                        SuppressEmptyLine = cellText.Blocks != null ? cellText.Blocks.Count == 0 && IsNativeContainedFlowCell(cell)
+                            : cellText.Runs.Count == 0 && cellText.Paragraphs.Count <= 1 && HasNativeHiddenCellMark(cell),
                         OrientedRowTextHeight = GetNativeOrientedCellMarkHeight(cell, cellText.Runs, embeddedContent,
                             nativeDefaults, cellStyleDefaults, nativeFontMap)
                     });
 
-                    if (HasNativeDirectCellBorder(cell.Borders)) {
-                        directCellBorders[(rowIndex, logicalColumnIndex)] = cell.Borders;
+                    NativeDirectCellBorders cellBorders = GetNativeDirectCellBorders(layout, cell, rowIndex, logicalColumnIndex);
+                    if (HasNativeDirectCellBorder(cellBorders)) {
+                        directCellBorders[(rowIndex, logicalColumnIndex)] = cellBorders;
                     }
 
                     global::OfficeIMO.OfficeAlignment cellAlignment = GetNativeCellHorizontalAlignment(cell);
@@ -165,16 +165,17 @@ namespace OfficeIMO.Word.Pdf {
                 nativeFontMap);
             OfficeXmlNode tablePosition = table.PropertiesNode().WChild("tblpPr");
             if (IsNativeFloatingTablePosition(tablePosition)) {
-                style.ConsumesVerticalFlow = false;
-                if (!supportsPositionedTables && options != null) {
+                // A nested table floats in its cell.
+                style.ConsumesVerticalFlow = tableNestingDepth > 0;
+                if (!supportsPositionedTables && tableNestingDepth == 0 && options != null) {
                     AddNativeExportWarning(options,
                         "native-positioned-table-wrap-approximation",
                         "table",
                         "Positioned table wrapping in a flow container without positioned-table support is approximated.");
                 }
-                if (supportsPositionedTables) {
+                if (supportsPositionedTables || tableNestingDepth > 0) {
                     style.Position = CreateNativeTablePosition(tablePosition,
-                        table.PropertiesNode().ChildVal("tblOverlap") != "never");
+                        table.PropertiesNode().ChildVal("tblOverlap") != "never", UsesModernNativeWordLayout(table.Document));
                     // tblpX is a placement coordinate, not a width reservation.
                     style.IndentStart = global::OfficeIMO.OfficeLength.Points(0);
                 }
@@ -218,7 +219,7 @@ namespace OfficeIMO.Word.Pdf {
 
             ApplyNativeTablePercentageWidth(table, layout, style, contentWidth, tableStyleDefaults);
             ApplyNativeTableBorderFrame(table, layout, style, tableStyleDefaults);
-            ApplyNativeUnspacedTableRowMargins(table, layout, style);
+            ApplyNativeUnspacedTableRowMargins(table, layout, style, tableStyleDefaults);
             // An explicit PDF table style retains its presentation placement.
             // Source compatibility geometry applies to the Word-owned style path.
             if (!hasExplicitDefaultTableStyle || ResolveNativeWordTableStyle(table, hasExplicitDefaultTableStyle) != null)
@@ -237,6 +238,10 @@ namespace OfficeIMO.Word.Pdf {
                 tableNestingDepth > 0 ? 0D : GetNativeLegacyFrameMargins(table, layout, style, tableStyleDefaults));
             ApplyNativeColumnWidths(table, layout, style, contentWidth);
             ApplyNativeCellMarginMinimumWidths(layout, style);
+            ApplyNativeAutomaticColumnFit(table, layout, style, contentWidth, tableStyleDefaults,
+                // A table with a style of its own in the document takes nothing from the caller's.
+                hasExplicitDefaultTableStyle && ResolveNativeWordTableStyle(table, hasExplicitDefaultTableStyle) == null
+                    ? options!.PdfOptions!.DefaultTableStyle : null, containedTable: tableNestingDepth > 0);
             style = CreateNativeNoteTableStyle(table, style, nativeDefaults);
 
             if (horizontalAlignments != null) {
@@ -247,7 +252,12 @@ namespace OfficeIMO.Word.Pdf {
                 style.VerticalAlignments = verticalAlignments;
             }
 
-            return new PdfCore.TableBlock(rows, MapNativeTableAlignment(ResolveNativeTableAlignment(table, tableStyleDefaults)), style);
+            var block = new PdfCore.TableBlock(rows, MapNativeTableAlignment(ResolveNativeTableAlignment(table, tableStyleDefaults)), style);
+            if (block.Style is { Position: { } position, BorderFrame.ReserveCellBorderOutsets: true } positioned) {
+                var (tops, bottoms) = PdfCore.PdfWriter.MeasureTableCellBorderFlowOutsets(block);
+                positioned.Position = position.WithBorderOutsets(tops.FirstOrDefault(), bottoms.LastOrDefault());
+            }
+            return block;
         }
 
     }

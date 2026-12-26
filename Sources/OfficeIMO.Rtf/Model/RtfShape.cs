@@ -57,6 +57,11 @@ public sealed partial class RtfShape : IRtfInline, IRtfBlock {
         return builder.ToString();
     }
 
+    /// <summary>The words that WordArt keeps in a shape property instead of a text box.</summary>
+    internal string? ArtText => _properties.LastOrDefault(static property => property.Name == "gtextUNICODE")?.Value is { } text && !string.IsNullOrWhiteSpace(text) ? text : null;
+
+    internal static string[] SplitArtText(string text) => text.Replace("\r\n", "\n").Split('\r', '\n');
+
     internal void AddParsedTextBoxParagraph(RtfParagraph paragraph) {
         _textBoxParagraphs.Add(paragraph ?? throw new ArgumentNullException(nameof(paragraph)));
     }

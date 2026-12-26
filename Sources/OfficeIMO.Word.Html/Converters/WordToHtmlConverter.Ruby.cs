@@ -38,8 +38,21 @@ namespace OfficeIMO.Word.Html {
 
         private static IEnumerable<OfficeXmlNode> VisibleRubyRuns(IDocument htmlDoc, WordParagraph owner,
             OfficeXmlNode source, WordHtmlExportOptions options) {
-            var runs = source.ModelChildren("r").Select(r => owner._document.RunView(owner.Node(), r));
-            return VisibleRuns(htmlDoc, runs, options).Select(r => r.RunNode());
+            // The base and the annotation can hold fields and links; a field shows its result only.
+            var fields = new WordComplexFieldRunVisibility();
+            foreach (OfficeXmlNode run in RubyRuns(source)) {
+                OfficeXmlNode visible = fields.GetVisibleRun(run, out _);
+                if (visible.Exists && VisibleRuns(htmlDoc, new[] { owner._document.RunView(owner.Node(), run) }, options).Any()) yield return visible;
+            }
+        }
+
+        private static IEnumerable<OfficeXmlNode> RubyRuns(OfficeXmlNode container) {
+            foreach (OfficeXmlNode child in container.SelectedChildren()) {
+                if (child.IsW("r")) yield return child;
+                else if (child.NamespaceId == WordXml.W && child.LocalName is not ("del" or "moveFrom")) {
+                    foreach (OfficeXmlNode run in RubyRuns(child)) yield return run;
+                }
+            }
         }
 
         private static void AppendRubyRuns(
@@ -48,7 +61,7 @@ namespace OfficeIMO.Word.Html {
             IEnumerable<OfficeXmlNode> source,
             WordHtmlExportOptions options) {
             foreach (OfficeXmlNode run in source) {
-                INode node = htmlDoc.CreateTextNode(run.InnerText);
+                INode node = htmlDoc.CreateTextNode(WordParagraph.ReadVisibleText(run));
                 OfficeXmlNode properties = run.ModelChild("rPr");
                 if (properties.IsNone) {
                     target.AppendChild(node);

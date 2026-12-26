@@ -507,12 +507,18 @@ public partial class PdfDocumentReadResultTests {
                 p.AddHyperlink("here", "https://officeimo.com/download");
                 p.AddText(".");
             })
+            .Paragraph(p => {
+                p.AddHyperlink("foo", "https://officeimo.com/foo");
+                p.AddText("_bar_");
+                p.AddHyperlink("baz", "https://officeimo.com/baz");
+            })
             .ToBytes();
 
         string markdown = PdfDocumentReadResult.Load(pdf).ExtractMarkdown(new PdfLogicalMarkdownOptions { IncludeLinkAnnotations = true });
 
         Assert.Contains("Compare the report with the updated [report](https://officeimo.com/report) before release.", markdown, StringComparison.Ordinal);
         Assert.Contains("Read [here](https://officeimo.com/read) and download [here](https://officeimo.com/download).", markdown, StringComparison.Ordinal);
+        Assert.Contains(@"[foo](https://officeimo.com/foo)\_bar\_[baz](https://officeimo.com/baz)", markdown, StringComparison.Ordinal);
     }
 
     [Fact]

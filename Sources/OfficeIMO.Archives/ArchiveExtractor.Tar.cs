@@ -15,8 +15,7 @@ internal static partial class ArchiveExtractor {
                      (member, path) => limits.LinkPlan.Add(limits.Links, path, member.Kind, member.LinkTarget, "TAR"))) {
             token.ThrowIfCancellationRequested();
             using var payload = entry.OpenPayload(tar.Stream, token);
-            WriteStream(staging, path, payload, entry.Length, limits, files, ref total, token);
-            ApplyFileMetadata(staging, path, entry.LastWriteTime, entry.Mode, limits);
+            WriteStream(staging, path, payload, entry.Length, limits, files, ref total, token, entry.LastWriteTime, entry.Mode);
         }
         PublishDirectories(staging, directories, token);
     }
@@ -33,7 +32,6 @@ internal static partial class ArchiveExtractor {
         if (new ArchivePaths(limits).Select(name) is not { } path) return;
         limits.Operation.Select(length);
         content.Stream.Position = 0;
-        WriteStream(staging, path, content.Stream, length, limits, files, ref total, token);
-        ApplyFileMetadata(staging, path, content.GZip?.ModificationTime, null, limits);
+        WriteStream(staging, path, content.Stream, length, limits, files, ref total, token, content.GZip?.ModificationTime);
     }
 }

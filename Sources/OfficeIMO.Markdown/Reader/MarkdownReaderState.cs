@@ -200,6 +200,7 @@ public sealed class MarkdownReaderState {
     internal bool LastInputLineIsContent { get; set; }
     internal bool HasSyntheticTerminalLine { get; set; }
     internal MarkdownSourceTextMap? SourceTextMap { get; set; }
+    // Columns the containers of the list being parsed take up, when its lines still carry them.
     internal int ListMarkerIndentOffset { get; set; }
     internal bool UseRelativeListMarkerIndent { get; set; }
     /// <summary>Whether this parse is producing the source-backed syntax representation.</summary>

@@ -16,13 +16,14 @@ namespace OfficeIMO.Word {
         /// <returns>
         /// The created field. <see cref="UpdateField"/> is set only when Word would otherwise keep showing the placeholder
         /// result, because Word asks a question each time it opens a file with a field marked for update.
+        /// Saving fills in a field that shows a document property or variable and clears that mark once the property is set.
         /// </returns>
         public static WordField AddField(WordParagraph paragraph, WordFieldType wordFieldType, WordFieldFormat? wordFieldFormat = null, string? customFormat = null, bool advanced = false, List<string>? parameters = null) {
             OfficeXmlNode parent = paragraph.EditParagraphForField();
             string instruction = GenerateField(wordFieldType, wordFieldFormat, customFormat, parameters);
-            string? mergeName = wordFieldType == WordFieldType.MergeField ? MergeFieldName.Match(instruction).Groups[1].Value.Trim('"') : null;
+            string? mergeName = wordFieldType == WordFieldType.MergeField ? new WordFieldParser(instruction).Instructions.FirstOrDefault()?.Trim('"') : null;
             // An unmerged MERGEFIELD shows its name in guillemets, as in Word.
-            string text = string.IsNullOrEmpty(mergeName) ? "[Document " + wordFieldType + "]" : "«" + mergeName + "»";
+            string text = string.IsNullOrEmpty(mergeName) ? WordFieldUpdater.PlaceholderText(wordFieldType) : "«" + mergeName + "»";
             WordField field;
             if (advanced) {
                 var runs = new List<OfficeXmlNode>(5) {
@@ -44,12 +45,12 @@ namespace OfficeIMO.Word {
                 model.NoteBodyFieldAdded();
             paragraph.RememberAuthoredField(field);
             field._authoringParagraph = paragraph;
-            if (string.IsNullOrEmpty(mergeName) && !IsRefreshedOnOpen(wordFieldType, parent)) field.UpdateField = true;
+            if (string.IsNullOrEmpty(mergeName) && !IsRefreshedOnOpen(wordFieldType, parent)) {
+                field.SetFlag("dirty", WordFieldUpdater.PlaceholderMark);
+                if (WordFieldUpdater.ShowsDocumentProperty(wordFieldType)) paragraph._document.RememberPropertyField(field.UpdateMarker);
+            }
             return field;
         }
-
-        // The whole first argument, quoted or up to the next space or switch.
-        private static readonly System.Text.RegularExpressions.Regex MergeFieldName = new(@"^\s*MERGEFIELD\s+(""[^""]+""|[^\s""\\]+)");
 
         /// <summary>Whether Word calculates the field each time it opens the document, without being asked to.</summary>
         private static bool IsRefreshedOnOpen(WordFieldType type, OfficeXmlNode parent) {

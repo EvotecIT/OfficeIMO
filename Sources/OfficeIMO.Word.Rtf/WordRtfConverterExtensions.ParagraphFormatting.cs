@@ -7,15 +7,17 @@ public static partial class WordRtfConverterExtensions {
         CopyParagraphStyleAndNumbering(source, destination, document);
         CopyTabStops(source, destination);
         CopyParagraphLayout(source, destination);
+        CopyInheritedParagraphFormatting(source, destination, document);
 
-        string shading = source.ShadingFillValue;
+        OfficeXmlNode shadingNode = source.ParagraphPropertiesNode().ModelChild("shd");
+        string? shading = WordRunFormatting.ResolveShadingBackgroundColorHex(shadingNode, source._document) ?? source.ShadingFillValue;
         if (!string.IsNullOrWhiteSpace(shading) &&
             !string.Equals(shading, "auto", StringComparison.OrdinalIgnoreCase) &&
-            TryParseHexColor(shading, out byte red, out byte green, out byte blue)) {
+            TryParseHexColor(shading!, out byte red, out byte green, out byte blue)) {
             destination.BackgroundColorIndex = GetOrAddColor(document, red, green, blue);
         }
 
-        string? foreground = source.ParagraphPropertiesNode().ModelChild("shd").WAttr("color");
+        string? foreground = WordRunFormatting.ResolveShadingForegroundColorHex(shadingNode, source._document);
         if (!string.IsNullOrWhiteSpace(foreground) &&
             !string.Equals(foreground, "auto", StringComparison.OrdinalIgnoreCase) &&
             TryParseHexColor(foreground!, out red, out green, out blue)) {
@@ -23,17 +25,19 @@ public static partial class WordRtfConverterExtensions {
         }
 
         CopyParagraphShadingPattern(source.ShadingPattern, destination);
-        CopyParagraphBorder(source.Borders.TopStyle, source.Borders.TopSize, source.Borders.TopColorValue, destination.TopBorder, document);
-        CopyParagraphBorder(source.Borders.LeftStyle, source.Borders.LeftSize, source.Borders.LeftColorValue, destination.LeftBorder, document);
-        CopyParagraphBorder(source.Borders.BottomStyle, source.Borders.BottomSize, source.Borders.BottomColorValue, destination.BottomBorder, document);
-        CopyParagraphBorder(source.Borders.RightStyle, source.Borders.RightSize, source.Borders.RightColorValue, destination.RightBorder, document);
+        CopyParagraphBorder(source.Borders.TopStyle, source.Borders.TopSize, source.Borders.TopSpace, source.Borders.TopColorValue, destination.TopBorder, document);
+        CopyParagraphBorder(source.Borders.LeftStyle, source.Borders.LeftSize, source.Borders.LeftSpace, source.Borders.LeftColorValue, destination.LeftBorder, document);
+        CopyParagraphBorder(source.Borders.BottomStyle, source.Borders.BottomSize, source.Borders.BottomSpace, source.Borders.BottomColorValue, destination.BottomBorder, document);
+        CopyParagraphBorder(source.Borders.RightStyle, source.Borders.RightSize, source.Borders.RightSpace, source.Borders.RightColorValue, destination.RightBorder, document);
+        CopyWordBorder(source.Borders.Edge("between"), destination.BetweenBorder, source._document, document);
     }
 
-    private static void CopyParagraphBorder(WordBorderStyle? style, OfficeLength? width, string? colorHex, RtfParagraphBorder destination, RtfDocument document) {
-        destination.DirectStyle = style.HasValue ? ToRtfParagraphBorderStyle(style) : null;
+    private static void CopyParagraphBorder(WordBorderStyle? style, OfficeLength? width, OfficeLength? space, string? colorHex, RtfParagraphBorder destination, RtfDocument document) {
+        destination.DirectStyle = style.HasValue ? ToRtfBorderStyle(style!.Value.ToOpenXmlToken()) : null;
         if (width.HasValue) {
             destination.WidthTwips = checked((int)Math.Round(width.Value.ToPoints() * 20D, MidpointRounding.AwayFromZero));
         }
+        destination.Space = space;
 
         if (!string.IsNullOrWhiteSpace(colorHex) &&
             !string.Equals(colorHex, "auto", StringComparison.OrdinalIgnoreCase) &&
@@ -47,13 +51,14 @@ public static partial class WordRtfConverterExtensions {
         // Preserve the difference between inherited direction and an explicit LTR override.
         // If there is no corresponding Word style, materialize the implicit RTF default instead.
         var directDirection = source.Direction;
+        RtfParagraphFrame? replacedFrame = source.Frame.HasAnyValue ? document.GetStyleFrame(source.StyleId ?? 0) : null;
         source = document.GetParagraphFormatting(source);
         ApplyParagraphStyleAndNumbering(destination, source, document, projectedNumberId);
         // The common formatting path receives effective style tabs, including
         // paragraphs in tables, notes and running stories.
         ApplyTabStops(destination, source, document);
         bool inheritsStyle = source.StyleId.HasValue && HasRtfStyle(document, source.StyleId.Value, RtfStyleKind.Paragraph);
-        ApplyParagraphLayout(destination, source, inheritsStyle ? directDirection : source.Direction);
+        ApplyParagraphLayout(destination, source, inheritsStyle ? directDirection : source.Direction, replacedFrame);
 
         if (source.BackgroundColorIndex.HasValue) {
             string? color = GetColorHex(document, source.BackgroundColorIndex.Value);
@@ -77,10 +82,14 @@ public static partial class WordRtfConverterExtensions {
             shading.SetAttribute(WordXml.W, "val", pattern.Value.ToOpenXmlToken());
         }
 
-        ApplyParagraphBorder(source.TopBorder, style => destination.Borders.TopStyle = style, width => destination.Borders.TopSize = width.HasValue ? OfficeLength.Points(width.Value / 8D) : null, color => destination.Borders.TopColorValue = color, document);
-        ApplyParagraphBorder(source.LeftBorder, style => destination.Borders.LeftStyle = style, width => destination.Borders.LeftSize = width.HasValue ? OfficeLength.Points(width.Value / 8D) : null, color => destination.Borders.LeftColorValue = color, document);
-        ApplyParagraphBorder(source.BottomBorder, style => destination.Borders.BottomStyle = style, width => destination.Borders.BottomSize = width.HasValue ? OfficeLength.Points(width.Value / 8D) : null, color => destination.Borders.BottomColorValue = color, document);
-        ApplyParagraphBorder(source.RightBorder, style => destination.Borders.RightStyle = style, width => destination.Borders.RightSize = width.HasValue ? OfficeLength.Points(width.Value / 8D) : null, color => destination.Borders.RightColorValue = color, document);
+        ApplyParagraphBorder(source.TopBorder, style => destination.Borders.TopStyle = style, width => destination.Borders.TopSize = width.HasValue ? OfficeLength.Points(width.Value / 8D) : null, space => destination.Borders.TopSpace = space, color => destination.Borders.TopColorValue = color, document);
+        ApplyParagraphBorder(source.LeftBorder, style => destination.Borders.LeftStyle = style, width => destination.Borders.LeftSize = width.HasValue ? OfficeLength.Points(width.Value / 8D) : null, space => destination.Borders.LeftSpace = space, color => destination.Borders.LeftColorValue = color, document);
+        ApplyParagraphBorder(source.BottomBorder, style => destination.Borders.BottomStyle = style, width => destination.Borders.BottomSize = width.HasValue ? OfficeLength.Points(width.Value / 8D) : null, space => destination.Borders.BottomSpace = space, color => destination.Borders.BottomColorValue = color, document);
+        ApplyParagraphBorder(source.RightBorder, style => destination.Borders.RightStyle = style, width => destination.Borders.RightSize = width.HasValue ? OfficeLength.Points(width.Value / 8D) : null, space => destination.Borders.RightSpace = space, color => destination.Borders.RightColorValue = color, document);
+        if (source.BetweenBorder.HasAnyValue) {
+            OfficeXmlNode borders = GetOrAddParagraphProperties(destination).GetOrAddChild(WordXml.W, "pBdr", WPPrView.Order);
+            borders.Append(CreateWordParagraphBorder(borders, "between", source.BetweenBorder, document));
+        }
     }
 
     private static void CopyParagraphShadingPattern(WordShadingPattern? source, RtfParagraph destination) {
@@ -238,7 +247,7 @@ public static partial class WordRtfConverterExtensions {
         }
     }
 
-    private static void ApplyParagraphBorder(RtfParagraphBorder source, Action<WordBorderStyle?> setStyle, Action<uint?> setWidth, Action<string?> setColor, RtfDocument document) {
+    private static void ApplyParagraphBorder(RtfParagraphBorder source, Action<WordBorderStyle?> setStyle, Action<uint?> setWidth, Action<OfficeLength?> setSpace, Action<string?> setColor, RtfDocument document) {
         if (!source.HasAnyValue) {
             return;
         }
@@ -247,6 +256,8 @@ public static partial class WordRtfConverterExtensions {
         if (source.WidthTwips.HasValue && source.WidthTwips.Value >= 0) {
             setWidth(ToWordBorderSize(source.WidthTwips.Value));
         }
+        // Word stores this distance in whole points up to 31.
+        if (source.Space is { } space) setSpace(OfficeLength.Points(Math.Min(31D, Math.Max(0D, Math.Round(space.ToPoints())))));
 
         if (source.ColorIndex.HasValue) {
             string? color = GetColorHex(document, source.ColorIndex.Value);
@@ -254,15 +265,6 @@ public static partial class WordRtfConverterExtensions {
                 setColor(color);
             }
         }
-    }
-
-    private static RtfBorderStyle ToRtfParagraphBorderStyle(WordBorderStyle? value) {
-        if (value == WordBorderStyle.Double) return RtfBorderStyle.Double;
-        if (value == WordBorderStyle.Dotted) return RtfBorderStyle.Dotted;
-        if (value == WordBorderStyle.Dashed) return RtfBorderStyle.Dashed;
-        if (value == WordBorderStyle.Nil || value == WordBorderStyle.None) return RtfBorderStyle.None;
-        if (value == WordBorderStyle.Single) return RtfBorderStyle.Single;
-        return RtfBorderStyle.None;
     }
 
     private static WordBorderStyle? ToWordParagraphBorderStyle(RtfBorderStyle value) {

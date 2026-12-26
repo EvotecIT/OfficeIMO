@@ -1,0 +1,49 @@
+name: Compile after merge
+
+# Two pull requests can each pass their checks and still not compile together. The full .NET run on master waits for the
+# run before it and is dropped when another merge follows, and the quicker checks compile only some libraries. This
+# compiles every library a merge affects, within minutes, and each merge gets its own result.
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: Affected libraries
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BUILD_CONFIGURATION: Release
+      # The full run covers the other frameworks and the code analyzers.
+      OfficeIMOBuildTargetFramework: net10.0
+      OfficeIMOAnalyzedSeparately: 'true'
+      # Without netstandard2.0, restore reports the packages only that framework needs as unnecessary.
+      RestoreEnablePackagePruning: 'false'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: ./.github/actions/nuget-cache
+      - name: Compile the libraries this merge affects
+        shell: pwsh
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # select.py treats every push as a full run when it can read the event.
+          $env:GITHUB_EVENT_PATH = ''
+          $selection = Join-Path $env:RUNNER_TEMP 'selection.json'
+          git fetch --no-tags --depth=1 origin $env:BEFORE
+          $scope = $LASTEXITCODE -eq 0 ? @('--base', $env:BEFORE) : @('--full')
+          $PSNativeCommandUseErrorActionPreference = $true
+          python3 Build/Ci/select.py @scope --output $selection | Out-Null
+          $projects = (Get-Content -Raw $selection | ConvertFrom-Json).projects
+          if (!$projects) { Write-Host 'This merge affects no project.'; return }
+          Write-Host "$($projects.Count) affected projects."
+          ./Build/Ci/Invoke-PrBuild.ps1 -ProjectsJson (ConvertTo-Json -Compress @($projects))
