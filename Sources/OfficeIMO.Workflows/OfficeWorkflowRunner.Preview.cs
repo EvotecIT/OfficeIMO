@@ -32,7 +32,8 @@ public sealed partial class OfficeWorkflowRunner {
                 Path.Combine(Path.GetTempPath(), "officeimo-preview." + extension), null, null, route,
                 OfficeFileConflictPolicy.Fail, OfficeConversionProfile.Faithful,
                 new OfficeOperationLimits { MaxInputBytes = 128L * 1024 * 1024, MaxOutputBytes = 128L * 1024 * 1024 },
-                new PdfLoadOptions(), new PdfLoadOptions(), new PdfLoadOptions());
+                new PdfLoadOptions(), new PdfLoadOptions(), new PdfLoadOptions(),
+                Registration: IWork.IWorkWorkflow.DefaultRegistrations.FirstOrDefault(item => item.RouteId == route.Id));
             pdfBytes = Convert(request, bytes, diagnostics, cancellationToken,
                 htmlResourceSnapshots: new Dictionary<string, byte[]>()).Bytes!;
         }

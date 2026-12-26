@@ -4,9 +4,14 @@ public static partial class OfficeChartDrawingRenderer {
     private static void AddBubbleMarker(OfficeDrawing drawing, OfficeSeries series,
         int pointIndex, OfficePoint center, double maximumBubbleSize,
         double maximumDiameter, OfficeChartBubbleSizeMode sizeMode,
-        OfficeColor color) {
-        double diameter = GetBubbleDiameter(series, pointIndex, maximumBubbleSize, maximumDiameter, sizeMode);
+        OfficeColor color, bool showNegative) {
+        double diameter = GetBubbleDiameter(series, pointIndex, maximumBubbleSize, maximumDiameter, sizeMode, showNegative);
         if (diameter <= 0D) {
+            return;
+        }
+        if (series.BubbleSizes![pointIndex] < 0D) {
+            AddShape(drawing, OfficeShape.Ellipse(diameter, diameter), center.X - diameter / 2D, center.Y - diameter / 2D,
+                OfficeColor.White, OfficeColor.Black, 0.75D);
             return;
         }
         double outlineWidth = series.ShowMarkerOutline
@@ -22,9 +27,9 @@ public static partial class OfficeChartDrawingRenderer {
 
     /// <summary>The diameter of a bubble, or zero when the point has none.</summary>
     private static double GetBubbleDiameter(OfficeSeries series, int pointIndex, double maximumBubbleSize,
-        double maximumDiameter, OfficeChartBubbleSizeMode sizeMode) {
+        double maximumDiameter, OfficeChartBubbleSizeMode sizeMode, bool showNegative) {
         if (series.BubbleSizes == null || pointIndex < 0 || pointIndex >= series.BubbleSizes.Count || maximumBubbleSize <= 0D) return 0D;
-        double size = series.BubbleSizes[pointIndex];
+        double size = showNegative ? Math.Abs(series.BubbleSizes[pointIndex]) : series.BubbleSizes[pointIndex];
         if (!(size > 0D)) return 0D;
         double ratio = Math.Min(1D, size / maximumBubbleSize);
         return maximumDiameter * (sizeMode == OfficeChartBubbleSizeMode.Width ? ratio : Math.Sqrt(ratio));
@@ -92,16 +97,37 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static double GetBubbleMaximumDiameter(OfficeChartSnapshot snapshot,
         double plotWidth, double plotHeight) =>
-        GetMaximumBubbleSize(snapshot.Data.Series) > 0D
+        GetMaximumBubbleSize(snapshot.Data.Series, showNegative: false) > 0D
             ? GetMaximumBubbleDiameter(plotWidth, plotHeight,
                 snapshot.BubbleScalePercent)
             : 0D;
+
+    // Office leaves this much of the chart free beside the title and the legend, and a little more beside the plot.
+    private const double OfficeBubbleMargin = 10.5D;
+    private const double OfficeBubblePlotMargin = 22.2D;
+
+    // Office keeps this much more height for a title and a legend above or below than this renderer does.
+    private const double OfficeTitleExtraHeight = 3D;
+    private const double OfficeLegendExtraHeight = 2D;
+
+    /// <summary>Sizes the largest bubble of a chart read from a file by the shorter side left beside its title and legend,
+    /// and widens the automatic axes by its radius.</summary>
+    private static OfficeChartPlotDetails WithOfficeBubbles(OfficeChartPlotDetails details, OfficeChartSnapshot snapshot, double width, double height) {
+        if (!GetRenderableScatterSeries(snapshot).Any(item => item.Series.BubbleSizes != null)) return details;
+        double side = Math.Min(width, height);
+        // A small chart keeps visible bubbles.
+        double available = Math.Max(side / 2D, side - OfficeBubbleMargin);
+        double diameter = available * 3D * snapshot.BubbleScalePercent / (3D * snapshot.BubbleScalePercent + 1000D);
+        double plot = Math.Max(side / 2D, side - OfficeBubblePlotMargin);
+        return details with { BubbleDiameter = diameter, BubbleAxisMargin = diameter / 2D / Math.Max(1D, plot - diameter) };
+    }
 
     private static void GetBubblePlotPadding(
         OfficeChartSnapshot snapshot, double maximumBubbleDiameter,
         double plotWidth, double plotHeight,
         out double horizontalPadding, out double verticalPadding) {
-        double requestedPadding = maximumBubbleDiameter > 0D
+        // The axes of a chart read from a file reach past the bubbles instead.
+        double requestedPadding = maximumBubbleDiameter > 0D && snapshot.Layout.PlotDetails?.OfficeAxisSteps != true
             ? maximumBubbleDiameter / 2D +
               GetMaximumBubbleOutlineWidth(snapshot.Data.Series) / 2D
             : 0D;
@@ -128,13 +154,14 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static double GetMaximumBubbleSize(
-        System.Collections.Generic.IReadOnlyList<OfficeSeries> series) {
+        System.Collections.Generic.IReadOnlyList<OfficeSeries> series, bool showNegative) {
         double maximum = 0D;
         for (int seriesIndex = 0; seriesIndex < series.Count; seriesIndex++) {
-            IReadOnlyList<double>? sizes = series[seriesIndex].BubbleSizes;
-            if (sizes == null) continue;
-            for (int pointIndex = 0; pointIndex < sizes.Count; pointIndex++) {
-                maximum = Math.Max(maximum, sizes[pointIndex]);
+            OfficeSeries item = series[seriesIndex];
+            foreach (IReadOnlyList<double>? sizes in new[] { item.BubbleSizes, item.UnpairedBubbleSizes }) {
+                if (sizes == null) continue;
+                for (int pointIndex = 0; pointIndex < sizes.Count; pointIndex++)
+                    maximum = Math.Max(maximum, showNegative ? Math.Abs(sizes[pointIndex]) : sizes[pointIndex]);
             }
         }
         return maximum;

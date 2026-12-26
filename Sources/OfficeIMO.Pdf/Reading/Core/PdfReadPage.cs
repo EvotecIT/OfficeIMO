@@ -1255,6 +1255,8 @@ public sealed partial class PdfReadPage {
             TryGetFont(fontRes, out PdfFontResource? font) &&
             string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal) &&
             (font.Encoding is "Identity-H" or "Identity-V" || font.PredefinedCMap != null) ? font : null;
+        bool IsSimpleFont(string fontRes) =>
+            TryGetFont(fontRes, out PdfFontResource? font) && font.FontSubtype is "Type1" or "MMType1" or "TrueType" or "Type3";
         // Spans read the drawing family from the font when a caller asks for it, so plain text never hashes programs.
         PdfFontResource? ResolveDrawingFont(string fontRes) =>
             TryGetFont(fontRes, out PdfFontResource? font) ? font : null;
@@ -1423,6 +1425,7 @@ public sealed partial class PdfReadPage {
                 onActualTextForm: (offset, state) => actualTextForms[offset] = state,
                 onCompletedDrawingScope: onCompletedDrawingScope,
                 twoByteFontForResource: ResolveTwoByteFont,
+                isSimpleFontForResource: IsSimpleFont,
                 retainEditingEvidence: retainEditingEvidence,
                 formInvocations: formInvocations,
                 operatorVisitor: operatorVisitor,
@@ -1662,7 +1665,8 @@ public sealed partial class PdfReadPage {
                     invocation.InlineImage.Stream,
                     resources,
                     invocation.PaintOrder,
-                    fillPattern: invocation.FillPattern,
+                    fillPattern: pageContentBudget.ResolveImageMaskPattern(invocation.FillPattern, resources,
+                        invocation.InlineImage.Stream.Dictionary, contentNestingDepth),
                     effectiveResources: resources,
                     authoredBlendMode: invocation.AuthoredBlendMode,
                     hasUnsupportedBlendMode: invocation.HasUnsupportedBlendMode,
@@ -1701,7 +1705,8 @@ public sealed partial class PdfReadPage {
                     invocation.FillColor,
                     invocation.FillOpacity,
                     paintOrder: invocation.PaintOrder,
-                    fillPattern: invocation.FillPattern,
+                    fillPattern: pageContentBudget.ResolveImageMaskPattern(invocation.FillPattern, resources,
+                        imageStream!.Dictionary, contentNestingDepth),
                     effectiveResources: resources,
                     authoredBlendMode: invocation.AuthoredBlendMode,
                     hasUnsupportedBlendMode: invocation.HasUnsupportedBlendMode,
@@ -2201,15 +2206,14 @@ public sealed partial class PdfReadPage {
 
     private string? FormatBoundingBoxClipPrefix(PdfDictionary? formDict) {
         if (formDict is null ||
-            !TryReadBox(formDict.Items.TryGetValue("BBox", out PdfObject? bboxObject) ? bboxObject : null, out (double X1, double Y1, double X2, double Y2) bbox)) {
+            !TryReadRectangle(formDict.Items.TryGetValue("BBox", out PdfObject? bboxObject) ? bboxObject : null,
+                out (double X1, double Y1, double X2, double Y2) bbox, allowEmpty: true)) {
             return null;
         }
 
+        // A box without an area clips everything away, as a clip with an empty path does.
         double width = bbox.X2 - bbox.X1;
         double height = bbox.Y2 - bbox.Y1;
-        if (width <= 0D || height <= 0D) {
-            return null;
-        }
 
         return string.Format(
             System.Globalization.CultureInfo.InvariantCulture,
@@ -2700,7 +2704,7 @@ public sealed partial class PdfReadPage {
         return TryGetNormalAppearanceStream(annotation, out _);
     }
 
-    private bool TryReadRectangle(PdfObject? obj, out (double X1, double Y1, double X2, double Y2) rect) {
+    private bool TryReadRectangle(PdfObject? obj, out (double X1, double Y1, double X2, double Y2) rect, bool allowEmpty = false) {
         rect = default;
         var array = ResolveArray(obj);
         if (array is null || array.Items.Count < 4) {
@@ -2722,8 +2726,7 @@ public sealed partial class PdfReadPage {
             double.IsNaN(right) || double.IsInfinity(right) ||
             double.IsNaN(bottom) || double.IsInfinity(bottom) ||
             double.IsNaN(top) || double.IsInfinity(top) ||
-            right <= left ||
-            top <= bottom) {
+            !allowEmpty && (right <= left || top <= bottom)) {
             return false;
         }
 
@@ -3208,6 +3211,7 @@ public sealed partial class PdfReadPage {
                     (long)_page._limits.MaxPageContentBytes + 1L);
             }
 
+            if (stream.IsType3Glyph) decoded = PdfType3GlyphContent.IgnoreShapeColors(decoded, _page._limits, CancellationToken);
             Charge(decoded.LongLength);
             (_decodedStreams ??= new Dictionary<PdfStream, byte[]>())[stream] = decoded;
             return decoded;

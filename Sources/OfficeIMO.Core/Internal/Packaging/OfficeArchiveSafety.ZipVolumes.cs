@@ -72,7 +72,7 @@ internal static partial class OfficeArchiveSafety {
                     try {
                         // Relative offsets already establish a lower bound before any member metadata is read.
                         if (end.Bias > maximumPrefixBytes)
-                            throw new InvalidDataException("The ZIP prefix exceeds the enabled bounds.");
+                            throw PrefixTooLong(end.Bias, maximumPrefixBytes);
                         if (end.TotalEntries > (ulong)entryLimit) {
                             if (competingEnd || first.HasValue && second.HasValue) {
                                 // Rule out impossible directory framing without admitting extra entries.
@@ -302,6 +302,9 @@ internal static partial class OfficeArchiveSafety {
         return (nameLength, extraLength, recordLength);
     }
 
+    private static InvalidDataException PrefixTooLong(long length, int maximum) => new(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+        "The ZIP archive has {0} bytes in front of it, more than the {1} that ArchiveReaderOptions.MaxPrefixBytes allows.", length, maximum));
+
     private static void ValidateZipVolumeMembers(Stream source, List<ZipCentralDirectoryRecord> records, ZipVolumeEnd end,
         int maximumPrefixBytes, bool splitMarker, CancellationToken token, ref long remainingMetadata, long maximumMetadataBytes) {
         var order = new int[records.Count];
@@ -311,8 +314,9 @@ internal static partial class OfficeArchiveSafety {
         bool marked = splitMarker && first == 4 && end.Bias == 0 && end.Layout.EndOfDisk(0) >= 4;
         long prefixLength = marked ? 0 : first;
         bool prefixed = prefixLength != 0;
-        if (prefixed && (prefixLength > maximumPrefixBytes || !end.Layout.AllowsPrefix || end.Zip64 && order.Length == 0))
-            throw new InvalidDataException("The ZIP prefix exceeds the enabled bounds or uses an unsupported profile.");
+        if (prefixed && (!end.Layout.AllowsPrefix || end.Zip64 && order.Length == 0))
+            throw new InvalidDataException("The ZIP archive has data in front of it, which is not supported for this kind of ZIP.");
+        if (prefixLength > maximumPrefixBytes) throw PrefixTooLong(prefixLength, maximumPrefixBytes);
         if (end.Bias != 0 && end.Bias != prefixLength)
             throw new InvalidDataException("ZIP offsets must include the complete prefix or be relative to the embedded archive.");
 

@@ -57,7 +57,7 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
     /// <summary>
     /// Reads the data labels of every chart group into one shared label layout. Series-level labels
     /// override their group's settings element by element; per-point labels that only delete or repeat
-    /// the series label are kept as point selections. Bubbles whose cells <paramref name="visibility"/> hides have no
+    /// the series label are kept as point selections. Points whose cells <paramref name="visibility"/> hides have no
     /// say in the labels, and the labels of the others follow them to their drawn positions.
     /// </summary>
     internal static LabelLayout ReadLabels(OfficeXmlNode chart, OfficeXmlNode scheme = default, SourceVisibility? visibility = null) {
@@ -90,8 +90,11 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 if (series.LocalName != "ser") continue;
                 uint key = series.Child(NsC, "idx").UIntVal() ?? (uint)position;
                 position++;
-                int[]? shown = bubble ? SourceVisibility.VisibleOffsets(visibility, series.Child(NsC, "yVal")) : null;
-                if (shown?.Length == 0) continue;
+                OfficeXmlNode values = series.Child(NsC, "val");
+                int[]? shown = SourceVisibility.VisibleOffsets(visibility, values.IsNone ? series.Child(NsC, "yVal") : values);
+                // Without any value, X or bubble size no point of the series is drawn. Bubbles with text for X are counted instead.
+                bool countsPoints = bubble && !CachePoints(series.Child(NsC, "xVal"), numeric: true).Any();
+                if (new[] { "val", "xVal", "yVal", "bubbleSize" }.Any(name => (name != "xVal" || !countsPoints) && SourceVisibility.VisibleOffsets(visibility, series.Child(NsC, name))?.Length == 0)) continue;
                 OfficeXmlNode seriesLabels = series.Child(NsC, "dLbls");
                 LabelLayout effective = seriesLabels.IsNone ? group : ReadLabelSet(chart, seriesLabels, group, radial, scheme);
                 if (effective.Visible) {

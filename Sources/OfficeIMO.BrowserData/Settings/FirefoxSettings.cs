@@ -21,6 +21,7 @@ internal static class FirefoxSettings {
         // Of the account's name only whether there is one is kept.
         FirefoxPreferences stored = FirefoxPreferences.Parse(text, Allowed, SyncAccount);
         if (stored.IsDamaged) findings.Add("A part of the settings file is damaged, so some settings may be missing", FileName);
+        if (stored.HasMarker == null) values.Damaged(SyncAccount);
         var settings = new BrowserSettingsInfo(profile) {
             // Firefox separates several home pages with a bar.
             HomePages = Text(HomePage) is { } pages ? values.Addresses(pages.Split('|'), wereJoined: true) : null,
@@ -32,7 +33,7 @@ internal static class FirefoxSettings {
             SavesPasswords = Flag(Passwords),
             SavesFormData = Flag(Forms),
             // Firefox itself takes a missing name as "not set up". After damage it could be missing for another reason.
-            IsSyncOn = stored.HasMarker ? true : stored.IsDamaged ? null : false,
+            IsSyncOn = stored.HasMarker == false && stored.IsDamaged ? null : stored.HasMarker,
             IsSafeBrowsingOn = SafeBrowsing(),
             SearchEngine = SearchEngine(profile, options, findings, cancellationToken)
         };
@@ -97,8 +98,8 @@ internal sealed class FirefoxPreferences {
     /// <summary>Whether a part of the file couldn't be understood.</summary>
     internal bool IsDamaged { get; private set; }
 
-    /// <summary>Whether the marker setting has any value.</summary>
-    internal bool HasMarker { get; private set; }
+    /// <summary>Whether the marker setting has a text, or null when its value is something else.</summary>
+    internal bool? HasMarker { get; private set; } = false;
 
     internal static FirefoxPreferences Parse(string text, HashSet<string> allowed, string marker) {
         var preferences = new FirefoxPreferences(text);
@@ -134,7 +135,7 @@ internal sealed class FirefoxPreferences {
         if (!Skip(',') || !Space() || !Token(out start, out end) || !Skip(')') || !Skip(';')) return false;
         // The last line for a name counts, as in Firefox.
         if (allowed.Contains(name)) _values[name] = _text.Substring(start, end - start);
-        else if (name == marker) HasMarker = end - start > 2;
+        else if (name == marker) HasMarker = _text[start] is '"' or '\'' ? end - start > 2 : null;
         return true;
     }
 

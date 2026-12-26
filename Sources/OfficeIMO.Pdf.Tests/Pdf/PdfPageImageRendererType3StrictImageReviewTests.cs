@@ -102,7 +102,7 @@ public partial class PdfPageImageRendererTests {
             "trailer\n<< /Root 1 0 R >>\n%%EOF"
         });
 
-        AssertType3FallsBackWithoutNativeShapes(Encoding.ASCII.GetBytes(pdfText));
+        AssertType3ReportsIncompleteGlyph(Encoding.ASCII.GetBytes(pdfText));
     }
 
     [Theory]
@@ -122,12 +122,12 @@ public partial class PdfPageImageRendererTests {
     [InlineData("/Filter []")]
     [InlineData("/Filter [/FlateDecode 9 0 R]")]
     public void RenderPage_FailsClosedForMalformedType3ImageFilter(string filterEntry) {
-        AssertType3FallsBackWithoutNativeShapes(BuildStrictType3ImagePdf(filterEntry));
+        AssertType3ReportsIncompleteGlyph(BuildStrictType3ImagePdf(filterEntry));
     }
 
     [Fact]
     public void RenderPage_FailsClosedForUnresolvedType3ImageOptionalContent() {
-        AssertType3FallsBackWithoutNativeShapes(BuildStrictType3ImagePdf("/OC 99 0 R"));
+        AssertType3ReportsIncompleteGlyph(BuildStrictType3ImagePdf("/OC 99 0 R"));
     }
 
     [Theory]
@@ -149,7 +149,7 @@ public partial class PdfPageImageRendererTests {
     [InlineData("/Intent 0")]
     [InlineData("/Intent 99 0 R")]
     public void RenderPage_FailsClosedForMalformedType3ImageRenderingIntent(string imageEntry) {
-        AssertType3FallsBackWithoutNativeShapes(BuildStrictType3ImagePdf(imageEntry));
+        AssertType3ReportsIncompleteGlyph(BuildStrictType3ImagePdf(imageEntry));
     }
 
     [Fact]

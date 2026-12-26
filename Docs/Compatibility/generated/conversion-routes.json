@@ -5712,7 +5712,7 @@
       "resultContract":"OfficeConversionReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
-      "hostExecutable":false
+      "hostExecutable":true
     },
     {
       "id":"numbers-xlsx",
@@ -5733,7 +5733,7 @@
       "resultContract":"OfficeConversionReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
-      "hostExecutable":false
+      "hostExecutable":true
     },
     {
       "id":"keynote-pptx",
@@ -5754,7 +5754,7 @@
       "resultContract":"OfficeConversionReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
-      "hostExecutable":false
+      "hostExecutable":true
     },
     {
       "id":"pages-pdf",
@@ -5763,8 +5763,8 @@
       "inputKind":"File",
       "sourceExtensions":[ ".pages" ],
       "targetExtension":".pdf",
-      "packageId":"OfficeIMO.Workflows.IWork",
-      "api":"IWorkWorkflow.CreateRunner().RunAsync(request)",
+      "packageId":"OfficeIMO.Workflows",
+      "api":"new OfficeWorkflowRunner().RunAsync(request)",
       "description":"Create a PDF when all supported source content can be reconstructed. Review reported font, layout, and rendering approximations.",
       "fidelity":"FixedLayout",
       "textFormatting":"FixedLayoutAppearance",
@@ -5775,7 +5775,7 @@
       "resultContract":"OfficeWorkflowResult",
       "browserAvailable":false,
       "agentDiscoverable":true,
-      "hostExecutable":false
+      "hostExecutable":true
     },
     {
       "id":"numbers-pdf",
@@ -5784,8 +5784,8 @@
       "inputKind":"File",
       "sourceExtensions":[ ".numbers" ],
       "targetExtension":".pdf",
-      "packageId":"OfficeIMO.Workflows.IWork",
-      "api":"IWorkWorkflow.CreateRunner().RunAsync(request)",
+      "packageId":"OfficeIMO.Workflows",
+      "api":"new OfficeWorkflowRunner().RunAsync(request)",
       "description":"Create a PDF when all supported source content can be reconstructed. Review reported font, layout, and rendering approximations.",
       "fidelity":"FixedLayout",
       "textFormatting":"FixedLayoutAppearance",
@@ -5796,7 +5796,7 @@
       "resultContract":"OfficeWorkflowResult",
       "browserAvailable":false,
       "agentDiscoverable":true,
-      "hostExecutable":false
+      "hostExecutable":true
     },
     {
       "id":"keynote-pdf",
@@ -5805,8 +5805,8 @@
       "inputKind":"File",
       "sourceExtensions":[ ".key" ],
       "targetExtension":".pdf",
-      "packageId":"OfficeIMO.Workflows.IWork",
-      "api":"IWorkWorkflow.CreateRunner().RunAsync(request)",
+      "packageId":"OfficeIMO.Workflows",
+      "api":"new OfficeWorkflowRunner().RunAsync(request)",
       "description":"Create a PDF when all supported source content can be reconstructed. Review reported font, layout, and rendering approximations.",
       "fidelity":"FixedLayout",
       "textFormatting":"FixedLayoutAppearance",
@@ -5817,7 +5817,7 @@
       "resultContract":"OfficeWorkflowResult",
       "browserAvailable":false,
       "agentDiscoverable":true,
-      "hostExecutable":false
+      "hostExecutable":true
     },
     {
       "id":"report-pdf",

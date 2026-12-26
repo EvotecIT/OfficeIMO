@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel;
 
 public sealed partial class ExcelChart {
     private (double Scale, OfficeChartBubbleSizeMode Mode, bool ShowNegative, IReadOnlyList<OfficeDiagnostic> Diagnostics)
-        ReadBubbleImageSettings(OfficeXmlNode plot, ExcelChartData data) {
+        ReadBubbleImageSettings(OfficeXmlNode plot) {
         var diagnostics = new List<OfficeDiagnostic>();
         OfficeXmlNode bubble = plot.Child(C, "bubbleChart");
         double scale = 100D;
@@ -26,9 +26,6 @@ public sealed partial class ExcelChart {
                 Warn(ExcelImageExportDiagnosticCodes.ChartBubbleSettingsApproximated, "Unsupported sizeRepresents value is rendered as bubble area.");
             OfficeXmlNode negative = bubble.Child(C, "showNegBubbles");
             showNegative = negative.Exists && negative.BoolVal() != false;
-            if (showNegative && data.Series.Any(series => series.BubbleSizes?.Any(size => size < 0D) == true))
-                Warn(ExcelImageExportDiagnosticCodes.ChartBubbleNegativeSizesUnsupported,
-                    "showNegBubbles requests negative-size bubbles, which the shared renderer cannot paint; negative-size points are omitted. Positive bubble sizes are preserved.");
             if (bubble.Descendants(C, "bubble3D").Any(item => item.BoolVal() != false))
                 Warn(ExcelImageExportDiagnosticCodes.ChartBubbleSettingsApproximated, "Three-dimensional bubbles are rendered as flat bubbles.");
         }

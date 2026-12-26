@@ -78,11 +78,9 @@ namespace OfficeIMO.PowerPoint {
                 failureReason ??= "The chart could not be projected.";
                 return false;
             }
-            if (powerPointSnapshot.Data.Series.Any(item => item.BubbleSizes != null &&
-                (item.XValues == null || item.BubbleSizes.Any(size =>
-                    double.IsNaN(size) || double.IsInfinity(size) || size < 0D)))) {
+            if (powerPointSnapshot.Data.Series.Any(item => item.BubbleSizes != null && item.XValues == null)) {
                 snapshot = null!;
-                failureReason = "The bubble sizes are missing X values or are not finite non-negative numbers.";
+                failureReason = "The bubble sizes are missing X values.";
                 return false;
             }
             snapshot = PowerPointChartSnapshotMapper.ToOfficeSnapshot(powerPointSnapshot,

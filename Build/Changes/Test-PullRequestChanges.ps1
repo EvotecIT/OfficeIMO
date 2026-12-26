@@ -46,7 +46,11 @@ function Invoke-Git([string[]] $Arguments) {
 }
 function Get-Lines([string] $Revision, [string] $Path) {
     & git -C $RepositoryRoot cat-file -e "${Revision}:$Path" 2>$null
-    if ($LASTEXITCODE -ne 0) { return , [string[]]@() }
+    if ($LASTEXITCODE -ne 0) {
+        # A project that was added or removed has no file on one side. Without the reset a CI step ends with this exit code.
+        $global:LASTEXITCODE = 0
+        return , [string[]]@()
+    }
     , [string[]]@(Invoke-Git @('show', "${Revision}:$Path") | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
 }
 

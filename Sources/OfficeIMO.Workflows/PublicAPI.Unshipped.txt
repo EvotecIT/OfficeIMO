@@ -605,3 +605,31 @@ OfficeIMO.Workflows.OfficeWorkflowRequest.PdfOptimization.get -> OfficeIMO.Pdf.P
 OfficeIMO.Workflows.OfficeWorkflowRequest.PdfOptimization.set -> void
 static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PdfOptimization(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Pdf.PdfOptimizationOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
 static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PdfOptimization(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, System.Action<OfficeIMO.Pdf.PdfOptimizationOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
+OfficeIMO.Workflows.IWork.IWorkWorkflow
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptions
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptions.Clone() -> OfficeIMO.Workflows.IWork.IWorkWorkflowOptions!
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptions.ConversionOptions.get -> OfficeIMO.IWork.IWorkConversionOptions!
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptions.ConversionOptions.set -> void
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptions.IWorkWorkflowOptions() -> void
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptions.KeynotePdfOptions.get -> OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions!
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptions.KeynotePdfOptions.set -> void
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptions.NumbersPdfOptions.get -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptions.NumbersPdfOptions.set -> void
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptions.PagesPdfOptions.get -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptions.PagesPdfOptions.set -> void
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptions.ReadOptions.get -> OfficeIMO.IWork.IWorkLoadOptions!
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptions.ReadOptions.set -> void
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptions.Snapshot() -> OfficeIMO.IOfficeConversionRouteOptions!
+OfficeIMO.Workflows.IWork.IWorkWorkflowOptionsFluent
+static OfficeIMO.Workflows.IWork.IWorkWorkflow.CreateRunner(OfficeIMO.IWork.IWorkLoadOptions? readOptions = null, OfficeIMO.IWork.IWorkConversionOptions? conversionOptions = null, bool includeBuiltInRoutes = true) -> OfficeIMO.Workflows.OfficeWorkflowRunner!
+static OfficeIMO.Workflows.IWork.IWorkWorkflow.RegisterConversions() -> void
+static OfficeIMO.Workflows.IWork.IWorkWorkflowOptionsFluent.ConversionOptions(this OfficeIMO.Workflows.IWork.IWorkWorkflowOptions! iWorkWorkflowOptions, OfficeIMO.IWork.IWorkConversionOptions! value) -> OfficeIMO.Workflows.IWork.IWorkWorkflowOptions!
+static OfficeIMO.Workflows.IWork.IWorkWorkflowOptionsFluent.ConversionOptions(this OfficeIMO.Workflows.IWork.IWorkWorkflowOptions! iWorkWorkflowOptions, System.Action<OfficeIMO.IWork.IWorkConversionOptions!>! configure) -> OfficeIMO.Workflows.IWork.IWorkWorkflowOptions!
+static OfficeIMO.Workflows.IWork.IWorkWorkflowOptionsFluent.KeynotePdfOptions(this OfficeIMO.Workflows.IWork.IWorkWorkflowOptions! iWorkWorkflowOptions, OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions! value) -> OfficeIMO.Workflows.IWork.IWorkWorkflowOptions!
+static OfficeIMO.Workflows.IWork.IWorkWorkflowOptionsFluent.KeynotePdfOptions(this OfficeIMO.Workflows.IWork.IWorkWorkflowOptions! iWorkWorkflowOptions, System.Action<OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions!>! configure) -> OfficeIMO.Workflows.IWork.IWorkWorkflowOptions!
+static OfficeIMO.Workflows.IWork.IWorkWorkflowOptionsFluent.NumbersPdfOptions(this OfficeIMO.Workflows.IWork.IWorkWorkflowOptions! iWorkWorkflowOptions, OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! value) -> OfficeIMO.Workflows.IWork.IWorkWorkflowOptions!
+static OfficeIMO.Workflows.IWork.IWorkWorkflowOptionsFluent.NumbersPdfOptions(this OfficeIMO.Workflows.IWork.IWorkWorkflowOptions! iWorkWorkflowOptions, System.Action<OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!>! configure) -> OfficeIMO.Workflows.IWork.IWorkWorkflowOptions!
+static OfficeIMO.Workflows.IWork.IWorkWorkflowOptionsFluent.PagesPdfOptions(this OfficeIMO.Workflows.IWork.IWorkWorkflowOptions! iWorkWorkflowOptions, OfficeIMO.Word.Pdf.WordPdfExportOptions! value) -> OfficeIMO.Workflows.IWork.IWorkWorkflowOptions!
+static OfficeIMO.Workflows.IWork.IWorkWorkflowOptionsFluent.PagesPdfOptions(this OfficeIMO.Workflows.IWork.IWorkWorkflowOptions! iWorkWorkflowOptions, System.Action<OfficeIMO.Word.Pdf.WordPdfExportOptions!>! configure) -> OfficeIMO.Workflows.IWork.IWorkWorkflowOptions!
+static OfficeIMO.Workflows.IWork.IWorkWorkflowOptionsFluent.ReadOptions(this OfficeIMO.Workflows.IWork.IWorkWorkflowOptions! iWorkWorkflowOptions, OfficeIMO.IWork.IWorkLoadOptions! value) -> OfficeIMO.Workflows.IWork.IWorkWorkflowOptions!
+static OfficeIMO.Workflows.IWork.IWorkWorkflowOptionsFluent.ReadOptions(this OfficeIMO.Workflows.IWork.IWorkWorkflowOptions! iWorkWorkflowOptions, System.Action<OfficeIMO.IWork.IWorkLoadOptions!>! configure) -> OfficeIMO.Workflows.IWork.IWorkWorkflowOptions!

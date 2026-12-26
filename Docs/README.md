@@ -57,7 +57,7 @@ The package README is the primary usage guide for its public API. These reposito
 - [Excel large-workbook guidance](officeimo.excel.large-workbook-guidance.md)
 - [OfficeIMO JavaScript package and public layers](../Sources/OfficeIMO.JavaScript/README.md), [architecture](officeimo.javascript-architecture.md), [.NET browser assets](../Sources/OfficeIMO.JavaScript.Assets/README.md), and [offline current-view example](../Sources/OfficeIMO.JavaScript.Examples/README.md)
 - [Legacy Excel XLS compatibility](officeimo.excel.legacy-xls-compatibility.md)
-- [Apple iWork reading and native creation support](officeimo.iwork-support-matrix.md) and [shared conversion workflows](../Sources/OfficeIMO.Workflows.IWork/README.md)
+- [Apple iWork reading and native creation support](officeimo.iwork-support-matrix.md) and [conversion workflows](officeimo.workflows-guide.md#apple-iwork-files)
 - [Reader package family](officeimo.reader.md)
 - [Google Workspace package family](../Sources/OfficeIMO.GoogleWorkspace/README.md)
 - [XPS/OpenXPS package API](../Sources/OfficeIMO.Xps/README.md), [support matrix](../Sources/OfficeIMO.Xps/SUPPORT.md), [PDF export](../Sources/OfficeIMO.Xps.Pdf/README.md), and [Reader adapter](../Sources/OfficeIMO.Reader.Xps/README.md)

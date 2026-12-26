@@ -7,11 +7,12 @@ public static partial class OfficeWorkflow {
     private static readonly Lazy<bool> ConverterRegistration = new(RegisterBuiltinConversions);
 
     private static bool RegisterBuiltinConversions() {
-        foreach (OfficeWorkflowRoute route in OfficeWorkflowCatalog.ExecutableRoutes.Where(route => !OfficeConverter.IsBuiltinRoute(route.Id) && !IsPairRoute(route.Id)))
+        foreach (OfficeWorkflowRoute route in OfficeWorkflowCatalog.ExecutableRoutes.Where(route => !OfficeConverter.IsBuiltinRoute(route.Id) && !IsPairRoute(route.Id) && !IWork.IWorkWorkflow.IsRoute(route.Id)))
             OfficeConverter.Register(new BuiltinWorkflowRoute(route.Id));
         foreach (string id in PairRouteIds) OfficeConverter.Register(new PairRoute(id));
         foreach (IOfficeConversionRoute route in ImportedEbookRoutes) OfficeConverter.Register(route);
         foreach (IOfficeConversionRoute route in ReportRoutes) OfficeConverter.Register(route);
+        IWork.IWorkWorkflow.RegisterConversions();
         return true;
     }
 

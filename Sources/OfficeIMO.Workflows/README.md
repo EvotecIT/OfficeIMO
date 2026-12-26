@@ -42,7 +42,7 @@ Conversions run in process through the OfficeIMO format packages; no office suit
 - **Scans and images**: review OCR before publication, save prepared scan copies, inspect concealed text in raster images and optimize embedded Word images.
 - **Providers**: read and write through provider-backed inputs, outputs and folders, such as cloud drives, with membership checks before publication.
 - **Provenance**: inspect and remove Content Credentials and other provenance carriers.
-- **Apple iWork** routes through the opt-in [OfficeIMO.Workflows.IWork](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Workflows.IWork/README.md).
+- **Apple iWork**: convert Pages, Numbers and Keynote files to Word, Excel, PowerPoint and PDF. The [guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.workflows-guide.md#apple-iwork-files) shows the acceptance settings for files that can only be converted in part.
 
 The [Workflows guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.workflows-guide.md) shows each of these with examples.
 
@@ -180,7 +180,7 @@ This table is generated from the package-neutral OfficeIMO operation catalog. Th
 | Edit | 1 | 0 | 0 | 0 | 0 | 0 |
 | Preserve | 1 | 0 | 0 | 0 | 0 | 0 |
 | Validate | 0 | 1 | 0 | 0 | 0 | 0 |
-| Convert | 0 | 58 | 0 | 0 | 0 | 0 |
+| Convert | 0 | 61 | 0 | 0 | 0 | 0 |
 | Export | 3 | 5 | 0 | 0 | 0 | 0 |
 
 The complete rows for `OfficeIMO.Workflows` are published in the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md).

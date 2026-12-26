@@ -7,7 +7,7 @@
 
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../OfficeIMO.Workflows.IWork/OfficeIMO.Workflows.IWork.csproj" />
+    <ProjectReference Include="../OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
     <None Include="../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-edited-v15.4.pages" Link="Corpus/pages-created-edited-v15.4.pages" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-mixed-size-edited-v15.4.pages" Link="Corpus/pages-mixed-size-edited-v15.4.pages" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-preserved-paragraphs-edited-v15.4.key" Link="Corpus/keynote-preserved-paragraphs-edited-v15.4.key" CopyToOutputDirectory="PreserveNewest" />

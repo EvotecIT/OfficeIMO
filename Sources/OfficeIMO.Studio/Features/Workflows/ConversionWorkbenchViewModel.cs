@@ -40,7 +40,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
         _pickFiles = pickFiles;
         _pickPackage = pickPackage ?? (_ => Task.FromResult<string?>(null));
         _pickOutputFolder = pickOutputFolder;
-        _runner = runner ?? OfficeIMO.Workflows.IWork.IWorkWorkflow.CreateRunner();
+        _runner = runner ?? new OfficeWorkflowRunner();
         _publicationGuard = publicationGuard;
         _localizer = localizer ?? StudioLocalization.Current;
         Jobs.CollectionChanged += (_, change) => {

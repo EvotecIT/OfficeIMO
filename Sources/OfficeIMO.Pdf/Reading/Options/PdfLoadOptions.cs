@@ -28,6 +28,7 @@ public sealed partial class PdfLoadOptions {
             MaxObjectCharacters = 1_000_000,
             MaxTokensPerObject = 100_000,
             MaxContentOperations = 1_000_000,
+            MaxClippingIntersectionWorkPerPage = PdfPageClipPath.MaximumClippingIntersectionWork,
             MaxContentOperands = 1_000_000
         }
     };

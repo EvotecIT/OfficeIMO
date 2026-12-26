@@ -3,13 +3,12 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using OfficeIMO;
 using OfficeIMO.Workflows;
-using OfficeIMO.Workflows.IWork;
 
 /// <summary>
 /// Projects the conversion catalog into the website's format map: every route with the surfaces that can run it.
 /// Surface membership comes from the code each surface runs, not from a hand-kept list:
-/// .NET exposes every catalog route, the browser engine marks its own routes, Studio lists the iWork-enabled
-/// workflow runner's routes, and the CLI runs the workflow runner (workflow batch --route) and the iWork runner (convert).
+/// .NET exposes every catalog route, the browser engine marks its own routes, and Studio and
+/// the CLI run the workflow runner's routes.
 /// </summary>
 internal static class FormatMapProjection {
     private const string PowerShellRoutesFile = "powershell-routes.json";
@@ -22,9 +21,8 @@ internal static class FormatMapProjection {
         JsonSerializer.Serialize(model, FormatMapJsonContext.Default.FormatMapModel).Replace("\r\n", "\n") + "\n";
 
     internal static FormatMapModel CreateModel(string repositoryRoot) {
-        HashSet<string> studio = Ids(IWorkWorkflow.CreateRunner().ConversionRoutes);
-        HashSet<string> cli = Ids(new OfficeWorkflowRunner().ConversionRoutes);
-        cli.UnionWith(studio);
+        HashSet<string> studio = Ids(new OfficeWorkflowRunner().ConversionRoutes);
+        HashSet<string> cli = studio;
         Dictionary<string, PowerShellRoute> powershell = LoadPowerShellRoutes(repositoryRoot);
 
         FormatMapRoute[] routes = OfficeConversionCapabilityCatalog.All

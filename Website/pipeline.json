@@ -525,7 +525,6 @@
         "../Sources/OfficeIMO.Toml/OfficeIMO.Toml.csproj",
         "../Sources/OfficeIMO.Toml.Configuration/OfficeIMO.Toml.Configuration.csproj",
         "../Sources/OfficeIMO.Word.CodeGlyphX/OfficeIMO.Word.CodeGlyphX.csproj",
-        "../Sources/OfficeIMO.Workflows.IWork/OfficeIMO.Workflows.IWork.csproj",
         "../Sources/OfficeIMO.Xps.Pdf/OfficeIMO.Xps.Pdf.csproj",
         "../Sources/OfficeIMO.Yaml.Configuration/OfficeIMO.Yaml.Configuration.csproj"
       ],
@@ -3513,17 +3512,6 @@
           "packageId": "OfficeIMO.Word.CodeGlyphX"
         },
         {
-          "id": "workflows-iwork",
-          "xml": "../Sources/OfficeIMO.Workflows.IWork/bin/Release/net10.0/OfficeIMO.Workflows.IWork.xml",
-          "assembly": "../Sources/OfficeIMO.Workflows.IWork/bin/Release/net10.0/OfficeIMO.Workflows.IWork.dll",
-          "out": "./_site/api/workflows-iwork",
-          "title": "OfficeIMO.Workflows.IWork API Reference",
-          "baseUrl": "/api/workflows-iwork",
-          "docsHome": "/docs/iwork/",
-          "includeNamespace": "OfficeIMO",
-          "packageId": "OfficeIMO.Workflows.IWork"
-        },
-        {
           "id": "xps-pdf",
           "xml": "../Sources/OfficeIMO.Xps.Pdf/bin/Release/net10.0/OfficeIMO.Xps.Pdf.xml",
           "assembly": "../Sources/OfficeIMO.Xps.Pdf/bin/Release/net10.0/OfficeIMO.Xps.Pdf.dll",
@@ -3773,7 +3761,6 @@
         "./_site/api/toml/xrefmap.json",
         "./_site/api/toml-configuration/xrefmap.json",
         "./_site/api/word-code-glyph-x/xrefmap.json",
-        "./_site/api/workflows-iwork/xrefmap.json",
         "./_site/api/xps-pdf/xrefmap.json",
         "./_site/api/yaml-configuration/xrefmap.json"
       ],
@@ -4138,7 +4125,6 @@
         "./_site/api/toml/index.json",
         "./_site/api/toml-configuration/index.json",
         "./_site/api/word-code-glyph-x/index.json",
-        "./_site/api/workflows-iwork/index.json",
         "./_site/api/xps-pdf/index.json",
         "./_site/api/yaml-configuration/index.json"
       ],

@@ -34,6 +34,10 @@ public sealed partial class OfficeWorkflowRunner {
             if (!registrations.TryAdd(conversion.RouteId, conversion))
                 throw new ArgumentException("A conversion route was registered more than once: " + conversion.RouteId, nameof(conversions));
         }
+        if (includeBuiltInRoutes) {
+            foreach (OfficeWorkflowConversionRegistration conversion in IWork.IWorkWorkflow.DefaultRegistrations)
+                registrations.TryAdd(conversion.RouteId, conversion);
+        }
         IReadOnlyList<OfficeWorkflowRoute> routes = Array.AsReadOnly(OfficeConversionCapabilityCatalog.All
             .Where(capability => registrations.ContainsKey(capability.Id)
                 || (includeBuiltInRoutes && OfficeWorkflowCatalog.FindExecutable(capability.Id) is not null))
@@ -42,7 +46,7 @@ public sealed partial class OfficeWorkflowRunner {
         return (registrations, routes);
     }
 
-    /// <summary>Executable routes for this configured runner, including opt-in registrations.</summary>
+    /// <summary>Executable routes for this configured runner.</summary>
     public IReadOnlyList<OfficeWorkflowRoute> ConversionRoutes { get; }
 
     /// <summary>Reports an actual configured route's directory-package owner without reading or capturing that package.</summary>

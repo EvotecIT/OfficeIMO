@@ -54,6 +54,6 @@
     <Using Include="OfficeIMO.OpenXml.Internal" />
   </ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.OpenDocument.Odp.Pdf" /></ItemGroup>
-  <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Workflows.IWork" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Workflows" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Web.Converter" /><InternalsVisibleTo Include="OfficeIMO.Web.Converter.Tests" /></ItemGroup>
 </Project>

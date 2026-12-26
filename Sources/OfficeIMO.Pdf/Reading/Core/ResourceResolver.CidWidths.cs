@@ -106,20 +106,20 @@ namespace OfficeIMO.Pdf {
                 // 16-bit CID domain can be addressed; bounded expansion never truncates a range.
                 for (int index = 0; index < widths.Items.Count; index++) {
                     int order = index;
-                    if (widths.Items[index] is not PdfNumber first || first.Value < 0 || first.Value >= CidCodeCount) break;
+                    if (ResolveObject(widths.Items[index], objects) is not PdfNumber first || first.Value < 0 || first.Value >= CidCodeCount) break;
                     int startCid = (int)first.Value;
                     if (++index >= widths.Items.Count) break;
-                    if (widths.Items[index] is PdfArray list) {
+                    if (ResolveObject(widths.Items[index], objects) is PdfArray list) {
                         int count = Math.Min(list.Items.Count, CidCodeCount - startCid);
                         for (int offset = 0; offset < count; offset++) {
-                            double width = (list.Items[offset] as PdfNumber)?.Value ?? defaultWidth;
+                            double width = (ResolveObject(list.Items[offset], objects) as PdfNumber)?.Value ?? defaultWidth;
                             entries[startCid + offset] = new CidWidthEntry(width, order);
                         }
-                    } else if (widths.Items[index] is PdfNumber last) {
+                    } else if (ResolveObject(widths.Items[index], objects) is PdfNumber last) {
                         if (++index >= widths.Items.Count) break;
                         if (last.Value < startCid) continue;
                         int endCid = (int)Math.Min(last.Value, CidCodeCount - 1);
-                        double width = (widths.Items[index] as PdfNumber)?.Value ?? defaultWidth;
+                        double width = (ResolveObject(widths.Items[index], objects) as PdfNumber)?.Value ?? defaultWidth;
                         ranges.Add(new CidWidthRange(startCid, endCid, width, order));
                     }
                 }

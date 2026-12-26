@@ -375,7 +375,7 @@ public sealed partial class PdfColorFunctionTests {
     }
 
     [Fact]
-    public void RenderPage_RejectsCubicSampledShadingAboveExactKnotBudget() {
+    public void RenderPage_CalculatesCubicSampledShadingWithManyKnotsForEachPixel() {
         var samples = new byte[129 * 3];
         samples[64 * 3] = 255;
         byte[] pdf = BuildSinglePagePdf(
@@ -393,8 +393,9 @@ public sealed partial class PdfColorFunctionTests {
                 order: 3));
         PdfReadPage page = PdfReadDocument.Open(pdf).Pages[0];
 
+        Assert.Contains(OfficeDrawingRasterRenderer.Render(page.ToDrawing()).GetPixels(), static channel => channel != 0);
         Assert.DoesNotContain(page.ToDrawing().Shapes, static item => item.Shape.FillGradient != null);
-        Assert.Contains(
+        Assert.DoesNotContain(
             page.GetRenderCapabilityDiagnostics(),
             static diagnostic => diagnostic.Code == PdfRenderCapabilities.UnsupportedShadingId);
     }

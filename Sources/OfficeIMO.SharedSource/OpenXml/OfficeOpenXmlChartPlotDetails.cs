@@ -148,6 +148,13 @@ internal static class OfficeOpenXmlChartPlotDetails {
                 case "areaChart":
                     details = details with { AreaDropLines = ReadLines(group.Child(NsC, "dropLines"), scheme) ?? details.AreaDropLines };
                     break;
+                case "bubbleChart":
+                    // A bubble without a fill of its own takes a colour by its point, if the chart asks for that.
+                    details = details with {
+                        ShowNegativeBubbles = group.Child(NsC, "showNegBubbles") is { IsNone: false } negative && negative.BoolVal() != false,
+                        KeepsBubbleFill = !group.Child(NsC, "ser").Child(NsC, "spPr").Child(NsA, "solidFill").IsNone
+                    };
+                    break;
                 case "barChart":
                     details = details with { SeriesLines = ReadLines(group.Child(NsC, "serLines"), scheme) ?? details.SeriesLines };
                     break;

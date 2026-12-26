@@ -138,7 +138,7 @@ Describe 'Legacy Office conversion cmdlets' {
         $destination = Join-Path $TestDrive 'pages09.docx'
         $rejected = Join-Path $TestDrive 'pages09-rejected.docx'
         $conversionType = Get-TestPSWriteOfficeType -AssemblyName OfficeIMO -TypeName OfficeIMO.OfficeConversionOptions -CommandName Convert-OfficeDocument
-        $settingsType = Get-TestPSWriteOfficeType -AssemblyName OfficeIMO.Workflows.IWork -TypeName OfficeIMO.Workflows.IWork.IWorkWorkflowOptions -CommandName Convert-OfficeDocument
+        $settingsType = Get-TestPSWriteOfficeType -AssemblyName OfficeIMO.Workflows -TypeName OfficeIMO.Workflows.IWork.IWorkWorkflowOptions -CommandName Convert-OfficeDocument
         $options = [Activator]::CreateInstance($conversionType)
         $settings = [Activator]::CreateInstance($settingsType)
         $settings.ConversionOptions.Mode = 'EditableOnly'

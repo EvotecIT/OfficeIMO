@@ -71,10 +71,12 @@ internal sealed partial class PdfCalculatorProgram {
             }
 
             int remainingSteps = MaxInstructions;
-            if (!TryExecute(_instructions, stack, depth: 0, ref remainingSteps) || stack.Count != outputCount) return false;
+            if (!TryExecute(_instructions, stack, depth: 0, ref remainingSteps) || stack.Count < outputCount) return false;
+            // The results are on top; a program can leave values it did not need below them.
+            int first = stack.Count - outputCount;
 
             for (int index = 0; index < outputCount; index++) {
-                Value value = stack[index];
+                Value value = stack[first + index];
                 if (!value.TryGetNumber(out double number) || !IsFinite(number)) return false;
                 output[outputOffset + index] = number;
             }

@@ -144,6 +144,20 @@ namespace OfficeIMO.Archives.Tests {
         }
 
         [Fact]
+        public void ARefusedBZip2BlockKeepsTheWorkOfItsAcceptedRun() {
+            // The block sorts to two long runs. The first fits the limit, the memory for it doesn't.
+            byte[] content = Enumerable.Range(0, 100_000).Select(index => (byte)(index % 2 == 0 ? 'a' : 'b')).ToArray();
+            using var packed = new MemoryStream();
+            ArchiveCodec.Compress(new MemoryStream(content), packed, ArchiveCompression.BZip2);
+            var budget = new ArchiveOperationBudget();
+            for (int round = 1; round <= 3; round++) {
+                Assert.Throws<OfficeLimitExceededException>(() => ArchiveCodec.Decompress(new MemoryStream(packed.ToArray()), new MemoryStream(),
+                    new ArchiveDecompressionOptions { OperationBudget = budget, MaxDecompressionWorkBytes = 60_000 }));
+                Assert.InRange(budget.Usage.DecompressionWorkBytes, round * 49_000, round * 60_000);
+            }
+        }
+
+        [Fact]
         public void ARefusedZipRecoveryCountsWhatItDecoded() {
             using var zip = new MemoryStream();
             using (ArchiveWriter writer = ArchiveWriter.Create(zip, ArchiveFormat.Zip)) writer.Add(ArchiveWriteEntry.File("a.txt", new byte[1_000_000]));

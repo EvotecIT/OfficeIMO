@@ -101,6 +101,10 @@ internal sealed partial class OfficeRasterCanvas {
         }
 
         void InspectText(OfficeDrawingText text, OfficeRasterCanvas canvas, OfficeTransform placement) {
+            if (text.CharacterPlacements != null) {
+                foreach (OfficeDrawingText character in text.EnumeratePlacedCharacters()) InspectText(character, canvas, placement);
+                return;
+            }
             using var preparedScope = canvas.PushPreparedShaping(text.PreparedShaping);
             if (text.RasterText.Length == 0 || (text.Color ?? OfficeColor.Black).A == 0) return;
             if (text.TextDirection == OfficeTextDirection.TopToBottom) {

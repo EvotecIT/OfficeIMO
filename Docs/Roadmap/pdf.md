@@ -45,7 +45,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 
 ## Rendering
 
-- **Fonts and text**: Draw difficult Type 3 fonts and CID fonts without a Unicode mapping, and apply the character maps of embedded CIDFontType0C fonts. A Korean font without a Unicode mapping stops the whole page today.
+- **Fonts and text**: Draw CID fonts without a Unicode mapping, and apply the character maps of embedded CIDFontType0C fonts. A Korean font without a Unicode mapping stops the whole page today.
 - **Colors and patterns**: Draw ICC profiles with more channels, output-profile shadings, more alternate-color transforms and advanced patterns, checked against producer files and reference pixels.
 - **Default color spaces**: Check device color defaults in nested patterns, shadings and inline images and with more ICC profiles against independent files, and fix the differences.
 - **Transparency and layers**: Draw groups in other blending color spaces, masks and layer interactions, and draw non-isolated and knockout groups in SVG output. SVG simplifies knockout groups today and reports `render.resource.knockout-group-simplified`.
