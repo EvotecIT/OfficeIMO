@@ -25,7 +25,8 @@ public sealed class HtmlFrameFontTests {
     [Fact]
     public void FontUsedOnlyInNestedFrameReachesEveryOutput() {
         string html = "<p>Outer</p>" + Frame("<p>Middle</p>" + Frame(Page("OpenSans-Bold.ttf", "Nested")));
-        AssertSameOutput(html, FontFace("OpenSans-Bold.ttf", "Nested") + html);
+        AssertSameOutput(html, FontFace("OpenSans-Bold.ttf", "Nested") + html,
+            different: "<p>Outer</p>" + Frame("<p>Middle</p>" + Frame(Content("Nested") + Content("Nested"))));
     }
 
     [Theory]
@@ -46,6 +47,35 @@ public sealed class HtmlFrameFontTests {
     public void StandardFamilyDeclaredByPageKeepsItsFallbackInFrame(string family, int weight = 400) {
         string Html(string declared) => Page("OpenSans-Bold.ttf", declared, Frame("<p style='margin:0;font:" + weight + " 24px " + family + "'>" + Text + "</p>"));
         AssertSameOutput(Html(family), Html("Unique"), systemFonts: false);
+    }
+
+    /// <summary>PDF output replaces missing families with similar installed ones, never with a page's face of that name.</summary>
+    [Theory]
+    [InlineData("Courier", "Courier New")]
+    [InlineData("Gelasio", "Georgia")]
+    public void SubstituteForFrameFamilyIsNotTakenFromPage(string family, string substitute) {
+        string Html(string declared, string declaredSubstitute) => Page("OpenSans-Bold.ttf", declaredSubstitute)
+            + Page("OpenSans-Bold.ttf", declared, Frame("<p style='margin:0;font:24px " + family + "'>" + Text + "</p>"));
+        AssertSameOutput(Html("Shared", substitute), Html("Shared", "Unique"), systemFonts: false);
+        AssertSameOutput(Html(family, substitute), Html("Shared", "Unique"), systemFonts: false);
+    }
+
+    /// <summary>
+    /// Formulas use the best known mathematical font by default, which must come from their own document. SVG output
+    /// names that default without embedding the font on any page, so only the image and PDF output can show it.
+    /// </summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void FormulasUseTheMathFontOfTheirOwnDocument(bool frameDeclares, bool systemFonts) {
+        string Html(string? parent, string? inner) => Formula("OpenSans-Bold.ttf", parent)
+            + Frame(frameDeclares ? Formula("SourceSerif4-Regular.otf", inner) : "<math><mtext>" + Text + "</mtext></math>");
+        // A null name declares a known mathematical family and leaves its use to the formula's default.
+        static string Formula(string font, string? family) => FontFace(font, family ?? "'Cambria Math'")
+            + "<math" + (family == null ? "" : " style='font-family:" + family + "'") + "><mtext>" + Text + "</mtext></math>";
+        AssertSameOutput(Html(null, null), Html("Parent", "Inner"), checkSvg: false, systemFonts: systemFonts);
     }
 
     [Fact]
@@ -104,11 +134,11 @@ public sealed class HtmlFrameFontTests {
         "<iframe style='display:block;border:0;width:400px;height:300px' srcdoc=\"" + System.Net.WebUtility.HtmlEncode(html) + "\"></iframe>";
 
     /// <param name="different">A page whose text uses another font, which proves that the choice shows in every output.</param>
-    private static void AssertSameOutput(string html, string expectedHtml, string? different = null, bool checkPdfFont = true, bool systemFonts = true) {
+    private static void AssertSameOutput(string html, string expectedHtml, string? different = null, bool checkPdfFont = true, bool checkSvg = true, bool systemFonts = true) {
         OfficeDrawing actual = Render(html, systemFonts), expected = Render(expectedHtml, systemFonts);
         Assert.Multiple(
             () => Assert.True(OfficeDrawingRasterRenderer.ToPng(expected).SequenceEqual(OfficeDrawingRasterRenderer.ToPng(actual)), "The image differs."),
-            () => Assert.True(ReadSvg(expected).SequenceEqual(ReadSvg(actual)), "The SVG differs."),
+            () => Assert.True(!checkSvg || ReadSvg(expected).SequenceEqual(ReadSvg(actual)), "The SVG differs."),
             () => Assert.Equal(ReadPdf(expectedHtml, systemFonts), ReadPdf(html, systemFonts)));
         if (different == null) return;
         OfficeDrawing other = Render(different, systemFonts);

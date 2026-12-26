@@ -16,13 +16,16 @@ internal sealed class HtmlRenderFrameFonts {
     internal HtmlRenderFrameFonts(OfficeFontFaceCollection parentFonts, HtmlRenderFontFaceUsage? parentUsage,
         OfficeFontFaceCollection frameFonts, HtmlRenderFontFaceUsage frameUsage) {
         _parentUsage = parentUsage;
+        // A formula's default family selects any known mathematical font, so one declared font can affect all of them.
+        bool mathDeclared = frameUsage.DeclaresMathFont || parentUsage?.DeclaresMathFont == true;
         foreach (IGrouping<string, OfficeFontFace> family in frameFonts.Faces.GroupBy(face => face.FamilyName, StringComparer.OrdinalIgnoreCase)) {
             OfficeFontFace[] faces = family.ToArray();
             _frameFaces.Add(family.Key, faces);
             _frameNames.Add(family.Key);
             foreach (OfficeFontFace face in faces) _frameNames.Add(face.ResourceFamilyName);
             // Installed and caller-supplied faces are the same everywhere; only a document's own rules redefine a name.
-            if (!frameUsage.Declares(family.Key) && parentUsage?.Declares(family.Key) != true) continue;
+            if (!frameUsage.Declares(family.Key) && parentUsage?.Declares(family.Key) != true
+                && !(mathDeclared && OfficeSystemFontFamilyAliases.IsMathCandidate(family.Key))) continue;
             OfficeFontFace[] parentFaces = parentFonts.Faces
                 .Where(face => string.Equals(face.FamilyName, family.Key, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (OfficeFontFaceCollection.HaveSameFaces(parentFaces, faces)) continue;
@@ -66,7 +69,7 @@ internal sealed class HtmlRenderFrameFonts {
     }
 
     /// <summary>
-    /// Renames a requested family list. A name that only the containing document declares means nothing in the frame,
+    /// Renames a requested family list. A name that only the containing document can supply means nothing in the frame,
     /// so it becomes one that no document declares and finds the same installed or standard font as in the frame's own layout.
     /// </summary>
     internal string RenameRequest(string families) {
@@ -82,13 +85,28 @@ internal sealed class HtmlRenderFrameFonts {
             if (own != null && own.TryGetValue(name.Name, out string? renamed) || _renamed.TryGetValue(name.Name, out renamed)) {
                 result.Add(OfficeFontFamilyParser.SerializeLiteral(renamed!));
                 changed = true;
-            } else if (_parentUsage?.Declares(name.Name) == true && !_frameNames.Contains(name.Name)) {
+            } else if (_frameNames.Contains(name.Name)) {
+                Keep(name);
+            } else if (OfficeSystemFontFamilyAliases.IsMath(name.Name) && _frameFaces.Keys.Any(OfficeSystemFontFamilyAliases.IsMathCandidate)) {
+                foreach (string family in _frameFaces.Keys.Where(OfficeSystemFontFamilyAliases.IsMathCandidate).OrderBy(OfficeSystemFontFamilyAliases.MathFamilyRank))
+                    result.Add(OfficeFontFamilyParser.SerializeLiteral(_renamed.TryGetValue(family, out string? math) ? math : family));
+                changed = true;
+            } else if (ParentCanSupply(name.Name)) {
                 result.Add(OfficeFontFamilyParser.SerializeLiteral(OfficeFontFaceCollection.CreateUndeclaredName(name.Name)));
                 changed = true;
             } else {
-                result.Add(name.IsQuoted ? OfficeFontFamilyParser.Quote(name.Name) : name.Name);
+                Keep(name);
             }
         }
         return changed ? string.Join(", ", result) : families;
+
+        void Keep(OfficeFontFamilyParser.FamilyReference name) =>
+            result.Add(name.IsQuoted ? OfficeFontFamilyParser.Quote(name.Name) : name.Name);
     }
+
+    // Output can also replace a family with a similar one, and a formula's default family with any mathematical font.
+    private bool ParentCanSupply(string family) => _parentUsage is { DeclaresFamilies: true } parent
+        && (parent.Declares(family)
+            || OfficeSystemFontFamilyAliases.IsMath(family) && parent.DeclaresMathFont
+            || OfficeDocumentFontSubstitutions.Enumerate(family).Any(parent.Declares));
 }

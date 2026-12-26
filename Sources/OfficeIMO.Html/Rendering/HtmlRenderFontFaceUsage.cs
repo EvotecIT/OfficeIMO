@@ -28,6 +28,9 @@ internal sealed class HtmlRenderFontFaceUsage {
 
     internal bool DeclaresFamilies => _declared.Count > 0;
 
+    /// <summary>Whether the document supplied a face that the generic <c>math</c> family can select.</summary>
+    internal bool DeclaresMathFont => _declared.Any(OfficeSystemFontFamilyAliases.IsMathCandidate);
+
     /// <summary>Records the position of the CSS rule that supplied one registered face.</summary>
     internal void SetDefinitionOrder(OfficeFontFace face, int order) {
         _declared.Add(face.FamilyName);
