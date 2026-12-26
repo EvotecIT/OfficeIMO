@@ -102,6 +102,10 @@ namespace OfficeIMO.Excel.Pdf {
                     }
                 }
 
+                foreach (ExcelRichTextRun run in plan.ExportData.RichText?.Values.SelectMany(runs => runs) ?? []) {
+                    if (PdfCore.PdfCharacterFallback.TryMapSymbolCodes(run.FontFamily, run.Text, out string? symbols)) yield return symbols;
+                }
+
                 foreach (var drawing in plan.DrawingObjects) yield return drawing.Text;
                 if (includeHeaderFooterText && plan.HeaderFooter != null) {
                     foreach (string? text in EnumerateHeaderFooterTextZones(plan.HeaderFooter)) {
