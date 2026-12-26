@@ -99,11 +99,15 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     [InlineData(OfficeChartType.Scatter)]
     public void PointsWithoutCategoriesAreCounted(OfficeChartType type) {
         using ExcelDocument created = CreateWorkbook(type, out _);
-        using ExcelDocument document = EditPart(created, "charts/chart", chart =>
-            chart.Descendants(C + "ser").Elements().Where(item => item.Name == C + "cat" || item.Name == C + "xVal").Remove());
+        using ExcelDocument document = EditPart(created, "charts/chart", chart => {
+            chart.Descendants(C + "ser").Elements().Where(item => item.Name == C + "cat" || item.Name == C + "xVal").Remove();
+            chart.Descendants(C + "majorGridlines").First().ReplaceNodes(XElement.Parse("<c:spPr xmlns:c='" + C.NamespaceName + "' xmlns:a='" + A.NamespaceName +
+                "'><a:ln w='9525'><a:solidFill><a:srgbClr val='808080'/></a:solidFill><a:prstDash val='dash'/></a:ln></c:spPr>"));
+        });
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Fail })));
 
         Assert.Empty(Assert.Single(ReadCharts(reopened)).Descendants(C + "ser").Elements().Where(item => item.Name == C + "cat" || item.Name == C + "xVal"));
+        Assert.Equal("dash", (string?)Assert.Single(ReadCharts(reopened).Single().Descendants(C + "majorGridlines").First().Descendants(A + "prstDash")).Attribute("val"));
         foreach (ExcelDocument workbook in new[] { document, reopened }) {
             Assert.True(workbook.Sheets.Single().Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
             if (type == OfficeChartType.Scatter) Assert.All(snapshot.Data.Series, series => Assert.Equal(new[] { 1D, 2D, 3D, 4D }, series.XValues));

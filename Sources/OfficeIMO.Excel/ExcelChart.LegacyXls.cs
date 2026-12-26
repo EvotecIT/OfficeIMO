@@ -142,6 +142,10 @@ public sealed partial class ExcelChart {
             OfficeXmlNode properties = owner.New(C, name);
             if (line.Style == 5) ApplyNoLine(properties);
             else ApplyOptionalLine(properties, color, OfficeLength.Points(line.Weight switch { < 0 => 0.25D, 0 => 0.75D, 1 => 1.5D, _ => 2.25D }));
+            if (line.Style is > 0 and < 5) {
+                OfficeXmlNode outline = properties.Child(A, "ln");
+                outline.Append(outline.NewVal(A, "prstDash", line.Style switch { 1 => "dash", 2 => "sysDot", 3 => "dashDot", _ => "lgDashDotDot" }));
+            }
             if (owner.LocalName.EndsWith("Gridlines", StringComparison.Ordinal)) owner.Append(properties);
             else InsertAxisShapeProperties(owner, properties);
         }

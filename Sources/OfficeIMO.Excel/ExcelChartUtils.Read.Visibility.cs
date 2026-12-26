@@ -32,19 +32,22 @@ namespace OfficeIMO.Excel {
             var series = new IReadOnlyList<double>[data.Series.Count];
             var xValues = new IReadOnlyList<double>?[data.Series.Count];
             var sizes = new IReadOnlyList<double>?[data.Series.Count];
-            bool changed = false;
+            bool changed = false, countsCategories = !seriesList.Any(HasCategorySource);
             for (int index = 0; index < data.Series.Count; index++) {
                 ExcelChartSeries current = data.Series[index];
                 OfficeXmlNode element = seriesList[index];
                 OfficeXmlNode valueSource = IsXySeries(element)
                     ? element.Child(C, "yVal")
                     : element.Child(C, "val");
-                int[]? valueOffsets = VisibleOffsets(valueSource, current.Values.Count);
+                IReadOnlyList<double> values = current.Values;
+                // Without categories a shorter series is filled up to the longest one with positions that have no cell.
+                if (countsCategories && !IsXySeries(element) && CountCells(valueSource) is int cells && cells < values.Count) values = values.Take(cells).ToArray();
+                int[]? valueOffsets = VisibleOffsets(valueSource, values.Count);
                 bool counted = current.BubbleSizes != null && CountsBubbles(element.Child(C, "xVal"));
                 int[]? xOffsets = current.XValues == null || counted ? null : VisibleOffsets(element.Child(C, "xVal"), current.XValues.Count);
                 int[]? sizeOffsets = current.BubbleSizes == null ? null : VisibleOffsets(element.Child(C, "bubbleSize"), current.BubbleSizes.Count);
                 changed |= valueOffsets != null || xOffsets != null || sizeOffsets != null;
-                series[index] = Select(current.Values, valueOffsets);
+                series[index] = Select(values, valueOffsets);
                 xValues[index] = current.XValues == null ? null
                     : counted ? Enumerable.Range(1, series[index].Count).Select(position => (double)position).ToArray() : Select(current.XValues, xOffsets);
                 sizes[index] = current.BubbleSizes == null ? null : Select(current.BubbleSizes, sizeOffsets);
@@ -133,6 +136,11 @@ namespace OfficeIMO.Excel {
             Dictionary<ExcelSheet, OfficeOpenXmlChartHiddenCells> hiddenCellsBySheet) =>
             TryGetHiddenCells(source, count, contextSheet, hiddenCellsBySheet, out OfficeOpenXmlChartHiddenCells hidden, out var range)
                 ? hidden.GetVisibleOffsets(range.FirstRow, range.LastRow, range.FirstColumn, range.LastColumn) : null;
+
+        private static int? CountCells(OfficeXmlNode source) =>
+            TryParseSheetQualifiedRange(ReferenceFormula(source, "numRef"), out _, out string range) &&
+            TryParseRange(range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)
+                ? (int)Math.Min(int.MaxValue, (long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1)) : null;
 
         // The source range and the hidden cells of its sheet; false when the range cannot be read or does not hold the expected number of cells.
         private static bool TryGetHiddenCells(OfficeXmlNode source, int? count, ExcelSheet contextSheet,

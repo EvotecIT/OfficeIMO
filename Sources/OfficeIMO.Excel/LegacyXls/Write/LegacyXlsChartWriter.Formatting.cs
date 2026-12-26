@@ -107,7 +107,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             Group group = _groups[series.Group];
             OfficeXmlNode properties = series.Node.Child(C, "spPr");
             OfficeColor automatic = OfficeOpenXmlChartAutomaticColors.ResolveSeries(series.Node, _scheme, _automaticColors, useSpreadsheetDefaultTheme: true) ?? Gray;
-            WriteDataFormat(series, group, index, null, properties, properties, automatic, series.Node.Child(C, "marker"), series.Node.Child(C, "explosion").Int32Val() ?? 0);
+            WriteDataFormat(series, group, index, null, properties, properties, automatic, series.Node.Child(C, "marker"), series.Node.Child(C, "explosion").Int32Val() ?? 0, series.Node);
 
             OfficeColor[]? pointColors = VariesColors(group)
                 ? OfficeOpenXmlChartAutomaticColors.ResolvePoints(_chartSpace, series.Values.Count, _scheme, useSpreadsheetDefaultTheme: true, chartPart: _chartPart) : null;
@@ -126,7 +126,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 // A point that has only a fill or only a line keeps the other one of its series.
                 WriteDataFormat(series, group, index, (int)number, HasFill(own) ? own : properties, own.Child(A, "ln").Exists ? own : properties, usesPalette ? pointColors![number] : automatic,
                     point.Child(C, "marker") is var marker && marker.Exists ? marker : series.Node.Child(C, "marker"),
-                    point.Child(C, "explosion").Int32Val() ?? series.Node.Child(C, "explosion").Int32Val() ?? 0);
+                    point.Child(C, "explosion").Int32Val() ?? series.Node.Child(C, "explosion").Int32Val() ?? 0, hasOwnFormat ? point : series.Node);
             }
         }
 
@@ -134,7 +134,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             || properties.Child(A, "pattFill").Exists || properties.Child(A, "blipFill").Exists || properties.Child(A, "noFill").Exists;
 
         private void WriteDataFormat(Series series, Group group, int index, int? point, OfficeXmlNode filled, OfficeXmlNode outlined, OfficeColor automatic,
-            OfficeXmlNode marker, int explosion) {
+            OfficeXmlNode marker, int explosion, OfficeXmlNode inverts) {
             bool isLine = group.Kind is "lineChart" or "scatterChart";
             WriteRecord(0x1006, point ?? 0xffff, index, index, 0);
             Begin();
@@ -144,7 +144,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ReadFill(filled, null);
                 WriteArea(null);
             } else {
-                WriteArea(ReadFill(filled, automatic), invertsNegative: group.Kind == "barChart" && OfficeOpenXmlChartPlotDetails.InvertsNegativeValues(series.Node));
+                WriteArea(ReadFill(filled, automatic), invertsNegative: group.Kind == "barChart" && OfficeOpenXmlChartPlotDetails.InvertsNegativeValues(inverts));
             }
             WriteRecord(0x100b, Math.Max(0, Math.Min(explosion, 400)));
             if (isLine) {

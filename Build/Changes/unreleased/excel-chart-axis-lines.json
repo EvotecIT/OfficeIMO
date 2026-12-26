@@ -5,5 +5,5 @@
     "OfficeIMO.Excel",
     "OfficeIMO.Excel.Pdf"
   ],
-  "description": "Images and PDFs of Excel charts draw the axis lines stored in the workbook. Changing the axis line of an opened chart now edits it instead of adding a second one. A chart with a secondary axis no longer shows a second category axis."
+  "description": "Images and PDFs of Excel charts draw the axis lines stored in the workbook, and changing the axis line of an opened chart edits it instead of adding a second one. A chart with a secondary axis no longer shows a second category axis."
 }

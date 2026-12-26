@@ -65,14 +65,18 @@ public static partial class OfficeChartDrawingRenderer {
         if (transformSecondary) {
             OfficeChartLayout restated = RestateAxis(secondaryScale!, valueOnHorizontal, office, bubbles: false,
                 GetScaledValues(snapshot, series, secondaryScale!, valueOnHorizontal, secondaryToPlot!, OfficeChartAxisGroup.Secondary));
+            // As on the primary axis, the shares of 100% stacks are already added up when the axis is logarithmic.
+            string? secondaryFormat = layout.SecondaryValueAxis!.LogBase.HasValue && snapshot.Data.Series.Where(item => item.AxisGroup == OfficeChartAxisGroup.Secondary)
+                .All(item => IsPercentKind(GetEffectiveSeriesKind(snapshot, item))) ? "0%" : null;
             plottingLayout = plottingLayout with { SecondaryValueAxis = valueOnHorizontal
                 ? layout.SecondaryValueAxis!.WithPlottingScale(restated.HorizontalAxisMinimum, restated.HorizontalAxisMaximum,
-                    restated.HorizontalAxisMajorUnit, restated.HorizontalAxisMinorUnit)
+                    restated.HorizontalAxisMajorUnit, restated.HorizontalAxisMinorUnit, secondaryFormat)
                 : layout.SecondaryValueAxis!.WithPlottingScale(restated.VerticalAxisMinimum, restated.VerticalAxisMaximum,
-                    restated.VerticalAxisMajorUnit, restated.VerticalAxisMinorUnit) };
+                    restated.VerticalAxisMajorUnit, restated.VerticalAxisMinorUnit, secondaryFormat) };
         }
         // The shares of a 100% stack are already added up on a logarithmic axis.
-        if (IsPercentKind(kind) && series.Any(item => item.StackBases != null)) {
+        if (IsPercentKind(kind) && series.Any(item => item.StackBases != null) &&
+            !series.Any(item => item.StackBases == null && IsPercentKind(GetEffectiveSeriesKind(snapshot, item)))) {
             kind = GetPlainStackKind(kind);
             plottingLayout = plottingLayout with { AxisNumberFormat = plottingLayout.AxisNumberFormat ?? "0%" };
         }

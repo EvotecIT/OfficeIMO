@@ -80,7 +80,7 @@ public static partial class OfficeChartDrawingRenderer {
             unit == OfficeChartDateUnit.Days ? date : new DateTime(date.Year, unit == OfficeChartDateUnit.Months ? date.Month : 1, 1);
 
         private static DateTime? ToDate(double? serial) => serial is double value && IsFiniteChartValue(value)
-            ? DateTime.FromOADate(Math.Floor(Math.Max(0D, Math.Min(LastSerial, value)))) : null;
+            ? DateTime.FromOADate(Math.Floor(Math.Max(FirstSerial, Math.Min(LastSerial, value)))) : null;
 
         private static DateTime AddUnits(DateTime date, double units, OfficeChartDateUnit unit) {
             if (!(Math.Abs(units) >= 1D)) return date;
@@ -121,7 +121,7 @@ public static partial class OfficeChartDrawingRenderer {
             _ => date.Year - first.Year
         };
 
-        internal double GetSlot(double serial) => serial + _offset >= 0D && serial + _offset < 2958466D
+        internal double GetSlot(double serial) => serial + _offset >= FirstSerial && serial + _offset < 2958466D
             ? Math.Max(0, Math.Min(Count - 1, GetSlot(_first, DateTime.FromOADate(Math.Floor(serial + _offset)), _unit))) : 0D;
 
         /// <summary>The slots that start a label step, up to and including the end of the axis.</summary>

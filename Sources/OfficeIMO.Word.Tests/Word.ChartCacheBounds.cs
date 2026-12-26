@@ -8,6 +8,24 @@ namespace OfficeIMO.Tests;
 
 public sealed class WordChartCacheBoundsTests {
     [Theory]
+    [InlineData(OfficeChartType.Line)]
+    [InlineData(OfficeChartType.Scatter)]
+    public void CountedPointsAreDrawnInStrictMode(OfficeChartType type) {
+        using var document = WordDocument.Create();
+        var chart = document.AddChart(type, new OfficeChartData(new[] { "10", "20", "30" }, new[] { new OfficeSeries("Plan", new[] { 1d, 2d, 3d }) }));
+        WordChartXml.Edit(document, chart, space => {
+            foreach (var source in space.Descendants().Where(item => item is C.CategoryAxisData or C.XValues).ToArray()) source.Remove();
+        });
+
+        var image = chart.ToImage(new OfficeChartImageExportOptions {
+            Format = OfficeImageExportFormat.Svg, ChartRendering = new OfficeChartRenderOptions { Fidelity = OfficeChartFidelity.Strict }
+        });
+
+        Assert.DoesNotContain(">20<", System.Text.Encoding.UTF8.GetString(image.Bytes));
+        Assert.DoesNotContain(image.Diagnostics, item => item.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Snapshot_DiscoversLaterCategoriesAndRetainsLongerSeries(bool laterHasLabels) {

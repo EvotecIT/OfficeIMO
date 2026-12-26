@@ -18,3 +18,5 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 - **Logarithmic stacks**: Confirm how Office draws line, area and 100% stacks with negative values on a logarithmic axis, then draw them. They are rejected today. Bars below 1 should be white with an outline, as in charts 100 and 101 of the [axis-default fixtures](../../Sources/OfficeIMO.TestAssets/Documents/Charts/AxisDefaults/PROVENANCE.md).
 - **Day zero on date axes**: Label it 1/0/1900 as Office does. It shows as 12/31/1899 today.
 - **Axis lines of new Excel charts**: Give charts added with a style preset the thin axis lines and gridlines of that style, compared with Excel. Excel draws them heavy and black today.
+- **Point formatting beside hidden rows in Excel**: Keep the colours, inverted bars and slice offsets of single points on their points when a chart leaves out hidden rows, as Word and PowerPoint charts do.
+- **Line of the secondary value axis**: Draw a secondary value axis with its own line and tick mark formatting. It follows the primary value axis today, so it has no line when that one has none.

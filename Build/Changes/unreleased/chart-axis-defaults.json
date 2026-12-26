@@ -9,5 +9,5 @@
     "OfficeIMO.Excel.Pdf",
     "OfficeIMO.PowerPoint.Pdf"
   ],
-  "description": "Charts from Word, Excel and PowerPoint files that leave settings to Office look closer to it in images and PDFs. Points without categories are numbered, value axes start near close values and count from a stored limit, and large axis numbers use scientific notation. Negative columns, smoothed lines, trendlines, series outlines and line widths follow Office's defaults, and more stacks on logarithmic axes and dates before 1900 are drawn."
+  "description": "Charts from Word, Excel and PowerPoint files that leave settings to Office look closer to it in images and PDFs: points without categories are numbered, value axes start near close values and count from a stored limit, and negative columns, smoothed lines, trendlines, outlines and line widths follow Office's defaults. More stacks on logarithmic axes and dates before 1900 are drawn, and large axis numbers use scientific notation."
 }

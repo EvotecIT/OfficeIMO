@@ -2516,6 +2516,7 @@
               </c:numCache>
             </c:numRef>
           </c:val>
+          <c:smooth val="0" />
         </c:ser>
         <c:ser>
           <c:idx val="1" />
@@ -2595,6 +2596,7 @@
               </c:numCache>
             </c:numRef>
           </c:val>
+          <c:smooth val="0" />
         </c:ser>
         <c:ser>
           <c:idx val="2" />
@@ -2674,6 +2676,7 @@
               </c:numCache>
             </c:numRef>
           </c:val>
+          <c:smooth val="0" />
         </c:ser>
         <c:dLbls>
           <c:txPr>
@@ -2927,6 +2930,7 @@
               </c:numCache>
             </c:numRef>
           </c:val>
+          <c:smooth val="0" />
         </c:ser>
         <c:ser>
           <c:idx val="1" />
@@ -3006,6 +3010,7 @@
               </c:numCache>
             </c:numRef>
           </c:val>
+          <c:smooth val="0" />
         </c:ser>
         <c:ser>
           <c:idx val="2" />
@@ -3085,6 +3090,7 @@
               </c:numCache>
             </c:numRef>
           </c:val>
+          <c:smooth val="0" />
         </c:ser>
         <c:dLbls>
           <c:txPr>
@@ -3343,6 +3349,7 @@
               </c:numCache>
             </c:numRef>
           </c:val>
+          <c:smooth val="0" />
         </c:ser>
         <c:dLbls>
           <c:txPr>

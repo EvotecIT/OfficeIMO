@@ -454,7 +454,10 @@ namespace OfficeIMO.Excel {
 
                 if (categories == null) {
                     int length = scatter ? series[0].Values.Count : series.Max(item => item.Values.Count);
-                    if (length == 0) return null;
+                    bool uneven = series.Any(item => item.XValues == null && item.Values.Count < length);
+                    // Positions past the end of a shorter series have no point, which a zero blank rule would draw.
+                    if (length == 0 || uneven && ((long)length * series.Count > MaxChartDataPoints ||
+                        OfficeOpenXmlChartPlotSemantics.ReadBlankDisplay(plotArea.Parent) == OfficeIMO.OfficeChartBlankDisplay.Zero)) return null;
                     categories = CountCategories(length);
                     for (int i = 0; i < series.Count; i++) {
                         if (series[i].XValues == null && series[i].Values.Count < length)

@@ -579,10 +579,16 @@ public static partial class OfficeChartDrawingRenderer {
         bool automaticMin, bool automaticMax, double step, bool office) {
         if (office && automaticMin != automaticMax) {
             return automaticMax
-                ? (min, RoundSignificant(min + Math.Ceiling((paddedMax - min) / step - 1E-9) * step))
-                : (RoundSignificant(max - Math.Ceiling((max - paddedMin) / step - 1E-9) * step), max);
+                ? (min, CleanSteppedValue(min + Math.Ceiling((paddedMax - min) / step - 1E-9) * step, step))
+                : (CleanSteppedValue(max - Math.Ceiling((max - paddedMin) / step - 1E-9) * step, step), max);
         }
         return (automaticMin ? FloorToStep(paddedMin, step) : min, automaticMax ? CeilingToStep(paddedMax, step) : max);
+    }
+
+    // Removes binary noise from a value counted from a stored end, which can have more decimals than the step.
+    private static double CleanSteppedValue(double value, double step) {
+        int decimals = Math.Max(0, 10 - (int)Math.Floor(Math.Log10(step)));
+        return decimals > 15 ? value : OfficeRounding.Round(value, decimals, MidpointRounding.AwayFromZero);
     }
 
     private static double FloorToStep(double value, double step) => CleanStepMultiple(Math.Floor(value / step + 1E-9) * step, step);
@@ -725,7 +731,7 @@ public static partial class OfficeChartDrawingRenderer {
         double origin = Math.Max(range.Min, Math.Min(range.Max, range.TickOrigin!.Value));
         int below = (int)Math.Floor((origin - range.Min) / unit + 1E-9D), above = (int)Math.Floor((range.Max - origin) / unit + 1E-9D);
         // A zero stays a zero after the steps are added up.
-        double[] ticks = Enumerable.Range(-below, below + above + 1).Select(step => RoundSignificant(origin + step * unit))
+        double[] ticks = Enumerable.Range(-below, below + above + 1).Select(step => CleanSteppedValue(origin + step * unit, unit))
             .Select(tick => Math.Abs(tick) < unit * 1E-9D ? 0D : tick).ToArray();
         return ticks.Length >= 2 ? ticks : new[] { range.Min, range.Max };
     }
@@ -752,6 +758,8 @@ public static partial class OfficeChartDrawingRenderer {
 
         if (ExceedsAxisUnitBudget(range, minorUnit, 96))
             throw new NotSupportedException("The chart minor-axis unit exceeds the renderer tick budget.");
+        if (range.TickOrigin.HasValue)
+            return GetTicksFrom(range, minorUnit.Value).Where(value => value > range.Min && value < range.Max && !IsMajorTick(value, majorTicks)).ToArray();
 
         int tickCount = (int)Math.Floor(span / minorUnit.Value) + 1;
 
