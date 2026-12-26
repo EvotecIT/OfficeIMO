@@ -106,6 +106,22 @@ public sealed class DrawingChartPlotDetailsTests {
     }
 
     [Fact]
+    public void UpAndDownBarsSpanTheSeriesOfTheirOwnGroup() {
+        var bars = new OfficeChartPlotDetails { UpDownBars = new OfficeChartUpDownBars(100, new OfficeChartPointStyle(Up), new OfficeChartPointStyle(Down)) };
+        var details = new OfficeChartPlotDetails { LineGroups = new Dictionary<int, OfficeChartPlotDetails> { [0] = new(), [1] = bars } };
+        OfficeDrawing drawing = Render(OfficeChartType.Line, details,
+            InGroup(0, new OfficeSeries("Limit", new[] { 100D, 100D })), InGroup(1, new OfficeSeries("Open", new[] { 10D, 30D })), InGroup(1, new OfficeSeries("Close", new[] { 20D, 25D })));
+
+        // The limit above them would turn both into tall down bars.
+        OfficeDrawingShape up = Shapes(drawing).Single(shape => shape.Shape.FillColor == Up);
+        OfficeDrawingShape down = Shapes(drawing).Single(shape => shape.Shape.FillColor == Down);
+        Assert.Equal(2D, up.Shape.Height / down.Shape.Height, 3);
+
+        static OfficeSeries InGroup(int group, OfficeSeries series) =>
+            series.WithLineDetails(new OfficeSeriesLineDetails(false, false, false) { LineGroup = group });
+    }
+
+    [Fact]
     public void UpAndDownBarsNeedAValueInTheLastSeries() {
         var details = new OfficeChartPlotDetails {
             UpDownBars = new OfficeChartUpDownBars(100, new OfficeChartPointStyle(Up), new OfficeChartPointStyle(Down))

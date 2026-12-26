@@ -698,12 +698,17 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static int GetCategorySlotIndex(int categoryIndex, int categoryCount, OfficeChartLayout layout) =>
-        layout.ReverseCategoryAxis ? categoryCount - 1 - categoryIndex : categoryIndex;
+        layout.ReverseCategoryAxis ? GetLastCategorySlot(categoryCount, layout) - GetSourceSlot(categoryIndex, layout) : GetSourceSlot(categoryIndex, layout);
+
+    private static int GetSourceSlot(int categoryIndex, OfficeChartLayout layout) =>
+        layout.PlotDetails?.DateSlots is { } dates ? dates.Slots[categoryIndex] : categoryIndex;
+
+    private static int GetLastCategorySlot(int categoryCount, OfficeChartLayout layout) => GetCategorySlotCount(categoryCount, layout) - 1;
 
     // A horizontal category axis runs bottom-up, as in Office: the first category sits at the
     // bottom unless the axis is reversed (OOXML maxMin orientation).
     private static int GetHorizontalBarCategorySlotIndex(int categoryIndex, int categoryCount, OfficeChartLayout layout) =>
-        layout.ReverseCategoryAxis ? categoryIndex : categoryCount - 1 - categoryIndex;
+        layout.ReverseCategoryAxis ? GetSourceSlot(categoryIndex, layout) : GetLastCategorySlot(categoryCount, layout) - GetSourceSlot(categoryIndex, layout);
 
     private static double GetCategorySlotCenterX(double plotLeft, double slotWidth, int categoryIndex, int categoryCount, OfficeChartLayout layout) =>
         plotLeft + slotWidth * GetCategorySlotIndex(categoryIndex, categoryCount, layout) + slotWidth / 2D;
@@ -716,17 +721,20 @@ public static partial class OfficeChartDrawingRenderer {
         // Points sit in the middle of each category slot (OOXML between), as do the
         // category labels, unless the axis puts them on its tick marks (midCat).
         if (!UsesTickMarkCategoryPoints(snapshot, layout)) {
-            return GetCategorySlotCenterX(plotLeft, plotWidth / categoryCount, categoryIndex, categoryCount, layout);
+            return GetCategorySlotCenterX(plotLeft, plotWidth / GetCategorySlotCount(categoryCount, layout), categoryIndex, categoryCount, layout);
         }
 
-        double step = categoryCount > 1 ? plotWidth / (categoryCount - 1) : 0D;
+        int lastSlot = GetLastCategorySlot(categoryCount, layout);
+        double step = lastSlot > 0 ? plotWidth / lastSlot : 0D;
         return GetCategoryPointX(plotLeft, step, categoryIndex, categoryCount, layout);
     }
 
     // OOXML midCat puts every category, bars included, on a tick mark; between centres them in slots.
-    // A single category has no tick-mark span, so it is centred, with its label, either way.
+    // A single category has no tick-mark span, so it is centred, with its label, either way. Nested categories
+    // and those of a data table are always centred between their separators.
     private static bool UsesTickMarkCategoryPoints(OfficeChartSnapshot snapshot, OfficeChartLayout layout) =>
-        layout.CategoryPointsOnTickMarks && snapshot.Data.Categories.Count > 1;
+        layout.CategoryPointsOnTickMarks && GetCategorySlotCount(snapshot.Data.Categories.Count, layout) > 1 &&
+        layout.PlotDetails?.CategoryLevels is not { Joined: false } && !ReplacesCategoryLabels(snapshot, layout);
 
     private static ValueRange GetFiniteRange(IReadOnlyList<double> values) {
         bool any = false;

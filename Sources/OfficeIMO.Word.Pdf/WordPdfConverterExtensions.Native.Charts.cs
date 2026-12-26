@@ -107,6 +107,9 @@ namespace OfficeIMO.Word.Pdf {
             return drawing;
         }
 
+        private static bool HasNativeWordNestedCategories(IEnumerable<OfficeXmlNode> charts) =>
+            charts.SelectMany(chart => chart.Children(C, "ser").ToList()).Any(series => series.Child(C, "cat").Child(C, "multiLvlStrRef").Exists);
+
         // Error bars and trendlines belong to a series (c:ser/c:errBars, c:ser/c:trendline); the same names nested in
         // producer markup elsewhere are not chart content.
         private static bool HasNativeWordChartSeriesChild(IEnumerable<OfficeXmlNode> chartElements, string localName) =>
@@ -139,16 +142,15 @@ namespace OfficeIMO.Word.Pdf {
                 .Where(IsNativeWordChartElement)
                 .ToList();
             // The shared reader owns qualified legend-frame appearance, including its native
-            // fill and outline. Keep the PDF chart on that same projection when it is styled. Error bars and
-            // trendlines on a flat chart without a data table go to the shared reader too, which draws or reports
-            // them; 3-D charts and data tables keep this path, which reports them below.
+            // fill and outline. Keep the PDF chart on that same projection when it is styled. Error bars,
+            // trendlines, data tables and nested categories of a flat chart go to the shared reader too; 3-D charts
+            // keep this path, which reports them below.
             bool seriesErrorBars = HasNativeWordChartSeriesChild(allChartElements, "errBars");
             bool seriesTrendlines = HasNativeWordChartSeriesChild(allChartElements, "trendline");
             bool seriesExtras = seriesErrorBars || seriesTrendlines;
-            bool sharedReadsExtras = plotArea.Child(C, "dTable").IsNone &&
-                !allChartElements.Any(element => element.LocalName.EndsWith("3DChart", StringComparison.Ordinal));
+            bool flat = !allChartElements.Any(element => element.LocalName.EndsWith("3DChart", StringComparison.Ordinal));
             if (allChartElements.Count > 1 || allChartElements.Any(element => element.Is(C, "bubbleChart")) ||
-                seriesExtras && sharedReadsExtras ||
+                flat && (seriesExtras || plotArea.Child(C, "dTable").Exists || HasNativeWordNestedCategories(allChartElements)) ||
                 HasMaterialNativeLegendFrame(openXmlChart) ||
                 (plotArea.Child(C, "dTable").IsNone &&
                  (HasNativeExplicitValueAxisScale(plotArea) || HasMaterialNativeChartAreaShape(chartSpace)))) {
@@ -156,7 +158,7 @@ namespace OfficeIMO.Word.Pdf {
             }
             if (seriesExtras) {
                 if (!OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
-                    warning = "Error bars and trendlines on 3-D charts or charts with a data table cannot be projected.";
+                    warning = "Error bars and trendlines on 3-D charts cannot be projected.";
                     return false;
                 }
                 if (seriesErrorBars)

@@ -15,12 +15,12 @@ public static partial class OfficeChartDrawingRenderer {
         double contentTop, double topLegendHeight, double bottomLegendHeight, double legendWidth, bool percentDefaults) {
         if (layout.PlotDetails is not { OfficeAxisSteps: true } details) return layout;
         double titleBand = GetAxisTitleBandHeight(layout);
-        double plotWidth = Math.Max(1D, width - legendWidth - 20D - MinimumValueAxisLabelWidth -
-            (HasVerticalAxisTitle(snapshot.ChartType, layout) ? titleBand : 0D));
+        double plotWidth = Math.Max(1D, width - legendWidth - 20D - Math.Max(MinimumValueAxisLabelWidth + GetVerticalLevelBand(snapshot, layout),
+                GetDataTableNameWidth(snapshot, layout)) - (HasVerticalAxisTitle(snapshot.ChartType, layout) ? titleBand : 0D));
         // The margins above and below the plot, as RenderCore sets them.
         double margins = 18D + (bottomLegendHeight > 0D ? 28D : 40D);
         double plotHeight = Math.Max(1D, height - contentTop - topLegendHeight - bottomLegendHeight - margins -
-            (HasHorizontalAxisTitle(snapshot.ChartType, layout) ? titleBand : 0D));
+            (HasHorizontalAxisTitle(snapshot.ChartType, layout) ? titleBand : 0D) - GetExtraCategoryBand(snapshot, layout, plotWidth));
         if (layout.PlotAreaLayout is OfficeChartManualLayout placed) {
             plotWidth = Math.Max(1D, placed.Resolve(horizontal: true, width, 0D, plotWidth).Item2);
             plotHeight = Math.Max(1D, placed.Resolve(horizontal: false, height, 0D, plotHeight).Item2);

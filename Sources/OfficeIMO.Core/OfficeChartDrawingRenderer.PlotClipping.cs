@@ -49,6 +49,19 @@ public static partial class OfficeChartDrawingRenderer {
         return true;
     }
 
+    /// <summary>Cuts a line at the edges of the plot. A line along an edge stays despite rounding.</summary>
+    private static bool TryClipToPlot(OfficePoint from, OfficePoint to, ChartPlotBounds bounds, out OfficePoint start, out OfficePoint end) {
+        const double tolerance = 1E-6D;
+        start = from;
+        end = to;
+        double dx = to.X - from.X, dy = to.Y - from.Y, entry = 0D, exit = 1D;
+        if (!Clip(-dx, from.X - bounds.Left + tolerance, ref entry, ref exit) || !Clip(dx, bounds.Left + bounds.Width - from.X + tolerance, ref entry, ref exit) ||
+            !Clip(-dy, from.Y - bounds.Top + tolerance, ref entry, ref exit) || !Clip(dy, bounds.Top + bounds.Height - from.Y + tolerance, ref entry, ref exit)) return false;
+        if (entry > 0D) start = new OfficePoint(from.X + dx * entry, from.Y + dy * entry);
+        if (exit < 1D) end = new OfficePoint(from.X + dx * exit, from.Y + dy * exit);
+        return true;
+    }
+
     private static List<OfficePoint> ClipValuePolygon(List<OfficePoint> polygon,
         ValueRange range, ChartPlotBounds bounds) {
         polygon = ClipValueEdge(polygon, range.Min, keepGreater: true);
