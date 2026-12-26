@@ -14,7 +14,7 @@ internal sealed class MimeBase64Recovery {
     private long _ignored;
     private bool _lastWasSymbol;
     private bool _spaceAfterSymbol;
-    private bool _isText;
+    private long _spacedWords;
     private bool _closedByPadding;
 
     /// <param name="output">Receives the decoded bytes, or null to validate and measure only.</param>
@@ -45,12 +45,15 @@ internal sealed class MimeBase64Recovery {
 
     internal void Append(byte[] input, int offset, int count) {
         int end = checked(offset + count);
-        for (; offset < end && !_isText; offset++) {
+        for (; offset < end; offset++) {
             byte value = input[offset];
             int symbol = GetSymbolValue(value);
             if (symbol >= 0) {
                 // Words with spaces between them are text. An encoder writes unbroken lines.
-                if (_spaceAfterSymbol) _isText = true;
+                if (_spaceAfterSymbol) {
+                    _spacedWords++;
+                    _spaceAfterSymbol = false;
+                }
                 _symbols++;
                 _closedByPadding = false;
                 _group = _group << 6 | symbol;
@@ -82,7 +85,8 @@ internal sealed class MimeBase64Recovery {
             EndGroup();
         }
         Flush();
-        return !_isText && DecodedLength > 0 && _ignored * (_closedByPadding ? 4 : 16) <= _symbols;
+        // A few lines of text inside a long payload, such as headers that a gateway inserted, are damage and not the content.
+        return _spacedWords * 256 <= _symbols && DecodedLength > 0 && _ignored * (_closedByPadding ? 4 : 16) <= _symbols;
     }
 
     private void EndGroup() {

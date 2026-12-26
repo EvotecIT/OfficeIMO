@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4950,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Gridlines added to an Excel chart are stored where the file format expects them, also when an `.xls` chart is saved as `.xlsx`. They were written after the tick settings, which made the chart part invalid."
+}

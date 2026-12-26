@@ -80,6 +80,7 @@ The package README is the primary usage guide for its public API. These reposito
 - [HTML rendering support](officeimo.html-support-matrix.md)
 - [RTF support](officeimo.rtf-support-matrix.md)
 - [Email and Outlook artifact support](officeimo.email-support-matrix.md)
+- [How mail is read compared with other parsers](officeimo.email-parser-comparison.md)
 - [Email performance evidence](officeimo.email-performance.md)
 - [Email interoperability qualification](../Build/Email/README.md) — managed and opt-in producer validation for contributors.
 - [AsciiDoc support](officeimo.asciidoc-support-matrix.md)

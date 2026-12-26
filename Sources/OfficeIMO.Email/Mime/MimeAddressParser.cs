@@ -470,6 +470,7 @@ internal static class MimeAddressParser {
     private static bool IsPlausibleBareAddress(string value) {
         bool quoted = false;
         bool escaped = false;
+        bool hasAt = value.IndexOf('@') >= 0;
         for (int index = 0; index < value.Length; index++) {
             char character = value[index];
             if (escaped) {
@@ -484,12 +485,15 @@ internal static class MimeAddressParser {
                 quoted = !quoted;
                 continue;
             }
-            if (!quoted && (char.IsWhiteSpace(character) || character == ',' || character == ';' ||
+            // RFC 6532 allows any character beyond ASCII in an address, a no-break space included. It is only a sign of a
+            // name when there is no address at all.
+            bool space = char.IsWhiteSpace(character) && (character < 0x80 || !hasAt);
+            if (!quoted && (space || character == ',' || character == ';' ||
                 character == '<' || character == '>')) return false;
             if (char.IsControl(character)) return false;
         }
         if (quoted) return false;
-        return value.IndexOf('@') >= 0 || value.IndexOf("=?", StringComparison.Ordinal) < 0;
+        return hasAt || value.IndexOf("=?", StringComparison.Ordinal) < 0;
     }
 
     private static void AddInvalidAddressDiagnostic(IList<EmailDiagnostic> diagnostics, string location) {

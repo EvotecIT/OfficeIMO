@@ -208,7 +208,7 @@ internal static class EmailReportReader {
             var groupDiagnostics = new List<EmailDiagnostic>();
             int end = FindGroupEnd(data, position);
             try {
-                MimeHeaderParser.Parse(data, position, end - position, options, headers, groupDiagnostics, location);
+                MimeHeaderParser.Parse(data, position, end - position, options, headers, groupDiagnostics, location, hasBody: false);
             } catch (OfficeLimitExceededException exception) {
                 // Whole fields are missing now, so this one is kept even when the list is full.
                 if (diagnostics.Count >= MaxDiagnostics) diagnostics.RemoveAt(diagnostics.Count - 1);
