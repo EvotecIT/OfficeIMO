@@ -97,6 +97,25 @@ public sealed class HtmlPaintEffectTests {
     }
 
     [Theory]
+    [InlineData("perspective(300px) rotateY(30deg)", 0)]
+    [InlineData("perspective(60px) rotateY(80deg)", 1)]
+    public void WidePage_DrawsAndReportsEffectsOfTheFittedLayoutOnly(string transform, int warnings) {
+        // The page is laid out again on a wider surface, because the second box does not fit.
+        const string page = "<style>@page{size:400px 200px;margin:0}body{margin:0}</style><div style='width:200px;height:50px;background:red;transform:";
+        HtmlRenderDocument Render(string rest) => HtmlRenderEngine.Render(HtmlConversionDocument.Parse(page + transform + "'></div>" + rest),
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, HonorCssPageRules = true, AutoFitWidePrintRoot = true });
+        HtmlRenderDocument fitted = Render("<div style='width:800px;height:10px;background:blue'></div>");
+
+        Assert.Equal(800D, fitted.Pages[0].Width, 1);
+        Assert.Equal(warnings, fitted.NativeDiagnostics.Count(item => item.Code == HtmlRenderDiagnosticCodes.TransformValueUnsupported));
+        Assert.Equal(1 - warnings, Images(fitted).Length);
+        Assert.Equal(Images(Render("")), Images(fitted));
+
+        static string[] Images(HtmlRenderDocument document) => document.Pages[0].Visuals.OfType<HtmlRenderImage>()
+            .Select(image => image.Width + "x" + image.Height + ":" + Convert.ToBase64String(image.Bytes)).ToArray();
+    }
+
+    [Theory]
     [InlineData("-webkit-text-stroke:2px red;color:transparent")]
     [InlineData("color:transparent;text-emphasis:filled circle red")]
     [InlineData("color:transparent;text-emphasis:\"X\" red")]

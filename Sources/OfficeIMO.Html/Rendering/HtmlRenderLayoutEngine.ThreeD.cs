@@ -72,7 +72,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         string source = group.Source ?? "transform";
         IReadOnlyList<HtmlRenderVisual> flat = new[] { Group(OfficeTransform.Identity) };
         if (RasterizePaint(flat, PlaneRasterScale, 1D) is not { } raster || WarpRaster(raster, matrix) is not { } warped
-            || CreateRasterVisual(warped, warped.Image.Width / warped.Scale, warped.Image.Height / warped.Scale, warped.X, warped.Y,
+            || CreateRasterVisual(warped, warped.PixelWidth / warped.Scale, warped.PixelHeight / warped.Scale, warped.X, warped.Y,
                 CollectAlternativeText(flat), source) is not { } plane) {
             AddUnsupported(HtmlRenderDiagnosticCodes.TransformValueUnsupported,
                 "A CSS 3D transform that reaches behind the viewer or exceeds the bitmap limits was not applied.", source, "transform=3d", OfficeConversionLossKind.Omission);
@@ -82,7 +82,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderVisual> painted = RasterWithText(plane, visuals, LinearizeAt(matrix, group.X + group.Width / 2D, group.Y + group.Height / 2D), source);
         // The bitmap holds the box on its own, so it still has to blend with the paint below it.
         return effects is not { BlendMode: not OfficeBlendMode.Normal } ? painted : new[] {
-            new HtmlRenderEffectGroup(warped.X, warped.Y, warped.Image.Width / warped.Scale, warped.Image.Height / warped.Scale, OfficeTransform.Identity, 1D,
+            new HtmlRenderEffectGroup(warped.X, warped.Y, warped.PixelWidth / warped.Scale, warped.PixelHeight / warped.Scale, OfficeTransform.Identity, 1D,
                 painted, 0, source, effects: new HtmlRenderGroupEffects { BlendMode = effects.BlendMode })
         };
 
@@ -99,7 +99,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Projects a flat bitmap through a perspective transform.</summary>
     private PaintRaster? WarpRaster(PaintRaster raster, HtmlMatrix3D matrix) {
-        double sourceWidth = raster.Image.Width / raster.Scale, sourceHeight = raster.Image.Height / raster.Scale;
+        double sourceWidth = raster.PixelWidth / raster.Scale, sourceHeight = raster.PixelHeight / raster.Scale;
         double left = double.MaxValue, top = double.MaxValue, right = double.MinValue, bottom = double.MinValue;
         foreach ((double x, double y) in new[] { (0D, 0D), (sourceWidth, 0D), (0D, sourceHeight), (sourceWidth, sourceHeight) }) {
             OfficePoint point = matrix.Project(raster.X + x, raster.Y + y, out double w);
@@ -112,6 +112,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double scale = Math.Min(raster.Scale, Math.Sqrt(EffectRasterLimit / width / height) * 0.99D);
         if (!FitsEffectRaster(width * scale, height * scale) || !TryReserveEffectPixels(Math.Ceiling(width * scale) * Math.Ceiling(height * scale))) return null;
         int pixelWidth = (int)Math.Ceiling(width * scale), pixelHeight = (int)Math.Ceiling(height * scale);
+        if (raster.Image == null) return new PaintRaster(null, pixelWidth, pixelHeight, left, top, scale);
 
         // The plane z = 0 maps to the page through a 3x3 matrix; its adjugate maps page pixels back.
         double a = matrix[0, 0], b = matrix[0, 1], c = matrix[0, 3], d = matrix[1, 0], e = matrix[1, 1], f = matrix[1, 3],
@@ -136,7 +137,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
             }
         }
-        return new PaintRaster(target, left, top, scale);
+        return new PaintRaster(target, pixelWidth, pixelHeight, left, top, scale);
     }
 
     private static void SampleBilinear(byte[] input, int width, int height, double x, double y, byte[] output, int offset) {

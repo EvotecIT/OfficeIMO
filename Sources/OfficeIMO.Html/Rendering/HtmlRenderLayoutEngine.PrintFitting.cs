@@ -19,17 +19,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
             positionedOverflowCap = Math.Min(positionedOverflowCap, firstFitWidth);
         }
         double overflowWidth = contentWidth;
-        foreach (HtmlRenderPage page in rendered.Pages) {
+        bool mayFit = _printFitPasses < 2;
+        if (!mayFit) rendered = DrawPaintEffects(rendered);
+        foreach (HtmlRenderPage page in mayFit ? MeasurePaintEffects(rendered.Pages) : rendered.Pages) {
             CheckCancellation();
             overflowWidth = Math.Max(overflowWidth,
                 HtmlRenderScrollableOverflow.MeasureRight(page.Scene, _cancellationToken,
                     page.Margins.Left + positionedOverflowCap) - page.Margins.Left);
         }
-        if (_printFitPasses < 2 && HtmlCssPrintFitResolver.TryApplyWidth(overflowWidth, _pageRules, _options)) {
+        if (mayFit && HtmlCssPrintFitResolver.TryApplyWidth(overflowWidth, _pageRules, _options)) {
             ++_printFitPasses;
             ResetLayoutPassState();
             return RenderSinglePass();
         }
+        if (mayFit) rendered = DrawPaintEffects(rendered);
         if (overflowWidth > contentWidth + 0.5D) {
             var diagnostic = new HtmlDiagnostic(ComponentName, HtmlRenderDiagnosticCodes.PrintFitOverflowUnresolved,
                 "Visible layout overflow remains after bounded print fitting or exceeds the configured surface limits.",
@@ -43,4 +46,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return rendered.Project(rendered.Pages.Select(page => page.WithScene(
             HtmlRenderScrollableOverflow.RemoveLayoutBoxes(page.Scene, _cancellationToken))), rendered.Mode);
     }
+
+    private HtmlRenderDocument DrawPaintEffects(HtmlRenderDocument rendered) => !_projectsEffects ? rendered
+        : new HtmlRenderDocument(rendered.Mode, ProjectPaintEffects(rendered.Pages), _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
 }

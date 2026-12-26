@@ -1223,6 +1223,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Reports paint loss for DOM and generated contexts without synthesizing an element.</summary>
     private void AddUnsupported(string code, string message, string source, string? detail = null,
         OfficeConversionLossKind lossKind = OfficeConversionLossKind.Approximation) {
+        if (_measuresEffects) return;
         _diagnostics.Add(ComponentName, code, message, OfficeDiagnosticSeverity.Warning, source, detail, lossKind);
     }
 }
