@@ -3,6 +3,17 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
+    /// <summary>The height a cell's wrapped text takes at the given width in a table without a style of its own.</summary>
+    internal static double MeasureTableCellTextHeight(PdfTableCell cell, double width, PdfCreateOptions options, System.Threading.CancellationToken cancellationToken) {
+        var style = new PdfTableStyle();
+        // Measuring must not report findings that drawing the same text reports again.
+        options = options.Clone();
+        TableCellLayout layout = GetTableCellLayouts(new TableBlock(new[] { new[] { cell } }, OfficeAlignment.Left, style), 0, 1)[0];
+        double fontSize = options.DefaultFontSize.ToPoints(), leading = GetTableLeading(style, fontSize);
+        TableCellTextLayout lines = CreateTableCellTextLayout(layout, width, GetTableRowFont(options, bold: false), fontSize, leading, options, cancellationToken: cancellationToken);
+        return MeasureTableCellContentHeight(layout, lines, 0, lines.LineCount, leading, width);
+    }
+
     private static TableCellTextLayout CreateTableCellTextLayout(TableCellLayout cell, double innerWidth, PdfStandardFont baseFont, double fontSize, double leading, PdfCreateOptions? options, double runFontSizeScale = 1D, double minimumShrinkFontSize = 0D, bool wrapOversizedNoWrap = false, RichWrapPurpose purpose = RichWrapPurpose.Layout, System.Threading.CancellationToken cancellationToken = default) {
         if (cell.SuppressEmptyLine) return CreateHiddenMarkCellLayout(cell);
         if (cell.ShrinkTextToFit && fontSize > 0D) {

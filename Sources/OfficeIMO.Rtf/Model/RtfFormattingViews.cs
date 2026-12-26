@@ -19,6 +19,7 @@ public sealed partial class RtfParagraph {
         copy.LeftBorder = context.Clone(LeftBorder)!;
         copy.BottomBorder = context.Clone(BottomBorder)!;
         copy.RightBorder = context.Clone(RightBorder)!;
+        copy.BetweenBorder = context.Clone(BetweenBorder)!;
         copy.Frame = context.Clone(Frame)!;
         copy.LegacyNumbering = context.Clone(LegacyNumbering)!;
         return copy;

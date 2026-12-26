@@ -138,27 +138,30 @@ public static partial class WordRtfConverterExtensions {
             destination.BackgroundColorIndex = backgroundIndex;
         }
         OfficeXmlNode borders = paragraph.ModelChild("pBdr");
-        CopyStyleBorder(borders.ModelChild("top"), destination.TopBorder);
-        CopyStyleBorder(borders.ModelChild("left"), destination.LeftBorder);
-        CopyStyleBorder(borders.ModelChild("bottom"), destination.BottomBorder);
-        CopyStyleBorder(borders.ModelChild("right"), destination.RightBorder);
+        CopyWordBorder(borders.ModelChild("top"), destination.TopBorder, word, document);
+        CopyWordBorder(borders.ModelChild("left"), destination.LeftBorder, word, document);
+        CopyWordBorder(borders.ModelChild("bottom"), destination.BottomBorder, word, document);
+        CopyWordBorder(borders.ModelChild("right"), destination.RightBorder, word, document);
+        CopyWordBorder(borders.ModelChild("between"), destination.BetweenBorder, word, document);
+        CopyParagraphFrame(StyleProperties(word, paragraph.Parent.WAttr("styleId"), "paragraph", "pPr"), destination.Frame);
         destination.PageBreakBefore = ReadToggle(paragraph.ModelChild("pageBreakBefore"));
         destination.KeepWithNext = ReadToggle(paragraph.ModelChild("keepNext"));
         destination.KeepLinesTogether = ReadToggle(paragraph.ModelChild("keepLines"));
         destination.OutlineLevel = WordXml.ParseInt32(paragraph.ChildVal("outlineLvl"));
+    }
 
-        void CopyStyleBorder(OfficeXmlNode source, RtfParagraphBorder target) {
-            if (source.IsNone) return;
-            target.DirectStyle = ToRtfBorderStyle(source.WVal());
-            target.WidthTwips = ReadBorderWidth(source);
-            if (WordXml.ParseUInt32(source.WAttr("space")) is uint space) target.Space = OfficeLength.Points(space);
-            target.ColorIndex = ReadBorderColor(source, word, document);
-        }
+    private static void CopyWordBorder(OfficeXmlNode source, RtfParagraphBorder target, WordDocument word, RtfDocument document) {
+        if (source.IsNone) return;
+        target.DirectStyle = ToRtfBorderStyle(source.WVal());
+        target.WidthTwips = ReadBorderWidth(source);
+        if (WordXml.ParseUInt32(source.WAttr("space")) is uint space) target.Space = OfficeLength.Points(space);
+        target.ColorIndex = ReadBorderColor(source, word, document);
     }
 
     private static void CopyWordNumbering(WordDocument source, RtfDocument destination) {
         OfficeXmlNode numbering = source.NumberingNode();
         if (numbering.IsNone) return;
+        IReadOnlyDictionary<int, (RtfImage Picture, int Index)> pictures = ReadWordPictureBullets(source);
         foreach (OfficeXmlNode abstractNum in numbering.ModelChildren("abstractNum")) {
             int? id = WordXml.ParseInt32(abstractNum.WAttr("abstractNumId"));
             if (!id.HasValue) continue;
@@ -173,7 +176,7 @@ public static partial class WordRtfConverterExtensions {
                 while (definition.Levels.Count < levelIndex) {
                     definition.AddLevel();
                 }
-                definition.AddParsedLevel(ReadWordListLevel(wordLevel, levelIndex, source, destination));
+                definition.AddParsedLevel(ReadWordListLevel(wordLevel, levelIndex, source, destination, pictures));
             }
         }
 
@@ -193,14 +196,14 @@ public static partial class WordRtfConverterExtensions {
                 OfficeXmlNode overrideLevel = wordOverride.ModelChild("lvl");
                 if (overrideLevel.Exists) {
                     levelOverride.OverrideFormat = true;
-                    levelOverride.Formatting = ReadWordListLevel(overrideLevel, effectiveLevelIndex, source, destination);
+                    levelOverride.Formatting = ReadWordListLevel(overrideLevel, effectiveLevelIndex, source, destination, pictures);
                 }
                 overrideIndex++;
             }
         }
     }
 
-    private static RtfListLevel ReadWordListLevel(OfficeXmlNode source, int index, WordDocument word, RtfDocument document) {
+    private static RtfListLevel ReadWordListLevel(OfficeXmlNode source, int index, WordDocument word, RtfDocument document, IReadOnlyDictionary<int, (RtfImage Picture, int Index)> pictures) {
         string? format = source.ChildVal("numFmt");
         OfficeXmlNode indentation = source.ModelChild("pPr").ModelChild("ind");
         var level = new RtfListLevel(index, format == "bullet" ? RtfListKind.Bullet : RtfListKind.Decimal) {
@@ -215,6 +218,10 @@ public static partial class WordRtfConverterExtensions {
             NoRestart = WordXml.ParseInt32(source.ChildVal("lvlRestart")) == 0 ? true : (bool?)null,
             LegalNumbering = ReadToggle(source.ModelChild("isLgl"))
         };
+        if (WordXml.ParseInt32(source.ChildVal("lvlPicBulletId")) is int pictureId && pictures.TryGetValue(pictureId, out (RtfImage Picture, int Index) picture)) {
+            level.Picture = picture.Picture;
+            level.PictureIndex = picture.Index;
+        }
         OfficeXmlNode marker = source.ModelChild("rPr");
         if (marker.IsNone) return level;
         var formatting = new RtfStyle(0, "Marker", RtfStyleKind.Character);
@@ -233,7 +240,7 @@ public static partial class WordRtfConverterExtensions {
     }
 
     /// <summary>A new <c>w:lvl</c> made for <paramref name="container"/> (a <c>w:abstractNum</c> or <c>w:lvlOverride</c>), not yet inserted.</summary>
-    private static OfficeXmlNode CreateWordListLevel(OfficeXmlNode container, RtfListLevel source, RtfDocument document) {
+    private static OfficeXmlNode CreateWordListLevel(OfficeXmlNode container, RtfListLevel source, RtfDocument document, WordPictureBullets? pictures = null) {
         OfficeXmlNode level = container.CreateElement(WordXml.W, "lvl");
         level.SetAttribute(WordXml.W, "ilvl", FormatInt(source.LevelIndex));
         AppendValueChild(level, "start", FormatInt(source.StartAt ?? 1)!);
@@ -242,6 +249,7 @@ public static partial class WordRtfConverterExtensions {
         if (source.LegalNumbering.HasValue) AppendValueChild(level, "isLgl", FormatOnOff(source.LegalNumbering.Value));
         if (source.FollowCharacter.HasValue) AppendValueChild(level, "suff", ToWordFollowCharacter(source.FollowCharacter.Value));
         AppendValueChild(level, "lvlText", source.Text ?? DefaultLevelText(source));
+        if (pictures?.GetId(source) is int pictureId) AppendValueChild(level, "lvlPicBulletId", FormatInt(pictureId)!);
         if (source.Alignment.HasValue) AppendValueChild(level, "lvlJc", ToWordListAlignment(source.Alignment.Value));
         if (source.LeftIndentTwips.HasValue || source.FirstLineIndentTwips.HasValue) {
             OfficeXmlNode properties = level.CreateElement(WordXml.W, "pPr");
@@ -346,6 +354,8 @@ public static partial class WordRtfConverterExtensions {
         if (source.KeepLinesTogether.HasValue) paragraph.AddOrdered(WordXml.W, "keepLines", WPPrView.Order).SetAttribute(WordXml.W, "val", FormatOnOff(source.KeepLinesTogether.Value));
         if (source.OutlineLevel.HasValue) paragraph.AddOrdered(WordXml.W, "outlineLvl", WPPrView.Order).SetAttribute(WordXml.W, "val", FormatInt(source.OutlineLevel.Value));
         ApplyStyleParagraphPaint(paragraph, source, document);
+        WriteParagraphFrame(paragraph, source.Frame,
+            source.Frame.HasAnyValue && source.BasedOnStyleId is int basedOn ? document.GetStyleFrame(basedOn) : null);
         if (paragraph.HasChildren()) style.InsertOrdered(paragraph, WordXml.StyleOrder);
         return style;
     }
@@ -381,7 +391,8 @@ public static partial class WordRtfConverterExtensions {
         }
         WriteShading(paragraph, WPPrView.Order, document, source.BackgroundColorIndex, source.ShadingForegroundColorIndex,
             ToWordShadingPercent(source.ShadingPatternPercent) ?? ToWordShadingPattern(source.ShadingPattern));
-        if (source.TopBorder.HasAnyValue || source.LeftBorder.HasAnyValue || source.BottomBorder.HasAnyValue || source.RightBorder.HasAnyValue) {
+        if (source.TopBorder.HasAnyValue || source.LeftBorder.HasAnyValue || source.BottomBorder.HasAnyValue || source.RightBorder.HasAnyValue ||
+            source.BetweenBorder.HasAnyValue) {
             OfficeXmlNode borders = paragraph.AddOrdered(WordXml.W, "pBdr", WPPrView.Order);
             // Word replaces a whole side, so a side that states only its colour or width takes the rest from the parent style.
             RtfParagraph? effective = source.Kind == RtfStyleKind.Paragraph ? document.GetParagraphFormatting(new RtfParagraph { StyleId = source.Id }) : null;
@@ -389,14 +400,11 @@ public static partial class WordRtfConverterExtensions {
             AppendBorder("left", source.LeftBorder, effective?.LeftBorder ?? source.LeftBorder);
             AppendBorder("bottom", source.BottomBorder, effective?.BottomBorder ?? source.BottomBorder);
             AppendBorder("right", source.RightBorder, effective?.RightBorder ?? source.RightBorder);
+            AppendBorder("between", source.BetweenBorder, effective?.BetweenBorder ?? source.BetweenBorder);
             if (!borders.HasChildren()) borders.Remove();
 
             void AppendBorder(string side, RtfParagraphBorder authored, RtfParagraphBorder border) {
-                if (!authored.HasAnyValue || !border.DirectStyle.HasValue) return;
-                OfficeXmlNode node = borders.CreateElement(WordXml.W, side);
-                WriteBorder(node, border.Style, border.WidthTwips, border.ColorIndex, document);
-                if (border.Space is { } space) node.SetAttribute(WordXml.W, "space", Math.Min(31D, Math.Max(0D, Math.Round(space.ToPoints()))).ToString(CultureInfo.InvariantCulture));
-                borders.Append(node);
+                if (authored.HasAnyValue && border.DirectStyle.HasValue) borders.Append(CreateWordParagraphBorder(borders, side, border, document));
             }
         }
 
@@ -405,10 +413,18 @@ public static partial class WordRtfConverterExtensions {
         }
     }
 
+    private static OfficeXmlNode CreateWordParagraphBorder(OfficeXmlNode borders, string side, RtfParagraphBorder border, RtfDocument document) {
+        OfficeXmlNode node = borders.CreateElement(WordXml.W, side);
+        WriteBorder(node, border.Style, border.WidthTwips, border.ColorIndex, document);
+        if (border.Space is { } space) node.SetAttribute(WordXml.W, "space", Math.Min(31D, Math.Max(0D, Math.Round(space.ToPoints()))).ToString(CultureInfo.InvariantCulture));
+        return node;
+    }
+
     private static void ApplyRtfNumbering(RtfDocument source, WordDocument destination) {
         RtfDocumentWriter.EffectiveListTables effectiveLists = RtfDocumentWriter.BuildEffectiveListTables(source);
         if (effectiveLists.Definitions.Count == 0 && effectiveLists.Overrides.Count == 0) return;
         OfficeXmlNode numbering = WordConverterNodes.CreateDetachedNumbering();
+        var pictures = new WordPictureBullets(source, destination, numbering);
         foreach (RtfListDefinition definition in effectiveLists.Definitions) {
             OfficeXmlNode abstractNum = numbering.CreateElement(WordXml.W, "abstractNum");
             abstractNum.SetAttribute(WordXml.W, "abstractNumId", FormatInt(definition.Id));
@@ -416,7 +432,7 @@ public static partial class WordRtfConverterExtensions {
                 ? new[] { new RtfListLevel(0, RtfListKind.Decimal) }
                 : definition.Levels;
             foreach (RtfListLevel sourceLevel in levels) {
-                abstractNum.Append(CreateWordListLevel(abstractNum, sourceLevel, source));
+                abstractNum.Append(CreateWordListLevel(abstractNum, sourceLevel, source, pictures));
             }
 
             numbering.Append(abstractNum);
@@ -435,7 +451,7 @@ public static partial class WordRtfConverterExtensions {
                 }
                 if (sourceOverride.OverrideFormat == true && sourceOverride.Formatting != null) {
                     RtfListLevel formatting = source.ResolveListFormatting(new RtfParagraph { ListId = item.Id, ListLevel = sourceOverride.LevelIndex ?? levelIndex })!.Level;
-                    levelOverride.Append(CreateWordListLevel(levelOverride, formatting, source));
+                    levelOverride.Append(CreateWordListLevel(levelOverride, formatting, source, pictures));
                 }
                 instance.Append(levelOverride);
             }

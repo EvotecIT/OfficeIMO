@@ -127,6 +127,9 @@ internal static class RtfPdfMapping {
         // The text after the marker still starts at the left indent, which is the next default stop from the marker.
         if (markerTabWidth > 0D) pdfStyle.DefaultTabStopWidth = global::OfficeIMO.OfficeLength.Points(markerTabWidth.Value);
 
+        // Default stops repeat from the margin, not from the indented text.
+        if (leftIndentPoints > 0D && !markerAfterTab) pdfStyle.AddTabStop(new PdfCore.PdfTabStop(OfficeLength.Points(-leftIndentPoints)) { IsDefaultStopOrigin = true });
+
         // The indent of a hanging paragraph is itself a stop, which is where the text after a list marker starts.
         if (firstLinePoints < 0D && !markerAfterTab) pdfStyle.AddTabStop(OfficeLength.Zero);
 
@@ -202,24 +205,26 @@ internal static class RtfPdfMapping {
         if (ToPdfTableAlignment(table) == OfficeAlignment.Left) style.IndentStart = OfficeLength.Points(TwipsToPoints(edges[0]));
     }
 
+    /// <summary>A table style that adds nothing of its own: RTF states its fills, borders and emphasis.</summary>
+    internal static PdfCore.PdfTableStyle CreatePlainTableStyle() => new PdfCore.PdfTableStyle {
+        BorderColor = null,
+        BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D),
+        CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D),
+        CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D),
+        CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D),
+        HeaderFill = null,
+        FooterFill = null,
+        HeaderBold = false,
+        FooterBold = false,
+        BandedRowFill = null
+    };
+
     internal static PdfCore.PdfTableStyle ToPdfTableStyle(RtfDocument document, RtfTable table, RtfTableGrid grid, RtfPdfExportOptions options) {
         PdfCore.PdfTableStyle? callerStyle = options.PdfOptions?.HasExplicitDefaultTableStyle == true
             ? options.PdfOptions.DefaultTableStyle
             : null;
-        PdfCore.PdfTableStyle style = callerStyle?.Clone() ?? new PdfCore.PdfTableStyle {
-            BorderColor = null,
-            BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
-            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D),
-            CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D),
-            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D),
-            CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D),
-            // RTF states its own fills and emphasis, so the PDF table defaults add none.
-            HeaderFill = null,
-            FooterFill = null,
-            HeaderBold = false,
-            FooterBold = false,
-            BandedRowFill = null
-        };
+        PdfCore.PdfTableStyle style = callerStyle?.Clone() ?? CreatePlainTableStyle();
         style.DropPaddingInNarrowColumns = true;
         style.CentersCompleteLineBoxes = true;
         if (grid.Edges != null && callerStyle?.ColumnWidths == null && callerStyle?.ColumnWidthWeights == null) ApplyColumnEdges(table, grid.Edges, style);
@@ -384,7 +389,7 @@ internal static class RtfPdfMapping {
         return CreatePdfCellBorderSide(document, cellBorder.Style, cellBorder.WidthTwips, cellBorder.ColorIndex);
     }
 
-    private static PdfCore.PdfCellBorderSide CreatePdfCellBorderSide(RtfDocument document, RtfBorderStyle style, int? width, int? colorIndex) {
+    internal static PdfCore.PdfCellBorderSide CreatePdfCellBorderSide(RtfDocument document, RtfBorderStyle style, int? width, int? colorIndex) {
         return new PdfCore.PdfCellBorderSide {
             Color = ToPdfColor(document, colorIndex) ?? DefaultBorderColor,
             Width = global::OfficeIMO.OfficeLength.Points(width.HasValue && width.Value > 0 ? TwipsToPoints(width.Value) : 0.5D),
@@ -404,7 +409,7 @@ internal static class RtfPdfMapping {
         }
     }
 
-    private static OfficeIMO.Drawing.OfficeStrokeDashStyle ToPdfDashStyle(RtfBorderStyle style) {
+    internal static OfficeIMO.Drawing.OfficeStrokeDashStyle ToPdfDashStyle(RtfBorderStyle style) {
         switch (style) {
             case RtfBorderStyle.Dashed:
                 return OfficeIMO.Drawing.OfficeStrokeDashStyle.Dash;

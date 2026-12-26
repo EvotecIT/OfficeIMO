@@ -54,7 +54,7 @@ public sealed class ExcelXlsbRelatedPartsTests {
     }
 
     [Fact]
-    public void A_left_out_drawing_edit_still_reports_a_retained_part_change() {
+    public void A_picture_added_beside_a_removed_macro_project_is_written_and_the_removal_reported() {
         using var document = ExcelDocument.Load(Fixture);
         var image = new OfficeIMO.Drawing.OfficeRasterImage(4, 2, OfficeIMO.OfficeColor.Transparent);
         image.Fill(OfficeIMO.OfficeColor.Blue);
@@ -62,11 +62,12 @@ public sealed class ExcelXlsbRelatedPartsTests {
         document.RemoveVbaProject();
         var reports = new List<OfficeIMO.OfficeConversionReport>();
 
-        document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeIMO.OfficeLossPolicy.Report, OnReport = reports.Add });
+        int pictures = document.Sheets[0].Images.Count();
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeIMO.OfficeLossPolicy.Report, OnReport = reports.Add });
 
-        var findings = Assert.Single(reports).Diagnostics;
-        Assert.Single(findings, finding => finding.Code == "xlsb-write-drawing");
-        Assert.Single(findings, finding => finding.Code == "xlsb-write-package-part");
+        Assert.Equal("xlsb-write-package-part", Assert.Single(Assert.Single(reports).Diagnostics, finding => finding.LossKind == OfficeIMO.OfficeConversionLossKind.Omission).Code);
+        using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
+        Assert.Equal(pictures, reloaded.Sheets[0].Images.Count());
     }
 
     [Fact]

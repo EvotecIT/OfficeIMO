@@ -35,16 +35,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             records.Drawings.Add(new XlsbGeneratedRecord(BrtLegacyDrawingHF, payload.ToArray()));
         }
 
-        /// <summary>A rewrite keeps the source pictures, so the worksheet must still refer to them and their drawing be as it was.</summary>
-        internal static void ValidateUnchanged(ExcelSheet sheet, XlsbSheet source, XlsbProjectionPreservationGuard guard) {
+        /// <summary>Whether a loaded worksheet still refers to the header and footer pictures it came with, unedited.</summary>
+        internal static bool IsUnchanged(ExcelSheet sheet, XlsbSheet source, XlsbProjectionPreservationGuard guard) {
             OfficeXmlNode worksheet = XlsbWorksheetMarkup.Root(sheet);
-            bool matches = XlsbWorksheetFeatureProjector.Matches(worksheet, source, ElementName);
-            if (matches && worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, ElementName).Attribute(OfficeXmlNamespaces.Relationships, "id") is string id) {
-                matches = guard.MatchesCaptured(ExcelPartRef.WorksheetForMetadata(sheet).GetPartById(id));
-            }
-            if (!matches) {
-                throw new NotSupportedException($"Native XLSB rewriting cannot change the header and footer pictures of worksheet '{sheet.Name}'; save as .xlsx to keep that change.");
-            }
+            if (!XlsbWorksheetFeatureProjector.Matches(worksheet, source, ElementName)) return false;
+            return worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, ElementName).Attribute(OfficeXmlNamespaces.Relationships, "id") is not string id
+                || guard.MatchesCapturedGraph(ExcelPartRef.WorksheetForMetadata(sheet).GetPartById(id));
         }
     }
 }

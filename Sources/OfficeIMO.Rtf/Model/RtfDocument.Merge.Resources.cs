@@ -22,7 +22,7 @@ public sealed partial class RtfDocument {
             DefaultFont = MapIndex(source.Settings.DefaultFontId ?? 0, fonts),
             DefaultLanguage = source.Settings.DefaultLanguageId
         };
-        foreach (RtfListLevel level in source.ListLevels()) {
+        foreach (RtfListLevel level in source.EnumerateListLevels()) {
             RtfRun marker = level.MarkerFormat;
             marker.FontId = MapIndex(marker.FontId, fonts);
             marker.ForegroundColorIndex = MapIndex(marker.ForegroundColorIndex, colors);
@@ -67,6 +67,7 @@ public sealed partial class RtfDocument {
             RemapBorder(style.LeftBorder, colors);
             RemapBorder(style.BottomBorder, colors);
             RemapBorder(style.RightBorder, colors);
+            RemapBorder(style.BetweenBorder, colors);
             _styles.Add(style);
         }
         ResetStyleIndex();

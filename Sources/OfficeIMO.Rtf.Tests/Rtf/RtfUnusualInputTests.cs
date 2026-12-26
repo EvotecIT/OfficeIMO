@@ -71,6 +71,14 @@ public class RtfUnusualInputTests {
     }
 
     [Fact]
+    public void RowsThatOnlyContinueAMergeDoNotCountTowardsTheGridOfAPdfTable() {
+        string rows = string.Concat(Enumerable.Range(0, 4_100).Select(row => @"\trowd\clvmrg\cellx" + (row % 500 + 1) * 16 + @"\clvmrg\cellx8016\intbl\cell\cell\row"));
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\trowd\clvmgf\cellx8016\intbl Merged\cell\row" + rows + @"\pard\par}");
+
+        Assert.Contains("Merged", Assert.Single(PdfReadDocument.Open(document.ToPdf().ToBytes()).Pages).ExtractText());
+    }
+
+    [Fact]
     public void ATableWithAnotherCellEdgeInEveryRowIsRejectedBeforeItsGridIsFilled() {
         string rows = string.Concat(Enumerable.Range(1, 2_000).Select(row => @"\trowd\cellx" + row * 20 + @"\intbl\cell\row"));
         RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi" + rows + @"\pard\par}");

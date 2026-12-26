@@ -200,6 +200,9 @@ internal static partial class PdfWriter {
         global::OfficeIMO.OfficeColor defaultRuleColor = block.DefaultColor ?? opts.DefaultTextColor ?? global::OfficeIMO.OfficeColor.Black;
         System.Collections.Generic.List<(double X, double Y, double Width, double Height, global::OfficeIMO.OfficeColor Color)>? backgrounds = null;
 
+        List<RunBorderBox>? runBorders = null;
+        StringBuilder? runShadows = null;
+
         // Static, with the list passed by reference, so the paragraph allocates no closure for it.
         static void AddBackground(ref System.Collections.Generic.List<(double X, double Y, double Width, double Height, global::OfficeIMO.OfficeColor Color)>? backgrounds,
             double x, double y, double width, double height, global::OfficeIMO.OfficeColor color) {
@@ -252,7 +255,7 @@ internal static partial class PdfWriter {
             var segs = justification[li].Segments;
             bool hasLineBackground = false;
             for (int si = 0; si < segs.Count; si++) {
-                if (segs[si].BackgroundColor.HasValue && (!captureInlineForms || segs[si].FormField == null)) {
+                if ((segs[si].BackgroundColor.HasValue || segs[si].Effects is { HasBorder: true }) && (!captureInlineForms || segs[si].FormField == null)) {
                     hasLineBackground = true;
                     break;
                 }
@@ -294,12 +297,21 @@ internal static partial class PdfWriter {
                         var gapBox = band.GetBox(s, lineXOrigin + dx + backgroundBidi.GapX[si], leadingAdvance, lineY, opts, pad: false);
                         AddBackground(ref backgrounds, gapBox.X, gapBox.Y, gapBox.Width, gapBox.Height, s.BackgroundColor.Value);
                     }
+                    if (s.Effects is { HasBorder: true } gapEffects && leadingAdvance > 0D && FramesLeadingGap(segs, si)) {
+                        var gapBox = band.GetBox(s, lineXOrigin + dx + backgroundBidi.GapX[si], leadingAdvance, lineY, opts, pad: false);
+                        AddRunBorder(ref runBorders, li, gapBox.X, gapBox.Y, gapBox.Width, gapBox.Height, gapEffects);
+                    }
                     xCursor = dx + backgroundBidi.VisualX[si];
                     leadingAdvance = 0D;
                 }
                 if (s.BackgroundColor.HasValue && (!captureInlineForms || s.FormField == null) && (wSeg > 0 || leadingAdvance > 0)) {
                     var box = band.GetBox(s, lineXOrigin + xCursor - leadingAdvance, wSeg + leadingAdvance, lineY, opts);
                     AddBackground(ref backgrounds, box.X, box.Y, box.Width, box.Height, s.BackgroundColor.Value);
+                }
+                if (s.Effects is { HasBorder: true } effects && (wSeg > 0D || leadingAdvance > 0D)) {
+                    double gap = FramesLeadingGap(segs, si) ? leadingAdvance : 0D;
+                    var box = band.GetBox(s, lineXOrigin + xCursor - gap, wSeg + gap, lineY, opts, pad: false);
+                    AddRunBorder(ref runBorders, li, box.X, box.Y, box.Width, box.Height, effects);
                 }
 
                 xCursor += wSeg;
@@ -308,9 +320,9 @@ internal static partial class PdfWriter {
             backgroundYOffset += li < lineHeights.Count ? lineHeights[li] : defaultLeading;
         }
 
-        if (backgrounds != null) {
+        if (backgrounds != null || runBorders != null) {
             AppendArtifactBegin(sb, markedContentId.HasValue);
-            foreach (var bg in backgrounds) {
+            foreach (var bg in backgrounds ?? Enumerable.Empty<(double X, double Y, double Width, double Height, global::OfficeIMO.OfficeColor Color)>()) {
                 var (x, y, width, height, color) = bg;
                 new ContentStreamBuilder(sb)
                     .SaveState()
@@ -319,6 +331,7 @@ internal static partial class PdfWriter {
                     .FillPath()
                     .RestoreState();
             }
+            if (runBorders != null) DrawRunBorders(sb, runBorders, opts);
 
             AppendArtifactEnd(sb, markedContentId.HasValue);
         }
@@ -626,6 +639,9 @@ internal static partial class PdfWriter {
                     ApplyRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                 }
                 if (s.StartsRun) content.RestartGlyphGrid();
+                bool outlined = s.Effects is { Outline: true };
+                if (s.Effects is { Shadow: true } && s.Text.Length > 0)
+                    AppendRunShadow(runShadows ??= new StringBuilder(), s, textCommand, fontRes, runFontSize, syntheticOblique, syntheticBold, textRise, lineXOrigin + xCursor, lineY);
                 if (linkMarkedContentId.HasValue) {
                     content.EndText();
                     if (textMarkedContentOpen) {
@@ -646,6 +662,7 @@ internal static partial class PdfWriter {
 
                     content
                         .FillColor(color ?? global::OfficeIMO.OfficeColor.Black)
+                        .TextOutline(outlined)
                         .ShowText(textCommand, runFontSize, textRise, suppressRunActualText);
                     ResetRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                     content.EndText();
@@ -661,7 +678,7 @@ internal static partial class PdfWriter {
 
                     currentTextRise = 0;
                 } else {
-                    content.ShowText(textCommand, runFontSize, textRise, suppressRunActualText);
+                    content.TextOutline(outlined).ShowText(textCommand, runFontSize, textRise, suppressRunActualText).TextOutline(false);
                     ResetRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                 }
 
@@ -741,6 +758,15 @@ internal static partial class PdfWriter {
             string paint = sb.ToString(foregroundStart, sb.Length - foregroundStart);
             sb.Length = foregroundStart;
             AppendInGroup(foregroundGroup, sb, paint);
+        }
+
+        if (runShadows != null) {
+            // Shadows repeat the text, so they lie behind it as decoration that readers skip.
+            var shadows = new StringBuilder();
+            AppendArtifactBegin(shadows, enabled: true);
+            shadows.Append(runShadows);
+            AppendArtifactEnd(shadows, enabled: true);
+            sb.Insert(foregroundStart, shadows.ToString());
         }
 
         if (textRules != null) {

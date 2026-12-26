@@ -24,9 +24,12 @@ public sealed partial class RtfDocument {
         RtfListKind kind = paragraph.ListKind == RtfListKind.None
             ? paragraph.LegacyNumbering.LevelKind == RtfLegacyNumberingLevelKind.Bullet ? RtfListKind.Bullet : RtfListKind.Decimal
             : paragraph.ListKind;
+        var context = new RtfCloneContext();
+        // The bytes of a picture never change in place, so every paragraph of the list can share them.
+        if (source?.Picture is { } bullet) context.Register(bullet.Data, bullet.Data);
         RtfListLevel level = source == null
             ? new RtfListLevel(levelIndex, kind)
-            : new RtfCloneContext().Clone(source)!;
+            : context.Clone(source)!;
         if (source == null && paragraph.LegacyNumbering.HasAnyValue) {
             RtfLegacyNumbering legacy = new RtfCloneContext().Clone(paragraph.LegacyNumbering)!;
             ((IRtfColorElement)legacy).BindColors(this);
@@ -50,7 +53,7 @@ public sealed partial class RtfDocument {
         if (levelOverride?.OverrideStartAt == true) level.StartAt = levelOverride.StartAt ?? levelOverride.Formatting?.StartAt ?? level.StartAt;
         ((IRtfColorElement)level.MarkerFormat).BindColors(this);
         level.StartAt ??= paragraph.LegacyNumbering.StartAt ?? 1;
-        return new RtfListFormatting(paragraph.ListId, definitionId, levelIndex, level, source != null, levelOverride?.OverrideStartAt == true);
+        return new RtfListFormatting(paragraph.ListId, definitionId, levelIndex, level, source != null, levelOverride?.OverrideStartAt == true) { AuthoredPicture = source?.Picture };
     }
 }
 
@@ -73,6 +76,8 @@ public sealed class RtfListFormatting {
     public int LevelIndex { get; }
     /// <summary>Independent effective level formatting.</summary>
     public RtfListLevel Level { get; }
+    /// <summary>The bullet picture in the document that <see cref="Level"/> has a copy of, the same for every paragraph of the level.</summary>
+    internal RtfImage? AuthoredPicture { get; init; }
     /// <summary>Whether the paragraph resolves to an authored definition or formatting override.</summary>
     public bool IsDefined { get; }
     /// <summary>Whether this instance overrides the start value at the target level on its first use.</summary>

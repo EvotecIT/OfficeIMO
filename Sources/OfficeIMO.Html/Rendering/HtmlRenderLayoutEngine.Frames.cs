@@ -23,7 +23,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop;
         IReadOnlyList<HtmlRenderVisual> frameVisuals = RenderFrameContent(
-            element, contentSize.Width, contentSize.Height, source, out HtmlRenderLayoutEngine? frameEngine);
+            element, contentSize.Width, contentSize.Height, source, out HtmlRenderLayoutEngine? frameEngine,
+            out HtmlRenderFrameFonts? frameFonts);
         IReadOnlyList<HtmlRenderVisual> translated = frameVisuals
             .Select((visual, index) => visual.Translate(contentX, contentY, index))
             .ToArray();
@@ -66,7 +67,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ReportReplacedElementFallbacks(style, element);
         AddBoxOutlinePaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element);
         if (!style.PaintVisible) visuals.Clear();
-        else if (frameEngine != null) AcceptEstimatedTextMetrics(frameEngine);
+        else if (frameEngine != null) AcceptEstimatedTextMetrics(frameEngine, frameFonts!);
         double outerHeight = style.MarginTop + boxHeight + style.MarginBottom;
         var block = new HtmlRenderFlowBlock(
             containingWidth,
@@ -92,8 +93,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double viewportWidth,
         double viewportHeight,
         string source,
-        out HtmlRenderLayoutEngine? renderedEngine) {
+        out HtmlRenderLayoutEngine? renderedEngine,
+        out HtmlRenderFrameFonts? frameFonts) {
         renderedEngine = null;
+        frameFonts = null;
         string? srcdoc = frame.GetAttribute("srcdoc");
         if (string.IsNullOrWhiteSpace(srcdoc)) return Array.Empty<HtmlRenderVisual>();
         if (_options.FrameDepth >= _options.MaxFrameDepth) {
@@ -142,7 +145,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         OfficeFontFaceCollection fonts = fontFaces.Load(document, styles, pageRules: null, _cancellationToken, out HtmlRenderFontFaceUsage fontUsage);
         fonts.AddRange(options.Fonts);
         HtmlRenderSystemFontLoader.Load(document, styles, fonts, options, _resources, _diagnostics, _cancellationToken);
-        _fonts.AddRange(fonts);
         var engine = new HtmlRenderLayoutEngine(
             document,
             styles,
@@ -161,8 +163,38 @@ internal sealed partial class HtmlRenderLayoutEngine {
         renderedEngine = engine;
         _nextLogicalTextOrder = engine._nextLogicalTextOrder;
         _nextSemanticNodeId = engine._nextSemanticNodeId;
-        return ReplaceDescendantFormFieldsForPaintEffect(
+        // The finished document also holds the fonts of frames inside this one.
+        frameFonts = new HtmlRenderFrameFonts(_fonts, _fontUsage, rendered.Fonts, fontUsage);
+        _fonts.AddRange(frameFonts.Fonts);
+        IReadOnlyList<HtmlRenderVisual> content = ReplaceDescendantFormFieldsForPaintEffect(
             rendered.Pages.SelectMany(page => page.Scene).ToArray(),
             "iframe-content");
+        return frameFonts.ChangesNames ? RenameFrameFonts(content, frameFonts) : content;
+    }
+
+    private IReadOnlyList<HtmlRenderVisual> RenameFrameFonts(IReadOnlyList<HtmlRenderVisual> visuals, HtmlRenderFrameFonts fonts) {
+        CheckCancellation();
+        var renamed = new HtmlRenderVisual[visuals.Count];
+        bool changed = false;
+        for (int index = 0; index < renamed.Length; index++) {
+            HtmlRenderVisual visual = visuals[index];
+            renamed[index] = visual;
+            if (visual is HtmlRenderText text) {
+                string family = fonts.RenameRequest(text.Font.FamilyName);
+                if (!string.Equals(family, text.Font.FamilyName, StringComparison.Ordinal)) renamed[index] = text.WithFontFamily(family);
+            } else if (visual is HtmlRenderDrawing drawing) {
+                renamed[index] = fonts.Rename(drawing, _cancellationToken);
+            } else if (GetGroupChildren(visual) is { } children) {
+                IReadOnlyList<HtmlRenderVisual> renamedChildren = RenameFrameFonts(children, fonts);
+                if (!ReferenceEquals(renamedChildren, children)) renamed[index] = CloneGroupWithChildren(visual, renamedChildren);
+                if (renamed[index] is HtmlRenderEffectGroup { Effects: { Mask: { } mask } effects } group
+                    && RenameFrameFonts(mask, fonts) is { } renamedMask && !ReferenceEquals(renamedMask, mask)) {
+                    renamed[index] = group.CopyStackingContextTo(new HtmlRenderEffectGroup(group.X, group.Y, group.Width, group.Height, group.Transform,
+                        group.Opacity, renamedChildren, group.PaintOrder, group.Source, group.LayoutY, effects with { Mask = renamedMask }));
+                }
+            }
+            changed |= !ReferenceEquals(renamed[index], visual);
+        }
+        return changed ? renamed : visuals;
     }
 }

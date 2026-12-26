@@ -72,6 +72,8 @@ internal sealed class XlsbRichTextFontTable {
         if (_fontIndexes.TryGetValue(key, out ushort existing)) return existing;
         int index = _baseFonts.Count + _addedFonts.Count;
         if (index > ushort.MaxValue) throw new NotSupportedException("Native XLSB generation found more rich-text fonts than the BrtFont index can address.");
+        // Refuse a font without a record here, where the text that uses it can still be left out.
+        XlsbStylesheetPartWriter.CreateFontRecord(font);
         _addedFonts.Add(font);
         _fontIndexes.Add(key, (ushort)index);
         return (ushort)index;

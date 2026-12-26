@@ -14,6 +14,7 @@ internal sealed class HtmlRenderFontFaceUsage {
     private readonly Dictionary<string, List<UnavailableFace>> _unavailable = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<OfficeFontFace, int> _definitionOrder = new();
     private readonly HashSet<(string Families, OfficeFontFaceDescriptor Descriptor, string TextElement)> _observed = new();
+    private readonly HashSet<string> _declared = new(StringComparer.OrdinalIgnoreCase);
     private bool _observing;
     private int _cachedCharacters;
 
@@ -22,8 +23,19 @@ internal sealed class HtmlRenderFontFaceUsage {
         _diagnostics = diagnostics;
     }
 
+    /// <summary>Whether the document's own rules supplied a usable face for the family.</summary>
+    internal bool Declares(string family) => _declared.Contains(family);
+
+    internal bool DeclaresFamilies => _declared.Count > 0;
+
+    /// <summary>Whether the document supplied a face that the generic <c>math</c> family can select.</summary>
+    internal bool DeclaresMathFont => _declared.Any(OfficeSystemFontFamilyAliases.IsMathCandidate);
+
     /// <summary>Records the position of the CSS rule that supplied one registered face.</summary>
-    internal void SetDefinitionOrder(OfficeFontFace face, int order) => _definitionOrder[face] = order;
+    internal void SetDefinitionOrder(OfficeFontFace face, int order) {
+        _declared.Add(face.FamilyName);
+        _definitionOrder[face] = order;
+    }
 
     /// <summary>Earlier rejected candidates do not degrade a face that subsequently loaded successfully.</summary>
     internal void DiscountRejectedSources(IEnumerable<int> diagnosticIndices) {

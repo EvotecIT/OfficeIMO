@@ -38,25 +38,20 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         }
 
         /// <summary>
-        /// Pairs each table part of a loaded worksheet with the source table of the same relationship id. Returns false when
-        /// the worksheet lists, adds or removes tables differently from its source, which a native rewrite cannot encode.
+        /// Pairs the table parts of a loaded worksheet with the source tables of the same relationship and table id. Source
+        /// tables without a pair were removed, and table parts without one were added.
         /// </summary>
-        internal static bool TryPair(ExcelSheet sheet, XlsbSheet source, out IReadOnlyList<(ExcelPartRef Part, XlsbTable Source)> pairs) {
-            pairs = Array.Empty<(ExcelPartRef, XlsbTable)>();
-            if (!XlsbWorksheetFeatureProjector.Matches(XlsbWorksheetMarkup.Root(sheet), source, "tableParts")) return false;
+        internal static IReadOnlyList<(ExcelPartRef Part, XlsbTable Source)> Pair(ExcelSheet sheet, XlsbSheet source) {
             var result = new List<(ExcelPartRef, XlsbTable)>();
-            var seen = new HashSet<ExcelPartRef>();
             ExcelPartRef worksheet = ExcelPartRef.Worksheet(sheet);
-            foreach (OfficeXmlNode reference in TableReferences(source)) {
-                string id = reference.Attribute(OfficeXmlNamespaces.Relationships, "id")!;
+            foreach (OfficeXmlNode reference in XlsbWorksheetMarkup.Root(sheet).Child(OfficeXmlNamespaces.SpreadsheetML, "tableParts")
+                .Children(OfficeXmlNamespaces.SpreadsheetML, "tablePart")) {
+                string? id = reference.Attribute(OfficeXmlNamespaces.Relationships, "id");
                 ExcelPartRef definition = worksheet.GetPartById(id);
-                if (definition.Kind != ExcelPartKind.Table) return false;
-                seen.Add(definition);
-                result.Add((definition, source.Tables[id]));
+                if (definition.Kind == ExcelPartKind.Table && source.Tables.TryGetValue(id!, out XlsbTable? table)
+                    && XlsbWorkbookMarkup.ReadUInt32(definition.Root, "id") == table.Id) result.Add((definition, table));
             }
-            if (worksheet.PartsOfKind(ExcelPartKind.Table).Any(part => !seen.Contains(part))) return false;
-            pairs = result;
-            return true;
+            return result;
         }
 
         private static OfficeXmlNode.ChildList TableReferences(XlsbSheet source) =>
