@@ -111,12 +111,16 @@ public sealed partial class OfficeFontFace {
     // snapshots. An explicit caller-created alias remains a caller-supplied family.
     internal string? InstalledSubstituteFamily { get; set; }
 
+    // The family name was made up to tell documents apart, so output that shows a font name uses the program's own.
+    internal bool HasGeneratedFamilyName { get; set; }
+
     internal IReadOnlyDictionary<string, float>? VariationCoordinatesForShaping =>
         (ParsedFont as IOfficeVariableFontProgram)?.VariationCoordinatesForShaping;
 
     internal OfficeFontFace Clone() =>
         new OfficeFontFace(FamilyName, ResourceFamilyName, _data, Style, Descriptor, UnicodeRanges, ParsedFont, ContainerFormat, CanEmbedAsStaticPdfFont, useDataSnapshot: true, automaticOpticalSizing: _automaticOpticalSizing) {
-            InstalledSubstituteFamily = InstalledSubstituteFamily
+            InstalledSubstituteFamily = InstalledSubstituteFamily,
+            HasGeneratedFamilyName = HasGeneratedFamilyName
         };
 
     internal OfficeFontFace CreateAlias(string familyName, string resourceFamilyName) =>

@@ -54,9 +54,8 @@ internal static partial class OfficeDrawingSvgExporter {
         System.Threading.CancellationToken cancellationToken) {
         byte[] fontData = face.DataSnapshot;
         EnsureBase64PayloadFits(sb, fontData.LongLength);
-        sb.Append("@font-face{font-family:\"")
-            .Append(EscapeCssString(familyName))
-            .Append("\";src:url(data:font/ttf;base64,");
+        sb.Append(FontFaceRuleStart(familyName))
+            .Append("src:url(data:font/ttf;base64,");
         OfficeSvgImageRenderer.AppendBase64(sb, fontData, cancellationToken);
         sb.Append(") format(\"truetype\");font-weight:")
             .Append(face.Descriptor.Weight.ToString(CultureInfo.InvariantCulture))

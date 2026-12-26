@@ -129,7 +129,17 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
         return selected ?? default;
     }
 
-    private static void QualifyTextLayout(OfficeXmlNode text, bool allowMultiline = false) {
+    /// <summary>Reads the text of a data table, for which Office uses the first paragraph and ignores the list style.</summary>
+    internal static NativeText ReadTableText(OfficeXmlNode table, OfficeXmlNode scheme) {
+        OfficeXmlNode text = table.Child(NsC, "txPr");
+        if (text.IsNone) return default;
+        QualifyTextLayout(text, ignoreListStyle: true);
+        IOfficeChartPart? chartPart = ChartPartOf(table.Parent.Parent);
+        return ApplyNativeText(default, text.Child(NsA, "p").Child(NsA, "pPr").Child(NsA, "defRPr"), scheme,
+            chartPart != null ? OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(chartPart) : default);
+    }
+
+    private static void QualifyTextLayout(OfficeXmlNode text, bool allowMultiline = false, bool ignoreListStyle = false) {
         if (!allowMultiline && text.Is(NsC, "rich") && (text.Children(NsA, "p").Count > 1 || !text.FirstDescendant(NsA, "br").IsNone))
             throw new NotSupportedException("Multiline native chart text cannot be projected.");
         OfficeXmlNode body = text.Child(NsA, "bodyPr");
@@ -137,7 +147,7 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
                 body.Children().ToList().Any(child => !(child.NamespaceId == NsA && child.LocalName is "noAutofit" or "spAutoFit"))))
             throw new NotSupportedException("The native chart text body layout cannot be projected.");
         foreach (OfficeXmlNode paragraphProperties in text.DescendantsWhere(element => element.Is(NsA, "pPr") ||
-            element.Parent.Is(NsA, "lstStyle"))) {
+            !ignoreListStyle && element.Parent.Is(NsA, "lstStyle"))) {
             if (paragraphProperties.Attributes().Any(attribute => attribute.LocalName != "lvl") ||
                 paragraphProperties.Children().ToList().Any(child => !child.Is(NsA, "defRPr")))
                 throw new NotSupportedException("The native chart paragraph layout cannot be projected.");
