@@ -71,6 +71,11 @@ internal sealed class NsfCalendarProjection {
         _ => null
     };
 
+    /// <summary>True when the start in the calendar is a due date, because the task has no start.</summary>
+    internal bool HasAssumedStart { get; private set; }
+
+    private bool HasOnlyEnds => _isTask && _fields.Times("StartDateTime").Count + _fields.Times("StartDate").Count == 0;
+
     /// <summary>Writes the calendar, or returns null when the entry has no date.</summary>
     internal string? Create() {
         Organizer = ReadOrganizer(_fields);
@@ -101,7 +106,7 @@ internal sealed class NsfCalendarProjection {
         TimeSpan? length = ends.Count == 1 && starts.Count == 1 ? ends[0].Utc - starts[0].Utc : null;
         List<NsfTime> dates = originals.Count > 0 ? originals : fields.Times("RepeatDates");
         if (_method is NsfCalendarMethod.Request or NsfCalendarMethod.Cancel && dates.Count > 1 && length != null) {
-            foreach (NsfTime date in dates) yield return new Occurrence(note, date, null, date) { Length = length };
+            foreach (NsfTime date in dates) yield return new Occurrence(note, date, date.Add(length.Value), date);
             yield break;
         }
         if (_isTask && starts.Count == 0) starts = ends;
@@ -186,6 +191,11 @@ internal sealed class NsfCalendarProjection {
         string shared = Describe(_notes[0]);
         long length = shared.Length;
         AddTime(master, "DTSTART", ToValue(dates[0]));
+        if (HasOnlyEnds) {
+            HasAssumedStart = true;
+            _report("EMAIL_STORE_NSF_TASK_START_ASSUMED",
+                "A repeating task has due dates and no start. A calendar file has the first due date as its start, because a rule needs one.", true);
+        }
         if (Length(first) is { } duration) {
             AddTime(master, _isTask ? "DUE" : "DTEND", _isDate ? ToValue(dates[0] + duration)
                 : GetValue((_zone == null ? dates[0] : new DateTime(_zone.Clock.Resolve(dates[0]).UtcTicks)) + duration));
@@ -232,8 +242,8 @@ internal sealed class NsfCalendarProjection {
         }
     }
 
-    private TimeSpan? Length(Occurrence occurrence) => GetEnd(occurrence) == null ? null
-        : _isDate ? ToLocalEnd(occurrence) - ToLocal(occurrence.Start!.Value) : occurrence.EndUtc - occurrence.Start!.Value.Utc;
+    private TimeSpan? Length(Occurrence occurrence) => occurrence.End is not { } end ? null
+        : _isDate ? ToLocalEnd(end) - ToLocal(occurrence.Start!.Value) : end.Utc - occurrence.Start!.Value.Utc;
 
     /// <summary>Writes everything but the times.</summary>
     private ContentLineComponent AddComponent(ContentLineComponent calendar, NsfCalendarNote note) {
@@ -360,20 +370,17 @@ internal sealed class NsfCalendarProjection {
 
     private void AddTimes(ContentLineComponent component, Occurrence occurrence) {
         if (occurrence.Start == null) return;
-        bool hasOnlyEnd = _isTask && _fields.Times("StartDateTime").Count + _fields.Times("StartDate").Count == 0;
-        if (!hasOnlyEnd) AddTime(component, "DTSTART", GetValue(occurrence.Start.Value));
+        if (!HasOnlyEnds) AddTime(component, "DTSTART", GetValue(occurrence.Start.Value));
         if (GetEnd(occurrence) is { } end) AddTime(component, _isTask ? "DUE" : "DTEND", end);
     }
 
     /// <summary>A reminder has no end, and a day without times ends when the next one begins.</summary>
     private IcsTemporalValue? GetEnd(Occurrence occurrence) {
-        if (occurrence.EndUtc == null) return null;
-        if (_isDate) return IcsTemporalValue.Date(ToLocalEnd(occurrence));
-        return GetValue(occurrence.EndUtc.Value);
+        if (occurrence.End is not { } end) return null;
+        return _isDate ? IcsTemporalValue.Date(ToLocalEnd(end)) : GetValue(end.Utc);
     }
 
-    private DateTime ToLocalEnd(Occurrence occurrence) {
-        if (occurrence.End is not { } end) return ToLocal(occurrence.Start!.Value) + (occurrence.Length ?? TimeSpan.Zero);
+    private DateTime ToLocalEnd(NsfTime end) {
         DateTime local = ToLocal(end);
         return _isDate && !_isTask ? local.AddDays(1) : local;
     }
@@ -414,8 +421,5 @@ internal sealed class NsfCalendarProjection {
         internal NsfTime? End { get; }
         /// <summary>Date on which the occurrence was to take place before it was moved.</summary>
         internal NsfTime? Original { get; }
-        /// <summary>Length of an occurrence that has no stored end.</summary>
-        internal TimeSpan? Length { get; set; }
-        internal DateTime? EndUtc => End?.Utc ?? Start?.Utc + Length;
     }
 }

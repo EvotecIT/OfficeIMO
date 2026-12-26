@@ -34,8 +34,8 @@ internal sealed class NsfTimeZone {
         int minutes = Math.Abs(zone) / 100;
         if (hours > 14 || minutes > 59) return null;
         int offset = -Math.Sign(zone) * (hours * 60 + minutes);
-        string id = parts.TryGetValue("ZN", out string? name) && name.Length > 0
-            ? OneLine(name).Replace('"', '\'') : "Notes " + Offset(offset);
+        string id = parts.TryGetValue("ZN", out string? name) ? OneLine(name).Replace('"', '\'') : string.Empty;
+        if (string.IsNullOrWhiteSpace(id)) id = "Notes " + Offset(offset);
 
         ContentLineComponent component = IcsDocument.Create().Calendars[0].AddComponent("VTIMEZONE");
         AddText(component, "TZID", id);

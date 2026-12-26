@@ -140,9 +140,7 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreBulkReadBackend {
         IReadOnlyList<NsfNote> notes = OpenNotes(reference, cancellationToken);
         NsfNoteKind kind = NsfMessageReader.Classify(notes[0], cancellationToken);
         if (kind == NsfNoteKind.Message) return CreateReader(reference, kind, cancellationToken).ReadSummary(notes[0]);
-        return EmailStoreItemSummary.FromItem(ReadItem(reference, notes, kind, new EmailStoreItemReadOptions {
-            Parts = EmailStoreItemReadParts.All & ~EmailStoreItemReadParts.AttachmentContent & ~EmailStoreItemReadParts.EmbeddedItems
-        }, cancellationToken));
+        return CreateReader(reference, kind, cancellationToken).ReadSummary(notes, name => FindAddress(name, cancellationToken));
     }
 
     public EmailStoreItem ReadItem(EmailStoreItemReference reference, EmailStoreItemReadOptions options,

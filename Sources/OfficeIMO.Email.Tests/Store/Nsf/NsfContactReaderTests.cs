@@ -93,5 +93,47 @@ public sealed class NsfContactReaderTests {
         Assert.Equal(Photo, Assert.Single(document.Attachments, attachment => attachment.IsContactPhoto).Content);
     }
 
-    private static EmailStore Open(NsfTestDatabase builder) => EmailStore.Open(new MemoryStream(builder.ToArray()), "names.nsf");
+    [Fact]
+    public void UsesAnAddressFromAnyMailFieldOfAContact() {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] { Text("Form", "Person"), Text("FullName", "CN=Ada/O=Example"), Text("MailAddress", "CN=Ada/O=Example at Example"), Text("email_1", "ada@example.com") });
+        builder.AddNote(new[] { Text("Form", "Group"), Text("ListName", "Team"), Text("Members", "CN=Ada/O=Example") });
+        using EmailStore store = Open(builder);
+
+        List<EmailDocument> documents = store.EnumerateItems().Select(reference => store.ReadItem(reference).Document).ToList();
+
+        EmailDocument contact = Assert.Single(documents, document => document.Contact != null);
+        Assert.Equal("ada@example.com", contact.Contact!.Email1.Address);
+        Assert.Equal("CN=Ada/O=Example at Example", contact.Properties["Nsf:Contact:MailAddress"]);
+        Assert.Equal("ada@example.com", Assert.Single(Assert.Single(documents, document => document.DistributionList != null).DistributionList!.Members).Address.Address);
+        Assert.DoesNotContain(store.Diagnostics, item => item.LossKind != OfficeConversionLossKind.None);
+    }
+
+    [Fact]
+    public void DoesNotWriteAContactThatLostAField() {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] { Text("Form", "Person"), Text("LastName", "Doe"), Text("Custom1", "Blue") });
+        using EmailStore store = Open(builder);
+        string folder = Path.Combine(Path.GetTempPath(), "officeimo-nsf-" + Guid.NewGuid().ToString("N"));
+        try {
+            Assert.Throws<OfficeConversionException>(() => store.SaveAsMessages(folder, new EmailStoreExportOptions {
+                Format = EmailFileFormat.OutlookMsg, LossPolicy = OfficeLossPolicy.Fail
+            }));
+            Assert.Empty(Directory.EnumerateFiles(folder, "*.msg", SearchOption.AllDirectories));
+        } finally {
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SummarizesAContactWhoseCommentIsOverTheLimit() {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] { Text("Form", "Person"), Text("LastName", "Doe"), RichText("Comment", Paragraph, TextRun(Encoding.ASCII.GetBytes(new string('x', 5000)))) });
+        using EmailStore store = Open(builder, new EmailStoreReaderOptions { MaxDecodedPropertyBytes = 1000 });
+
+        Assert.Equal("Doe", store.ReadSummary(store.EnumerateItems().Single()).Subject);
+    }
+
+    private static EmailStore Open(NsfTestDatabase builder, EmailStoreReaderOptions? options = null) =>
+        EmailStore.Open(new MemoryStream(builder.ToArray()), "names.nsf", options);
 }

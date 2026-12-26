@@ -20,6 +20,7 @@ internal sealed partial class NsfMessageReader {
     private readonly string _bodyField;
     private readonly string _location;
     private readonly Action<EmailDiagnostic> _report;
+    private readonly List<EmailDiagnostic> _losses = new List<EmailDiagnostic>();
     private readonly CancellationToken _cancellationToken;
     private int _unavailableParts;
     // True when content is missing that can include attachments the document does not list.
@@ -32,7 +33,10 @@ internal sealed partial class NsfMessageReader {
         _bodyField = kind is NsfNoteKind.Contact or NsfNoteKind.Group ? "Comment" : "Body";
         _options = options;
         _location = location;
-        _report = report;
+        _report = diagnostic => {
+            if (EmailStoreFidelityProjection.HasLoss(diagnostic)) _losses.Add(diagnostic);
+            report(diagnostic);
+        };
         _cancellationToken = cancellationToken;
     }
 
@@ -73,7 +77,7 @@ internal sealed partial class NsfMessageReader {
         bool hasOtherContent = false;
         var parts = new List<NsfValue>();
         if (HasMimeBody(note, _bodyField)) {
-            note.CountsBodySeparately = true;
+            note.SeparateBody = _bodyField;
             try {
                 hasOtherContent = ReadMimeParts(note, fields, parts);
             } catch (Exception exception) when (IsUnreadable(exception)) {
@@ -95,6 +99,32 @@ internal sealed partial class NsfMessageReader {
         }
         return new EmailStoreItemSummary(document, isBodyReadable ? HasAttachments(note, fields, parts, hasOtherContent) : null,
             isRead: null, isHeaderOnly: false);
+    }
+
+    /// <summary>Reads the summary of a calendar entry, task, contact or group without its text.</summary>
+    internal EmailStoreItemSummary ReadSummary(IReadOnlyList<NsfNote> notes, Func<string, EmailAddress?> findAddress) {
+        foreach (NsfNote note in notes) note.SeparateBody = _bodyField;
+        List<NsfCalendarNote> entry = ReadNotes(notes, _options.MaxDecodedPropertyBytes, out NsfCalendarNote content);
+        List<NsfCalendarNote> all = entry.Contains(content) ? entry : entry.Append(content).ToList();
+        foreach (NsfCalendarNote note in all) note.Fields.SkipOverLimit();
+        EmailDocument document = ReadOther(new EmailDocument(), entry, Array.Empty<NsfRichTextImage>(), new List<NsfAttachment>(),
+            options: null, _options.MaxDecodedPropertyBytes, findAddress);
+        string[] left = all.SelectMany(note => note.Fields.OverLimitFields ?? Enumerable.Empty<string>()).Distinct().ToArray();
+        if (left.Length > 0) ReportUnavailable("Fields of the item are over the limit and were left out: " + string.Join(", ", left) + ".");
+        bool?[] states = all.Select(HasAttachments).ToArray();
+        return new EmailStoreItemSummary(document, states.Contains(true) ? true : states.Contains(null) ? null : false, isRead: null, isHeaderOnly: false);
+    }
+
+    private bool? HasAttachments(NsfCalendarNote note) {
+        try {
+            if (_kind == NsfNoteKind.Contact &&
+                ReadRichTextItems(note.Fields, "Photograph", _options.MaxDecodedPropertyBytes, out _)?.Images.Count > 0) return true;
+            var parts = new List<NsfValue>();
+            bool hasOtherContent = ReadMimeParts(note.Note, note.Fields, parts);
+            return HasAttachments(note.Note, note.Fields, parts, hasOtherContent);
+        } catch (Exception exception) when (IsUnreadable(exception)) {
+            return null;
+        }
     }
 
     private static bool IsUnreadable(Exception exception) => exception is InvalidDataException or OfficeLimitExceededException;
@@ -188,7 +218,7 @@ internal sealed partial class NsfMessageReader {
             }
             EmailDocument document = result.Document;
             if (_kind == NsfNoteKind.Message) ApplyFields(document, note, fields);
-            else document = ReadOther(document, entry, attachments, options, maximumDecodedBytes, findAddress);
+            else document = ReadOther(document, entry, pictures, attachments, options, maximumDecodedBytes, findAddress);
             CheckAttachmentLimits(document, pictures, attachments);
             if (includeAttachments && options.PreferStreamingAttachmentContent && pictures.Count + attachments.Count > 0) {
                 // The session keeps the files. Until it does, disposing this result deletes them.
@@ -200,6 +230,7 @@ internal sealed partial class NsfMessageReader {
             if (document.Contact != null) document.Contact.HasPicture = document.Attachments.Any(attachment => attachment.IsContactPhoto);
             if (note.Items.Any(IsMissingContent))
                 ReportUnavailable("The database has no value for a part of the message.", attachmentsIncomplete: true);
+            foreach (NsfCalendarNote part in entry) if (part != content) ReportNoteState(part.Note, part.Fields);
             ReportNoteState(note, fields);
             if (HasOnlyStoredForm(note)) ReportStoredForm(fields);
 
@@ -219,7 +250,7 @@ internal sealed partial class NsfMessageReader {
             EmailStoreItemReadParts loaded = EmailStoreItemReadParts.All;
             if (!includeAttachments) loaded &= ~EmailStoreItemReadParts.AttachmentContent;
             if (!includeEmbedded) loaded &= ~EmailStoreItemReadParts.EmbeddedItems;
-            var item = new EmailStoreItem(itemId, folderId, document, loadedParts: loaded, format: EmailStoreFormat.Nsf);
+            var item = new EmailStoreItem(itemId, folderId, document, loadedParts: loaded, format: EmailStoreFormat.Nsf) { SourceLosses = _losses };
             resources.Adopt(result, files);
             return item;
         } finally {

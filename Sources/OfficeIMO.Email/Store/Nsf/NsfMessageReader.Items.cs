@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Reads calendar entries, tasks, contacts and groups, and the calendar content of meeting notices.</summary>
@@ -34,23 +36,27 @@ internal sealed partial class NsfMessageReader {
 
     /// <param name="content">Text and MIME attachments of the item.</param>
     /// <param name="notes">Notes of the item.</param>
+    /// <param name="pictures">Pictures inside the text.</param>
     /// <param name="attachments">Files of the item, to which those of its other notes are added.</param>
-    /// <param name="options">Parts to read.</param>
+    /// <param name="options">Parts to read, or null for a summary without texts and pictures.</param>
     /// <param name="maximumDecodedBytes">Most bytes the values of the item may have.</param>
     /// <param name="findAddress">Finds the internet address of a contact by its Notes name.</param>
-    private EmailDocument ReadOther(EmailDocument content, List<NsfCalendarNote> notes, List<NsfAttachment> attachments,
-        EmailStoreItemReadOptions options, long maximumDecodedBytes, Func<string, EmailAddress?> findAddress) {
+    private EmailDocument ReadOther(EmailDocument content, List<NsfCalendarNote> notes,
+        IReadOnlyList<NsfRichTextImage> pictures, List<NsfAttachment> attachments, EmailStoreItemReadOptions? options, long maximumDecodedBytes, Func<string, EmailAddress?> findAddress) {
         var document = new EmailDocument();
         NsfFields fields = notes[0].Fields;
         if (_kind == NsfNoteKind.Contact) {
             NsfContactProjection.ApplyContact(document, fields, ReportLoss);
-            if (!attachments.Any(IsContactPhoto)) ReadPhotograph(document, fields, options, maximumDecodedBytes);
+            if (options != null && !attachments.Any(IsContactPhoto)) ReadPhotograph(document, fields, options, maximumDecodedBytes);
         } else if (_kind == NsfNoteKind.Group) {
             NsfContactProjection.ApplyGroup(document, fields, findAddress, ReportLoss);
         } else {
             notes[0].Text = content.Body.Text;
             notes[0].Html = content.Body.Html;
-            foreach (NsfCalendarNote note in notes.Skip(1)) ReadOccurrenceContent(note, notes[0], attachments, options, maximumDecodedBytes);
+            if (notes.Count > 1 && options != null) {
+                List<EmailAttachment> inline = InlineFiles(content).Concat(pictures.Select(ToAttachment)).ToList();
+                foreach (NsfCalendarNote note in notes.Skip(1)) ReadOccurrenceContent(note, notes[0], inline, attachments, options, maximumDecodedBytes);
+            }
             ReadCalendar(document, notes);
         }
         document.Body.Text = content.Body.Text ?? document.Body.Text;
@@ -86,6 +92,7 @@ internal sealed partial class NsfMessageReader {
         if (calendar == null) ReportUnavailable("A calendar entry has no readable date.");
         else if (Project(document, calendar)) AddPeople(document, projection);
         if (isTask) document.Task ??= new OutlookTask();
+        if (projection.HasAssumedStart) document.Task!.Start = null;
         else document.Appointment ??= new OutlookAppointment();
         document.Subject ??= notes[0].Fields.Text("Subject") ?? notes[0].Fields.Text("Topic");
         document.OutlookItemKind = isTask ? OutlookItemKind.Task : OutlookItemKind.Appointment;
@@ -98,8 +105,8 @@ internal sealed partial class NsfMessageReader {
     }
 
     /// <summary>Reads the text of a changed occurrence and adds its files to those of the entry.</summary>
-    private void ReadOccurrenceContent(NsfCalendarNote note, NsfCalendarNote entry, List<NsfAttachment> attachments, EmailStoreItemReadOptions options,
-        long maximumDecodedBytes) {
+    private void ReadOccurrenceContent(NsfCalendarNote note, NsfCalendarNote entry, List<EmailAttachment> inline,
+        List<NsfAttachment> attachments, EmailStoreItemReadOptions options, long maximumDecodedBytes) {
         if (!HasContent(note.Note)) {
             note.Text = entry.Text;
             note.Html = entry.Html;
@@ -108,26 +115,42 @@ internal sealed partial class NsfMessageReader {
         List<NsfAttachment> files = ReadAttachments(note.Fields, out bool isComplete);
         var parts = new List<NsfValue>();
         ReadMimeParts(note.Note, note.Fields, parts);
-        int inlineCount;
+        bool hasOtherInline;
         if (parts.Count > 0) {
             using EmailReadResult result = ReadMimeMessage(note.Note, note.Fields, parts, files, options, maximumDecodedBytes);
             note.Text = result.Document.Body.Text;
             note.Html = result.Document.Body.Html;
-            inlineCount = result.Document.Attachments.Count(attachment => !attachment.IsProjectedSemanticContent);
+            hasOtherInline = InlineFiles(result.Document).Any(IsNew);
         } else {
             var document = new EmailDocument();
-            inlineCount = ReadRichText(document, note.Fields, maximumDecodedBytes).Count;
+            hasOtherInline = ReadRichText(document, note.Fields, maximumDecodedBytes).Select(ToAttachment).Any(IsNew);
             note.Text = document.Body.Text;
             note.Html = document.Body.Html;
         }
         // The files of all occurrences are together, because the shared model has them only for the entry.
-        attachments.AddRange(files.Where(file => !attachments.Any(known => known.Name == file.Name && known.Length == file.Length)));
+        attachments.AddRange(files.Where(file => file.Length > _options.MaxAttachmentBytes ||
+            !attachments.Any(known => known.IsSameFile(file, _cancellationToken))).ToList());
         if (!isComplete) ReportUnavailable("The description of a file is damaged.", attachmentsIncomplete: true);
         if (note.Note.Items.Any(IsMissingContent) || IsBodyEncrypted(note.Note, parts.Count > 0))
             ReportUnavailable("The text or a file of an occurrence is encrypted or not in the database.", attachmentsIncomplete: true);
-        if (inlineCount > 0 && (note.Text != entry.Text || note.Html != entry.Html))
-            ReportUnavailable("Pictures or files inside the text of a changed occurrence were left out.", attachmentsIncomplete: true);
+        if (hasOtherInline) ReportUnavailable("Pictures or files inside the text of a changed occurrence were left out.", attachmentsIncomplete: true);
         if (note.Fields.HasDamagedValues) entry.Fields.ReportDamagedValue();
+
+        bool IsNew(EmailAttachment file) => !inline.Any(known => IsSameContent(known, file));
+    }
+
+    private static IEnumerable<EmailAttachment> InlineFiles(EmailDocument document) =>
+        document.Attachments.Where(attachment => !attachment.IsProjectedSemanticContent);
+
+    private static EmailAttachment ToAttachment(NsfRichTextImage picture) => CreatePicture(picture, includeContent: true, workspace: null);
+
+    /// <summary>Compares two files. Without their content, which a caller can leave out, only the names and sizes are known.</summary>
+    private static bool IsSameContent(EmailAttachment left, EmailAttachment right) {
+        if (left.EmbeddedDocument != null || right.EmbeddedDocument != null || left.FileName != right.FileName || left.Length != right.Length) return false;
+        using Stream leftStream = left.OpenContentStream();
+        using Stream rightStream = right.OpenContentStream();
+        using SHA256 hash = SHA256.Create();
+        return hash.ComputeHash(leftStream).SequenceEqual(hash.ComputeHash(rightStream));
     }
 
     /// <summary>Adds the calendar content of an invitation, update, cancellation or answer to its message.</summary>

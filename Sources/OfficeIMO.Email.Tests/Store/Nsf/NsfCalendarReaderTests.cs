@@ -285,6 +285,86 @@ public sealed class NsfCalendarReaderTests {
         Assert.Single(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_NOTICE_WITHOUT_DATE");
     }
 
+    [Theory]
+    [InlineData("2026-05-04T23:59", "2026-05-05")]
+    [InlineData("2026-05-05T23:59", "2026-05-06")]
+    public void KeepsTheDaysOfARepeatingInvitationWithoutTimes(string lastMinute, string after) {
+        DateTime start = Utc(2026, 5, 4, 8);
+        var builder = new NsfTestDatabase();
+        builder.AddNote(Notice("I").Where(item => item.Name is not ("AppointmentType" or "StartDateTime" or "EndDateTime")).Concat(new[] {
+            Text("AppointmentType", "2"), Text("Repeats", "1"), Time("StartDateTime", start), Time("EndDateTime", Parse(lastMinute)),
+            Times("RepeatDates", start, start.AddDays(7))
+        }));
+        using EmailStore store = Open(builder);
+
+        ContentLineComponent entry = ReadSingle(store).ToCalendar().Calendars[0].GetComponents("VEVENT").First();
+
+        Assert.Equal("20260504", entry.GetFirstProperty("DTSTART")!.Value);
+        Assert.Equal(after.Replace("-", string.Empty), entry.GetFirstProperty("DTEND")!.Value);
+    }
+
+    [Fact]
+    public void DoesNotGiveARepeatingTaskAStart() {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(new[] { Text("Form", "Task"), Text("Subject", "Report"), Text("ApptUNID", "3"), Times("DueDateTime", Utc(2026, 5, 4, 8), Utc(2026, 5, 11, 8)) });
+        using EmailStore store = Open(builder);
+
+        EmailDocument document = ReadSingle(store);
+
+        Assert.Null(document.Task!.Start);
+        Assert.NotNull(document.Task.Due);
+        Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_TASK_START_ASSUMED" && item.LossKind != OfficeConversionLossKind.None);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    public void KeepsFilesOfOccurrencesThatDifferOnlyInTheirContent(bool isSame, int count) {
+        byte[] first = { 1, 2, 3 }, second = isSame ? new byte[] { 1, 2, 3 } : new byte[] { 1, 2, 4 };
+        using EmailStore store = OpenTwoOccurrences(builder => new[] { builder.AddFile("agenda.txt", first, 3) },
+            builder => new[] { builder.AddFile("agenda.txt", second, 3), Body("Text") });
+
+        Assert.Equal(count, ReadSingle(store).Attachments.Count(file => file.FileName == "agenda.txt"));
+    }
+
+    [Fact]
+    public void ReportsContentOfAnOccurrenceThatIsMissing() {
+        byte[] picture = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1 };
+        using (EmailStore same = OpenTwoOccurrences(_ => new[] { WithPicture(picture) }, _ => new[] { WithPicture(picture) })) {
+            Assert.Single(ReadSingle(same).Attachments, file => file.IsInline);
+            AssertNoWarnings(same);
+        }
+        using (EmailStore other = OpenTwoOccurrences(_ => new[] { Body("Text") }, _ => new[] { WithPicture(picture) })) {
+            ReadSingle(other);
+            Assert.Contains(other.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE");
+        }
+        using (EmailStore truncated = OpenTwoOccurrences(_ => new[] { Body("Text") }, _ => new[] { Number("$DocBytesTruncated", 5) })) {
+            EmailStoreItem item = truncated.ReadItem(truncated.EnumerateItems().Single());
+            Assert.True(item.ContentAvailability.IsPotentiallyPartial);
+            Assert.Contains(truncated.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_NSF_MESSAGE_TRUNCATED");
+        }
+    }
+
+    [Fact]
+    public void KeepsUtcForATimeZoneWithoutAReadableName() {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(Notice("I").Where(item => item.Name != "StartTimeZone").Append(Text("StartTimeZone", "Z=-1$DO=0$ZN=\u007F")));
+        using EmailStore store = Open(builder);
+
+        Assert.Equal(new DateTimeOffset(Utc(2026, 5, 4, 12)), ReadSingle(store).Appointment!.Start);
+    }
+
+    private static Item WithPicture(byte[] picture) => RichText(Paragraph, Picture(picture, picture.Length));
+
+    private static EmailStore OpenTwoOccurrences(Func<NsfTestDatabase, Item[]> first, Func<NsfTestDatabase, Item[]> second) {
+        DateTime[] kept = { Utc(2026, 5, 4, 12), Utc(2026, 5, 11, 12) };
+        Item[] common = { Text("Form", "Appointment"), Text("Subject", "Review"), Text("AppointmentType", "0"), Text("Repeats", "1"), Text("ApptUNID", "7") };
+        var builder = new NsfTestDatabase();
+        builder.AddNote(common.Concat(Shown(kept, 30)).Append(Times("RepeatInstanceDates", kept)).Concat(first(builder)));
+        builder.AddNote(common.Concat(Shown(new[] { Utc(2026, 5, 18, 12) }, 30)).Append(Times("RepeatInstanceDates", Utc(2026, 5, 18, 12))).Concat(second(builder)));
+        return Open(builder);
+    }
+
     private static Item[] Notice(string type) => new[] {
         Text("Form", "Notice"), Text("NoticeType", type), Text("Subject", "Notice: Review"), Text("Topic", "Review"), Text("AppointmentType", "3"),
         Text("ApptUNID", "44"), Text("From", "john@example.com"), Text("Chair", type is "I" or "U" or "C" ? "john@example.com" : "jane@example.com"), Text("SendTo", "jane@example.com"),

@@ -71,20 +71,26 @@ internal static class NsfContactProjection {
         void ApplyMail() {
             var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var slots = new Queue<OutlookContactEmailAddress>(new[] { contact.Email1, contact.Email2, contact.Email3 });
-            foreach (string name in MailFields) {
-                if (fields.Text(name) is not { } value) continue;
-                string? address = EmailSmtpAddress.NormalizeValue(NsfMessageReader.CreateAddress(value, null).Address);
-                if (address != null && !known.Add(address)) continue;
-                if (address == null || slots.Count == 0) {
-                    // An address in a Notes domain only works on a Domino server, so it is no loss next to an internet address.
-                    if (address == null && contact.Email1.Address != null) document.Properties[UnmappedPrefix + name] = value;
-                    else Keep(name, value);
+            var native = new List<(string Name, string Value)>();
+            foreach ((string name, string value, string? address) in ReadMail(fields)) {
+                if (address == null) {
+                    native.Add((name, value));
+                    continue;
+                }
+                if (!known.Add(address)) continue;
+                if (slots.Count == 0) {
+                    Keep(name, value);
                     continue;
                 }
                 OutlookContactEmailAddress slot = slots.Dequeue();
                 slot.Address = address;
                 slot.AddressType = "SMTP";
                 slot.DisplayName = contact.DisplayName;
+            }
+            // An address in a Notes domain only works on a Domino server, so it is no loss next to an internet address.
+            foreach ((string name, string value) in native) {
+                if (known.Count > 0) document.Properties[UnmappedPrefix + name] = value;
+                else Keep(name, value);
             }
         }
 
@@ -120,9 +126,16 @@ internal static class NsfContactProjection {
         }
     }
 
-    /// <summary>The internet address that a contact has for itself.</summary>
-    internal static string? FindAddress(NsfFields fields) => new[] { "InternetAddress", "MailAddress" }
-        .Select(name => EmailSmtpAddress.NormalizeValue(fields.Text(name))).FirstOrDefault(address => address != null);
+    /// <summary>The first internet address of a contact.</summary>
+    internal static string? FindAddress(NsfFields fields) => ReadMail(fields).Select(field => field.Address).FirstOrDefault(address => address != null);
+
+    /// <summary>Reads the fields with mail addresses. The address is null when a field has none for the internet.</summary>
+    private static IEnumerable<(string Name, string Value, string? Address)> ReadMail(NsfFields fields) {
+        foreach (string name in MailFields) {
+            if (fields.Text(name) is { } value)
+                yield return (name, value, EmailSmtpAddress.NormalizeValue(NsfMessageReader.CreateAddress(value, null).Address));
+        }
+    }
 
     private static void ApplyAddress(OutlookPostalAddress address, NsfFields fields, string prefix) {
         address.Street = fields.Text(prefix + "StreetAddress");

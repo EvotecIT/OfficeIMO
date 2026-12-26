@@ -1661,6 +1661,10 @@ Calendar entries, tasks, contacts and groups are items of their own kind, in the
 Check `Document.OutlookItemKind`, or search for one kind with `EmailStoreQuery.ItemKind`:
 
 ```csharp
+using OfficeIMO.Email;
+using OfficeIMO.Email.Store;
+
+using EmailStore source = EmailStore.Open("mail/jdoe.nsf");
 foreach (EmailStoreItemReference reference in source.EnumerateItems()) {
     EmailDocument item = source.ReadItem(reference).Document;
     if (item.OutlookItemKind == OutlookItemKind.Appointment) item.ToCalendar().Save($"{reference.Id.Value.Replace(':', '-')}.ics");

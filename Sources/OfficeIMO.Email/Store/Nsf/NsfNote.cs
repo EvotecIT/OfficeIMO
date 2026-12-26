@@ -125,8 +125,8 @@ internal sealed class NsfNote {
     /// <summary>Total size of the values stored apart from the note's fields.</summary>
     internal long NonSummaryLength { get; private set; }
 
-    /// <summary>True to apply the limit to the body and to the other values separately.</summary>
-    internal bool CountsBodySeparately { get; set; }
+    /// <summary>Name of the body when the limit applies to it and to the other values separately.</summary>
+    internal string? SeparateBody { get; set; }
 
     /// <summary>Counts the values of this note towards the limit of another one, with which it makes one item.</summary>
     internal void ShareLimit(NsfNote owner) => _limitOwner = owner;
@@ -172,7 +172,7 @@ internal sealed class NsfNote {
     // Values are read again when a field is needed twice. Only the first time counts.
     private void CountDecoded(NsfItemEntry item, long length, long maximumDecodedBytes) {
         if (_decodedItems.Contains(item.Index)) return;
-        ref long total = ref CountsBodySeparately && item.Is("Body") ? ref _decodedBodyBytes : ref (_limitOwner ?? this)._decodedBytes;
+        ref long total = ref SeparateBody != null && item.Is(SeparateBody) ? ref _decodedBodyBytes : ref (_limitOwner ?? this)._decodedBytes;
         if (length > maximumDecodedBytes - total) {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
                 total + length, maximumDecodedBytes);
