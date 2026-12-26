@@ -263,6 +263,36 @@ public sealed class HtmlVerticalTextTests {
         Assert.InRange(Box(OfficeColor.Blue).Left, Box(OfficeColor.Red).Left - 0.5D, Box(OfficeColor.Red).Right + 0.5D);
     }
 
+    [Theory]
+    [InlineData("<tr><td style='transform:rotate(180deg)'>{0}</td></tr>", 40, 1)]
+    [InlineData("<tr style='transform:rotate(180deg)'><td>{0}</td></tr>", 40, 1)]
+    [InlineData("<tbody style='transform:rotate(180deg)'><tr><td>{0}</td></tr></tbody>", 40, 1)]
+    [InlineData("<tr><td style='transform:rotate(180deg)'>{0}</td></tr>", 12, 0)]
+    [InlineData("<tr><td rowspan='2' style='transform:rotate(180deg)'>{0}</td><td>x</td></tr><tr><td>y</td></tr>", 12, 0)]
+    [InlineData("<tbody style='transform:rotate(180deg)'><tr><td>{0}</td></tr><tr><td>x</td></tr><tr><td>y</td></tr></tbody>", 9, 0)]
+    [InlineData("<thead><tr><th style='transform:rotate(180deg)'>{0}</th></tr></thead><tbody><tr><td>x</td></tr></tbody>", 9, 0)]
+    public void HtmlRender_TransformedTableBoxesKeepTheirTextOnPages(string rows, int lines, int warnings) {
+        string text = string.Join("<br>", Enumerable.Range(1, lines).Select(line => "line" + line));
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<style>@page{size:300px 300px;margin:0}body{margin:0;font:16px/20px sans-serif}td{padding:0}</style><p style='height:120px;margin:0'>before</p><table>"
+            + string.Format(rows, text) + "</table>"), new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, HonorCssPageRules = true });
+        string[] visible = Enumerable.Range(0, rendered.Pages.Count).SelectMany(page => Paint(rendered, page))
+            .Where(item => item.Visual is HtmlRenderText && item.Bounds.Top >= -0.5D && item.Bounds.Bottom <= 300.5D)
+            .Select(item => ((HtmlRenderText)item.Visual).Text).ToArray();
+
+        for (int line = 1; line <= lines; line++) Assert.Single(visible, "line" + line);
+        Assert.Equal(warnings, rendered.NativeDiagnostics.Count(item => item.Code == HtmlRenderDiagnosticCodes.TransformValueUnsupported));
+    }
+
+    [Fact]
+    public void HtmlRender_VerticalInlineBlockWithColumnsKeepsAWidth() {
+        OfficeRectangle box = Assert.Single(Paint(HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<span style='display:inline-block;writing-mode:vertical-rl;column-count:2;background:red'>one two three</span>"))),
+            item => item.Visual is HtmlRenderShape shape && shape.Shape.FillColor == OfficeColor.Red).Bounds;
+
+        Assert.True(box.Width > 20D);
+    }
+
     [Fact]
     public void HtmlRender_LinesOfATranslucentSpanKeepTheirOrder() {
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(

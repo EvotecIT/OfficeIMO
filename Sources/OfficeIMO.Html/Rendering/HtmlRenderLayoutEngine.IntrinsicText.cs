@@ -345,7 +345,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             result.Add(IntrinsicTextRun.Replaced(Math.Max(0D, minimum - insets), Math.Max(0D, maximum - insets), parentStyle));
             return;
         }
-        if (_verticalLineMeasurements == 0 && sourceNodes == null && IsVerticalWritingMode(parentStyle.WritingMode)) {
+        // Columns are laid out by their own container, which does not measure vertical lines.
+        if (_verticalLineMeasurements == 0 && sourceNodes == null && IsVerticalWritingMode(parentStyle.WritingMode) && !HasMultiColumnLayout(parentStyle)) {
             result.Add(IntrinsicTextRun.Replaced(MeasureVerticalContentWidth(parent, parentStyle, availableSize, depth), parentStyle));
             return;
         }
