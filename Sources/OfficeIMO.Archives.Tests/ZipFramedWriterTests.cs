@@ -163,24 +163,33 @@ public sealed class ZipFramedWriterTests {
     }
 
     [Theory]
-    [InlineData(ArchiveCompression.Zstandard)]
-    [InlineData(ArchiveCompression.BZip2)]
-    public void RejectsDefaultAndPerEntryAesFramedCompressionBeforeWriting(ArchiveCompression method) {
+    [InlineData(ArchiveCompression.Zstandard, ZipEncryptionMethod.Aes256, false)]
+    [InlineData(ArchiveCompression.Zstandard, ZipEncryptionMethod.WeakZipCrypto, true)]
+    [InlineData(ArchiveCompression.BZip2, ZipEncryptionMethod.Aes256, true)]
+    [InlineData(ArchiveCompression.BZip2, ZipEncryptionMethod.WeakZipCrypto, false)]
+    [InlineData(ArchiveCompression.Xz, ZipEncryptionMethod.Aes256, false)]
+    [InlineData(ArchiveCompression.Xz, ZipEncryptionMethod.Aes256, true)]
+    [InlineData(ArchiveCompression.Xz, ZipEncryptionMethod.WeakZipCrypto, false)]
+    [InlineData(ArchiveCompression.Xz, ZipEncryptionMethod.WeakZipCrypto, true)]
+    public void EncryptsFramedMembersOfKnownUnknownAndZeroLength(ArchiveCompression method, ZipEncryptionMethod encryption, bool descriptors) {
+        const string password = "zip-test";
+        byte[] content = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Range(0, 20_000).Select(line => $"row {line * 7919 % 1000}\n")));
         using var output = new MemoryStream();
-        var options = new ZipArchiveWriterOptions {
-            Compression = method, Password = "zip-test", DataDescriptors = true
-        };
-        var failure = Assert.Throws<NotSupportedException>(() => new ZipArchiveWriter(output, options, leaveOpen: true));
-        Assert.Contains("AES", failure.Message, StringComparison.Ordinal);
-        Assert.Equal(0, output.Length);
-        options.Compression = ArchiveCompression.Deflate;
-        using (var writer = new ZipArchiveWriter(output, options, leaveOpen: true)) {
-            Assert.Throws<NotSupportedException>(() => writer.CreateEntry("member.bin", compression: method));
-            Assert.Equal(0, output.Length);
-            writer.AddFile("member.bin", new byte[] { 1, 2, 3 });
-        }
-        using var inspection = ArchiveReader.Open(output, new() { Password = "zip-test" });
-        Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify().Members).Status);
+        TestArchives.Write(ArchiveFormat.Zip, output, new[] {
+            ArchiveWriteEntry.File("bytes.bin", content),
+            ArchiveWriteEntry.File("stream.bin", () => new MemoryStream(content)),
+            ArchiveWriteEntry.File("empty.bin", Array.Empty<byte>()),
+            ArchiveWriteEntry.File("empty-stream.bin", () => new MemoryStream())
+        }, new ZipArchiveWriterOptions { Compression = method, Password = password, Encryption = encryption, DataDescriptors = descriptors });
+
+        using var reader = ArchiveReader.Open(new MemoryStream(output.ToArray()), new() { Password = password });
+        Assert.Equal(new[] { method, method }, reader.Entries.Take(2).Select(entry => entry.Compression));
+        Assert.All(reader.Entries.Take(2), entry => Assert.InRange(entry.CompressedLength!.Value, 1, content.Length / 2));
+        Assert.All(reader.Verify().Members, member => Assert.Equal(ArchiveVerificationStatus.Verified, member.Status));
+        Assert.Equal(new[] { content.Length, content.Length, 0, 0 }, reader.ReadFiles().Select(file => file.Bytes.Length));
+        Assert.All(reader.ReadFiles().Take(2), file => Assert.True(file.Bytes.Span.SequenceEqual(content)));
+        using var locked = ArchiveReader.Open(new MemoryStream(output.ToArray()));
+        Assert.All(locked.Entries, entry => Assert.Equal("ZIP_PASSWORD", entry.Diagnostic?.Code));
     }
 
     [Theory]
