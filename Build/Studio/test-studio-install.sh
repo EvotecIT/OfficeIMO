@@ -27,8 +27,8 @@ test_start() {
     for _ in $(seq 90); do
       sleep 1
       kill -0 "$app" 2>/dev/null || { echo "::error::Studio closed by itself"; exit 1; }
-      title=$(xdotool search --onlyvisible --pid "$app" getwindowname 2>/dev/null | head -n 1 || true)
-      if [ -n "$title" ]; then sleep 5; kill -0 "$app" || exit 1; echo "Studio started and shows \"$title\"."; kill "$app"; wait "$app" || true; exit 0; fi
+      window=$(xdotool search --onlyvisible --pid "$app" 2>/dev/null | head -n 1 || true)
+      if [ -n "$window" ]; then sleep 5; kill -0 "$app" || exit 1; title=$(xdotool getwindowname "$window" || true); echo "Studio started and shows \"$title\"."; kill "$app"; wait "$app" || true; exit 0; fi
     done
     echo "::error::Studio showed no window within 90 seconds"; kill "$app"; exit 1'
 }
