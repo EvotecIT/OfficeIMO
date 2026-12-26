@@ -422,7 +422,6 @@ public static partial class WordPdfConverterExtensions {
                 if (!TryCollectNativePlacedRunningTextBoxes(GetNativePageSize(section, options), paragraph, runs, section, options, out _, out _,
                         defaults with { RunningContentSection = section }))
                     RecordNativeMixedTextBoxDiagnostic(paragraph, runs, options, "header/footer paragraph");
-                RecordNativeRunningLineEnds(paragraph, runs, section, options);
             }
         }
         // A text-free source footer owns blank geometry; its generated number
@@ -490,37 +489,6 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>Word for Mac anchors a page background in a paragraph of its own, in the default style, at the end of every header.</summary>
     private static bool AddsNativePageBackgroundParagraph(WordDocument document, WordPdfExportOptions? options) =>
         !UsesNativeWindowsEdition(options) && document.BodyNode().Parent.WChild("background").Exists;
-
-    /// <summary>Reports the lines of a header or footer paragraph that its page callbacks will draw without their arrow heads.</summary>
-    private static void RecordNativeRunningLineEnds(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs, WordSection section,
-        WordPdfExportOptions? options) {
-        if (options == null) return;
-        bool inCell = paragraph.Node().Ancestor(WordXml.W, "tc").Exists;
-        foreach (WordParagraph run in runs) {
-            if (IsNativeHiddenTextRun(run, paragraph)) continue;
-            if (run.TextBox == null) {
-                foreach (WordShape shape in run.EnumerateShapes())
-                    if (IsDrawn(shape)) ReportNativeLineEnds(shape, options);
-                continue;
-            }
-            // A run that also holds a text box names no shapes of its own: its drawings are drawn one by one.
-            foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
-                if (child.IsW("rPr")) continue;
-                if (CreateNativeRunContentView(run, new[] { child }).Shape is { } shape && IsDrawn(shape))
-                    ReportNativeLineEnds(shape, options, child);
-            }
-        }
-        global::OfficeIMO.OfficePageSize pageSize = GetNativePageSize(section, options);
-        if (!CanPlaceNativeRunningShapeGroups(pageSize, paragraph, section, options)) return;
-        WordPdfExportOptions projection = options.CloneForProjection();
-        int imageCount = 0;
-        ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, projection, new PdfCore.PdfParagraphStyle(), null, ref imageCount,
-            runningStory: true, anchorSection: section, layOutText: SkipNativeGroupText);
-        foreach (OfficeXmlNode line in projection.ReportedLineEnds) WarnNativeLineEnds(line, options);
-
-        // A table cell draws only shapes in the line of text.
-        bool IsDrawn(WordShape shape) => CreateNativeShape(shape) != null && (!inCell || !GetNativeInlineShapeKey(shape).IsNone);
-    }
 
     private static void RecordNativeRunningStoryJoinDiagnostics(IReadOnlyList<WordElement> elements,
         IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers, NativeDocumentDefaults defaults,

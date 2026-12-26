@@ -159,37 +159,44 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(0.75D, RedPath(pdf).LineWidth, 0.01D);
     }
 
-    // Also where a line is drawn in the text or in a group.
+    // An arrow head is sized by the width of the line, but as for a line of at least 2 points. Its tip lies on the end of the line,
+    // which stops inside a solid head. A diamond and an oval lie around the end.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SaveAsPdf_ArrowHeadsOfInlineAndGroupedLinesAreReported(bool grouped) {
-        string anchored = AnchoredShape("straightConnector1", 100D, 60D, lineEnds: "<a:tailEnd type=\"triangle\"/>");
-        string shape = anchored.Substring(anchored.IndexOf("<wps:wsp>", StringComparison.Ordinal));
-        shape = shape.Substring(0, shape.IndexOf("</a:graphicData>", StringComparison.Ordinal));
-        string extent = $"cx=\"{Emus(100D)}\" cy=\"{Emus(60D)}\"";
-        string content = grouped
-            ? "<wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm>" +
-                $"<a:off x=\"0\" y=\"0\"/><a:ext {extent}/><a:chOff x=\"0\" y=\"0\"/><a:chExt {extent}/></a:xfrm></wpg:grpSpPr>{shape}</wpg:wgp>"
-            : shape;
-        string uri = "http://schemas.microsoft.com/office/word/2010/wordprocessing" + (grouped ? "Group" : "Shape");
-        using WordDocument document = Load(Paragraph("LINE", 240, Inline(0D, $"<a:graphic><a:graphicData uri=\"{uri}\">{content}</a:graphicData></a:graphic>", 100D, 60D)));
-        Assert.Single(document.ConvertToPdfWithEvidence().Report.Warnings, warning => warning.Code == "native-line-end-approximated");
+    [InlineData("triangle", "med", "med", 294D, 300D, 6D, 295D)]
+    [InlineData("triangle", "lg", "sm", 296D, 300D, 10D, 297D)]
+    [InlineData("stealth", "med", "med", 294D, 300D, 6D, 296D)]
+    [InlineData("stealth", "sm", "lg", 290D, 300D, 4D, 294D)]
+    [InlineData("diamond", "med", "med", 297D, 303D, 6D, 300D)]
+    [InlineData("oval", "med", "med", 297D, 303D, 6D, 300D)]
+    [InlineData("arrow", "med", "med", 293D, 299D, 7D, 299D)]
+    public void SaveAsPdf_LineEndsWithItsArrowHead(string type, string width, string length, double left, double right, double height, double lineEnd) {
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240,
+            AnchoredShape("straightConnector1", 200D, 0D, lineEnds: $"<a:tailEnd type=\"{type}\" w=\"{width}\" len=\"{length}\"/>")));
+        var boxes = pdf.GetPage(1).Paths.Where(path => (path.IsFilled ? path.FillColor : path.StrokeColor)?.ToRGBValues() == (1D, 0D, 0D))
+            .Select(path => path.GetBoundingRectangle()!.Value).ToList();
+        Assert.Equal(2, boxes.Count);
+        var line = Assert.Single(boxes, box => box.Height < 0.01D);
+        Assert.Equal(100D, line.Left, 0.1D);
+        Assert.Equal(lineEnd, line.Right, 0.1D);
+        var head = Assert.Single(boxes, box => box.Height > 0.01D);
+        Assert.Equal(left, head.Left, 0.1D);
+        Assert.Equal(right, head.Right, 0.1D);
+        Assert.Equal(height, head.Height, 0.1D);
+        Assert.Equal(line.Bottom, (head.Bottom + head.Top) / 2D, 0.1D);
     }
 
-    // Arrow heads are not drawn, which the report says. A line without an outline has none.
+    // The middle part of a connector stands where the document puts it, also outside the frame.
     [Theory]
-    [InlineData("<a:tailEnd type=\"triangle\"/>", true)]
-    [InlineData("<a:headEnd type=\"none\"/>", false)]
-    [InlineData("", false)]
-    public void SaveAsPdf_LineWithArrowHeadsIsReported(string lineEnds, bool reported) {
-        using WordDocument document = Load(Paragraph("LINE", 240, AnchoredShape("straightConnector1", 200D, 0D, lineEnds: lineEnds)));
-        Assert.Equal(reported, document.ConvertToPdfWithEvidence().Report.Warnings.Any(warning => warning.Code == "native-line-end-approximated"));
-
-        string invisible = AnchoredShape("straightConnector1", 200D, 0D, lineEnds: lineEnds)
-            .Replace("<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:noFill/>");
-        using WordDocument hidden = Load(Paragraph("LINE", 240, invisible));
-        Assert.DoesNotContain(hidden.ConvertToPdfWithEvidence().Report.Warnings, warning => warning.Code == "native-line-end-approximated");
+    [InlineData(25000, 150D)]
+    [InlineData(-10000, 80D)]
+    [InlineData(130000, 360D)]
+    public void SaveAsPdf_ConnectorTurnsWhereItsAdjustmentPutsIt(int adjustment, double middle) {
+        string shape = AnchoredShape("bentConnector3", 200D, 80D).Replace("<a:avLst/>", $"<a:avLst><a:gd name=\"adj1\" fmla=\"val {adjustment}\"/></a:avLst>");
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240, shape));
+        var parts = RedPath(pdf).SelectMany(part => part.Commands).OfType<UglyToad.PdfPig.Core.PdfSubpath.Line>().ToList();
+        Assert.Equal(3, parts.Count);
+        Assert.Equal(middle, parts[1].From.X, 0.1D);
+        Assert.Equal(middle, parts[1].To.X, 0.1D);
     }
 
     // The report names a line with arrow heads once, wherever it stands. A header or footer is reported before its pages are drawn.

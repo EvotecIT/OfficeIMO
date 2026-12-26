@@ -185,7 +185,8 @@ namespace OfficeIMO.Word.Pdf {
                 } else if (TryGetNativeDrawingPreset(shape, out string? presetName)) {
                     OfficeXmlNode transform = GetNativeWpsShapeProperties(shape.WpsShapeNode()).Child(A, "xfrm");
                     nativeShape = CreateNativeDrawingPresetShape(presetName, width, height,
-                        ParseBoolean(transform.Attr("flipH")) == true, ParseBoolean(transform.Attr("flipV")) == true);
+                        ParseBoolean(transform.Attr("flipH")) == true, ParseBoolean(transform.Attr("flipV")) == true,
+                        GetNativePresetAdjustments(GetNativeWpsShapeProperties(shape.WpsShapeNode())));
                     if (nativeShape == null) {
                         return null;
                     }
@@ -254,8 +255,8 @@ namespace OfficeIMO.Word.Pdf {
             wpsShape.IsNone ? default : wpsShape.Elements(Wps, "spPr").FirstOrDefault();
 
         private static OfficeShape? CreateNativeDrawingPresetShape(string? presetName, double width, double height,
-            bool horizontalFlip, bool verticalFlip) =>
-            OfficeShapePresets.TryCreate(presetName, width, height, horizontalFlip, verticalFlip, out OfficeShape? shape)
+            bool horizontalFlip, bool verticalFlip, Dictionary<string, long>? adjustments = null) =>
+            OfficeShapePresets.TryCreate(presetName, width, height, adjustments, out OfficeShape? shape, horizontalFlip: horizontalFlip, verticalFlip: verticalFlip)
                 ? shape
                 : null;
 
@@ -264,25 +265,6 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool IsNativeLinePreset(string? preset) => preset?.Trim() is { } name &&
             (string.Equals(name, "line", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "straightConnector1", StringComparison.OrdinalIgnoreCase));
-
-        /// <summary>
-        /// Reports the arrow heads of a line, which is drawn without them. <paramref name="source"/> identifies the line
-        /// when <paramref name="shape"/> is a copy made for drawing.
-        /// </summary>
-        private static void ReportNativeLineEnds(WordShape shape, WordPdfExportOptions? options, OfficeXmlNode source = default) {
-            if (options == null || shape.Hidden == true || !IsNativeDrawingLine(shape)) return;
-            OfficeXmlNode outline = GetNativeWpsShapeProperties(shape.WpsShapeNode()).Child(A, "ln");
-            if (outline.Child(A, "noFill").Exists) return;
-            if (outline.Child(A, "headEnd").Attr("type") is { } head && head != "none" ||
-                outline.Child(A, "tailEnd").Attr("type") is { } tail && tail != "none")
-                WarnNativeLineEnds(source.IsNone ? shape.WpsShapeNode() : source, options);
-        }
-
-        private static void WarnNativeLineEnds(OfficeXmlNode line, WordPdfExportOptions options) {
-            if (options.ReportedLineEnds.Add(line))
-                AddNativeExportWarning(options, "native-line-end-approximated", "paragraph shape",
-                    "The line is drawn without its arrow heads.");
-        }
 
         private static bool TryCreateNativePolygonShape(string? pointsText, out OfficeShape? shape) {
             shape = null;
@@ -369,6 +351,8 @@ namespace OfficeIMO.Word.Pdf {
             nativeShape.StrokeWidth = Math.Max(0D, wordShape.StrokeWidthPoints ?? themeStrokeWidth ??
                 (GetNativeThemeOutline(shapeProperties).Int64Attr("w") is >= 0L and var themeLineWidth ? themeLineWidth / 12700D : DefaultNativeOutlineWidth));
             nativeShape.StrokeDashStyle = MapNativeDrawingPresetDash(drawingOutline);
+            if (wpsShape.Exists) ApplyNativeDrawingLineEnds(nativeShape, drawingOutline);
+            else ApplyNativeVmlLineEnds(nativeShape, wordShape.VmlLineNode().Child(V, "stroke"));
         }
 
         /// <summary>The color of the theme line that a shape's style refers to. The theme line can change the color that the style gives it.</summary>

@@ -253,7 +253,6 @@ namespace OfficeIMO.Word.Pdf {
                 CreateNativeGroupTextLayout(pdf, nativeDefaults.RunningContentSection ?? paragraph.GetBodySection(), getMarker, footnoteNumbersById, options, nativeDefaults, nativeFontMap));
             renderedFlowObject |= RenderNativeSmartArt(pdf, smartArtDrawings, objectAlign, objectSpacing);
             foreach (WordShape blockShape in blockShapes) {
-                ReportNativeLineEnds(blockShape, options);
                 if (TryAddNativeAnchoredShape(pdf, blockShape, style, paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, options, ref groupedImageCount))
                     continue;
                 bool renderedShape = RenderNativeShape(pdf, blockShape, options, ref groupedImageCount, spacingAfter: objectOnly ? 0D : 6D, paragraphSpacing: objectSpacing);

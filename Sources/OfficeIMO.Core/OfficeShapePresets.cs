@@ -429,33 +429,73 @@ internal static partial class OfficeShapePresets {
 
     /// <summary>
     /// Creates a preset shape using the adjustments a document stores for it, in 100,000ths, where this projection
-    /// supports them: the tip of a chevron, and the shaft width and head length of a down arrow. The adjustments are
+    /// supports them: the tip of a chevron, the shaft width and head length of an arrow, the corners of a
+    /// rectangle rounded in pairs, and the middle of a three-part connector. The adjustments are
     /// resolved in the shape's own size, before <paramref name="scaleX"/> and <paramref name="scaleY"/> stretch it into
     /// <paramref name="width"/> by <paramref name="height"/>, as a group does.
     /// </summary>
     internal static bool TryCreate(string? presetName, double width, double height, IReadOnlyDictionary<string, long>? adjustments, out OfficeShape? shape,
-        double scaleX = 1D, double scaleY = 1D) {
+        double scaleX = 1D, double scaleY = 1D, bool horizontalFlip = false, bool verticalFlip = false) {
         string normalized = NormalizePresetName(presetName);
+        if (adjustments != null && adjustments.TryGetValue("adj1", out long middleValue) && normalized is ("bentconnector3" or "curvedconnector3")) {
+            double m = middleValue / 100000D;
+            shape = null;
+            if (!HasArea(width, height)) return false;
+            // The middle can lie outside the frame, which stays the frame of the connector.
+            shape = OfficeShape.Path(width, height, TransformCommands(width, height, horizontalFlip, verticalFlip, normalized == "bentconnector3"
+                ? new[] { OfficePathCommand.MoveTo(0D, 0D), OfficePathCommand.LineTo(m, 0D), OfficePathCommand.LineTo(m, 1D), OfficePathCommand.LineTo(1D, 1D) }
+                : new[] {
+                    OfficePathCommand.MoveTo(0D, 0D),
+                    OfficePathCommand.CubicBezierTo(m / 2D, 0D, m, 0.25D, m, 0.5D),
+                    OfficePathCommand.CubicBezierTo(m, 0.75D, (1D + m) / 2D, 1D, 1D, 1D)
+                }));
+            shape.PathLeavesFrame = m < 0D || m > 1D;
+            return true;
+        }
+        if (adjustments != null && normalized == "round2samerect") {
+            shape = RoundedPairs(width, height, horizontalFlip, verticalFlip,
+                Fraction(adjustments.TryGetValue("adj1", out long upper) ? upper : 16667L, 0.5D), Fraction(adjustments.TryGetValue("adj2", out long lower) ? lower : 0L, 0.5D));
+            return shape != null;
+        }
         if (adjustments != null && HasArea(width, height) && IsFiniteNonNegative(width) && IsFiniteNonNegative(height)
             && scaleX > 0D && scaleY > 0D && !double.IsInfinity(scaleX) && !double.IsInfinity(scaleY)) {
             double w = width / scaleX, h = height / scaleY, shortSide = Math.Min(w, h);
-            OfficePoint P(double x, double y) => new OfficePoint(x * scaleX, y * scaleY);
-            if (normalized == "chevron" && adjustments.TryGetValue("adj", out long tipValue)) {
+            OfficePoint P(double x, double y) => new OfficePoint((horizontalFlip ? w - x : x) * scaleX, (verticalFlip ? h - y : y) * scaleY);
+            if (normalized == "chevron") {
                 // The tip may exceed the shorter side when the shape is wider than it is tall; it stops at the width.
-                double tip = Math.Min(w, shortSide * Fraction(tipValue, double.MaxValue));
+                double tip = Math.Min(w, shortSide * Fraction(adjustments.TryGetValue("adj", out long tipValue) ? tipValue : 50000L, double.MaxValue));
                 shape = OfficeShape.Polygon(P(0, 0), P(w - tip, 0), P(w, h / 2), P(w - tip, h), P(0, h), P(tip, h / 2));
                 return true;
             }
-            if (normalized == "downarrow" && (adjustments.ContainsKey("adj1") || adjustments.ContainsKey("adj2"))) {
-                double shaft = w * Fraction(adjustments.TryGetValue("adj1", out long shaftValue) ? shaftValue : 50000L, 1D);
-                double head = Math.Min(h, shortSide * Fraction(adjustments.TryGetValue("adj2", out long headValue) ? headValue : 50000L, double.MaxValue));
-                double inset = (w - shaft) / 2D, shoulder = h - head;
-                shape = OfficeShape.Polygon(P(inset, 0), P(w - inset, 0), P(w - inset, shoulder),
-                    P(w, shoulder), P(w / 2, h), P(0, shoulder), P(inset, shoulder));
+            if (normalized is "downarrow" or "uparrow" or "rightarrow" or "leftarrow") {
+                bool upright = normalized is "downarrow" or "uparrow", back = normalized is "uparrow" or "leftarrow";
+                double length = upright ? h : w, across = upright ? w : h;
+                double shaft = across * Fraction(adjustments.TryGetValue("adj1", out long shaftValue) ? shaftValue : 50000L, 1D);
+                double head = Math.Min(length, shortSide * Fraction(adjustments.TryGetValue("adj2", out long headValue) ? headValue : 50000L, double.MaxValue));
+                double inset = (across - shaft) / 2D, shoulder = length - head;
+                OfficePoint At(double side, double along) {
+                    if (back) along = length - along;
+                    return upright ? P(side, along) : P(along, side);
+                }
+                shape = OfficeShape.Polygon(At(inset, 0), At(across - inset, 0), At(across - inset, shoulder),
+                    At(across, shoulder), At(across / 2, length), At(0, shoulder), At(inset, shoulder));
                 return true;
             }
         }
-        return TryCreate(presetName, width, height, out shape);
+        return TryCreate(presetName, width, height, horizontalFlip, verticalFlip, out shape);
+    }
+
+    /// <summary>A rectangle whose two upper and two lower corners have a radius each, as a share of the shorter side.</summary>
+    private static OfficeShape? RoundedPairs(double width, double height, bool horizontalFlip, bool verticalFlip, double upper, double lower) {
+        if (!HasArea(width, height)) return null;
+        const double k = 0.4477152501692064D;
+        double side = Math.Min(width, height), ux = upper * side / width, uy = upper * side / height, lx = lower * side / width, ly = lower * side / height;
+        return Path(width, height, horizontalFlip, verticalFlip,
+            OfficePathCommand.MoveTo(ux, 0D), OfficePathCommand.LineTo(1D - ux, 0D),
+            OfficePathCommand.CubicBezierTo(1D - ux * k, 0D, 1D, uy * k, 1D, uy), OfficePathCommand.LineTo(1D, 1D - ly),
+            OfficePathCommand.CubicBezierTo(1D, 1D - ly * k, 1D - lx * k, 1D, 1D - lx, 1D), OfficePathCommand.LineTo(lx, 1D),
+            OfficePathCommand.CubicBezierTo(lx * k, 1D, 0D, 1D - ly * k, 0D, 1D - ly), OfficePathCommand.LineTo(0D, uy),
+            OfficePathCommand.CubicBezierTo(0D, uy * k, ux * k, 0D, ux, 0D), OfficePathCommand.Close());
     }
 
     private static double Fraction(long value, double maximum) => Math.Max(0D, Math.Min(maximum, value / 100000D));
@@ -782,10 +822,10 @@ internal static partial class OfficeShapePresets {
         Path(width, height, horizontalFlip, verticalFlip, (IReadOnlyList<OfficePathCommand>)commands);
 
     private static OfficeShape? Path(double width, double height, bool horizontalFlip, bool verticalFlip, IReadOnlyList<OfficePathCommand> commands) {
-        if (!HasArea(width, height)) {
-            return null;
-        }
+        return HasArea(width, height) ? OfficeShape.Path(TransformCommands(width, height, horizontalFlip, verticalFlip, commands)) : null;
+    }
 
+    private static List<OfficePathCommand> TransformCommands(double width, double height, bool horizontalFlip, bool verticalFlip, IReadOnlyList<OfficePathCommand> commands) {
         var transformed = new List<OfficePathCommand>(commands.Count);
         for (int i = 0; i < commands.Count; i++) {
             OfficePathCommand command = commands[i];
@@ -813,7 +853,7 @@ internal static partial class OfficeShapePresets {
             }
         }
 
-        return OfficeShape.Path(transformed);
+        return transformed;
     }
 
     internal static List<OfficePathCommand> CreateEllipsePath(double centerX, double centerY, double radiusX, double radiusY, bool clockwise) {

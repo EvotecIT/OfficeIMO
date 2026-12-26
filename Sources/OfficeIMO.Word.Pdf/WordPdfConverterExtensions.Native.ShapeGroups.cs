@@ -522,10 +522,8 @@ namespace OfficeIMO.Word.Pdf {
         private static bool TryAddNativeGroup(NativeGroupScene scene, OfficeXmlNode group, WordParagraph run, OfficeXmlNode drawing,
             WordPdfExportOptions? options, ref int imageCount) {
             int pictures = imageCount;
-            var shapes = new List<WordShape>();
             if (!TryAddNativeGroupChildren(scene, group, 0D, 0D, scene.Width, scene.Height, run, drawing,
-                    GetNativeDrawingThemeColors(group), options, shapes, 0, ref pictures)) return false;
-            foreach (WordShape shape in shapes) ReportNativeLineEnds(shape, options);
+                    GetNativeDrawingThemeColors(drawing), options, 0, ref pictures)) return false;
             imageCount = pictures;
             return true;
         }
@@ -534,7 +532,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool TryAddNativeGroupChildren(NativeGroupScene scene, OfficeXmlNode group,
             double left, double top, double width, double height, WordParagraph run, OfficeXmlNode drawing,
-            IReadOnlyDictionary<string, OfficeColor> theme, WordPdfExportOptions? options, List<WordShape> shapes, int depth, ref int imageCount) {
+            IReadOnlyDictionary<string, OfficeColor> theme, WordPdfExportOptions? options, int depth, ref int imageCount) {
             if (depth >= 32) throw new InvalidDataException("Word shape group nesting exceeds the PDF export limit of 32 levels.");
             OfficeXmlNode groupProperties = group.Elements().FirstOrDefault(child => child.LocalName == "grpSpPr");
             OfficeXmlNode transform = groupProperties.IsNone ? default : groupProperties.Child(A, "xfrm");
@@ -569,7 +567,7 @@ namespace OfficeIMO.Word.Pdf {
                 w = Math.Min(w, scene.Width - x);
                 h = Math.Min(h, scene.Height - y);
                 if (nested) {
-                    if (!TryAddNativeGroupChildren(scene, child, x, y, w, h, run, drawing, theme, options, shapes, depth + 1, ref imageCount)) return false;
+                    if (!TryAddNativeGroupChildren(scene, child, x, y, w, h, run, drawing, theme, options, depth + 1, ref imageCount)) return false;
                 } else {
                     double rotation = (childTransform.Int32Attr("rot") ?? 0) / 60000D;
                     bool flipH = ParseBoolean(childTransform.Attr("flipH")) == true, flipV = ParseBoolean(childTransform.Attr("flipV")) == true;
@@ -581,7 +579,7 @@ namespace OfficeIMO.Word.Pdf {
                     }
                     string? preset = properties.IsNone ? null : properties.Child(A, "prstGeom").Attr("prst");
                     OfficeShape? shape = preset == null ? CreateNativeCustomGeometryShape(properties, w, h, flipH, flipV)
-                        : CreateNativeDrawingPresetShape(preset, w, h, flipH, flipV);
+                        : CreateNativeDrawingPresetShape(preset, w, h, flipH, flipV, GetNativePresetAdjustments(properties));
                     if (shape == null) return false;
                     // Paths painted differently from each other stay with the drawing's fallback.
                     if (preset == null && (OmitsNativeCustomPathPaint(properties, fill: true) == null || OmitsNativeCustomPathPaint(properties, fill: false) == null)) return false;

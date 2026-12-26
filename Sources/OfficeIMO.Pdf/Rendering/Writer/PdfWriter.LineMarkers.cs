@@ -27,7 +27,7 @@ internal static partial class PdfWriter {
                 paint.StrokeRadialGradient = source.StrokeRadialGradient?.Clone();
                 paint.StrokeWidth = source.StrokeWidth;
                 paint.StrokeOpacity = source.StrokeOpacity;
-                paint.StrokeLineCap = source.StrokeLineCap; paint.StrokeLineJoin = source.StrokeLineJoin;
+                paint.StrokeLineCap = marker.RoundCaps ? OfficeStrokeLineCap.Round : source.StrokeLineCap; paint.StrokeLineJoin = source.StrokeLineJoin;
                 paint.StrokeMiterLimit = source.StrokeMiterLimit;
             } else {
                 paint.FillColor = source.StrokeColor;

@@ -589,6 +589,8 @@ internal static partial class PdfWriter {
             return;
         }
 
+        OfficeShape marked = shape;
+        shape = OfficeLineMarkerGeometry.TrimLine(shape);
         string? opacityState = EnsureHeaderFooterOpacityState(page, shape);
         if (opacityState != null) {
             new ContentStreamBuilder(sb)
@@ -641,7 +643,7 @@ internal static partial class PdfWriter {
             new ContentStreamBuilder(sb)
                 .RestoreState();
         }
-        DrawHeaderFooterShapeMarkersAt(sb, page, shape, xShape, bottomY);
+        DrawHeaderFooterShapeMarkersAt(sb, page, marked, xShape, bottomY);
     }
 
 }
