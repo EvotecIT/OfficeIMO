@@ -1,6 +1,6 @@
 {
   "kind": "fixed",
-  "pr": 4937,
+  "pr": 4940,
   "packages": [
     "OfficeIMO.OpenDocument",
     "OfficeIMO.Word.OpenDocument",
