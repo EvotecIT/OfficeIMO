@@ -282,7 +282,7 @@ public sealed class ConversionPairRoutesTests {
     [Fact]
     public async Task RtfMarkdownSavesPicturesBesideTheMarkdownFile() {
         byte[] png = OfficeIMO.Drawing.OfficePngWriter.Encode(new OfficeIMO.Drawing.OfficeRasterImage(20, 10, OfficeColor.Red));
-        byte[] rtf = Encoding.ASCII.GetBytes(@"{\rtf1\ansi Marker {\pict\pngblip\picwgoal300\pichgoal150 " + Convert.ToHexString(png) + @"}\par}");
+        byte[] rtf = Encoding.ASCII.GetBytes(@"{\rtf1\ansi Marker {\pict\pngblip\picwgoal300\pichgoal150 " + Convert.ToHexString(png) + @"}{\pict\dibitmap0 " + Convert.ToHexString(PaletteBitmap()) + @"}\par}");
         string directory = Directory.CreateTempSubdirectory("officeimo-rtf-pictures-").FullName;
         try {
             string input = Path.Combine(directory, "source.rtf"), output = Path.Combine(directory, "my notes.md");
@@ -290,14 +290,26 @@ public sealed class ConversionPairRoutesTests {
             await OfficeConverter.ConvertAsync(input, output, new OfficeConversionOptions { RouteId = "rtf-markdown", LossPolicy = OfficeLossPolicy.Fail });
             Assert.Contains("](my%20notes-image-1.png)", await File.ReadAllTextAsync(output), StringComparison.Ordinal);
             Assert.Equal(png, await File.ReadAllBytesAsync(Path.Combine(directory, "my notes-image-1.png")));
+            // RTF leaves out the file header of a bitmap: the pixels start behind it, the 40-byte header and two colors.
+            byte[] bitmap = await File.ReadAllBytesAsync(Path.Combine(directory, "my notes-image-2.bmp"));
+            Assert.Equal("BM", Encoding.ASCII.GetString(bitmap, 0, 2));
+            Assert.Equal(14 + 40 + 8, BitConverter.ToInt32(bitmap, 10));
 
             // A renamed Markdown file must not replace the pictures of the first one.
             OfficeConversionReport renamed = await OfficeConverter.ConvertAsync(input, output, new OfficeConversionOptions {
                 RouteId = "rtf-markdown", FileConflict = OfficeFileConflictPolicy.Rename
             });
             Assert.Contains("](data:image/png;base64,", await File.ReadAllTextAsync(renamed.OutputPath!), StringComparison.Ordinal);
-            Assert.Equal(4, Directory.GetFiles(directory).Length);
+            Assert.Equal(5, Directory.GetFiles(directory).Length);
         } finally { Directory.Delete(directory, recursive: true); }
+
+        // An 8 x 1 bitmap with one bit per pixel.
+        static byte[] PaletteBitmap() {
+            var bytes = new byte[40 + 8 + 4];
+            bytes[0] = 40; bytes[4] = 8; bytes[8] = 1; bytes[12] = 1; bytes[14] = 1;
+            bytes[44] = bytes[45] = bytes[46] = 255; bytes[48] = 0xAA;
+            return bytes;
+        }
     }
 
     private static async Task<(byte[] Bytes, OfficeConversionReport Report)> ConvertFileAsync(string route, string sourceExtension,

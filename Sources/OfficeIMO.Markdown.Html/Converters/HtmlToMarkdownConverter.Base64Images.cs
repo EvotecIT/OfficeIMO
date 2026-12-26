@@ -37,10 +37,13 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
     }
 
-    /// <summary>Reports a picture that is left out because its embedded data can't be decoded and no other source is usable.</summary>
-    private static void ReportBrokenImage(IElement element, IEnumerable<string> candidates, ConversionContext context) {
+    /// <summary>
+    /// Reports an image or picture that is left out because its embedded data can't be decoded. Call it once every source, the
+    /// noscript fallback included, has failed.
+    /// </summary>
+    private static void ReportBrokenImage(IElement element, ConversionContext context) {
         if (context.Options.ImageExportMode != OfficeImageExportMode.Files
-            || !candidates.Any(source => HtmlImageDataUri.TryParse(source, out var dataUri) && dataUri.IsBase64 && !dataUri.TryDecodeBytes(out _))
+            || !HasBrokenImageData(element, context)
             || !context.ReportedBrokenImages.Add(element)) return;
         context.Diagnostics.Add(new HtmlDiagnostic(
             "OfficeIMO.Markdown.Html",
@@ -49,6 +52,17 @@ internal sealed partial class HtmlToMarkdownConverter {
             OfficeDiagnosticSeverity.Warning,
             source: !string.IsNullOrEmpty(element.Id) ? "#" + element.Id : "img",
             lossKind: OfficeConversionLossKind.Omission));
+    }
+
+    private static bool HasBrokenImageData(IElement element, ConversionContext context) {
+        IEnumerable<string> sources = ResolveImageSourceCandidates(element, context);
+        if (HasEffectiveTagName(element, context, "PICTURE")) {
+            sources = ResolvePictureSourceCandidates(element, context);
+            if (FindFirstDescendantByEffectiveTagName(element, context, "IMG") is { } image && HasBrokenImageData(image, context)) return true;
+        }
+
+        return sources.Any(source => HtmlImageDataUri.TryParse(source, out var dataUri) && dataUri.IsBase64 && !dataUri.TryDecodeBytes(out _))
+               || TryResolveAssociatedNoscriptMediaElement(element, out var fallback) && !ReferenceEquals(fallback, element) && HasBrokenImageData(fallback, context);
     }
 
     private static bool IsBase64ImageDataUri(string? source) {

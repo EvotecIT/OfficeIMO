@@ -57,8 +57,31 @@ public static partial class RtfMarkdownConverterExtensions {
         };
     }
 
-    // RTF stores a bitmap without its file header, which no Markdown viewer reads.
-    private static (OfficeImageFormat Format, byte[] Bytes) GetPicture(RtfImage image) =>
-        image.Format == OfficeImageFormat.Dib && OfficeImagePngConverter.TryConvertDibToPng(image.Data, out byte[] png)
-            ? (OfficeImageFormat.Png, png) : (image.Format, image.Data);
+    // RTF stores a bitmap without its file header, which no Markdown viewer reads. Bitmaps with a palette or compression, which
+    // the PNG conversion doesn't read, get the header back.
+    private static (OfficeImageFormat Format, byte[] Bytes) GetPicture(RtfImage image) {
+        byte[] data = image.Data;
+        if (image.Format != OfficeImageFormat.Dib) return (image.Format, data);
+        if (OfficeImagePngConverter.TryConvertDibToPng(data, out byte[] png)) return (OfficeImageFormat.Png, png);
+        return TryAddBitmapFileHeader(data, out byte[] bitmap) ? (OfficeImageFormat.Bmp, bitmap) : (image.Format, data);
+    }
+
+    private static bool TryAddBitmapFileHeader(byte[] dib, out byte[] bitmap) {
+        const int fileHeader = 14;
+        bitmap = Array.Empty<byte>();
+        if (dib.Length < 40 || BitConverter.ToInt32(dib, 0) is not (>= 40 and <= 124 and var header)) return false;
+        int depth = BitConverter.ToUInt16(dib, 14), compression = BitConverter.ToInt32(dib, 16), colors = BitConverter.ToInt32(dib, 32);
+        if (colors == 0 && depth <= 8) colors = 1 << depth;
+        // Only the oldest header keeps the color masks behind it.
+        int masks = header == 40 ? compression switch { 3 => 12, 6 => 16, _ => 0 } : 0;
+        if (colors is < 0 or > 256 || header + masks + colors * 4 >= dib.Length) return false;
+
+        bitmap = new byte[fileHeader + dib.Length];
+        bitmap[0] = (byte)'B';
+        bitmap[1] = (byte)'M';
+        BitConverter.GetBytes(bitmap.Length).CopyTo(bitmap, 2);
+        BitConverter.GetBytes(fileHeader + header + masks + colors * 4).CopyTo(bitmap, 10);
+        dib.CopyTo(bitmap, fileHeader);
+        return true;
+    }
 }

@@ -237,11 +237,23 @@ public sealed class MarkdownHtmlToMarkdownTests {
         Assert.Single(Losses("<picture><source srcset=\"data:image/png;base64,not-valid-base64 1x\"></picture>"));
         Assert.Empty(Losses($"<figure><img {broken} srcset=\"https://cdn.example.test/photo.png 1x\"></figure>"));
 
+        // A broken fallback matters only when the image itself fails too, and then counts once.
+        string fallback = $"<noscript><picture><img {broken}></picture></noscript>";
+        Assert.Empty(Losses($"<figure><img src=\"data:image/png;base64,AQID\">{fallback}</figure>"));
+        Assert.Single(Losses($"<figure><img {broken}>{fallback}</figure>"));
+        Assert.Single(Losses("<responsive-picture><source srcset=\"data:image/png;base64,not-valid-base64 1x\"><img alt=\"Logo\"></responsive-picture>"));
+
         IReadOnlyList<OfficeDiagnostic> Losses(string html) {
             OfficeConversionReport? report = null;
-            OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown(new HtmlMarkdownExportOptions {
+            var options = new HtmlMarkdownExportOptions {
                 ImageExportMode = OfficeImageExportMode.Files, ImageDirectory = directory, OnReport = value => report = value
-            });
+            };
+            options.TagAliases["responsive-picture"] = "picture";
+            try {
+                OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown(options);
+            } finally {
+                if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+            }
             return report!.Diagnostics.Where(finding => finding.LossKind == OfficeConversionLossKind.Omission).ToArray();
         }
     }

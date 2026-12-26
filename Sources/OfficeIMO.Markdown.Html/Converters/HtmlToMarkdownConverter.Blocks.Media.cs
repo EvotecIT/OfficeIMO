@@ -11,6 +11,7 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     private static IEnumerable<IMarkdownBlock> ConvertImageElement(IElement element, ConversionContext context) {
         if (!TryCreateImageBlock(element, context, out var image)) {
+            ReportBrokenImage(element, context);
             return Array.Empty<IMarkdownBlock>();
         }
 
@@ -18,6 +19,12 @@ internal sealed partial class HtmlToMarkdownConverter {
     }
 
     private static IEnumerable<IMarkdownBlock> ConvertPictureElement(IElement element, ConversionContext context) {
+        IReadOnlyList<IMarkdownBlock> blocks = CreatePictureBlocks(element, context);
+        if (element != null && !blocks.OfType<ImageBlock>().Any()) ReportBrokenImage(element, context);
+        return blocks;
+    }
+
+    private static IReadOnlyList<IMarkdownBlock> CreatePictureBlocks(IElement element, ConversionContext context) {
         if (element == null) {
             return Array.Empty<IMarkdownBlock>();
         }
@@ -44,7 +51,6 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         if (string.IsNullOrWhiteSpace(preferredSrc)) {
-            if (imageElement == null) ReportBrokenImage(element, ResolvePictureSourceCandidates(element, context), context);
             if (hasUnsafePictureCandidate) {
                 return Array.Empty<IMarkdownBlock>();
             }

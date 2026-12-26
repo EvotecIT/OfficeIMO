@@ -127,7 +127,6 @@ internal sealed partial class HtmlToMarkdownConverter {
             return true;
         }
 
-        ReportBrokenImage(element, candidates, context);
         return false;
     }
 
@@ -251,7 +250,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         context.ProcessingNewlyParsedMedia = true;
         try {
             if (HasEffectiveTagName(fallbackMediaElement, context, "PICTURE")) {
-                var pictureImage = ConvertPictureElement(fallbackMediaElement, context).OfType<ImageBlock>().FirstOrDefault();
+                var pictureImage = CreatePictureBlocks(fallbackMediaElement, context).OfType<ImageBlock>().FirstOrDefault();
                 if (pictureImage == null) {
                     return false;
                 }
@@ -600,7 +599,8 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         if (HasEffectiveTagName(mediaElement, context, "IMG")
-            && TryCreateImageBlock(mediaElement, context, out image)) {
+            && ConvertImageElement(mediaElement, context).OfType<ImageBlock>().FirstOrDefault() is { } anchorImage) {
+            image = anchorImage;
             image.Hyperlink = href;
             image.LinkTitle = anchorElement.GetAttribute("title");
             image.LinkTarget = anchorElement.GetAttribute("target");
