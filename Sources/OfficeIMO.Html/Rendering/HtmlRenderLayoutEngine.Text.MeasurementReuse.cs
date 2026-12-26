@@ -56,10 +56,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         public override bool Equals(object? obj) => obj is TextWidthKey other && Equals(other);
 
-        // A page uses few families, so the family is left to the comparison.
         public override int GetHashCode() {
             unchecked {
                 int hash = StringComparer.Ordinal.GetHashCode(_text);
+                hash = (hash * 397) ^ (_family == null ? 0 : StringComparer.Ordinal.GetHashCode(_family));
                 return (((hash * 397) ^ _sizeBits.GetHashCode()) * 397) ^ (int)_style;
             }
         }
