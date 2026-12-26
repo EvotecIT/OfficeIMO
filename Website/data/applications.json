@@ -23,7 +23,7 @@
     ],
     "channels": [
       { "name": "Microsoft Store", "detail": "Install on Windows 10 and 11 and receive updates automatically", "state": "Available", "url": "https://apps.microsoft.com/detail/xp9m6j7hvm2hz0", "label": "Open the Microsoft Store" },
-      { "name": "WinGet", "detail": "Run winget install EvotecIT.OfficeIMO.Studio on Windows 10 and 11", "state": "Available", "url": "/downloads/#studio-downloads", "label": "Copy the command" },
+      { "name": "WinGet", "detail": "Run winget install EvotecIT.OfficeIMO.Studio on Windows 10 and 11", "state": "Available", "url": "/downloads/#studio-downloads", "label": "See Windows downloads" },
       { "name": "Windows", "detail": "Signed MSI installer or portable ZIP for x64 and Arm64", "state": "Available", "url": "/downloads/#studio-downloads", "label": "Download for Windows" },
       { "name": "Linux", "detail": "Debian package or portable ZIP for x64 and Arm64", "state": "Available", "url": "/downloads/#studio-linux-downloads", "label": "Download for Linux" },
       { "name": "Mac, iPad and iPhone", "detail": "Native app for macOS, iPadOS and iOS 26, coming to the Mac App Store and App Store", "state": "Coming soon", "url": "https://github.com/EvotecIT/OfficeIMO/tree/master/Apple/OfficeIMOStudio#readme", "label": "Read about the Apple app" },

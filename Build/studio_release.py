@@ -48,10 +48,25 @@ def version_key(version):
     return tuple(int(part) for part in version.split("."))
 
 
+def all_releases():
+    pages = gh_json("api", "--paginate", "--slurp", f"repos/{REPOSITORY}/releases?per_page=100")
+    return [release for page in pages for release in page]
+
+
+def tag_commit(tag):
+    """The commit a tag points to, or None when the tag does not exist."""
+    reference = gh_json("api", f"repos/{REPOSITORY}/git/ref/tags/{tag}", missing_ok=True)
+    if reference is None:
+        return None
+    target = reference["object"]
+    if target["type"] == "tag":
+        target = gh_json("api", f"repos/{REPOSITORY}/git/tags/{target['sha']}")["object"]
+    return target["sha"]
+
+
 def studio_releases(drafts=True):
     """Lists the stable Studio releases, newest version first. Drafts are visible only to a token that can write."""
-    releases = gh_json("api", f"repos/{REPOSITORY}/releases?per_page=100")
-    found = [release for release in releases
+    found = [release for release in all_releases()
              if re.fullmatch(r"Studio-v\d+\.\d+\.\d+", release["tag_name"])
              and not release["prerelease"] and (drafts or not release["draft"])]
     for release in found:
@@ -143,6 +158,10 @@ def publish(tag):
     missing = missing_assets(release, linux_assets(version))
     if missing:
         raise SystemExit(f"{tag} has no complete Linux build. Missing: {', '.join(missing)}")
+    # GitHub keeps an existing tag where it is, so a wrong one has to stop the release while it is still private.
+    commit = tag_commit(tag)
+    if commit not in (None, release["target_commitish"]):
+        raise SystemExit(f"{tag} already points to {commit}, not to the commit it was built from.")
     if not release["draft"]:
         print(f"{tag} is already published.")
         return
@@ -150,9 +169,9 @@ def publish(tag):
     gh("release", "edit", tag, "--repo", REPOSITORY, "--target", release["target_commitish"],
        "--title", f"OfficeIMO Studio {version}", "--notes", release_notes(version, release["target_commitish"]),
        "--latest=false", "--draft=false")
-    published = gh_json("api", f"repos/{REPOSITORY}/commits/{tag}")["sha"]
-    if published != release["target_commitish"]:
-        raise SystemExit(f"{tag} points to {published}, not to the commit it was built from.")
+    commit = tag_commit(tag)
+    if commit != release["target_commitish"]:
+        raise SystemExit(f"{tag} points to {commit}, not to the commit it was built from.")
     print(f"Published {tag}.")
 
 
@@ -300,7 +319,8 @@ def find_problems(facts, now):
     library, studio = facts["library"], facts["studio"]
     if not facts["studio_has_library"] and age_in_days(library["published_at"], now) > GRACE["studio"]:
         problems.append(f"**Studio** is behind {library['tag_name']}: the latest release is {studio['tag_name']}. "
-                        f"Run `./Build/Studio/Publish-StudioRelease.ps1 -Source {library['tag_name']}` on the release computer.")
+                        f"Run `./Build/Studio/Publish-StudioRelease.ps1 -Source {library['tag_name']}` on the release computer, "
+                        "or use `-Source origin/master` to include later fixes.")
     if facts["release_run"]:
         problems.append(f"**The last Studio release run** failed: {facts['release_run']} "
                         "Fix the cause, then run Publish-StudioRelease.ps1 again. Finished parts are skipped.")
@@ -327,8 +347,7 @@ def find_problems(facts, now):
 
 
 def read_facts():
-    releases = gh_json("api", f"repos/{REPOSITORY}/releases?per_page=100")
-    library = max((release for release in releases if not release["draft"]
+    library = max((release for release in all_releases() if not release["draft"]
                    and re.fullmatch(r"OfficeIMO-v\d+\.\d+\.\d+", release["tag_name"])),
                   key=lambda release: version_key(release["tag_name"].removeprefix("OfficeIMO-v")))
     studio = studio_releases(drafts=False)[0]
@@ -343,7 +362,7 @@ def read_facts():
     if result := os.environ.get("RELEASE_RESULT"):
         failed_run = "" if result == "success" else os.environ["RUN_URL"]
     requests = gh_json("run", "list", "--repo", REPOSITORY, "--workflow", "testflight.yml", "--status", "success",
-                       "--limit", "20", "--json", "createdAt")
+                       "--limit", "50", "--json", "createdAt,displayTitle")
     delivery = delivery_id(studio)
     return {
         "library": library,
@@ -356,7 +375,8 @@ def read_facts():
         "submit": submission_is_on(),
         "winget": winget_state(studio["version"]),
         "store": store_version(),
-        "testflight": any(run["createdAt"] >= studio["published_at"] for run in requests),
+        "testflight": any(run["displayTitle"] == "TestFlight: Build now" and run["createdAt"] >= studio["published_at"]
+                          for run in requests),
     }
 
 

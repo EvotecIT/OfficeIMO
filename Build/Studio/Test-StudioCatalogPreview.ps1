@@ -18,7 +18,7 @@ function gh {
     if ($case -eq 'digest') { $asset.digest = ''; $release.assets = @($asset) }
     $LASTEXITCODE = 0
     Set-Variable -Name LASTEXITCODE -Scope 1 -Value 0
-    ConvertTo-Json -InputObject @($release) -Depth 4
+    ConvertTo-Json -InputObject @(, @($release)) -Depth 5
 }
 foreach ($case in 'draft', 'allowed draft', 'preview', 'replaced', 'missing', 'duplicate', 'digest', 'library') {
     $id = if ($case -eq 'replaced') { 43 } else { 42 }

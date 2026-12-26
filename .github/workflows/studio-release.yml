@@ -73,6 +73,8 @@ jobs:
         run: python -m unittest discover -s Build -p test_studio_release.py
       - name: Read the state of the release
         id: state
+        # Bash with pipefail, so a failed read stops the run instead of skipping the checks.
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
@@ -101,7 +103,7 @@ jobs:
     if: needs.state.outputs.linux == 'true'
     # Debian packages need Linux, and Linux packages have no signature, so they don't need the signing computer.
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

@@ -31,7 +31,7 @@ def facts(**changes):
 
 class StateTests(unittest.TestCase):
     def read(self, releases, tag):
-        with mock.patch.object(studio_release, "gh_json", return_value=releases):
+        with mock.patch.object(studio_release, "gh_json", return_value=[releases[:1], releases[1:]]):
             return studio_release.state(tag)
 
     def test_a_windows_draft_needs_linux_and_upgrades_from_the_last_published_version(self):
@@ -43,6 +43,25 @@ class StateTests(unittest.TestCase):
     def test_an_incomplete_windows_build_is_refused(self):
         with self.assertRaisesRegex(SystemExit, "win-arm64.msi"):
             self.read([release("0.1.12", draft=True, names=["OfficeIMO-Studio-0.1.12-win-x64.msi"])], "Studio-v0.1.12")
+
+
+class PublishTests(unittest.TestCase):
+    def publish(self, *tag_commits):
+        edits = []
+        with mock.patch.multiple(studio_release, find_release=lambda tag: release("0.1.20", draft=True),
+                                 tag_commit=mock.Mock(side_effect=tag_commits), release_notes=lambda *_: "",
+                                 gh=lambda *arguments: edits.append(arguments)), mock.patch("builtins.print"):
+            try:
+                studio_release.publish("Studio-v0.1.20")
+            except SystemExit as error:
+                return len(edits), str(error)
+        return len(edits), ""
+
+    def test_a_tag_at_another_commit_stops_the_release_before_it_is_public(self):
+        self.assertEqual((1, ""), self.publish(None, COMMIT))
+        edits, error = self.publish("b" * 40)
+        self.assertEqual(0, edits)
+        self.assertIn("already points to", error)
 
 
 class SubmissionTests(unittest.TestCase):

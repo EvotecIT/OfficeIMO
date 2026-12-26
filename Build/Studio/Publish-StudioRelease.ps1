@@ -38,7 +38,8 @@ function Invoke-Tool([string] $Command, [string[]] $Arguments) {
 }
 
 function Find-StudioRelease([string] $Commit) {
-    Invoke-Tool gh @('api', "repos/$repository/releases?per_page=100") | ConvertFrom-Json |
+    Invoke-Tool gh @('api', '--paginate', '--slurp', "repos/$repository/releases?per_page=100") | ConvertFrom-Json |
+        ForEach-Object { $_ } |
         Where-Object { $_.tag_name -cmatch '^Studio-v[0-9]+\.[0-9]+\.[0-9]+$' -and $_.target_commitish -eq $Commit } |
         Sort-Object { [version] $_.tag_name.Substring(8) } | Select-Object -Last 1
 }
@@ -110,7 +111,8 @@ try { Start-StudioWorkflow $tag } catch { $incomplete += "Website and stores: $(
 # The TestFlight worker accepts requests from people with write access only, so this can't move to a workflow.
 try {
     $requests = Invoke-Tool gh @('run', 'list', '--repo', $repository, '--workflow', 'testflight.yml', '--status', 'success',
-        '--limit', '20', '--json', 'createdAt') | ConvertFrom-Json
+        '--limit', '50', '--json', 'createdAt,displayTitle') | ConvertFrom-Json |
+        Where-Object displayTitle -CEQ 'TestFlight: Build now'
     $published = [DateTimeOffset] (Find-StudioRelease $commit).published_at
     if (-not ($requests | Where-Object { [DateTimeOffset] $_.createdAt -ge $published })) {
         Invoke-Tool gh @('workflow', 'run', 'testflight.yml', '--repo', $repository, '--ref', 'master', '-f', 'operation=Build now') | Out-Host

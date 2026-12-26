@@ -17,10 +17,10 @@ foreach ($arch in 'x64', 'arm64') {
 }
 
 function Get-StudioAssetMap {
-    $json = & gh api "repos/$repository/releases?per_page=100"
+    $json = & gh api --paginate --slurp "repos/$repository/releases?per_page=100"
     if ($LASTEXITCODE) { throw "Cannot read $Tag." }
     # Drafts have no tag yet, so GitHub only returns them in the list.
-    $release = @($json | ConvertFrom-Json | Where-Object tag_name -CEQ $Tag)
+    $release = @($json | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object tag_name -CEQ $Tag)
     if ($release.Count -ne 1 -or $release.prerelease -ne $false -or !$release.id -or
         (!$AllowDraft -and ($release.draft -ne $false -or !$release.published_at)) -or
         ($ReleaseId -and $release.id -ne $ReleaseId)) {
