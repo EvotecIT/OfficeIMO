@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace OfficeIMO.Email;
 
 internal static partial class IcsCalendarCodec {
@@ -15,14 +17,22 @@ internal static partial class IcsCalendarCodec {
     }
 
     /// <summary>
-    /// Remembers what a loaded meeting says, if its place has the link to join that the meeting declares. The texts are the ones of
-    /// the document, so this copies nothing.
+    /// Remembers what a loaded meeting says, if its place has the link to join. The texts are the ones of the document, so this
+    /// copies nothing.
     /// </summary>
     internal static void RememberMeeting(EmailDocument document) {
-        if (document.Appointment?.Location is { } location && location.IndexOf("://", StringComparison.Ordinal) > 0 &&
-            (document.OnlineMeetingLink ?? GetStoredLink(document)) is { } link && CalendarComparison.IsLinkIn(location, link))
-            document.ComposedMeeting = new ComposedMeeting(document.Body.Text, document.Body.Html, location);
+        if (!(document.Appointment?.Location is { } location) || location.IndexOf("://", StringComparison.Ordinal) <= 0) return;
+        try {
+            if (GetEarlierLink(document, location) is { } link && CalendarComparison.IsLinkIn(location, link))
+                document.ComposedMeeting = new ComposedMeeting(document.Body.Text, document.Body.Html, location);
+        } catch (RegexMatchTimeoutException) {
+            // An item can be read without it.
+        }
     }
+
+    /// <summary>Gets the link to join that a meeting declares, or else the one in its place.</summary>
+    private static string? GetEarlierLink(EmailDocument document, string location) =>
+        document.OnlineMeetingLink ?? GetStoredLink(document) ?? FindLinks(location, null).FirstOrDefault(IsMeetingAddress);
 
     /// <summary>The link to join and the place a changed meeting is saved with.</summary>
     private readonly struct EditedMeeting {
@@ -52,7 +62,7 @@ internal static partial class IcsCalendarCodec {
     private static EditedMeeting ReadEditedMeeting(EmailDocument document) {
         string? location = document.Appointment?.Location;
         if (document.ComposedMeeting is not { } composed || location == null || document.Body.Text == composed.Text && document.Body.Html == composed.Html) return new EditedMeeting(location);
-        string? old = document.OnlineMeetingLink ?? GetStoredLink(document) ?? FindLinks(composed.Location, null).FirstOrDefault(IsMeetingAddress);
+        string? old = GetEarlierLink(document, composed.Location);
         if (old == null || !CalendarComparison.IsLinkIn(location, old)) return new EditedMeeting(location);
         string text = GetBodyText(document.Body);
         if (CalendarComparison.IsLinkIn(text, old)) return new EditedMeeting(location);

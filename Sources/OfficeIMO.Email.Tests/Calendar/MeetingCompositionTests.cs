@@ -421,12 +421,14 @@ public sealed class MeetingCompositionTests {
     }
 
     [Theory]
-    [InlineData("eml", "Room 5; {0}", "Room 5")]
-    [InlineData("msg", "Room 5; {0}", "Room 5")]
-    [InlineData("tnef", "{0}", "")]
-    public void TextChangedInALoadedInvitationTakesTheOldLinkOutOfThePlace(string source, string location, string expected) {
+    [InlineData("eml", "CONFERENCE;VALUE=URI:{0}\n", "Room 5; {0}", "Room 5")]
+    [InlineData("msg", "CONFERENCE;VALUE=URI:{0}\n", "Room 5; {0}", "Room 5")]
+    [InlineData("tnef", "CONFERENCE;VALUE=URI:{0}\n", "{0}", "")]
+    [InlineData("eml", "", "Room 5; {0}", "Room 5")]
+    [InlineData("msg", "", "Room 5; {0}", "Room 5")]
+    public void TextChangedInALoadedInvitationTakesTheOldLinkOutOfThePlace(string source, string lines, string location, string expected) {
         const string old = "https://us02web.zoom.us/j/123", link = "https://us02web.zoom.us/j/456";
-        EmailDocument invitation = Invitation("Agenda", ("DESCRIPTION:Agenda\nLOCATION:" + location.Replace(";", "\\;") + "\nCONFERENCE;VALUE=URI:{0}\n").Replace("{0}", old));
+        EmailDocument invitation = Invitation("Agenda", ("DESCRIPTION:Agenda\nLOCATION:" + location.Replace(";", "\\;") + "\n" + lines).Replace("{0}", old));
         if (source != "eml") invitation = new EmailDocumentReader().ReadDocument(new EmailDocumentWriter().ToBytes(invitation,
             source == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Tnef)).Document;
         string loaded = location.Replace("{0}", old);
