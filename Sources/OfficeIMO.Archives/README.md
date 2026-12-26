@@ -171,7 +171,7 @@ files use, is not supported. See
 
 ## Create archives
 
-`ArchiveWriter.Create` starts a writer for ZIP, TAR (plain or compressed), 7z, CAB, ar, cpio or ISO 9660. Add entries in order with `Add` or `AddAsync`, then call `Complete` or `CompleteAsync`, which return an `OfficeConversionReport` with the entry count and the published files. A path writer stages the archive beside the target and moves it into place only when it is finished, so the path never holds a partial archive; an existing file is replaced unless `FileConflict = OfficeFileConflictPolicy.Fail`. Disposing a writer without `Complete` also finishes the archive, with the entries added so far, even when an exception from your own code ends the `using` block. After an `Add` or `Complete` that failed or was cancelled, disposal leaves no file and keeps an existing one. A stream writer writes from the stream's current position and keeps the stream open unless the options set `LeaveOpen = false`.
+`ArchiveWriter.Create` starts a writer for ZIP, TAR (plain or compressed), 7z, CAB, ar, cpio or ISO 9660. Add entries in order with `Add` or `AddAsync`, then call `Complete` or `CompleteAsync`, which return an `OfficeConversionReport` with the entry count and the published files. A path writer stages the archive beside the target and moves it into place only when it is finished, so the path never holds a partial archive; an existing file is replaced unless `FileConflict = OfficeFileConflictPolicy.Fail`. Disposing a writer without `Complete` also finishes the archive, with the entries added so far, even when an exception from your own code ends the `using` block. After an `Add` or `Complete` that failed or was cancelled, or in which your progress callback or content stream threw, disposal leaves no file and keeps an existing one. The one exception is an entry that asks for its own compression in a format other than ZIP: it is refused, but the writer stays usable, and disposal finishes the archive with the entries before it. A progress callback that throws once the finished archive is in place doesn't undo it. A stream writer writes from the stream's current position and keeps the stream open unless the options set `LeaveOpen = false`.
 
 `ArchiveWriter.CreateFromDirectory("site", "site.zip")` archives a whole folder in one call and takes the format from the file name unless you pass one. The archive can be inside the folder; it is left out of itself.
 
@@ -332,7 +332,31 @@ foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(input)) {
 }
 ```
 
-`ArchiveReader.Enumerate` lists members in stored order while reading the stream forward from its current position. A plain TAR stream is read as it arrives: only the current header is held, so archives of any size stream in bounded memory, and each member's content is readable until the enumeration moves on. Every other format, compressed TAR included, is first staged in private storage (memory up to 8 MiB, then a temporary file) within `MaxInputBytes`. Sparse TAR members are refused on the streaming path. The stream stays open.
+`ArchiveReader.Enumerate` lists members in stored order while reading the stream forward from its current position. A plain TAR stream is read as it arrives: only the current header is held, so archives of any size stream in bounded memory, and each member's content is readable until the enumeration moves on. Every other format, compressed TAR included, is first staged in private storage (memory up to 64 MiB, then a temporary file) within `MaxInputBytes`. Sparse TAR members are refused on the streaming path. The stream stays open.
+
+### Read a ZIP as it arrives
+
+The directory that decides which members a ZIP has is at its end, so `Enumerate` stores a ZIP before it lists it. Set `ReadZipForward` to read the members from the headers in front of them instead, for example from an upload:
+
+```csharp
+var options = new ArchiveReaderOptions { ReadZipForward = true };
+var received = new List<string>();
+foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(request.Body, options)) {
+    if (item.Entry.Kind != ArchiveEntryKind.File) continue;
+    using Stream content = item.OpenRead();
+    received.Add(SaveToHoldingArea(item.Entry.Path, content));
+}
+// The enumeration ended without an exception, so the directory agrees with what was read.
+Accept(received);
+```
+
+- Keep what you read apart until the enumeration has ended. The headers and the directory can disagree, and other programs follow the directory. At the end the reader checks the directory with the rules `Open` uses and compares the name, position, sizes, checksum, method and encryption of every member. It throws `OfficeInvalidFileException` when a member is missing, added, repeated or different. `ArchiveStreamEntry.IsProvisional` is true until that check has passed. If you stop early, it was never made.
+- `OpenRead` returns a file only after its length, checksum and, for AES, authentication code were checked, as it does for a stored ZIP. The reader holds one member at a time, compressed and decoded, each in memory up to 8 MiB and then in a temporary file. As with `Open`, a decoded member larger than `MaxTemporaryBytes` stays in memory instead, up to `MaxEntryBytes` and at most 2 GiB, so lower `MaxEntryBytes` too when you need to bound memory. The size, count, work and input limits, passwords and cancellation apply as usual.
+- Members have to follow each other without gaps, and the directory has to follow the last one. A size that comes after the content is accepted for unencrypted Deflate, which marks its own end. Stored, encrypted and other content without a size in its header is refused with `NotSupportedException`, because nothing marks where it ends.
+- Links and Unix permissions are recorded only in the directory. `UnixMode` is null, and an archive with symbolic links is refused at the end. `LastWriteTime` comes from the member's header.
+- Paths are reported as stored, as with `Open`. Check `ArchiveEntry.Path` before you use it as a file name, or use `Extract`, which does.
+
+A ZIP that doesn't start with a member, such as a self-extracting program, is stored first as without the setting.
 
 ## Compress and decompress single streams
 

@@ -20,30 +20,34 @@ namespace OfficeIMO.Archives {
                     _limits.CheckEntry(record.UncompressedSize);
                     ArchiveLimits.Add(ref total, record.UncompressedSize, _limits.Expanded, "MaxExpandedBytes");
                 }
-                bool directory = name.EndsWith("/", StringComparison.Ordinal) || name.EndsWith("\\", StringComparison.Ordinal);
-                var diagnostic = ZipArchiveContent.Unsupported(record, _limits.ZipPassword, out ZipMemberScheme scheme);
-                ushort method = diagnostic == null || diagnostic.Code == ZipArchiveContent.PasswordRequired ? scheme.Method : record.CompressionMethod;
-                var compression = method switch {
-                    0 => ArchiveCompression.Stored,
-                    1 => ArchiveCompression.Shrink,
-                    >= 2 and <= 5 => ArchiveCompression.Reduce,
-                    6 => ArchiveCompression.Implode,
-                    8 => ArchiveCompression.Deflate,
-                    ZipEncryption.Deflate64 => ArchiveCompression.Deflate64,
-                    ZipEncryption.BZip2 => ArchiveCompression.BZip2,
-                    ZipEncryption.Lzma => ArchiveCompression.Lzma,
-                    ZipEncryption.Zstandard => ArchiveCompression.Zstandard,
-                    ZipEncryption.Xz => ArchiveCompression.Xz,
-                    ZipEncryption.Ppmd => ArchiveCompression.Ppmd,
-                    _ => ArchiveCompression.Unknown
-                };
-                entries.Add(new ArchiveEntry(entries.Count, name, null, name, record.UncompressedSize,
-                    null, null, null, compression, record.CompressionMethod, null, null, null, null, null,
-                    diagnostic, directory, record.CompressedSize, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime),
-                    kind: ZipArchiveContent.IsSymbolicLink(record) ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.File,
-                    unixMode: ZipArchiveContent.UnixMode(record)));
+                entries.Add(ZipEntry(entries.Count, name, record, _limits));
             }
             return entries.AsReadOnly();
+        }
+
+        internal static ArchiveEntry ZipEntry(int ordinal, string name, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits) {
+            bool directory = name.EndsWith("/", StringComparison.Ordinal) || name.EndsWith("\\", StringComparison.Ordinal);
+            var diagnostic = ZipArchiveContent.Unsupported(record, limits.ZipPassword, out ZipMemberScheme scheme);
+            ushort method = diagnostic == null || diagnostic.Code == ZipArchiveContent.PasswordRequired ? scheme.Method : record.CompressionMethod;
+            var compression = method switch {
+                0 => ArchiveCompression.Stored,
+                1 => ArchiveCompression.Shrink,
+                >= 2 and <= 5 => ArchiveCompression.Reduce,
+                6 => ArchiveCompression.Implode,
+                8 => ArchiveCompression.Deflate,
+                ZipEncryption.Deflate64 => ArchiveCompression.Deflate64,
+                ZipEncryption.BZip2 => ArchiveCompression.BZip2,
+                ZipEncryption.Lzma => ArchiveCompression.Lzma,
+                ZipEncryption.Zstandard => ArchiveCompression.Zstandard,
+                ZipEncryption.Xz => ArchiveCompression.Xz,
+                ZipEncryption.Ppmd => ArchiveCompression.Ppmd,
+                _ => ArchiveCompression.Unknown
+            };
+            return new ArchiveEntry(ordinal, name, null, name, record.UncompressedSize,
+                null, null, null, compression, record.CompressionMethod, null, null, null, null, null,
+                diagnostic, directory, record.CompressedSize, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime),
+                kind: ZipArchiveContent.IsSymbolicLink(record) ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.File,
+                unixMode: ZipArchiveContent.UnixMode(record));
         }
 
         private Stream OpenZipMember(int ordinal, CancellationToken token, ArchiveMemberRanges? ranges = null) {
