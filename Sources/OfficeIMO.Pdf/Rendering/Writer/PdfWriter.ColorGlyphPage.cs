@@ -3,8 +3,8 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    // Resources of the page that content is written for. A PNG color glyph becomes a decorative page image
-    // drawn at its token; its text stays in the invisible, extractable run. Translucent palette colors share
+    // Resources of the page that content is written for. The picture of a color glyph becomes a decorative page image
+    // drawn at its token, and a vector drawing one shared form; its text stays in the invisible, extractable run. Translucent palette colors share
     // one ExtGState per alpha with the page's other opacity states.
     private sealed class PageColorGlyphs : IColorGlyphPage {
         private readonly Func<LayoutResult.Page?> _page;
@@ -17,8 +17,11 @@ internal static partial class PdfWriter {
         public string? PlaceImage(OfficeBitmapGlyphImage image, OfficeTransform unitSquare) {
             LayoutResult.Page? page = _page();
             if (page == null) return null;
-            OfficeImageInfo info = OfficeImageReader.Identify(image.Png);
-            if (info.Format != OfficeImageFormat.Png || info.Width <= 0 || info.Height <= 0) return null;
+            OfficeDrawing? drawing = image.Drawing;
+            OfficeImageInfo info = drawing != null
+                ? new OfficeImageInfo(OfficeImageFormat.Svg, (int)Math.Ceiling(drawing.Width), (int)Math.Ceiling(drawing.Height))
+                : OfficeImageReader.Identify(image.Png);
+            if (drawing == null && info.Format != OfficeImageFormat.Png || info.Width <= 0 || info.Height <= 0) return null;
             // Bounds for consumers of the placement box, such as tagging: the transformed square's extent.
             double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
             foreach ((double u, double v) in new[] { (0D, 0D), (1D, 0D), (0D, 1D), (1D, 1D) }) {
@@ -27,7 +30,7 @@ internal static partial class PdfWriter {
                 minY = Math.Min(minY, corner.Y); maxY = Math.Max(maxY, corner.Y);
             }
             var pageImage = new PageImage {
-                Data = image.Png, Info = info, X = minX, Y = minY, W = maxX - minX, H = maxY - minY,
+                Data = drawing == null ? image.Png : Array.Empty<byte>(), SvgDrawing = drawing, Info = info, X = minX, Y = minY, W = maxX - minX, H = maxY - minY,
                 UnitSquareTransform = unitSquare, IsInlineDecoration = true, Interpolate = true
             };
             page.Images.Add(pageImage);

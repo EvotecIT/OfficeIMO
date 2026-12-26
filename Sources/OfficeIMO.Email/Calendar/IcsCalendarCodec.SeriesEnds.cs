@@ -57,7 +57,7 @@ internal static partial class IcsCalendarCodec {
     internal static bool HasUnwrittenSeriesEnds(EmailDocument document) {
         OutlookAppointment appointment = document.Appointment!;
         if (!(appointment.Recurrence is OutlookRecurrence recurrence) || appointment.IsAllDay == true || GetMethod(document) == "COUNTER" ||
-            HasOpaqueAppointmentState(appointment)) return false;
+            HasOpaqueAppointmentState(document)) return false;
         OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, recurrence, out string? id);
         return SeriesEnds.Find(recurrence, timeZone, OutlookRecurrenceIcsConverter.ToTemporal(GetFirstOccurrence(recurrence), id, dateOnly: false)).IsIncomplete;
     }

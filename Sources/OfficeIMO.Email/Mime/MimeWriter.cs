@@ -8,7 +8,7 @@ internal static partial class MimeWriter {
         internal EmailAttachment? ContactBodyPart { get; set; }
         internal EmailAttachment[] RegularAttachments { get; set; } = Array.Empty<EmailAttachment>();
         internal bool IncludeTextBody { get; set; }
-        internal string? TextFromRtf { get; set; }
+        internal string? GeneratedText { get; set; }
         internal bool HasAlternative { get; set; }
         internal bool HasRelatedResources { get; set; }
         internal bool HasUnrelatedAttachments { get; set; }
@@ -154,13 +154,16 @@ internal static partial class MimeWriter {
         bool includeTextBody = document.Body.Text != null &&
             (document.MimeHasMessageBody || calendarAttachment == null && contactBodyPart == null &&
              document.OutlookItemKind != OutlookItemKind.Contact);
-        string? textFromRtf = null;
+        string? generatedText = null;
         if (string.IsNullOrEmpty(document.Body.Text) && document.Body.Html == null && document.Body.Rtf != null &&
             document.Body.UndecodedText == null && document.Body.UndecodedRtf == null && document.OutlookItemKind != OutlookItemKind.Contact) {
             // Many clients show nothing for a message that has only RTF.
-            textFromRtf = state.GetTextFromRtf(document.Body.Rtf);
-            includeTextBody |= textFromRtf != null;
+            generatedText = state.GetTextFromRtf(document.Body.Rtf);
+        } else if (string.IsNullOrEmpty(document.Body.Text) && document.Body.Html == null && document.Body.Rtf == null &&
+            document.Body.UndecodedText == null && document.Body.UndecodedHtml == null && document.Body.UndecodedRtf == null) {
+            generatedText = IcsCalendarCodec.CreateMeetingText(document);
         }
+        includeTextBody |= generatedText != null;
         bool hasAlternative = CountBodyAlternatives(document.Body, includeTextBody) +
             (calendarContent == null ? 0 : 1) > 1;
         bool hasRelatedResources = document.Body.IsHtmlRelatedRoot ||
@@ -173,7 +176,7 @@ internal static partial class MimeWriter {
             ContactBodyPart = contactBodyPart,
             RegularAttachments = regularAttachments,
             IncludeTextBody = includeTextBody,
-            TextFromRtf = textFromRtf,
+            GeneratedText = generatedText,
             HasAlternative = hasAlternative,
             HasRelatedResources = hasRelatedResources,
             HasUnrelatedAttachments = hasUnrelatedAttachments
@@ -347,7 +350,7 @@ internal static partial class MimeWriter {
 
     private static void WriteTextBody(Stream output, EmailBody body, MimeWriterState state, MimeContentPlan plan, bool endsOutput) {
         if (body.UndecodedText is { } undecoded) WriteUndecodedBody(output, undecoded, null, null, state, endsOutput);
-        else WriteTextPart(output, "text/plain", plan.TextFromRtf ?? body.Text ?? string.Empty, state.Options.Base64LineLength, plan);
+        else WriteTextPart(output, "text/plain", plan.GeneratedText ?? body.Text ?? string.Empty, state.Options.Base64LineLength, plan);
     }
 
     private static void WriteHtmlBody(Stream output, EmailBody body, MimeWriterState state, MimeContentPlan plan, bool endsOutput) {
@@ -634,7 +637,7 @@ internal static partial class MimeWriter {
             Hash(ref hash, document.Subject);
             Hash(ref hash, document.MessageId);
             // The same UTF-8 bytes seed the boundary and the default transfer-encoded bodies.
-            string? text = plan.TextFromRtf ?? document.Body.Text;
+            string? text = plan.GeneratedText ?? document.Body.Text;
             plan.TextUtf8 = text == null ? null : Encoding.UTF8.GetBytes(text);
             plan.HtmlUtf8 = document.Body.Html == null ? null : Encoding.UTF8.GetBytes(document.Body.Html);
             HashBytes(ref hash, plan.TextUtf8);

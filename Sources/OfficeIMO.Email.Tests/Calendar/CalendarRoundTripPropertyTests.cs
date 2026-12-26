@@ -64,9 +64,12 @@ public sealed class CalendarRoundTripPropertyTests {
             string[] expected = source.Describe(source, new string[0]), actual = kept.Describe(source, new string[0]);
             if (!expected.SequenceEqual(actual)) {
                 failures.Add(string.Concat("Seed ", seed, "\nexpected ", expected.Except(actual).FirstOrDefault(), "\nactual   ", actual.Except(expected).FirstOrDefault(), "\n", before, "\n", after));
-            } else if (starts != null && !endsAreExact && !source.ListTimes(starts, length).SequenceEqual(source.ListTimes())) {
-                failures.Add(string.Concat("Seed ", seed, "\noutlook  ", source.ListTimes(starts, length).Except(source.ListTimes()).FirstOrDefault(),
-                    "\ncalendar ", source.ListTimes().Except(source.ListTimes(starts, length)).FirstOrDefault(), "\n", before));
+            } else if (starts != null) {
+                // Without exact ends only the starts can be the same.
+                Func<string, string> read = endsAreExact ? value => value.Split(' ')[0] : value => value;
+                string[] outlook = source.ListTimes(starts, length).Select(read).ToArray(), calendar = source.ListTimes().Select(read).ToArray();
+                if (!outlook.SequenceEqual(calendar)) failures.Add(string.Concat("Seed ", seed, "\noutlook  ", outlook.Except(calendar).FirstOrDefault(),
+                    "\ncalendar ", calendar.Except(outlook).FirstOrDefault(), "\n", before));
             }
         }
         Assert.True(failures.Count == 0, failures.Count + " of " + Count / 3 + "\n" + string.Join("\n\n", failures.Take(5)));

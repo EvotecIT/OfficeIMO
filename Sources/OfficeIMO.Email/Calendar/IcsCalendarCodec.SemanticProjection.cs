@@ -100,6 +100,7 @@ internal static partial class IcsCalendarCodec {
             ApplyResponder(properties, document);
             return;
         }
+        document.OnlineMeetingLink = FindOnlineMeetingLink(properties);
         string[] required = GetAttendees(properties, optional: false).ToArray();
         string[] optional = GetAttendees(properties, optional: true).ToArray();
         appointment.RequiredAttendees = required.Length == 0 ? null : string.Join("; ", required);
@@ -294,8 +295,9 @@ internal static partial class IcsCalendarCodec {
     }
 
     private static bool IsSameMailbox(EmailAddress? left, EmailAddress? right) => left != null && right != null &&
-        string.Equals(EmailSmtpAddress.Normalize(left) ?? left.Address, EmailSmtpAddress.Normalize(right) ?? right.Address,
-            StringComparison.OrdinalIgnoreCase);
+        string.Equals(GetMailbox(left), GetMailbox(right), StringComparison.OrdinalIgnoreCase);
+
+    private static string? GetMailbox(EmailAddress address) => EmailSmtpAddress.Normalize(address) ?? address.Address;
 
     private static void ProjectTask(CalendarItem item, EmailDocument document, IcsCalendarZones zones,
         IList<EmailDiagnostic> diagnostics, string location, string method) {
@@ -426,7 +428,7 @@ internal static partial class IcsCalendarCodec {
     }
 
     /// <summary>Gets the subject of the meeting from the subject of a message about it.</summary>
-    private static string? GetSummary(EmailDocument document) {
+    internal static string? GetSummary(EmailDocument document) {
         string? subject = document.Subject;
         string? normalized = document.MessageMetadata.NormalizedSubject;
         if (subject == null || string.IsNullOrWhiteSpace(normalized) || !IsMeetingMessage(document)) return subject;

@@ -450,6 +450,8 @@ internal sealed class OfficeType2CharStringInterpreter {
         if (biased < 0 || biased >= index.Count) throw new InvalidDataException("A CFF subroutine index is outside the INDEX.");
         ExecutionResult result = Execute(index[biased], depth + 1);
         if (result == ExecutionResult.Exhausted) {
+            // CFF2 has no return operator: a subroutine ends with its data.
+            if (_font.IsCff2) return ExecutionResult.Return;
             throw new InvalidDataException("A CFF CharString subroutine does not terminate with return.");
         }
         return result;
