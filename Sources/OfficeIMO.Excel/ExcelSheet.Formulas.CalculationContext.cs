@@ -7,6 +7,9 @@ namespace OfficeIMO.Excel {
 
             internal bool IsWorkbookPass { get; }
 
+            /// <summary>Whether a result of the pass used the stored value of a formula that was not calculated and may be out of date.</summary>
+            internal bool HasStaleResults { get; set; }
+
             internal FormulaEvaluationResults Cache { get; } = new();
             internal HashSet<long> Stack { get; } = new();
             internal Stack<FormulaEvaluationDepthFrame> DepthFrames { get; } = new();

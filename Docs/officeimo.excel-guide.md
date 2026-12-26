@@ -2011,7 +2011,12 @@ variants retain their separate direction and mode contracts.
 
 `OFFSET` resolves a single-cell value or a rectangular reference argument for
 functions such as `SUM`, within worksheet bounds and 32 reference levels.
-Multi-cell scalar results, implicit intersection and spills remain unsupported.
+Given a list of positions, `OFFSET` and `INDIRECT` return one reference for each,
+which `SUBTOTAL`, `N`, `T`, `COUNTIF`, `SUMIF` and the related functions calculate
+separately. `SUM(OFFSET(A1,{0;1},0))` hands such a list to a function that can't
+take one and stays uncalculated. `INDEX` with lists of rows and columns returns
+every element. `@` is stored as Excel stores it and takes the cell in the
+formula's own row or column.
 A defined name follows Excel's rule for relative references: `Data!$A1` in a name
 means column A of the row whose formula uses it, so write `$` in names that
 always refer to the same cells.
@@ -2148,6 +2153,17 @@ covers elapsed time such as `[h]:mm`, 12-hour clocks, fractions, conditions and 
 Locale prefixes such as `[$-409]` and `[$-en-US]` are accepted.
 `YEAR`, `MONTH`, `DAY`, `HOUR`, `MINUTE`, `SECOND`, `WEEKDAY`, `WEEKNUM`, `ISOWEEKNUM`, `EDATE`, `EOMONTH`
 and `DAYS` return `#NUM!` for a serial number below zero or after the year 9999.
+
+`IFS`, `SWITCH`, `REPLACE` and the date functions calculate every element of an
+array argument. `EDATE`, `EOMONTH`, `WEEKNUM`, `YEARFRAC`, `WORKDAY` and
+`NETWORKDAYS` came from an add-in and return `#VALUE!` for a range of several
+cells in such a formula, as in Excel; `EDATE(A1:A9+0,1)` calculates every cell.
+`LAMBDA` takes optional parameters, as in `LAMBDA(a,[b],...)`, and the functions
+that call a lambda also take a function name, as in `BYROW(A1:C9,SUM)`.
+
+When a loaded workbook is changed and a result rests on a formula that can't be
+calculated here, the saved file asks Excel to recalculate when it opens.
+Other workbooks keep their calculation settings.
 
 Array calculation uses the range owned by `SetArrayFormula`, or the existing
 array reference in an imported workbook. A fixed range must match the result

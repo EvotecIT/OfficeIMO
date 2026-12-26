@@ -29,8 +29,10 @@ namespace OfficeIMO.Excel {
             internal static FormulaLexicalValue Omitted => new FormulaLexicalValue(FormulaArgumentValue.FromNumber(0), isOmitted: true);
         }
 
+        // A LAMBDA declares an optional parameter as [name], which files store as _xlop.name.
         private static string FormulaParameterName(string token) =>
-            token.StartsWith("_xlpm.", StringComparison.OrdinalIgnoreCase) ? token.Substring(6) : token;
+            token.StartsWith("_xlpm.", StringComparison.OrdinalIgnoreCase) || token.StartsWith("_xlop.", StringComparison.OrdinalIgnoreCase) ? token.Substring(6)
+            : token.Length > 2 && token[0] == '[' && token[token.Length - 1] == ']' ? token.Substring(1, token.Length - 2) : token;
 
         private bool TryGetLexicalValue(string token, out FormulaLexicalValue value) {
             FormulaLexicalScope? scope = _formulaLexicalScope;

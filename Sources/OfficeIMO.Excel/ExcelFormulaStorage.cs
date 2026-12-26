@@ -34,6 +34,7 @@ internal static class ExcelFormulaStorage {
 
     /// <summary>Prefixes qualified future-function calls while preserving literals, references, and authored prefixes.</summary>
     internal static string PrepareForXlsx(string formula, bool qualifyArrayFunctions = false) {
+        if (formula.IndexOf('@') >= 0) formula = StoreIntersections(formula);
         bool containsSpillMarker = formula.IndexOf('#') >= 0;
         if (!containsSpillMarker) {
             // Function names, LET and LAMBDA bindings and GROUPBY aggregation names all belong to calls, so a formula
@@ -64,6 +65,11 @@ internal static class ExcelFormulaStorage {
             if (prefix == 0) continue;
             result.Append(formula, copied, start - copied);
             copied = start + prefix;
+            if (text.StartsWith("_xlop.", StringComparison.OrdinalIgnoreCase)) {
+                result.Append('[').Append(text, prefix, text.Length - prefix).Append(']');
+                copied = offset;
+                continue;
+            }
             // A LET or LAMBDA name may be spelled like one of these wrappers.
             if (node is not ExcelFormulaFunctionSyntax || !text.StartsWith("_xlfn.", StringComparison.OrdinalIgnoreCase)) continue;
             string name = text.Substring(prefix).TrimEnd();
@@ -89,7 +95,7 @@ internal static class ExcelFormulaStorage {
             || double.TryParse(value, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out _);
     }
 
-    private static readonly string[] StoredPrefixes = { "_xlfn.", "_xlws.", "_xlpm.", "_xleta." };
+    private static readonly string[] StoredPrefixes = { "_xlfn.", "_xlws.", "_xlpm.", "_xlop.", "_xleta." };
 
     internal static int FindClosingParenthesis(string formula, int open) {
         int depth = 0, offset = 0;
@@ -105,18 +111,78 @@ internal static class ExcelFormulaStorage {
         return -1;
     }
 
+    /// <summary>Writes the implicit intersection operator as the call to SINGLE that files store.</summary>
+    private static string StoreIntersections(string formula) {
+        // The last operator has no other in its operand, so working backwards leaves complete operands to wrap.
+        for (int position = formula.Length; position > 0 && formula.Length <= 8192;) {
+            position = formula.LastIndexOf('@', position - 1);
+            if (position < 0) break;
+            int previous = position - 1;
+            while (previous >= 0 && char.IsWhiteSpace(formula[previous])) previous--;
+            if (previous >= 0 && "=(,;+-*/^&<>".IndexOf(formula[previous]) < 0) continue;
+            IReadOnlyList<ExcelFormulaSyntaxNode> nodes = ExcelFormulaSyntaxTree.Parse(formula).Nodes;
+            if (!IsInText(nodes, position)) continue;
+            int start = position + 1;
+            while (start < formula.Length && char.IsWhiteSpace(formula[start])) start++;
+            int end = FindOperandEnd(formula, nodes, start);
+            if (end < 0) continue;
+            formula = formula.Substring(0, position) + "_xlfn.SINGLE(" + formula.Substring(start, end - start) + ")" + formula.Substring(end);
+        }
+        return formula;
+    }
+
+    // Quoted text, sheet names and the row marker of a table reference can hold the same character.
+    private static bool IsInText(IReadOnlyList<ExcelFormulaSyntaxNode> nodes, int position) {
+        int offset = 0;
+        foreach (ExcelFormulaSyntaxNode node in nodes) {
+            if (position < offset + node.Text.Length) return node is ExcelFormulaTextSyntax;
+            offset += node.Text.Length;
+        }
+        return false;
+    }
+
+    /// <summary>The end of the reference, name, call, group or literal at a position, with the range operators that extend it.</summary>
+    private static int FindOperandEnd(string formula, IReadOnlyList<ExcelFormulaSyntaxNode> nodes, int start) {
+        while (true) {
+            if (start >= formula.Length) return -1;
+            int end = -1, offset = 0;
+            if (formula[start] == '(') {
+                end = FindClosingParenthesis(formula, start) + 1;
+            } else if (formula[start] == '{') {
+                end = formula.IndexOf('}', start) + 1;
+            } else {
+                foreach (ExcelFormulaSyntaxNode node in nodes) {
+                    if (offset == start && node is not ExcelFormulaTextSyntax) {
+                        end = offset + node.Text.Length;
+                        if (node is ExcelFormulaFunctionSyntax) end = FindClosingParenthesis(formula, formula.IndexOf('(', end)) + 1;
+                        break;
+                    }
+                    offset += node.Text.Length;
+                }
+                if (end < 0) {
+                    end = start;
+                    while (end < formula.Length && (char.IsDigit(formula[end]) || formula[end] == '.')) end++;
+                    if (end == start) return -1;
+                }
+            }
+            if (end <= start) return -1;
+            if (end < formula.Length && formula[end] == '#') end++;
+            if (end >= formula.Length || formula[end] != ':') return end;
+            start = end + 1;
+        }
+    }
+
     // Kept apart from PrepareForXlsx: its lambdas capture locals, and the closure they share would otherwise be
     // allocated on every call, including those that return the formula unchanged.
     private static string Qualify(string formula, bool qualifyArrayFunctions, bool containsSpillMarker) {
         ExcelFormulaSyntaxTree syntax = ExcelFormulaSyntaxTree.Parse(formula);
         IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings = ExcelSheet.GetFormulaLexicalBindings(formula);
-        // GROUPBY and PIVOTBY take bare aggregation names, which Excel stores as eta-reduced lambdas.
-        bool groupsValues = formula.IndexOf("GROUPBY", StringComparison.OrdinalIgnoreCase) >= 0
-            || formula.IndexOf("PIVOTBY", StringComparison.OrdinalIgnoreCase) >= 0;
+        // GROUPBY, PIVOTBY and the functions that call a lambda take bare function names, which Excel stores as eta-reduced lambdas.
+        bool takesFunctions = MayContainFunction(formula, FunctionsTakingFunctions);
         var result = new StringBuilder(formula.Length + 6);
         bool changed = false;
         int offset = 0;
-        var calls = groupsValues ? new List<(string? Function, int Argument)>() : null;
+        var calls = takesFunctions ? new List<(string? Function, int Argument)>() : null;
         string? pendingFunction = null;
         int braceDepth = 0;
         foreach (ExcelFormulaSyntaxNode node in syntax.Nodes) {
@@ -133,16 +199,22 @@ internal static class ExcelFormulaStorage {
                 && reference.Reference.Kind == ExcelReferenceKind.Cell && node.Text.EndsWith("#", StringComparison.Ordinal)) {
                 result.Append("_xlfn.ANCHORARRAY(").Append(node.Text, 0, node.Text.Length - 1).Append(')');
                 changed = true;
+            } else if (bindings.Count != 0 && node is ExcelFormulaStructuredReferenceSyntax && node.Text[0] == '['
+                && bindings.Any(binding => binding.DeclarationStart == offset && binding.DeclarationEnd == offset + node.Text.Length)) {
+                result.Append("_xlop.").Append(node.Text, 1, node.Text.Length - 2);
+                changed = true;
             } else if (bindings.Count != 0 && (node is ExcelFormulaNameSyntax || node is ExcelFormulaFunctionSyntax)
                 && (offset == 0 || formula[offset - 1] != '!')
                 && !node.Text.StartsWith("_xlpm.", StringComparison.OrdinalIgnoreCase)
+                && !node.Text.StartsWith("_xlop.", StringComparison.OrdinalIgnoreCase)
                 && bindings.Any(binding => binding.Shadows(node.Text, offset, node.Text.Length))) {
                 result.Append("_xlpm.").Append(node.Text);
                 changed = true;
             } else if (calls != null && node is ExcelFormulaNameSyntax etaName
                 && (offset == 0 || formula[offset - 1] != '!')
-                && InAggregationArgument(calls)
-                && Array.Exists(ExcelSheet.GroupAggregationEtaFunctions, name => name.Equals(etaName.Name.Trim(), StringComparison.OrdinalIgnoreCase))) {
+                && (InAggregationArgument(calls)
+                    && Array.Exists(ExcelSheet.GroupAggregationEtaFunctions, name => name.Equals(etaName.Name.Trim(), StringComparison.OrdinalIgnoreCase))
+                    || IsLambdaArgument(calls, formula, offset + node.Text.Length) && ExcelFormulaCapabilities.IsBuiltInFunction(etaName.Name.Trim()))) {
                 result.Append("_xleta.").Append(node.Text);
                 changed = true;
             } else {
@@ -192,6 +264,17 @@ internal static class ExcelFormulaStorage {
         }
         return false;
     }
+
+    /// <summary>Whether a name that ends at a position is the last argument of a function that calls a lambda, as SUM in BYROW(A1:B9,SUM).</summary>
+    private static bool IsLambdaArgument(List<(string? Function, int Argument)> calls, string formula, int end) {
+        while (end < formula.Length && char.IsWhiteSpace(formula[end])) end++;
+        return end < formula.Length && formula[end] == ')' && calls.Count > 0 && calls[calls.Count - 1].Argument > 0
+            && BareFunctionName(calls[calls.Count - 1].Function) is "MAP" or "REDUCE" or "SCAN" or "BYROW" or "BYCOL" or "MAKEARRAY";
+    }
+
+    private static readonly string[] FunctionsTakingFunctions = {
+        "GROUPBY", "PIVOTBY", "MAP", "REDUCE", "SCAN", "BYROW", "BYCOL", "MAKEARRAY"
+    };
 
     private static string BareFunctionName(string? function) {
         if (function == null) return string.Empty;

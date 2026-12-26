@@ -1,0 +1,156 @@
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>Functions of single values that are given arrays, and what files keep of such formulas.</summary>
+public sealed class ExcelArrayArgumentTests {
+    // Name, region and quantity in A2:C6.
+    private static ExcelDocument CreateOrders(out ExcelSheet sheet) {
+        var document = ExcelDocument.Create();
+        sheet = document.AddSheet("Orders");
+        (string Name, string Region, double Quantity)[] rows = { ("Ann", "East", 5), ("Bob", "West", 3), ("Cid", "East", 9), ("Dee", "West", 3), ("Ann", "East", 2) };
+        for (int row = 0; row < rows.Length; row++) {
+            sheet.Cell(row + 2, 1).Value(rows[row].Name);
+            sheet.Cell(row + 2, 2).Value(rows[row].Region);
+            sheet.Cell(row + 2, 3).Value(rows[row].Quantity);
+        }
+        return document;
+    }
+
+    // Rows are divided by ";" and columns by ",".
+    private static string Read(ExcelSheet sheet, int row, int column, int rows = 6, int columns = 3) =>
+        string.Join(";", Enumerable.Range(row, rows).Select(r => string.Join(",", Enumerable.Range(column, columns)
+            .Select(c => sheet.TryGetCellText(r, c, out string? text) ? text : string.Empty)).TrimEnd(','))).TrimEnd(';');
+
+    [Theory]
+    [InlineData("INDEX(SORT(C2:C6),SEQUENCE(2))", "2;3")]
+    [InlineData("INDEX(A2:C6,{1;9},{1,3})", "Ann,5;#REF!,#REF!")]
+    [InlineData("SUM(INDEX(SORT(C2:C6),SEQUENCE(2)))", "5")]
+    [InlineData("SUBTOTAL(9,OFFSET(C2,0,0,SEQUENCE(3)))", "5;8;17")]
+    [InlineData("SUM(N(INDIRECT(\"C\"&{2;4})))", "14")]
+    [InlineData("VSTACK(1,TRUE,1/0)", "#DIV/0!")]
+    [InlineData("IFS(C2:C6>4,\"big\",C2:C6>2,\"mid\",TRUE,\"low\")", "big;mid;big;mid;low")]
+    [InlineData("SWITCH(C2:C6,5,A2:A6,\"-\")", "Ann;-;-;-;-")]
+    [InlineData("IFS({1;0},Z1:Z2,TRUE,Z1)&\"x\"", "x;x")]
+    [InlineData("SWITCH({1;2},1,Z1,3)", "0;3")]
+    [InlineData("REPLACE(\"abcdef\",{1;2;3},1,\"X\")", "Xbcdef;aXcdef;abXdef")]
+    [InlineData("EOMONTH(DATE(2024,1,31),{0;1;2})", "45322;45351;45382")]
+    [InlineData("EDATE(C2:C6+0,1)", "36;34;40;34;33")]
+    [InlineData("EDATE(C2:C6,1)", "#VALUE!")]
+    [InlineData("WORKDAY(DATE(2024,1,1),{1;5;10},{45293;45294})", "45295;45301;45308")]
+    [InlineData("NETWORKDAYS.INTL(DATE(2024,1,{1;2}),DATE(2024,1,31),1)", "23;22")]
+    [InlineData("WEEKNUM(DATE(2024,{1;6},1))", "1;22")]
+    [InlineData("YEARFRAC(DATE(2024,1,1),DATE(2024,{4;7},1))", "0.25;0.5")]
+    [InlineData("IFERROR(SORT(FILTER(A2:C6,C2:C6>99)),\"none\")", "none")]
+    [InlineData("@C2:C6*{1;2}", "3;6")]
+    [InlineData("LAMBDA(a,[b],IF(ISOMITTED(b),a,a+b))(2)", "2")]
+    [InlineData("LAMBDA(a,[b],IF(ISOMITTED(b),a,a+b))(2,3)", "5")]
+    [InlineData("LAMBDA(a,[b],a)()", "#VALUE!")]
+    [InlineData("BYROW({1,2;3,4},SUM)", "3;7")]
+    [InlineData("MAP({1,4,9},SQRT)", "1,2,3")]
+    [InlineData("REDUCE(0,{1,2,3},SUM)", "6")]
+    public void Dynamic_formula_calculates_every_element(string formula, string expected) {
+        using ExcelDocument document = CreateOrders(out ExcelSheet sheet);
+        sheet.SetDynamicArrayFormula("M3", formula);
+        document.Calculate();
+        Assert.Equal(expected, Read(sheet, 3, 13));
+    }
+
+    [Fact]
+    public void Single_result_fills_a_fixed_array_range() {
+        using ExcelDocument document = CreateOrders(out ExcelSheet sheet);
+        sheet.SetArrayFormula("M1:N2", "SUM(C2:C6)");
+        document.Calculate();
+        Assert.Equal("22,22;22,22", Read(sheet, 1, 13));
+    }
+
+    [Theory]
+    [InlineData("SUM(@C2:C6)", "SUM(_xlfn.SINGLE(C2:C6))", "3")]
+    [InlineData("\"a@b\"&@SORT(C2:C6)", "\"a@b\"&_xlfn.SINGLE(_xlfn._xlws.SORT(C2:C6))", "a@b2")]
+    [InlineData("SUM(@(C2:C6),@INDEX(C2:C6,@C2:C6))", "SUM(_xlfn.SINGLE((C2:C6)),_xlfn.SINGLE(INDEX(C2:C6,_xlfn.SINGLE(C2:C6))))", "12")]
+    [InlineData("BYROW(C2:C3,SUM)", "_xlfn.BYROW(C2:C3,_xleta.SUM)", "5")]
+    [InlineData("LAMBDA(a,[b],a+b)(2)", "_xlfn.LAMBDA(_xlpm.a,_xlop.b,_xlpm.a+_xlpm.b)(2)", "2")]
+    public void Formula_is_stored_as_Excel_writes_it(string formula, string stored, string expected) {
+        using ExcelDocument document = CreateOrders(out ExcelSheet sheet);
+        sheet.Cell(3, 13).Formula(formula);
+        using var stream = new MemoryStream(document.ToBytes());
+        using ExcelDocument loaded = ExcelDocument.Load(stream);
+        loaded.Calculate();
+
+        Assert.Equal(stored, loaded["Orders"].GetFormulaText(3, 13));
+        Assert.Equal(expected, Read(loaded["Orders"], 3, 13, rows: 1, columns: 1));
+    }
+
+    [Theory]
+    [InlineData(ExcelFileFormat.Xlsx)]
+    [InlineData(ExcelFileFormat.Xlsb)]
+    public void Loaded_spill_follows_its_input(ExcelFileFormat format) {
+        using ExcelDocument document = CreateOrders(out ExcelSheet sheet);
+        sheet.SetDynamicArrayFormula("M1", "FILTER(A2:C6,C2:C6>4)");
+        sheet.Cell(8, 1).Formula("\"n\"&M1");
+        document.Calculate();
+        using var stream = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = format }));
+        using ExcelDocument loaded = ExcelDocument.Load(stream);
+        sheet = loaded["Orders"];
+        Assert.True(sheet.TryGetCachedFormulaValue(8, 1, out string? text));
+        Assert.Equal("nAnn", text);
+
+        sheet.Cell(3, 3).Value(7);
+        loaded.Calculate();
+        Assert.Equal("Ann,East,5;Bob,West,7;Cid,East,9", Read(sheet, 1, 13));
+
+        using var again = new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = format }));
+        using ExcelDocument reloaded = ExcelDocument.Load(again);
+        Assert.Equal("Ann,East,5;Bob,West,7;Cid,East,9", Read(reloaded["Orders"], 1, 13));
+    }
+
+    [Fact]
+    public void Results_that_rest_on_an_uncalculated_formula_ask_Excel_to_recalculate_after_a_change() {
+        using var stream = new MemoryStream();
+        using (ExcelDocument document = ExcelDocument.Create()) {
+            ExcelSheet sheet = document.AddSheet("Stale");
+            sheet.Cell(1, 1).Value(5);
+            sheet.Cell(1, 2).Formula("CELL(\"contents\",A1)");
+            sheet.Cell(2, 2).Formula("B1*10");
+            byte[] bytes = document.ToBytes();
+            stream.Write(bytes, 0, bytes.Length);
+        }
+        using (SpreadsheetDocument package = SpreadsheetDocument.Open(stream, true)) {
+            WorksheetPart part = package.WorkbookPart!.WorksheetParts.Single();
+            part.Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference == "B1").CellValue = new CellValue("5");
+            part.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference == "B2").CellValue = new CellValue("50");
+            package.WorkbookPart.Workbook!.CalculationProperties = null;
+        }
+
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(stream.ToArray()));
+        loaded.Calculate();
+        Assert.False(AsksForCalculation(loaded));
+
+        loaded["Stale"].Cell(1, 1).Value(7);
+        loaded.Calculate();
+        Assert.True(AsksForCalculation(loaded));
+
+        // With everything calculated again there is nothing left to ask for.
+        loaded["Stale"].Cell(1, 2).Formula("A1");
+        loaded.Calculate();
+        Assert.False(AsksForCalculation(loaded));
+        Assert.Equal("70", Read(loaded["Stale"], 2, 2, rows: 1, columns: 1));
+
+        static bool AsksForCalculation(ExcelDocument document) {
+            using SpreadsheetDocument saved = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
+            return saved.WorkbookPart!.Workbook!.CalculationProperties?.FullCalculationOnLoad?.Value == true;
+        }
+    }
+
+    // Every reading of this reference used to read it again twice.
+    [Fact(Timeout = 60000)]
+    public async Task Repeated_sheet_ranges_can_be_inspected() {
+        string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelFormulaCorpus", "3d-original.xlsx");
+        using ExcelDocument document = ExcelDocument.Load(source);
+        ExcelFormulaInspection report = await Task.Run(() => document.InspectFormulas());
+        Assert.Contains(report.Formulas, formula => formula.Formula.Contains("A1:'Sheet1:Sheet3'!C3"));
+    }
+}

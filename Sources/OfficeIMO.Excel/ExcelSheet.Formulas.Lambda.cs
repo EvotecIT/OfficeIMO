@@ -5,8 +5,12 @@ namespace OfficeIMO.Excel {
             internal readonly FormulaLexicalScope? CapturedScope;
             internal readonly string[] Parameters;
             internal readonly string Calculation;
+            /// <summary>How many parameters a call has to give; the rest are declared in brackets and may be left out.</summary>
+            internal readonly int RequiredParameters;
 
-            internal FormulaLambda(ExcelSheet sheet, FormulaLexicalScope? capturedScope, string[] parameters, string calculation) {
+            internal FormulaLambda(ExcelSheet sheet, FormulaLexicalScope? capturedScope, string[] parameters, string calculation,
+                int? requiredParameters = null) {
+                RequiredParameters = requiredParameters ?? parameters.Length;
                 Sheet = sheet;
                 CapturedScope = capturedScope;
                 Parameters = parameters;
@@ -23,15 +27,20 @@ namespace OfficeIMO.Excel {
             var tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
             if (tokens.Count == 0 || tokens.Count > 254 || string.IsNullOrWhiteSpace(tokens[tokens.Count - 1])) return false;
             var parameters = new string[tokens.Count - 1];
+            int required = 0;
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int index = 0; index < parameters.Length; index++) {
-                string name = FormulaParameterName(tokens[index].Trim());
+                string name = tokens[index].Trim();
+                bool optional = name.StartsWith("_xlop.", StringComparison.OrdinalIgnoreCase) || name.StartsWith("[", StringComparison.Ordinal);
+                if (!optional && required < index) return false;
+                if (!optional) required = index + 1;
+                name = FormulaParameterName(name);
                 if (!IsFormulaDefinedNameToken(name) || name.IndexOf('.') >= 0
                     || ExcelA1.TryParseCellReferenceFast(name, out _, out _)
                     || !names.Add(name)) return false;
                 parameters[index] = name;
             }
-            lambda = new FormulaLambda(this, capturedScope, parameters, tokens[tokens.Count - 1]);
+            lambda = new FormulaLambda(this, capturedScope, parameters, tokens[tokens.Count - 1], required);
             return true;
         }
 
@@ -128,7 +137,7 @@ namespace OfficeIMO.Excel {
             value = default;
             IReadOnlyList<string> tokens = string.IsNullOrWhiteSpace(arguments)
                 ? Array.Empty<string>() : SplitFormulaArguments(arguments, preserveEmpty: true);
-            if (tokens.Count != lambda.Parameters.Length) {
+            if (tokens.Count < lambda.RequiredParameters || tokens.Count > lambda.Parameters.Length) {
                 value = new FormulaLexicalValue(FormulaArgumentValue.Error("#VALUE!"));
                 return true;
             }
@@ -154,7 +163,8 @@ namespace OfficeIMO.Excel {
             int priorDepth = sheet._scalarFormulaEvaluationDepth;
             FormulaEvaluationGuardState? priorGuard = sheet._formulaEvaluationGuardState;
             var scope = new FormulaLexicalScope(lambda.CapturedScope);
-            for (int index = 0; index < lambda.Parameters.Length; index++) scope.Bindings.Add(lambda.Parameters[index], inputs[index]);
+            for (int index = 0; index < lambda.Parameters.Length; index++) 
+                scope.Bindings.Add(lambda.Parameters[index], index < inputs.Count ? inputs[index] : FormulaLexicalValue.Omitted);
             sheet._formulaLexicalScope = scope;
             sheet._scalarFormulaEvaluationDepth = 0;
             sheet._formulaEvaluationGuardState = guard;

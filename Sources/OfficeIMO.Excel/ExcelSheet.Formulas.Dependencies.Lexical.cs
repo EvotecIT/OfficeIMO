@@ -175,7 +175,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            string name = formula.Substring(declarationStart, declarationEnd - declarationStart);
+            string name = FormulaParameterName(formula.Substring(declarationStart, declarationEnd - declarationStart));
             if (!IsFormulaDefinedNameToken(name)) {
                 return;
             }

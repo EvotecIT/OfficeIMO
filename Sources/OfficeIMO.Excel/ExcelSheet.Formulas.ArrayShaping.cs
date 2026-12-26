@@ -25,6 +25,12 @@ namespace OfficeIMO.Excel {
                     preserveScalarValue: preserveBlanks, preserveTransposeBlanks: preserveBlanks)) return false;
                 cells += inputs[index].Length;
                 if (cells > MaxFormulaArrayCells) return false;
+                // An error calculated in place of an argument is the result, while one read from a cell stays in its element.
+                if (inputs[index].IsScalarArgument && inputs[index].First.IsError && !YieldsArray(args[index])
+                    && !TryResolveFormulaRangeReference(args[index], out _, out _, out _, out _, out _)) {
+                    array = ArrayError(inputs[index].First.Text!);
+                    return true;
+                }
             }
             switch (function) {
                 case "TRANSPOSE":

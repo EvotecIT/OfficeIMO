@@ -20,13 +20,16 @@ namespace OfficeIMO.Excel {
                 case "FIXED": case "DOLLAR": case "USDOLLAR":
                 case "DATE": case "TIME": case "YEAR": case "MONTH": case "DAY": case "HOUR": case "MINUTE": case "SECOND":
                 case "WEEKDAY": case "ISOWEEKNUM": case "DAYS": case "DAYS360": case "DATEDIF": case "DATEVALUE": case "TIMEVALUE":
+                case "EDATE": case "EOMONTH": case "WEEKNUM": case "YEARFRAC": case "IFS": case "SWITCH":
                 case "IFERROR": case "IFNA": case "NOT": case "ISBLANK": case "ISNUMBER": case "ISTEXT": case "ISLOGICAL":
                 case "ISERROR": case "ISERR": case "ISNA":
                     return true;
-                case "MATCH": case "XMATCH": case "LOOKUP": case "XLOOKUP": case "RANK": case "RANK.EQ": case "RANK.AVG":
+                case "MATCH": case "XMATCH": case "LOOKUP": case "XLOOKUP": case "RANK": case "RANK.EQ": case "RANK.AVG": case "SUBTOTAL":
                     return index == 0;
                 case "VLOOKUP": case "HLOOKUP":
                     return index is 0 or 2;
+                case "WORKDAY": case "WORKDAY.INTL": case "NETWORKDAYS": case "NETWORKDAYS.INTL":
+                    return index is 0 or 1;
                 case "TEXTBEFORE": case "TEXTAFTER":
                     // Several delimiters are alternatives for one search.
                     return index != 1;
@@ -40,6 +43,41 @@ namespace OfficeIMO.Excel {
                 default:
                     return IsTrigonometryFunction(function);
             }
+        }
+
+        /// <summary>
+        /// Whether a function calculates each reference of a list on its own, as SUBTOTAL does when OFFSET gives one cell
+        /// for every position. Other functions read such a list in ways that depend on the function.
+        /// </summary>
+        private static bool TakesReferenceList(string function, int index) {
+            switch (function) {
+                case "N": case "T": case "COUNTIF": case "COUNTBLANK": return index == 0;
+                case "SUBTOTAL": return index > 0;
+                case "SUMIF": case "AVERAGEIF": return index is 0 or 2;
+                case "COUNTIFS": return (index & 1) == 0;
+                case "SUMIFS": case "AVERAGEIFS": case "MINIFS": case "MAXIFS": return index == 0 || (index & 1) == 1;
+                default: return false;
+            }
+        }
+
+        /// <summary>Finds an OFFSET or INDIRECT call that a list of positions or texts turns into a list of references.</summary>
+        private bool TryGetReferenceList(string expression, int depth, out ExcelFormulaFunctionCallSyntax call, out IReadOnlyList<string> tokens) {
+            tokens = Array.Empty<string>();
+            if (!ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? parsed)
+                || parsed!.UpperName is not ("OFFSET" or "INDIRECT")) { call = null!; return false; }
+            call = parsed;
+            tokens = SplitFormulaArguments(call.Arguments, preserveEmpty: true);
+            for (int index = call.UpperName == "OFFSET" ? 1 : 0; index < tokens.Count; index++)
+                if (OperandYieldsArray(tokens[index], depth)) return true;
+            return false;
+        }
+
+        private bool IsReferenceListArgument(string function, int index, string token, int depth = 0) =>
+            TakesReferenceList(function, index) && TryGetReferenceList(token, depth, out _, out _);
+
+        private bool HasReferenceList(string function, string arguments) {
+            if (!TakesReferenceList(function, 0)) return false;
+            return IsReferenceListArgument(function, 0, SplitFormulaArguments(arguments, preserveEmpty: true)[0]);
         }
 
         /// <summary>
@@ -109,7 +147,8 @@ namespace OfficeIMO.Excel {
                 bool wholeRanges = IsInformationProjection(name);
                 for (int index = 0; index < tokens.Count; index++)
                     if ((anyArgument || IsElementwiseArgument(name, index))
-                        && (wholeRanges ? YieldsArray(tokens[index], depth) : OperandYieldsArray(tokens[index], depth))) return true;
+                        && (wholeRanges ? YieldsArray(tokens[index], depth) : OperandYieldsArray(tokens[index], depth))
+                        || IsReferenceListArgument(name, index, tokens[index], depth)) return true;
                 return false;
             }
             if (text.IndexOf('(') >= 0) return text[0] != '(' && HasReferenceOperator(text);
@@ -164,28 +203,60 @@ namespace OfficeIMO.Excel {
 
         private bool HasElementwiseArray(string function, IReadOnlyList<string> tokens) {
             for (int index = 0; index < tokens.Count; index++)
-                if (IsElementwiseArgument(function, index) && YieldsArray(tokens[index])) return true;
+                if (IsElementwiseArgument(function, index) && YieldsArray(tokens[index])
+                    || IsReferenceListArgument(function, index, tokens[index])) return true;
             return false;
         }
+
+        /// <summary>Date functions that came from an add-in calculate every element of an array but take no range of several cells.</summary>
+        private static bool RefusesRange(string function) => function is "EDATE" or "EOMONTH" or "WEEKNUM" or "YEARFRAC"
+            or "WORKDAY" or "WORKDAY.INTL" or "NETWORKDAYS" or "NETWORKDAYS.INTL";
+
+        private bool IsSeveralCells(string token) => MayBeRange(token)
+            && TryResolveFormulaRangeReferenceWithError(token, out _, out int top, out int left, out int bottom, out int right, out _)
+            && (top != bottom || left != right);
 
         /// <summary>Calculates a function once for every element its array arguments give, repeating single rows and columns.</summary>
         private bool TryEvaluateElementwiseCall(string name, string function, IReadOnlyList<string> tokens, int depth,
             out FormulaArrayValue array) {
             array = null!;
+            for (int index = 0; index < tokens.Count; index++) {
+                if (!RefusesRange(function) || !IsElementwiseArgument(function, index) || !IsSeveralCells(tokens[index])) continue;
+                if (function.EndsWith(".INTL", StringComparison.Ordinal)) return false;
+                array = ArrayError("#VALUE!");
+                return true;
+            }
             var inputs = new List<(string Name, FormulaArrayValue Values)>();
             var arguments = new string[tokens.Count];
             int rows = 1, columns = 1;
             bool scalar = true;
             for (int index = 0; index < arguments.Length; index++) {
                 arguments[index] = tokens[index];
-                if (!IsElementwiseArgument(function, index) || !YieldsArray(tokens[index])) continue;
-                if (!TryEvaluateArrayOperand(tokens[index], depth + 1, out FormulaArrayValue input)
+                string elementName = ElementNamePrefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                if (TakesReferenceList(function, index)
+                    && TryGetReferenceList(tokens[index], 0, out ExcelFormulaFunctionCallSyntax list, out IReadOnlyList<string> listTokens)) {
+                    var positions = listTokens.ToArray();
+                    for (int position = list.UpperName == "OFFSET" ? 1 : 0; position < positions.Length; position++) {
+                        if (!OperandYieldsArray(positions[position], 0)) continue;
+                        string positionName = elementName + "_" + position.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        if (!AddInput(positions[position], positionName)) return false;
+                        positions[position] = positionName;
+                    }
+                    arguments[index] = list.Name + "(" + string.Join(",", positions) + ")";
+                } else if (IsElementwiseArgument(function, index) && YieldsArray(tokens[index])) {
+                    if (!AddInput(tokens[index], elementName)) return false;
+                    arguments[index] = elementName;
+                }
+            }
+
+            bool AddInput(string token, string inputName) {
+                if (!TryEvaluateArrayOperand(token, depth + 1, out FormulaArrayValue input)
                     || input.StoredValues.Any(value => value.IsUnresolvedFormula)) return false;
                 scalar &= input.IsScalarArgument;
                 rows = Math.Max(rows, input.Rows);
                 columns = Math.Max(columns, input.Columns);
-                arguments[index] = ElementNamePrefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                inputs.Add((arguments[index], input));
+                inputs.Add((inputName, input));
+                return true;
             }
             // SUMPRODUCT(IFERROR(A1:A3,0)) needs an array formula in Excel.
             if (!scalar && t_formulaArrayMode == FormulaArrayMode.ArrayArgument && function is "IFERROR" or "IFNA"
@@ -227,8 +298,8 @@ namespace OfficeIMO.Excel {
                     if (!TryEvaluateFormulaValue(calculation, out FormulaArgumentValue result, allowScalarExpression: false)
                         || result.IsUnresolvedFormula
                         || !result.Number.HasValue && (textBudget -= result.Text?.Length ?? 0) < 0) return false;
-                    // A function that hands on an empty cell gives zero.
-                    results[index] = result.HasValue ? result.AsScalarValue() : FormulaArgumentValue.FromNumber(0);
+                    // IFS and SWITCH hand on an empty cell as IF does. Other functions give zero for one.
+                    results[index] = result.HasValue || function is "IFS" or "SWITCH" ? result.AsScalarValue() : FormulaArgumentValue.FromNumber(0);
                 }
             } finally {
                 _formulaLexicalScope = previous;

@@ -4,7 +4,9 @@ namespace OfficeIMO.Excel {
 
         private bool TryEvaluateIndexValue(string args, out FormulaArgumentValue result) {
             result = default;
-            if (!TrySelectIndexSource(args, out FormulaLookupSource selected)) return false;
+            if (!TrySelectIndexSource(args, out FormulaLookupSource selected))
+                return t_formulaArrayMode == FormulaArrayMode.Ordinary && TryEvaluateIndexArray(args, 0, out FormulaArrayValue list)
+                    && TryTakeSingleElement(list, takesFirst: true, out result);
             // One value of a calculated array is its first, while cells give the one beside the formula.
             if (selected.Count != 1 && (selected.IsReference || t_formulaArrayMode != FormulaArrayMode.Ordinary)) return false;
             result = selected[0];
@@ -35,6 +37,57 @@ namespace OfficeIMO.Excel {
             selected = error.IsError ? LookupScalarSource(error) : input.Slice(row, column, rows, columns);
             return true;
         }
+
+        /// <summary>
+        /// INDEX with an array of row or column numbers gives the value at each of them. A single row and a single column
+        /// of numbers combine into the block where they cross, as INDEX(A1:C9,{1;2},{1,3}) does.
+        /// </summary>
+        private bool TryEvaluateIndexArray(string args, int depth, out FormulaArrayValue array) {
+            array = null!;
+            IReadOnlyList<string> tokens = SplitFormulaArguments(args, preserveEmpty: true);
+            if (tokens.Count is < 2 or > 3 || !IsPositionList(tokens[1]) && (tokens.Count == 2 || !IsPositionList(tokens[2]))) return false;
+            FormulaArrayValue rowNumbers = ConditionalScalar(default), columnNumbers = rowNumbers;
+            if (tokens[1].Length > 0 && !TryEvaluateArrayOperand(tokens[1], depth + 1, out rowNumbers)
+                || tokens.Count == 3 && tokens[2].Length > 0 && !TryEvaluateArrayOperand(tokens[2], depth + 1, out columnNumbers)) return false;
+            int rows = Math.Max(rowNumbers.Rows, columnNumbers.Rows), columns = Math.Max(rowNumbers.Columns, columnNumbers.Columns);
+            if (!TryGetFormulaRangeCellCount(1, 1, rows, columns, out _)) return false;
+            int budget = MaxResolvedFormulaRangeCells;
+            FormulaLookupSource input;
+            using (new FormulaArrayModeScope(t_formulaArrayMode == FormulaArrayMode.Ordinary ? FormulaArrayMode.ArrayArgument : t_formulaArrayMode))
+                if (!TryResolveLookupSource(tokens[0], ref budget, out input, arrayDepth: depth + 1)) return false;
+            bool ambiguous = input.IsReference && tokens.Count == 2 && input.Rows > 1 && input.Columns > 1;
+
+            int storedRows = Math.Max(rowNumbers.GetStoredRows(rows), columnNumbers.GetStoredRows(rows));
+            var results = new FormulaArgumentValue[storedRows * columns];
+            for (int index = 0; index < results.Length; index++) {
+                if (!TryGetArrayOperatorOperand(rowNumbers, index / columns, index % columns, out FormulaArgumentValue rowNumber)
+                    || !TryGetArrayOperatorOperand(columnNumbers, index / columns, index % columns, out FormulaArgumentValue columnNumber)) {
+                    results[index] = FormulaArgumentValue.Error("#N/A");
+                    continue;
+                }
+                if (!TryGetLookupPosition(rowNumber, out int rowIndex, out FormulaArgumentValue rowError)
+                    || !TryGetLookupPosition(columnNumber, out int columnIndex, out FormulaArgumentValue columnError)) return false;
+                SelectIndexBounds(tokens.Count == 2, input.Rows, input.Columns, rowIndex, columnIndex, rowError, columnError,
+                    out int row, out int column, out int height, out int width, out FormulaArgumentValue error);
+                if (input.Error.IsError) error = input.Error;
+                else if (!error.IsError && ambiguous) error = FormulaArgumentValue.Error("#REF!");
+                if (error.IsError) { results[index] = error; continue; }
+                if (height != 1 || width != 1) {
+                    // One position selects its whole row or column. In a list each would have to fit one element.
+                    return rows == 1 && columns == 1 && TryMaterializeLookupArray(input.Slice(row, column, height, width), out array);
+                }
+                results[index] = input.At(row, column);
+                if (results[index].IsUnresolvedFormula) return false;
+            }
+            array = new FormulaArrayValue(rows, columns, results, isScalarArgument: rowNumbers.IsScalarArgument && columnNumbers.IsScalarArgument);
+            return true;
+        }
+
+        // An ordinary formula reads one position, the first of a constant, but calculates every element of N(IF(1,{1,3})).
+        private bool IsPositionList(string token) =>
+            token.Length > 0 && (t_formulaArrayMode != FormulaArrayMode.Ordinary
+                || ExcelFormulaExpressionParser.TryParseFunctionCall(token, out ExcelFormulaFunctionCallSyntax? call) && call!.UpperName == "N")
+            && OperandYieldsArray(token, 0);
 
         private bool TryResolveIndexRange(string args, int? currentRow, out ExcelSheet sheet,
             out int r1, out int c1, out int r2, out int c2, out FormulaArgumentValue error) {
@@ -97,11 +150,23 @@ namespace OfficeIMO.Excel {
             row = column = rows = columns = 0;
             error = default;
             int rowIndex = 0, columnIndex = 0;
+            if (t_formulaArrayMode == FormulaArrayMode.Ordinary
+                && (IsPositionList(tokens[1]) || tokens.Count >= 3 && IsPositionList(tokens[2]))) return false;
             FormulaArgumentValue rowError = default, columnError = default;
             if (tokens[1].Length > 0 && !TryGetLookupPositionArgument(tokens[1], out rowIndex, out rowError)) return false;
             if (tokens.Count >= 3 && tokens[2].Length > 0
                 && !TryGetLookupPositionArgument(tokens[2], out columnIndex, out columnError)) return false;
-            if (tokens.Count == 2) {
+            SelectIndexBounds(tokens.Count == 2, sourceRows, sourceColumns, rowIndex, columnIndex, rowError, columnError,
+                out row, out column, out rows, out columns, out error);
+            return true;
+        }
+
+        private static void SelectIndexBounds(bool singlePosition, int sourceRows, int sourceColumns, int rowIndex, int columnIndex,
+            FormulaArgumentValue rowError, FormulaArgumentValue columnError,
+            out int row, out int column, out int rows, out int columns, out FormulaArgumentValue error) {
+            row = column = rows = columns = 0;
+            error = default;
+            if (singlePosition) {
                 if (sourceColumns == 1) columnIndex = 1;
                 else if (sourceRows == 1) { columnIndex = rowIndex; rowIndex = 1; }
             }
@@ -109,12 +174,11 @@ namespace OfficeIMO.Excel {
             else if (columnError.IsError) error = columnError;
             else if (rowIndex < 0 || columnIndex < 0) error = FormulaArgumentValue.Error("#VALUE!");
             else if (rowIndex > sourceRows || columnIndex > sourceColumns) error = FormulaArgumentValue.Error("#REF!");
-            if (error.IsError) return true;
+            if (error.IsError) return;
             row = rowIndex == 0 ? 0 : rowIndex - 1;
             column = columnIndex == 0 ? 0 : columnIndex - 1;
             rows = rowIndex == 0 ? sourceRows : 1;
             columns = columnIndex == 0 ? sourceColumns : 1;
-            return true;
         }
     }
 }
