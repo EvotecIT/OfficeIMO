@@ -12,7 +12,6 @@ internal sealed partial class OfficeAv1FrameReconstructor {
 
     internal ushort[][] Planes => _pixels;
     internal int Stride => _stride;
-    internal int PaddedRows => _rows;
     internal OfficeAv1IntraPredictor Predictor => _predictor;
 
     internal void EncodeTile(OfficeAv1Tile tile, OfficeAv1TileReader reader, OfficeAv1SymbolReader symbols) {
@@ -52,7 +51,6 @@ internal sealed partial class OfficeAv1FrameReconstructor {
             }
     }
 
-    internal int TrialMode(int miRow, int miCol) => _yModes[miRow * _frame.MiCols + miCol];
     internal OfficeAv1PredictionEdges TrialEdges(OfficeAv1TransformBlock block) => Edges(block);
     internal bool TrialSmoothNeighbors(int plane) => SmoothNeighbors(plane);
     internal void MarkTrial(OfficeAv1TransformBlock block) => MarkDecoded(block);

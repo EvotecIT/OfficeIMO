@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Core"
   ],
-  "description": "Images can be saved as AVIF with a managed encoder, including transparency, Exif and XMP. `OfficeAvifEncodeOptions` sets the quality and the encoding effort, and `OfficeImageExportFormat.Avif` selects the format."
+  "description": "Images can be saved as AVIF with a managed encoder, including transparency, Exif and XMP. `OfficeAvifEncodeOptions` sets the quality and the encoding effort, and `OfficeImageExportFormat.Avif` selects the format.",
+  "pr": 4891
 }

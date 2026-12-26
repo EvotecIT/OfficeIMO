@@ -9,7 +9,6 @@ internal sealed class OfficeAv1TileReader {
     internal OfficeAv1PartitionContext Partitions => _partitions;
     internal OfficeAv1BlockPreludeReader Preludes => _preludes;
     internal OfficeAv1IntraModeReader Modes => _modes;
-    internal OfficeAv1PaletteReader Palettes => _palettes;
     internal OfficeAv1TransformReader Transforms => _transforms;
     internal OfficeAv1CoefficientReader Coefficients => _coefficients;
     private readonly OfficeAv1TileGeometry _geometry;
