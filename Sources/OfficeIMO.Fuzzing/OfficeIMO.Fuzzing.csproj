@@ -42,6 +42,8 @@
     <!-- Seeds for formats whose samples exist only as code. -->
     <Compile Include="..\OfficeIMO.LegacyImport.Tests\LegacyFixtureFactory.cs" Link="Seeds\LegacyFixtureFactory.cs" />
     <Compile Include="..\OfficeIMO.Chm.Tests\ChmFixture.cs" Link="Seeds\ChmFixture.cs" />
+    <Compile Include="..\OfficeIMO.Email.Tests\Store\Nsf\NsfTestDatabase.cs" Link="Seeds\NsfTestDatabase.cs" />
+    <Compile Include="..\OfficeIMO.Email.Tests\Store\Nsf\NsfSampleDatabases.cs" Link="Seeds\NsfSampleDatabases.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\HeicTestFixture.cs" Link="Seeds\HeicTestFixture.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\Jbig2EmbeddedStream.cs" Link="Seeds\Jbig2EmbeddedStream.cs" />
   </ItemGroup>

@@ -27,7 +27,7 @@
       "name": "Codex",
       "kind": "Plugin with skills and MCP server",
       "state": "ready",
-      "detail": "The Codex CLI and app read the same plugin from the repository's plugin marketplace.",
+      "detail": "The Codex CLI and app read the same plugin from the repository's plugin marketplace. Name the folders the server may use in config.toml, as the plugin's README shows; Codex doesn't pass them from your environment.",
       "commands": [
         "codex plugin marketplace add EvotecIT/OfficeIMO --ref master --sparse .agents/plugins",
         "codex plugin add officeimo-document-tools@officeimo"
@@ -88,9 +88,9 @@
     {
       "id": "mcp-registry",
       "name": "Official MCP Registry",
-      "state": "planned",
-      "detail": "io.github.EvotecIT/officeimo, verified against the NuGet package. VS Code, GitHub Copilot and other registries list servers from it.",
-      "roadmap": "agents-and-website-plugin-directories"
+      "state": "listed",
+      "detail": "io.github.EvotecIT/officeimo, verified against the NuGet package. The registry lists version 3.5.1; use the install commands on this page for the current one.",
+      "url": "https://registry.modelcontextprotocol.io/?q=io.github.EvotecIT%2Fofficeimo"
     },
     {
       "id": "claude-directory",

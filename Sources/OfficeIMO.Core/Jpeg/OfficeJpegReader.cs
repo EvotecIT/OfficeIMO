@@ -284,7 +284,7 @@ internal static partial class OfficeJpegReader {
                 if (!progressive) {
                     ValidateBaselineScan(scan, frame, quantTables, dcTables, acTables);
                     baselineState ??= BaselineState.Create(
-                        frame, orientation, checked(data.LongLength + retainedManagedBytes), preserveRaw16);
+                        frame, orientation, checked(data.LongLength + retainedManagedBytes), preserveRaw16, options.Reduction);
                     DecodeBaselineScan(
                         scanData,
                         scan,
@@ -398,7 +398,9 @@ internal static partial class OfficeJpegReader {
                 offset += 2;
                 if (segLen < 8 || offset + segLen - 2 > data.Length) throw new FormatException("Invalid JPEG SOF segment.");
                 if (hasFrame) throw new FormatException("Multiple JPEG frame segments are not supported.");
-                frame = ParseFrameHeader(data.Slice(offset, segLen - 2), marker);
+                frame = ParseFrameHeader(data.Slice(offset, segLen - 2), marker, options.Reduction);
+                if (options.Reduction > 1 && (marker is not (0xC0 or 0xC1) || frame.Precision != 8 || returnColorComponents))
+                    throw new FormatException("Only eight-bit baseline JPEG frames decode at a reduced size.");
                 bool rawWordFrame = marker == 0xC3 || marker == 0xCB ||
                     frame.Precision == 12 && (marker == 0xC1 || marker == 0xC9);
                 if (preserveRaw16 && (!rawWordFrame || requestedColorTransform != 0 || !returnColorComponents))
@@ -427,7 +429,7 @@ internal static partial class OfficeJpegReader {
                 var app1 = data.Slice(offset, segLen - 2);
                 if (!options.IgnoreExifOrientation && OfficeImageOrientationNormalizer.TryReadExifOrientation(app1, out var exifOrientation)) {
                     if (exifOrientation > 1) {
-                        baselineState?.ReserveOrientationCanvas(frame);
+                        baselineState?.ReserveOrientationCanvas(ReduceFrame(frame, options.Reduction));
                         progressiveState?.ReserveOrientationCanvas(frame);
                     }
                     orientation = exifOrientation;
@@ -465,6 +467,7 @@ internal static partial class OfficeJpegReader {
             throw new FormatException("Arithmetic JPEG has no end-of-image marker.");
 
         if (!progressive && hasFrame && baselineState is not null) {
+            frame = ReduceFrame(frame, options.Reduction);
             width = frame.Width;
             height = frame.Height;
             if (preserveRaw16) {

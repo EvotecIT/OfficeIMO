@@ -35,7 +35,7 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | OneNote and iWork | 6 | [OneNote](/docs/onenote/) and [iWork](/docs/iwork/) |
 | Google Docs and Sheets | 5 | [Export to Google Workspace](/docs/google-workspace/) |
 | CSV | 4 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
-| Browser data | 8 | [Move browser bookmarks and history](/docs/pswriteoffice/browser-data/) |
+| Browser data | 10 | [Move browser bookmarks and history](/docs/pswriteoffice/browser-data/) |
 | Archives | 12 | [Inspect and extract archives](/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives) |
 
 Inside each family, the command verb indicates what the command does. For example, `Get-OfficeArchive` appears under Read and inspect, `Expand-OfficeArchive` appears under Extract files, and `New-*Options` commands appear under Settings. The [PowerShell page](/powershell/) lists every command with its aliases and help synopsis.

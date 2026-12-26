@@ -1765,11 +1765,14 @@ namespace OfficeIMO.Word.Markdown {
 
                 string targetPath = Path.Combine(directory, fileName);
                 WriteImageFile(image, targetPath);
+                using Stream content = image.OpenRead();
+                ReportChangedImage(image, content, options);
 
                 return BuildImageLink(fileName, options);
             }
 
             byte[] bytes = ReadEmbeddedImageBytes(image, options);
+            ReportChangedImage(image, new MemoryStream(bytes, writable: false), options);
             string imageExtension = Path.GetExtension(image.FilePath);
             string mime = imageExtension switch {
                 ".jpg" => "image/jpeg",
@@ -1780,6 +1783,21 @@ namespace OfficeIMO.Word.Markdown {
             };
             string base64 = System.Convert.ToBase64String(bytes);
             return $"data:{mime};base64,{base64}";
+        }
+
+        /// <summary>Reports a picture that Markdown shows uncropped or in another size, since a picture in text has no size there.</summary>
+        private static void ReportChangedImage(WordImage image, Stream content, WordMarkdownExportOptions options) {
+            if (ReportCrop(image, options)) return;
+
+            if (OfficeImageReader.TryIdentifyByContent(content, null, out OfficeImageInfo info) && OfficePictureSize.Differs(info, image.Width, image.Height)) {
+                options.Warn($"Markdown shows the image '{image.FileName}' in its own size instead of the size the document gives it.");
+            }
+        }
+
+        private static bool ReportCrop(WordImage image, WordMarkdownExportOptions options) {
+            if (!image.Crop.HasCrop) return false;
+            options.Warn($"Markdown shows the whole image '{image.FileName}' instead of its cropped part.");
+            return true;
         }
 
         private const string MissingImageWarning = "The document refers to an image that it does not contain, so the image was emitted without a source.";
@@ -1797,11 +1815,20 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             source = image.ExternalUri?.ToString() ?? image.FilePath;
-            if (string.IsNullOrWhiteSpace(source)) {
+            bool hasAddress = !string.IsNullOrWhiteSpace(source);
+            if (!hasAddress) {
                 source = image.ExternalRelationshipId ?? string.Empty;
             }
 
-            options.Warn($"Externally linked image '{source}' was emitted as a Markdown image reference because the binary payload is not stored in the Word package.");
+            // The picture is a link in the Word document too, so only a missing address is a loss.
+            string message = $"Externally linked image '{source}' was emitted as a Markdown image reference because the binary payload is not stored in the Word package.";
+            if (hasAddress) {
+                options.DiagnosticSink?.Invoke(new WordMarkdownConversionDiagnostic(OfficeDiagnosticCodes.WordToMarkdownWarning, message,
+                    OfficeConversionLossKind.None, OfficeDiagnosticSeverity.Information));
+            } else {
+                options.Warn(message);
+            }
+            ReportCrop(image, options);
             return true;
         }
 

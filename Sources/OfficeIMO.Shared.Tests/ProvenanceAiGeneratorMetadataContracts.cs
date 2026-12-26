@@ -118,7 +118,7 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
     // A final stored block with no data. Built by hand because DeflateStream writes nothing for empty input on some platforms.
     private static readonly byte[] EmptyZlib = { 0x78, 0x9C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01 };
 
-    private static byte[] Zlib(byte[] data) {
+    internal static byte[] Zlib(byte[] data) {
         using var output = new MemoryStream();
         output.WriteByte(0x78);
         output.WriteByte(0x9C);
@@ -486,8 +486,8 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
     [Fact]
     public void StrictRemovalKeepsSoftwareWhoseTextIsSharedWithAnotherEntry() {
         byte[] exif = CreateExif("Midjourney", "ASCII\0\0\0holiday");
-        // Point a second IFD0 entry, ImageDescription, at the same out-of-line text by turning Make into tag 270.
-        BitConverter.GetBytes((ushort)0x010E).CopyTo(exif, 10);
+        // Point a second IFD0 entry, DocumentName, at the same out-of-line text by turning Make into tag 269.
+        BitConverter.GetBytes((ushort)0x010D).CopyTo(exif, 10);
         BitConverter.GetBytes(BitConverter.ToUInt32(exif, 22 + 4)).CopyTo(exif, 10 + 4);
         BitConverter.GetBytes(BitConverter.ToUInt32(exif, 22 + 8)).CopyTo(exif, 10 + 8);
         byte[] source = CreatePng(CreateChunk("eXIf", exif));
@@ -505,7 +505,7 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
     /// Builds a little-endian EXIF block: IFD0 with Make "Cam" (inline), Software (out of line) and the Exif IFD pointer, and an
     /// Exif IFD with one UserComment whose raw bytes are <paramref name="userComment"/> as Latin-1.
     /// </summary>
-    private static byte[] CreateExif(string software, string userComment) {
+    internal static byte[] CreateExif(string software, string userComment) {
         byte[] softwareBytes = Encoding.ASCII.GetBytes(software + "\0");
         byte[] commentBytes = Latin1.GetBytes(userComment);
         const int ifd0 = 8;
@@ -568,7 +568,7 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
         return CreateChunk(type, payload);
     }
 
-    private static byte[] CreateChunk(string type, byte[] payload) {
+    internal static byte[] CreateChunk(string type, byte[] payload) {
         byte[] chunk = new byte[payload.Length + 12];
         WriteBigEndian(chunk, 0, (uint)payload.Length);
         Encoding.ASCII.GetBytes(type).CopyTo(chunk, 4);

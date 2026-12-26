@@ -88,6 +88,10 @@ public static class OfficeProvenanceInspector {
             case OfficeProvenanceAssetFormat.Tiff:
                 OfficeProvenanceTiff.Inspect(data, options, context);
                 break;
+            case OfficeProvenanceAssetFormat.Avif:
+            case OfficeProvenanceAssetFormat.Heic:
+                OfficeProvenanceHeif.Inspect(data, options, context);
+                break;
             case OfficeProvenanceAssetFormat.Svg:
                 OfficeProvenanceSvg.Inspect(data, options, context);
                 break;
@@ -105,6 +109,12 @@ public static class OfficeProvenanceInspector {
         return context.ToReport();
     }
 
+    /// <summary>Whether the format is a picture that documents and packages can embed.</summary>
+    internal static bool IsImage(OfficeProvenanceAssetFormat format) => format is
+        OfficeProvenanceAssetFormat.Jpeg or OfficeProvenanceAssetFormat.Png or OfficeProvenanceAssetFormat.Webp or
+        OfficeProvenanceAssetFormat.Gif or OfficeProvenanceAssetFormat.Tiff or OfficeProvenanceAssetFormat.Svg or
+        OfficeProvenanceAssetFormat.Avif or OfficeProvenanceAssetFormat.Heic;
+
     internal static OfficeProvenanceAssetFormat DetectFormat(
         byte[] data,
         string? fileName,
@@ -121,6 +131,8 @@ public static class OfficeProvenanceInspector {
             ushort version = OfficeProvenanceBinary.ReadUInt16(data, 2, data[0] == (byte)'I');
             if (version == 42 || version == 43) return OfficeProvenanceAssetFormat.Tiff;
         }
+        OfficeProvenanceAssetFormat heif = OfficeProvenanceHeif.DetectFormat(data);
+        if (heif != OfficeProvenanceAssetFormat.Unknown) return heif;
         if (OfficeProvenanceZip.HasSignature(data)) return OfficeProvenanceAssetFormat.ZipPackage;
         if (OfficeProvenanceBinary.MatchesAscii(data, 0, "%PDF-")) return OfficeProvenanceAssetFormat.Pdf;
         if (LooksLikeSvg(data, null, options.MaxContainerEntries)) return OfficeProvenanceAssetFormat.Svg;
@@ -378,6 +390,10 @@ public static class OfficeProvenanceRemover {
                 break;
             case OfficeProvenanceAssetFormat.Tiff:
                 output = OfficeProvenanceTiff.Remove(data, options, changes, out reserialized);
+                break;
+            case OfficeProvenanceAssetFormat.Avif:
+            case OfficeProvenanceAssetFormat.Heic:
+                output = OfficeProvenanceHeif.Remove(data, options, changes, out reserialized);
                 break;
             case OfficeProvenanceAssetFormat.Svg:
                 output = OfficeProvenanceSvg.Remove(data, options, before, changes, out reserialized);

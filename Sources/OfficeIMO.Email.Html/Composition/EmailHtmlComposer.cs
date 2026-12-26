@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Html.Dom;
 
 namespace OfficeIMO.Email;
@@ -30,7 +31,8 @@ internal static class EmailHtmlComposer {
         if (effective.MaxSourceCharacters <= 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxSourceCharacters must be positive.");
         if (effective.MaxProjectionCharacters <= 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxProjectionCharacters must be positive.");
         var corePolicy = new EmailCompositionOptions { QuoteOriginal = false, MaxQuoteCharacters = effective.MaxQuoteCharacters,
-            MaxReferences = effective.MaxReferences, Date = effective.Date, IncludeAttachments = effective.IncludeAttachments };
+            MaxReferences = effective.MaxReferences, Date = effective.Date, IncludeAttachments = effective.IncludeAttachments,
+            QuoteHeader = effective.QuoteHeader, Wording = effective.Wording };
         foreach (string address in effective.OwnAddresses) corePolicy.OwnAddresses.Add(address);
         var composition = mode == 0 ? EmailComposer.Reply(original, from, text, corePolicy)
             : mode == 1 ? EmailComposer.ReplyAll(original, from, text, corePolicy) : EmailComposer.Forward(original, from, text, corePolicy);
@@ -70,17 +72,23 @@ internal static class EmailHtmlComposer {
             diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_RESOURCES_OMITTED",
                 "The quotation leaves out resource references, pictures, other resource elements and form controls."));
             string quote = body?.InnerHtml ?? string.Empty;
+            // The direction of a whole message is on an element that the quotation does not have.
+            bool isRightToLeft = projection.IsRightToLeft;
             // Never clip markup mid-tag. A large rich quote becomes a scalar-safe text quotation.
             if (index.Truncated || quote.Length > effective.MaxQuoteCharacters) {
                 quote = TextHtml(index.FullText, effective.MaxProjectionCharacters);
+                isRightToLeft = false;
                 diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_TEXT_QUOTE_FALLBACK", "The rich quotation exceeded its bound; bounded text was quoted instead."));
             }
-            AddQuote(quote);
+            AddQuote(quote, isRightToLeft);
 
-            void AddQuote(string quotation) {
-                EnsureProjectionLength((long)html.Length + quotation.Length + "<blockquote></blockquote>".Length, effective.MaxProjectionCharacters);
-                html += "<blockquote>" + quotation + "</blockquote>";
-                composition.Document.Body.Text += "\r\n\r\n" + string.Join("\r\n", index.FullText.TrimEnd('\n').Split('\n').Select(line => "> " + line));
+            void AddQuote(string quotation, bool isRightToLeft = false) {
+                var introduction = EmailQuoteIntroduction.Create(original, forward: mode == 2, effective);
+                string heading = introduction.ToHtml(OfficeHtmlText.Escape);
+                string open = isRightToLeft ? "<blockquote dir=\"rtl\">" : "<blockquote>";
+                EnsureProjectionLength((long)html.Length + heading.Length + open.Length + quotation.Length + "</blockquote>".Length, effective.MaxProjectionCharacters);
+                html = string.Concat(html, heading, open, quotation) + "</blockquote>";
+                composition.Document.Body.Text += EmailComposer.FormatQuote(introduction, index.FullText.TrimEnd('\n'));
             }
         }
         return Finish();
@@ -98,7 +106,8 @@ internal static class EmailHtmlComposer {
         ArgumentNullException.ThrowIfNull(text);
         EnsureProjectionLength(text.Length, maximum);
         string normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
-        var output = new System.Text.StringBuilder("<div>");
+        // The browser finds the direction of each text from its first letter.
+        var output = new System.Text.StringBuilder(OfficeTextElements.ContainsRightToLeft(text) ? "<div dir=\"auto\">" : "<div>");
         for (int offset = 0; offset < normalized.Length;) {
             int count = Math.Min(4096, normalized.Length - offset);
             if (offset + count < normalized.Length && char.IsHighSurrogate(normalized[offset + count - 1])) count--;

@@ -409,11 +409,21 @@ internal readonly partial struct PdfPageClipPath : IEquatable<PdfPageClipPath> {
         }
 
         double sign = 0D;
+        // Every turn of a star polygon has one sign too, but its outline goes around more than once: a convex one
+        // changes its horizontal direction exactly twice.
+        double firstDirection = 0D, direction = 0D;
+        int directionChanges = 0;
         for (int i = 0; i < contour.Count; i++) {
             inspectedEdges++;
             OfficePoint a = contour[i];
             OfficePoint b = contour[(i + 1) % contour.Count];
             OfficePoint c = contour[(i + 2) % contour.Count];
+            double edgeDirection = Math.Sign(b.X - a.X);
+            if (edgeDirection != 0D) {
+                if (direction == 0D) firstDirection = edgeDirection;
+                else if (edgeDirection != direction && ++directionChanges > 2) return false;
+                direction = edgeDirection;
+            }
             double cross = ((b.X - a.X) * (c.Y - b.Y)) - ((b.Y - a.Y) * (c.X - b.X));
             if (cross == 0D) {
                 continue;
@@ -427,7 +437,8 @@ internal readonly partial struct PdfPageClipPath : IEquatable<PdfPageClipPath> {
             }
         }
 
-        return sign != 0D;
+        if (direction != firstDirection) directionChanges++;
+        return sign != 0D && directionChanges <= 2;
     }
 
     private static bool HasOverlappingContourBounds(

@@ -994,7 +994,7 @@ public partial class PdfPageImageRendererTests {
     public void RenderPage_UsesOuterColorForType3ImageMaskGlyphProgram() {
         string type3Font = "5 0 obj\n<< /Type /Font /Subtype /Type3 /PaintType 2 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /A 6 0 R >> /Encoding << /Differences [65 /A] >> /FirstChar 65 /LastChar 65 /Widths [500] /Resources << /XObject << /Im1 7 0 R >> >> >>\nendobj";
         string glyphA = BuildStreamObject(6, "<<", "500 0 d0 1 0 0 rg q 500 0 0 700 0 0 cm /Im1 Do Q");
-        string imageMask = BuildStreamObject(7, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ImageMask true /BitsPerComponent 1 /Decode [1 0]", "x");
+        string imageMask = BuildStreamObject(7, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ImageMask true /BitsPerComponent 1 /Decode [0 1]", "x");
         byte[] pdf = BuildSingleStreamPdf("0 0 1 rg BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, imageMask);
 
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
@@ -1095,7 +1095,7 @@ public partial class PdfPageImageRendererTests {
         string outerGlyph = BuildStreamObject(6, "<<", "500 0 d0 BT /Nested 500 Tf (B) Tj ET");
         string nestedFont = "7 0 obj\n<< /Type /Font /Subtype /Type3 /PaintType 2 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /B 8 0 R >> /Encoding << /Differences [66 /B] >> /FirstChar 66 /LastChar 66 /Widths [500] /Resources << /XObject << /Im1 9 0 R >> >> >>\nendobj";
         string nestedGlyph = BuildStreamObject(8, "<<", "500 0 d0 q 500 0 0 700 0 0 cm /Im1 Do Q");
-        string imageMask = BuildStreamObject(9, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ImageMask true /BitsPerComponent 1 /Decode [1 0]", "x");
+        string imageMask = BuildStreamObject(9, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ImageMask true /BitsPerComponent 1 /Decode [0 1]", "x");
         byte[] pdf = BuildSingleStreamPdf("0 0 1 rg BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", outerFont, outerGlyph, nestedFont, nestedGlyph, imageMask);
 
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
@@ -1305,7 +1305,7 @@ public partial class PdfPageImageRendererTests {
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, form, graphicsState);
 
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
-        OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
+        OfficeDrawing drawing = BlendedPageContent(PdfPageImageRenderer.RenderPage(pdf));
         OfficeDrawingEffectGroup effect = Assert.Single(drawing.Elements.OfType<OfficeDrawingEffectGroup>());
 
         Assert.Equal(OfficeBlendMode.Screen, effect.BlendMode);
@@ -1321,7 +1321,7 @@ public partial class PdfPageImageRendererTests {
         string graphicsState = "9 0 obj\n<< /Type /ExtGState /BM /Screen >>\nendobj";
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, form1, form2, graphicsState);
 
-        OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
+        OfficeDrawing drawing = BlendedPageContent(PdfPageImageRenderer.RenderPage(pdf));
         OfficeDrawingEffectGroup effect = Assert.Single(drawing.Elements.OfType<OfficeDrawingEffectGroup>());
 
         Assert.Equal(OfficeBlendMode.Screen, effect.BlendMode);
@@ -1338,7 +1338,7 @@ public partial class PdfPageImageRendererTests {
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, graphicsState, image);
 
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
-        OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
+        OfficeDrawing drawing = BlendedPageContent(PdfPageImageRenderer.RenderPage(pdf));
         OfficeDrawingEffectGroup effect = Assert.Single(drawing.Elements.OfType<OfficeDrawingEffectGroup>());
 
         Assert.Equal(OfficeBlendMode.Overlay, effect.BlendMode);
@@ -2447,6 +2447,13 @@ public partial class PdfPageImageRendererTests {
         Assert.Equal((byte)255, pixel.A);
     }
 
+    /// <summary>Content that blends with the paper is drawn as an isolated page group (ISO 32000-1, 11.4.7).</summary>
+    private static OfficeDrawing BlendedPageContent(OfficeDrawing page) {
+        OfficeDrawingEffectGroup group = Assert.Single(page.Elements.OfType<OfficeDrawingEffectGroup>());
+        Assert.Equal(OfficeBlendMode.Normal, group.BlendMode);
+        return group.Drawing;
+    }
+
     [Fact]
     public void RenderPage_SelectsFirstSupportedBlendModeFromFallbackArray() {
         byte[] pdf = BuildSingleStreamPdf(
@@ -2454,7 +2461,7 @@ public partial class PdfPageImageRendererTests {
             "<< /ExtGState << /GS1 5 0 R >> >>",
             "5 0 obj\n<< /Type /ExtGState /BM [/UnknownVendorMode /Screen] >>\nendobj");
 
-        OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
+        OfficeDrawing drawing = BlendedPageContent(PdfPageImageRenderer.RenderPage(pdf));
         OfficeDrawingEffectGroup effect = Assert.Single(drawing.Elements.OfType<OfficeDrawingEffectGroup>());
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
 
@@ -3231,8 +3238,7 @@ public partial class PdfPageImageRendererTests {
 
         var image = Assert.Single(drawing.Images);
         Assert.Equal("image/png", image.ContentType);
-        Assert.Equal(6, PdfPngTestImages.ReadPngColorType(image.Bytes));
-        Assert.Equal(new byte[] { 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0 }, PdfPngTestImages.DecodeStoredPngIdat(image.Bytes));
+        AssertStencil(image.Bytes, OfficeColor.Black, false, true, false, true);
     }
 
     [Fact]
@@ -3248,7 +3254,18 @@ public partial class PdfPageImageRendererTests {
 
         var image = Assert.Single(drawing.Images);
         Assert.Equal("image/png", image.ContentType);
-        Assert.Equal(new byte[] { 0, 0, 0, 0, 0, 0, 0, 0, 255 }, PdfPngTestImages.DecodeStoredPngIdat(image.Bytes));
+        AssertStencil(image.Bytes, OfficeColor.Black, true, false);
+    }
+
+    /// <summary>A stencil paints where its samples decode to 0 (ISO 32000-1, 8.9.6.2).</summary>
+    private static void AssertStencil(byte[] png, OfficeColor paint, params bool[] painted) {
+        Assert.True(OfficeRasterImageDecoder.TryDecode(png, out OfficeRasterImage? stencil));
+        Assert.Equal((painted.Length, 1), (stencil!.Width, stencil.Height));
+        for (int x = 0; x < painted.Length; x++) {
+            OfficeColor pixel = stencil.GetPixel(x, 0);
+            Assert.Equal(painted[x] ? (byte)255 : (byte)0, pixel.A);
+            if (painted[x]) Assert.Equal(paint, pixel);
+        }
     }
 
     [Fact]
@@ -3275,8 +3292,8 @@ public partial class PdfPageImageRendererTests {
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
 
         Assert.Equal(2, drawing.Images.Count);
-        Assert.Equal(new byte[] { 0, 255, 0, 0, 255, 255, 0, 0, 0 }, PdfPngTestImages.DecodeStoredPngIdat(drawing.Images[0].Bytes));
-        Assert.Equal(new byte[] { 0, 0, 0, 255, 255, 0, 0, 255, 0 }, PdfPngTestImages.DecodeStoredPngIdat(drawing.Images[1].Bytes));
+        AssertStencil(drawing.Images[0].Bytes, OfficeColor.Red, false, true);
+        AssertStencil(drawing.Images[1].Bytes, OfficeColor.Blue, false, true);
     }
 
     [Fact]
@@ -4435,11 +4452,15 @@ public partial class PdfPageImageRendererTests {
 
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
 
-        OfficeDrawingShape shape = Assert.Single(drawing.Shapes, item =>
-            item.Shape.Kind == OfficeShapeKind.Rectangle &&
-            item.Shape.FillColor == OfficeColor.FromRgb(204, 238, 255));
-        Assert.Equal(0.35D, shape.Shape.FillOpacity);
-        Assert.Equal(0.75D, shape.Shape.StrokeOpacity);
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, background: OfficeColor.White);
+        List<OfficeColor> colors = Enumerable.Range(0, raster.Height)
+            .SelectMany(y => Enumerable.Range(0, raster.Width).Select(x => raster.GetPixel(x, y))).Distinct().ToList();
+        // White paper with 35 percent of the fill, and with 75 percent of the stroke that replaces the fill under it.
+        Assert.Contains(colors, color => IsNear(color, 237, 249, 255));
+        Assert.Contains(colors, color => IsNear(color, 64, 112, 160));
+
+        static bool IsNear(OfficeColor color, int red, int green, int blue) =>
+            Math.Abs(color.R - red) <= 1 && Math.Abs(color.G - green) <= 1 && Math.Abs(color.B - blue) <= 1;
     }
 
     [Fact]

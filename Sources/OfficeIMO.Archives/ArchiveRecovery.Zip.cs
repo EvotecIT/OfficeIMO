@@ -176,14 +176,21 @@ public static partial class ArchiveRecovery {
             packed = plain = measured;
         }
 
-        long consumed, produced;
+        long consumed = 0, produced = 0;
         if (method == 8) {
             data.Position = payload;
-            bool measured = OfficeDeflateStreamValidator.TryMeasure(data, length - payload, remaining, out consumed, out produced,
-                out bool exceeded, token);
             // Charge the work and the operation's expansion even for rejected or excluded candidates, so crafted streams
             // cannot decode without limit.
-            budget.Charge(produced, consumed + produced);
+            bool measured, exceeded, charged = false;
+            try {
+                measured = OfficeDeflateStreamValidator.TryMeasure(data, length - payload, remaining, budget.RemainingWork, out consumed, out produced,
+                    out exceeded, out bool tooMuchWork, token);
+                if (tooMuchWork) throw budget.WorkExceeded();
+                budget.Charge(produced, consumed + produced);
+                charged = true;
+            } finally {
+                if (!charged) budget.Spend(consumed + produced);
+            }
             // Every decoded byte of a selected member counts toward MaxExpandedBytes, accepted or not, so rejected candidates cannot decode
             // the same allowance again. Later candidates see a smaller allowance and are skipped once it is used up.
             if (selected) sink.Charge(produced);

@@ -239,6 +239,59 @@ internal sealed partial class OfficeRasterCanvas {
         internal static OfficeRasterClipRegion Polygons(IReadOnlyList<IReadOnlyList<OfficePoint>> contours, OfficeFillRule fillRule, OfficeRasterClipRegion? previous) =>
             new OfficeRasterClipRegion(null, contours, fillRule, previous);
 
+        private (double Left, double Top, double Right, double Bottom)? _contourBounds;
+
+        /// <summary>Limits an inclusive pixel range to the pixels every clip can leave visible.</summary>
+        internal void NarrowPixels(ref int left, ref int top, ref int right, ref int bottom, System.Threading.CancellationToken cancellationToken) {
+            for (OfficeRasterClipRegion? current = this; current != null; current = current._previous) {
+                if (current._rectangle.HasValue) {
+                    OfficeRasterClipRectangle rectangle = current._rectangle.Value;
+                    left = Math.Max(left, rectangle.Left); top = Math.Max(top, rectangle.Top);
+                    right = Math.Min(right, rectangle.Right - 1); bottom = Math.Min(bottom, rectangle.Bottom - 1);
+                    continue;
+                }
+                (double Left, double Top, double Right, double Bottom) bounds = current._contourBounds ??= current.MeasureContours(cancellationToken);
+                if (bounds.Left > left) left = (int)Math.Min(int.MaxValue, Math.Floor(bounds.Left));
+                if (bounds.Top > top) top = (int)Math.Min(int.MaxValue, Math.Floor(bounds.Top));
+                if (bounds.Right < right) right = (int)Math.Max(-1D, Math.Ceiling(bounds.Right));
+                if (bounds.Bottom < bottom) bottom = (int)Math.Max(-1D, Math.Ceiling(bounds.Bottom));
+            }
+        }
+
+        // Malformed coordinates leave the range open; the clip itself decides what they show.
+        private (double Left, double Top, double Right, double Bottom) MeasureContours(System.Threading.CancellationToken cancellationToken) {
+            double left = double.PositiveInfinity, top = double.PositiveInfinity;
+            double right = double.NegativeInfinity, bottom = double.NegativeInfinity;
+            if (_contours != null) foreach (IReadOnlyList<OfficePoint> contour in _contours) {
+                if (contour.Count < 3) continue;
+                cancellationToken.ThrowIfCancellationRequested();
+                foreach (OfficePoint point in contour) {
+                    if (!IsFinite(point.X) || !IsFinite(point.Y))
+                        return (double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
+                    left = Math.Min(left, point.X); top = Math.Min(top, point.Y);
+                    right = Math.Max(right, point.X); bottom = Math.Max(bottom, point.Y);
+                }
+            }
+            return (left, top, right, bottom);
+        }
+
+        /// <summary>Narrows a range of columns to those a single rectangular clip shows completely in the pixel row.</summary>
+        internal bool TryGetUnclippedColumns(int y, ref int left, ref int right) {
+            OfficeRasterClipRectangle? single = _previous == null && _rectangle.HasValue ? _rectangle : _maskRectangle;
+            if (!single.HasValue) return false;
+            OfficeRasterClipRectangle rectangle = single.Value;
+            if (y < rectangle.Top || y >= rectangle.Bottom) return false;
+            int first = rectangle.Left, last = rectangle.Right - 1;
+            if (rectangle.HasFractionalEdges) {
+                if (rectangle.EdgeTop > y || rectangle.EdgeBottom < y + 1D) return false;
+                if (rectangle.EdgeLeft > first) first++;
+                if (rectangle.EdgeRight < last + 1D) last--;
+            }
+            left = Math.Max(left, first);
+            right = Math.Min(right, last);
+            return left <= right;
+        }
+
         internal bool HasBinaryCoverage() {
             for (OfficeRasterClipRegion? current = this; current != null; current = current._previous) {
                 OfficeRasterClipRectangle? rectangle = current._rectangle ?? current._maskRectangle;

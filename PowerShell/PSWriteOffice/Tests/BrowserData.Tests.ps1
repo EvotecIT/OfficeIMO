@@ -177,6 +177,8 @@ Describe 'Browser history' {
         $source = Get-OfficeBrowserProfile -LiteralPath (Join-Path $oldPc 'Default')
         $visits = @($source | Get-OfficeBrowserHistory -WarningVariable warnings -WarningAction SilentlyContinue)
         $visits.Title -join ',' | Should -Be 'Start,News,Start'
+        $visits.IsTyped -join ',' | Should -Be 'True,False,False'
+        $visits[0].SourceUrl | Should -BeExactly ''
         "$warnings" | Should -Match 'no longer knows'
         $quiet = @{ WarningAction = 'SilentlyContinue' }
         ($source | Get-OfficeBrowserHistory -View Downloads @quiet).FileName | Should -Be 'report.pdf'
@@ -207,6 +209,47 @@ Describe 'Browser history' {
         $downloads.Count | Should -Be 1
         $downloads[0].url | Should -Be 'https://files.example.com/report.pdf'
         ($saved | Get-OfficeBrowserHistory -WarningAction SilentlyContinue).Count | Should -Be 3
+    }
+}
+
+Describe 'Browser extensions and settings' {
+    BeforeAll {
+        $id = 'a' * 32
+        $other = 'b' * 32
+        $chrome = New-Item -ItemType Directory -Path (Join-Path $TestDrive 'Lists/Google/Chrome/User Data/Default')
+        [IO.File]::WriteAllText((Join-Path $chrome 'Preferences'), (@{
+            homepage = 'https://home.example/?token=secret'; safebrowsing = @{ enabled = $false }; session = @{ restore_on_startup = 77 }
+            account_info = @(@{ email = 'someone@example.com' })
+            extensions = @{ settings = @{
+                $id = @{ location = 1; path = "$id/1.0_0"; from_webstore = $true; disable_reasons = @(1)
+                    manifest = @{ name = 'Reader'; version = '1.0'; manifest_version = 3; host_permissions = @('<all_urls>') } }
+                $other = 'damaged'
+            } }
+        } | ConvertTo-Json -Depth 8))
+        $safari = New-Item -ItemType Directory -Path (Join-Path $TestDrive 'Lists/Safari')
+        [IO.File]::WriteAllText((Join-Path $safari 'Bookmarks.plist'), '')
+        $lists = @($safari.FullName, $chrome.FullName | ForEach-Object { Get-OfficeBrowserProfile -LiteralPath $_ })
+    }
+
+    It 'lists extensions, warns about a damaged one and goes on after a browser without a list' {
+        $extensions = @($lists | Get-OfficeBrowserExtension -WarningVariable warnings -WarningAction SilentlyContinue -ErrorVariable failures -ErrorAction SilentlyContinue)
+        $extensions.Name | Should -Be 'Reader'
+        $extensions[0].Source | Should -Be 'Store'
+        $extensions[0].IsEnabled | Should -BeFalse
+        $extensions[0].CanAccessAllSites | Should -BeTrue
+        $warnings.Count | Should -Be 1
+        $failures.Count | Should -Be 1
+        $failures[0].FullyQualifiedErrorId | Should -Match 'browser-extensions-unreadable'
+    }
+
+    It 'reads settings without the query string and the account' {
+        $settings = $lists | Get-OfficeBrowserSetting -RemoveQueryStrings -WarningVariable warnings -WarningAction SilentlyContinue -ErrorVariable failures -ErrorAction SilentlyContinue
+        $settings.HomePages | Should -Be 'https://home.example/'
+        $settings.IsSafeBrowsingOn | Should -BeFalse
+        $settings.SavesPasswords | Should -BeNullOrEmpty
+        $warnings.Count | Should -Be 1
+        $failures[0].FullyQualifiedErrorId | Should -Match 'browser-settings-unreadable'
+        ($settings | Format-List * | Out-String) | Should -Not -Match 'someone|secret'
     }
 }
 

@@ -119,6 +119,7 @@ internal static partial class IcsCalendarCodec {
         IcsTemporalValue? endValue = null;
         string? length = null;
         IReadOnlyList<IcsRecurrenceOverride> exceptions = Array.Empty<IcsRecurrenceOverride>();
+        IReadOnlyList<IcsTemporalValue> excludedDates = Array.Empty<IcsTemporalValue>();
         if (recurrence != null) {
             OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, recurrence, out string? timeZoneId);
             series = ExportRecurrence(recurrence, timeZone, timeZoneId, isAllDay);
@@ -127,7 +128,12 @@ internal static partial class IcsCalendarCodec {
             startValue = OutlookRecurrenceIcsConverter.ToTemporal(first, timeZoneId, isAllDay);
             // Outlook ends every occurrence at the same clock time. Whole days say so, while DTEND would make each exactly as long.
             SeriesEnds ends = isAllDay ? SeriesEnds.None : SeriesEnds.Find(recurrence, timeZone, startValue.Value);
-            exceptions = series.Exceptions.Concat(ends.Occurrences).OrderBy(exception => exception.OriginalStart.Value).ToArray();
+            // RFC 5546 section 3.2.2: a request cannot say that an occurrence is cancelled, so it leaves it out. A calendar can.
+            var canceled = new HashSet<DateTime>(method == "PUBLISH" ? Array.Empty<DateTime>() : recurrence.Exceptions
+                .Where(exception => IsCanceledAlone(document, exception)).Select(exception => GetOccurrenceKey(appointment, exception.OriginalStart)));
+            ILookup<bool, IcsRecurrenceOverride> changes = series.Exceptions.ToLookup(exception => canceled.Contains(GetOccurrenceKey(appointment, exception.OriginalStart.Value)));
+            excludedDates = series.ExcludedDates.Concat(changes[true].Select(exception => exception.OriginalStart)).OrderBy(value => value.Value).ToArray();
+            exceptions = changes[false].Concat(ends.Occurrences).OrderBy(exception => exception.OriginalStart.Value).ToArray();
             if (startValue.Value.Kind == IcsTemporalValueKind.ZonedDateTime && duration > TimeSpan.Zero && duration.Ticks % TimeSpan.TicksPerDay == 0)
                 length = IcsDurationCodec.Format(duration);
             else if (ends.StartsWithOther) length = FormatExact(duration);
@@ -153,7 +159,7 @@ internal static partial class IcsCalendarCodec {
             string.Concat("DURATION:", IcsDurationCodec.Format(TimeSpan.FromMinutes(minutes.Value))));
         if (series?.Rule != null) {
             AppendLine(output, string.Concat("RRULE:", series.Rule.ToString()));
-            foreach (IcsTemporalValue excluded in series.ExcludedDates)
+            foreach (IcsTemporalValue excluded in excludedDates)
                 AppendTemporal(output, "EXDATE", excluded);
         }
         AppendText(output, "LOCATION", GetMeetingLocation(document));
@@ -296,7 +302,7 @@ internal static partial class IcsCalendarCodec {
         string? location = GetMeetingLocation(document);
         var descriptions = new OccurrenceDescriptions(document, timeZone);
         // The changed occurrences of an all-day series can still have a time.
-        ILookup<DateTime, OutlookRecurrenceException> changes = appointment.Recurrence!.Exceptions.ToLookup(value => GetKey(value.OriginalStart));
+        ILookup<DateTime, OutlookRecurrenceException> changes = appointment.Recurrence!.Exceptions.ToLookup(value => GetOccurrenceKey(appointment, value.OriginalStart));
         foreach (IcsRecurrenceOverride exception in exceptions) {
             AppendLine(output, "BEGIN:VEVENT");
             AppendText(output, "UID", uid);
@@ -306,7 +312,8 @@ internal static partial class IcsCalendarCodec {
             AppendTemporal(output, "DTEND", exception.End);
             if (exception.Subject is { Length: 0 }) AppendLine(output, "SUMMARY:"); // This occurrence has no subject.
             else AppendText(output, "SUMMARY", exception.Subject ?? GetSummary(document));
-            OutlookRecurrenceException? changed = changes[GetKey(exception.OriginalStart.Value)].FirstOrDefault();
+            OutlookRecurrenceException? changed = changes[GetOccurrenceKey(appointment, exception.OriginalStart.Value)].FirstOrDefault();
+            bool isCanceled = changed != null && IsCanceledAlone(document, changed);
             if (changed == null || !descriptions.TryGet(changed, out string? description)) {
                 if (repeatsSeriesText) AppendText(output, "DESCRIPTION", document.Body.Text);
             } else if (string.IsNullOrWhiteSpace(description)) AppendLine(output, "DESCRIPTION:"); // This occurrence has no text.
@@ -321,15 +328,16 @@ internal static partial class IcsCalendarCodec {
                 AppendLine(output, string.Concat("X-MICROSOFT-CDO-BUSYSTATUS:", FormatBusyStatus(busy.Value)));
                 AppendLine(output, busy.Value == 0 ? "TRANSP:TRANSPARENT" : "TRANSP:OPAQUE");
             }
+            if (isCanceled) AppendLine(output, "STATUS:CANCELLED");
             WriteOrganizerAndAttendees(output, document);
-            WriteAlarm(output, exception.ReminderIsSet ?? appointment.ReminderIsSet,
+            if (!isCanceled) WriteAlarm(output, exception.ReminderIsSet ?? appointment.ReminderIsSet,
                 exception.ReminderDeltaMinutes ?? appointment.ReminderDeltaMinutes,
                 absoluteTime: null, exception.Subject ?? GetSummary(document), HasSound(appointment.Reminder));
             AppendLine(output, "END:VEVENT");
         }
-
-        DateTime GetKey(DateTime original) => appointment.IsAllDay == true ? original.Date : original;
     }
+
+    private static DateTime GetOccurrenceKey(OutlookAppointment appointment, DateTime original) => appointment.IsAllDay == true ? original.Date : original;
 
     private static void AppendTemporal(EmailContentLineOutput output, string propertyName, IcsTemporalValue value) {
         string name = propertyName;
@@ -535,7 +543,7 @@ internal static partial class IcsCalendarCodec {
     private static string EscapeParameter(string value) => value.Replace("^", "^^")
         .Replace("\r\n", "^n").Replace("\r", "^n").Replace("\n", "^n").Replace("\"", "^'");
 
-    private static string EscapeUriValue(string value) => value.Replace("\r", string.Empty).Replace("\n", string.Empty)
+    internal static string EscapeUriValue(string value) => value.Replace("\r", string.Empty).Replace("\n", string.Empty)
         .Replace("%", "%25").Replace(";", "%3B").Replace(",", "%2C");
 
     internal sealed class IcsProperty {

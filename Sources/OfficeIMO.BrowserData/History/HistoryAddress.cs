@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace OfficeIMO.BrowserData;
 
 /// <summary>Takes addresses apart without interpreting them further, because history holds whatever pages made up.</summary>
@@ -17,9 +19,8 @@ internal static class HistoryAddress {
     internal static string WithoutQuery(string url) {
         int end = url.IndexOfAny(new[] { '?', '#' });
         if (end >= 0) url = url.Substring(0, end);
-        if (!Authority(url, out int start, out int stop)) return url;
-        int user = url.LastIndexOf('@', stop - 1, stop - start);
-        return user < 0 ? url : url.Substring(0, start) + url.Substring(user + 1);
+        // Also in an address inside another one, as after "view-source:". An "@" in a path stays.
+        return Regex.Replace(url, @"(?<=://)[^/\\]*@", string.Empty, RegexOptions.CultureInvariant);
     }
 
     private static bool Authority(string url, out int start, out int end) {

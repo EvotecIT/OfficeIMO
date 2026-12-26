@@ -48,7 +48,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
     [Fact]
     public void UnsupportedHtmlImageDataUrisDoNotConsumeTheEmbeddedAssetBudget() {
-        string unsupported = string.Concat(Enumerable.Repeat("<img src=\"data:image/avif;base64,AA==\">", 8));
+        string unsupported = string.Concat(Enumerable.Repeat("<img src=\"data:image/bmp;base64,AA==\">", 8));
         string supported = "data:image/png;base64," + Convert.ToBase64String(CreatePngWithManifest(CreateManifestStore()));
         string html = $"<html><body>{unsupported}<img src=\"{supported}\"></body></html>";
 

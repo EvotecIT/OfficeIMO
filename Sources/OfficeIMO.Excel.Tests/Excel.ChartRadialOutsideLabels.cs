@@ -45,6 +45,29 @@ public sealed class ExcelChartRadialOutsideLabelsTests {
     }
 
     [Theory]
+    [InlineData(false)] // Hiding the values keeps the percentages of the chart.
+    [InlineData(true)]
+    public void RingsTakeEachLabelSettingTheyDoNotStoreFromTheChart(bool deleted) {
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B" }, new[] {
+                new OfficeSeries("Inner", new[] { 3d, 2d }),
+                new OfficeSeries("Outer", new[] { 4d, 1d })
+            }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
+        using var document = LoadWithEditedChart(created, space => {
+            C.DoughnutChart chart = space.Descendants<C.DoughnutChart>().Single();
+            chart.RemoveAllChildren<C.DataLabels>();
+            chart.AddChild(new C.DataLabels(new C.ShowPercent { Val = true }), true);
+            chart.Elements<C.PieChartSeries>().First().AddChild(deleted
+                ? new C.DataLabels(new C.Delete { Val = true })
+                : new C.DataLabels(new C.ShowValue { Val = false }), true);
+        });
+
+        Assert.True(document["Results"].Charts.Single().TryGetSnapshot(out ExcelChartInfo snapshot));
+        Assert.True(snapshot.Layout!.ShowDataLabelPercentages);
+        Assert.Equal(deleted ? new[] { 1 } : null, snapshot.Layout.DataLabelSeriesIndexes);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void NativeOutsideLabelsRetainLeaderLineSettingInImageSnapshot(bool showLeaderLines) {

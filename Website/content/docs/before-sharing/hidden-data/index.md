@@ -4,7 +4,7 @@ description: "Inspect and remove properties, comments, tracked changes, hidden c
 layout: docs
 ---
 
-`InspectHiddenData()` lists the metadata and hidden data in a document and changes nothing. `RemoveHiddenData(options)` removes the selected categories and returns the same report, with an outcome on every finding. The categories follow what Office's Document Inspector checks, and the same report covers Word, Excel, PowerPoint, Visio, OpenDocument, EPUB, PDF and JPEG, PNG, WebP, GIF and TIFF images.
+`InspectHiddenData()` lists the metadata and hidden data in a document and changes nothing. `RemoveHiddenData(options)` removes the selected categories and returns the same report, with an outcome on every finding. The categories follow what Office's Document Inspector checks, and the same report covers Word, Excel, PowerPoint, Visio, OpenDocument, EPUB, PDF and JPEG, PNG, WebP, GIF, TIFF, AVIF and HEIC images.
 
 ## Clean a file
 

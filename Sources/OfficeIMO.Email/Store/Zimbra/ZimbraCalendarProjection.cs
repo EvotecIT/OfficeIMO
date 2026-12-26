@@ -1,4 +1,5 @@
 using OfficeIMO.Email;
+using static OfficeIMO.Email.Store.CalendarComponentText;
 
 namespace OfficeIMO.Email.Store;
 
@@ -222,18 +223,6 @@ internal static class ZimbraCalendarProjection {
     private static void SetMapped(ContentLineProperty property, string name, string? value, Dictionary<string, string> names) {
         if (value != null && names.TryGetValue(value, out string? full)) property.SetParameter(name, full);
     }
-
-    private static void AddText(ContentLineComponent component, string name, string? value) {
-        if (!string.IsNullOrWhiteSpace(value)) component.AddProperty(name, RemoveControls(IcsCalendarCodec.EscapeText(value!)));
-    }
-
-    private static string OneLine(string value) => RemoveControls(value.Replace("\r", string.Empty).Replace("\n", string.Empty));
-
-    /// <summary>JSON descriptions can hold control characters that a calendar file cannot.</summary>
-    private static string RemoveControls(string value) => value.Any(IsForbidden)
-        ? string.Concat(value.Where(static character => !IsForbidden(character))) : value;
-
-    private static bool IsForbidden(char character) => character < ' ' && character != '\t' || character == '\u007F';
 
     private static IEnumerable<ContentLineComponent> Components(IcsDocument document) =>
         document.Calendars.SelectMany(static calendar => calendar.Components).Where(IcsCalendarItems.IsItem);

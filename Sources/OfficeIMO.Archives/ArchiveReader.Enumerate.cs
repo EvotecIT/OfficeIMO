@@ -6,8 +6,9 @@ public sealed partial class ArchiveReader {
     /// <summary>Enumerates an archive's members in stored order, reading the stream forward from its current position.
     /// A plain TAR stream is read as it arrives: only the current header is held, and each member's content is available
     /// until the enumeration moves on, so archives of any size stream in bounded memory. Every other supported format,
-    /// compressed TAR included, is first staged in private storage (memory up to 8 MiB, then a temporary file) within
+    /// compressed TAR included, is first staged in private storage (memory up to 64 MiB, then a temporary file) within
     /// <see cref="ArchiveReaderOptions.MaxInputBytes"/>, then enumerated through <see cref="Open(Stream, ArchiveReaderOptions?, CancellationToken)"/>.
+    /// Set <see cref="ArchiveReaderOptions.ReadZipForward"/> to read a ZIP as it arrives too, one member at a time.
     /// The stream stays open. Sparse TAR members are refused on the streaming path.</summary>
     /// <exception cref="OfficeLimitExceededException">A configured or fixed managed admission ceiling is exhausted.</exception>
     /// <exception cref="OfficeInvalidFileException">The input is malformed or inconsistent.</exception>
@@ -33,6 +34,11 @@ public sealed partial class ArchiveReader {
             ArchiveLimits limits = CreateLimits(options);
             return EnumerateTar(new ArchiveForwardStream(source, prefix, length, options.MaxInputBytes, limits.Operation), limits, token);
         }
+        if (options.ReadZipForward && ZipForwardReader.StartsMember(prefix, length)
+            && StreamCodecs.FormatFromSourceName(options.SourceName) == null) {
+            ArchiveLimits limits = CreateLimits(options);
+            return EnumerateZip(new ArchiveForwardStream(source, prefix, length, options.MaxInputBytes, limits.Operation), limits, token);
+        }
         // Open snapshots the replayed prefix and the rest of the stream, charging the shared input allowance as it reads.
         return EnumerateStaged(new ArchiveForwardStream(source, prefix, length, options.MaxInputBytes), options, token);
     }
@@ -57,6 +63,15 @@ public sealed partial class ArchiveReader {
             });
             yield return item;
             item.Retire();
+        }
+    }
+
+    private static IEnumerable<ArchiveStreamEntry> EnumerateZip(ArchiveForwardStream input, ArchiveLimits limits, CancellationToken token) {
+        using var members = new ZipForwardReader(input, limits);
+        while (members.Next(token) is { } entry) {
+            var item = new ArchiveStreamEntry(entry, members.OpenRead, () => members.DirectoryChecked);
+            // The member's data goes with this enumerator, also when the caller stops early.
+            try { yield return item; } finally { item.Retire(); }
         }
     }
 

@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 4916,
+  "packages": ["OfficeIMO.Excel", "PSWriteOffice"],
+  "description": "`.xlsb` files keep formulas with `LET` and `LAMBDA`, the functions that take a lambda (`MAP`, `REDUCE`, `SCAN`, `BYROW`, `BYCOL`, `MAKEARRAY`, `GROUPBY` and `PIVOTBY`), and defined names that hold a lambda, when reading and saving. A `LAMBDA` that is called where it is written, such as `LAMBDA(x,x+1)(5)`, still can't be saved as `.xlsb`; it is reported, and a save that forbids loss stops."
+}

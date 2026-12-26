@@ -115,7 +115,7 @@ ArchiveReader.Extract("site.tar.gz", "site-copy");
 
 ustar, pax, GNU long names and base-256 numbers and v7 headers are read with every header checksum checked. Symbolic and hard links and device records are listed with their targets. Extraction creates links only when `Links` is `Create`, and fails on device records.
 
-`ArchiveReader.Enumerate(stream)` reads an archive forward. A plain TAR stream is read as it arrives, one member at a time, so a TAR of any size streams in bounded memory; other formats are staged in private storage first.
+`ArchiveReader.Enumerate(stream)` reads an archive forward. A plain TAR stream is read as it arrives, one member at a time, so a TAR of any size streams in bounded memory; other formats are staged in private storage first. With `ReadZipForward`, a ZIP is read as it arrives too. Its members stay provisional until the directory at the end has been compared with them, so keep the files apart until the enumeration ends without an exception.
 
 ```csharp
 using OfficeIMO.Archives;

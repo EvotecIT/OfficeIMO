@@ -23,6 +23,9 @@ internal static class OfficeImagePngConverter {
         effective.Validate();
         cancellationToken = effective.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
+        var deep = new OfficeDeepSamples { Keep = effective.KeepDeepSamples };
+        effective = effective.WithAdditionalRetainedManagedBytes(0L);
+        effective.DeepSamples = deep;
         if (!OfficeRasterImageDecoder.TryDecode(imageBytes, effective, out OfficeRasterImage? image, out decodeInfo)) {
             if (effective.FrameIndex != 0) return false;
             if (!OfficeDibReader.TryDecode(imageBytes, effective, out image)) return false;
@@ -30,6 +33,10 @@ internal static class OfficeImagePngConverter {
         }
 
         if (image == null) return false;
+        if (decodeInfo.UsedCallerCodec) deep.Rgba = null; // The codec returned eight-bit pixels.
+        if (decodeInfo.Format == OfficeImageFormat.Png && imageBytes!.Length > 24) deep.SourceBits = imageBytes[24];
+        if (deep.SourceBits > 8) decodeInfo.DeepSourceBits = deep.SourceBits;
+        decodeInfo.KeptDeepSamples = deep.Rgba != null;
         bool orientationSwapsAxes = false;
         if (effective.ApplyExifOrientation && decodeInfo.Format == OfficeImageFormat.Webp && imageBytes != null) {
             OfficeImageOrientation orientation = OfficeRasterOrientation.ReadWebpOrientation(imageBytes, cancellationToken);
@@ -47,6 +54,7 @@ internal static class OfficeImagePngConverter {
         OfficeImageInfo? sourceInfo = null;
         if (imageBytes != null && OfficeImageReader.TryIdentify(imageBytes, null, cancellationToken, out OfficeImageInfo identified)) {
             sourceInfo = identified;
+            if (identified.JpegSampleBits > 8) decodeInfo.DeepSourceBits = identified.JpegSampleBits;
         }
 
         double? selectedDpiX = decodeInfo.Format == OfficeImageFormat.Tiff
@@ -71,6 +79,12 @@ internal static class OfficeImagePngConverter {
             double dpiX = encodeOptions.DpiX;
             encodeOptions.DpiX = encodeOptions.DpiY;
             encodeOptions.DpiY = dpiX;
+        }
+        if (deep.Rgba != null) {
+            // Engines store the samples again in their own way, so a fast PNG is enough.
+            encodeOptions.Effort = OfficeImageEncodingEffort.Fast;
+            pngBytes = OfficePngWriter.EncodeRgba64(image.Width, image.Height, deep.Rgba, encodeOptions, cancellationToken);
+            return true;
         }
         using var output = new System.IO.MemoryStream();
         OfficePngWriter.EncodeTo(image, output, encodeOptions, cancellationToken);
