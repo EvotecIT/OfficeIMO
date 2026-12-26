@@ -16,6 +16,8 @@ internal sealed class PdfColorFunctionResolutionContext {
     internal int ParsedFunctionNodes;
     internal long RetainedFunctionBytes;
     internal long RemainingCalculatorValidationWork;
+    // Many small images can name one large mask, and each result is as large as the mask.
+    internal long RemainingFineMaskPixels = 3L * OfficeIMO.Drawing.OfficeRasterGuards.MaxPixels;
     internal PdfIccProfileRetentionBudget IccProfileRetentionBudget { get; }
     internal Dictionary<PdfObject, Dictionary<long, PdfColorFunction>> FunctionCache { get; } =
         new Dictionary<PdfObject, Dictionary<long, PdfColorFunction>>(PdfColorSpaceFunctionResolver.PdfObjectReferenceComparer.Instance);
@@ -24,11 +26,15 @@ internal sealed class PdfColorFunctionResolutionContext {
 /// <summary>Resolves bounded PDF functions shared by content, image, and shading color projection.</summary>
 internal static partial class PdfColorSpaceFunctionResolver {
     private const int MaxFunctionDepth = 16;
-    private const int MaxParsedFunctionNodes = 1024;
+    private const int MaxParsedFunctionNodes = 8192;
     private const int MaxSampledInputs = 4;
     // Repeating gradients converted to CMYK need several hundred steps; the node limit bounds them.
     private const int MaxStitchingFunctions = MaxParsedFunctionNodes - 1;
+    // Up to this many parts, the node limit alone keeps the arrays of all stitching functions small.
+    private const int MaxUnchargedStitchingParts = 128;
     private const int MaxSuggestedSampleBreakpoints = 128;
+    // Parts can share one child, so their points add up long before the parsed nodes do.
+    private const int MaxMappedStitchingPoints = 262_144;
     private static readonly double[] DefaultC0 = { 0D };
     private static readonly double[] DefaultC1 = { 1D };
     [ThreadStatic]
@@ -467,6 +473,14 @@ internal static partial class PdfColorSpaceFunctionResolver {
             previous = bounds[index];
         }
 
+        // Shared arrays let a small file describe many large functions: count the bounds, encoding and children they keep.
+        if (functions.Items.Count > MaxUnchargedStitchingParts) {
+            long totalRetainedBytes = retainedFunctionBytes + functions.Items.Count * 4L * sizeof(double);
+            if (totalRetainedBytes > maxDecodedStreamBytes) {
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedStreamBytes), maxDecodedStreamBytes, totalRetainedBytes);
+            }
+            retainedFunctionBytes = totalRetainedBytes;
+        }
         var children = new PdfColorFunction[functions.Items.Count];
         for (int index = 0; index < children.Length; index++) {
             if (!TryCreateFunction(
@@ -535,7 +549,13 @@ internal static partial class PdfColorSpaceFunctionResolver {
         int childIndex = 0;
         bool selectsLeftEndpointFunction = bounds.Length > 0 && value == domain[0] && bounds[0] == domain[0];
         if (!selectsLeftEndpointFunction) {
-            while (childIndex < bounds.Length && value >= bounds[childIndex]) childIndex++;
+            // The child after the last bound that is not above the value; bounds are ordered.
+            int upper = bounds.Length;
+            while (childIndex < upper) {
+                int middle = childIndex + (upper - childIndex) / 2;
+                if (value >= bounds[middle]) childIndex = middle + 1;
+                else upper = middle;
+            }
         }
         double sourceStart = childIndex == 0 ? domain[0] : bounds[childIndex - 1];
         double sourceEnd = childIndex == bounds.Length ? domain[1] : bounds[childIndex];
@@ -587,19 +607,29 @@ internal static partial class PdfColorSpaceFunctionResolver {
         var result = new List<double>(bounds.Length + 8);
         result.AddRange(domain);
         result.AddRange(bounds);
+        long mappedPoints = 0L;
         for (int index = 0; index < children.Length; index++) {
             double encodedStart = encode[index * 2];
             double encodedEnd = encode[index * 2 + 1];
             if (encodedStart == encodedEnd) continue;
             double sourceStart = index == 0 ? domain[0] : bounds[index - 1];
             double sourceEnd = index == bounds.Length ? domain[1] : bounds[index];
+            mappedPoints += children[index].Breakpoints.Count;
+            if (mappedPoints > MaxMappedStitchingPoints) {
+                // The other breakpoints only refine the samples.
+                result.AddRange(requiredBreakpoints);
+                break;
+            }
             foreach (double childBreakpoint in children[index].Breakpoints) {
                 double input = PdfColorFunction.Interpolate(childBreakpoint, encodedStart, encodedEnd, sourceStart, sourceEnd);
                 if (IsFinite(input) && input > sourceStart && input < sourceEnd) result.Add(input);
             }
         }
-        return LimitSuggestedPoints(result, requiredBreakpoints);
+        return LimitSuggestedPoints(result, requiredBreakpoints, StitchingPointLimit(bounds));
     }
+
+    /// <summary>Every part of a stitching function needs its own points, however many parts there are.</summary>
+    private static int StitchingPointLimit(double[] bounds) => MaxSuggestedSampleBreakpoints + bounds.Length * 2;
 
     private static double[] CreateStitchingDiscontinuities(
         double[] domain,
@@ -609,19 +639,25 @@ internal static partial class PdfColorSpaceFunctionResolver {
         out bool hasCompleteDiscontinuities) {
         var result = new List<double>(bounds.Length + 8);
         result.AddRange(bounds);
+        long mappedPoints = 0L;
         for (int index = 0; index < children.Length; index++) {
             double encodedStart = encode[index * 2];
             double encodedEnd = encode[index * 2 + 1];
             if (encodedStart == encodedEnd) continue;
             double sourceStart = index == 0 ? domain[0] : bounds[index - 1];
             double sourceEnd = index == bounds.Length ? domain[1] : bounds[index];
+            mappedPoints += children[index].Discontinuities.Count;
+            if (mappedPoints > MaxMappedStitchingPoints) {
+                hasCompleteDiscontinuities = false;
+                return LimitSuggestedPoints(result, bounds, StitchingPointLimit(bounds));
+            }
             foreach (double childDiscontinuity in children[index].Discontinuities) {
                 double input = PdfColorFunction.Interpolate(childDiscontinuity, encodedStart, encodedEnd, sourceStart, sourceEnd);
                 if (IsFinite(input) && input >= sourceStart && input <= sourceEnd) result.Add(input);
             }
         }
         int reservedDomainBoundaries = domain.Count(boundary => !result.Contains(boundary));
-        int maximumDiscontinuities = MaxSuggestedSampleBreakpoints - reservedDomainBoundaries;
+        int maximumDiscontinuities = StitchingPointLimit(bounds) - reservedDomainBoundaries;
         hasCompleteDiscontinuities = result.Distinct().Count() <= maximumDiscontinuities;
         return LimitSuggestedPoints(
             result,

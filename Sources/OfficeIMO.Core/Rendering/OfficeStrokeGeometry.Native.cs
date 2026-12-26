@@ -66,7 +66,8 @@ internal static partial class OfficeStrokeGeometry {
             ChargePoints = options.ChargePoints
         };
 
-    private static bool TouchesPaintedDash(double phase, IReadOnlyList<double> pattern, double cycle) {
+    /// <summary>True when a dash pattern of an even number of lengths paints at this distance from its start.</summary>
+    internal static bool TouchesPaintedDash(double phase, IReadOnlyList<double> pattern, double cycle) {
         phase = AdvancePatternPosition(0D, phase, cycle);
         double position = 0D;
         for (int i = 0; i < pattern.Count; i++) {
