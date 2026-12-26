@@ -92,6 +92,20 @@ public class HiddenDataLinkedExifContracts {
     }
 
     [Theory]
+    [InlineData(34665)] // EXIF
+    [InlineData(34853)] // GPS
+    public void PrivateFieldsBehindARepeatedExifLinkAreReportedAndKept(int tag) {
+        byte[] page = TiffPage(8, 0, isPrivate: false, subDirectory: 158, extra: (tag, 4, 1, 164));
+        page[2 + 9 * 12] = (byte)tag; // The first link leads to an empty directory, the second to the private one.
+        page[3 + 9 * 12] = (byte)(tag >> 8);
+        byte[] source = new byte[] { 0x49, 0x49, 42, 0, 8, 0, 0, 0 }.Concat(page).Concat(new byte[6]).Concat(TiffPage(164, 0, isPrivate: true)).ToArray();
+
+        Assert.Null(Clean(source, out OfficeHiddenDataOutcome? outcome));
+
+        Assert.Equal(OfficeHiddenDataOutcome.Retained, outcome);
+    }
+
+    [Theory]
     [InlineData(-1)] // 0xFFFFFFFF
     [InlineData(158)] // Just past the end.
     [InlineData(157)] // The entry count crosses the end.

@@ -322,7 +322,10 @@ internal static class OfficeHiddenDataAssets {
     private static byte[]? TryStripPrivateImageMetadata(byte[] data, bool keepDigitalSourceType) {
         try {
             if (IsHeif(data)) return StripHeifMetadata(data, keepDigitalSourceType);
-            byte[] output = IsTiff(data) && OfficeImageMetadata.ReadTiffPages(data, CancellationToken.None).Count > 1
+            // Rewriting drops the links to directories the parser does not list, but would leave their values in the file.
+            bool isTiff = IsTiff(data);
+            if (isTiff && OfficeImageMetadata.HasUnlistedTiffMetadata(data, CancellationToken.None)) return null;
+            byte[] output = isTiff && OfficeImageMetadata.ReadTiffPages(data, CancellationToken.None).Count > 1
                 ? OfficeImageMetadata.RewriteTiffPages(data, Strip, CancellationToken.None)
                 : OfficeImageMetadata.Apply(data, Strip(OfficeImageMetadata.Read(data)));
             // Success is only reported for a picture in which nothing private is found any more.

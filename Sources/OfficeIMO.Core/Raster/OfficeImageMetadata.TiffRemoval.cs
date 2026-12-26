@@ -56,6 +56,7 @@ public sealed partial class OfficeImageMetadata {
             ulong count = ReadAt(directory, countSize);
             if (count > (ulong)(input.Length / entrySize)) throw new FormatException("A TIFF directory is out of range.");
             long entry = (long)directory + countSize;
+            var followed = new HashSet<ushort>(); // The parser reads the first link of a kind and skips repeated ones.
             for (ulong index = 0; index < count; index++, entry += entrySize) {
                 if ((index & 255) == 0) token.ThrowIfCancellationRequested();
                 var id = (ushort)ReadAt(entry, 2);
@@ -69,9 +70,10 @@ public sealed partial class OfficeImageMetadata {
                     if (values > (ulong)(input.Length / size)) throw new FormatException("A TIFF directory link is out of range.");
                     long at = entry + 4 + wordSize;
                     if (values * (ulong)size > (ulong)wordSize) at = ToOffset(ReadAt(at, wordSize));
+                    bool read = listed && exif && followed.Add(id) && values == 1 && type != 13 && type != 18;
                     for (ulong value = 0; value < values; value++) {
                         if ((value & 255) == 0) token.ThrowIfCancellationRequested();
-                        Add(ReadAt(at + (long)value * size, size), child, listed && exif && values == 1 && type != 13 && type != 18);
+                        Add(ReadAt(at + (long)value * size, size), child, read);
                     }
                 } else if (!listed && (kind != OfficeExifDirectory.Image || OfficeExifProfileCodec.IsTiffMetadataTag(id) && id is not (274 or 282 or 283 or 296 or 34675))) {
                     return true;
