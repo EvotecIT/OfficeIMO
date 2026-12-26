@@ -79,6 +79,24 @@ public sealed class HtmlFrameFontTests {
     }
 
     [Fact]
+    public void FormulaFontInSvgImageUsesTheImagesOwnMathFont() {
+        string Html(string? family) => Page("OpenSans-Bold.ttf", "Shared", Frame(FontFace("OpenSans-Bold.ttf", "'Cambria Math'")
+            + "<img src='data:image/svg+xml;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(
+                "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='30'>" + FontFace("SourceSerif4-Regular.otf", family ?? "'Cambria Math'")
+                + "<text y='22' font-size='20' font-family='" + (family ?? "math") + "'>" + Text + "</text></svg>")) + "'>"));
+        AssertSameOutput(Html(null), Html("Picture"));
+    }
+
+    [Fact]
+    public void RenamedFrameFontKeepsItsRealNameInPdf() {
+        string html = Page("OpenSans-Bold.ttf", "Shared", Frame(Page("SourceSerif4-Regular.otf", "Shared")));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions()).ToBytes());
+        string[] fonts = pdf.GetPage(1).Letters.Select(letter => letter.FontName!).Distinct().ToArray();
+        Assert.Contains(fonts, font => font.EndsWith("+SourceSerif4-Regular", StringComparison.Ordinal));
+        Assert.DoesNotContain(fonts, font => font.Contains("officeimo", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void LongFamilyNameInFrameStillSelectsItsFont() =>
         AssertSameOutput(
             Page("OpenSans-Bold.ttf", new string('L', 240), Frame(Page("SourceSerif4-Regular.otf", new string('L', 240)))),

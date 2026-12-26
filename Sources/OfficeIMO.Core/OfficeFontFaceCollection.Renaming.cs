@@ -56,7 +56,7 @@ public sealed partial class OfficeFontFaceCollection {
 
     /// <summary>Appends a content suffix. A name too long for a family request is cut, with a hash of the rest in its place.</summary>
     internal static string CreateGeneratedName(string name, string suffix) {
-        if (name.Length + suffix.Length <= OfficeFontFamilyParser.DefaultMaximumFamilyNameLength) return name + suffix;
+        if (suffix.Length == 0 || name.Length + suffix.Length <= OfficeFontFamilyParser.DefaultMaximumFamilyNameLength) return name + suffix;
         string ending = "_" + ShortHash(name.ToLowerInvariant()) + suffix;
         int length = OfficeFontFamilyParser.DefaultMaximumFamilyNameLength - ending.Length;
         if (char.IsHighSurrogate(name[length - 1])) length--;
