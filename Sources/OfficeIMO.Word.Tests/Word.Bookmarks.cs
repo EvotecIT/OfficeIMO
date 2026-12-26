@@ -10,6 +10,31 @@ namespace OfficeIMO.Tests {
     /// </summary>
     public partial class Word {
         [Fact]
+        public void BookmarksAndFieldsInNestedTablesAreListedOnce() {
+            using WordDocument document = WordDocument.Create();
+            Fill(document.AddTable(1, 2));
+            Fill(document.Sections[0].PageSetup.Header.AddTable(1, 2));
+
+            string[] names = { "Outer", "Middle", "Inner", "Second" };
+            Assert.Equal(names, document.Sections[0].Fields.Select(field => names.Single(name => field.Field.Contains(name, StringComparison.Ordinal))));
+            Assert.Equal(names, document.Sections[0].Headers.Default!.Fields.Select(field => names.Single(name => field.Field.Contains(name, StringComparison.Ordinal))));
+            Assert.Equal(names.Concat(names), document.Sections[0].Bookmarks.Select(bookmark => bookmark.Name));
+
+            static void Fill(WordTable outer) {
+                Mark(outer, "Outer");
+                WordTable middle = outer.Rows[0].Cells[0].AddTable(1, 1);
+                Mark(middle, "Middle");
+                Mark(middle.Rows[0].Cells[0].AddTable(1, 1), "Inner");
+                Mark(outer.Rows[0].Cells[1].AddTable(1, 1), "Second");
+            }
+
+            static void Mark(WordTable table, string name) {
+                table.Rows[0].Cells[0].Paragraphs[0].AddBookmark(name);
+                table.Rows[0].Cells[0].Paragraphs[0].AddField(WordFieldType.DocProperty, parameters: new List<string> { name });
+            }
+        }
+
+        [Fact]
         public void Test_CreatingWordDocumentWithBookmarks() {
             string filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithBookmarks.docx");
 

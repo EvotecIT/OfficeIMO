@@ -214,5 +214,33 @@ public sealed class PowerPointOdpTextTests {
         Assert.True(Assert.Single(boxes, box => box.Element.Value == "Results").Bounds.Width > OfficeLength.Points(100));
     }
 
+    [Fact]
+    public void NestedGroupsConvertUpToTheGroupDepthLimit() {
+        using (PowerPointDocument supported = LoadNestedGroups(100)) {
+            Assert.Equal(100, Assert.Single(supported.ToOdp().Slides).Element.Descendants(Draw + "g").Count());
+        }
+
+        using PowerPointDocument deeper = LoadNestedGroups(140);
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => deeper.ToOdp());
+        Assert.Equal("MaxGroupDepth", exception.LimitName);
+    }
+
+    private static PowerPointDocument LoadNestedGroups(int levels) {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        source.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Inner", Box(10, 10));
+        using var fixture = new PowerPointPptxFixture(source);
+        P.ShapeTree tree = fixture.Package.PresentationPart!.SlideParts.First().Slide!.CommonSlideData!.ShapeTree!;
+        DocumentFormat.OpenXml.OpenXmlElement content = tree.Elements<P.Shape>().Single();
+        content.Remove();
+        for (uint level = 0; level < levels; level++) {
+            content = new P.GroupShape(
+                new P.NonVisualGroupShapeProperties(new P.NonVisualDrawingProperties { Id = 1000U + level, Name = "Group" },
+                    new P.NonVisualGroupShapeDrawingProperties(), new P.ApplicationNonVisualDrawingProperties()),
+                new P.GroupShapeProperties(), content);
+        }
+        tree.Append(content);
+        return fixture.Load();
+    }
+
     private static OfficeRect Box(double left, double top) => new(OfficeLength.Points(left), OfficeLength.Points(top), OfficeLength.Points(120), OfficeLength.Points(30));
 }

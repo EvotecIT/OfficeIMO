@@ -132,7 +132,7 @@ namespace OfficeIMO.Excel {
                 secondaryValueId = secondaryValue.Child(C, "axId").UInt32Val() ?? ids.GetNextId();
 
                 if (secondaryCategory.IsNone) {
-                    plotArea.Append(CreateCategoryAxis(plotArea, secondaryCategoryId, secondaryValueId, secondaryCategoryPosition));
+                    CopyAxisLook(plotArea.Child(C, "catAx"), plotArea.Append(CreateCategoryAxis(plotArea, secondaryCategoryId, secondaryValueId, secondaryCategoryPosition, secondary: true)));
                 } else {
                     EnsureAxisId(secondaryCategory, secondaryCategoryId);
                     EnsureAxisPosition(secondaryCategory, secondaryCategoryPosition);
@@ -140,7 +140,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (secondaryValue.IsNone) {
-                    plotArea.Append(CreateValueAxis(plotArea, secondaryValueId, secondaryCategoryId, secondaryValuePosition));
+                    CopyAxisLook(plotArea.Child(C, "valAx"), plotArea.Append(CreateValueAxis(plotArea, secondaryValueId, secondaryCategoryId, secondaryValuePosition, secondary: true)));
                 } else {
                     EnsureAxisId(secondaryValue, secondaryValueId);
                     EnsureAxisPosition(secondaryValue, secondaryValuePosition);
@@ -149,6 +149,12 @@ namespace OfficeIMO.Excel {
             }
 
             return new AxisIdSet(primaryCategoryId, primaryValueId, secondaryCategoryId, secondaryValueId);
+        }
+
+        // An axis added to an existing chart gets the line and the text of the one beside it.
+        private static void CopyAxisLook(OfficeXmlNode source, OfficeXmlNode axis) {
+            foreach (string name in new[] { "spPr", "txPr" })
+                if (source.Child(C, name) is { IsNone: false } look) axis.InsertBefore(look.Clone(), axis.Child(C, "crossAx"));
         }
 
         // The first axis at this position, or the first axis at all when asked to fall back to it.

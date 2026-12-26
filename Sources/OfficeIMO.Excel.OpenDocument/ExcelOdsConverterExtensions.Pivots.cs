@@ -12,7 +12,8 @@ public static partial class ExcelOdsConverterExtensions {
         var authoredNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         List<ExcelPivotTableInfo> pivots = source.Sheets.SelectMany(sheet => sheet.GetPivotTables()).ToList();
         if (pivots.Count == 0) return 0;
-        var canonicalSheets = source.Sheets.ToDictionary(sheet => sheet.Name, sheet => sheet.Name, StringComparer.OrdinalIgnoreCase);
+        var canonicalSheets = source.Sheets.GroupBy(sheet => sheet.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.Key, StringComparer.OrdinalIgnoreCase);
         var neededHeaderRows = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);
         var neededRanges = new Dictionary<string, List<SpreadsheetRangeReference>>(StringComparer.Ordinal);
         foreach (ExcelPivotTableInfo pivot in pivots) {
@@ -211,8 +212,8 @@ public static partial class ExcelOdsConverterExtensions {
         }
         var generatedIndexes = generatedEntries.ToDictionary(pair => pair.Key,
             pair => new PivotRangeIndex(pair.Value), StringComparer.Ordinal);
-        var mergeIndexes = sheets.ToDictionary(pair => pair.Source.Name,
-            pair => new PivotRangeIndex(pair.Target.GetMergedRanges().Select(merge =>
+        var mergeIndexes = sheets.GroupBy(pair => pair.Source.Name, StringComparer.Ordinal).ToDictionary(group => group.Key,
+            group => new PivotRangeIndex(group.First().Target.GetMergedRanges().Select(merge =>
                 new PivotRangeIndex.Entry(merge.StartRow, merge.EndRow, merge.StartColumn, merge.EndColumn))),
             StringComparer.Ordinal);
         long remainingCollisionWork = 1_000_000;

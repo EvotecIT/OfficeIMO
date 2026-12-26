@@ -118,9 +118,11 @@ public class HiddenDataLinkedExifContracts {
         Assert.Throws<FormatException>(() => OfficeImageMetadata.ReadTiffPages(source, CancellationToken.None));
     }
 
-    [Fact]
-    public void CleaningATiffPageNeverDamagesTheColorProfileOfAnother() {
-        byte[] first = TiffPage(8, 158, isPrivate: false, extra: (34675, 7, 6, 158 + 142)); // Its profile is the artist of the second page.
+    [Theory]
+    [InlineData(34675, 7, 6)] // Color profile
+    [InlineData(282, 5, 1)] // Horizontal resolution
+    public void CleaningATiffPageNeverDamagesWhatAnotherKeeps(int tag, int type, int count) {
+        byte[] first = TiffPage(8, 158, isPrivate: false, extra: (tag, type, count, 158 + 142)); // Its value is the artist of the second page.
         byte[] source = new byte[] { 0x49, 0x49, 42, 0, 8, 0, 0, 0 }.Concat(first).Concat(TiffPage(158, 0, isPrivate: true)).ToArray();
 
         Assert.Null(Clean(source, out OfficeHiddenDataOutcome? outcome));

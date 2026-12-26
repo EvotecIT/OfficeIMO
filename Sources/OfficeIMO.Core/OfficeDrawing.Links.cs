@@ -21,7 +21,7 @@ public sealed partial class OfficeDrawing {
             } else if (element is OfficeDrawingEffectGroup effect) {
                 effect.InnerDrawing.RewriteLinks(rewrite, cancellationToken);
             } else if (element is OfficeDrawingTilingPattern pattern) {
-                pattern.InnerTile.RewriteLinks(rewrite, cancellationToken);
+                pattern.DetachTile().RewriteLinks(rewrite, cancellationToken);
             }
         }
     }

@@ -18,48 +18,6 @@ namespace OfficeIMO.Excel {
             OfficeOpenXmlThemeColorResolver.ResolveColor(solidFill,
                 ExcelThemeColorResolver.FindColorScheme(workbookPart.IsNone ? default : workbookPart.Theme.Root))?.ToArgbHex();
 
-        /// <summary>The axis line the image export draws: only one an axis line call set in this session.</summary>
-        private static OfficeXmlNode ImageExportAxisShapeProperties(OfficeXmlNode axis) =>
-            AxisShapePropertiesQuirk.AuthoredShapeProperties(axis);
-
-        /// <summary>
-        /// Earlier versions kept an axis line set in memory apart from the <c>c:spPr</c> the axis was loaded with: a later
-        /// axis line call edits the one it made, a new one goes next to a loaded one, and the image export draws only the
-        /// one made in memory. The table records which <c>c:spPr</c> an axis line call made, so output stays the same.
-        /// </summary>
-        private static class AxisShapePropertiesQuirk {
-            private static readonly ExcelNodeTable<object> Authored = new();
-
-            /// <summary>The axis' <c>c:spPr</c> made by an axis line call, or none.</summary>
-            internal static OfficeXmlNode AuthoredShapeProperties(OfficeXmlNode axis) {
-                foreach (OfficeXmlNode properties in axis.Children(ExcelChartXml.C, "spPr")) {
-                    if (Authored.Contains(properties)) return properties;
-                }
-                return OfficeXmlNode.None;
-            }
-
-            /// <summary>The axis' first <c>c:spPr</c> that no axis line call made, or none.</summary>
-            internal static OfficeXmlNode ChartShapeProperties(OfficeXmlNode axis) {
-                foreach (OfficeXmlNode properties in axis.Children(ExcelChartXml.C, "spPr")) {
-                    if (!Authored.Contains(properties)) return properties;
-                }
-                return OfficeXmlNode.None;
-            }
-
-            /// <summary>An axis <c>c:extLst</c> the axis code inserts before; earlier versions never found a loaded one.</summary>
-            internal static OfficeXmlNode GenericExtensionList(OfficeXmlNode axis) => OfficeXmlNode.None;
-
-            /// <summary>A new, detached <c>c:spPr</c> for an axis line.</summary>
-            internal static OfficeXmlNode NewAuthoredShapeProperties(OfficeXmlNode axis) {
-                OfficeXmlNode properties = axis.CreateElement(ExcelChartXml.C, "spPr");
-                Authored.Set(properties, Authored);
-                return properties;
-            }
-
-            /// <summary>Inserts the axis line's <c>c:spPr</c> before the reference, or last.</summary>
-            internal static void InsertAuthoredShapeProperties(OfficeXmlNode axis, OfficeXmlNode properties, OfficeXmlNode insertBefore) =>
-                axis.InsertBefore(properties, insertBefore);
-        }
     }
 
     public partial class ExcelDocument {

@@ -120,9 +120,9 @@ public sealed class PowerPointChartPlotSemanticsTests {
 
     [Theory]
     [InlineData(10D, null)]
-    [InlineData(0.5D, "A stack whose total is below 1 cannot be drawn on a logarithmic value axis.")]
+    [InlineData(-10D, "A stacked series with negative values cannot be drawn on a logarithmic value axis.")]
     public void StackedColumnsOnALogarithmicAxisDrawOrReportWhyNot(double firstValue, string? reason) {
-        string group = "<c:barChart><c:barDir val=\"col\"/><c:grouping val=\"stacked\"/><c:varyColors val=\"0\"/>" +
+        string group = "<c:barChart><c:barDir val=\"col\"/><c:grouping val=\"percentStacked\"/><c:varyColors val=\"0\"/>" +
             Series(0, "A", firstValue, 10, 10) + Series(1, "B", 90, 90, 90) +
             "<c:gapWidth val=\"150\"/><c:overlap val=\"100\"/><c:axId val=\"1\"/><c:axId val=\"2\"/></c:barChart>";
         using PowerPointDocument presentation = LoadChart(Chart(group,

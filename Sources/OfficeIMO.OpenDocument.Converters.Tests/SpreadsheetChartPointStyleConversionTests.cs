@@ -384,7 +384,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
     }
 
     [Fact]
-    public void ExcelPointInversionReportsWholeChartLoss() {
+    public void ExcelPointInversionBecomesThePointLook() {
         using ExcelDocument created = ExcelDocument.Create();
         created.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Loss", "Gain" }, new[] {
                 new OfficeSeries("Status", new[] { -3d, 4d })
@@ -394,14 +394,11 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
             native.AddChild(new C.DataPoint(new C.Index { Val = 0U },
                 new C.InvertIfNegative { Val = true }), true);
         });
-        ExcelChart chart = source.Sheets[0].Charts.Single();
-        Assert.False(chart.TryGetSnapshot(out _));
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
-        Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
-        Assert.Contains(result.Report.Mappings, mapping =>
-            mapping.Feature == "charts" && mapping.Status == OdfConversionMappingStatus.Unsupported &&
-            mapping.Count == 1);
+        // Office draws the inverted bar white with an outline in the text colour, which the target stores as the look of that point.
+        OfficeChartPointStyle inverted = Assert.Single(source.ConvertToOdsWithEvidence().Value.GetSheet("Summary")!.Charts).Series.Single().PointStyles![0]!;
+        Assert.Equal(OfficeColor.White, inverted.FillColor);
+        Assert.Equal(OfficeColor.Parse("#1B2433"), inverted.OutlineColor);
     }
 
     [Fact]

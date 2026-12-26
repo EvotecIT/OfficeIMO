@@ -14,9 +14,17 @@ internal sealed class LegacyXlsEditableChart {
         internal LegacyXlsChartMarkerFormat? Marker;
         internal LegacyXlsChartAttachedLabel? Labels;
         internal ushort? Order;
-        internal bool PointLabels, Smooth;
+        internal bool PointLabels, Smooth, CountsCategories;
         internal int? Point;
         internal readonly SortedDictionary<int, string> PointColors = new();
+    }
+
+    /// <summary>What the records of one axis say about its lines, tick marks and labels.</summary>
+    internal sealed class Axis {
+        internal readonly Dictionary<ushort, LegacyXlsChartLineFormat> Lines = new();
+        internal LegacyXlsChartTick? Tick;
+        internal LegacyXlsChartCategorySeriesRange? Categories;
+        internal LegacyXlsChartValueRange? Values;
     }
 
     /// <summary>The most points a chart series of an .xls workbook reads its own point colors for.</summary>
@@ -33,12 +41,13 @@ internal sealed class LegacyXlsEditableChart {
     private readonly LegacyXlsDrawingAnchor _anchor;
     private readonly Dictionary<(OfficeChartAxisGroup, ushort), string> _axisTitles;
     private readonly HashSet<OfficeChartAxisGroup> _reversedCategories;
+    private readonly Dictionary<(OfficeChartAxisGroup, ushort), Axis> _axisLooks;
 
     private LegacyXlsEditableChart(ExcelChartOptions options, OfficeChartType type, ExcelChartSeriesRange[] ranges,
         Series[] series, Dictionary<(OfficeChartAxisGroup, ushort), LegacyXlsChartValueRange> axes,
         OfficeChartLegendPosition? legend, LegacyXlsChartBarOptions? bar, LegacyXlsChartSheetProperties? properties,
         LegacyXlsDrawingAnchor anchor, Dictionary<(OfficeChartAxisGroup, ushort), string> axisTitles,
-        HashSet<OfficeChartAxisGroup> reversedCategories) {
+        HashSet<OfficeChartAxisGroup> reversedCategories, Dictionary<(OfficeChartAxisGroup, ushort), Axis> axisLooks) {
         _options = options;
         _type = type;
         _ranges = ranges;
@@ -50,6 +59,7 @@ internal sealed class LegacyXlsEditableChart {
         _anchor = anchor;
         _axisTitles = axisTitles;
         _reversedCategories = reversedCategories;
+        _axisLooks = axisLooks;
     }
 
     internal static LegacyXlsEditableChart? TryCreate(LegacyXlsEmbeddedChart chart, ExcelSheet sheet, LegacyXlsDrawingAnchor anchor) {
@@ -71,6 +81,9 @@ internal sealed class LegacyXlsEditableChart {
         var series = new List<Series>();
         var axisTitles = new Dictionary<(OfficeChartAxisGroup, ushort), string>();
         var reversedCategories = new HashSet<OfficeChartAxisGroup>();
+        var axisLooks = new Dictionary<(OfficeChartAxisGroup, ushort), Axis>();
+        Axis? look = null;
+        ushort? axisLine = null;
         int textDepth = -1;
         OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary;
         ushort axis = 0;
@@ -99,7 +112,17 @@ internal sealed class LegacyXlsEditableChart {
                 if (record.AxisParent.Value > 1) return null;
                 axisGroup = record.AxisParent.Value == 0 ? OfficeChartAxisGroup.Primary : OfficeChartAxisGroup.Secondary;
             }
-            if (record.AxisType.HasValue) axis = record.AxisType.Value;
+            if (record.AxisType.HasValue) {
+                axis = record.AxisType.Value;
+                axisLooks[(axisGroup, axis)] = look = new Axis();
+            }
+            if (look != null) {
+                look.Tick ??= record.Tick;
+                look.Categories ??= record.CategorySeriesRange;
+                look.Values ??= record.ValueRange;
+                if (record.LineFormat is { } axisLineFormat && axisLine is ushort target) look.Lines[target] = axisLineFormat;
+                if (record.LineFormat != null || record.AxisLineFormat != null) axisLine = record.AxisLineFormat?.TargetId;
+            }
             if (record.ValueRange is { } scale) axes[(axisGroup, axis)] = scale;
             if (record.CategorySeriesRange is { Reversed: true } && axis == 0) reversedCategories.Add(axisGroup);
             // Data labels set for a whole chart group, rather than per series, are not projected.
@@ -132,9 +155,18 @@ internal sealed class LegacyXlsEditableChart {
         }
 
         if (series.Count == 0 || groups.Count == 0 || series.Any(item => item.GroupIndex == null
-            || !groups.ContainsKey(item.GroupIndex.Value) || item.Categories == null || item.Values == null))
+            || !groups.ContainsKey(item.GroupIndex.Value) || item.Categories == null && !item.CountsCategories || item.Values == null))
             return null;
         var primary = groups.OrderBy(entry => entry.Key).First().Value;
+        // Excel shows the categories of the first series that has them, and counts the points when none does.
+        string? sharedCategories = primary.Type == OfficeChartType.Scatter ? null : series.FirstOrDefault(item => item.Categories != null)?.Categories;
+        if (sharedCategories != null)
+            foreach (Series item in series.Where(item => item.Categories == null)) {
+                item.Categories = sharedCategories;
+                item.CountsCategories = false;
+            }
+        else if (primary.Type != OfficeChartType.Scatter)
+            sharedCategories = series[0].Values;
         if (groups.Count > 1 && groups.Values.Any(group => group.Type is OfficeChartType.Pie or OfficeChartType.Scatter
                 or OfficeChartType.BarClustered or OfficeChartType.BarStacked or OfficeChartType.BarStacked100))
             return null;
@@ -143,7 +175,9 @@ internal sealed class LegacyXlsEditableChart {
             || !InPlotOrder(series))
             return null;
 
-        var ranges = series.Select(item => new ExcelChartSeriesRange(item.Name ?? "", item.Categories!, item.Values!)).ToArray();
+        var ranges = series.Select(item => new ExcelChartSeriesRange(item.Name ?? "",
+            // The cells stand in for counted categories until the chart is written.
+            item.Categories ?? sharedCategories ?? item.Values!, item.Values!)).ToArray();
         var options = new ExcelChartOptions {
             Title = title,
             Row = anchor.StartRow + 1,
@@ -165,19 +199,21 @@ internal sealed class LegacyXlsEditableChart {
                         AxisGroup = group.Axis
                     };
                 }).ToArray();
-                options.CachedData = new OfficeChartData(values.Categories, editable);
+                options.CachedData = new OfficeChartData(series[0].CountsCategories
+                    ? values.Categories.Select((_, index) => (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)) : values.Categories, editable);
             }
         } catch (ArgumentException) {
             return null;
         }
 
         return new LegacyXlsEditableChart(options, primary.Type, ranges, series.ToArray(), axes, legend, primary.Bar, properties, anchor,
-            axisTitles, reversedCategories);
+            axisTitles, reversedCategories, axisLooks);
     }
 
     internal void Write(ExcelSheet sheet) {
         ExcelChart chart = sheet.AddChart(_type, ExcelChartDataRange.From(_ranges), _options);
-        chart.ApplyLegacyChartMetadata(_series.Select(series => series.NameFormula).ToArray(), _bar, _properties, _anchor, _legend.HasValue);
+        chart.ApplyLegacyChartMetadata(_series.Select(series => series.NameFormula).ToArray(), _bar, _properties, _anchor, _legend.HasValue,
+            _series.Select(series => series.CountsCategories).ToArray());
         if (_legend.HasValue) chart.SetLegend(_legend, overlay: false);
 
         for (int index = 0; index < _series.Length; index++) {
@@ -226,6 +262,7 @@ internal sealed class LegacyXlsEditableChart {
                 chart.SetValueAxisScale(minimum, maximum, majorUnit, minorUnit, reverseOrder: value.Reversed, axisGroup: group);
             }
         }
+        chart.ApplyLegacyAxes(_axisLooks);
     }
 
     private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
@@ -263,7 +300,11 @@ internal sealed class LegacyXlsEditableChart {
             switch (link.SourceId) {
                 case 0: series.NameFormula = link.FormulaText; break;
                 case 1: series.Values = link.FormulaText; break;
-                case 2: series.Categories = link.FormulaText; break;
+                case 2:
+                    series.Categories = link.FormulaText;
+                    // Excel generates the categories itself (0), or none were entered (1).
+                    series.CountsCategories = link.ReferenceType is 0 or 1 && link.FormulaByteCount == 0;
+                    break;
             }
         }
         if (record.SeriesText != null && series.Name == null) series.Name = record.SeriesText;

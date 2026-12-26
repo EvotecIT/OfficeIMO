@@ -3,15 +3,19 @@ using System.Text.RegularExpressions;
 namespace OfficeIMO.Html;
 
 internal static partial class HtmlNormalizer {
-    private static string NormalizeCssUrls(string css, Uri? baseUri, HtmlUrlPolicy policy, HtmlConversionLimits limits, CancellationToken cancellationToken,
-        bool trimOuterWhitespace = false, bool keepFragments = false) {
+    // Each level of stylesheets inside stylesheets makes the text longer, so real ones do not nest further.
+    private const int MaxEmbeddedImportDepth = 4;
+
+    private static string NormalizeCssUrls(string css, Uri? baseUri, HtmlNormalizationOptions options, CancellationToken cancellationToken,
+        bool trimOuterWhitespace = false, bool keepFragments = false, int importDepth = 0) {
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(css)) {
             return string.Empty;
         }
 
-        using var builder = new HtmlConversionSourceWriter.BoundedWriter(limits, cancellationToken, trimOuterWhitespace);
-        new CssUrlRewriter(css, baseUri, policy, builder, cancellationToken, keepFragments).Rewrite();
+        options.CssBudget!.ReserveOrThrow(css);
+        using var builder = new HtmlConversionSourceWriter.BoundedWriter(options.Limits, cancellationToken, trimOuterWhitespace);
+        new CssUrlRewriter(css, baseUri, options, builder, cancellationToken, keepFragments, importDepth).Rewrite();
         return builder.ToString();
     }
 
@@ -26,22 +30,26 @@ internal static partial class HtmlNormalizer {
         private readonly string _css;
         private readonly Uri? _baseUri;
         private readonly HtmlUrlPolicy _policy;
+        private readonly HtmlNormalizationOptions _options;
         private readonly HtmlConversionSourceWriter.BoundedWriter _output;
         private readonly CancellationToken _cancellationToken;
         private readonly bool _keepFragments;
+        private readonly int _importDepth;
         private readonly Stack<Function> _functions = new Stack<Function>();
         private int _imageSets;
         private bool _passesValueOn;
         private int _written;
 
-        internal CssUrlRewriter(string css, Uri? baseUri, HtmlUrlPolicy policy, HtmlConversionSourceWriter.BoundedWriter output,
-            CancellationToken cancellationToken, bool keepFragments) {
+        internal CssUrlRewriter(string css, Uri? baseUri, HtmlNormalizationOptions options,
+            HtmlConversionSourceWriter.BoundedWriter output, CancellationToken cancellationToken, bool keepFragments, int importDepth) {
             _css = css;
             _baseUri = baseUri;
-            _policy = policy;
+            _policy = GetResourceUrlPolicy(options);
+            _options = options;
             _output = output;
             _cancellationToken = cancellationToken;
             _keepFragments = keepFragments;
+            _importDepth = importDepth;
         }
 
         internal void Rewrite() {
@@ -102,7 +110,7 @@ internal static partial class HtmlNormalizer {
             if (_css[cursor] == '"' || _css[cursor] == '\'') {
                 CssString text = FindStringEnd(cursor);
                 if (text.IsBroken) return DropImportAddress(cursor);
-                ReplaceString(text, Resolve(text.Source));
+                ReplaceString(text, ResolveImport(text.Source));
                 return text.End;
             }
 
@@ -118,7 +126,7 @@ internal static partial class HtmlNormalizer {
                 end++;
             }
 
-            if (end > cursor) Replace(cursor, end, EscapeCssString(Resolve(_css.Substring(cursor, end - cursor))));
+            if (end > cursor) Replace(cursor, end, EscapeCssString(ResolveImport(_css.Substring(cursor, end - cursor))));
             return end;
         }
 
@@ -173,7 +181,7 @@ internal static partial class HtmlNormalizer {
                 int close = SkipWhitespaceAndComments(text.End);
                 bool hasMore = close < _css.Length && _css[close] != ')';
                 if (hasMore && isImport) return DropImportAddress(nameStart);
-                string quoted = Resolve(text.Source);
+                string quoted = isImport ? ResolveImport(text.Source) : Resolve(text.Source);
                 if (hasMore || (isImport && close < _css.Length)) {
                     ReplaceString(text, quoted);
                     Open(Function.Other);
@@ -206,7 +214,7 @@ internal static partial class HtmlNormalizer {
             string source = _css.Substring(cursor, sourceEnd - cursor);
             if (!isAddress && isImport) return DropImportAddress(nameStart);
             if (!isAddress || source.Length == 0) return after;
-            string resolved = Resolve(source);
+            string resolved = isImport ? ResolveImport(source) : Resolve(source);
             if (isImport && end < _css.Length && resolved.IndexOfAny(CssUrlQuotedCharacters) < 0) {
                 Replace(cursor, cursor + source.Length, resolved);
             } else {
@@ -251,6 +259,24 @@ internal static partial class HtmlNormalizer {
             string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(DecodeCssEscapes(source), _baseUri, _policy);
             _cancellationToken.ThrowIfCancellationRequested();
             return resolved;
+        }
+
+        /// <summary>
+        /// Resolves the address of an imported stylesheet. One that is written into a data address has addresses of its
+        /// own, so its text goes through the same policy and is written again in the form that was checked.
+        /// </summary>
+        private string ResolveImport(string source) {
+            string resolved = Resolve(source);
+            if (!resolved.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) return resolved;
+            int fragment = resolved.IndexOf('#');
+            if (_importDepth >= MaxEmbeddedImportDepth
+                || !HtmlDataUri.TryParse(fragment < 0 ? resolved : resolved.Substring(0, fragment), out HtmlDataUri data)
+                || !string.Equals(data.MediaType, "text/css", StringComparison.OrdinalIgnoreCase)
+                || !data.TryDecodeBytes(out byte[] bytes)
+                || !HtmlTextEncodingResolver.Default.TryDecodeCss(bytes, data.Metadata, out string css)) return string.Empty;
+            string safe = NormalizeCssUrls(css, null, _options, _cancellationToken, importDepth: _importDepth + 1);
+            return safe.Length == 0 ? string.Empty
+                : "data:text/css;charset=utf-8;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(safe));
         }
 
         private static bool IsRemoteAddress(string source) {

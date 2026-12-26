@@ -122,18 +122,18 @@ public class PdfRewritePreservationTests {
     }
 
     [Fact]
-    public void DeeplyNestedXmpPropertyIsCanonicalizedWithoutRecursion() {
-        // Deep enough to overflow a recursive walk, and still inside the XMP size limit.
-        const int depth = 20_000;
-        string packet = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
+    public void XmpPropertyIsCanonicalizedUpToTheDepthLimit() {
+        // The property lies three levels deep, and packets are read up to level 256.
+        const int depth = 253;
+        string rights = PdfReadDocument.GetXmpProperties(Packet(depth))!["{http://purl.org/dc/elements/1.1/}rights"];
+
+        Assert.EndsWith("T1:x" + new string('e', depth + 1), rights, StringComparison.Ordinal);
+        Assert.Null(PdfReadDocument.GetXmpProperties(Packet(depth + 1)));
+
+        static string Packet(int depth) => "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
             "<rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:rights>" +
             string.Concat(Enumerable.Repeat("<a>", depth)) + "x" + string.Concat(Enumerable.Repeat("</a>", depth)) +
             "</dc:rights></rdf:Description></rdf:RDF></x:xmpmeta>";
-        Assert.True(packet.Length < PdfReadDocument.MaxXmpMetadataBytes);
-
-        string rights = PdfReadDocument.GetXmpProperties(packet)!["{http://purl.org/dc/elements/1.1/}rights"];
-
-        Assert.EndsWith("T1:x" + new string('e', depth + 1), rights, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public class PdfRewritePreservationTests {
     [Fact]
     public void NestedXmpDescriptionsAreCanonicalizedOnceWithTheirProperty() {
         // Each nested description lies inside the value of the property around it, which already covers it.
-        const int depth = 1_000;
+        const int depth = 100;
         string packet = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
             string.Concat(Enumerable.Repeat("<rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:rights>", depth)) + "x" +
             string.Concat(Enumerable.Repeat("</dc:rights></rdf:Description>", depth)) + "</rdf:RDF></x:xmpmeta>";

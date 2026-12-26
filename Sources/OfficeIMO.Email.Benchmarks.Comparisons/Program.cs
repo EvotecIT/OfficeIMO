@@ -1,6 +1,7 @@
 using System.Text.Json;
 using BenchmarkDotNet.Running;
 using OfficeIMO.Email.Benchmarks.Comparisons;
+using OfficeIMO.Email.Benchmarks.Comparisons.ParserComparison;
 
 if (args.Length > 0 && args[0] == "--mailbox-migration-scale") {
     Environment.ExitCode = ThunderbirdMailboxScaleProbe.Run(args.Skip(1).ToArray());
@@ -14,6 +15,11 @@ if (args.Length > 0 && string.Equals(args[0], "--evidence-probe", StringComparis
 
 if (args.Length > 0 && string.Equals(args[0], "--evidence", StringComparison.OrdinalIgnoreCase)) {
     Environment.ExitCode = EmailMimeEvidenceRunner.RunEvidence(args.Skip(1).ToArray());
+    return;
+}
+
+if (args.Length > 0 && args[0] == "compare-parsers") {
+    Environment.ExitCode = ParserComparisonRunner.Run(args.Skip(1).ToArray());
     return;
 }
 

@@ -16,7 +16,7 @@ public static partial class OfficeChartDrawingRenderer {
     /// Serial dates that go in or come out count from the first day of the chart's own date system.
     /// </summary>
     internal sealed class DateSlots {
-        private const double LastSerial = 2958465D;
+        private const double FirstSerial = -657434D, LastSerial = 2958465D;
         private readonly DateTime _first;
         private readonly OfficeChartDateUnit _unit;
         private readonly OfficeChartDateAxis _axis;
@@ -36,6 +36,9 @@ public static partial class OfficeChartDrawingRenderer {
         internal int[] Slots { get; }
 
         internal int Count { get; }
+
+        /// <summary>The slot of the first calendar day, where Office crosses an axis whose dates start before it; zero on other axes.</summary>
+        internal int CalendarSlot => _first.ToOADate() < 0D ? Math.Min(Count, GetSlot(_first, DateTime.FromOADate(0D), _unit)) : 0;
 
         /// <summary>The serial date that starts the slot of every category; not a number without a date.</summary>
         internal double[] Serials { get; }
@@ -58,7 +61,7 @@ public static partial class OfficeChartDrawingRenderer {
             for (int index = 0; index < places.Length; index++) {
                 if (string.IsNullOrWhiteSpace(categories[index])) continue;
                 if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(categories[index], NumberStyles.Float, CultureInfo.InvariantCulture, out double serial) ||
-                    !(serial + offset >= 0D) || serial + offset >= 2958466D) return null;
+                    !(serial + offset >= FirstSerial) || serial + offset >= 2958466D) return null;
                 places[index] = DateTime.FromOADate(Math.Floor(serial + offset));
             }
             DateTime[] dates = places.Where(date => date.HasValue).Select(date => date!.Value).ToArray();
@@ -77,14 +80,14 @@ public static partial class OfficeChartDrawingRenderer {
             unit == OfficeChartDateUnit.Days ? date : new DateTime(date.Year, unit == OfficeChartDateUnit.Months ? date.Month : 1, 1);
 
         private static DateTime? ToDate(double? serial) => serial is double value && IsFiniteChartValue(value)
-            ? DateTime.FromOADate(Math.Floor(Math.Max(0D, Math.Min(LastSerial, value)))) : null;
+            ? DateTime.FromOADate(Math.Floor(Math.Max(FirstSerial, Math.Min(LastSerial, value)))) : null;
 
         private static DateTime AddUnits(DateTime date, double units, OfficeChartDateUnit unit) {
             if (!(Math.Abs(units) >= 1D)) return date;
             if (unit == OfficeChartDateUnit.Days)
-                return DateTime.FromOADate(Math.Max(0D, Math.Min(LastSerial, date.ToOADate() + Math.Truncate(units))));
+                return DateTime.FromOADate(Math.Max(Math.Min(0D, date.ToOADate()), Math.Min(LastSerial, date.ToOADate() + Math.Truncate(units))));
             double steps = Math.Truncate(Math.Max(-1E6D, Math.Min(1E6D, units))) * (unit == OfficeChartDateUnit.Years ? 12D : 1D);
-            int month = (int)Math.Max(1900D * 12D, Math.Min(9999D * 12D + 11D, date.Year * 12D + date.Month - 1D + steps));
+            int month = (int)Math.Max(Math.Min(1900D * 12D, date.Year * 12D + date.Month - 1D), Math.Min(9999D * 12D + 11D, date.Year * 12D + date.Month - 1D + steps));
             return new DateTime(month / 12, month % 12 + 1, Math.Min(date.Day, DateTime.DaysInMonth(month / 12, month % 12 + 1)));
         }
 
@@ -96,7 +99,7 @@ public static partial class OfficeChartDrawingRenderer {
         internal double GetPosition(double serial) {
             if (_unit == OfficeChartDateUnit.Days) return serial - ToSerial(_first);
             serial += _offset;
-            if (!(serial >= 0D && serial < LastSerial + 1D)) return double.NaN;
+            if (!(serial >= FirstSerial && serial < LastSerial + 1D)) return double.NaN;
             DateTime date = DateTime.FromOADate(serial);
             double passed = _unit == OfficeChartDateUnit.Months
                 ? (date.Day - 1D) / DateTime.DaysInMonth(date.Year, date.Month)
@@ -118,7 +121,7 @@ public static partial class OfficeChartDrawingRenderer {
             _ => date.Year - first.Year
         };
 
-        internal double GetSlot(double serial) => serial + _offset >= 0D && serial + _offset < 2958466D
+        internal double GetSlot(double serial) => serial + _offset >= FirstSerial && serial + _offset < 2958466D
             ? Math.Max(0, Math.Min(Count - 1, GetSlot(_first, DateTime.FromOADate(Math.Floor(serial + _offset)), _unit))) : 0D;
 
         /// <summary>The slots that start a label step, up to and including the end of the axis.</summary>
@@ -175,6 +178,8 @@ public static partial class OfficeChartDrawingRenderer {
                 OfficeChartDateUnit.Months => _first.AddMonths(slot),
                 _ => _first.AddYears(slot)
             };
+            // Days before the calendar have no names.
+            if (date.ToOADate() < 0D) return string.Empty;
             double serial = ToSerial(date);
             return TryFormatDataLabelValue(serial, _axis.NumberFormat, out string? text, _offset != 0D) ? text! : serial.ToString("0", LabelCulture);
         }

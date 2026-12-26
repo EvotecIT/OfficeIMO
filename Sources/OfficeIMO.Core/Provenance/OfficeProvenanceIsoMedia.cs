@@ -40,7 +40,7 @@ internal static class OfficeProvenanceIsoMedia {
     private const int UserTypeLength = 16;
 
     /// <summary>C2PA Technical Specification 2.2, A.5.1.1.</summary>
-    private static readonly byte[] C2paUserType = {
+    internal static readonly byte[] C2paUserType = {
         0xD8, 0xFE, 0xC3, 0xD6, 0x1B, 0x0E, 0x48, 0x3C, 0x92, 0x97, 0x58, 0x28, 0x87, 0x7E, 0xC4, 0x81
     };
 
@@ -85,6 +85,10 @@ internal static class OfficeProvenanceIsoMedia {
         }
         return boxes;
     }
+
+    /// <summary>Where the boxes inside a box start. The metadata box begins with a version field, except in QuickTime files.</summary>
+    internal static long GetChildOffset(Stream stream, OfficeIsoMediaBox box, CancellationToken cancellationToken) => box.DataOffset + (box.Type == "meta" && box.EndOffset - box.DataOffset >= 8 &&
+        !OfficeProvenanceBinary.MatchesAscii(Read(stream, box.DataOffset, 8, cancellationToken), 4, "hdlr") ? 4 : 0);
 
     /// <summary>Whether a box is a C2PA box.</summary>
     internal static bool IsCredential(Stream stream, OfficeIsoMediaBox box, CancellationToken cancellationToken) => box.Type == "uuid" && box.EndOffset - box.DataOffset >= UserTypeLength &&

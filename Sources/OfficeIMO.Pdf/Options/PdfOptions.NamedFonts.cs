@@ -47,7 +47,7 @@ public sealed partial class PdfCreateOptions {
     internal bool TryRegisterNamedFontFamily(PdfEmbeddedFontFamily fontFamily) {
         Guard.NotNull(fontFamily, nameof(fontFamily));
         string key = NormalizeNamedFontFamilyKey(fontFamily.FamilyName);
-        if ((_namedFontFamilies?.Count ?? 0) >= MaximumNamedFontFamilies
+        if (!PdfBlankSpaceFont.IsBlankFont(fontFamily) && CountNamedFontFamilies() >= MaximumNamedFontFamilies
             && _namedFontFamilies?.ContainsKey(key) != true) {
             return false;
         }
@@ -56,6 +56,11 @@ public sealed partial class PdfCreateOptions {
         RemoveNamedFontProgramCache(key);
         return true;
     }
+
+    // Only a full registry needs the exact number, without the fonts for blank spaces.
+    private int CountNamedFontFamilies() => _namedFontFamilies == null ? 0
+        : _namedFontFamilies.Count < MaximumNamedFontFamilies ? _namedFontFamilies.Count
+        : _namedFontFamilies.Values.Count(family => !PdfBlankSpaceFont.IsBlankFont(family));
 
     /// <summary>
     /// Loads and registers the first installed family in an Office/CSS family list.

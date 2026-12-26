@@ -52,6 +52,20 @@ public sealed class MarkdownAllSeverityBatch12SecurityTests {
         Assert.Single(MarkdownDocument.Parse(BuildNestedList(3), options).Blocks);
     }
 
+    [Theory]
+    [InlineData("- ")]
+    [InlineData("1. ")]
+    [InlineData("- [ ] ")]
+    public void MarkdownReader_CountsListMarkersOnOneLineTowardTheNestingDepth(string marker) {
+        string Markers(int count) => string.Concat(Enumerable.Repeat(marker, count)) + "text";
+
+        OfficeLimitExceededException exception = RunOnSmallStack(() => Assert.Throws<OfficeLimitExceededException>(
+            () => MarkdownDocument.Parse(Markers(100))));
+
+        Assert.Equal("MaxNestingDepth", exception.LimitName);
+        Assert.Contains("text", RunOnSmallStack(() => MarkdownDocument.Parse(Markers(64)).ToHtml()), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void MarkdownReader_DeepListInQuoteKeepsItsNestingAndSourceLines() {
         const int levels = 48;

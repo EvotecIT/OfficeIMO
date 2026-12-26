@@ -100,14 +100,14 @@ public static partial class OfficeChartDrawingRenderer {
         double? displayUnitDivisor = horizontalValueAxis ? layout.HorizontalAxisDisplayUnitDivisor : layout.VerticalAxisDisplayUnitDivisor;
         double widest = 0D;
         for (int i = 0; i < valueTicks.Count; i++) {
-            string label = FormatAxisValue(GetAxisSourceValue(valueTicks[i], layout, horizontalValueAxis), layout, percentDefault, numberFormat, displayUnitDivisor);
+            string label = FormatAxisLabel(GetAxisSourceValue(valueTicks[i], layout, horizontalValueAxis), layout, percentDefault, numberFormat, displayUnitDivisor);
             widest = Math.Max(widest, MeasureAxisLabelWidth(label, layout));
         }
 
         if (valueTicks.Count == 0) {
             widest = Math.Max(
-                MeasureAxisLabelWidth(FormatAxisValue(GetAxisSourceValue(valueRange.Min, layout, horizontalValueAxis), layout, percentDefault, numberFormat, displayUnitDivisor), layout),
-                MeasureAxisLabelWidth(FormatAxisValue(GetAxisSourceValue(valueRange.Max, layout, horizontalValueAxis), layout, percentDefault, numberFormat, displayUnitDivisor), layout));
+                MeasureAxisLabelWidth(FormatAxisLabel(GetAxisSourceValue(valueRange.Min, layout, horizontalValueAxis), layout, percentDefault, numberFormat, displayUnitDivisor), layout),
+                MeasureAxisLabelWidth(FormatAxisLabel(GetAxisSourceValue(valueRange.Max, layout, horizontalValueAxis), layout, percentDefault, numberFormat, displayUnitDivisor), layout));
         }
 
         return ClampAxisLabelWidth(widest + AxisLabelHorizontalPadding, minimumWidth);

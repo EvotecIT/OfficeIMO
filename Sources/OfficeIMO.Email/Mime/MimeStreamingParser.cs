@@ -107,15 +107,17 @@ internal sealed class MimeStreamingParser {
             string? childPreferredBodyContentId = isRelated
                 ? MimeParser.TrimAngleBrackets(contentType.GetParameter("start"))
                 : preferredBodyContentId;
+            int defaultRelatedRoot = isRelated && string.IsNullOrWhiteSpace(childPreferredBodyContentId)
+                ? MimeParser.FindDefaultRelatedRoot(contentType, parts.Count, index => ReadPartType(parts[index], location))
+                : -1;
             for (int index = 0; index < parts.Count; index++) {
                 Segment part = parts[index];
                 string partLocation = string.Concat(location, "/part[",
                     index.ToString(CultureInfo.InvariantCulture), "]");
                 HeaderSection child = ReadHeaders(part.Start, part.End, partLocation);
                 string? partPreferredBodyContentId = childPreferredBodyContentId;
-                bool partIsDefaultRelatedRoot = isRelated && index == 0 &&
-                    string.IsNullOrWhiteSpace(childPreferredBodyContentId);
-                if (isRelated && string.IsNullOrWhiteSpace(partPreferredBodyContentId) && index == 0) {
+                bool partIsDefaultRelatedRoot = index == defaultRelatedRoot;
+                if (partIsDefaultRelatedRoot) {
                     partPreferredBodyContentId = MimeParser.TrimAngleBrackets(
                         MimeHeaderParser.GetValue(child.Headers, "Content-ID"));
                 }
@@ -167,13 +169,19 @@ internal sealed class MimeStreamingParser {
         }
     }
 
-    private HeaderSection ReadHeaders(long start, long end, string location) {
+    private string ReadPartType(Segment part, string location) {
+        // The part is read again with its own diagnostics.
+        var ignored = new List<EmailDiagnostic>();
+        return MimeValueParser.ParseContentType(ReadHeaders(part.Start, part.End, location, ignored).Headers, "text/plain", ignored, location).Value;
+    }
+
+    private HeaderSection ReadHeaders(long start, long end, string location, IList<EmailDiagnostic>? diagnostics = null) {
         _input.Position = start;
         byte[] bytes = MimeHeaderParser.CaptureBlock((buffer, offset, count) =>
-            _input.Read(buffer, offset, (int)Math.Min(count, end - _input.Position)), _options.MaxHeaderBytes, _cancellationToken, out int length);
+            _input.Read(buffer, offset, (int)Math.Min(count, end - _input.Position)), _options.MaxHeaderBytes, _cancellationToken, out int length, hasBody: true);
         if (_sourceParts != null) _budget.CountDecodedPropertyBytes(length);
         var headers = new List<EmailHeader>();
-        int bodyOffset = MimeHeaderParser.Parse(bytes, 0, length, _options, headers, _diagnostics, location);
+        int bodyOffset = MimeHeaderParser.Parse(bytes, 0, length, _options, headers, diagnostics ?? _diagnostics, location);
         return new HeaderSection(start, headers, checked(start + bodyOffset));
     }
 

@@ -34,6 +34,7 @@ namespace OfficeIMO.OpenXml.Internal {
             var series = new List<Series>();
             var stackedLayers = new HashSet<(OfficeChartType Kind, OfficeChartAxisGroup AxisGroup)>();
             IReadOnlyList<string>? categories = null;
+            bool generatedCategories = false;
             for (int index = 0; index < layers.Count; index++) {
                 var layer = layers[index];
                 if (layer.NamespaceId != NsC || layer.LocalName is not ("barChart" or "lineChart" or "areaChart" or "radarChart" or
@@ -79,8 +80,14 @@ namespace OfficeIMO.OpenXml.Internal {
                         OfficeOpenXmlChartFidelityScope.Record(item.UnsupportedAppearance!.TrimEnd('.') + "; it is drawn in its plain series colour.");
                 }
                 if ((layer.IsChart("pieChart") || layer.IsChart("ofPieChart")) && data.Series.Count != 1) return null;
-                if (categories != null && !categories.SequenceEqual(data.Categories, StringComparer.Ordinal)) return null;
-                categories ??= data.Categories;
+                if (categories == null || generatedCategories && !data.GeneratedCategories && categories.Count == data.Categories.Count) {
+                    // A group without categories shows those of another.
+                    categories = data.Categories;
+                    generatedCategories = data.GeneratedCategories;
+                } else if (!(data.GeneratedCategories && categories.Count == data.Categories.Count) &&
+                    !categories.SequenceEqual(data.Categories, StringComparer.Ordinal)) {
+                    return null;
+                }
                 series.AddRange(data.Series);
             }
             if (categories == null || series.Count == 0) return null;
@@ -196,6 +203,7 @@ namespace OfficeIMO.OpenXml.Internal {
             IReadOnlyList<string>? sharedCategories = null;
             bool bubble = layer.IsChart("bubbleChart");
             bool scatter = layer.IsChart("scatterChart");
+            int? commonLength = null;
             foreach (var series in layer.Children().ToList().Where(element => element.LocalName == "ser")) {
                 int? seriesLength = null;
                 OfficeXmlNode[] caches = bubble
@@ -204,9 +212,10 @@ namespace OfficeIMO.OpenXml.Internal {
                         ? new[] { series.Child(NsC, "xVal"), series.Child(NsC, "yVal") }
                         : new[] { series.Child(NsC, "val") };
                 foreach (var cache in caches) {
-                    // Bubbles without numbers for X are counted, and those without sizes are not drawn.
+                    // Points without numbers for X are counted, and bubbles without sizes are not drawn.
                     bool optional = bubble && !cache.IsChart("yVal");
-                    if (cache.IsNone && optional) continue;
+                    if (cache.IsNone && (optional || scatter && series.Child(NsC, "yVal").Exists && series.Child(NsC, "xVal").IsNone)) continue;
+                    if (scatter && cache.IsChart("xVal") && (cache.Child(NsC, "strRef").Exists || cache.Child(NsC, "strLit").Exists)) continue;
                     if (cache.IsNone) return true;
                     var points = OfficeOpenXmlChartCacheReader.GetBoundedCachedPoints(CachePoints(cache, numeric: true), maximumPoints);
                     if (points.Count == 0 && optional) continue;
@@ -223,6 +232,10 @@ namespace OfficeIMO.OpenXml.Internal {
                 }
                 if (!seriesLength.HasValue) return true;
                 if (scatter || bubble) continue;
+                if (commonLength.HasValue && commonLength.Value != seriesLength.Value) return true;
+                commonLength = seriesLength;
+                // Its points are counted, or named by another series.
+                if (series.Child(NsC, "cat").IsNone) continue;
                 // Nested names are drawn along a straight axis only.
                 if (series.Child(NsC, "cat").Child(NsC, "multiLvlStrRef").Exists &&
                     !(layer.IsChart("barChart") || layer.IsChart("lineChart") || layer.IsChart("areaChart") || layer.IsChart("stockChart"))) return true;

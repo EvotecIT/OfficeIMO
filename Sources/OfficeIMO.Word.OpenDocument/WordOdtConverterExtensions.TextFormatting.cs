@@ -156,7 +156,7 @@ public static partial class WordOdtConverterExtensions {
         if (transform is { } letters && letters != OfficeTextCase.Uppercase) TurnOff("caps");
         if (smallCaps == false) TurnOff("smallCaps");
 
-        void TurnOff(string name) => WordXmlEdits.ReplaceChild(target.RunNode().GetOrPrependChild(WordXml.W, "rPr"), name, WRPrView.Order, "false");
+        void TurnOff(string name) => WordXmlEdits.ReplaceChild(target.EditRunProperties(), name, WRPrView.Order, "false");
     }
 
     private static WordUnderlineStyle? MapOdfUnderline(bool? enabled, OdfTextDecorationStyle? style, OdfTextDecorationType? type) {

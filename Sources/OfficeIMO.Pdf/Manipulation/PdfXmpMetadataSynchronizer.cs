@@ -49,14 +49,8 @@ internal static class PdfXmpMetadataSynchronizer {
 
     private static XDocument Parse(string rawXml) {
         try {
-            var settings = new XmlReaderSettings {
-                DtdProcessing = DtdProcessing.Prohibit,
-                MaxCharactersInDocument = PdfReadDocument.MaxXmpMetadataBytes,
-                XmlResolver = null
-            };
             using var textReader = new StringReader(rawXml);
-            using XmlReader reader = XmlReader.Create(textReader, settings);
-            return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
+            return PdfXmpPacketXml.Load(textReader, LoadOptions.PreserveWhitespace);
         } catch (XmlException ex) {
             throw new InvalidOperationException("The existing XMP packet is not well-formed XML and cannot be synchronized without discarding custom metadata.", ex);
         }

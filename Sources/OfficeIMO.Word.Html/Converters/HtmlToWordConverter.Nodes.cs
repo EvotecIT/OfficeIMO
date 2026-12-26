@@ -5,6 +5,8 @@ using AngleSharp.Css.Parser;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using AngleSharp.Io;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Html;
 using OfficeIMO.OpenXml.Internal;
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -32,6 +34,34 @@ namespace OfficeIMO.Word.Html {
 
         private void ProcessNode(INode node, WordDocument doc, WordSection section, HtmlWordExportOptions options,
             WordParagraph? currentParagraph, Stack<WordList> listStack, TextFormatting formatting, WordTableCell? cell, WordHeaderFooter? headerFooter = null, WordList? headingList = null) {
+            if (!OfficeExecutionStack.HasRoom()) {
+                ProcessNodeOnContinuationStack(node, doc, section, options, currentParagraph, listStack, formatting, cell, headerFooter, headingList);
+                return;
+            }
+            ProcessNodeOnCurrentStack(node, doc, section, options, currentParagraph, listStack, formatting, cell, headerFooter, headingList);
+        }
+
+        // MaxHtmlDepth allows more nesting than a small thread stack holds, so the rest continues on a larger one.
+        private void ProcessNodeOnContinuationStack(INode node, WordDocument doc, WordSection section, HtmlWordExportOptions options,
+            WordParagraph? currentParagraph, Stack<WordList> listStack, TextFormatting formatting, WordTableCell? cell, WordHeaderFooter? headerFooter, WordList? headingList) {
+            int? maximumDepth = _options.Limits.MaxHtmlDepth;
+            if (!_onContinuationStack) {
+                _onContinuationStack = true;
+                try {
+                    if (OfficeExecutionStack.TryRun(() => {
+                        ProcessNode(node, doc, section, options, currentParagraph, listStack, formatting, cell, headerFooter, headingList);
+                        return true;
+                    }, OfficeExecutionStack.StackBytesFor(maximumDepth ?? 1024), out _)) return;
+                } finally {
+                    _onContinuationStack = false;
+                }
+            }
+            ThrowLimitExceeded(_options, OfficeIMO.Html.HtmlConversionDiagnosticCodes.HtmlDepthLimitExceeded,
+                "HTML nesting exceeded what the available stack can convert.", nameof(HtmlConversionLimits.MaxHtmlDepth), null, maximumDepth);
+        }
+
+        private void ProcessNodeOnCurrentStack(INode node, WordDocument doc, WordSection section, HtmlWordExportOptions options,
+            WordParagraph? currentParagraph, Stack<WordList> listStack, TextFormatting formatting, WordTableCell? cell, WordHeaderFooter? headerFooter, WordList? headingList) {
             if (StartsHiddenContent(node)) {
                 ProcessHiddenNode(() => ProcessNodeContent(node, doc, section, options, currentParagraph, listStack, formatting, cell, headerFooter, headingList),
                     section, currentParagraph, cell, headerFooter);

@@ -73,13 +73,8 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static string StripReferenceParentheses(string expression) {
-            string operand = expression.Trim();
-            while (operand.Length > 2 && operand[0] == '('
-                && ExcelFormulaExpressionParser.TryParseFunctionCall("AREAS" + operand, out ExcelFormulaFunctionCallSyntax? group))
-                operand = group!.Arguments.Trim();
-            return operand;
-        }
+        private static string StripReferenceParentheses(string expression) =>
+            ExcelFormulaExpressionParser.StripEnclosingParentheses(expression);
 
         /// <summary>Reads the operand of the implicit intersection operator, which files store as a call to SINGLE.</summary>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]

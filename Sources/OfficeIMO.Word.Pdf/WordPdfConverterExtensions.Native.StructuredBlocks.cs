@@ -1,11 +1,16 @@
+using OfficeIMO.Core.Internal;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
         private const int MaximumNativeStructuredDocumentTagDepth = 128;
-        private const int MaximumNativeTableNestingDepth = 128;
+        private const int MaximumNativeTableNestingDepth = 48;
+        private const int MaximumCallerStackTableDepth = 8;
+        private static readonly bool IsBrowserHost = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(
+            System.Runtime.InteropServices.OSPlatform.Create("BROWSER"));
 
         [ThreadStatic]
         private static int _nativeStructuredDocumentTagDepth;
@@ -96,6 +101,35 @@ namespace OfficeIMO.Word.Pdf {
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Runs work on a stack sized for the table depth limit when it descends deeply nested tables. Conversion
+        /// descends them in several places, and a level can take more than 30 KB of the caller's stack.
+        /// </summary>
+        private static T RunWithNativeTableStack<T>(int deepestTable, Func<T> convert) {
+            // Browsers have no other threads, so the work stays on the caller's stack there.
+            if (deepestTable <= MaximumCallerStackTableDepth || IsBrowserHost) return convert();
+            if (OfficeExecutionStack.TryRun(convert, OfficeExecutionStack.StackBytesFor(MaximumNativeTableNestingDepth), out T result)) return result;
+            throw new InsufficientExecutionStackException("Nested Word tables need more stack than the host can supply.");
+        }
+
+        private static int DeepestNativeTable(WordDocument document) {
+            int deepest = 0;
+            foreach (WordFieldInventory.NodeFieldRoot story in WordFieldInventory.EnumerateStories(document))
+                deepest = Math.Max(deepest, DeepestNativeTable(story.Root));
+            return deepest;
+        }
+
+        private static int DeepestNativeTable(OfficeXmlNode story) {
+            int deepest = 0;
+            var depths = new Dictionary<OfficeXmlNode, int>();
+            foreach (OfficeXmlNode table in story.Descendants(WordXml.W, "tbl")) {
+                depths.TryGetValue(table.Parent.AncestorOrSelf(WordXml.W, "tbl"), out int containing);
+                depths[table] = containing + 1;
+                deepest = Math.Max(deepest, containing + 1);
+            }
+            return deepest;
         }
 
         private static void EnsureNativeTableDepth(int depth) {

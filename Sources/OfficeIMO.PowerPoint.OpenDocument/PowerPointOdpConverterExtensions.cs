@@ -90,10 +90,17 @@ public static partial class PowerPointOdpConverterExtensions {
             WriteOdpDescription(converted, shape.AltTextTitle, description);
         }
 
+        int groupDepth = 0;
         // ODP groups have no visibility of their own, so the members of a hidden group are hidden one by one.
         void ConvertGroup(PowerPointSlide sourceSlide, OdpSlide targetSlide, PowerPointShape group, IEnumerable<PowerPointShape> members, bool hidden) {
+            if (groupDepth >= PowerPointSlideReader.MaxGroupDepth) {
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxGroupDepth", PowerPointSlideReader.MaxGroupDepth,
+                    message: "The grouped-shape nesting depth exceeds the configured limit.");
+            }
             int shapesBefore = targetSlide.Element.Elements().Count();
+            groupDepth++;
             ConvertShapes(sourceSlide, targetSlide, members, hidden || group.Hidden, inGroup: true);
+            groupDepth--;
             XElement[] converted = targetSlide.Element.Elements().Skip(shapesBefore).ToArray();
             if (converted.Length == 0) return;
             OdpGroup target = targetSlide.AddGroup(group.Name);
@@ -378,7 +385,8 @@ public static partial class PowerPointOdpConverterExtensions {
         CultureInfo textCaseCulture = OdfTextCultureResolver.Resolve(source.Properties.Language);
         CopyOdpMetadata(source, target, report);
         int unsupportedMeasurements = 0;
-        if (source.PageWidthValue.TryToPoints(out double pageWidth) && source.PageHeightValue.TryToPoints(out double pageHeight)) {
+        if (source.PageWidthValue.TryToPoints(out double pageWidth) && source.PageHeightValue.TryToPoints(out double pageHeight)
+            && pageWidth > 0D && pageHeight > 0D) {
             target.SlideSize.Size(OfficeIMO.OfficeLength.Points(pageWidth),OfficeIMO.OfficeLength.Points(pageHeight));
         } else {
             unsupportedMeasurements++;

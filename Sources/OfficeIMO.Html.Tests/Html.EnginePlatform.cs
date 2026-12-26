@@ -10,6 +10,15 @@ namespace OfficeIMO.Tests;
 
 public partial class Html {
     [Fact]
+    public void RoundTripScorerLimitsCssFunctionNesting() {
+        static string Styled(int levels) => "<style>p{--value:" + string.Concat(Enumerable.Repeat("f(", levels)) + "1"
+            + new string(')', levels) + "}</style><p>Text</p>";
+
+        Assert.NotNull(HtmlRoundTripScorer.Compare(Styled(50), "<p>Text</p>"));
+        Assert.Equal(256, Assert.Throws<OfficeLimitExceededException>(() => HtmlRoundTripScorer.Compare(Styled(400), "<p>Text</p>")).Limit);
+    }
+
+    [Fact]
     public void HtmlSupportMatrix_IsGeneratedDeterministicallyFromProfilesAndDiagnostics() {
         string first = HtmlSupportMatrixWriter.ToMarkdown();
         string second = HtmlSupportMatrixWriter.ToMarkdown();

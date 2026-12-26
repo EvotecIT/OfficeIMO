@@ -32,7 +32,7 @@ public sealed class PowerPointChartAppearanceIntegrityTests {
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public void SharedReader_InheritsGroupMarkerAndConnectionVisibilityAcrossSaveReopen(int mode) {
+    public void SharedReader_DrawsMarkersAndLinesWhateverTheGroupSays(int mode) {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(mode == 0 ? OfficeChartType.Line : OfficeChartType.Scatter,
             new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }) { XValues = mode == 0 ? null : new[] { 1d, 2d } } }));
@@ -46,9 +46,9 @@ public sealed class PowerPointChartAppearanceIntegrityTests {
         using var reopened = PowerPointDocument.Load(bytes);
         Assert.True(reopened.Slides.Single().Charts.Single().TryGetOfficeSnapshot(out var snapshot));
         var series = snapshot.Data.Series.Single();
-        // Office draws automatic markers on a line series without its own c:marker, whatever the group flag says.
-        Assert.Equal(mode != 1, series.ShowMarkers);
-        Assert.Equal(mode != 2, series.ConnectLine);
+        // Office reads neither the marker flag of a line group nor the style of a scatter group.
+        Assert.True(series.ShowMarkers);
+        Assert.True(series.ConnectLine);
         Assert.Empty(reopened.ValidateWithSchema());
     }
 

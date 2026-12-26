@@ -83,7 +83,8 @@ internal static partial class PdfTrueTypeUnicodeCmap {
     internal static byte[]? TryAddMappings(PdfDrawingFontProgram source, IReadOnlyDictionary<int, int> additions) {
         var merged = new SortedList<int, int>();
         foreach (KeyValuePair<int, int> existing in source.UnicodeGlyphs) merged.Add(existing.Key, existing.Value);
-        foreach (KeyValuePair<int, int> addition in additions) {
+        // Ascending keys keep the insertions cheap when a page adds many characters.
+        foreach (KeyValuePair<int, int> addition in additions.OrderBy(static addition => addition.Key)) {
             if (!merged.ContainsKey(addition.Key)) merged.Add(addition.Key, addition.Value);
         }
         return merged.Count == source.UnicodeGlyphs.Count ? null : Rebuild(source.Program, merged);
@@ -225,6 +226,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         }
         // A subset can contain only clusters, undecoded glyphs, or inked whitespace. Seed one private-use entry so the
         // drawing font is registered; the painted-glyph mapper assigns aliases for each run.
+        mappings.TrimExcess();
         if (mappings.Count > 0) return mappings;
         return fallbackGlyph >= 0 ? new SortedList<int, int> { [0xE000] = fallbackGlyph } : SeedMapping(glyphCount, isEmptyGlyph);
     }

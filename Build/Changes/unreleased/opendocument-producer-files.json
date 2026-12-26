@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "pr": 4940,
+  "packages": [
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Word.OpenDocument",
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.PowerPoint.OpenDocument"
+  ],
+  "description": "More ODT, ODS and ODP files from Microsoft Office, OpenOffice and other programs open and convert: text that turns off strikethrough or capitals no longer stops ODT conversion, old files with a document type declaration and files packed again with a ZIP program load, and a fill that runs to the edge of an ODS sheet becomes the format of the row instead of thousands of cells, which stopped PDF export."
+}

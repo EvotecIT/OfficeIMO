@@ -29,6 +29,8 @@ namespace OfficeIMO.OpenXml.Internal {
             internal IReadOnlyList<string> Categories { get; }
             internal IReadOnlyList<Series> Series { get; }
             internal SourceVisibility? Visibility { get; init; }
+            /// <summary>Whether no series has categories, so their names are only positions.</summary>
+            internal bool GeneratedCategories { get; init; }
             internal OfficeOpenXmlChartSourceFormats.CellReader? VisibleFormats => SourceVisibility.Formats(Visibility);
             internal OfficeChartData ToData() => new OfficeChartData(Categories, Series.Select(item => item.Data));
         }
@@ -43,7 +45,7 @@ namespace OfficeIMO.OpenXml.Internal {
             // Office leaves an empty cell out of the cache; a renderer needs to know it is missing, not zero.
             double missing = keepMissingValues ? double.NaN : 0D;
             IReadOnlyList<string> categories = Array.Empty<string>();
-            bool categoriesShortened = false;
+            bool categoriesShortened = false, generated = false;
             var populated = new List<(OfficeXmlNode Element, IReadOnlyList<double> Values, int Position)>();
             int maximumLength = 0;
             for (int position = 0; position < elements.Count; position++) {
@@ -75,8 +77,12 @@ namespace OfficeIMO.OpenXml.Internal {
                 // A point without a category has no place on a date axis.
                 categoriesShortened |= !forDataUpdate && OfficeOpenXmlChartCategoryDetails.HasDateAxis(elements[0].Parent.Parent, SourceVisibility.Formats(visibility));
                 // Office labels the positions past a category range shortened by hidden cells with nothing.
+                // It numbers the points of a chart without categories and leaves those past a shorter list empty.
+                generated = categories.Count == 0 && !categoriesShortened;
+                bool numbered = generated && !forDataUpdate;
                 categories = Enumerable.Range(0, maximumLength).Select(index => index < categories.Count ? categories[index] :
-                    categoriesShortened ? string.Empty : "Category " + (index + 1).ToString(CultureInfo.InvariantCulture)).ToArray();
+                    numbered ? (index + 1).ToString(CultureInfo.InvariantCulture) :
+                    categoriesShortened || !forDataUpdate ? string.Empty : "Category " + (index + 1).ToString(CultureInfo.InvariantCulture)).ToArray();
             }
             var series = new List<Series>();
             foreach (var item in populated) {
@@ -86,7 +92,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 series.Add(ReadSeries(item.Element, normalized, null, kind, scheme, axisGroup, item.Position, maximumPoints,
                     maximumPointOverrides, forDataUpdate, projectionBudget.AutomaticColors, visibility));
             }
-            return series.Count == 0 ? null : new Result(categories, series);
+            return series.Count == 0 ? null : new Result(categories, series) { GeneratedCategories = generated };
         }
 
         internal static Result? ReadScatter(IEnumerable<OfficeXmlNode> source, OfficeXmlNode scheme, int maximumPoints,
@@ -107,6 +113,9 @@ namespace OfficeIMO.OpenXml.Internal {
                 var y = SourceVisibility.Select(visibility, ySource,
                     OfficeOpenXmlChartCacheReader.ReadCachedNumbers(ySource, maximumPoints,
                         keepMissingValues ? double.NaN : 0D));
+                // Points without numeric X values are counted.
+                if (!forDataUpdate && (xSource.IsNone || xSource.Child(NsC, "strRef").Exists || xSource.Child(NsC, "strLit").Exists))
+                    x = Enumerable.Range(1, y.Count).Select(position => (double)position).ToArray();
                 int count = Math.Min(x.Count, y.Count);
                 if (count == 0) continue;
                 projectionBudget.Reserve(Math.Max(x.Count, y.Count));
@@ -252,12 +261,10 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (condition && unsupported == null) unsupported = reason;
             }
             OfficeXmlNode group = element.Parent;
-            string? scatterStyle = group.IsChart("scatterChart") ? group.ChildVal(NsC, "scatterStyle") : null;
-            // Only line, scatter and marked radar groups give their series automatic markers. Office
-            // draws them on line series without a stored marker even when the group's c:marker is 0.
+            // Only line, scatter and marked radar groups give their series automatic markers. Office draws them on line
+            // series without a stored marker even when the group's c:marker is 0, and whatever the scatter style says.
             bool inheritedMarkers = group.NamespaceId == NsC && group.LocalName switch {
-                "lineChart" => true,
-                "scatterChart" => scatterStyle != "line" && scatterStyle != "smooth",
+                "lineChart" or "scatterChart" => true,
                 "radarChart" => group.ChildVal(NsC, "radarStyle") == "marker",
                 _ => false
             };
@@ -269,7 +276,7 @@ namespace OfficeIMO.OpenXml.Internal {
             bool showMarkers = markerShape.HasValue && markerShape != OfficeChartMarkerShape.Auto
                 ? markerShape != OfficeChartMarkerShape.None : inheritedMarkers;
             if (ribbon && !forDataUpdate) showMarkers = false;
-            bool connectLine = ribbon || outline.Child(NsA, "noFill").IsNone && scatterStyle != "marker";
+            bool connectLine = ribbon || outline.Child(NsA, "noFill").IsNone;
             if (ribbon) {
                 stroke ??= fill;
                 if (!outline.Child(NsA, "noFill").IsNone) outline = OfficeXmlNode.None;
@@ -277,7 +284,8 @@ namespace OfficeIMO.OpenXml.Internal {
             // Series without a stored symbol use Office's automatic marker sequence.
             if (showMarkers && (!markerShape.HasValue || markerShape == OfficeChartMarkerShape.Auto) && !forDataUpdate) {
                 markerShape = OfficeOpenXmlChartAutomaticColors.ResolveMarker(element.Child(NsC, "idx").UIntVal() ?? (uint)fallbackIndex);
-                markerSize ??= OfficeOpenXmlChartAutomaticColors.AutomaticMarkerSize;
+                markerSize ??= OfficeOpenXmlChartAutomaticColors.ResolveMarkerSize(
+                    OfficeOpenXmlChartAutomaticColors.ReadStyle(element.Ancestor(NsC, "chartSpace")));
             }
             Reject(showMarkers && markerShape == OfficeChartMarkerShape.Picture, "picture markers");
             Reject(connectLine && !outline.Child(NsA, "prstDash").IsNone && ReadDash(outline) == null,
@@ -321,7 +329,11 @@ namespace OfficeIMO.OpenXml.Internal {
             // Unsupported appearance blocks static export, but update-only readers still need
             // the cached series. Native formatting remains in the source XML for the writer.
             IReadOnlyList<OfficeChartPointStyle?>? styles = unsupportedPoints ? null : Drawn(OfficeOpenXmlChartPointStyles.Read(pointOverrides, cachedPoints, scheme, flatThreeDimensional));
-            if (!forDataUpdate) styles = OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(element, values, styles, scheme, name);
+            if (!forDataUpdate) {
+                styles = OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(element, values, styles, scheme, name, shown);
+                styles = OfficeOpenXmlChartPlotDetails.ApplySliceOutlines(element, values.Count, styles, scheme);
+                seriesPaint = OfficeChartPointStyle.Inherit(seriesPaint, OfficeOpenXmlChartPlotDetails.ReadAutomaticOutline(element, scheme, seriesColor));
+            }
             var data = new OfficeSeries(name, values) {
                 XValues = xValues,
                 Color = seriesColor,

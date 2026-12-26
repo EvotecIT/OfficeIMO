@@ -272,8 +272,7 @@ internal sealed class C2paContentBinding {
         foreach (C2paZipEntry entry in package.Entries) {
             if (entry.IsStore) continue;
             if (!expected.TryGetValue(entry.Name, out byte[]? hash)) {
-                // Folder entries carry no content; the hash of the central directory still covers them.
-                if (entry.IsEmpty && entry.Name.Length > 0 && entry.Name[entry.Name.Length - 1] == '/') continue;
+                if (entry.IsFolder) continue;
                 findings.Failure("assertion.collectionHash.incorrectFileCount", "The package contains a file that was not signed: " + entry.Name + ".");
                 return;
             }

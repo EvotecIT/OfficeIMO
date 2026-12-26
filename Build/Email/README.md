@@ -50,7 +50,7 @@ installed application and use its configured profile. Corpus provenance and lice
 are described in [the producer catalog](../../Sources/OfficeIMO.Email.Tests/Corpora/producer-corpora.json).
 For MSGReader and MimeKit, check out the exact catalog revisions with Git.
 Keep the sample directories complete and clean, including ignored files. Use
-`core.autocrlf=false` when cloning to retain the original message bytes. The
+`core.autocrlf=false` and `core.eol=lf` when cloning to retain the original message bytes. The
 runner checks the revision and compares each tracked sample with its original
 Git blob before checking the listed SHA-256 values. The test host receives the
 absolute path to the verified corpus root. A verified input revision in `coverage.json` identifies
@@ -93,6 +93,43 @@ A successful managed lane does not qualify disabled external producers. The repo
 describes the selected operation and host; it does not claim coverage of every mail
 producer, installed Outlook version or platform. Private corpus TRX files can contain
 local paths and test diagnostics. Keep that evidence local and review it before sharing.
+
+## Compare with other parsers
+
+`Compare-EmailParsers.ps1` reads the same messages with OfficeIMO.Email, MimeKit and Python's email package and
+compares headers, addresses, dates, texts, parts and attachment hashes. The
+[results](../../Docs/officeimo.email-parser-comparison.md) list the cause of every difference and who reads it right.
+
+```powershell
+$env:OFFICEIMO_EMAIL_CORPUS_ROOT = 'D:/samples'   # MimeKit and MSGReader checkouts, see above
+./Build/Email/Compare-EmailParsers.ps1 -EnronPath D:/samples/enron_mail_20150507.tar.gz
+
+# Every Enron message, and write the results page
+./Build/Email/Compare-EmailParsers.ps1 -EnronPath D:/samples/enron_mail_20150507.tar.gz -Full -UpdatePage
+```
+
+It needs Python 3.10 or later. Without `EnronPath` only the MimeKit and MSGReader samples are read. The Enron archive
+comes from [Carnegie Mellon University](https://www.cs.cmu.edu/~enron/) (443 MB) and has to match the hash in the
+producer catalog. It is read without unpacking it. It holds mail of real people, who did not choose to publish it: keep the
+archive and `differences.jsonl` local, and never copy a message into a test, an issue or a page.
+
+A difference without a known cause fails the run. Find out why the parsers differ, then fix the reader with a small
+made-up message as a test, or describe the cause in `ParserComparison/DifferenceCauses.cs` of the comparison project.
+
+## Safe HTML in a browser
+
+`Test-SafeHtmlInBrowser.ps1` opens the output of `ProjectBody` and `ToHtml` for attack samples in a headless browser. It
+fails when a script runs, a request is sent, active content is left or a second cleaning changes the result.
+
+```powershell
+./Build/Email/Test-SafeHtmlInBrowser.ps1 -DomPurifyPath D:/samples/expect.mjs
+```
+
+Our own samples are in `SafeHtmlBrowser/samples.json`. `expect.mjs` is `test/fixtures/expect.mjs` of
+[DOMPurify](https://github.com/cure53/DOMPurify) at the revision in the producer catalog and is not part of this
+repository. The pages are served on 127.0.0.1, the browser starts with an empty profile, and its only proxy
+refuses and records every other request, so nothing leaves the computer. The browsers are those Playwright installed;
+Chromium is the default, and `-Browser Firefox` selects the other. The run takes several minutes.
 
 ## Native Outlook mailbox migration
 

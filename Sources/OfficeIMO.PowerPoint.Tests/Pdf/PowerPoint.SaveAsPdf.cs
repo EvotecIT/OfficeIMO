@@ -1982,7 +1982,7 @@ public partial class PowerPointSaveAsPdfTests {
     }
 
     [Fact]
-    public void SaveAsPdf_PowerPointDocument_UsesFirstRenderableScatterSeriesForCategories() {
+    public void SaveAsPdf_PowerPointDocument_CountsScatterPointsWithoutXValues() {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(240));
@@ -1995,7 +1995,7 @@ public partial class PowerPointSaveAsPdfTests {
 
         Assert.True(chart.TryGetSnapshot(out PowerPointChartSnapshot snapshot));
 
-        Assert.Equal(new[] { "1.5", "2.5" }, snapshot.Data.Categories);
+        Assert.Equal(new[] { 1D, 2D, 3D }, Assert.Single(snapshot.Data.Series, series => series.Name == "EmptyX").XValues);
         PowerPointChartSeries forecast = Assert.Single(snapshot.Data.Series, series => series.Name == "Forecast");
         Assert.Equal(new[] { 1.5D, 2.5D }, forecast.XValues);
     }
