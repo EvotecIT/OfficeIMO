@@ -1032,7 +1032,7 @@ public class RtfMarkdownConverterTests {
 
     [Fact]
     public void RtfDocumentToMarkdownReportsOnlyPicturesTheMarkdownLosesOrChanges() {
-        string payload = Convert.ToHexString(OfficePngWriter.Encode(new OfficeRasterImage(20, 10, OfficeColor.Red)));
+        string payload = BitConverter.ToString(OfficePngWriter.Encode(new OfficeRasterImage(20, 10, OfficeColor.Red))).Replace("-", string.Empty);
         string own = Picture(@"\picwgoal300\pichgoal150"), enlarged = Picture(@"\picwgoal1500\pichgoal750");
         int saved = 0;
         var saving = new RtfMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail, ImageExporter = (_, _, _) => saved++ };

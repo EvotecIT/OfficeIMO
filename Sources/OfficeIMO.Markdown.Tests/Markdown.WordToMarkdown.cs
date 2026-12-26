@@ -1075,6 +1075,9 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains("![Linked image](cid:86dec9c7-5eda-46b3-b8fb-2e2b7b0d6fb8)", markdown);
             Assert.Contains(warnings, warning => warning.Contains("Externally linked image", StringComparison.Ordinal));
+
+            doc.Images[0].CropLeftRatio = 0.25;
+            Assert.ThrowsAny<OfficeConversionException>(() => doc.ToMarkdown(new WordMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
         }
 
         [Fact]

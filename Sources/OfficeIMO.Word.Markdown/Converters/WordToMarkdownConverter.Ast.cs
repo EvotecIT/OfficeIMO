@@ -1785,15 +1785,18 @@ namespace OfficeIMO.Word.Markdown {
 
         /// <summary>Reports a picture that Markdown shows uncropped or in another size, since a picture in text has no size there.</summary>
         private static void ReportChangedImage(WordImage image, WordMarkdownExportOptions options) {
-            if (image.Crop.HasCrop) {
-                options.Warn($"Markdown shows the whole image '{image.FileName}' instead of its cropped part.");
-                return;
-            }
+            if (ReportCrop(image, options)) return;
 
             using Stream content = image.OpenRead();
             if (OfficeImageReader.TryIdentifyByContent(content, null, out OfficeImageInfo info) && OfficePictureSize.Differs(info, image.Width, image.Height)) {
                 options.Warn($"Markdown shows the image '{image.FileName}' in its own size instead of the size the document gives it.");
             }
+        }
+
+        private static bool ReportCrop(WordImage image, WordMarkdownExportOptions options) {
+            if (!image.Crop.HasCrop) return false;
+            options.Warn($"Markdown shows the whole image '{image.FileName}' instead of its cropped part.");
+            return true;
         }
 
         private const string MissingImageWarning = "The document refers to an image that it does not contain, so the image was emitted without a source.";
@@ -1824,6 +1827,7 @@ namespace OfficeIMO.Word.Markdown {
             } else {
                 options.Warn(message);
             }
+            ReportCrop(image, options);
             return true;
         }
 
