@@ -21,10 +21,10 @@ internal static partial class OfficeJpegReader {
         if (GetChromaAxisBytes(width, height) > availableBytes) return false;
         if (luma.WideBuffer != null || cb.WideBuffer != null || cr.WideBuffer != null) return false;
         if (luma.Component.H != maximumHorizontalSampling || luma.Component.V != maximumVerticalSampling) return false;
-        if (!TryCreateChromaAxis(cb.Component.H, maximumHorizontalSampling, width, out ChromaAxis cbColumns) ||
-            !TryCreateChromaAxis(cr.Component.H, maximumHorizontalSampling, width, out ChromaAxis crColumns) ||
-            !TryCreateChromaAxis(cb.Component.V, maximumVerticalSampling, height, out ChromaAxis cbRows) ||
-            !TryCreateChromaAxis(cr.Component.V, maximumVerticalSampling, height, out ChromaAxis crRows)) {
+        if (!TryCreateChromaAxis(cb.Component.H, maximumHorizontalSampling, width, interpolate: true, out ChromaAxis cbColumns) ||
+            !TryCreateChromaAxis(cr.Component.H, maximumHorizontalSampling, width, interpolate: true, out ChromaAxis crColumns) ||
+            !TryCreateChromaAxis(cb.Component.V, maximumVerticalSampling, height, interpolate: true, out ChromaAxis cbRows) ||
+            !TryCreateChromaAxis(cr.Component.V, maximumVerticalSampling, height, interpolate: true, out ChromaAxis crRows)) {
             return false;
         }
 
@@ -176,14 +176,22 @@ internal static partial class OfficeJpegReader {
         public int[] Second = Array.Empty<int>();
         // Weight of the second sample in quarters.
         public int[] Weight = Array.Empty<int>();
-        // Output samples per component sample (1 or 2) and the component samples in use.
+        // Output samples per component sample (1 or 2), or 0 for samples repeated without interpolation, and the component samples in use.
         public int Step;
         public int ComponentLength;
     }
 
     // Mirrors SampleComponentBilinear's coordinate mapping and edge replication for one axis.
-    private static bool TryCreateChromaAxis(int sampling, int maximumSampling, int imageLength, out ChromaAxis axis) {
+    // Without interpolation every pixel takes the sample that covers it, for any sampling ratio.
+    private static bool TryCreateChromaAxis(int sampling, int maximumSampling, int imageLength, bool interpolate, out ChromaAxis axis) {
         axis = new ChromaAxis();
+        if (!interpolate && sampling != maximumSampling) {
+            axis.First = new int[imageLength];
+            for (int i = 0; i < imageLength; i++) axis.First[i] = i * sampling / maximumSampling;
+            axis.Second = axis.First;
+            axis.Weight = new int[imageLength];
+            return true;
+        }
         if (sampling != maximumSampling && sampling * 2 != maximumSampling) return false;
         var first = new int[imageLength];
         var second = new int[imageLength];

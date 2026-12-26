@@ -59,6 +59,10 @@ internal static partial class OfficePngReader {
         image = null;
         PngPayload? payload = null;
         try {
+            if (NeedsRowDecoding(bytes, retainedManagedBytes)) {
+                return (containerValidation.IsFor(bytes) || OfficePngContainerValidator.TryValidate(bytes, cancellationToken, out _, out _)) &&
+                    TryDecodeRows(bytes, reduction: 1, cancellationToken, retainedManagedBytes, out image);
+            }
             if (!TryReadPayload(
                     bytes, cancellationToken, includeRgbaOutput: true,
                     retainedManagedBytes, out payload, containerValidation)) {

@@ -32,6 +32,8 @@ internal static partial class OfficeJpegReader {
 
         for (var my = 0; my < scanMcuRows; my++) {
             cancellationToken.ThrowIfCancellationRequested();
+            state.Bands?.BeginRow(my);
+            int storedRow = state.Bands == null ? my : 0;
             for (var mx = 0; mx < scanMcuCols; mx++) {
                 if (restartInterval > 0 && mcuIndex > 0 && mcuIndex % restartInterval == 0) {
                     reader.ExpectRestartMarker();
@@ -50,7 +52,7 @@ internal static partial class OfficeJpegReader {
                         quantTables[componentState.Component.QuantId],
                         ref componentState.PrevDc,
                         componentState.BlockCoeffs);
-                    WriteDctBlock(componentState, mx, my);
+                    WriteDctBlock(componentState, mx, storedRow);
                 } else {
                     for (var ci = 0; ci < scan.ComponentIndices.Length; ci++) {
                         var compIndex = scan.ComponentIndices[ci];
@@ -66,7 +68,7 @@ internal static partial class OfficeJpegReader {
                                 componentState.BlockCoeffs);
 
                             var blockX = mx * componentState.Component.H + (b % componentState.Component.H);
-                            var blockY = my * componentState.Component.V + (b / componentState.Component.H);
+                            var blockY = storedRow * componentState.Component.V + (b / componentState.Component.H);
                             WriteDctBlock(componentState, blockX, blockY);
                         }
                     }
@@ -81,6 +83,7 @@ internal static partial class OfficeJpegReader {
 
                 mcuIndex++;
             }
+            state.Bands?.CompleteRow(my);
         }
 
         for (var i = 0; i < scan.ComponentIndices.Length; i++) {
@@ -167,6 +170,7 @@ internal static partial class OfficeJpegReader {
 
         for (var my = 0; my < scanMcuRows; my++) {
             cancellationToken.ThrowIfCancellationRequested();
+            state.OpenRow(scan, my);
             for (var mx = 0; mx < scanMcuCols; mx++) {
                 if (restartInterval > 0 && mcuIndex > 0 && mcuIndex % restartInterval == 0) {
                     reader.ExpectRestartMarker();
@@ -247,6 +251,7 @@ internal static partial class OfficeJpegReader {
         int count = reader.BufferedBitCount;
         for (var my = 0; my < scanMcuRows; my++) {
             cancellationToken.ThrowIfCancellationRequested();
+            state.OpenRow(scan, my);
             for (var mx = 0; mx < scanMcuCols; mx++) {
                 if (restartInterval > 0 && mcuIndex > 0 && mcuIndex % restartInterval == 0) {
                     reader.BufferedBitCount = count;
@@ -274,7 +279,7 @@ internal static partial class OfficeJpegReader {
                         for (var h = 0; h < horizontal; h++) {
                             int blockX = isSingle ? mx : mx * horizontal + h;
                             int blockY = isSingle ? my : my * vertical + v;
-                            int baseIndex = (blockY * component.BlocksPerRow + blockX) * 64;
+                            int baseIndex = component.GetBlockOffset(blockX, blockY);
                             if (!first) {
                                 if (ReadBufferedBits(ref reader, ref buffer, ref count, 1) != 0) {
                                     coeffs[baseIndex] = unchecked((short)((ushort)coeffs[baseIndex] | refineBit));
@@ -342,7 +347,7 @@ internal static partial class OfficeJpegReader {
         int blockX,
         int blockY,
         ref int eobRun) {
-        var baseIndex = (blockY * state.BlocksPerRow + blockX) * 64;
+        var baseIndex = state.GetBlockOffset(blockX, blockY);
         switch (kind) {
             case ProgressiveBlockKind.DcFirst: {
                     var t = DecodeHuffman(ref reader, dcTables[state.Component.DcTable], useFast: true);
@@ -404,7 +409,7 @@ internal static partial class OfficeJpegReader {
         int blockY,
         ref int eobRun) {
         if (quantTables[state.Component.QuantId] is null) throw new FormatException("Missing JPEG quantization table.");
-        var baseIndex = (blockY * state.BlocksPerRow + blockX) * 64;
+        var baseIndex = state.GetBlockOffset(blockX, blockY);
 
         if (scan.Ss == 0 && scan.Se == 0) {
             ref readonly HuffmanTable dcTable = ref dcTables[state.Component.DcTable];

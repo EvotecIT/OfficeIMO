@@ -25,7 +25,8 @@ internal static partial class OfficeImageMetadataInspector {
     /// </summary>
     internal static bool TryRemoveAppendedData(byte[] data, OfficeImageFormat format, CancellationToken cancellationToken, out byte[] picture) {
         picture = data;
-        int end = FindPictureEnd(data, format, cancellationToken, out List<(int Start, int Length)> pictureIndexes);
+        var pictureIndexes = new List<(int Start, int Length)>();
+        int end = FindPictureEnd(data, format, cancellationToken, pictureIndexes);
         if (end == data.Length) return false;
         int length = end;
         foreach ((int _, int size) in pictureIndexes) length -= size;
@@ -41,17 +42,16 @@ internal static partial class OfficeImageMetadataInspector {
     }
 
     /// <summary>Finds where the picture of a JPEG, PNG or GIF file ends. Other formats and files without an end marker extend to the last byte.</summary>
-    internal static int FindPictureEnd(byte[] data, OfficeImageFormat format, CancellationToken cancellationToken, out List<(int Start, int Length)> pictureIndexes) {
-        pictureIndexes = new List<(int Start, int Length)>();
+    internal static int FindPictureEnd(byte[] data, OfficeImageFormat format, CancellationToken cancellationToken, List<(int Start, int Length)>? pictureIndexes = null) {
         int end = 0;
-        if (format == OfficeImageFormat.Jpeg) HasUnlistedJpegContent(data, cancellationToken, out end, pictureIndexes);
+        if (format == OfficeImageFormat.Jpeg) HasUnlistedJpegContent(data, cancellationToken, out end, toEnd: true, pictureIndexes);
         else if (format == OfficeImageFormat.Gif) HasUnlistedGifContent(data, cancellationToken, out end, toEnd: true);
         else if (format == OfficeImageFormat.Png) HasUnlistedPngContent(data, cancellationToken, out end, toEnd: true);
         return end <= 0 ? data.Length : end;
     }
 
-    /// <summary>Reports unlisted content. With <paramref name="pictureIndexes"/> it reads on to the end marker, whose end is 0 when it is missing.</summary>
-    private static bool HasUnlistedJpegContent(byte[] data, CancellationToken cancellationToken, out int end, List<(int Start, int Length)>? pictureIndexes = null) {
+    /// <summary>Reports unlisted content. With <paramref name="toEnd"/> it reads on to the end marker, whose end is 0 when it is missing.</summary>
+    private static bool HasUnlistedJpegContent(byte[] data, CancellationToken cancellationToken, out int end, bool toEnd = false, List<(int Start, int Length)>? pictureIndexes = null) {
         end = 0;
         bool unlisted = false;
         int offset = 2;
@@ -81,7 +81,7 @@ internal static partial class OfficeImageMetadataInspector {
                 _ => marker >= 0xC0 && marker <= 0xDF
             };
             if (!known) {
-                if (pictureIndexes == null) return true;
+                if (!toEnd) return true;
                 unlisted = true;
             }
             offset += length;

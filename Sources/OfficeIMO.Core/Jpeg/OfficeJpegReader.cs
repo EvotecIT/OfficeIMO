@@ -283,6 +283,11 @@ internal static partial class OfficeJpegReader {
 
                 if (!progressive) {
                     ValidateBaselineScan(scan, frame, quantTables, dcTables, acTables);
+                    // A truncated scan leaves rows out, which only complete planes show as empty.
+                    if (baselineState is null && !returnColorComponents && options.Reduction == 1 && !options.AllowTruncated && IsFollowedByEndOfImage(data, scanEnd)) {
+                        baselineState = BaselineState.TryCreateBands(frame, scan, orientation,
+                            checked(data.LongLength + retainedManagedBytes), adobeTransform, options.HighQualityChroma);
+                    }
                     baselineState ??= BaselineState.Create(
                         frame, orientation, checked(data.LongLength + retainedManagedBytes), preserveRaw16, options.Reduction);
                     DecodeBaselineScan(
@@ -302,10 +307,11 @@ internal static partial class OfficeJpegReader {
 
                 ValidateProgressiveScan(scan, frame, quantTables, dcTables, acTables);
                 progressiveState ??= ProgressiveState.Create(
-                    frame, quantTables, orientation, checked(data.LongLength + retainedManagedBytes));
+                    frame, quantTables, orientation, checked(data.LongLength + retainedManagedBytes),
+                    allowSharedOutput: !returnColorComponents);
                 // The last scan before EOI can overlap the RGBA render, which RenderRgba then returns.
                 // The scan's lookups are reserved first, so the band plan is admitted against the budget left after them.
-                bool overlapEligible = !returnColorComponents && options.HighQualityChroma && IsFollowedByEndOfImage(data, scanEnd);
+                bool overlapEligible = !progressiveState.SharesOutput && !returnColorComponents && options.HighQualityChroma && IsFollowedByEndOfImage(data, scanEnd);
                 if (overlapEligible) PrepareProgressiveAcLookups(scan, frame, progressiveState, acTables);
                 BandOverlap? overlap = overlapEligible
                     ? BandOverlap.TryStart(frame, progressiveState, adobeTransform, scan,
@@ -324,6 +330,7 @@ internal static partial class OfficeJpegReader {
                         options.AllowTruncated,
                         cancellationToken,
                         overlap);
+                    progressiveState.CloseRows();
                 } catch {
                     overlap?.Stop();
                     throw;
@@ -486,7 +493,7 @@ internal static partial class OfficeJpegReader {
             }
             var rgba = baselineState.RenderRgba(frame, adobeTransform, options.HighQualityChroma, cancellationToken);
             componentCount = 4;
-            return ApplyOrientation(rgba, ref width, ref height, orientation, cancellationToken);
+            return ApplyOrientation(rgba, ref width, ref height, orientation, baselineState.RotateInPlace, cancellationToken);
         }
 
         if (progressive && hasFrame && progressiveState is not null) {
@@ -505,7 +512,7 @@ internal static partial class OfficeJpegReader {
             }
             var rgba = progressiveState.RenderRgba(frame, adobeTransform, options.HighQualityChroma, cancellationToken);
             componentCount = 4;
-            return ApplyOrientation(rgba, ref width, ref height, orientation, cancellationToken);
+            return ApplyOrientation(rgba, ref width, ref height, orientation, progressiveState.RotateInPlace, cancellationToken);
         }
 
         throw new FormatException("JPEG scan not found.");
