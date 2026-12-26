@@ -266,8 +266,29 @@ public sealed class CalendarOutlookLossTests {
         if (component == "VEVENT") Assert.Equal(Expand(IcsDocument.Parse(calendar), hasOtherEnds), Expand(exported, hasOtherEnds));
     }
 
+    [Fact]
+    public void ChangedOccurrencesWithTheTextOfTheSeriesAreNotReportedAsLoss() {
+        string Changed(string day, string lines) => "BEGIN:VEVENT\r\nUID:text@example.com\r\nDTSTAMP:20260701T080000Z\r\nRECURRENCE-ID:" + day + "T080000Z\r\nDTSTART:" + day +
+            "T100000Z\r\nDTEND:" + day + "T110000Z\r\nSUMMARY:Planning\r\n" + lines + "END:VEVENT\r\n";
+        byte[] source = System.Text.Encoding.ASCII.GetBytes("From: ann@example.com\r\nMIME-Version: 1.0\r\nContent-Type: text/calendar; charset=utf-8\r\n\r\n" +
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:text@example.com\r\nDTSTAMP:20260701T080000Z\r\nDTSTART:20260706T080000Z\r\nDTEND:20260706T090000Z\r\n" +
+            "RRULE:FREQ=DAILY;COUNT=5\r\nSUMMARY:Planning\r\nDESCRIPTION:Agenda\r\nEND:VEVENT\r\n" +
+            Changed("20260707", "") + Changed("20260708", "DESCRIPTION:Agenda\r\n") + "END:VCALENDAR\r\n");
+
+        EmailReadResult result = new EmailDocumentReader().ReadDocument(source);
+
+        Assert.Equal(2, result.Document.Appointment!.Recurrence!.Exceptions.Count);
+        Assert.All(result.Document.Appointment.Recurrence.Exceptions, exception => Assert.Null(exception.Description));
+        using var message = new MemoryStream();
+        Assert.DoesNotContain(new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }).Write(result.Document, message, EmailFileFormat.OutlookMsg).Diagnostics.Select(diagnostic => diagnostic.Code)
+            .Concat(result.Diagnostics.Select(diagnostic => diagnostic.Code)), code => code.StartsWith("EMAIL_CALENDAR_", StringComparison.Ordinal));
+        // The calendar for other programs still has the text in every occurrence.
+        Assert.All(EmailPortableContentExport.ToCalendar(new EmailDocumentReader().ReadDocument(message.ToArray()).Document).Document.GetComponents("VEVENT"), value => Assert.Equal("Agenda", value.GetFirstProperty("DESCRIPTION")!.Value));
+    }
+
 #if NET
     [Fact]
+    [Trait("Category", "Performance")]
     public void ChangedOccurrencesDoNotRepeatTheWorkForTheTextOfTheSeries() {
         const int occurrences = 60;
         string text = string.Concat(Enumerable.Repeat("Agenda ", 30_000));
