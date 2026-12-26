@@ -20,10 +20,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CheckCancellation();
             if (node is IElement element) {
                 if (ShouldSkipElement(element)) continue;
-                HtmlRenderBoxStyle childStyle = _styleResolver.Resolve(element, width, parentStyle,
-                    out HtmlRenderStyleResolver.WidthIndependentResolution? widthIndependent);
-                _flowEntryStyle = widthIndependent == null ? null
-                    : new FlowEntryStyle(element, width, parentStyle, childStyle, widthIndependent);
+                HtmlRenderBoxStyle childStyle = ResolveCheckedChildStyle(element, width, parentStyle,
+                    out HtmlRenderStyleResolver.WidthIndependentResolution? repeatable);
+                _flowEntryStyle = repeatable == null ? null
+                    : new FlowEntryStyle(element, width, parentStyle, childStyle, repeatable);
                 if (childStyle.Display == "none") continue;
                 if (IsInternalTableDisplay(childStyle.Display) && childStyle.FloatSide == "none"
                     && !ShouldExtractOutOfFlow(childStyle)) {
@@ -45,8 +45,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     // Block flow resolves each child once to group table-internal boxes and again to lay it out.
-    // The second resolve has the same inputs, so a resolution that reported nothing and no
-    // containing width can change is handed to it with the length context it would leave.
+    // The second resolve has the same inputs, so a resolution that reported nothing is handed
+    // to it with the length context it would leave.
     private FlowEntryStyle? _flowEntryStyle;
 
     private sealed class FlowEntryStyle {
@@ -64,13 +64,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal HtmlRenderBoxStyle Parent { get; }
         internal HtmlRenderBoxStyle Style { get; }
         internal HtmlRenderStyleResolver.WidthIndependentResolution Resolution { get; }
+
+        internal bool IsFor(IElement element, double width, HtmlRenderBoxStyle parent) =>
+            ReferenceEquals(Element, element) && ReferenceEquals(Parent, parent) && Width.Equals(width);
     }
 
     private HtmlRenderBoxStyle ResolveFlowChildStyle(IElement element, double width, HtmlRenderBoxStyle parentStyle) {
         FlowEntryStyle? entry = _flowEntryStyle;
         _flowEntryStyle = null;
-        if (entry != null && ReferenceEquals(entry.Element, element) && ReferenceEquals(entry.Parent, parentStyle)
-            && entry.Width.Equals(width) && _styleResolver.TryRestoreResolution(entry.Resolution)) return entry.Style;
+        if (entry != null && entry.IsFor(element, width, parentStyle)
+            && _styleResolver.TryRestoreResolution(entry.Resolution)) return entry.Style;
         return _styleResolver.Resolve(element, width, parentStyle);
     }
 

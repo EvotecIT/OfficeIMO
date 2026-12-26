@@ -92,7 +92,19 @@ internal sealed partial class HtmlRenderStyleResolver {
     }
 
     /// <summary>
-    /// Leaves the length context that repeating a width-independent resolve would leave, or returns false
+    /// Resolves like <see cref="Resolve(IElement, double, HtmlRenderBoxStyle?)"/>. When the resolution reported nothing,
+    /// also returns the context that resolving the same element, width and parent again would leave.
+    /// </summary>
+    internal HtmlRenderBoxStyle ResolveRepeatable(IElement element, double containingWidth, HtmlRenderBoxStyle? parent,
+        out WidthIndependentResolution? repeatable) {
+        int diagnosticCount = _diagnostics.Count;
+        HtmlRenderBoxStyle style = Resolve(element, containingWidth, parent);
+        repeatable = _diagnostics.Count == diagnosticCount ? CaptureResolution() : null;
+        return style;
+    }
+
+    /// <summary>
+    /// Leaves the length context that repeating a resolve with the same inputs would leave, or returns false
     /// when the viewport has changed since and the style must be resolved again.
     /// </summary>
     internal bool TryRestoreResolution(WidthIndependentResolution resolution) {
