@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint.OpenDocument"
+  ],
+  "description": "PowerPoint groups nested deeper than 128 levels are refused with `OfficeLimitExceededException` when a presentation is converted to ODP, as in the other presentation exports."
+}
