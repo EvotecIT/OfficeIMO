@@ -373,17 +373,17 @@ public sealed class ExcelXlsbLoadedEditsTests {
         using ExcelDocument created = CreateTableSource();
         created["Data"].Table("Prices").SetSchema(new[] { "Code", "Net", "S", "Gross" });
         created["Report"].Cell(1, 1).Formula("_xlfn.IFS(Prices[Gross],1)");
-        // MAP can be read but not written, so its formula has to stay as it is.
+        // An unknown function can be read but not written, so its formula has to stay as it is.
         using ExcelDocument document = Load(Rewrite(Save(created), Workbook, static (record, write) => {
             for (int index = 0; record.Type == 39 && index <= record.Data.Length - 6; index++) {
-                if (Encoding.Unicode.GetString(record.Data, index, 6) == "IFS") Encoding.Unicode.GetBytes("MAP").CopyTo(record.Data, index);
+                if (Encoding.Unicode.GetString(record.Data, index, 6) == "IFS") Encoding.Unicode.GetBytes("NEW").CopyTo(record.Data, index);
             }
             write(record.Type, record.Data);
         }));
-        Assert.Equal("_xlfn.MAP(Prices[Gross],1)", document["Report"].GetFormulaText(1, 1));
+        Assert.Equal("_xlfn.NEW(Prices[Gross],1)", document["Report"].GetFormulaText(1, 1));
         document["Data"].Table("Prices").SetSchema(new[] { "Code", "Net", "Duty", "Gross" });
         using ExcelDocument saved = Load(Save(document));
-        Assert.Equal("_xlfn.MAP(Prices[Gross],1)", saved["Report"].GetFormulaText(1, 1));
+        Assert.Equal("_xlfn.NEW(Prices[Gross],1)", saved["Report"].GetFormulaText(1, 1));
     }
 
     [Fact]
