@@ -488,6 +488,161 @@ public sealed class NsfCalendarReaderTests {
         Assert.Equal(new DateTimeOffset(Utc(2026, 5, 4, 12)), ReadSingle(store).Appointment!.Start);
     }
 
+    [Theory]
+    [InlineData("Location", false)]
+    [InlineData("Location", true)]
+    [InlineData("NoticeType", false)]
+    public void ReportsAFieldOfANoticeThatIsNotInTheDatabase(string name, bool isSummary) {
+        var builder = new NsfTestDatabase();
+        Item missing = Text(name, string.Empty);
+        builder.AddNote(Notice("I").Where(item => item.Name != name).Append(missing with { Flags = missing.Flags | Placeholder }));
+        using EmailStore store = Open(builder);
+        EmailStoreItemReference reference = Assert.Single(store.EnumerateItems());
+
+        if (isSummary) store.ReadSummary(reference);
+        else Assert.Equal(1, store.ReadItem(reference).Document.Properties["Nsf:UnavailablePartCount"]);
+
+        Assert.Single(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE" && item.Message.Contains(name));
+    }
+
+    [Fact]
+    public void ReportsATruncatedNoticeWithADamagedField() {
+        var builder = new NsfTestDatabase();
+        builder.AddNote(Notice("I").Append(new Item("SequenceNum", 0x0300, Summary, new byte[3])), status: 0x0010);
+        using EmailStore store = Open(builder);
+
+        ReadSingle(store);
+
+        Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_FIELD_DAMAGED");
+        Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_MESSAGE_TRUNCATED");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KeepsChangedOccurrencesOfAnEntryWithoutAnIdentity(bool hasUniversalId) {
+        DateTime[] originals = { Utc(2026, 5, 4, 12), Utc(2026, 5, 11, 12), Utc(2026, 5, 18, 12) };
+        DateTime[] starts = { originals[0], originals[1].AddHours(2), originals[2] };
+        var builder = new NsfTestDatabase();
+        for (int note = 0; note < 2; note++) {
+            builder.AddNote(new[] { Text("Form", "Appointment"), Text("Subject", "Series"), Text("AppointmentType", "0"), Text("Repeats", "1"),
+                Times("RepeatInstanceDates", originals) }.Concat(Shown(starts, 30)),
+                universalId: hasUniversalId ? Enumerable.Range(1 + note, 16).Select(value => (byte)value).ToArray() : null);
+        }
+
+        string[] first = ReadIdentities(), second = ReadIdentities();
+
+        Assert.Equal(first, second);
+        Assert.Equal(2, first.Distinct().Count());
+        if (hasUniversalId) Assert.Equal("0807060504030201100F0E0D0C0B0A09", first[0]);
+
+        string[] ReadIdentities() {
+            using EmailStore store = Open(builder);
+            return store.EnumerateItems().Select(reference => {
+                EmailDocument document = store.ReadItem(reference).Document;
+                Assert.Equal(starts, Expand(document).Select(occurrence => occurrence.StartInstant.UtcDateTime));
+                Assert.Single(document.Appointment!.Recurrence!.Exceptions);
+                return Assert.Single(document.ToCalendar().Calendars[0].GetComponents("VEVENT").Select(item => item.GetFirstProperty("UID")!.Value).Distinct());
+            }).ToArray();
+        }
+    }
+
+    [Theory]
+    // The text of the parent, of the occurrence with most dates and of the changed one; then the texts that they are read with.
+    [InlineData("Parent", null, null, "Parent", "Parent", false)]
+    [InlineData("Parent", null, "Changed", "Parent", "Changed", false)]
+    [InlineData("Parent", "Entry", null, "Entry", "Entry", true)]
+    [InlineData(null, "Entry", "Changed", "Entry", "Changed", false)]
+    [InlineData(null, null, "Changed", null, "Changed", false)]
+    public void KeepsTheTextsAndFilesOfAParentAndItsOccurrences(string? parent, string? entry, string? changed, string? expected, string? expectedChanged,
+        bool leavesOutText) {
+        // Each combination of the notes that have a file.
+        for (int files = 0; files < 8; files++) {
+            using EmailStore store = OpenWithParent((builder, note) => {
+                string? text = new[] { parent, entry, changed }[note];
+                var items = new List<Item>();
+                if (text != null) items.Add(Body(text));
+                if ((files >> note & 1) != 0) items.Add(builder.AddFile(note + ".txt", new[] { (byte)note }, 1));
+                return items;
+            });
+
+            EmailDocument document = ReadSingle(store);
+
+            Assert.Equal(expected, document.Body.Text?.Trim());
+            Assert.Equal(Enumerable.Range(0, 3).Where(note => (files >> note & 1) != 0).Select(note => note + ".txt"),
+                document.Attachments.Where(file => file.FileName != null).Select(file => file.FileName!).OrderBy(name => name, StringComparer.Ordinal));
+            Assert.Equal(expectedChanged, document.ToCalendar().Calendars[0].GetComponents("VEVENT").Last().GetFirstProperty("DESCRIPTION")?.Value.Trim().Replace("\\n", ""));
+            Assert.Equal(leavesOutText, store.Diagnostics.Any(item => item.Message.Contains("another text")));
+            Assert.Equal(files != 0, store.ReadSummary(store.EnumerateItems().Single()).HasAttachments);
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ReportsAnEncryptedNoteOfARepeatingEntry(int encrypted) {
+        using EmailStore store = OpenWithParent((_, note) => new[] { note == encrypted ? new Item("$SealData", 0x0500, 0, new byte[] { 1 }) : Body("Text") });
+
+        ReadSingle(store);
+
+        Assert.Contains(store.Diagnostics, item => item.Code is "EMAIL_STORE_NSF_MESSAGE_ENCRYPTED" or "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE" &&
+            item.Message.Contains("encrypted"));
+    }
+
+    [Fact]
+    public void ReportsFieldsThatOnlyTheParentHas() {
+        using EmailStore store = OpenWithParent((_, note) => note == 0 ? new[] { Text("Location", "Room 4") } : Array.Empty<Item>());
+
+        ReadSingle(store);
+
+        Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE" && item.Message.Contains("Location"));
+    }
+
+    [Fact]
+    public void ReportsAnOccurrenceWithoutADate() {
+        var builder = new NsfTestDatabase();
+        Item[] common = { Text("Form", "Appointment"), Text("Subject", "Review"), Text("Repeats", "1"), Text("ApptUNID", "7") };
+        builder.AddNote(common.Concat(Shown(new[] { Utc(2026, 5, 4, 12) }, 30)));
+        builder.AddNote(common.Append(Time("CalendarDateTime", Utc(2026, 5, 11, 12))));
+        using EmailStore store = Open(builder);
+
+        ReadSingle(store);
+
+        Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_CALENDAR_DATES_INCOMPLETE");
+    }
+
+    [Theory]
+    [InlineData("2", "0")]
+    [InlineData("0", "2")]
+    public void KeepsTheTimesOfASeriesWithTimedAndAllDayOccurrences(string type, string changed) {
+        // Notes stores a day from 4:00 to 20:00. The changed occurrence is from 4:00 to 5:00.
+        Item[] common = { Text("Form", "Appointment"), Text("Subject", "Fair"), Text("Repeats", "1"), Text("ApptUNID", "7") };
+        DateTime[] days = { Utc(2026, 5, 4, 4), Utc(2026, 5, 11, 4) };
+        var builder = new NsfTestDatabase();
+        builder.AddNote(common.Concat(Shown(days, 960)).Append(Times("RepeatInstanceDates", days)).Append(Text("AppointmentType", type)));
+        builder.AddNote(common.Concat(Shown(new[] { Utc(2026, 5, 18, 4) }, 60)).Append(Times("RepeatInstanceDates", Utc(2026, 5, 18, 4))).Append(Text("AppointmentType", changed)));
+        using EmailStore store = Open(builder);
+
+        IcsOccurrence[] occurrences = Expand(ReadSingle(store)).ToArray();
+
+        Assert.Equal(days.Append(Utc(2026, 5, 18, 4)), occurrences.Select(occurrence => occurrence.StartInstant.UtcDateTime));
+        Assert.Equal(Utc(2026, 5, 18, 5), occurrences[2].EndInstant.UtcDateTime);
+        Assert.Contains(store.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_ALL_DAY_UNCERTAIN");
+    }
+
+    /// <summary>Opens an entry with a parent (0), a note with two dates (1) and a changed occurrence (2).</summary>
+    private static EmailStore OpenWithParent(Func<NsfTestDatabase, int, IEnumerable<Item>> content) {
+        Item[] common = { Text("Form", "Appointment"), Text("Subject", "Review"), Text("Repeats", "1"), Text("ApptUNID", "7"), Text("AppointmentType", "0") };
+        DateTime[] kept = { Utc(2026, 5, 4, 12), Utc(2026, 5, 11, 12) };
+        DateTime changed = Utc(2026, 5, 18, 12);
+        var builder = new NsfTestDatabase();
+        builder.AddNote(common.Append(Times("RepeatDates", kept.Append(changed).ToArray())).Concat(content(builder, 0)));
+        builder.AddNote(common.Concat(Shown(kept, 30)).Append(Times("RepeatInstanceDates", kept)).Concat(content(builder, 1)));
+        builder.AddNote(common.Concat(Shown(new[] { changed.AddHours(1) }, 30)).Append(Times("RepeatInstanceDates", changed)).Concat(content(builder, 2)));
+        return Open(builder);
+    }
+
     private static Item WithPicture(byte[] picture) => RichText(Paragraph, Picture(picture, picture.Length));
 
     private static EmailStore OpenTwoOccurrences(Func<NsfTestDatabase, Item[]> first, Func<NsfTestDatabase, Item[]> second,

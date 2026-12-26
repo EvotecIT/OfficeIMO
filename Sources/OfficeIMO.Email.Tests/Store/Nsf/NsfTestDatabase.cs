@@ -43,8 +43,9 @@ internal sealed class NsfTestDatabase {
     /// <param name="noteClass">1 for a document, 8 for a view or folder.</param>
     /// <param name="hasSeparateContent">True to store the values without the summary flag in an object at the end of the file.</param>
     /// <param name="unusedLength">Number of unused bytes at the end of that object.</param>
+    /// <param name="universalId">The 16 bytes that identify the note in every copy of the database.</param>
     internal uint AddNote(IEnumerable<Item> items, bool inBucket = false, int status = 0, int noteClass = 1, bool hasSeparateContent = false,
-        int unusedLength = 0) {
+        int unusedLength = 0, byte[]? universalId = null) {
         Item[] ordered = items.ToArray();
         uint identifier = NextIdentifier;
         byte[] summary = Join(ordered.Where(item => (item.Flags & Summary) != 0).Select(item => item.Value));
@@ -54,6 +55,7 @@ internal sealed class NsfTestDatabase {
         note[0] = 4;
         UInt32(note, 2, (uint)note.Length);
         UInt32(note, 6, identifier);
+        universalId?.CopyTo(note, 10);
         UInt16(note, 38, status);
         UInt16(note, 40, noteClass);
         UInt16(note, 50, ordered.Length);

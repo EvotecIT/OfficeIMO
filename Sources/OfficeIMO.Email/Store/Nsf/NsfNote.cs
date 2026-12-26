@@ -60,6 +60,16 @@ internal sealed class NsfNote {
     }
 
     internal uint Identifier { get; }
+
+    /// <summary>Identity that the note keeps in every copy of the database, as Notes shows it. A note without one gets its identifier.</summary>
+    internal string UniversalId {
+        get {
+            uint[] parts = { NsfSource.UInt32(_header, 14), NsfSource.UInt32(_header, 10), NsfSource.UInt32(_header, 22), NsfSource.UInt32(_header, 18) };
+            return parts.All(part => part == 0) ? Identifier.ToString("X8", CultureInfo.InvariantCulture)
+                : string.Concat(parts.Select(part => part.ToString("X8", CultureInfo.InvariantCulture)));
+        }
+    }
+
     internal bool IsDocument => (NsfSource.UInt16(_header, 40) & DocumentClass) != 0;
     /// <summary>True for the design note of a view or folder.</summary>
     internal bool IsView => !IsDocument && (NsfSource.UInt16(_header, 40) & ViewClass) != 0;

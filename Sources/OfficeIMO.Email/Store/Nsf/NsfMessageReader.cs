@@ -104,9 +104,9 @@ internal sealed partial class NsfMessageReader {
     /// <summary>Reads the summary of a calendar entry, task, contact or group without its text.</summary>
     internal EmailStoreItemSummary ReadSummary(IReadOnlyList<NsfNote> notes, Func<string, EmailAddress?> findAddress) {
         foreach (NsfNote note in notes) note.SeparateBody = _bodyField;
-        List<NsfCalendarNote> entry = ReadNotes(notes, _options.MaxDecodedPropertyBytes, skipOverLimit: true, out NsfCalendarNote content);
-        List<NsfCalendarNote> all = entry.Contains(content) ? entry : entry.Append(content).ToList();
-        EmailDocument document = ReadOther(new EmailDocument(), entry, Array.Empty<NsfRichTextImage>(), new List<NsfAttachment>(),
+        List<NsfCalendarNote> entry = ReadNotes(notes, _options.MaxDecodedPropertyBytes, skipOverLimit: true, out NsfCalendarNote content, out NsfCalendarNote? parent);
+        List<NsfCalendarNote> all = WithParent(entry, parent).ToList();
+        EmailDocument document = ReadOther(new EmailDocument(), entry, content, parent, Array.Empty<NsfRichTextImage>(), new List<NsfAttachment>(),
             options: null, _options.MaxDecodedPropertyBytes, findAddress);
         ReportFieldState(all.Select(note => note.Fields));
         ReportUnavailableFields(all.Select(note => note.Fields));
@@ -203,7 +203,8 @@ internal sealed partial class NsfMessageReader {
             _options.MaxDecodedPropertyBytes);
         bool includeAttachments = options.Includes(EmailStoreItemReadParts.AttachmentContent);
         bool includeEmbedded = options.Includes(EmailStoreItemReadParts.EmbeddedItems);
-        List<NsfCalendarNote> entry = ReadNotes(notes, maximumDecodedBytes, skipOverLimit: false, out NsfCalendarNote content);
+        List<NsfCalendarNote> entry = ReadNotes(notes, maximumDecodedBytes, skipOverLimit: false, out NsfCalendarNote content,
+            out NsfCalendarNote? parent);
         NsfNote note = content.Note;
         NsfFields fields = content.Fields;
         List<NsfAttachment> attachments = ReadAttachments(fields, out bool isComplete);
@@ -226,8 +227,8 @@ internal sealed partial class NsfMessageReader {
             EmailDocument document = result.Document;
             if (_kind == NsfNoteKind.Message) ApplyFields(document, note, fields);
             else {
-                document = ReadOther(document, entry, pictures, attachments, options, maximumDecodedBytes, findAddress);
-                NsfFields[] read = entry.Select(part => part.Fields).Append(fields).ToArray();
+                document = ReadOther(document, entry, content, parent, pictures, attachments, options, maximumDecodedBytes, findAddress);
+                NsfFields[] read = WithParent(entry, parent).Select(part => part.Fields).ToArray();
                 ReportFieldState(read);
                 ReportUnavailableFields(read);
             }
@@ -242,7 +243,7 @@ internal sealed partial class NsfMessageReader {
             if (document.Contact != null) document.Contact.HasPicture = document.Attachments.Any(attachment => attachment.IsContactPhoto);
             if (note.Items.Any(IsMissingContent))
                 ReportUnavailable("The database has no value for a part of the message.", attachmentsIncomplete: true);
-            foreach (NsfCalendarNote part in entry) if (part != content) ReportNoteState(part.Note, part.Fields);
+            foreach (NsfCalendarNote part in WithParent(entry, parent)) if (part != content) ReportNoteState(part.Note, part.Fields);
             ReportNoteState(note, fields);
             if (HasOnlyStoredForm(note)) ReportStoredForm(fields);
 
@@ -537,9 +538,10 @@ internal sealed partial class NsfMessageReader {
         metadata.InternetReferences ??= fields.Text("References");
         // Drafts have neither been sent nor delivered.
         metadata.IsDraft = !fields.Has("PostedDate") && !fields.Has("DeliveredDate");
-        if (document.Appointment == null && string.Equals(fields.Text("Form"), "Notice", StringComparison.OrdinalIgnoreCase))
-            ApplyNotice(document, new NsfCalendarNote(note, fields));
+        bool isNotice = document.Appointment == null && string.Equals(fields.Text("Form"), "Notice", StringComparison.OrdinalIgnoreCase);
+        if (isNotice) ApplyNotice(document, new NsfCalendarNote(note, fields));
         ApplyMetadata(document, note, fields);
+        if (isNotice) ReportUnavailableFields(new[] { fields });
         ReportFieldState(new[] { fields });
     }
 

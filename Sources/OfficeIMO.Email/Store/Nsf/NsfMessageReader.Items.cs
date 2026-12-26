@@ -8,14 +8,19 @@ internal sealed partial class NsfMessageReader {
 
     private const int RejectedState = 8;
 
+    private static readonly string[] DescribingFields = { "Subject", "Topic", "Location", "StartTimeZone", "Chair", "RequiredAttendees",
+        "OptionalAttendees", "FYIAttendees", "Room", "RequiredResources", "Categories", "ApptUNIDURL" };
+
     private CalendarState _calendarState;
 
     /// <param name="notes">Notes of the item.</param>
     /// <param name="maximumDecodedBytes">Most bytes the values of all notes may have together.</param>
     /// <param name="skipOverLimit">Leaves out values over the limit instead of failing, for a summary.</param>
-    /// <param name="content">The note with the text and files of the item.</param>
-    /// <returns>The notes with values. The first one has the most dates.</returns>
-    private List<NsfCalendarNote> ReadNotes(IReadOnlyList<NsfNote> notes, long maximumDecodedBytes, bool skipOverLimit, out NsfCalendarNote content) {
+    /// <param name="content">The note with the text of the item.</param>
+    /// <param name="parent">The note of a repeating entry whose own dates are not in the calendar, or null.</param>
+    /// <returns>The notes with dates. The first one has the most.</returns>
+    private List<NsfCalendarNote> ReadNotes(IReadOnlyList<NsfNote> notes, long maximumDecodedBytes, bool skipOverLimit, out NsfCalendarNote content,
+        out NsfCalendarNote? parent) {
         var result = new List<NsfCalendarNote>(notes.Count);
         foreach (NsfNote note in notes) {
             if (result.Count > 0) note.ShareLimit(notes[0]);
@@ -24,27 +29,33 @@ internal sealed partial class NsfMessageReader {
             result.Add(new NsfCalendarNote(note, fields));
         }
         content = result[0];
+        parent = null;
         if (notes.Count == 1) return result;
         NsfCalendarNote last = result[result.Count - 1];
-        NsfCalendarNote? parent = NsfCalendarIndex.HasValue(last.Note, "CalendarDateTime") ? null : last;
+        if (!NsfCalendarIndex.HasValue(last.Note, "CalendarDateTime")) parent = last;
         if (parent != null) result.Remove(parent);
         content = result.OrderByDescending(note => note.Fields.Times("StartDateTime").Count).First();
         result.Remove(content);
         result.Insert(0, content);
-        if (parent != null && !HasContent(content.Note)) content = parent;
+        if (parent != null && !HasText(content.Note) && (HasText(parent.Note) || !HasFiles(content.Note))) content = parent;
         return result;
     }
 
-    private bool HasContent(NsfNote note) => note.Items.Any(item => (item.Is(_bodyField) || item.Is("$FILE")) && (item.HasContent || item.IsPlaceholder));
+    /// <summary>True when a note has a text of its own, also one that is encrypted or not in the database.</summary>
+    private bool HasText(NsfNote note) => note.Items.Any(item => item.Is("$SealData") || item.Is(_bodyField) && (item.HasContent || item.IsPlaceholder));
+
+    private static bool HasFiles(NsfNote note) => note.Items.Any(item => item.Is("$FILE") && (item.HasContent || item.IsPlaceholder));
 
     /// <param name="content">Text and MIME attachments of the item.</param>
     /// <param name="notes">Notes of the item.</param>
+    /// <param name="contentNote">The note that the text comes from.</param>
+    /// <param name="parent">The note of a repeating entry that has no dates in the calendar.</param>
     /// <param name="pictures">Pictures inside the text.</param>
     /// <param name="attachments">Files of the item, to which those of its other notes are added.</param>
     /// <param name="options">Parts to read, or null for a summary without texts and pictures.</param>
     /// <param name="maximumDecodedBytes">Most bytes the values of the item may have.</param>
     /// <param name="findAddress">Finds the internet address of a contact by its Notes name.</param>
-    private EmailDocument ReadOther(EmailDocument content, List<NsfCalendarNote> notes,
+    private EmailDocument ReadOther(EmailDocument content, List<NsfCalendarNote> notes, NsfCalendarNote contentNote, NsfCalendarNote? parent,
         IReadOnlyList<NsfRichTextImage> pictures, List<NsfAttachment> attachments, EmailStoreItemReadOptions? options, long maximumDecodedBytes, Func<string, EmailAddress?> findAddress) {
         var document = new EmailDocument();
         NsfFields fields = notes[0].Fields;
@@ -56,20 +67,21 @@ internal sealed partial class NsfMessageReader {
         } else {
             notes[0].Text = content.Body.Text;
             notes[0].Html = content.Body.Html;
-            if (notes.Count > 1 && options != null) {
+            if ((notes.Count > 1 || parent != null) && options != null) {
                 List<EmailAttachment> inline = InlineFiles(content).Concat(pictures.Select(ToAttachment)).ToList();
                 int entryFiles = attachments.Count;
                 long length = 0;
                 bool hasOtherFiles = false;
-                foreach (NsfCalendarNote note in notes.Skip(1)) {
+                foreach (NsfCalendarNote note in WithParent(notes, parent).Where(note => note != contentNote)) {
                     hasOtherFiles |= ReadOccurrenceContent(note, notes[0], inline, attachments, entryFiles, options, maximumDecodedBytes);
-                    if (HasContent(note.Note)) length += (note.Text?.Length ?? 0L) + (note.Html?.Length ?? 0L);
+                    if (HasText(note.Note)) length += (note.Text?.Length ?? 0L) + (note.Html?.Length ?? 0L);
                     if (length > _options.MaxMessageBytes)
                         throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxMessageBytes), length, _options.MaxMessageBytes);
                 }
                 if (hasOtherFiles) ReportLoss("EMAIL_STORE_NSF_OCCURRENCE_FILES",
                     "Some occurrences of a repeating entry have other files. The files of all occurrences are listed together.");
             }
+            if (parent != null) ReportParent(parent, notes);
             ReadCalendar(document, notes);
         }
         document.Body.Text = content.Body.Text ?? document.Body.Text;
@@ -79,6 +91,18 @@ internal sealed partial class NsfMessageReader {
             if (!attachment.IsProjectedSemanticContent) document.AttachmentList.Add(attachment);
         ApplyMetadata(document, notes[0].Note, fields);
         return document;
+    }
+
+    private static IEnumerable<NsfCalendarNote> WithParent(List<NsfCalendarNote> notes, NsfCalendarNote? parent) =>
+        parent == null ? notes : notes.Append(parent);
+
+    /// <summary>The occurrences have the values that count. Reports what only the parent has.</summary>
+    private void ReportParent(NsfCalendarNote parent, List<NsfCalendarNote> notes) {
+        if (!string.IsNullOrWhiteSpace(parent.Text) && !notes.Any(note => note.Text == parent.Text))
+            ReportUnavailable("The parent of a repeating entry has another text than its occurrences, which was left out.");
+        string[] names = DescribingFields.Where(name => !notes.Any(note => note.Fields.Has(name)) && parent.Fields.Text(name) != null).ToArray();
+        if (names.Length > 0)
+            ReportUnavailable("The parent of a repeating entry has fields that its occurrences do not have. They were left out: " + string.Join(", ", names) + ".");
     }
 
     private bool IsContactPhoto(NsfAttachment attachment) =>
@@ -117,21 +141,20 @@ internal sealed partial class NsfMessageReader {
         document.Subject ??= notes[0].Fields.Text("Subject") ?? notes[0].Fields.Text("Topic");
         document.OutlookItemKind = isTask ? OutlookItemKind.Task : OutlookItemKind.Appointment;
         document.MessageClass = isTask ? "IPM.Task" : "IPM.Appointment";
-        // A calendar needs an identifier, which the export makes when the entry has none.
-        if (_calendarState != CalendarState.None && notes[0].Fields.Text("ApptUNID") == null) _calendarState = CalendarState.Incomplete;
         if (!isTask || notes[0].Fields.Integer("DueState") is not { } state) return;
         document.Properties["Nsf:DueState"] = state;
         if (state == RejectedState) ReportLoss("EMAIL_STORE_NSF_TASK_REJECTED", "The task was rejected. Other formats have no such state, and it is kept only as an item property.");
     }
 
-    /// <summary>Reads the text of a changed occurrence and adds its files to those of the entry.</summary>
-    /// <returns>True when the occurrence has other files than the entry.</returns>
+    /// <summary>Reads the text of another note of the entry and adds its files to those of the entry.</summary>
+    /// <returns>True when the note has other files than the entry.</returns>
     private bool ReadOccurrenceContent(NsfCalendarNote note, NsfCalendarNote entry, List<EmailAttachment> inline,
         List<NsfAttachment> attachments, int entryFiles, EmailStoreItemReadOptions options, long maximumDecodedBytes) {
-        if (!HasContent(note.Note)) {
+        bool hasText = HasText(note.Note);
+        if (!hasText) {
             note.Text = entry.Text;
             note.Html = entry.Html;
-            return false;
+            if (!HasFiles(note.Note)) return false;
         }
         List<NsfAttachment> files = ReadAttachments(note.Fields, out bool isComplete);
         var parts = new List<NsfValue>();
@@ -143,6 +166,8 @@ internal sealed partial class NsfMessageReader {
             note.Text = result.Document.Body.Text;
             note.Html = result.Document.Body.Html;
             hasOtherInline = InlineFiles(result.Document).Any(IsNew);
+        } else if (!hasText) {
+            hasOtherInline = false;
         } else {
             var document = new EmailDocument();
             hasOtherInline = ReadRichText(document, note.Fields, maximumDecodedBytes).Select(ToAttachment).Any(IsNew);
@@ -158,7 +183,7 @@ internal sealed partial class NsfMessageReader {
         if (!isComplete) ReportUnavailable("The description of a file is damaged.", attachmentsIncomplete: true);
         if (note.Note.Items.Any(IsMissingContent) || IsBodyEncrypted(note.Note, parts.Count > 0))
             ReportUnavailable("The text or a file of an occurrence is encrypted or not in the database.", attachmentsIncomplete: true);
-        if (hasOtherInline) ReportUnavailable("Pictures or files inside the text of a changed occurrence were left out.", attachmentsIncomplete: true);
+        if (hasOtherInline) ReportUnavailable("Pictures or files inside another text of a repeating entry were left out.", attachmentsIncomplete: true);
         return added.Count > 0 || files.Count != entryFiles;
 
         bool IsNew(EmailAttachment file) => !inline.Any(known => IsSameContent(known, file));

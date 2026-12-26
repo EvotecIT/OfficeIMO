@@ -88,6 +88,9 @@ internal sealed class NsfCalendarProjection {
         }
         List<Occurrence> occurrences = _notes.SelectMany(ReadOccurrences).Take(MaximumOccurrences + 1).ToList();
         if (occurrences.Count > MaximumOccurrences) throw NsfSource.Invalid("A calendar entry has too many occurrences.");
+        if (occurrences.Count > 0 && _notes.Count > 1 && occurrences.Select(occurrence => occurrence.Note).Distinct().Count() < _notes.Count) {
+            _report("EMAIL_STORE_NSF_CALENDAR_DATES_INCOMPLETE", "An occurrence of a repeating calendar entry has no date that can be read. It was left out.", true);
+        }
         if (occurrences.Count == 0) return _isTask ? Write(new[] { new Occurrence(_notes[0], null, null, null) }) : null;
         _isDate = _isTask ? occurrences.All(HasDates) : IsAllDay(occurrences);
         return Write(occurrences);
@@ -134,7 +137,7 @@ internal sealed class NsfCalendarProjection {
     /// stored from 0:00 to 23:59.
     /// </summary>
     private bool IsAllDay(List<Occurrence> occurrences) {
-        if (!HasDayType(_fields)) {
+        if (!_notes.All(note => HasDayType(note.Fields))) {
             if (_notes.Any(note => HasDayType(note.Fields))) ReportUncertain();
             return false;
         }
@@ -149,7 +152,7 @@ internal sealed class NsfCalendarProjection {
         static bool HasDayType(NsfFields fields) => fields.Text("AppointmentType") is "1" or "2";
 
         void ReportUncertain() => _report("EMAIL_STORE_NSF_ALL_DAY_UNCERTAIN",
-            "The date of an all-day entry is not certain, because its time or time zone is unusual. It is kept as an entry with these times.", true);
+            "The date of an all-day entry is not certain, because its time or time zone is unusual or other occurrences have times. It is kept as an entry with these times.", true);
     }
 
     private string Write(IReadOnlyList<Occurrence> occurrences) {
@@ -235,6 +238,8 @@ internal sealed class NsfCalendarProjection {
             }
         }
 
+        string organizer = Identify(Organizer);
+        string[] attendees = Attendees.Select(IdentifyAttendee).ToArray();
         bool hasOtherPeople = _notes.Skip(1).Any(HasOtherPeople);
         foreach (KeyValuePair<DateTime, Occurrence> place in places) {
             _cancellationToken.ThrowIfCancellationRequested();
@@ -253,9 +258,9 @@ internal sealed class NsfCalendarProjection {
         }
 
         // An organizer with an internet address is in the calendar file.
-        bool HasOtherPeople(NsfCalendarNote note) => ReadOrganizer(note.Fields) is { } organizer &&
-            EmailSmtpAddress.NormalizeValue(organizer.Address) == null && Identify(organizer) != Identify(Organizer) ||
-            !ReadAttendees(note.Fields).Select(IdentifyAttendee).SequenceEqual(Attendees.Select(IdentifyAttendee));
+        bool HasOtherPeople(NsfCalendarNote note) => ReadOrganizer(note.Fields) is { } other &&
+            EmailSmtpAddress.NormalizeValue(other.Address) == null && Identify(other) != organizer ||
+            !ReadAttendees(note.Fields).Select(IdentifyAttendee).SequenceEqual(attendees);
 
         // The Notes name counts too, because the calendar file has only people with an internet address.
         static string Identify(EmailAddress? person) => (person?.RawValue + "\n" + EmailSmtpAddress.NormalizeValue(person?.Address)).ToUpperInvariant();
@@ -279,8 +284,9 @@ internal sealed class NsfCalendarProjection {
         NsfFields fields = note.Fields;
         ContentLineComponent component = calendar.AddComponent(_isTask ? "VTODO" : "VEVENT");
         // The other notes of a repeating entry have the identity of the entry, and those of a repeating task are tasks of their own.
+        // Without a stored identity, all occurrences need the same one, or the changed ones do not belong to the entry.
         string? uid = fields.Text("ApptUNID");
-        AddText(component, "UID", _isTask && uid != null && fields.Times("RepeatInstanceDates") is { Count: > 0 } dates
+        AddText(component, "UID", uid == null ? _notes[0].Note.UniversalId : _isTask && fields.Times("RepeatInstanceDates") is { Count: > 0 } dates
             ? uid + "-" + dates[0].Utc.ToString("yyyyMMdd", CultureInfo.InvariantCulture) : uid);
         AddText(component, "SUMMARY", (_method == NsfCalendarMethod.None ? fields.Text("Subject") : null) ?? fields.Text("Topic") ?? fields.Text("Subject"));
         AddText(component, "LOCATION", fields.Text("Location") ?? (fields.Text("Room") is { } room ? NsfMessageReader.Abbreviate(room) : null));
