@@ -24,7 +24,7 @@ Signs JPEG, PNG, GIF, WebP, TIFF, SVG, HEIC, AVIF, MP4 and MOV files, and packag
 
 ParentPath names the file this one was made from. Its credential is checked and kept in the new one. For a file that was not made from another one, DigitalSourceKind says how its content came about.
 
-The credential states only the actions you name. No timestamp is added, so the credential stops being valid when the certificate expires.
+The credential states only the actions you name. No timestamp is added, so the credential stops being valid when the certificate expires. To add one, sign with officeimo provenance sign --timestamp-server from the OfficeIMO.Tool command line.
 
 ## EXAMPLES
 

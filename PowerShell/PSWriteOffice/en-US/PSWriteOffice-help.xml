@@ -1010,7 +1010,7 @@
     <maml:description>
       <maml:para>Signs JPEG, PNG, GIF, WebP, TIFF, SVG, HEIC, AVIF, MP4 and MOV files, and packages such as DOCX, XLSX, PPTX, ODT and EPUB, without another program or a network connection. The input is never changed.</maml:para>
       <maml:para>ParentPath names the file this one was made from. Its credential is checked and kept in the new one. For a file that was not made from another one, DigitalSourceKind says how its content came about.</maml:para>
-      <maml:para>The credential states only the actions you name. No timestamp is added, so the credential stops being valid when the certificate expires.</maml:para>
+      <maml:para>The credential states only the actions you name. No timestamp is added, so the credential stops being valid when the certificate expires. To add one, sign with officeimo provenance sign --timestamp-server from the OfficeIMO.Tool command line.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
