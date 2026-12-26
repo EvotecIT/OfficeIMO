@@ -387,12 +387,30 @@ public partial class Word {
         Assert.Equal(Math.Min(end + 10D, 595.3D - 72D), underline, 0);
     }
 
+    // A justified line that is not stretched keeps the underline of the wide space that ends it.
+    [Theory]
+    [InlineData("", "Alpha beta", "<w:doNotExpandShiftReturn/>")]
+    [InlineData("<w:tabs><w:tab w:val=\"center\" w:pos=\"3000\"/></w:tabs>", "Alpha beta</w:t><w:tab/><w:t>gamma", null)]
+    public void SaveAsPdf_UnderlineCoversTheWideSpaceOfAJustifiedLineThatIsNotStretched(string tabs, string text, string? compatibility) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr>{tabs}<w:jc w:val=\"both\"/></w:pPr><w:r><w:rPr><w:u w:val=\"single\"/></w:rPr><w:t>{text}\u2003</w:t><w:br/></w:r><w:r><w:t>Next</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), compatibility: compatibility);
+        var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToList();
+        double first = letters[0].StartBaseLine.Y;
+        double end = letters.Where(letter => Math.Abs(letter.StartBaseLine.Y - first) < 1D).Max(letter => letter.EndBaseLine.X);
+        double underline = pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle()!.Value).Where(line => Math.Abs(line.Bottom - first) < 4D).Max(line => line.Right);
+        Assert.True(end < 400D);
+        Assert.Equal(end + 10D, underline, 0);
+    }
+
     // The underlined space hangs past a justified line, so the text before it reaches the edge.
-    [Fact]
-    public void SaveAsPdf_JustifiedLineBeforeAnUnderlinedWideSpaceReachesTheEdge() {
+    [Theory]
+    [InlineData(15)]
+    [InlineData(14)]
+    public void SaveAsPdf_JustifiedLineBeforeAnUnderlinedWideSpaceReachesTheEdge(int compatibilityMode) {
         string text = "Alpha " + string.Concat(Enumerable.Repeat("trial\u2003", 30));
         using PdfPigDocument pdf = RenderTextFlow(
-            $"<w:p><w:pPr><w:jc w:val=\"both\"/></w:pPr><w:r><w:rPr><w:u w:val=\"single\"/></w:rPr><w:t xml:space=\"preserve\">{text}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+            $"<w:p><w:pPr><w:jc w:val=\"both\"/></w:pPr><w:r><w:rPr><w:u w:val=\"single\"/></w:rPr><w:t xml:space=\"preserve\">{text}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty), compatibilityMode: compatibilityMode);
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToList();
         Assert.Equal(595.3D - 72D, letters.Where(letter => Math.Abs(letter.StartBaseLine.Y - letters[0].StartBaseLine.Y) < 1D).Max(letter => letter.EndBaseLine.X), 1);
     }

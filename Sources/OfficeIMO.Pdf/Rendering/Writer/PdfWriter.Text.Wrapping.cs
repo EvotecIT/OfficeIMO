@@ -46,7 +46,7 @@ internal static partial class PdfWriter {
         System.Collections.Generic.IReadOnlyList<PdfTextRun> effectiveRuns = runsNormalized
             ? (System.Collections.Generic.IReadOnlyList<PdfTextRun>)runs : NormalizeFallbackRuns(runs, baseFont, options);
         // Where a word wider than the line starts and breaks follows Word only for text laid out as Word lays it out.
-        bool followsWordLines = preserveWhitespace && options?.UseFontUnitTextLayout == true;
+        bool followsWordLines = FollowsWordLines(whitespaceMode, options);
         var runNeighbors = followsWordLines ? FindNoBreakSpaceNeighbors(effectiveRuns) : null;
         var runKerning = new RichRunKerning(options);
         PdfTextRun? currentTextRun = null;
@@ -1662,7 +1662,7 @@ internal static partial class PdfWriter {
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             var line = (RichLine)lines[lineIndex];
             runKerning.Apply(line);
-            if (followsWordLines) HangEndingWideSpaces(line, admittedLineWidths[lineIndex], lineIndex < lines.Count - 1 && StretchesToTheEdge(line), options);
+            if (followsWordLines) HangEndingWideSpaces(line, admittedLineWidths[lineIndex], stretched: false, options);
             if (compressWordSpaces || FitsPunctuationOnLine(line)) BindWordCompressionPlan(line, admittedLineWidths[lineIndex], options, fixedCompression, compressWordSpaces);
             RefreshRichLinePlacementMetrics(line, baseFont, fontSize, options, lineSpacing);
         }
@@ -1671,9 +1671,6 @@ internal static partial class PdfWriter {
         if (lines.Count > 0 && lines[0] is RichLine firstParagraphBarLine) firstParagraphBarLine.IsFirstParagraphLine = true;
         if (lines.Count > 0 && lines[lines.Count - 1] is RichLine lastParagraphBarLine) lastParagraphBarLine.IsLastParagraphLine = true;
         return (lines, heights);
-
-        // A justified line without ordinary spaces or East Asian text keeps its own width.
-        bool StretchesToTheEdge(List<RichSeg> line) => wordJustificationMode == PdfJustificationMode.Words && (line.Any(IsWordExpansionSpace) || options != null && StretchesEastAsianText(line, 0, options));
 
         double MeasureLongTokenBoundary(string part) => runKerning.MeasureBoundary(lines[lines.Count - 1],
             CreateRunKerningProbe(part, currentTextRun!, baseFont, fontSize, options));
