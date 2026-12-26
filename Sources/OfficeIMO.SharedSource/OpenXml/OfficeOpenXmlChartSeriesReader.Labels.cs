@@ -98,8 +98,11 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                     everySeriesLabeled = false;
                     // Office still shows labels whose only content is a cell range, a legend key or a bubble size, but
                     // it draws no legend key alone in a bubble chart.
+                    bool keys = effective.LegendKeys;
                     if (bubble) effective.LegendKeys = false;
                     QualifyLeftOutParts(effective);
+                    // Labels of single points still take the setting over.
+                    effective.LegendKeys = keys;
                 }
                 // Group point entries apply to every series; the series' own entries for a point replace them.
                 var points = new Dictionary<uint, OfficeXmlNode>();

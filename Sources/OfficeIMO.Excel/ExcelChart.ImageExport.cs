@@ -144,17 +144,20 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode bubbleChart = plotArea.Child(C, "bubbleChart");
             OfficeXmlNode labeledChart = bubbleChart.Exists ? bubbleChart : radialChart;
             OfficeXmlNode chartLevelLabels = labeledChart.Child(C, "dLbls");
-            if (labeledChart.Exists &&
-                (chartLevelLabels.IsNone || !HasAnyVisibleDataLabelPart(chartLevelLabels))) {
+            if (labeledChart.Exists) {
+                bool chartLabels = chartLevelLabels.Exists && HasAnyVisibleDataLabelPart(chartLevelLabels);
                 // The chart data lists bubble series in their plotting order.
                 OfficeXmlNode[] nativeSeries = labeledChart.Children(C, "ser").ToList()
                     .OrderBy(series => series.Child(C, bubbleChart.Exists ? "order" : "idx").UInt32Val() ?? uint.MaxValue).ToArray();
-                int[] labeled = nativeSeries.Select((series, index) => (series, index))
-                    .Where(item => item.series.Child(C, "dLbls") is { Exists: true } labels &&
-                        HasAnyVisibleDataLabelPart(labels))
-                    .Select(item => item.index).ToArray();
-                if (labeled.Length > 0 && labeled.Length < nativeSeries.Length)
-                    labeledSeriesIndexes = labeled;
+                // Series without own settings take those of the chart over; a deletion or stored settings replace them.
+                bool[] labeled = nativeSeries.Select(series => series.Child(C, "dLbls")).Select(labels =>
+                    HasAnyVisibleDataLabelPart(labels) || chartLabels && !IsEnabled(labels.Child(C, "delete")) && !labels.Child(C, "showVal").Exists).ToArray();
+                if (labeled.Contains(true) && labeled.Contains(false)) {
+                    // Hidden series have no place in the drawn data.
+                    if (cells.HiddenSeries is { } hidden && hidden.Length == labeled.Length)
+                        labeled = labeled.Where((_, index) => !hidden[index]).ToArray();
+                    labeledSeriesIndexes = Enumerable.Range(0, labeled.Length).Where(index => labeled[index]).ToArray();
+                }
             }
             byte[]? firstLabelsXml = radialChart.Exists && visibleLabels.Length > 1 ? dataLabels.OuterXml() : null;
             if (radialChart.Exists && visibleLabels.Skip(1).Any(labels =>

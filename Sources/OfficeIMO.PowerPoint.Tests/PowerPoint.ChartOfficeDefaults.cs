@@ -594,11 +594,13 @@ public sealed class PowerPointChartOfficeDefaultsTests {
     [Fact]
     public void LongBubbleLabelsWrapWithoutLosingText() {
         const string name = "alpha bravo charlie delta echo foxtrot golf hotel india juliett kilo lima";
-        string svg = RenderSvg(BubbleChart(name, string.Empty, string.Empty).Replace("showSerName val=\"0\"", "showSerName val=\"1\""), OfficeChartFidelity.Strict, out _);
+        string chart = BubbleChart(name, string.Empty, string.Empty).Replace("showSerName val=\"0\"", "showSerName val=\"1\"")
+            .Replace("<c:legend><c:legendPos val=\"b\"/><c:overlay val=\"0\"/></c:legend>", string.Empty);
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out _);
 
         Assert.DoesNotContain(name + ";", svg, StringComparison.Ordinal);
-        foreach (string word in name.Split(' ')) Assert.Contains(word, svg, StringComparison.Ordinal);
-        Assert.Contains("$4.00", svg, StringComparison.Ordinal);
+        Assert.Contains(name + "; 2.0; 30%; $4.00", string.Join(" ", System.Text.RegularExpressions.Regex.Matches(svg, ">([^<>]+)</text>")
+            .Cast<System.Text.RegularExpressions.Match>().Select(line => line.Groups[1].Value)), StringComparison.Ordinal);
     }
 
     private static string BubbleChart(string name, string labelFormat, string separator) {
