@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Markdown;
 using OfficeIMO.Rtf;
 
@@ -593,11 +594,9 @@ internal static class RtfToMarkdownConverter {
         int currentIndex = imageIndex++;
         string path = ResolveImagePath(image, currentIndex, context);
         string alt = string.IsNullOrWhiteSpace(image.AltText) ? "RTF image" : image.AltText!;
-        ReportImage(image, path, "RTFMD003", context);
-        // The size of a cropped picture is that of its visible part, which would distort the whole picture.
-        bool sized = image.DesiredWidth.HasValue || image.DesiredHeight.HasValue || image.ScaleXPercent.HasValue || image.ScaleYPercent.HasValue;
-        RtfImageLayout? layout = sized && !IsCropped(image) ? TryResolveLayout(image) : null;
-        return new ImageBlock(path, alt, null, layout?.VisibleWidth, layout?.VisibleHeight);
+        (bool resolved, OfficeLength? width, OfficeLength? height) = GetShownSize(image);
+        ReportImage(image, path, "RTFMD003", !resolved || !context.WritesBlockImageSize && DiffersFromOwnSize(image, width, height), context);
+        return new ImageBlock(path, alt, null, width, height);
     }
 
     private static InlineSequence ConvertParagraphInlines(RtfParagraph paragraph, RtfToMarkdownConversionContext context, ref int imageIndex) {
@@ -875,29 +874,50 @@ internal static class RtfToMarkdownConverter {
         string path = ResolveImagePath(image, currentIndex, context);
         string alt = string.IsNullOrWhiteSpace(image.AltText) ? "RTF image" : image.AltText!;
         sequence.AddRaw(new ImageInline(alt, path));
-        ReportImage(image, path, "RTFMD009", context);
+        (bool resolved, OfficeLength? width, OfficeLength? height) = GetShownSize(image);
+        ReportImage(image, path, "RTFMD009", !resolved || DiffersFromOwnSize(image, width, height), context);
     }
 
     /// <summary>Reports a picture that the Markdown leaves out or shows differently. A reference to the saved picture loses nothing.</summary>
-    private static void ReportImage(RtfImage image, string path, string code, RtfToMarkdownConversionContext context) {
+    private static void ReportImage(RtfImage image, string path, string code, bool losesSize, RtfToMarkdownConversionContext context) {
         if (image.Length == 0) {
             context.Report(code, RtfMarkdownDiagnosticSeverity.Warning, "The RTF picture has no image data.", path, RtfConversionAction.Omitted);
         } else if (context.ImageExporter == null && !path.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) {
             context.Report(code, RtfMarkdownDiagnosticSeverity.Warning, "The Markdown refers to an RTF picture that was not saved. Set ImageExporter to save it.", path, RtfConversionAction.Omitted);
         } else if (IsCropped(image)) {
             context.Report(code, RtfMarkdownDiagnosticSeverity.Warning, "Markdown shows the whole picture instead of its cropped part.", path, RtfConversionAction.Flattened);
+        } else if (losesSize) {
+            context.Report(code, RtfMarkdownDiagnosticSeverity.Warning, "Markdown shows the picture in its own size instead of the size the RTF gives it.", path, RtfConversionAction.Flattened);
         }
     }
 
     private static bool IsCropped(RtfImage image) =>
         new[] { image.CropLeft, image.CropTop, image.CropRight, image.CropBottom }.Any(crop => (crop ?? OfficeLength.Zero) != OfficeLength.Zero);
 
-    private static RtfImageLayout? TryResolveLayout(RtfImage image) {
+    /// <summary>
+    /// The size the RTF states for a picture, or none when it states none. A cropped picture has none either: its size is that of
+    /// the visible part, which would distort the whole picture.
+    /// </summary>
+    private static (bool Resolved, OfficeLength? Width, OfficeLength? Height) GetShownSize(RtfImage image) {
+        bool sized = image.DesiredWidth.HasValue || image.DesiredHeight.HasValue || image.ScaleXPercent.HasValue || image.ScaleYPercent.HasValue;
+        if (!sized || IsCropped(image)) return (true, null, null);
         try {
-            return image.ResolveLayout();
-        } catch (InvalidDataException) {
-            return null;
+            RtfImageLayout layout = image.ResolveLayout();
+            return (true, layout.VisibleWidth, layout.VisibleHeight);
+        } catch (Exception exception) when (exception is InvalidDataException or OverflowException) {
+            return (false, null, null);
         }
+    }
+
+    private static bool DiffersFromOwnSize(RtfImage image, OfficeLength? width, OfficeLength? height) {
+        if (width == null && height == null) return false;
+        if (!OfficeImageReader.TryIdentifyByContent(image.Data, null, out OfficeImageInfo? info) || info.Width <= 0 || info.Height <= 0) {
+            // A metafile states its size in hundredths of a millimeter, every other picture in pixels.
+            double dpi = image.Format is OfficeImageFormat.Wmf or OfficeImageFormat.Emf ? 2540D : 96D;
+            info = image.SourceWidth > 0 && image.SourceHeight > 0
+                ? new OfficeImageInfo(image.Format, image.SourceWidth.Value, image.SourceHeight.Value, dpi, dpi) : null;
+        }
+        return OfficePictureSize.Differs(info, width, height);
     }
 
     private static void ReportFlattened(RtfToMarkdownConversionContext context, string code, string message, string source) =>

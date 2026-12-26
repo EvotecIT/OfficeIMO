@@ -1078,6 +1078,21 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void WordToMarkdown_ReportsOnlyPicturesShownInAnotherSize() {
+            byte[] png = OfficeIMO.Drawing.OfficePngWriter.Encode(new OfficeIMO.Drawing.OfficeRasterImage(20, 10, OfficeColor.Red));
+            var options = new WordMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+
+            Assert.Contains("](data:image/png;base64,", Export(20, 10), StringComparison.Ordinal);
+            Assert.ThrowsAny<OfficeConversionException>(() => Export(100, 50));
+
+            string Export(double width, double height) {
+                using var doc = WordDocument.Create();
+                doc.AddParagraph("Text ").AddImage(png, OfficeLength.Pixels(width), OfficeLength.Pixels(height));
+                return doc.ToMarkdown(options).ToMarkdown();
+            }
+        }
+
+        [Fact]
         public void WordToMarkdown_Exports_Extensionless_ImageNames_With_Detected_Extension() {
             using var doc = WordDocument.Create();
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));

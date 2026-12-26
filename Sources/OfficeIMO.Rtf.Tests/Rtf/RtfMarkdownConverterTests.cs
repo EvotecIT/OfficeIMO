@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Markdown;
 using OfficeIMO.Rtf;
 using OfficeIMO.Rtf.Markdown;
@@ -1031,20 +1032,26 @@ public class RtfMarkdownConverterTests {
 
     [Fact]
     public void RtfDocumentToMarkdownReportsOnlyPicturesTheMarkdownLosesOrChanges() {
-        const string picture = @"\pngblip\picw20\pich10\picwgoal1500\pichgoal750 89504E47}";
-        RtfDocument document = RtfDocument.Load(new MemoryStream(System.Text.Encoding.ASCII.GetBytes(
-            @"{\rtf1\ansi {\pict" + picture + @"\par Text {\pict" + picture + @"\par}")));
-        RtfDocument cropped = RtfDocument.Load(new MemoryStream(System.Text.Encoding.ASCII.GetBytes(
-            @"{\rtf1\ansi Text {\pict\piccropl150" + picture + @"\par}")));
+        string payload = Convert.ToHexString(OfficePngWriter.Encode(new OfficeRasterImage(20, 10, OfficeColor.Red)));
+        string own = Picture(@"\picwgoal300\pichgoal150"), enlarged = Picture(@"\picwgoal1500\pichgoal750");
         int saved = 0;
         var saving = new RtfMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail, ImageExporter = (_, _, _) => saved++ };
 
-        string markdown = document.ToMarkdown(saving).ToMarkdown();
+        // Only a picture in its own paragraph can state a size in Markdown.
+        string markdown = Load(enlarged + @"\par Text " + own + @"\par").ToMarkdown(saving).ToMarkdown();
 
         Assert.Equal(2, saved);
         Assert.Contains("{width=100 height=50}", markdown, StringComparison.Ordinal);
-        Assert.ThrowsAny<OfficeConversionException>(() => cropped.ToMarkdown(saving));
-        Assert.ThrowsAny<OfficeConversionException>(() => document.ToMarkdown(new RtfMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        AssertLoss("Text " + enlarged, saving);
+        AssertLoss("Text " + Picture(@"\piccropl150"), saving);
+        AssertLoss(Picture(@"\picscalex0"), saving);
+        AssertLoss(Picture(@"\picwgoal2000000000\picscalex1000000000"), saving);
+        AssertLoss(own, new RtfMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail });
+
+        string Picture(string size) => @"{\pict\pngblip\picw20\pich10" + size + " " + payload + "}";
+        static RtfDocument Load(string body) => RtfDocument.Load(new MemoryStream(System.Text.Encoding.ASCII.GetBytes(@"{\rtf1\ansi " + body + "}")));
+        static void AssertLoss(string body, RtfMarkdownExportOptions options) =>
+            Assert.ThrowsAny<OfficeConversionException>(() => Load(body + @"\par").ToMarkdown(options));
     }
 
     [Fact]
