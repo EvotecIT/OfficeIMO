@@ -285,7 +285,7 @@ public sealed partial class PdfCreateOptions {
                             ? candidate.WithRegisteredFamilyName(candidate.FontName + " 2") : candidate),
                     requiredText!, 6, candidates, coveredLength, selectableLength);
             }
-            AddFixedWidthSpaceCandidates(requiredText!, 6, candidates,
+            AddFixedWidthSpaceCandidates(requiredText!, Math.Min(6, MaximumNamedFontFamilies - CountNamedFontFamilies()), candidates,
                 document ? DefaultDocumentFontFamilyFallback : string.Empty,
                 multilingual ? InstalledMultilingualFontFamilyFallback : string.Empty,
                 symbols ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty);
@@ -386,8 +386,9 @@ public sealed partial class PdfCreateOptions {
         return coveredLength;
     }
 
-    // Fixed-width spaces, such as U+3000, use an installed font that has them when the text itself leaves room for one.
-    // They are looked for last, so that they never take the place of a font for visible text.
+    // Fixed-width spaces, such as U+3000, use an installed font that has them when the text itself and
+    // the document's own fonts leave room for one. They are looked for last, so that they never take the place of a
+    // font for visible text.
     private static void AddFixedWidthSpaceCandidates(string requiredText, int maximumCandidates,
         List<PdfEmbeddedFontFallbackCandidate> candidates, params string[] familyNames) {
         string spaces = new(requiredText.Where(PdfBlankSpaceFont.IsFixedWidthSpace).Distinct().ToArray());

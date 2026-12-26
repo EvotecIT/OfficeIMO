@@ -81,4 +81,39 @@ public sealed class WordPdfUncoveredSpaceTests {
             return pdf.GetPage(1).Letters.First(letter => letter.Value == "N").StartBaseLine.Y;
         }
     }
+
+    // Two fonts with the same name inside, in sections that share a page, with no or one place left for a named font.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void SpacesNoFontCoversDoNotUseUpTheNamedFonts(int free) {
+        var options = new PdfCreateOptions();
+        for (int index = 0; index < PdfCreateOptions.MaximumNamedFontFamilies - free; index++) {
+            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Font " + index, ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(
+                true, "AlBe".Append((char)('a' + index % 2)).Distinct().Select(character => (int)character).ToArray())));
+        }
+        using var document = WordDocument.Create();
+        AddText("Font 0");
+        WordSection section = document.AddSection(WordSectionBreakType.Continuous);
+        section.ColumnCount = 2;
+        AddText("Font 1");
+
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions {
+            IncludePageNumbers = false,
+            PdfOptions = options.With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+
+        using var pdf = PdfPigDocument.Open(bytes);
+        Assert.Equal(1, pdf.NumberOfPages);
+        Letter[] letters = pdf.GetPage(1).Letters.ToArray();
+        int[] spaces = Enumerable.Range(0, letters.Length).Where(index => letters[index].Value == "\u3000").ToArray();
+        Assert.Equal(2, spaces.Length);
+        Assert.All(spaces, index => Assert.Equal(20D, letters[index + 1].StartBaseLine.X - letters[index - 1].EndBaseLine.X, 1));
+
+        void AddText(string family) {
+            WordParagraph run = document.AddParagraph().AddText("Al\u3000Be");
+            run.FontFamily = family;
+            run.FontSize = OfficeLength.Points(20);
+        }
+    }
 }

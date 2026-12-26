@@ -361,7 +361,7 @@ internal static partial class PdfWriter {
         }
         PdfStandardFont font = ResolveFontForRun(run, baseFont);
         if (options.TryGetEmbeddedStandardFontProgram(font, out PdfTrueTypeFontProgram? embedded) && embedded != null) return PdfBlankSpaceFont.For(embedded, options.IsAutomaticFallbackFamily(font));
-        if (options.TryGetEmbeddedStandardOpenTypeCffFontProgram(font, out PdfOpenTypeCffFontProgram? cff) && cff != null) return PdfBlankSpaceFont.For(cff, options.IsAutomaticFallbackFamily(font));
+        if (options.TryGetEmbeddedStandardOpenTypeCffFontProgram(font, out PdfOpenTypeCffFontProgram? cff) && cff != null) return PdfBlankSpaceFont.For(cff, isAutomaticFallback: false);
         return PdfBlankSpaceFont.For(font, (int)Math.Round(GetAscender(font, 1000D)), (int)Math.Round(GetDescender(font, 1000D)));
     }
 

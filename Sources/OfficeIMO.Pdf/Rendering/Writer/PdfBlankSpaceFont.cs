@@ -22,6 +22,17 @@ internal static class PdfBlankSpaceFont {
     private static readonly ConditionalWeakTable<object, PdfEmbeddedFontFallbackCandidate> FallbackCompanions = new();
     private static readonly Dictionary<PdfStandardFont, PdfEmbeddedFontFallbackCandidate> StandardCompanions = new();
 
+    // Companions by content, so that every page and nested frame of a document resolves the same one.
+    private static readonly Dictionary<string, WeakReference<PdfEmbeddedFontFallbackCandidate>> Shared = new(StringComparer.Ordinal);
+    private static readonly ConditionalWeakTable<byte[], object> BlankFonts = new();
+    private static int _nextSharedCleanup = 256;
+
+    /// <summary>
+    /// Whether the family holds only blank spaces. Such a family is small and there are at most two for each font of the
+    /// document, so it does not count towards the limit on named families and never takes the place of a visible font.
+    /// </summary>
+    internal static bool IsBlankFont(PdfEmbeddedFontFamily family) => BlankFonts.TryGetValue(family.RegularSnapshot, out _);
+
     /// <summary>Whether the text element is one space that paints nothing in any font.</summary>
     internal static bool IsBlankSpace(string element) => element.Length == 1 && Advances.ContainsKey(element[0]);
 
@@ -111,15 +122,28 @@ internal static class PdfBlankSpaceFont {
         Write16(tables["head"], 50, 1);
         Write16(tables["hhea"], 10, widest);
         Write16(tables["hhea"], 34, glyphCount);
-        string familyName = fontName + " Spaces";
         tables["cmap"] = PdfTrueTypeUnicodeCmap.BuildUnicodeCmap(mappings);
         tables["glyf"] = new byte[4];
         tables["hmtx"] = metrics;
         tables["loca"] = new byte[(glyphCount + 1) * 4];
         tables["maxp"] = profile;
+        // Different fonts can have the same name, so the content tells their companions apart.
+        string contentId = PdfArtifactFingerprint.ComputeSha256(OfficeTrueTypeFont.WriteFontFile(tables)).Substring(0, 16);
+        string familyName = fontName + (keepsLineMetrics ? " Spaces " : " Fallback Spaces ") + contentId;
         tables["name"] = CreateNames(familyName);
-        return PdfEmbeddedFontFallbackCandidate.CreateCompanion(
-            PdfEmbeddedFontFamily.FromOwnedFaces(familyName, OfficeTrueTypeFont.WriteFontFile(tables), null, null, null), keepsLineMetrics: keepsLineMetrics);
+        lock (Shared) {
+            if (Shared.TryGetValue(familyName, out var reference) && reference.TryGetTarget(out PdfEmbeddedFontFallbackCandidate? existing)) return existing;
+            byte[] font = OfficeTrueTypeFont.WriteFontFile(tables);
+            BlankFonts.Add(font, BlankFonts);
+            PdfEmbeddedFontFallbackCandidate companion = PdfEmbeddedFontFallbackCandidate.CreateCompanion(
+                PdfEmbeddedFontFamily.FromOwnedFaces(familyName, font, null, null, null), keepsLineMetrics: keepsLineMetrics);
+            Shared[familyName] = new WeakReference<PdfEmbeddedFontFallbackCandidate>(companion);
+            if (Shared.Count >= _nextSharedCleanup) {
+                foreach (string name in Shared.Where(entry => !entry.Value.TryGetTarget(out _)).Select(entry => entry.Key).ToArray()) Shared.Remove(name);
+                _nextSharedCleanup = Math.Max(256, Shared.Count * 2);
+            }
+            return companion;
+        }
     }
 
     private static byte[] CreateNames(string familyName) {
