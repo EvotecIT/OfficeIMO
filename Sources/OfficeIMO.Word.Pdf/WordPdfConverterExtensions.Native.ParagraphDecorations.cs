@@ -4,7 +4,8 @@ namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
         private const double MaxNativeParagraphBorderSpacingPoints = 31D;
-        // Word places side borders outside the text frame, including a 1.5-point gap.
+        // Word places side borders outside the text frame, including a 1.5-point gap. The shading and the borders above
+        // and below fill that gap on a side without a border too.
         private const double NativeParagraphBorderHorizontalGapPoints = 1.5D;
 
         /// <summary>
@@ -55,6 +56,7 @@ namespace OfficeIMO.Word.Pdf {
 
             bool backgroundOnly = background.HasValue && border == null && !hasParagraphBorder;
             var style = new PdfCore.PdfPanelStyle {
+                OpenSideOutset = NativeParagraphBorderHorizontalGapPoints,
                 Background = background,
                 BorderColor = border?.Color,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(border?.Width ?? 0D),
@@ -144,6 +146,7 @@ namespace OfficeIMO.Word.Pdf {
                 : 0D;
             return new PdfCore.PdfHorizontalRuleStyle {
                 LeadingOffset = markLine + (borders.Bottom.Space ?? 0D),
+                SideOutset = NativeParagraphBorderHorizontalGapPoints,
                 Thickness = global::OfficeIMO.OfficeLength.Points((borders.Bottom.Size ?? 4U) / 8D),
                 Color = ParseNativeColor(NormalizeNativeBorderColor(borders.Bottom.ColorHex)) ?? global::OfficeIMO.OfficeColor.Black,
                 SpacingBefore = global::OfficeIMO.OfficeLength.Zero,
@@ -169,7 +172,8 @@ namespace OfficeIMO.Word.Pdf {
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(borders.Bottom.Space ?? 0D),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points((paragraphStyle.SpacingAfter?.ToPoints()) ?? 6D),
                 KeepWithNext = paragraphStyle.KeepWithNext,
-                LeadsParagraph = false
+                LeadsParagraph = false,
+                SideOutset = NativeParagraphBorderHorizontalGapPoints
             };
         }
 
@@ -224,7 +228,7 @@ namespace OfficeIMO.Word.Pdf {
             // A border without a size is the thinnest line of the device and takes no room.
             double[] strokes = borders.Bottom.Size.HasValue ? GetNativeBorderStrokes(borders.Bottom) : new[] { 0D };
             return new PdfCore.PdfTableCellParagraphRule(Math.Min(borders.Bottom.Space ?? 0D, MaxNativeParagraphBorderSpacingPoints), strokes,
-                ParseNativeColor(NormalizeNativeBorderColor(borders.Bottom.ColorHex)) ?? global::OfficeIMO.OfficeColor.Black);
+                ParseNativeColor(NormalizeNativeBorderColor(borders.Bottom.ColorHex)) ?? global::OfficeIMO.OfficeColor.Black) { SideOutset = NativeParagraphBorderHorizontalGapPoints };
         }
 
         private static PdfCore.PdfHorizontalRuleStyle? CreateNativeTopBorderRuleStyle(WordParagraph paragraph, PdfCore.PdfParagraphStyle paragraphStyle) {
@@ -242,7 +246,8 @@ namespace OfficeIMO.Word.Pdf {
                 SpacingBefore = paragraphStyle.SpacingBefore ?? global::OfficeIMO.OfficeLength.Zero,
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(borders.Top.Space ?? 0D),
                 KeepWithNext = true,
-                LeadsParagraph = true
+                LeadsParagraph = true,
+                SideOutset = NativeParagraphBorderHorizontalGapPoints
             };
         }
 

@@ -536,7 +536,7 @@ internal static partial class PdfWriter {
                             double x1 = xCol, x2 = xCol + wCol, yLine = yCol - hr2.LeadingOffset - hr2.Thickness.ToPoints() * 0.5;
                             RecordFlowPlacement(yCol);
                             pageDirty = true;
-                            DrawHLine(sb, hr2.Color, hr2.Thickness.ToPoints(), x1, x2, yLine, emitGeneratedStructure);
+                            DrawHLine(sb, hr2.Color, hr2.Thickness.ToPoints(), x1 - hr2.SideOutset, x2 + hr2.SideOutset, yLine, emitGeneratedStructure);
                             yCol -= hr2.FrameHeight + hr2.SpacingAfter.ToPoints(); remain -= needed; consumed += needed; idx++;
                         } else if (it is ColImg ciimg) {
                             var ib2 = ciimg.Block;

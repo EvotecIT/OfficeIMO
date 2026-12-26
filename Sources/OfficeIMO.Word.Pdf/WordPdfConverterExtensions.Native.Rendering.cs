@@ -1279,6 +1279,7 @@ namespace OfficeIMO.Word.Pdf {
             // The shading fills the heading's text frame between its indents and excludes the spacing
             // around it, so the panel owns that spacing and the keep. Border rules stay with the caller.
             PdfCore.PdfPanelStyle panelStyle = frame ?? new PdfCore.PdfPanelStyle {
+                OpenSideOutset = NativeParagraphBorderHorizontalGapPoints,
                 Background = fill,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
                 Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)),

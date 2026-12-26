@@ -300,7 +300,8 @@ internal static partial class PdfWriter {
             bool end = scope.Style.RepeatFragmentDecoration || !continues;
             if (scope.Style.Background.HasValue) {
                 var background = new StringBuilder();
-                DrawRoundedRowFill(background, scope.Style.Background.Value, scope.OuterX, bottom, scope.OuterWidth, fragmentHeight, scope.Style.CornerRadius.ToPoints(), top, top, end, end, emitGeneratedStructure);
+                (double fillX, double fillWidth) = scope.Style.GetFillFrame(scope.OuterX, scope.OuterWidth);
+                DrawRoundedRowFill(background, scope.Style.Background.Value, fillX, bottom, fillWidth, fragmentHeight, scope.Style.CornerRadius.ToPoints(), top, top, end, end, emitGeneratedStructure);
                 sb.Insert(scope.InsertionIndex, background.ToString());
                 pageDirty = true;
             }

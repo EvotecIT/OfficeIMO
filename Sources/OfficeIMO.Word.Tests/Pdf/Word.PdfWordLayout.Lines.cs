@@ -244,13 +244,17 @@ public sealed partial class WordPdfWordLayoutTests {
         .Replace($"cy=\"{Emus(0D)}\"", $"cy=\"{Emus(40D)}\"").Replace("<wps:cNvCnPr/>", "<wps:cNvSpPr txBox=\"1\"/>")
         .Replace("<wps:bodyPr/>", "<wps:txbx><w:txbxContent>" + Paragraph("BOX", 240) + "</w:txbxContent></wps:txbx><wps:bodyPr/>");
 
-    /// <summary>A group that holds only the line of a drawing.</summary>
-    private static string LineGroup(string line) {
-        const string group = "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup";
-        return line.Replace("http://schemas.microsoft.com/office/word/2010/wordprocessingShape", group)
-            .Replace("<wps:wsp>", $"<wpg:wgp xmlns:wpg=\"{group}\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(200D)}\" cy=\"{Emus(80D)}\"/>" +
-                $"<a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"{Emus(200D)}\" cy=\"{Emus(80D)}\"/></a:xfrm></wpg:grpSpPr><wps:wsp>")
-            .Replace("</wps:wsp>", "</wps:wsp></wpg:wgp>");
+    // Borders above and below a paragraph, and its shading, reach 1.5 points past the text on a side without a border.
+    [Theory]
+    [InlineData("<w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"1\" w:color=\"FF0000\"/></w:pBdr>")]
+    [InlineData("<w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"1\" w:color=\"FF0000\"/></w:pBdr>")]
+    [InlineData("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FF0000\"/>")]
+    public void SaveAsPdf_ParagraphDecorationReachesPastTheText(string properties) {
+        using PdfPigDocument pdf = Render(Paragraph("TEXT", 240).Replace("<w:pPr>", "<w:pPr>" + properties));
+        var page = pdf.GetPage(1);
+        var box = Assert.Single(page.Paths, path => (path.IsFilled ? path.FillColor : path.StrokeColor)?.ToRGBValues() == (1D, 0D, 0D)).GetBoundingRectangle()!.Value;
+        Assert.Equal(34.5D, box.Left, 0.1D);
+        Assert.Equal(page.Width - 34.5D, box.Right, 0.1D);
     }
 
     // The border below a cell paragraph takes its space and width from the row, and stands below the last of neighbours that share it.
@@ -275,7 +279,7 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(6D + size, Baseline(plain, "END") - Baseline(bordered, "END"), 0.05D);
         var line = Assert.Single(bordered.GetPage(1).Paths.Where(path => !path.IsClipping).Select(path => path.GetBoundingRectangle()), box => box is { Width: > 100D })!.Value;
         // The 200 points of the column without the margins of the cell.
-        Assert.Equal(200D - 10.8D, line.Width, 0.1D);
+        Assert.Equal(200D - 10.8D + 3D, line.Width, 0.1D);
         // Its lower edge is the top of the next line, which lies as far above that line's text as the cell's top above the first.
         Assert.Equal(Baseline(bordered, "END") + (841.9D - 36D - Baseline(plain, "TOP")) + size / 2D, line.Centroid.Y, 0.1D);
     }
