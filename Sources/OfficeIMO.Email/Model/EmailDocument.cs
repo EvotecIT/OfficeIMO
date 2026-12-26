@@ -148,6 +148,9 @@ public sealed partial class EmailDocument {
 
     internal CalendarAdjustments CalendarAdjustments { get; set; }
 
+    /// <summary>The link to join the online meeting, from a calendar or an earlier version of the meeting. Outlook's properties have their own.</summary>
+    internal string? OnlineMeetingLink { get; set; }
+
     /// <summary>The calendar the item was read from, until it is known what the item keeps of it.</summary>
     internal IcsCalendarCodec.CalendarSource? CalendarSource { get; set; }
 

@@ -121,10 +121,14 @@ public sealed class OutlookRecurrenceException {
     /// <summary>Whether an embedded exception carries an exceptional body.</summary>
     public bool HasExceptionalBody { get => _hasExceptionalBody; set { _hasExceptionalBody = value; Changed(); } }
 
+    /// <summary>The text of this occurrence when it was read from a calendar or is in a message made from its series. Outlook's own items have it in an embedded item.</summary>
+    internal string? Description { get; set; }
+
     internal OutlookRecurrenceException Clone() => new OutlookRecurrenceException {
         OriginalStart = OriginalStart, Start = Start, End = End, Subject = Subject, Location = Location, MeetingType = MeetingType,
         ReminderDeltaMinutes = ReminderDeltaMinutes, ReminderIsSet = ReminderIsSet, BusyStatus = BusyStatus,
-        HasAttachments = HasAttachments, IsAllDay = IsAllDay, AppointmentColor = AppointmentColor, HasExceptionalBody = HasExceptionalBody
+        HasAttachments = HasAttachments, IsAllDay = IsAllDay, AppointmentColor = AppointmentColor, HasExceptionalBody = HasExceptionalBody,
+        Description = Description
     };
 
     internal void SetChangeTracker(Action changed) => _changed = changed;
@@ -221,6 +225,24 @@ public sealed class OutlookRecurrence {
     internal void ResetDecodedValues() {
         _deletedOccurrenceDates.ClearWithoutTracking();
         _exceptions.ClearWithoutTracking();
+    }
+
+    /// <summary>Copies the pattern as it is defined now, without the original state and changed or deleted occurrences.</summary>
+    internal OutlookRecurrence CloneWithoutExceptions() => new OutlookRecurrence {
+        Frequency = Frequency, PatternKind = PatternKind, Interval = Interval, Start = Start, Duration = Duration, DaysOfWeek = DaysOfWeek,
+        DayOfMonth = DayOfMonth, WeekOrdinal = WeekOrdinal, FirstDayOfWeek = FirstDayOfWeek, RangeKind = RangeKind,
+        OccurrenceCount = OccurrenceCount, EndDate = EndDate, CalendarType = CalendarType, Sliding = Sliding, TimeZoneId = TimeZoneId
+    };
+
+    internal OutlookRecurrence Clone() {
+        OutlookRecurrence copy = CloneWithoutExceptions();
+        foreach (DateTime date in DeletedOccurrenceDates) copy.DeletedOccurrenceDates.Add(date);
+        foreach (OutlookRecurrenceException exception in Exceptions) copy.Exceptions.Add(exception.Clone());
+        copy.StateDecoded = StateDecoded;
+        copy.DecodeError = DecodeError;
+        copy.RawState = (byte[]?)RawState?.Clone();
+        copy._dirty = _dirty;
+        return copy;
     }
 
     private void MarkDirty() => _dirty = true;

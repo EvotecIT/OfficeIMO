@@ -27,7 +27,7 @@ public sealed class IcsOccurrenceExpansionOptions {
 /// <summary>One occurrence of a calendar event, task or journal entry.</summary>
 public sealed class IcsOccurrence {
     internal IcsOccurrence(ContentLineComponent component, IcsTemporalValue recurrenceId, IcsTemporalValue start,
-        IcsTemporalValue end, DateTimeOffset startInstant, DateTimeOffset endInstant, bool isOverride) {
+        IcsTemporalValue end, DateTimeOffset startInstant, DateTimeOffset endInstant, bool isOverride, bool hasPeriodEnd) {
         Component = component;
         RecurrenceId = recurrenceId;
         Start = start;
@@ -35,6 +35,7 @@ public sealed class IcsOccurrence {
         StartInstant = startInstant;
         EndInstant = endInstant;
         IsOverride = isOverride;
+        HasPeriodEnd = hasPeriodEnd;
     }
 
     /// <summary>
@@ -55,6 +56,8 @@ public sealed class IcsOccurrence {
     public DateTimeOffset EndInstant { get; }
     /// <summary>Whether a component with a <c>RECURRENCE-ID</c> replaced the values from the series.</summary>
     public bool IsOverride { get; }
+    /// <summary>Whether an <c>RDATE</c> period gives this occurrence an end of its own.</summary>
+    internal bool HasPeriodEnd { get; }
     /// <summary>Whether the component is marked with <c>STATUS:CANCELLED</c>.</summary>
     public bool IsCancelled => string.Equals(Component.GetFirstProperty("STATUS")?.Value.Trim(), "CANCELLED",
         StringComparison.OrdinalIgnoreCase);

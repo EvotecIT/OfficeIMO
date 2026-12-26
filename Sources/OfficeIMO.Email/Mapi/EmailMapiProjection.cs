@@ -48,6 +48,7 @@ public static class EmailMapiProjection {
             MsgProjection.ApplyTransportHeaderRecipients(document, state,
                 string.Concat(sourceLocation, "/transport-headers"));
         }
+        IcsCalendarCodec.ResolveSenders(document);
         EmailProtectionProjection.Apply(document, state.Diagnostics,
             string.Concat(sourceLocation, "/protection"));
 

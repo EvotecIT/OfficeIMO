@@ -6210,3 +6210,10 @@ OfficeIMO.Email.EmailCompositionOptions.IncludeAttachments.get -> bool
 OfficeIMO.Email.EmailCompositionOptions.IncludeAttachments.set -> void
 static OfficeIMO.Email.EmailAttachmentExtractionOptionsFluent.UseOriginalNames(this OfficeIMO.Email.EmailAttachmentExtractionOptions! emailAttachmentExtractionOptions, bool value = true) -> OfficeIMO.Email.EmailAttachmentExtractionOptions!
 static OfficeIMO.Email.EmailCompositionOptionsFluent.IncludeAttachments(this OfficeIMO.Email.EmailCompositionOptions! emailCompositionOptions, bool value = true) -> OfficeIMO.Email.EmailCompositionOptions!
+OfficeIMO.Email.OutlookAppointment.Uid.get -> string?
+OfficeIMO.Email.OutlookAppointment.Uid.set -> void
+static OfficeIMO.Email.EmailComposer.MeetingCancellation(OfficeIMO.Email.EmailDocument! request, string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
+static OfficeIMO.Email.EmailComposer.MeetingRequest(OfficeIMO.Email.EmailAddress! organizer, string! subject, OfficeIMO.Email.OutlookAppointment! appointment, string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
+static OfficeIMO.Email.EmailComposer.MeetingResponse(OfficeIMO.Email.EmailDocument! request, OfficeIMO.Email.EmailAddress! attendee, OfficeIMO.Email.OutlookMeetingCommunicationKind response, string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
+static OfficeIMO.Email.EmailComposer.MeetingUpdate(OfficeIMO.Email.EmailDocument! request, string? text = null, OfficeIMO.Email.EmailCompositionOptions? options = null) -> OfficeIMO.Email.EmailCompositionResult!
+static OfficeIMO.Email.OutlookAppointmentFluent.Uid(this OfficeIMO.Email.OutlookAppointment! outlookAppointment, string? value) -> OfficeIMO.Email.OutlookAppointment!
