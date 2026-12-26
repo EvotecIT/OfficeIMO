@@ -46,6 +46,11 @@ public sealed partial class OfficeIccColorProfile {
         internal void CopyTo(double[] destination) {
             for (int index = 0; index < Count; index++) destination[index] = this[index];
         }
+        /// <summary>Copies all eight slots; those beyond <see cref="Count"/> are zero.</summary>
+        internal void CopyTo(Span<double> destination) {
+            destination[7] = _component7; destination[6] = _component6; destination[5] = _component5; destination[4] = _component4;
+            destination[3] = _component3; destination[2] = _component2; destination[1] = _component1; destination[0] = _component0;
+        }
         public IEnumerator<double> GetEnumerator() {
             for (int index = 0; index < Count; index++) yield return this[index];
         }

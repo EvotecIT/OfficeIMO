@@ -55,7 +55,8 @@ public static partial class OfficeImageReader {
             if ((attributes & 0x07000000) != 0 || length < 12 ||
                 Read16(entry + 12) > imageCount || Read16(entry + 14) > imageCount) return false;
             if (index == 0) {
-                if (relativeOffset != 0 || length != primaryEnd) return false;
+                // Phones write a slightly wrong length for the main picture, whose end marker is known here.
+                if (relativeOffset != 0) return false;
                 continue;
             }
             long start = (long)tiffStart + relativeOffset;
