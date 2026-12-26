@@ -2,8 +2,9 @@
   "kind": "fixed",
   "pr": 4917,
   "packages": [
+    "OfficeIMO.Rtf",
     "OfficeIMO.Rtf.Markdown",
     "OfficeIMO.Word.Markdown"
   ],
-  "description": "RTF to Markdown no longer counts every picture as loss, so `LossPolicy = OfficeLossPolicy.Fail` works for documents whose pictures are saved with `ImageExporter`. Pictures that are not saved, have no data, are cropped or lose their size are still reported. Default paragraph spacing no longer counts as loss either. Pictures in their own paragraph now keep their size in the Markdown. Word to Markdown no longer counts a linked picture as loss when the Markdown keeps its link, and now reports pictures that Word crops or shows in another size than their own."
+  "description": "RTF to Markdown no longer counts every picture as loss, so `LossPolicy = OfficeLossPolicy.Fail` works for documents whose pictures are saved with `ImageExporter`. Pictures that are not saved, have no data, are cropped or lose their size are still reported. Default paragraph spacing no longer counts as loss either. Pictures in their own paragraph now keep their size in the Markdown. Word to Markdown no longer counts a linked picture as loss when the Markdown keeps its link, and now reports pictures that Word crops or shows in another size than their own. RTF metafiles that state no display size are no longer converted several times too large to Markdown, HTML, PDF and Word."
 }

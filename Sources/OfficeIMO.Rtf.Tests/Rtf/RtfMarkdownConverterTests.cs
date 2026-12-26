@@ -1055,6 +1055,9 @@ public class RtfMarkdownConverterTests {
         scaled.AddImage(OfficePngWriter.Encode(new OfficeRasterImage(20, 10, OfficeColor.Red))).ScaleXPercent = 200;
         Assert.Contains("{width=40 height=10}", scaled.ToMarkdown(saving).ToMarkdown(), StringComparison.Ordinal);
 
+        // A metafile states its own size in hundredths of a millimeter.
+        Assert.Contains("{width=192 height=48}", Load(@"{\pict\wmetafile8\picw2540\pich1270\picscalex200 0102}\par").ToMarkdown(saving).ToMarkdown(), StringComparison.Ordinal);
+
         // A bitmap states its size only in its own header, and an unknown own size can't be matched.
         string bitmap = "28000000" + "14000000" + "0A000000" + "01001800" + new string('0', 48);
         Load(@"Text {\pict\dibitmap0\picwgoal300\pichgoal150 " + bitmap + @"}\par").ToMarkdown(saving);
