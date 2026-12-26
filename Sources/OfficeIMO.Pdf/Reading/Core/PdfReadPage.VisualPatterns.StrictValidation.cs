@@ -108,7 +108,7 @@ public sealed partial class PdfReadPage {
                             font.Type3 is PdfType3FontResource type3) {
                             foreach (byte[] bytes in GetShownTextBytes(operation)) {
                                 for (int index = 0; index < bytes.Length && !malformed; index++) {
-                                    if (!type3.TryGetGlyph(bytes[index], out PdfStream glyph)) continue;
+                                    PdfStream glyph = type3.GetGlyph(bytes[index]);
                                     malformed = NestedPatternStreamHasMalformedStrictInvocation(
                                         glyph,
                                         type3.Resources,

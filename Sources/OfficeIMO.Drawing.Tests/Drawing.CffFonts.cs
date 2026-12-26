@@ -338,6 +338,24 @@ public sealed class DrawingCffFontTests {
     }
 
     [Fact]
+    public void Cff1MoveTakesTheTopmostOperandsWhenTheWidthIsRepeated() {
+        byte[] data = ReadAsset("SourceSansPro-Regular.otf");
+        OfficeOpenTypeReader reader = Assert.IsType<OfficeOpenTypeReader>(OfficeOpenTypeReader.TryCreate(data));
+        OfficeCffFontData cff = OfficeCffFontData.Parse(reader, OfficeFontVariationModel.None);
+        var programBytes = new byte[] {
+            144, 159, 149, 21, // width 5, rmoveto 20 10
+            144, 144, 140, 21, // width 5 again, rmoveto 5 1
+            14
+        };
+        var sink = new CountingCffSink();
+
+        new OfficeType2CharStringInterpreter(cff, 0, sink, CancellationToken.None).Render(new OfficeCffFontData.CffSlice(programBytes, 0, programBytes.Length));
+
+        Assert.Equal(25D, sink.LastMoveX, 6);
+        Assert.Equal(11D, sink.LastMoveY, 6);
+    }
+
+    [Fact]
     public void Cff1DotSectionIsAcceptedAsADeprecatedNoOp() {
         byte[] data = ReadAsset("SourceSansPro-Regular.otf");
         OfficeOpenTypeReader reader = Assert.IsType<OfficeOpenTypeReader>(OfficeOpenTypeReader.TryCreate(data));

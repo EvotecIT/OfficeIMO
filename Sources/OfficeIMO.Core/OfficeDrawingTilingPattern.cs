@@ -95,6 +95,9 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
     /// <summary>Whether the origin tile repeats vertically.</summary>
     public bool RepeatY { get; }
 
+    /// <summary>Whether a tile covers the ones below it, as in PDF where rows follow a y axis that points up.</summary>
+    internal bool PaintsRowsUpward { get; init; }
+
     internal OfficeDrawing InnerTile => _tile;
 
     /// <summary>Number of tiles this pattern paints in its area.</summary>
@@ -132,7 +135,8 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
         if (count > maximumTileCount) throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "maxTileCount", maximumTileCount, message: "Vector pattern exceeds the configured tile-count limit.");
 
         var result = new List<OfficeTransform>((int)count);
-        for (long row = firstRow; row <= lastRow; row++) {
+        for (long index = 0L; index < rows; index++) {
+            long row = PaintsRowsUpward ? lastRow - index : firstRow + index;
             for (long column = firstColumn; column <= lastColumn; column++) {
                 result.Add(OfficeTransform.Translate(
                     OriginX + (column * HorizontalStep),
@@ -143,7 +147,7 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
     }
 
     internal override OfficeDrawingElement CloneElement() => new OfficeDrawingTilingPattern(
-        _tile, Area, HorizontalStep, VerticalStep, RepeatX, RepeatY, Transform, OriginX, OriginY, MaxTileCount, Opacity);
+        _tile, Area, HorizontalStep, VerticalStep, RepeatX, RepeatY, Transform, OriginX, OriginY, MaxTileCount, Opacity) { PaintsRowsUpward = PaintsRowsUpward };
 
     private static double ValidateStep(double value, string parameterName) {
         EnsureFinite(value, parameterName);

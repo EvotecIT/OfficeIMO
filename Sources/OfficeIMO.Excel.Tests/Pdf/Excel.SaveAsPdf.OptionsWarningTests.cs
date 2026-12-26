@@ -65,7 +65,7 @@ public partial class Excel {
             // Truncated producer data must remain an unreadable-chart diagnostic.
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package =>
                 package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single()
-                    .ChartSpace.Descendants<DocumentFormat.OpenXml.Drawing.Charts.BubbleSize>().Single().Remove());
+                    .ChartSpace.Descendants<DocumentFormat.OpenXml.Drawing.Charts.YValues>().Single().Remove());
             ExcelChart chart = Assert.Single(document.Sheets[0].Charts);
             Assert.False(chart.TryGetSnapshot(out _));
 

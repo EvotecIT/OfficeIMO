@@ -84,8 +84,9 @@ public sealed partial class ZipVolumePrefixTests {
         AssertPayload(decoded, 327680, LargeSha256);
 
         input.Position = 0;
-        Assert.Throws<OfficeInvalidFileException>(() =>
+        var refused = Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.Open(input, new ArchiveReaderOptions { MaxPrefixBytes = PrefixBytes - 1 }));
+        Assert.Contains("MaxPrefixBytes", refused.Message);
     }
 
     [Theory]
@@ -102,8 +103,10 @@ public sealed partial class ZipVolumePrefixTests {
         AssertPayload(first, 472, "a931fe45a0ce4b9393bb6b45ad4a9f539c55e39e599cbf98ae028f75181cc8bf");
         AssertPayload(second, 329, "ee73f73dd71a16b36cbf2dcbaf473caa8689cbe236f34cb39e133cb09f0fd44a");
 
-        Assert.Throws<OfficeInvalidFileException>(() =>
+        var refused = Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.Open(path, new ArchiveReaderOptions { MaxPrefixBytes = PrefixBytes - 1 }));
+        // The other end record of this file has a mistake of its own, which is reported instead.
+        if (!fixture.Contains("invalid-nested")) Assert.Contains("MaxPrefixBytes", refused.Message);
     }
 
     [Theory]

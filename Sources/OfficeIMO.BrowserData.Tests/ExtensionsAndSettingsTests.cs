@@ -315,6 +315,34 @@ public sealed class ExtensionsAndSettingsTests {
         AssertNoMarker(settings);
     }
 
+    [Fact]
+    public void AVeryLongPageDoesNotHideAPasswordBehindABar() {
+        using var folder = new TemporaryFolder();
+        string pages = "https://a.example/?next=//u:" + Marker + "|x" + new string('a', 100_001) + "@host.example/";
+        BrowserSettingsInfo settings = WithPage(folder, pages)[1].LoadSettings();
+        Assert.Null(settings.HomePages);
+        Assert.Single(settings.Diagnostics);
+        AssertNoMarker(settings);
+        // Without an "@" only the long page is missing.
+        Assert.Equal(new[] { "https://a.example/" }, WithPage(folder, "https://a.example/|x" + new string('a', 100_001))[1].LoadSettings().HomePages);
+    }
+
+    [Theory]
+    [InlineData("\"MARKER@example.com\"", true)]
+    [InlineData("'MARKER@example.com'", true)]
+    [InlineData("\"\"", false)]
+    [InlineData("false", null)]
+    [InlineData("0", null)]
+    [InlineData("12345", null)]
+    public void OnlyAnAccountNameSaysThatFirefoxSyncs(string value, bool? expected) {
+        using var folder = new TemporaryFolder();
+        folder.Write("firefox/prefs.js", "user_pref(\"services.sync.username\", " + value + ");");
+        BrowserSettingsInfo settings = Profile(folder, "firefox").LoadSettings();
+        Assert.Equal(expected, settings.IsSyncOn);
+        Assert.Equal(expected == null ? 1 : 0, settings.Diagnostics.Count);
+        AssertNoMarker(settings);
+    }
+
     private static BrowserProfile[] WithPage(TemporaryFolder folder, string address) {
         string text = address.Replace("\\", "\\\\").Replace("\t", "\\t");
         folder.Write("chromium/Preferences", "{\"homepage\":\"" + text + "\",\"session\":{\"startup_urls\":[\"" + text + "\"]}}");
@@ -332,7 +360,7 @@ public sealed class ExtensionsAndSettingsTests {
     [InlineData("chromium", "blacklist_state", "0", "-1,99", true)]
     [InlineData("chromium", "omaha_blocklist_state", "0", "-1,99", true)]
     [InlineData("chromium", "extension_telemetry_service_blocklist_state", "0", "-1,99", true)]
-    [InlineData("chromium", "creation_flags", "0", "-1", true)]
+    [InlineData("chromium", "creation_flags", "0", "-1,4294967304", true)]
     [InlineData("chromium", "location", "1", "0,99", true, false)]
     [InlineData("chromium", "withholding_permissions", "false", "0", false)]
     [InlineData("chromium", "active_permissions", "{}", "", false)]
@@ -389,6 +417,7 @@ public sealed class ExtensionsAndSettingsTests {
             Assert.Single(diagnostics);
             // Without a place that can be read, an entry isn't listed at all.
             if (!isListedWithText && general.Contains(value)) Assert.Null(extension);
+            else if (field == "creation_flags") Assert.Equal((null, BrowserExtensionSource.Unknown), (extension!.IsEnabled, extension.Source));
             else if (isState) Assert.Null(extension!.IsEnabled);
             else if (!field.EndsWith("api") && !field.EndsWith("ermissions.permissions") && !field.EndsWith("manifest_permissions")) Assert.Null(extension!.CanAccessAllSites);
         }

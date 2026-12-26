@@ -33,8 +33,8 @@ public static partial class OfficeChartDrawingRenderer {
             bool bubble = current.BubbleSizes != null;
             OfficeChartLayout valueScale = secondary ? secondaryScale ?? layout : layout;
             Func<double, double>? valueToPlot = secondary ? secondaryToPlot : toPlot;
-            // Bubble sizes are measured against the plotted values, so bubbles are not drawn on a logarithmic axis.
-            if (bubble && ((valueToPlot != null && GetLogBase(valueScale, valueOnHorizontal).HasValue) ||
+            // The bubbles of a chart made directly are measured against the plotted values, so they are not drawn on a logarithmic axis.
+            if (bubble && layout.PlotDetails?.OfficeAxisSteps != true && ((valueToPlot != null && GetLogBase(valueScale, valueOnHorizontal).HasValue) ||
                     (xToPlot != null && layout.HorizontalAxisLogBase.HasValue)))
                 throw new NotSupportedException("A bubble series cannot be drawn on a logarithmic axis.");
             bool values = valueToPlot != null;
@@ -56,13 +56,14 @@ public static partial class OfficeChartDrawingRenderer {
 
         OfficeChartLayout plottingLayout = layout;
         bool office = layout.PlotDetails?.OfficeAxisSteps == true;
-        if (transformValues) plottingLayout = RestateAxis(plottingLayout, valueOnHorizontal, office,
+        bool bubbles = office && series.Any(item => item.BubbleSizes != null);
+        if (transformValues) plottingLayout = RestateAxis(plottingLayout, valueOnHorizontal, office, bubbles,
             GetScaledValues(snapshot, series, layout, valueOnHorizontal, toPlot!, OfficeChartAxisGroup.Primary));
         // A logarithmic X axis is bounded by the plotted points and the trendline forecasts that reach past them.
-        if (transformX) plottingLayout = RestateAxis(plottingLayout, horizontal: true, office, series.Where(item => item.SourceXValue != null)
+        if (transformX) plottingLayout = RestateAxis(plottingLayout, horizontal: true, office, bubbles, series.Where(item => item.SourceXValue != null)
             .SelectMany(item => item.XValues!.Concat(GetForecastXExtents(item, item.XValues!)).Concat(GetErrorBarExtents(item, xBars: true))));
         if (transformSecondary) {
-            OfficeChartLayout restated = RestateAxis(secondaryScale!, valueOnHorizontal, office,
+            OfficeChartLayout restated = RestateAxis(secondaryScale!, valueOnHorizontal, office, bubbles: false,
                 GetScaledValues(snapshot, series, secondaryScale!, valueOnHorizontal, secondaryToPlot!, OfficeChartAxisGroup.Secondary));
             plottingLayout = plottingLayout with { SecondaryValueAxis = valueOnHorizontal
                 ? layout.SecondaryValueAxis!.WithPlottingScale(restated.HorizontalAxisMinimum, restated.HorizontalAxisMaximum,
@@ -208,7 +209,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     // Restates explicit bounds and the perpendicular axis's crossing in plotting space. A logarithmic axis
     // spans whole powers of its base with one major tick per power unless the source sets its bounds. Office always includes 1, where the axes cross.
-    private static OfficeChartLayout RestateAxis(OfficeChartLayout layout, bool horizontal, bool office, IEnumerable<double> plottedValues) {
+    private static OfficeChartLayout RestateAxis(OfficeChartLayout layout, bool horizontal, bool office, bool bubbles, IEnumerable<double> plottedValues) {
         Func<double, double> toPlot = GetPlottingTransform(layout, horizontal);
         bool reversed = IsReversedValueAxis(layout, horizontal);
         bool logarithmic = GetLogBase(layout, horizontal).HasValue;
@@ -226,6 +227,11 @@ public static partial class OfficeChartDrawingRenderer {
             double[] finite = plottedValues.Where(IsFiniteChartValue).ToArray();
             double low = finite.Length == 0 ? 0D : finite.Min();
             double high = finite.Length == 0 ? 1D : finite.Max();
+            if (bubbles) {
+                // Office ends an automatic axis of bubbles past the largest value, by the powers up to that value.
+                if (reversed) plotMinimum ??= low - Math.Abs(Math.Floor(low));
+                else plotMaximum ??= high + Math.Abs(Math.Ceiling(high));
+            }
             if (office) {
                 low = Math.Min(0D, low);
                 high = Math.Max(0D, high);

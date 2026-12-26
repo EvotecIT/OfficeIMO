@@ -54,7 +54,7 @@ Accept wildcard characters: False
 ```
 
 ### -RemoveQueryStrings
-Remove the query string and the fragment from the home and startup pages. A user name and password are always removed. Paths stay, and can still hold tokens.
+Remove the query string and the fragment from the home and startup pages. A user name and password in front of the host are always removed. Paths stay, and can still hold passwords and tokens.
 
 ```yaml
 Type: SwitchParameter

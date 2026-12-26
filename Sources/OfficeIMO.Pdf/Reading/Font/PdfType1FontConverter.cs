@@ -53,6 +53,19 @@ internal static partial class PdfType1FontConverter {
 
         double[] fontMatrix = ReadNumberArray(clearText, "/FontMatrix", 6) ?? new[] { 0.001D, 0D, 0D, 0.001D, 0D, 0D };
         double[] fontBBox = ReadNumberArray(clearText, "/FontBBox", 4) ?? new[] { 0D, -200D, 1000D, 800D };
+        // A slanted, condensed or shifted font matrix is applied to the outlines, so the program that comes out
+        // needs only a uniform scale.
+        double[]? shape = null;
+        double determinant = fontMatrix[0] * fontMatrix[3] - fontMatrix[1] * fontMatrix[2];
+        if ((fontMatrix[0] <= 0D || fontMatrix[0] != fontMatrix[3] || fontMatrix[1] != 0D || fontMatrix[2] != 0D ||
+            fontMatrix[4] != 0D || fontMatrix[5] != 0D) && Math.Abs(determinant) > 1e-12D) {
+            shape = fontMatrix.Select(static value => value * 1000D).ToArray();
+            var corners = new[] { (X: fontBBox[0], Y: fontBBox[1]), (X: fontBBox[2], Y: fontBBox[1]), (X: fontBBox[0], Y: fontBBox[3]), (X: fontBBox[2], Y: fontBBox[3]) };
+            double[] xs = corners.Select(corner => shape[0] * corner.X + shape[2] * corner.Y + shape[4]).ToArray();
+            double[] ys = corners.Select(corner => shape[1] * corner.X + shape[3] * corner.Y + shape[5]).ToArray();
+            fontBBox = new[] { xs.Min(), ys.Min(), xs.Max(), ys.Max() };
+            fontMatrix = new[] { 0.001D, 0D, 0D, 0.001D, 0D, 0D };
+        }
         string fontName = ReadName(clearText, "/FontName") ?? "Type1";
         string?[] builtinEncoding = ReadEncoding(clearText);
 
@@ -87,6 +100,7 @@ internal static partial class PdfType1FontConverter {
                     path = new GlyphPath { Width = path.Width };
                 }
             }
+            if (shape != null) path.Transform(shape);
             outlines.Add(path.ToType2CharString());
         }
         return new Result(BuildCff(fontName, names, outlines, fontMatrix, fontBBox), builtinEncoding);
@@ -113,7 +127,9 @@ internal static partial class PdfType1FontConverter {
             if (type is not (1 or 2) || cursor + 6 > data.Length) throw new InvalidDataException("Invalid PFB segment header.");
             int length = data[cursor + 2] | (data[cursor + 3] << 8) | (data[cursor + 4] << 16) | (data[cursor + 5] << 24);
             cursor += 6;
-            if (length < 0 || length > data.Length - cursor) throw new InvalidDataException("Truncated PFB segment.");
+            if (length < 0) throw new InvalidDataException("Invalid PFB segment length.");
+            // Subsets often drop the zeros and cleartomark that a trailing segment still declares.
+            length = Math.Min(length, data.Length - cursor);
             if (type == 2 && part == 0) part = 1;
             else if (type == 1 && part == 1) part = 2;
             segmentLengths[part] += length;
@@ -207,7 +223,8 @@ internal static partial class PdfType1FontConverter {
             if (!TryReadInteger(data, ref cursor, out int index) || !TryReadInteger(data, ref cursor, out int length) ||
                 index < 0 || index >= Math.Max(declared, 1) || length < 0 || !TryReadBinaryStart(data, ref cursor) ||
                 length > data.Length - cursor) continue;
-            subrs[index] = DecryptCharString(data, cursor, length, lenIv);
+            // Fonts for two resolutions repeat the array; the glyphs belong to the first one.
+            if (!subrs.ContainsKey(index)) subrs[index] = DecryptCharString(data, cursor, length, lenIv);
             cursor += length;
         }
         return subrs;
@@ -302,6 +319,17 @@ internal static partial class PdfType1FontConverter {
             _points += points.Length / 2;
             if (_points > MaximumOutputPoints) throw new InvalidDataException("The Type 1 glyph exceeds the outline budget.");
             _segments.Add((kind, points));
+        }
+
+        internal void Transform(double[] matrix) {
+            foreach ((_, double[] points) in _segments) {
+                for (int index = 0; index + 1 < points.Length; index += 2) {
+                    double x = points[index], y = points[index + 1];
+                    points[index] = matrix[0] * x + matrix[2] * y + matrix[4];
+                    points[index + 1] = matrix[1] * x + matrix[3] * y + matrix[5];
+                }
+            }
+            Width *= matrix[0];
         }
 
         internal byte[] ToType2CharString() {

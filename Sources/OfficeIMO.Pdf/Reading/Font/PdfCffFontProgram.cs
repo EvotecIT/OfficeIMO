@@ -445,6 +445,11 @@ internal sealed class PdfCffFontProgram {
                 operands.Clear();
                 continue;
             }
+            if (b0 is >= 22 and <= 27 or 31 or 255) {
+                offset++; // Reserved; readers skip it and its operands.
+                operands.Clear();
+                continue;
+            }
             if (operands.Count >= 48) throw new InvalidDataException("CFF DICT operand stack overflow.");
             operands.Add(ReadDictNumber(data, ref offset, end));
         }

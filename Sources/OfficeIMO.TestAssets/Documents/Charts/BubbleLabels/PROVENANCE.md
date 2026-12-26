@@ -35,9 +35,6 @@ Not drawn that way yet:
 - A legend key is left out of the label with a warning (charts 7 and 12).
 - Labels that differ between series or points are drawn alike with a warning, and refused in strict mode
   (charts 56-59, 61 and 64).
-- Bubble charts with stored axis limits, gridlines of the X axis, display units or colours by point are refused, with
-  and without labels (charts 34, 35, 68, 69 and 75), and so are series with missing or negative sizes,
-  missing X or Y values and X values stored as text (charts 46 and 48-53).
 
 Run `python3 Sources/OfficeIMO.TestAssets/Documents/Charts/BubbleLabels/generate.py` from the repository root to
 recreate the presentation. To refresh the reference, open it in PowerPoint and export it as PDF.

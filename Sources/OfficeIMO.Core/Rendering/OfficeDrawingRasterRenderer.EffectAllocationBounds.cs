@@ -63,6 +63,63 @@ internal static partial class OfficeDrawingRasterRenderer {
         return true;
     }
 
+    /// <summary>
+    /// Limits the layer of a blended group that holds only shapes to the area of those shapes. A page can blend
+    /// hundreds of small shapes one by one, and a page-sized surface for each of them is mostly transparent.
+    /// </summary>
+    private static bool TryBoundBlendedShapeLayer(OfficeDrawingEffectGroup effect, OfficeRasterCanvas canvas,
+        ref EffectTextLayerPlan layer, ref OfficeTransform pixelTransform, double fullWidth, double fullHeight,
+        CancellationToken cancellationToken, out int width, out int height) {
+        width = 0; height = 0;
+        OfficeDrawing drawing = layer.Drawing;
+        if (effect.BlendMode == OfficeBlendMode.Normal || effect.SoftMask != null || drawing.PostCompositionColorTransform != null ||
+            effect.InnerDrawing.KnocksOutEarlierElements || effect.InnerDrawing.CompositesOverBackdrop ||
+            effect.UnfilteredGeometryBounds.HasValue || effect.IsSvgMarkerPaint || effect.HasCompleteLocalPaintBounds ||
+            layer.Left != 0D || layer.ParagraphInk.Count != 0 || drawing.Elements.Count == 0 ||
+            !(fullWidth > 0D) || !(fullHeight > 0D) || fullWidth > int.MaxValue || fullHeight > int.MaxValue) return false;
+        if (layer.Interpolate) {
+            var step = OfficeRasterCanvas.AffineImageSamplingStep((int)fullWidth, (int)fullHeight,
+                pixelTransform.Then(OfficeTransform.Scale(canvas.CoordinateScaleX, canvas.CoordinateScaleY)));
+            if (step.X != 1D || step.Y != 1D) return false;
+        }
+        double left = fullWidth, top = fullHeight, right = 0D, bottom = 0D;
+        var inspection = new SamplingInspectionContext(cancellationToken);
+        foreach (OfficeDrawingElement element in drawing.Elements) {
+            if (!inspection.TryConsume() || element is not OfficeDrawingShape { Shape: { } shape } positioned ||
+                shape.Shadow != null || shape.Glow != null || HasNonIdentityTransform(shape.Transform) ||
+                shape.StrokeStartMarker != null || shape.StrokeEndMarker != null || !StaysInsideItsCanvas(shape)) return false;
+            // Miter joins reach furthest beyond the outline.
+            double padding = shape.StrokeWidth * Math.Max(1D, shape.StrokeMiterLimit);
+            double x1 = (positioned.X - padding) * layer.ScaleX, y1 = (positioned.Y - padding) * layer.ScaleY;
+            double x2 = (positioned.X + shape.Width + padding) * layer.ScaleX, y2 = (positioned.Y + shape.Height + padding) * layer.ScaleY;
+            if (!IsFiniteEffectAllocation(x1) || !IsFiniteEffectAllocation(y1) || !IsFiniteEffectAllocation(x2) || !IsFiniteEffectAllocation(y2)) return false;
+            left = Math.Min(left, x1); top = Math.Min(top, y1);
+            right = Math.Max(right, x2); bottom = Math.Max(bottom, y2);
+        }
+        // Two more pixels hold the antialiased edge and the neighbours that sampling reads.
+        left = Math.Max(0D, Math.Floor(left) - 2D);
+        top = Math.Max(0D, Math.Floor(top) - 2D);
+        right = Math.Min(fullWidth, Math.Ceiling(right) + 2D);
+        bottom = Math.Min(fullHeight, Math.Ceiling(bottom) + 2D);
+        if (right <= left || bottom <= top || (right - left) * (bottom - top) > fullWidth * fullHeight / 2D) return false;
+        width = (int)(right - left); height = (int)(bottom - top);
+        CropLayer(ref layer, ref pixelTransform, left, top, width, height);
+        return true;
+    }
+
+    // A path may declare a canvas smaller than its commands.
+    private static bool StaysInsideItsCanvas(OfficeShape shape) {
+        const double Tolerance = 0.001D;
+        bool Inside(OfficePoint point) => point.X >= -Tolerance && point.Y >= -Tolerance &&
+            point.X <= shape.Width + Tolerance && point.Y <= shape.Height + Tolerance;
+        foreach (OfficePathCommand command in shape.PathCommands) {
+            if (command.Kind == OfficePathCommandKind.Close) continue;
+            if (!Inside(command.Point) || command.Kind is OfficePathCommandKind.QuadraticBezierTo or OfficePathCommandKind.CubicBezierTo && !Inside(command.ControlPoint1) ||
+                command.Kind == OfficePathCommandKind.CubicBezierTo && !Inside(command.ControlPoint2)) return false;
+        }
+        return true;
+    }
+
     private static bool IsFiniteEffectAllocation(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 
     private static bool IsFiniteEffectOpacity(double? value) => !value.HasValue || IsFiniteEffectAllocation(value.Value);

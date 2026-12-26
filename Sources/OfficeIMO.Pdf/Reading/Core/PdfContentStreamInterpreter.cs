@@ -175,9 +175,12 @@ internal static class PdfContentStreamInterpreter {
 
     private static readonly bool[] Delimiters = CreateDelimiters();
 
+    // NUL is white space in PDF content (ISO 32000-1, 7.2.2).
+    internal static bool IsWhiteSpace(char value) => value == '\0' || char.IsWhiteSpace(value);
+
     private static bool[] CreateDelimiters() {
         var delimiters = new bool[256];
-        for (int value = 0; value < delimiters.Length; value++) delimiters[value] = char.IsWhiteSpace((char)value);
+        for (int value = 0; value < delimiters.Length; value++) delimiters[value] = IsWhiteSpace((char)value);
         foreach (char value in "/[]()<>%") delimiters[value] = true;
         return delimiters;
     }
@@ -222,6 +225,7 @@ internal static class PdfContentStreamInterpreter {
         private int _markedContentDepth;
         private int _graphicsStateDepth;
         private bool _hasInvalidOperand;
+        private bool _hasNoInlineImageEnd;
         private bool _hasOpenTrailingComment;
         private string?[]? _rawNames;
         private string?[]? _decodedNames;
@@ -611,6 +615,8 @@ internal static class PdfContentStreamInterpreter {
                 }
             }
             _index = index;
+            // A sign or point without digits is zero, as viewers read it, and does not refuse the operator.
+            if (!seenDigit && simple) return 0D;
 
 #if NET8_0_OR_GREATER
             if (simple && seenDigit && fractionDigits <= 22) {
@@ -1021,12 +1027,13 @@ internal static class PdfContentStreamInterpreter {
 
             if (_index < _content.Length && _content[_index] == '\r') {
                 _index += _index + 1 < _content.Length && _content[_index + 1] == '\n' ? 2 : 1;
-            } else if (_index < _content.Length && char.IsWhiteSpace(_content[_index])) {
+            } else if (_index < _content.Length && IsWhiteSpace(_content[_index])) {
                 _index++;
             }
 
             int dataStart = _index;
-            int dataLength = TryGetRawInlineImageLength(dictionary, out int rawLength)
+            bool hasRawLength = TryGetRawInlineImageLength(dictionary, out int rawLength);
+            int dataLength = hasRawLength
                 ? rawLength
                 : PdfInlineImageDataScanner.FindLength(_content, dataStart);
             if (dataLength < 0 || dataStart + dataLength > _content.Length) {
@@ -1039,7 +1046,14 @@ internal static class PdfContentStreamInterpreter {
             SkipWhitespaceAndComments();
             if (IsOperatorAt("EI")) {
                 _index += 2;
+            } else if (hasRawLength && !_hasNoInlineImageEnd && PdfInlineImageDataScanner.FindLength(_content, _index) is >= 0 and int excess) {
+                // More data than the image uses.
+                _index += excess;
+                SkipWhitespaceAndComments();
+                _index += 2;
             } else {
+                // The search reached the end of the content, so it need not run again for the images that follow.
+                _hasNoInlineImageEnd |= hasRawLength;
                 _hasInvalidOperand = true;
             }
 
@@ -1307,7 +1321,7 @@ internal static class PdfContentStreamInterpreter {
             int index = _index;
             while (index < length) {
                 char current = content[index];
-                if (char.IsWhiteSpace(current)) {
+                if (IsWhiteSpace(current)) {
                     index++;
                     continue;
                 }

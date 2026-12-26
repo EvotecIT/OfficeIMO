@@ -54,6 +54,7 @@ internal sealed partial class OfficeRasterCanvas {
                 null, workspace, shifted);
         } finally {
             maskCanvas.ReturnContourCoverageWorkspace(workspace);
+            _transformedTextBudget.ReleaseIntermediateSurfacePixels((long)width * height); // Only the mask itself stays.
         }
         byte[] pixels = image.GetPixels();
         var mask = new byte[width * height];
@@ -120,6 +121,14 @@ internal sealed partial class OfficeRasterCanvas {
             _maskLeft = (int)Math.Floor(left); _maskTop = (int)Math.Floor(top);
             _maskWidth = (int)Math.Ceiling(right) - _maskLeft; _maskHeight = (int)Math.Ceiling(bottom) - _maskTop;
             _mask = canvas.RasterizeClipMask(sources, _maskLeft, _maskTop, _maskWidth, _maskHeight);
+        }
+
+        /// <summary>Gives the mask back once the clip ends, so the clips of a page do not add up.</summary>
+        internal void ReleaseMask(OfficeRasterTransformedTextBudget budget) {
+            if (_mask == null) return;
+            budget.ReleaseIntermediateSurfacePixels(_mask.LongLength);
+            _mask = null;
+            _maskBuilt = false;
         }
     }
 }

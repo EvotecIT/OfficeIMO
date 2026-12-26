@@ -13,7 +13,7 @@ internal static partial class ResourceResolver {
         int maskWidth = ReadImageInteger(softMask.Dictionary, "Width", objects);
         int maskHeight = ReadImageInteger(softMask.Dictionary, "Height", objects);
         int maskBits = ReadImageInteger(softMask.Dictionary, "BitsPerComponent", objects);
-        return maskWidth != width || maskHeight != height || maskBits != 8 || IsDctFilterChain(softMask.Dictionary, objects) ||
+        return maskWidth != width || maskHeight != height || maskBits != 8 || IsDctFilterChain(softMask.Dictionary, objects) || IsJpxFilterChain(softMask.Dictionary, objects) ||
             softMask.Dictionary.Items.TryGetValue("Matte", out PdfObject? matte) && ResolveObject(matte, objects) is not PdfNull;
     }
 
@@ -136,6 +136,8 @@ internal static partial class ResourceResolver {
     private static bool TryNormalizeSoftMask(PdfStream softMask, int width, int height, Dictionary<int, PdfIndirectObject> objects,
         int maximumBytes, out byte[] alpha, CancellationToken cancellationToken) {
         alpha = Array.Empty<byte>();
+        if (IsJpxFilterChain(softMask.Dictionary, objects) &&
+            !TryNormalizeJpxImage(softMask, objects, new PdfName("DeviceGray"), 1, indexed: false, maximumBytes, out softMask, out _, cancellationToken)) return false;
         int maskWidth = ReadImageInteger(softMask.Dictionary, "Width", objects);
         int maskHeight = ReadImageInteger(softMask.Dictionary, "Height", objects);
         int maskBits = ReadImageInteger(softMask.Dictionary, "BitsPerComponent", objects);

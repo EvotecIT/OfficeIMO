@@ -498,7 +498,7 @@ public sealed partial class PdfReadPage {
                 for (int index = 0; index < invocation.Glyphs.Count && !found; index++) {
                     PdfPageType3GlyphInvocation glyph = invocation.Glyphs[index];
                     if (glyph.Font.Type3 is PdfType3FontResource type3 &&
-                        type3.TryGetGlyph(glyph.CharacterCode, out PdfStream glyphStream)) {
+                        type3.GetGlyph(glyph.CharacterCode) is { } glyphStream) {
                         found = Type3GlyphUsesOutputIntentCompositionInteraction(
                             glyphStream,
                             type3.Resources,
