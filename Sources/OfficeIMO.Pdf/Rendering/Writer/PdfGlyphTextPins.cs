@@ -51,7 +51,8 @@ internal sealed class PdfGlyphTextPins : IPdfGlyphTextPinner {
         // mixed or tagged lines use ActualText, even with the same font.
         if (!_canonical.TryGet(glyphId, out string canonical)) return false;
         // The source text of a symbol font is a character code; the glyph's own character says what is painted.
-        if (_canonical.IsSymbol(glyphId)) return true;
+        // A non-breaking space is no code: it borrows the space's glyph and stays what it is.
+        if (_canonical.IsSymbol(glyphId) && unicodeText != "\u00A0") return true;
         if (_pins.TryGetValue(glyphId, out string? published) && string.Equals(published, unicodeText, StringComparison.Ordinal)) return true;
         lock (_lock) {
             if (!_pins.TryGetValue(glyphId, out string? pinned)) {

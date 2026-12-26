@@ -749,7 +749,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
     }
 
     // Symbol and Wingdings list their glyphs by character code in a (3,0) table, usually at U+F000 plus the code.
-    // Documents store that text either as the plain code or as the private-use character.
+    // Documents store that text either as the plain code or as the private-use character, except that U+00A0 is the
+    // space it is in every other font.
     private ushort MapSymbolCmapSubtable(int cmapEnd, int scalar, int subtableCount) {
         if (scalar < 0x20 || scalar > 0xFF && (scalar < 0xF020 || scalar > 0xF0FF)) return 0;
         for (int index = 0; index < subtableCount; index++) {
@@ -760,7 +761,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             int table = _cmap + checked((int)offsetValue);
             if (!_validFormat4Subtables.Contains(table)) continue;
             ushort glyph = MapFormat4(table, cmapEnd, scalar);
-            return glyph != 0 || scalar > 0xFF ? glyph : MapFormat4(table, cmapEnd, 0xF000 | scalar);
+            return glyph != 0 || scalar > 0xFF || scalar == 0xA0 ? glyph : MapFormat4(table, cmapEnd, 0xF000 | scalar);
         }
         return 0;
     }

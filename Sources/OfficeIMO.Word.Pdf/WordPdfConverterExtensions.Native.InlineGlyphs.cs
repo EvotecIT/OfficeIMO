@@ -284,7 +284,10 @@ public static partial class WordPdfConverterExtensions {
         if (!TryMapNativeSymbolFontText(text, font, out string mapped) &&
             !(projected && IsNativeSymbolFont(NormalizeNativeFontName(font)))) return;
         text = mapped;
-        style = style with { FontFamily = null };
+        // The mapped characters are no codes, so the run's symbol font must not draw its non-ASCII ones either.
+        NativeScriptFonts? scripts = style.ScriptFonts;
+        if (IsNativeSymbolFont(NormalizeNativeFontName(scripts?.HighAnsi))) scripts = scripts! with { HighAnsi = null };
+        style = style with { FontFamily = null, ScriptFonts = scripts };
     }
 
     private static string? GetNativeRunSymbolFont(WordParagraph run) =>

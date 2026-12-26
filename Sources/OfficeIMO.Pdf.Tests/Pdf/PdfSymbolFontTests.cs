@@ -118,6 +118,18 @@ public sealed class PdfSymbolFontTests {
     }
 
     [Fact]
+    public void NonBreakingSpaceInASymbolFontIsNotWrittenAsItsSpace() {
+        PdfTrueTypeFontProgram program = PdfTrueTypeFontProgram.Parse(CreateSymbolFont(), "Wingdings");
+        Assert.True(program.TryGetGlyphId(0xA0, out int glyph));
+
+        Assert.True(program.TextPinner.TryResolveCode(glyph, " ", out int space));
+        bool hasOwnCode = program.TextPinner.TryResolveCode(glyph, "\u00A0", out int nonBreaking);
+
+        // Without a code of its own it is written with ActualText.
+        Assert.True(!hasOwnCode || nonBreaking != space);
+    }
+
+    [Fact]
     public void TextInAMissingSymbolFontStaysWhenNoFontHasItsCharacters() {
         var options = new PdfCreateOptions { EmbedDefaultFonts = false };
 
@@ -144,7 +156,7 @@ public sealed class PdfSymbolFontTests {
         byte[] data = ReadCarlito();
         OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(data)!;
         var glyphs = new SortedDictionary<int, int>();
-        for (char code = '!'; code <= '~'; code++) {
+        for (char code = ' '; code <= '~'; code++) {
             Assert.True(font.TryGetGlyphMetrics(code, out int glyph, out _));
             glyphs[0xF000 + code] = glyph;
         }
