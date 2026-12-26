@@ -20,11 +20,10 @@ internal static partial class IcsCalendarCodec {
         private readonly Dictionary<string, bool> _heldLinks = new Dictionary<string, bool>(StringComparer.Ordinal);
 
         /// <summary>What people can read or follow in the Outlook item.</summary>
-        private string HeldText => _heldText ??= string.Concat(_stored.Body.Text, "\n", _stored.Body.Html == null ? null : WebUtility.HtmlDecode(_stored.Body.Html), "\n",
-            _stored.Appointment?.Location);
+        private string HeldText => _heldText ??= GetReadableText(_stored);
 
         private bool IsLinkHeld(string link) {
-            if (!_heldLinks.TryGetValue(link, out bool isHeld)) _heldLinks.Add(link, isHeld = IsLinkIn(HeldText, link));
+            if (!_heldLinks.TryGetValue(link, out bool isHeld)) _heldLinks.Add(link, isHeld = IsLinkIn(HeldText, UnwrapMeetingLink(link)));
             return isHeld;
         }
 

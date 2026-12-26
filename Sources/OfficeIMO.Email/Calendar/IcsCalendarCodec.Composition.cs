@@ -25,8 +25,7 @@ internal static partial class IcsCalendarCodec {
         if (source.Mapi.GetNullableValue(ResponseRequested) is bool asksForReply) SetResponseRequest(target, asksForReply);
         var attendees = new HashSet<string?>(GetAttendees(calendar).Select(GetMailbox), StringComparer.OrdinalIgnoreCase);
         int others = 0;
-        foreach (EmailRecipient recipient in source.Recipients) {
-            if (IsOrganizerOrDeleted(recipient)) continue;
+        foreach (EmailRecipient recipient in GetInvited(source)) {
             if (attendees.Count > 0 && recipient.Kind != EmailRecipientKind.ReplyTo && !attendees.Contains(GetMailbox(recipient.Address))) {
                 others++;
                 continue;

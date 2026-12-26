@@ -77,7 +77,7 @@ history.SaveDownloads("downloads.csv");
 
 Visits and downloads export to CSV, JSON or HTML. The file extension picks the format.
 
-**History is private.** Get the consent of the person it belongs to. Addresses can hold search terms and links that sign their owner in. `RemoveQueryStrings` takes the query string, the fragment, and a user name and password out of every address. The path and the page title stay, so search terms and tokens in them remain. Exports aren't encrypted.
+**History is private.** Get the consent of the person it belongs to. Addresses can hold search terms and links that sign their owner in. `RemoveQueryStrings` takes the query string, the fragment, and a user name and password out of every address, also those of source pages. The path and the page title stay, so search terms and tokens in them remain. Exports aren't encrypted.
 
 `GetVisits` and `GetDownloads` read one entry at a time in the order the browser stored them, so a long history needs little memory. `history.Diagnostics` then says what the reading left out, such as visits whose page the browser no longer knows. The library works on a temporary copy that only the current user can read, and deletes it on `Dispose`. The profile isn't changed, and a running browser can go on writing. When the copy might mix two moments, the library tries again a few times and then asks for the browser to be closed.
 
@@ -86,12 +86,18 @@ Visits and downloads export to CSV, JSON or HTML. The file extension picks the f
 | File | `History` | `places.sqlite` | `History.db`, `Downloads.plist` |
 | Time, address, title, visit count | Yes | Yes | Yes |
 | Kind of visit, such as typed or link | Yes | Yes | No |
+| Address typed or picked in the address bar | Yes | Yes | No |
+| Page a visit came from | Yes | Yes | Redirects only |
 | Time spent on the page | Yes | No | No |
 | Came from another device | Yes | No | Yes |
 | Downloads | All in the browser's list | The last of each address | Those still in the list |
+| Page a download was started from | Yes | Yes | No |
+| MIME type of a download | Yes | No | No |
 | While the browser runs | Yes | Not on Windows | Yes |
 
-Browsers forget visits after some time, Chromium browsers after about 90 days. Anything the browser deleted is not looked for. Downloads list names, addresses, sizes and times; the files themselves aren't touched.
+Browsers forget visits after some time, Chromium browsers after about 90 days. Anything the browser deleted is not looked for. Downloads list names, addresses, source pages, types, sizes and times; the files themselves aren't touched.
+
+`SourceUrl` is the page a visit or download came from. It is null when unknown and an empty text when the browser stored that there was none, as for a typed address. JSON exports and backups keep that difference by leaving out what is unknown; in CSV and HTML both are empty. `IsTyped` and `MimeType` are null when unknown. With `Hosts`, a source page on another site isn't shown and `SourceUrl` is null.
 
 `GetTopSites`, `GetDailyVisits` and the overview in an HTML export leave out visits with `IsHidden`, such as redirects and frames. For Excel, add `OfficeIMO.Excel` and pass the entries to a table:
 
