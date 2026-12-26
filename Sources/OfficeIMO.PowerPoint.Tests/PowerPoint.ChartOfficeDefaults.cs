@@ -64,6 +64,19 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
+    // Titles that name the heading font of the theme for only some of their text were always drawn in it.
+    [Fact]
+    public void ScatterTitlesThatPartlyNameTheHeadingFontAreDrawnInStrictMode() {
+        const string title = "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\"/><a:t>Speed </a:t></a:r><a:r><a:rPr lang=\"en-US\"><a:latin typeface=\"+mj-lt\"/></a:rPr><a:t>per hour</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title>";
+        string chart = ScatterChart(string.Empty).Replace("<c:autoTitleDeleted val=\"1\"/>", title + "<c:autoTitleDeleted val=\"0\"/>");
+
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, headingFont: "Cambria");
+
+        AssertDrawn(diagnostics);
+        Assert.Contains("Speed per hour", svg, StringComparison.Ordinal);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
     [Fact]
     public void AxisTitlesThatOnlyDifferInAutomaticFormattingAreDrawnInStrictMode() {
         static string Title(string text, string paragraph) => "<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p>" + paragraph + "<a:r><a:rPr lang=\"en-US\"/><a:t>" + text + "</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title>";
@@ -525,8 +538,8 @@ public sealed class PowerPointChartOfficeDefaultsTests {
     private static void AssertDrawn(IReadOnlyList<OfficeDiagnostic> diagnostics) =>
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart);
 
-    private static string RenderSvg(string chartXml, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics) {
-        using MemoryStream stream = CreateDeck(chartXml);
+    private static string RenderSvg(string chartXml, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics, string? headingFont = null) {
+        using MemoryStream stream = CreateDeck(chartXml, headingFont);
         using PowerPointDocument presentation = PowerPointDocument.Load(stream);
         OfficeImageExportResult image = presentation.Slides[0].ToImage(new PowerPointImageExportOptions {
             Format = OfficeImageExportFormat.Svg,
@@ -536,9 +549,10 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         return Encoding.UTF8.GetString(image.Bytes);
     }
 
-    private static MemoryStream CreateDeck(string chartXml) {
+    private static MemoryStream CreateDeck(string chartXml, string? headingFont = null) {
         var stream = new MemoryStream();
         using (PowerPointDocument deck = PowerPointDocument.Create(stream, new PowerPointCreateOptions())) {
+            if (headingFont != null) deck.SetThemeLatinFonts(headingFont, "Calibri");
             PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank, 0);
             slide.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "a" }, new[] { new OfficeSeries("Value", new[] { 1d }) }));
             deck.Save();

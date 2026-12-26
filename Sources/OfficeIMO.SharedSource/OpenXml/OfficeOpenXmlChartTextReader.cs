@@ -83,9 +83,10 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             string[] distinct = fonts.Select(font => font!)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
-            // Titles that only differ in the font Office fills in share the one of the first.
-            bool shared = distinct.Length <= 1 || titles.Select(title => ReadTitleTypeface(title, chartDefaultTypeface, plainTitleFont: false))
-                .Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1;
+            // Titles that only differ in the font of parts that name none share the one of the first.
+            bool shared = distinct.Length <= 1 || SubstituteTypefaces(chartDefaultTypeface).Any(substitute =>
+                titles.Select(title => ReadTitleTypeface(title, chartDefaultTypeface, substitute)).ToArray() is { } substituted &&
+                !string.IsNullOrWhiteSpace(substituted[0]) && substituted.Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1);
             axisTitleFont = shared ? distinct.FirstOrDefault() : null;
             return shared;
         }
@@ -118,15 +119,20 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             return explicitFonts.Length == 1 ? explicitFonts[0] : null;
         }
 
+        // The fonts that parts of a title without one are compared with when Office's own choice makes the parts differ:
+        // that of the chart, or else the two of the theme. The text reader reports the difference.
+        private static string[] SubstituteTypefaces(string? chartDefaultTypeface) =>
+            string.IsNullOrWhiteSpace(chartDefaultTypeface) ? new[] { "+mn-lt", "+mj-lt" } : new[] { chartDefaultTypeface! };
+
         private string? ReadTitleTypeface(OfficeXmlNode title,
-            string? chartDefaultTypeface, bool plainTitleFont = true) {
+            string? chartDefaultTypeface, string? substitute = null) {
             if (title.IsNone) return null;
             // A typed title without paragraph defaults follows its own text properties, but not those of the chart.
             string? defaultTypeface = title.Children(NsC, "txPr").ToList()
                 .SelectMany(properties => properties.ContentDescendants(NsA, "latin"))
                 .Select(font => font.Attribute("typeface"))
                 .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))
-                ?? (plainTitleFont && IsPlainTitle(title) ? OfficeOpenXmlChartAutomaticFrame.PlainTitleFont : chartDefaultTypeface);
+                ?? substitute ?? (IsPlainTitle(title) ? OfficeOpenXmlChartAutomaticFrame.PlainTitleFont : chartDefaultTypeface);
             OfficeXmlNode[] textRuns = title.ContentDescendants(NsC, "rich")
                 .SelectMany(richText => richText.DescendantsWhere(element =>
                     element.NamespaceId == NsA && element.LocalName is "r" or "fld"))
@@ -147,8 +153,8 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
             if (explicitFonts.Length == 1) return explicitFonts[0];
-            // One run can name the chart font that the others follow by naming none.
-            return plainTitleFont ? ReadTitleTypeface(title, chartDefaultTypeface, plainTitleFont: false) : null;
+            return substitute != null ? null : SubstituteTypefaces(chartDefaultTypeface)
+                .Select(font => ReadTitleTypeface(title, chartDefaultTypeface, font)).FirstOrDefault(font => font != null);
         }
 
         private string? ResolveChartTypeface(string? typeface) {

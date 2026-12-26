@@ -611,30 +611,29 @@ public static partial class OfficeChartDrawingRenderer {
         double plotHeight, double fontSize, OfficeColor color, OfficeChartStyle style, string? fontFamily,
         OfficeFontStyle? fontStyle) {
         if (string.IsNullOrWhiteSpace(title)) return;
-        string[] lines = GetAxisTitleLines(title);
-        if (lines.Length > 1) {
-            for (int line = 0; line < lines.Length; line++)
-                AddVerticalAxisTitle(drawing, lines[line], bandLeft + line * AxisTitleLineHeight * fontSize, plotTop, plotHeight, fontSize, color, style, fontFamily, fontStyle);
-            return;
-        }
         double band = Math.Min(Math.Max(10D, fontSize + 2D), drawing.Height);
-        double left = Math.Max(0D, Math.Min(bandLeft, drawing.Width - band));
         double top = Math.Max(0D, plotTop);
-        double length = Math.Min(Math.Max(1D, plotHeight), Math.Min(drawing.Width - left, drawing.Height - top));
+        string[] lines = GetAxisTitleLines(title);
+        double[] lefts = lines.Select((_, line) => Math.Max(0D, Math.Min(bandLeft + line * AxisTitleLineHeight * fontSize, drawing.Width - band))).ToArray();
+        // All lines share the length that fits the last one, so their centres line up.
+        double length = Math.Min(Math.Max(1D, plotHeight), Math.Min(drawing.Width - lefts[lefts.Length - 1], drawing.Height - top));
         if (length < 1D || top + band > drawing.Height) return;
-        drawing.AddText(
-            title,
-            left,
-            top,
-            length,
-            band,
-            new OfficeFontInfo(string.IsNullOrWhiteSpace(fontFamily) ? style.FontFamily : fontFamily!, fontSize, fontStyle ?? OfficeFontStyle.Regular),
-            color,
-            OfficeAlignment.Center,
-            band,
-            rotationDegrees: -90D,
-            rotationCenterX: left + length / 2D,
-            rotationCenterY: top + length / 2D);
+        for (int line = 0; line < lines.Length; line++) {
+            if (string.IsNullOrWhiteSpace(lines[line])) continue;
+            drawing.AddText(
+                lines[line],
+                lefts[line],
+                top,
+                length,
+                band,
+                new OfficeFontInfo(string.IsNullOrWhiteSpace(fontFamily) ? style.FontFamily : fontFamily!, fontSize, fontStyle ?? OfficeFontStyle.Regular),
+                color,
+                OfficeAlignment.Center,
+                band,
+                rotationDegrees: -90D,
+                rotationCenterX: lefts[line] + length / 2D,
+                rotationCenterY: top + length / 2D);
+        }
     }
 
     // How far outside the radar web a category label's centre sits.

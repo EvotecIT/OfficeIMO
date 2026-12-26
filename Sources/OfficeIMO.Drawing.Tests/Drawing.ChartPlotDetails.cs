@@ -298,8 +298,8 @@ public sealed class DrawingChartPlotDetailsTests {
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind,
             new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("S", new[] { 12D, 14D }) })) {
             Name = "Titles",
-            Width = OfficeLength.Points(480D),
-            Height = OfficeLength.Points(300D),
+            Width = OfficeLength.Points(200D),
+            Height = OfficeLength.Points(500D),
             Layout = new OfficeChartLayout { ShowLegend = false, CategoryAxisTitle = "Speed\nper hour", ValueAxisTitle = "Speed\nper hour" }
         });
 
@@ -307,6 +307,27 @@ public sealed class DrawingChartPlotDetailsTests {
         Assert.Equal(4, lines.Length);
         Assert.All(lines.GroupBy(line => line.RotationDegrees), title =>
             Assert.True(title.Key == 0D ? title.Last().Y - title.First().Y >= title.First().Font.Size : title.Last().X - title.First().X >= title.First().Font.Size));
+        // The lines of the turned title are centred on each other, also where the chart is narrower than the plot is high.
+        Assert.Single(lines.Where(line => line.RotationDegrees != 0D).Select(line => line.RotationCenterY).Distinct());
+    }
+
+    [Fact]
+    public void TheTitleOfASecondaryBarAxisStaysAboveItsLabels() {
+        var diagnostics = new List<OfficeDiagnostic>();
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.BarClustered,
+            new OfficeChartData(new[] { "C1", "C2" }, new[] { new OfficeSeries("S", new[] { 12D, 14D }),
+                new OfficeSeries("T", new[] { 1D, 2D }) { ChartType = OfficeChartType.BarClustered, AxisGroup = OfficeChartAxisGroup.Secondary } })) {
+            Name = "Secondary",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(150D),
+            Layout = new OfficeChartLayout { ShowLegend = false,
+                SecondaryValueAxis = new OfficeChartValueAxisLayout(minimum: 0, maximum: 4).WithTitle(string.Join("\n", Enumerable.Repeat("Row", 10))) }
+        }, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false }, diagnostics);
+
+        ILookup<bool, OfficeDrawingText> texts = drawing.Elements.OfType<OfficeDrawingText>().ToLookup(text => text.Text == "Row");
+        Assert.InRange(texts[true].Count(), 1, 9);
+        Assert.True(texts[true].Max(row => row.Y + row.Height) <= texts[false].Min(label => label.Y) + 0.01D);
+        Assert.Single(diagnostics, diagnostic => diagnostic.Message.Contains("axis title"));
     }
 
     [Theory]
