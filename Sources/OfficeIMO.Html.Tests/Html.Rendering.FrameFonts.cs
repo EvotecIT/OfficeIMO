@@ -97,7 +97,8 @@ public sealed class HtmlFrameFontTests {
     public void SvgNamesFontsItDoesNotEmbedAsTheirDocumentDoes(string family, bool frameDeclaresRestrictedFont) {
         string face = frameDeclaresRestrictedFont ? FontFace(WithoutEmbeddingPermission(ReadFont("SourceSerif4-Regular.otf")), family) : "";
         string svg = OfficeDrawingSvgExporter.ToSvg(Render(Page("OpenSans-Bold.ttf", family, Frame(face + "<p style='font:24px " + family + "'>Inner</p>")), systemFonts: false));
-        string[] embedded = System.Text.RegularExpressions.Regex.Matches(svg, "@font-face\\{font-family:\"([^\"]+)\"").Select(match => match.Groups[1].Value).ToArray();
+        string[] embedded = System.Text.RegularExpressions.Regex.Matches(svg, "@font-face\\{font-family:\"([^\"]+)\"")
+            .Cast<System.Text.RegularExpressions.Match>().Select(match => match.Groups[1].Value).ToArray();
         ILookup<string, string> families = System.Xml.Linq.XElement.Parse(svg).Descendants()
             .Where(element => element.Attribute("font-family") != null && element.Value.Length > 0)
             .ToLookup(element => element.Value, element => OfficeFontFamilyParser.Parse(element.Attribute("font-family")!.Value)[0]);
