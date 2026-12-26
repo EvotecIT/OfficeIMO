@@ -42,8 +42,8 @@ internal static partial class ManagedTextShapingTestAssets {
     /// maps to a plain 400-unit box drawn 500 units after the emoji's origin, so it overlaps the 800-unit PNG.
     /// </summary>
     internal static byte[] CreateBitmapColorFont(int scalar, bool sbix, int pixels = 80,
-        IReadOnlyList<int>? sameGlyphScalars = null, int? overlappingLetter = null) {
-        byte[] png = CreateRedPng();
+        IReadOnlyList<int>? sameGlyphScalars = null, int? overlappingLetter = null, byte alpha = 255) {
+        byte[] png = CreateRedPng(alpha);
         if (overlappingLetter is int letter) {
             // Distinct cmap entries in scalar order: the letter is glyph 1 and the emoji glyph 2.
             int bitmapGlyph = letter < scalar ? 2 : 1;
@@ -130,8 +130,8 @@ internal static partial class ManagedTextShapingTestAssets {
     }
 
     // A 4x4 solid red PNG: strikes scale it to the requested glyph size.
-    private static byte[] CreateRedPng() =>
-        new OfficeRasterImage(4, 4, OfficeColor.FromRgba(255, 0, 0, 255)).ToBytes(OfficeImageExportFormat.Png);
+    private static byte[] CreateRedPng(byte alpha = 255) =>
+        new OfficeRasterImage(4, 4, OfficeColor.FromRgba(255, 0, 0, alpha)).ToBytes(OfficeImageExportFormat.Png);
 
     // The font builder places tables back to back; readers require each to start on a four-byte boundary.
     private static byte[] PadToFourBytes(byte[] table) {

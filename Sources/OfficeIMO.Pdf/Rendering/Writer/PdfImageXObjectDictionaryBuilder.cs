@@ -6,7 +6,7 @@ internal static class PdfImageXObjectDictionaryBuilder {
     internal static string BuildStreamDictionary(PdfWriter.PdfImageStream image, int? softMaskObjectId = null, int? iccProfileObjectId = null) {
         ValidateImageStream(image);
         string softMask = softMaskObjectId.HasValue
-            ? " /SMask " + PdfSyntaxEscaper.IndirectReference(softMaskObjectId.Value)
+            ? (image.SoftMask?.IsStencilMask == true ? " /Mask " : " /SMask ") + PdfSyntaxEscaper.IndirectReference(softMaskObjectId.Value)
             : string.Empty;
 
         return "<< /Type /XObject /Subtype /Image /Width " +
@@ -76,7 +76,7 @@ internal static class PdfImageXObjectDictionaryBuilder {
 
         if (image.DictionarySuffix.Contains("/Interpolate true")) dictionary.Items["Interpolate"] = new PdfBoolean(true);
         if (softMaskObjectNumber.HasValue) {
-            dictionary.Items["SMask"] = new PdfReference(softMaskObjectNumber.Value, 0);
+            dictionary.Items[image.SoftMask?.IsStencilMask == true ? "Mask" : "SMask"] = new PdfReference(softMaskObjectNumber.Value, 0);
         }
 
         return new PdfStream(dictionary, image.Data);

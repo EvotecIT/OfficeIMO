@@ -123,7 +123,6 @@ internal static partial class PdfWriter {
         cancellationToken.ThrowIfCancellationRequested();
         using var themeColors = PdfThemeColors.Use(opts.Theme);
         opts.Validate();
-        PdfComplianceValidator.ValidateGenerationOptions(opts);
         if (preparedPages == null) ApplyDefaultFontEmbedding(blocks, opts);
         else opts.ApplyDefaultFontEmbedding();
         opts.ResetEmbeddedFontProgramUsage();
@@ -213,6 +212,17 @@ internal static partial class PdfWriter {
                 sharedFontUsageSources[objectId] = sources = new List<Func<PdfTrueTypeFontProgram?>>();
             sources.Add(source);
         }
+        bool pdfA1Output = opts.PdfAIdentification?.Part == 1;
+        var cidSetIds = new Dictionary<PdfTrueTypeFontProgram, int>();
+        int EnsureCidSet(PdfTrueTypeFontProgram program) {
+            if (!pdfA1Output) return 0;
+            if (!cidSetIds.TryGetValue(program, out int id)) {
+                id = AddCidSet(objects, program.GetUsedGlyphIds().Concat(program.GetAliasCharacterMappings().Select(static alias => alias.CharacterCode)));
+                cidSetIds.Add(program, id);
+            }
+            return id;
+        }
+
         void MergeSharedFontUsage(int objectId, PdfTrueTypeFontProgram target) {
             if (!sharedFontUsageSources.TryGetValue(objectId, out List<Func<PdfTrueTypeFontProgram?>>? sources)) return;
             foreach (Func<PdfTrueTypeFontProgram?> source in sources) {
@@ -353,7 +363,7 @@ internal static partial class PdfWriter {
                     MergeSharedFontUsage(pendingFont.ObjectId, fontProgram);
                     int fontFileId = AddTrueTypeFontFileObject(objects, fontProgram, opts.CompressEmbeddedFonts,
                         pendingFont.Options, "embedded-font:" + pendingFont.Font, cancellationToken);
-                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildTrueTypeFontDescriptorObject(fontProgram, fontFileId));
+                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildTrueTypeFontDescriptorObject(fontProgram, fontFileId, cidSetObjectId: EnsureCidSet(fontProgram)));
                     byte[]? cidToGlyphMap = fontProgram.BuildCidToGlyphMap();
                     int cidToGlyphMapId = cidToGlyphMap == null ? 0 : opts.CompressEmbeddedFonts
                         ? AddFlateStreamObject(objects, cidToGlyphMap)
@@ -379,8 +389,9 @@ internal static partial class PdfWriter {
                         cffFontProgram.MergeTextPinsFrom(otherProgram);
                     }
 
-                    requiresPdf16FileVersion = true;
-                    PdfOpenTypeCffCompactFontFile compactFontFile = cffFontProgram.BuildCompactOpenTypeFontFilePlan(allowCidKeyedCff: true);
+                    PdfOpenTypeCffCompactFontFile compactFontFile = cffFontProgram.BuildCompactOpenTypeFontFilePlan(allowCidKeyedCff: true, requireBareCff: opts.WritesOpaqueArtwork);
+                    // PDF 1.4 already has the bare CFF program; only the OpenType wrapper needs PDF 1.6.
+                    requiresPdf16FileVersion |= !opts.WritesOpaqueArtwork || compactFontFile.FontFileSubtype == PdfOpenTypeCffCompactFontFile.OpenTypeSubtype;
                     pendingFont.Options.AddFontDiagnostics(
                         pendingFont.Font,
                         PdfFontDiagnostics.AnalyzeOpenTypeCffCompactEmbedding(cffFontProgram, "embedded-font:" + pendingFont.Font, compactFontFile));
@@ -388,7 +399,7 @@ internal static partial class PdfWriter {
                         ? PdfSubsetTag.Apply(cffFontProgram.FontName, cffFontProgram.GetUsedGlyphIds(), compactFontFile.Data) : cffFontProgram.FontName;
                     int fontFileId = AddOpenTypeCffFontFileObject(objects, cffFontProgram, compactFontFile,
                         opts.CompressEmbeddedFonts, pendingFont.Options, "embedded-font:" + pendingFont.Font, cancellationToken);
-                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildOpenTypeCffFontDescriptorObject(cffFontProgram, fontFileId, cffSubsetName));
+                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildOpenTypeCffFontDescriptorObject(cffFontProgram, fontFileId, cffSubsetName, pdfA1Output ? AddCidSet(objects, cffFontProgram.GetUsedGlyphIds()) : 0));
                     int descendantFontId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildCidFontType0DescendantObject(cffFontProgram, descriptorId, cffSubsetName));
                     int toUnicodeObjectId = AddToUnicodeStreamObject(objects, PdfToUnicodeCMapBuilder.BuildToUnicodeCMap(cffFontProgram), opts);
                     ReplaceObject(objects, pendingFont.ObjectId, PdfStandardFontDictionaryBuilder.BuildEmbeddedType0FontObject(cffFontProgram, descendantFontId, toUnicodeObjectId, cffSubsetName));
@@ -411,7 +422,7 @@ internal static partial class PdfWriter {
                     string tag = ownerName.EndsWith(owner.Program.FontName, StringComparison.Ordinal)
                         ? ownerName.Substring(0, ownerName.Length - owner.Program.FontName.Length) : string.Empty;
                     string aliasName = tag + aliasProgram.FontName;
-                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildTrueTypeFontDescriptorObject(owner.Program, owner.FontFileId, aliasName));
+                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildTrueTypeFontDescriptorObject(owner.Program, owner.FontFileId, aliasName, EnsureCidSet(owner.Program)));
                     int descendantFontId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildCidFontType2DescendantObject(owner.Program, descriptorId, owner.CidToGlyphMapId, aliasName));
                     ReplaceObject(objects, alias.ObjectId, PdfStandardFontDictionaryBuilder.BuildEmbeddedType0FontObject(owner.Program, descendantFontId, owner.ToUnicodeId, aliasName));
                     MaterializeSearchableFonts(objects, pendingSearchableFonts, alias.ObjectId, aliasName, descriptorId, trueType: true);
@@ -436,7 +447,7 @@ internal static partial class PdfWriter {
                     MergeSharedFontUsage(pendingFont.ObjectId, fontProgram);
                     int fontFileId = AddTrueTypeFontFileObject(objects, fontProgram, opts.CompressEmbeddedFonts,
                         pendingFont.Options, "named-font:" + pendingFont.Font.FaceKey, cancellationToken);
-                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildTrueTypeFontDescriptorObject(fontProgram, fontFileId));
+                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildTrueTypeFontDescriptorObject(fontProgram, fontFileId, cidSetObjectId: EnsureCidSet(fontProgram)));
                     byte[]? cidToGlyphMap = fontProgram.BuildCidToGlyphMap();
                     int cidToGlyphMapId = cidToGlyphMap == null ? 0 : opts.CompressEmbeddedFonts
                         ? AddFlateStreamObject(objects, cidToGlyphMap)
@@ -446,7 +457,6 @@ internal static partial class PdfWriter {
                     ReplaceObject(objects, pendingFont.ObjectId, PdfStandardFontDictionaryBuilder.BuildEmbeddedType0FontObject(fontProgram, descendantFontId, toUnicodeObjectId));
                 } else if (pendingFont.Options.TryGetNamedOpenTypeCffFontProgramForGeneration(pendingFont.Font, out PdfOpenTypeCffFontProgram? cffFontProgram) &&
                            cffFontProgram != null) {
-                    requiresPdf16FileVersion = true;
                     foreach (PdfCreateOptions otherOptions in pendingNamedFontOptions[pendingFont.ObjectId]) {
                         if (ReferenceEquals(otherOptions, pendingFont.Options) ||
                             !otherOptions.TryGetNamedOpenTypeCffFontProgramForGeneration(pendingFont.Font, out PdfOpenTypeCffFontProgram? otherProgram) ||
@@ -455,7 +465,8 @@ internal static partial class PdfWriter {
                             cffFontProgram.RecordGlyphUsage(glyphId, unicodeText);
                         cffFontProgram.MergeTextPinsFrom(otherProgram);
                     }
-                    PdfOpenTypeCffCompactFontFile compactFontFile = cffFontProgram.BuildCompactOpenTypeFontFilePlan(allowCidKeyedCff: true);
+                    PdfOpenTypeCffCompactFontFile compactFontFile = cffFontProgram.BuildCompactOpenTypeFontFilePlan(allowCidKeyedCff: true, requireBareCff: opts.WritesOpaqueArtwork);
+                    requiresPdf16FileVersion |= !opts.WritesOpaqueArtwork || compactFontFile.FontFileSubtype == PdfOpenTypeCffCompactFontFile.OpenTypeSubtype;
                     pendingFont.Options.AddFontDiagnostics(
                         PdfStandardFont.Helvetica,
                         PdfFontDiagnostics.AnalyzeOpenTypeCffCompactEmbedding(cffFontProgram, "named-font:" + pendingFont.Font.FaceKey, compactFontFile));
@@ -463,7 +474,7 @@ internal static partial class PdfWriter {
                         ? PdfSubsetTag.Apply(cffFontProgram.FontName, cffFontProgram.GetUsedGlyphIds(), compactFontFile.Data) : cffFontProgram.FontName;
                     int fontFileId = AddOpenTypeCffFontFileObject(objects, cffFontProgram, compactFontFile,
                         opts.CompressEmbeddedFonts, pendingFont.Options, "named-font:" + pendingFont.Font.FaceKey, cancellationToken);
-                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildOpenTypeCffFontDescriptorObject(cffFontProgram, fontFileId, cffSubsetName));
+                    int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildOpenTypeCffFontDescriptorObject(cffFontProgram, fontFileId, cffSubsetName, pdfA1Output ? AddCidSet(objects, cffFontProgram.GetUsedGlyphIds()) : 0));
                     int descendantFontId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildCidFontType0DescendantObject(cffFontProgram, descriptorId, cffSubsetName));
                     int toUnicodeObjectId = AddToUnicodeStreamObject(objects, PdfToUnicodeCMapBuilder.BuildToUnicodeCMap(cffFontProgram), opts);
                     ReplaceObject(objects, pendingFont.ObjectId, PdfStandardFontDictionaryBuilder.BuildEmbeddedType0FontObject(cffFontProgram, descendantFontId, toUnicodeObjectId, cffSubsetName));
@@ -511,7 +522,7 @@ internal static partial class PdfWriter {
                 ? GetPrintColorTransform(formOptions)
                 : null;
             if (!svgFormIds.TryGetValue((form, formColorTransform), out int formId)) {
-                formId = AddSvgFormXObject(objects, form, formColorTransform, cancellationToken);
+                formId = AddSvgFormXObject(objects, form, formColorTransform, formOptions.WritesOpaqueArtwork, cancellationToken);
                 svgFormIds.Add((form, formColorTransform), formId);
             }
             bool listed = false;
@@ -521,6 +532,9 @@ internal static partial class PdfWriter {
             if (!listed) pageXObjects.Add((form.ResourceName, formId));
             return formId;
         }
+
+        byte[]? srgbImageProfile = null;
+        int srgbImageProfileId = 0;
 
         int EnsureImageXObject(PdfImageStream imageStream) {
             imageStream = PrepareImageStreamForVersion(imageStream, serializationFileVersion, cancellationToken);
@@ -562,8 +576,13 @@ internal static partial class PdfWriter {
                 softMaskId = AddStreamObject(objects, softMaskDictionary, imageStream.SoftMask.Data);
             }
 
-            int? iccProfileId = imageStream.IccProfile == null ? null :
-                AddStreamObject(objects, BuildImageIccDictionary(imageStream), imageStream.IccProfile);
+            int? iccProfileId = null;
+            if (imageStream.IccProfile != null) {
+                bool sharedProfile = ReferenceEquals(imageStream.IccProfile, srgbImageProfile);
+                iccProfileId = sharedProfile && srgbImageProfileId > 0 ? srgbImageProfileId
+                    : AddStreamObject(objects, BuildImageIccDictionary(imageStream), imageStream.IccProfile);
+                if (sharedProfile) srgbImageProfileId = iccProfileId.Value;
+            }
             string imageDictionary = PdfImageXObjectDictionaryBuilder.BuildStreamDictionary(imageStream, softMaskId, iccProfileId);
             int imageId = AddStreamObject(objects, imageDictionary, imageStream.Data);
             imageXObjectIds.Add((imageStream, imageId));
@@ -733,7 +752,7 @@ internal static partial class PdfWriter {
             // opacity states get their objects, so its color glyphs take resources from this page.
             string? headerText = null, footerText = null, watermarkText = null;
             bool watermarkGroup = UsesTextWatermarkGroup(pageOpts, textWatermark, watermarkFontAlias);
-            IColorGlyphPage? previousColorGlyphPage = ContentStreamBuilder.ExchangeColorGlyphPage(new PageColorGlyphs(page));
+            IColorGlyphPage? previousColorGlyphPage = ContentStreamBuilder.ExchangeColorGlyphPage(new PageColorGlyphs(page, pageOpts));
             try {
                 if (pageOpts.HasHeaderTextContentForPage(headerFooterVariantPageNumber))
                     headerText = BuildHeader(pageOpts, headerFooterVariantPageNumber, headerFooterPageNumber, headerFooterTotalPages, totalPages, pageOpts.HeaderFont, headerFontAlias!, pageFontResources, pageNamedFontResources);
@@ -780,7 +799,7 @@ internal static partial class PdfWriter {
                 PdfPrintColorTransform? shadingColorTransform = pageOpts.ConvertVectorColorsToPdfXPrintCondition
                     ? GetPrintColorTransform(pageOpts)
                     : null;
-                AddShadingResources(objects, page.Shadings, shadingColorTransform, graphicsStates, xobjects, shadings, cancellationToken);
+                AddShadingResources(objects, page.Shadings, shadingColorTransform, graphicsStates, xobjects, shadings, pageOpts.WritesOpaqueArtwork, cancellationToken);
             }
 
             // Content stream (append image draw commands at end)
@@ -824,17 +843,26 @@ internal static partial class PdfWriter {
                     PdfPrintColorTransform? imageColorTransform = pageOpts.ConvertRasterImagesToPdfXPrintCondition && !img.IsOpacityData
                         ? GetPrintColorTransform(pageOpts)
                         : null;
-                    if (imageColorTransform != null) {
-                        if (!TryConvertImageStreamToCmyk(
+                    // Opaque output cannot keep alpha, and PDF 1.4 readers know ICC profiles only up to version 2.
+                    bool repaintImage = imageColorTransform != null || !img.IsOpacityData && pageOpts.WritesOpaqueArtwork &&
+                        (imageStream.SoftMask != null || img.FlattenedOpacity < 1D || !IsVersion2IccProfile(imageStream.IccProfile) ||
+                            pdfA1Output && imageStream.DictionarySuffix.Contains("/DeviceCMYK"));
+                    if (repaintImage) {
+                        if (!TryRepaintImageStream(
                                 img.Data,
                                 imageStream,
                                 imageColorTransform,
-                                pageOpts.FlattenRasterTransparencyForPdfX,
+                                pageOpts.WritesOpaqueArtwork,
+                                img.FlattenedOpacity,
                                 pageOpts.PdfXTransparencyBackground,
                                 cancellationToken,
                                 out string? conversionReason)) {
-                            throw new NotSupportedException(conversionReason ?? "Raster image could not be converted to the configured PDF/X CMYK print condition.");
+                            throw new NotSupportedException(conversionReason ?? "Raster image could not be converted to the color and opacity that the output standard requires.");
                         }
+                    }
+                    if (pageOpts.WritesIccBasedRgbImages && imageStream.IccProfile == null && imageStream.DictionarySuffix.Contains("/DeviceRGB")) {
+                        imageStream.IccProfile = srgbImageProfile ??= PdfIccProfiles.SrgbIec6196621;
+                        imageStream.IccComponents = 3;
                     }
 
                     if (imageColorTransform == null && !img.IsOpacityData && opts.ImageOptimization is { Enabled: true } optimization &&
@@ -842,7 +870,7 @@ internal static partial class PdfWriter {
                         TryCompressBilevelScan(img, imageStream, bilevelCache, cancellationToken);
                     }
 
-                    if (img.Interpolate) {
+                    if (img.Interpolate && opts.PdfAIdentification == null) {
                         imageStream.DictionarySuffix += " /Interpolate true";
                         if (imageStream.SoftMask != null) imageStream.SoftMask.DictionarySuffix += " /Interpolate true";
                     }
@@ -907,9 +935,10 @@ internal static partial class PdfWriter {
                         FilterPdfResources(effectResourceNames, graphicsStates),
                         FilterPdfResources(effectResourceNames, shadings),
                         effect.StructParentIndex,
-                        deviceRgbColorSpace: effect.IsOpacityData);
+                        deviceRgbColorSpace: effect.IsOpacityData,
+                        transparencyGroup: NeedsTransparencyGroup(effect, pageOpts));
                     int effectId = effect.TilingPattern != null
-                        ? AddTilingPatternForm(objects, effect, effectContent, fontResources, xobjects, graphicsStates, shadings)
+                        ? AddTilingPatternForm(objects, effect, effectContent, fontResources, xobjects, graphicsStates, shadings, NeedsTransparencyGroup(effect, pageOpts))
                         : AddStreamObject(objects, dictionary, effectBytes);
                     effect.Name = "/Fx" + (effectIndex + 1).ToString(CultureInfo.InvariantCulture);
                     effect.ObjectId = effectId;
@@ -1395,7 +1424,7 @@ internal static partial class PdfWriter {
         // the document language, XMP metadata and the title shown in the window.
         string? catalogLanguage = opts.Language ?? (markInfo ? PdfCreateOptions.DefaultTaggedLanguage : null);
         if (markInfo) {
-            BuildGeneratedStructTree(objects, layout.Pages, pageIds, structTreeRootId, catalogLanguage, pdf20: serializationFileVersion >= PdfFileVersion.Pdf20);
+            BuildGeneratedStructTree(objects, layout.Pages, pageIds, structTreeRootId, catalogLanguage, pdf20: serializationFileVersion >= PdfFileVersion.Pdf20, pdf14Types: pdfA1Output);
         }
 
         bool requireStructureDestinations = opts.ComplianceProfile == PdfComplianceProfile.PdfUa2;
@@ -1544,8 +1573,9 @@ internal static partial class PdfWriter {
             portfolioId,
             optionalContentPropertiesId));
 
-        // PDF/A-4 keeps descriptive metadata exclusively in XMP (ISO 19005-4, 6.1.3).
-        if (pdfAIdentification?.Part != 4) {
+        // PDF/A-4 keeps descriptive metadata exclusively in XMP (ISO 19005-4, 6.1.3). PDF 2.0 deprecates the dictionary
+        // for everything but dates, so PDF/X-6 leaves it out as well.
+        if (pdfAIdentification?.Part != 4 && pdfXIdentification?.Version != PdfComplianceProfile.PdfX6.PdfXVersion()) {
             infoId = AddObject(objects, PdfInfoDictionaryBuilder.Build(title, author, subject, keywords, opts.TrappingStatus, pdfXIdentification, pdfXProductionMetadata));
         }
         // Header, footer and watermark text records its glyphs while pages are written, after the first check.
@@ -2177,7 +2207,8 @@ internal static partial class PdfWriter {
             options.PageWidth.ToPoints(),
             options.PageHeight.ToPoints(),
             image.Fit);
-        string? stateName = image.Opacity < 1D
+        bool flatten = options.WritesOpaqueArtwork && image.ImageInfo.Format != OfficeImageFormat.Svg;
+        string? stateName = image.Opacity < 1D && !flatten
             ? EnsureHeaderFooterGraphicsState(page, image.Opacity, image.Opacity)
             : null;
 
@@ -2191,6 +2222,7 @@ internal static partial class PdfWriter {
             H = renderPlan.ImagePlacement.Height,
             IsBackgroundDecoration = true,
             Opacity = image.Opacity,
+            FlattenedOpacity = flatten ? image.Opacity : 1D,
             GraphicsStateName = stateName
         });
     }
@@ -2198,7 +2230,8 @@ internal static partial class PdfWriter {
     private static void AddImageWatermark(LayoutResult.Page page, PdfCreateOptions options, PdfImageWatermark watermark) {
         double x = (options.PageWidth.ToPoints() - watermark.Width.ToPoints()) / 2D;
         double y = (options.PageHeight.ToPoints() - watermark.Height.ToPoints()) / 2D;
-        string? stateName = watermark.Opacity < 1D
+        bool flatten = options.WritesOpaqueArtwork && watermark.ImageInfo.Format != OfficeImageFormat.Svg;
+        string? stateName = watermark.Opacity < 1D && !flatten
             ? EnsureHeaderFooterGraphicsState(page, watermark.Opacity, watermark.Opacity)
             : null;
 
@@ -2212,6 +2245,7 @@ internal static partial class PdfWriter {
             H = watermark.Height.ToPoints(),
             IsBackgroundDecoration = true,
             Opacity = watermark.Opacity,
+            FlattenedOpacity = flatten ? watermark.Opacity : 1D,
             RotationAngle = watermark.RotationAngle,
             GraphicsStateName = stateName
         });

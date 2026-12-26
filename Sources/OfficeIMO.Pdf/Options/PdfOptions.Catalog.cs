@@ -41,10 +41,10 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>
-    /// Gives conversion output the compact PDF 1.7 form unless a version was chosen. PDF/X-1a is defined on PDF 1.4 and keeps it.
+    /// Gives conversion output the compact PDF 1.7 form unless a version was chosen. Profiles defined on PDF 1.4 keep it.
     /// </summary>
     internal void UseCompactFileFormByDefault() {
-        if (ComplianceProfile != PdfComplianceProfile.PdfX1A2003) _fileVersion ??= PdfFileVersion.Pdf17;
+        if (ComplianceProfile.FileVersion() != PdfFileVersion.Pdf14) _fileVersion ??= PdfFileVersion.Pdf17;
         _packObjectStreams = true;
     }
 
@@ -54,7 +54,7 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     internal PdfFileForm ResolveFileForm(PdfFileVersion fileVersion) =>
         _packObjectStreams && fileVersion >= PdfFileVersion.Pdf15 && _pdfXIdentification == null
-            && ComplianceProfile is not (PdfComplianceProfile.PdfX1A2003 or PdfComplianceProfile.PdfX4)
+            && !ComplianceProfile.IsPdfX() && !ComplianceProfile.IsPdfA1()
             ? PdfFileForm.ObjectStreams
             : PdfFileForm.ClassicTable;
 
@@ -760,21 +760,20 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>
-    /// Configures common PDF/A-2, PDF/A-3, or PDF/A-4 groundwork without enabling formal compliance profile generation.
+    /// Configures common PDF/A-1, PDF/A-2, PDF/A-3, or PDF/A-4 groundwork without enabling formal compliance profile generation.
     /// </summary>
     public PdfCreateOptions ConfigurePdfAGroundwork(PdfComplianceProfile profile, string language = "en-US") {
-        PdfAIdentification identification = CreatePdfAIdentification(profile);
-        FileVersion = profile == PdfComplianceProfile.PdfA4 || profile == PdfComplianceProfile.PdfA4E || profile == PdfComplianceProfile.PdfA4F
-            ? PdfFileVersion.Pdf20
-            : PdfFileVersion.Pdf17;
-        SetPdfAIdentification(identification);
+        (int part, string conformance) = profile.PdfATarget()
+            ?? throw new System.ArgumentException("PDF/A groundwork requires a PDF/A compliance profile.", nameof(profile));
+        FileVersion = profile.FileVersion()!.Value;
+        SetPdfAIdentification(new PdfAIdentification(part, conformance));
         SetSrgbOutputIntent();
 
-        if (RequiresPdfAUnicodeGroundwork(profile)) {
+        if (profile.RequiresUnicodeMapping()) {
             IncludeStandardFontToUnicodeMaps = true;
         }
 
-        if (RequiresPdfAAccessibilityGroundwork(profile)) {
+        if (profile.RequiresAccessibility()) {
             Language = language;
             EnableTaggedPdfCatalogMarkers();
         }
@@ -1113,46 +1112,6 @@ public sealed partial class PdfCreateOptions {
         fontData[1] == 0x54 &&
         fontData[2] == 0x54 &&
         fontData[3] == 0x4F;
-
-    private static PdfAIdentification CreatePdfAIdentification(PdfComplianceProfile profile) {
-        switch (profile) {
-            case PdfComplianceProfile.PdfA2B:
-                return new PdfAIdentification(2, "B");
-            case PdfComplianceProfile.PdfA2U:
-                return new PdfAIdentification(2, "U");
-            case PdfComplianceProfile.PdfA2A:
-                return new PdfAIdentification(2, "A");
-            case PdfComplianceProfile.PdfA3B:
-                return new PdfAIdentification(3, "B");
-            case PdfComplianceProfile.PdfA3U:
-                return new PdfAIdentification(3, "U");
-            case PdfComplianceProfile.PdfA3A:
-                return new PdfAIdentification(3, "A");
-            case PdfComplianceProfile.PdfA4:
-                return PdfAIdentification.PdfA4();
-            case PdfComplianceProfile.PdfA4E:
-                return PdfAIdentification.PdfA4E();
-            case PdfComplianceProfile.PdfA4F:
-                return PdfAIdentification.PdfA4F();
-            default:
-                throw new System.ArgumentException("PDF/A groundwork requires a PDF/A-2, PDF/A-3, or PDF/A-4 compliance profile.", nameof(profile));
-        }
-    }
-
-    private static bool RequiresPdfAUnicodeGroundwork(PdfComplianceProfile profile) {
-        return profile == PdfComplianceProfile.PdfA2U ||
-            profile == PdfComplianceProfile.PdfA2A ||
-            profile == PdfComplianceProfile.PdfA3U ||
-            profile == PdfComplianceProfile.PdfA3A ||
-            profile == PdfComplianceProfile.PdfA4 ||
-            profile == PdfComplianceProfile.PdfA4E ||
-            profile == PdfComplianceProfile.PdfA4F;
-    }
-
-    private static bool RequiresPdfAAccessibilityGroundwork(PdfComplianceProfile profile) {
-        return profile == PdfComplianceProfile.PdfA2A ||
-            profile == PdfComplianceProfile.PdfA3A;
-    }
 
     private PdfEmbeddedFile CreateFacturXInvoiceAttachment(
         byte[] ciiXml,

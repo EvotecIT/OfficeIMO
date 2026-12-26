@@ -68,11 +68,13 @@ struct CheckResult: Decodable, Sendable {
 
 /// The standards a document can be checked against.
 enum PDFStandard: String, CaseIterable, Identifiable {
-    case pdfa2b, pdfa2u, pdfa2a, pdfa3b, pdfa3u, pdfa3a, pdfa4, pdfua1, pdfua2, pdfx1a, pdfx4
+    case pdfa1b, pdfa1a, pdfa2b, pdfa2u, pdfa2a, pdfa3b, pdfa3u, pdfa3a, pdfa4, pdfua1, pdfua2, pdfx1a, pdfx3, pdfx4, pdfx6
 
     var id: Self { self }
     var title: String {
         switch self {
+        case .pdfa1b: "PDF/A-1b"
+        case .pdfa1a: "PDF/A-1a"
         case .pdfa2b: "PDF/A-2b"
         case .pdfa2u: "PDF/A-2u"
         case .pdfa2a: "PDF/A-2a"
@@ -83,7 +85,9 @@ enum PDFStandard: String, CaseIterable, Identifiable {
         case .pdfua1: "PDF/UA-1"
         case .pdfua2: "PDF/UA-2"
         case .pdfx1a: "PDF/X-1a"
+        case .pdfx3: "PDF/X-3"
         case .pdfx4: "PDF/X-4"
+        case .pdfx6: "PDF/X-6"
         }
     }
 }

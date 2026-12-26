@@ -56,6 +56,9 @@ internal interface IColorGlyphPage {
 
     /// <summary>Returns the name of an ExtGState with this fill and stroke alpha, shared by every use of that alpha.</summary>
     string? AlphaState(double alpha);
+
+    /// <summary>Returns the opaque color that a translucent one shows over the page background, or null when the page can hold transparency.</summary>
+    OfficeColor? Flatten(OfficeColor color);
 }
 
 internal sealed partial class ContentStreamBuilder {
@@ -174,12 +177,17 @@ internal sealed partial class ContentStreamBuilder {
             _sb.Append("q\n").AppendPrecise(item.A).Append(' ').AppendPrecise(item.B).Append(' ')
                 .AppendPrecise(item.C).Append(' ').AppendPrecise(item.D).Append(' ')
                 .AppendPrecise(item.E).Append(' ').AppendPrecise(item.F).Append(" cm\n");
+            bool painted = false;
             foreach (PdfColorGlyphLayer layer in item.Art.Layers) {
                 // A text-color layer keeps its own paint alpha on top of the text fill's.
                 OfficeColor color = layer.Foreground
                     ? OfficeColor.FromRgba(item.Fill.R, item.Fill.G, item.Fill.B, (byte)Math.Round(item.Fill.A * layer.Color.A / 255D))
                     : layer.Color;
                 if (color.A == 0 || layer.Path.Length == 0) continue;
+                // Only a layer with nothing of the glyph below it shows the background; another one stays translucent, so a
+                // standard without transparency refuses the document rather than storing the wrong color.
+                if (color.A < 255 && !painted && _colorGlyphPage?.Flatten(color) is { } opaque) color = opaque;
+                painted = true;
                 string? alphaState = color.A < 255
                     ? _colorGlyphPage?.AlphaState(color.A / 255D * (1D - _colorGlyphAlphaComplement)) : null;
                 // An ordinary glyph in a synthetic-bold run is filled and stroked like the text it replaces.

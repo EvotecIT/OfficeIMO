@@ -26,8 +26,8 @@ internal static partial class PdfColorSpaceFunctionResolver {
     private const int MaxFunctionDepth = 16;
     private const int MaxParsedFunctionNodes = 1024;
     private const int MaxSampledInputs = 4;
-    // Accommodate bounded 256-stop gradients emitted by the shared drawing engine.
-    private const int MaxStitchingFunctions = 256;
+    // Repeating gradients converted to CMYK need several hundred steps; the node limit bounds them.
+    private const int MaxStitchingFunctions = MaxParsedFunctionNodes - 1;
     private const int MaxSuggestedSampleBreakpoints = 128;
     private static readonly double[] DefaultC0 = { 0D };
     private static readonly double[] DefaultC1 = { 1D };

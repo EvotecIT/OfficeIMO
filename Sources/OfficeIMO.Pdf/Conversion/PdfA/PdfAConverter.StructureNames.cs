@@ -13,20 +13,7 @@ internal sealed partial class PdfAConverter {
     private void ShortenStructureTypeNames(PdfDictionary catalog) {
         if (_part == 4 || ResolveDictionary(catalog.Items.TryGetValue("StructTreeRoot", out PdfObject? rootValue) ? rootValue : null) is not PdfDictionary root) return;
         PdfDictionary? roleMap = ResolveDictionary(root.Items.TryGetValue("RoleMap", out PdfObject? roleMapValue) ? roleMapValue : null);
-        var elements = new List<PdfDictionary>();
-        var visited = new HashSet<PdfObject>(ReferenceComparer.Instance);
-        var pending = new Stack<PdfObject>();
-        if (root.Items.TryGetValue("K", out PdfObject? kids)) pending.Push(kids);
-        while (pending.Count > 0 && visited.Count < 1_000_000) {
-            PdfObject? item = Resolve(pending.Pop());
-            if (item is PdfArray array) {
-                if (!visited.Add(array)) continue;
-                foreach (PdfObject child in array.Items) pending.Push(child);
-            } else if (item is PdfDictionary element && visited.Add(element)) {
-                if (element.Items.ContainsKey("S")) elements.Add(element);
-                if (element.Items.TryGetValue("K", out PdfObject? children)) pending.Push(children);
-            }
-        }
+        List<PdfDictionary> elements = CollectStructureElements(root);
 
         var longNames = new SortedSet<string>(StringComparer.Ordinal);
         if (roleMap is not null) {
@@ -65,6 +52,25 @@ internal sealed partial class PdfAConverter {
         foreach (PdfDictionary element in elements) {
             if (GetName(element, "S") is string type && renamed.TryGetValue(type, out string? newType)) element.Items["S"] = new PdfName(newType);
         }
+    }
+
+    /// <summary>The elements that the structure tree reaches, direct dictionaries included.</summary>
+    private List<PdfDictionary> CollectStructureElements(PdfDictionary root) {
+        var elements = new List<PdfDictionary>();
+        var visited = new HashSet<PdfObject>(ReferenceComparer.Instance);
+        var pending = new Stack<PdfObject>();
+        if (root.Items.TryGetValue("K", out PdfObject? kids)) pending.Push(kids);
+        while (pending.Count > 0 && visited.Count < 1_000_000) {
+            PdfObject? item = Resolve(pending.Pop());
+            if (item is PdfArray array) {
+                if (!visited.Add(array)) continue;
+                foreach (PdfObject child in array.Items) pending.Push(child);
+            } else if (item is PdfDictionary element && visited.Add(element)) {
+                if (element.Items.ContainsKey("S")) elements.Add(element);
+                if (element.Items.TryGetValue("K", out PdfObject? children)) pending.Push(children);
+            }
+        }
+        return elements;
     }
 
     private static bool IsOverLongName(string name) => Encoding.UTF8.GetByteCount(name) > MaximumNameBytes;

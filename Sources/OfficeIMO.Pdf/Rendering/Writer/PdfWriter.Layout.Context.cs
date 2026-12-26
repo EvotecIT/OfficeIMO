@@ -136,7 +136,7 @@ internal static partial class PdfWriter {
         private LayoutResult LayoutCore(Action process) {
             // Every text path of this layout, running content included, writes to the current page,
             // so color glyphs take their images and opacity states from that page. Restored even when layout fails.
-            IColorGlyphPage? previousColorGlyphPage = ContentStreamBuilder.ExchangeColorGlyphPage(new PageColorGlyphs(() => currentPage));
+            IColorGlyphPage? previousColorGlyphPage = ContentStreamBuilder.ExchangeColorGlyphPage(new PageColorGlyphs(() => currentPage, () => currentOpts));
             try {
                 cancellationToken.ThrowIfCancellationRequested();
                 process();
