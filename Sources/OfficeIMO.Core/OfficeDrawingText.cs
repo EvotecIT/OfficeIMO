@@ -336,7 +336,7 @@ public sealed class OfficeDrawingText : OfficeDrawingElement {
             if (char.IsWhiteSpace(RasterText[index])) continue;
             (double offset, double width) = placements[index];
             string character = RasterText[index].ToString();
-            var placed = new OfficeDrawingText(character, X + offset, Y, Math.Max(width, Font.Size * .55D), Height, Font, Color,
+            var placed = new OfficeDrawingText(Text.Length == RasterText.Length ? Text[index].ToString() : character, X + offset, Y, Math.Max(width, Font.Size * .55D), Height, Font, Color,
                 OfficeAlignment.Left, LineHeight, VerticalAlignment, RotationDegrees, RotationCenterX, RotationCenterY,
                 false, false, false, FlipHorizontal, FlipVertical, Padding, ParagraphIndent, OverflowBehavior, width,
                 UnderlineStyle, StrikethroughStyle, Baseline, BaselineLevel, BaselineScale, BaselineOffset, DecorationColor, FeatureSettings,
