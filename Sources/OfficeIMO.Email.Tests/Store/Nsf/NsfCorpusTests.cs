@@ -217,6 +217,28 @@ public sealed class NsfCorpusTests {
         return notes;
     }
 
+    // The name and address book of a sample for the Notes C API has contacts and groups next to server documents and profiles.
+    [EnvironmentFact(Corpus, requireDirectory: true)]
+    public void ReadsTheContactsAndGroupsOfAnAddressBook() {
+        using EmailStore session = Open("namelook.nsf", "43ac14b57092342ef801bdae246908c4f315f7ce85f16f60f05e5beb22b4d4e1");
+        EmailDocument[] documents = session.EnumerateItems().Select(reference => session.ReadItem(reference).Document).ToArray();
+
+        Assert.Equal((5, 3), (documents.Count(document => document.Contact != null), documents.Count(document => document.DistributionList != null)));
+        Assert.All(documents.Where(document => document.Contact != null), document => {
+            Assert.NotNull(document.Contact!.Surname);
+            Assert.NotNull(document.Contact.CompanyName);
+            Assert.NotNull(document.Contact.JobTitle);
+        });
+        EmailDocument contact = Assert.Single(documents, document => document.Contact?.Phones.Business == "932-912-8686");
+        Assert.Equal(("585-345-5201", "203-395-1250", "203-358-5863"),
+            (contact.Contact!.Phones.Home, contact.Contact.Phones.BusinessFax, contact.Contact.Phones.HomeFax));
+        Assert.Equal(4, Assert.Single(documents, document => document.DistributionList?.Name == "Chemists").DistributionList!.Members.Count);
+        Assert.StartsWith("11 ", Assert.Single(session.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_OTHER_DOCUMENTS").Message);
+        // One contact has its picture in the bitmap format of Notes.
+        Assert.Equal("nsf:item:0000091a", Assert.Single(session.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_CONTENT_UNAVAILABLE").Location);
+        Assert.DoesNotContain(session.Diagnostics, item => item.Code == "EMAIL_STORE_NSF_FIELD_DAMAGED");
+    }
+
     private static EmailStore Open(string file, string hash) => EmailStore.Open(Verify(file, hash));
 
     private static string Verify(string file, string hash) {

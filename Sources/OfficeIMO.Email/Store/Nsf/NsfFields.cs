@@ -2,6 +2,7 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Reads named values of one note as text, dates and lists.</summary>
 internal sealed class NsfFields {
+    private const int ListHeaderLength = 4;
     private const int Rfc822HeaderLength = 14;
     private const int Rfc822KindMask = 7;
     private const int Rfc822Date = 1;
@@ -126,6 +127,66 @@ internal sealed class NsfFields {
             ReportDamagedValue();
         }
         return null;
+    }
+
+    /// <summary>Reads all dates of a field. A value without a date is left out.</summary>
+    internal List<NsfTime> Times(string name) {
+        var result = new List<NsfTime>();
+        foreach (NsfNote.NsfItemEntry item in Named(name)) {
+            if (item.IsEncrypted || item.IsPlaceholder || !TryRead(item, out NsfValue value) || value.Length == 0) continue;
+            if (value.Type == NsfItemType.Time) AddTimes(value.Bytes, value.Start, value.Length, 1, result);
+            else if (value.Type == NsfItemType.TimeList && ReadListLength(value, 8) is { } count)
+                AddTimes(value.Bytes, value.Start + ListHeaderLength, value.Length - ListHeaderLength, count, result);
+        }
+        return result;
+    }
+
+    private void AddTimes(byte[] bytes, int start, int length, int count, List<NsfTime> result) {
+        if (length < 8L * count) {
+            ReportDamagedValue();
+            return;
+        }
+        for (int index = 0; index < count; index++) {
+            NsfTime? time = NsfTime.Read(bytes, start + 8 * index, out bool isDamaged);
+            // Outlook has no other years, and calculating with dates near the last one could go past it.
+            if (isDamaged || time?.Utc.Year is < 1601 or > 4500) ReportDamagedValue();
+            else if (time != null) result.Add(time.Value);
+        }
+    }
+
+    /// <summary>First whole number of a field. The mail design stores some numbers as text.</summary>
+    internal int? Integer(string name) {
+        foreach (NsfNote.NsfItemEntry item in Named(name)) {
+            if (item.IsEncrypted || item.IsPlaceholder || !TryRead(item, out NsfValue value) || value.Length == 0) continue;
+            int start = value.Start;
+            if (value.Type == NsfItemType.NumberList) {
+                if (ReadListLength(value, 8) is not > 0) continue;
+                start += ListHeaderLength;
+            } else if (value.Type != NsfItemType.Number) {
+                return int.TryParse(Text(name), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int parsed) ? parsed : null;
+            }
+            if (value.Bytes.Length - start < 8) {
+                ReportDamagedValue();
+                continue;
+            }
+            double number = BitConverter.Int64BitsToDouble((long)((ulong)NsfSource.UInt32(value.Bytes, start + 4) << 32 | NsfSource.UInt32(value.Bytes, start)));
+            return number >= int.MinValue && number <= int.MaxValue ? (int)number : null;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Reads how many single values a list of numbers or dates has. The mail design does not store the ranges that can follow
+    /// them, so a list with ranges is reported.
+    /// </summary>
+    private int? ReadListLength(NsfValue value, int size) {
+        int count = value.Length < ListHeaderLength ? 0 : NsfSource.UInt16(value.Bytes, value.Start);
+        if (value.Length < ListHeaderLength + (long)size * count || NsfSource.UInt16(value.Bytes, value.Start + 2) != 0) {
+            ReportDamagedValue();
+            return null;
+        }
+        if ((_listValues += count) > MaximumListValues) throw NsfSource.Invalid("A message has too many list values.");
+        return count;
     }
 
     /// <summary>Splits an internet header field into its Notes value and its original text.</summary>

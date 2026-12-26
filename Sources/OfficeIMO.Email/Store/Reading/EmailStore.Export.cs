@@ -548,7 +548,7 @@ public sealed partial class EmailStore {
         List<EmailDiagnostic> diagnostics) {
         if (Format == EmailStoreFormat.Nsf && item.ContentAvailability.IsPotentiallyPartial) {
             diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_ITEM_INCOMPLETE",
-                "Some content of this message could not be read from the database, so the result does not have it.",
+                "Some content of this item could not be read from the database, so the result does not have it.",
                 OfficeDiagnosticSeverity.Warning, item.Id.Value, OfficeConversionLossKind.Omission, operation: operation,
                 suggestedAction: "The other diagnostics of this message say what is missing."));
         }

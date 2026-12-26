@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace OfficeIMO.Email.Tests;
 
 /// <summary>
@@ -289,12 +291,31 @@ internal sealed class NsfTestDatabase {
         return new Item(name, 0x0501, Summary, Join(new[] { sizes, Encoding.ASCII.GetBytes(string.Concat(values)) }));
     }
 
-    internal static Item Time(string name, DateTime value) {
-        var bytes = new byte[8];
-        UInt32(bytes, 0, (uint)(value.TimeOfDay.TotalMilliseconds / 10));
-        UInt32(bytes, 4, (uint)(2440588 + (value.Date - new DateTime(1970, 1, 1)).Days));
+    internal static Item Time(string name, DateTime value, byte zone = 0) => new(name, 0x0400, Summary, Time(value, zone));
+
+    /// <summary>Creates a list of times, or one time when there is only one, as Notes does.</summary>
+    internal static Item Times(string name, params DateTime[] values) {
+        if (values.Length == 1) return Time(name, values[0]);
+        var header = new byte[4];
+        UInt16(header, 0, values.Length);
+        return new Item(name, 0x0401, Summary, Join(values.Select(value => Time(value, zone: 0)).Prepend(header)));
+    }
+
+    /// <summary>Creates a date without a time.</summary>
+    internal static Item Date(string name, DateTime value) {
+        byte[] bytes = Time(value.Date, zone: 0);
+        UInt32(bytes, 0, uint.MaxValue);
         return new Item(name, 0x0400, Summary, bytes);
     }
+
+    private static byte[] Time(DateTime value, byte zone) {
+        var bytes = new byte[8];
+        UInt32(bytes, 0, (uint)(value.TimeOfDay.TotalMilliseconds / 10));
+        UInt32(bytes, 4, (uint)(2440588 + (value.Date - new DateTime(1970, 1, 1)).Days) | (uint)zone << 24);
+        return bytes;
+    }
+
+    internal static Item Number(string name, double value) => new(name, 0x0300, Summary, BitConverter.GetBytes(value));
 
     /// <summary>Creates a field that keeps the header line it came from, as Notes stores internet mail.</summary>
     internal static Item Header(string field, string name, string value) {
@@ -322,7 +343,9 @@ internal sealed class NsfTestDatabase {
         return new Item("Body", 0x0019, 0, Join(new[] { header, text }));
     }
 
-    internal static Item RichText(params byte[][] records) => new("Body", 0x0001, 0, Join(records));
+    internal static Item RichText(params byte[][] records) => RichText("Body", records);
+
+    internal static Item RichText(string name, params byte[][] records) => new(name, 0x0001, 0, Join(records));
 
     /// <summary>Creates a run of LMBCS text. Font flag 1 is bold.</summary>
     internal static byte[] TextRun(byte[] text, int fontFlags = 0) {

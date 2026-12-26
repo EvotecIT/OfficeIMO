@@ -1,13 +1,15 @@
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Value types of note items used for mail.</summary>
+/// <summary>Value types of note items used for messages and other items.</summary>
 internal static class NsfItemType {
     internal const int Unknown = 0;
     internal const int Composite = 0x0001;
     internal const int Object = 0x0003;
     internal const int MimePart = 0x0019;
     internal const int Number = 0x0300;
+    internal const int NumberList = 0x0301;
     internal const int Time = 0x0400;
+    internal const int TimeList = 0x0401;
     internal const int Text = 0x0500;
     internal const int TextList = 0x0501;
     internal const int Rfc822Text = 0x0502;
@@ -44,6 +46,7 @@ internal sealed class NsfNote {
     private bool _readsValuesAlone;
     private bool _isNonSummaryInline;
     private readonly HashSet<int> _decodedItems = new HashSet<int>();
+    private NsfNote? _limitOwner;
     private long _decodedBytes;
     private long _decodedBodyBytes;
 
@@ -125,6 +128,9 @@ internal sealed class NsfNote {
     /// <summary>True to apply the limit to the body and to the other values separately.</summary>
     internal bool CountsBodySeparately { get; set; }
 
+    /// <summary>Counts the values of this note towards the limit of another one, with which it makes one item.</summary>
+    internal void ShareLimit(NsfNote owner) => _limitOwner = owner;
+
     /// <summary>Reads only the type of a value, which does not count towards the limit of decoded bytes.</summary>
     internal int ReadType(NsfItemEntry item, CancellationToken cancellationToken) {
         if ((item.Flags & FlagTypeImplied) != 0 || item.Length < 2) return item.Field.Type;
@@ -166,7 +172,7 @@ internal sealed class NsfNote {
     // Values are read again when a field is needed twice. Only the first time counts.
     private void CountDecoded(NsfItemEntry item, long length, long maximumDecodedBytes) {
         if (_decodedItems.Contains(item.Index)) return;
-        ref long total = ref CountsBodySeparately && item.Is("Body") ? ref _decodedBodyBytes : ref _decodedBytes;
+        ref long total = ref CountsBodySeparately && item.Is("Body") ? ref _decodedBodyBytes : ref (_limitOwner ?? this)._decodedBytes;
         if (length > maximumDecodedBytes - total) {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
                 total + length, maximumDecodedBytes);

@@ -1,14 +1,14 @@
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Turns one mail note into the shared message model.</summary>
-internal sealed class NsfMessageReader {
-    private const string BodyField = "Body";
+/// <summary>Turns one note into the shared message model.</summary>
+internal sealed partial class NsfMessageReader {
     private const int MaximumFormLength = ushort.MaxValue;
     private const long MaximumMemoryMessageLength = 16L * 1024 * 1024;
 
-    // These documents have senders or participants as well, but they are not messages.
-    private static readonly HashSet<string> OtherForms = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-        "Appointment", "Task", "Person", "Group"
+    private static readonly Dictionary<string, NsfNoteKind> OtherForms = new Dictionary<string, NsfNoteKind>(StringComparer.OrdinalIgnoreCase) {
+        ["Appointment"] = NsfNoteKind.Appointment, ["Task"] = NsfNoteKind.Task, ["Person"] = NsfNoteKind.Contact, ["Group"] = NsfNoteKind.Group,
+        // The answers to an invitation, which Notes counts here and does not show.
+        ["(ReplyNotice)"] = NsfNoteKind.Other
     };
     private static readonly HashSet<string> MailForms = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "Memo", "Reply", "Reply With History", "NonDelivery Report", "Delivery Report", "Return Receipt", "Phone Message"
@@ -16,6 +16,8 @@ internal sealed class NsfMessageReader {
 
     private readonly NsfDatabase _database;
     private readonly EmailStoreReaderOptions _options;
+    private readonly NsfNoteKind _kind;
+    private readonly string _bodyField;
     private readonly string _location;
     private readonly Action<EmailDiagnostic> _report;
     private readonly CancellationToken _cancellationToken;
@@ -23,37 +25,45 @@ internal sealed class NsfMessageReader {
     // True when content is missing that can include attachments the document does not list.
     private bool _attachmentsIncomplete;
 
-    internal NsfMessageReader(NsfDatabase database, EmailStoreReaderOptions options, string location,
+    internal NsfMessageReader(NsfDatabase database, NsfNoteKind kind, EmailStoreReaderOptions options, string location,
         Action<EmailDiagnostic> report, CancellationToken cancellationToken) {
         _database = database;
+        _kind = kind;
+        _bodyField = kind is NsfNoteKind.Contact or NsfNoteKind.Group ? "Comment" : "Body";
         _options = options;
         _location = location;
         _report = report;
         _cancellationToken = cancellationToken;
     }
 
-    /// <summary>Decides from the item table and a few short fields whether a document is a message.</summary>
-    internal static bool IsMail(NsfNote note, CancellationToken cancellationToken) {
+    /// <summary>Decides from the item table and a few short fields what a document is.</summary>
+    internal static NsfNoteKind Classify(NsfNote note, CancellationToken cancellationToken) {
         note.LoadItems(cancellationToken);
-        if (note.IsHidden || note.Items.Any(item => item.Is("$Name"))) return false;
-        bool isMime = HasMimeBody(note);
+        if (note.IsHidden || note.Items.Any(item => item.Is("$Name"))) return NsfNoteKind.Other;
+        bool isMime = HasMimeBody(note, "Body");
         // This runs for every document, so it never loads the content that is stored apart from the fields.
         string form;
+        string notice = string.Empty;
         try {
-            form = new NsfFields(note, MaximumFormLength, cancellationToken)
-                .Texts(note.Items.Where(item => item.IsSummary && item.Is("Form")).Take(1)).FirstOrDefault()?.Trim() ?? string.Empty;
+            form = ReadShortText("Form");
+            if (string.Equals(form, "Notice", StringComparison.OrdinalIgnoreCase)) notice = ReadShortText("NoticeType");
         } catch (OfficeLimitExceededException) {
-            if (isMime) return true;
+            if (isMime) return NsfNoteKind.Message;
             throw NsfSource.Invalid("The form name of a note has an invalid size.");
         }
-        if (OtherForms.Contains(form)) return false;
-        if (isMime || MailForms.Contains(form)) return true;
+        if (OtherForms.TryGetValue(form, out NsfNoteKind kind)) return kind;
+        // An invitation that was accepted can stay a notice. It is in the calendar, and the answer to it is not.
+        if (notice is "A" or "P" && NsfCalendarIndex.HasValue(note, "CalendarDateTime")) return NsfNoteKind.Appointment;
+        if (isMime || MailForms.Contains(form)) return NsfNoteKind.Message;
         return note.Items.Any(item => item.Is("From")) &&
-            note.Items.Any(item => item.Is("SendTo") || item.Is("PostedDate") || item.Is("DeliveredDate"));
+            note.Items.Any(item => item.Is("SendTo") || item.Is("PostedDate") || item.Is("DeliveredDate")) ? NsfNoteKind.Message : NsfNoteKind.Other;
+
+        string ReadShortText(string name) => new NsfFields(note, MaximumFormLength, cancellationToken)
+            .Texts(note.Items.Where(item => item.IsSummary && item.Is(name)).Take(1)).FirstOrDefault()?.Trim() ?? string.Empty;
     }
 
-    private static bool HasMimeBody(NsfNote note) =>
-        note.Items.Any(item => item.Is(BodyField) && item.Field.Type == NsfItemType.MimePart);
+    private static bool HasMimeBody(NsfNote note, string bodyField) =>
+        note.Items.Any(item => item.Is(bodyField) && item.Field.Type == NsfItemType.MimePart);
 
     internal EmailStoreItemSummary ReadSummary(NsfNote note) {
         var fields = CreateFields(note, _options.MaxDecodedPropertyBytes);
@@ -62,7 +72,7 @@ internal sealed class NsfMessageReader {
         bool isBodyReadable = true;
         bool hasOtherContent = false;
         var parts = new List<NsfValue>();
-        if (HasMimeBody(note)) {
+        if (HasMimeBody(note, _bodyField)) {
             note.CountsBodySeparately = true;
             try {
                 hasOtherContent = ReadMimeParts(note, fields, parts);
@@ -132,7 +142,7 @@ internal sealed class NsfMessageReader {
             }
             if (attachments.Any(attachment => !attachment.IsMessageText)) return true;
             if (parts.Count == 0) {
-                NsfRichText? body = ReadRichTextItems(fields, _options.MaxDecodedPropertyBytes, out bool hasOtherFormats);
+                NsfRichText? body = ReadRichTextItems(fields, _bodyField, _options.MaxDecodedPropertyBytes, out bool hasOtherFormats);
                 if (body?.Images.Count > 0) return true;
                 isComplete &= !hasOtherFormats && (body == null || !body.IsDamaged && body.UnsupportedImageCount == 0);
             }
@@ -143,13 +153,22 @@ internal sealed class NsfMessageReader {
         return isComplete ? false : null;
     }
 
-    internal EmailStoreItem ReadItem(NsfNote note, string itemId, string folderId, string[] folders, EmailStoreItemReadOptions options,
-        EmailStoreReadResources resources) {
+    /// <param name="notes">The note of the item, or all notes of a repeating calendar entry.</param>
+    /// <param name="itemId">Identifier of the item.</param>
+    /// <param name="folderId">Folder in which the item is listed.</param>
+    /// <param name="folders">Paths of all Notes folders with the item.</param>
+    /// <param name="findAddress">Finds the internet address of a contact in this database by its Notes name.</param>
+    /// <param name="options">Parts to read.</param>
+    /// <param name="resources">Keeps temporary files until the session ends.</param>
+    internal EmailStoreItem ReadItem(IReadOnlyList<NsfNote> notes, string itemId, string folderId, string[] folders,
+        Func<string, EmailAddress?> findAddress, EmailStoreItemReadOptions options, EmailStoreReadResources resources) {
         long maximumDecodedBytes = Math.Min(options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytes,
             _options.MaxDecodedPropertyBytes);
         bool includeAttachments = options.Includes(EmailStoreItemReadParts.AttachmentContent);
         bool includeEmbedded = options.Includes(EmailStoreItemReadParts.EmbeddedItems);
-        var fields = CreateFields(note, maximumDecodedBytes);
+        List<NsfCalendarNote> entry = ReadNotes(notes, maximumDecodedBytes, out NsfCalendarNote content);
+        NsfNote note = content.Note;
+        NsfFields fields = content.Fields;
         List<NsfAttachment> attachments = ReadAttachments(fields, out bool isComplete);
         if (!isComplete) ReportUnavailable("The description of a file is damaged.", attachmentsIncomplete: true);
         var parts = new List<NsfValue>();
@@ -168,7 +187,8 @@ internal sealed class NsfMessageReader {
                 pictures = ReadRichText(result.Document, fields, maximumDecodedBytes);
             }
             EmailDocument document = result.Document;
-            ApplyFields(document, note, fields);
+            if (_kind == NsfNoteKind.Message) ApplyFields(document, note, fields);
+            else document = ReadOther(document, entry, attachments, options, maximumDecodedBytes, findAddress);
             CheckAttachmentLimits(document, pictures, attachments);
             if (includeAttachments && options.PreferStreamingAttachmentContent && pictures.Count + attachments.Count > 0) {
                 // The session keeps the files. Until it does, disposing this result deletes them.
@@ -177,6 +197,7 @@ internal sealed class NsfMessageReader {
             } else {
                 AddAttachments(document, pictures, attachments, includeAttachments, workspace: null);
             }
+            if (document.Contact != null) document.Contact.HasPicture = document.Attachments.Any(attachment => attachment.IsContactPhoto);
             if (note.Items.Any(IsMissingContent))
                 ReportUnavailable("The database has no value for a part of the message.", attachmentsIncomplete: true);
             ReportNoteState(note, fields);
@@ -188,6 +209,12 @@ internal sealed class NsfMessageReader {
             if (folders.Length > 0) document.Properties["Nsf:Folders"] = folders;
             if (_unavailableParts > 0) document.Properties["Nsf:UnavailablePartCount"] = _unavailableParts;
             if (_attachmentsIncomplete) document.Properties["Nsf:AttachmentsIncomplete"] = true;
+
+            if (_calendarState != CalendarState.None) {
+                // An export writes the calendar as it is while the item is unchanged. One without all people is written again.
+                document.MimeSemanticSourceModelFingerprint = _calendarState == CalendarState.Complete
+                    ? EmailDocumentStateFingerprint.TryCompute(document) ?? Array.Empty<byte>() : Array.Empty<byte>();
+            }
 
             EmailStoreItemReadParts loaded = EmailStoreItemReadParts.All;
             if (!includeAttachments) loaded &= ~EmailStoreItemReadParts.AttachmentContent;
@@ -243,10 +270,10 @@ internal sealed class NsfMessageReader {
     /// <param name="fields">Values of the note.</param>
     /// <param name="parts">Receives the parts, also those before a part that cannot be read.</param>
     /// <returns>True when a MIME message also has readable body items in another format.</returns>
-    private static bool ReadMimeParts(NsfNote note, NsfFields fields, List<NsfValue> parts) {
+    private bool ReadMimeParts(NsfNote note, NsfFields fields, List<NsfValue> parts) {
         bool hasOtherContent = false;
         foreach (NsfNote.NsfItemEntry item in note.Items) {
-            if (!item.Is(BodyField) || item.IsEncrypted || item.IsPlaceholder) continue;
+            if (!item.Is(_bodyField) || item.IsEncrypted || item.IsPlaceholder) continue;
             NsfValue value = fields.Read(item);
             if (value.Type == NsfItemType.MimePart) parts.Add(value);
             else if (value.Length > 0) hasOtherContent = true;
@@ -299,10 +326,10 @@ internal sealed class NsfMessageReader {
     }
 
     /// <summary>True for a body or file of which the database only has the field, not the value.</summary>
-    private static bool IsMissingContent(NsfNote.NsfItemEntry item) => item.IsPlaceholder && (item.Is(BodyField) || item.Is("$FILE"));
+    private bool IsMissingContent(NsfNote.NsfItemEntry item) => item.IsPlaceholder && (item.Is(_bodyField) || item.Is("$FILE"));
 
-    private static bool IsBodyEncrypted(NsfNote note, bool hasMimeParts) =>
-        note.Items.Any(item => item.IsEncrypted && item.Is(BodyField) || !hasMimeParts && item.Is("$SealData"));
+    private bool IsBodyEncrypted(NsfNote note, bool hasMimeParts) =>
+        note.Items.Any(item => item.IsEncrypted && item.Is(_bodyField) || !hasMimeParts && item.Is("$SealData"));
 
     private void ReportEncryption(NsfNote note, bool hasMimeParts) {
         if (!IsBodyEncrypted(note, hasMimeParts)) return;
@@ -315,8 +342,8 @@ internal sealed class NsfMessageReader {
     }
 
     /// <summary>True for a message without a body that shows the text of a form, of which it has a copy.</summary>
-    private static bool HasOnlyStoredForm(NsfNote note) =>
-        !note.Items.Any(item => item.Is(BodyField) && (item.HasContent || item.IsPlaceholder)) &&
+    private bool HasOnlyStoredForm(NsfNote note) =>
+        _kind == NsfNoteKind.Message && !note.Items.Any(item => item.Is(_bodyField) && (item.HasContent || item.IsPlaceholder)) &&
         note.Items.Any(item => (item.Is("$Body") || item.Is("$Body_StoredForm")) && item.HasContent);
 
     // The form mixes its text with fields, formulas and conditions that hide paragraphs, so the text that Notes shows is not certain.
@@ -335,10 +362,10 @@ internal sealed class NsfMessageReader {
 
     /// <summary>Reads the body and returns the pictures inside it.</summary>
     private IReadOnlyList<NsfRichTextImage> ReadRichText(EmailDocument document, NsfFields fields, long maximumDecodedBytes) {
-        NsfRichText? body = ReadRichTextItems(fields, maximumDecodedBytes, out bool hasOtherContent);
+        NsfRichText? body = ReadRichTextItems(fields, _bodyField, maximumDecodedBytes, out bool hasOtherContent);
         if (hasOtherContent) ReportOtherContent();
         if (body == null) {
-            List<string> text = fields.Texts(BodyField);
+            List<string> text = fields.Texts(_bodyField);
             if (text.Count > 0) document.Body.Text = string.Join("\r\n", text).Replace("\r\n", "\n").Replace("\n", "\r\n");
             return Array.Empty<NsfRichTextImage>();
         }
@@ -366,14 +393,15 @@ internal sealed class NsfMessageReader {
     }
 
     /// <param name="fields">Values of the note.</param>
+    /// <param name="name">Name of the field.</param>
     /// <param name="maximumDecodedBytes">Most bytes the decoded body may use.</param>
     /// <param name="hasOtherContent">True when the body has a value that the result leaves out.</param>
     /// <returns>The rich text, or null when the body has none.</returns>
-    private NsfRichText? ReadRichTextItems(NsfFields fields, long maximumDecodedBytes, out bool hasOtherContent) {
+    private NsfRichText? ReadRichTextItems(NsfFields fields, string name, long maximumDecodedBytes, out bool hasOtherContent) {
         NsfRichText? body = null;
         bool hasText = false;
         hasOtherContent = false;
-        foreach (NsfNote.NsfItemEntry item in fields.Named(BodyField)) {
+        foreach (NsfNote.NsfItemEntry item in fields.Named(name)) {
             if (item.IsEncrypted || item.IsPlaceholder) continue;
             NsfValue value = fields.Read(item);
             if (value.Type != NsfItemType.Composite) {
@@ -415,7 +443,8 @@ internal sealed class NsfMessageReader {
             Length = source.Length,
             CreatedDate = source.Created,
             ModifiedDate = source.Modified,
-            IsHidden = source.IsMessageText
+            IsHidden = source.IsMessageText,
+            IsContactPhoto = IsContactPhoto(source)
         };
         if (source.HasUnknownCharacters) ReportUnknownCharacters();
         if (!includeContent) return attachment;
@@ -440,16 +469,12 @@ internal sealed class NsfMessageReader {
 
     /// <summary>Fills what the internet header fields did not provide from the fields of the note.</summary>
     private void ApplyFields(EmailDocument document, NsfNote note, NsfFields fields) {
-        document.OutlookItemKind = OutlookItemKind.Message;
         document.MessageClass ??= "IPM.Note";
         document.Subject ??= fields.Text("Subject");
         document.MessageId ??= fields.Text("$MessageID");
         // The stored dates are read even when the header has them, so that a damaged one is reported.
         DateTimeOffset? posted = fields.Time("PostedDate");
         DateTimeOffset? delivered = fields.Time("DeliveredDate");
-        DateTimeOffset? created = fields.Time("$Created");
-        DateTimeOffset? modified = note.ReadModified(out bool isModifiedDamaged);
-        if (isModifiedDamaged) fields.ReportDamagedValue();
         document.Date ??= posted;
         document.ReceivedDate ??= delivered;
         if (document.From == null) {
@@ -465,18 +490,28 @@ internal sealed class NsfMessageReader {
         AddMissingRecipients(document, fields, "ReplyTo", "INetReplyTo", EmailRecipientKind.ReplyTo);
 
         EmailMessageMetadata metadata = document.MessageMetadata;
-        metadata.CreatedDate ??= created;
-        metadata.ModifiedDate ??= modified;
         metadata.InReplyToId ??= fields.Text("In_Reply_To");
         metadata.InternetReferences ??= fields.Text("References");
+        // Drafts have neither been sent nor delivered.
+        metadata.IsDraft = !fields.Has("PostedDate") && !fields.Has("DeliveredDate");
+        if (document.Appointment == null && string.Equals(fields.Text("Form"), "Notice", StringComparison.OrdinalIgnoreCase))
+            ApplyNotice(document, new NsfCalendarNote(note, fields));
+        ApplyMetadata(document, note, fields);
+    }
+
+    /// <summary>Reads what all kinds of notes have, and reports damaged fields.</summary>
+    private void ApplyMetadata(EmailDocument document, NsfNote note, NsfFields fields) {
+        EmailMessageMetadata metadata = document.MessageMetadata;
+        metadata.CreatedDate ??= fields.Time("$Created");
+        DateTimeOffset? modified = note.ReadModified(out bool isModifiedDamaged);
+        metadata.ModifiedDate ??= modified;
+        if (isModifiedDamaged) fields.ReportDamagedValue();
         metadata.Importance ??= fields.Text("Importance") switch {
             "1" => EmailMessageImportance.High,
             "2" => EmailMessageImportance.Normal,
             "3" => EmailMessageImportance.Low,
             _ => null
         };
-        // Drafts have neither been sent nor delivered.
-        metadata.IsDraft = !fields.Has("PostedDate") && !fields.Has("DeliveredDate");
         var categories = new HashSet<string>(metadata.Categories, StringComparer.OrdinalIgnoreCase);
         foreach (string category in fields.Texts("Categories")) {
             if (!string.IsNullOrWhiteSpace(category) && categories.Add(category)) metadata.Categories.Add(category);
@@ -497,7 +532,7 @@ internal sealed class NsfMessageReader {
     }
 
     /// <summary>Reads Notes names and adds the internet addresses when the message has one for each name.</summary>
-    private static IEnumerable<EmailAddress> Addresses(NsfFields fields, string name, string internetName) {
+    internal static IEnumerable<EmailAddress> Addresses(NsfFields fields, string name, string internetName) {
         List<string> values = fields.Texts(name).Where(value => !string.IsNullOrWhiteSpace(value)).ToList();
         List<string> internet = fields.Texts(internetName);
         if (values.Count == 0) {
@@ -530,7 +565,7 @@ internal sealed class NsfMessageReader {
     }
 
     /// <summary>Shortens <c>CN=Jane Doe/O=Example</c> to <c>Jane Doe/Example</c>, as Notes shows it.</summary>
-    private static string Abbreviate(string value) {
+    internal static string Abbreviate(string value) {
         if (!value.StartsWith("CN=", StringComparison.OrdinalIgnoreCase)) return value;
         string[] components = value.Split('/');
         for (int index = 0; index < components.Length; index++) {

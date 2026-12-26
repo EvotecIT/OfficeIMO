@@ -1,0 +1,205 @@
+namespace OfficeIMO.Email.Store;
+
+/// <summary>Reads calendar entries, tasks, contacts and groups, and the calendar content of meeting notices.</summary>
+internal sealed partial class NsfMessageReader {
+    private enum CalendarState { None, Complete, Incomplete }
+
+    private const int RejectedState = 8;
+
+    private CalendarState _calendarState;
+
+    /// <param name="notes">Notes of the item.</param>
+    /// <param name="maximumDecodedBytes">Most bytes the values of all notes may have together.</param>
+    /// <param name="content">The note with the text and files of the item.</param>
+    /// <returns>The notes with values. The first one has the most dates.</returns>
+    private List<NsfCalendarNote> ReadNotes(IReadOnlyList<NsfNote> notes, long maximumDecodedBytes, out NsfCalendarNote content) {
+        var result = new List<NsfCalendarNote>(notes.Count);
+        foreach (NsfNote note in notes) {
+            if (result.Count > 0) note.ShareLimit(notes[0]);
+            result.Add(new NsfCalendarNote(note, CreateFields(note, maximumDecodedBytes)));
+        }
+        content = result[0];
+        if (notes.Count == 1) return result;
+        NsfCalendarNote last = result[result.Count - 1];
+        NsfCalendarNote? parent = NsfCalendarIndex.HasValue(last.Note, "CalendarDateTime") ? null : last;
+        if (parent != null) result.Remove(parent);
+        content = result.OrderByDescending(note => note.Fields.Times("StartDateTime").Count).First();
+        result.Remove(content);
+        result.Insert(0, content);
+        if (parent != null && !HasContent(content.Note)) content = parent;
+        return result;
+    }
+
+    private bool HasContent(NsfNote note) => note.Items.Any(item => (item.Is(_bodyField) || item.Is("$FILE")) && (item.HasContent || item.IsPlaceholder));
+
+    /// <param name="content">Text and MIME attachments of the item.</param>
+    /// <param name="notes">Notes of the item.</param>
+    /// <param name="attachments">Files of the item, to which those of its other notes are added.</param>
+    /// <param name="options">Parts to read.</param>
+    /// <param name="maximumDecodedBytes">Most bytes the values of the item may have.</param>
+    /// <param name="findAddress">Finds the internet address of a contact by its Notes name.</param>
+    private EmailDocument ReadOther(EmailDocument content, List<NsfCalendarNote> notes, List<NsfAttachment> attachments,
+        EmailStoreItemReadOptions options, long maximumDecodedBytes, Func<string, EmailAddress?> findAddress) {
+        var document = new EmailDocument();
+        NsfFields fields = notes[0].Fields;
+        if (_kind == NsfNoteKind.Contact) {
+            NsfContactProjection.ApplyContact(document, fields, ReportLoss);
+            if (!attachments.Any(IsContactPhoto)) ReadPhotograph(document, fields, options, maximumDecodedBytes);
+        } else if (_kind == NsfNoteKind.Group) {
+            NsfContactProjection.ApplyGroup(document, fields, findAddress, ReportLoss);
+        } else {
+            notes[0].Text = content.Body.Text;
+            notes[0].Html = content.Body.Html;
+            foreach (NsfCalendarNote note in notes.Skip(1)) ReadOccurrenceContent(note, notes[0], attachments, options, maximumDecodedBytes);
+            ReadCalendar(document, notes);
+        }
+        document.Body.Text = content.Body.Text ?? document.Body.Text;
+        document.Body.Html = content.Body.Html;
+        document.Body.Rtf = content.Body.Rtf;
+        foreach (EmailAttachment attachment in content.Attachments)
+            if (!attachment.IsProjectedSemanticContent) document.AttachmentList.Add(attachment);
+        ApplyMetadata(document, notes[0].Note, fields);
+        return document;
+    }
+
+    private bool IsContactPhoto(NsfAttachment attachment) =>
+        _kind == NsfNoteKind.Contact && string.Equals(attachment.Name, "ContactPhoto", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Reads the picture that older versions have in a rich text field instead of a file.</summary>
+    private void ReadPhotograph(EmailDocument document, NsfFields fields, EmailStoreItemReadOptions options, long maximumDecodedBytes) {
+        NsfRichText? field = ReadRichTextItems(fields, "Photograph", maximumDecodedBytes, out _);
+        if (field == null) return;
+        if (field.Images.Count > 0) {
+            EmailAttachment photo = CreatePicture(field.Images[0], options.Includes(EmailStoreItemReadParts.AttachmentContent), workspace: null);
+            photo.IsInline = photo.IsMimeRelated = false;
+            photo.IsContactPhoto = true;
+            document.AttachmentList.Add(photo);
+        }
+        if (field.Images.Count > 1 || field.UnsupportedImageCount > 0 || field.IsDamaged || !string.IsNullOrWhiteSpace(field.GetText()))
+            ReportUnavailable("The picture field of a contact has other content or a picture that cannot be read, which was left out.", attachmentsIncomplete: true);
+    }
+
+    private void ReadCalendar(EmailDocument document, List<NsfCalendarNote> notes) {
+        bool isTask = _kind == NsfNoteKind.Task;
+        var projection = CreateProjection(notes, isTask, NsfCalendarMethod.None);
+        string? calendar = projection.Create();
+        if (calendar == null) ReportUnavailable("A calendar entry has no readable date.");
+        else if (Project(document, calendar)) AddPeople(document, projection);
+        if (isTask) document.Task ??= new OutlookTask();
+        else document.Appointment ??= new OutlookAppointment();
+        document.Subject ??= notes[0].Fields.Text("Subject") ?? notes[0].Fields.Text("Topic");
+        document.OutlookItemKind = isTask ? OutlookItemKind.Task : OutlookItemKind.Appointment;
+        document.MessageClass = isTask ? "IPM.Task" : "IPM.Appointment";
+        // A calendar needs an identifier, which the export makes when the entry has none.
+        if (_calendarState != CalendarState.None && notes[0].Fields.Text("ApptUNID") == null) _calendarState = CalendarState.Incomplete;
+        if (!isTask || notes[0].Fields.Integer("DueState") is not { } state) return;
+        document.Properties["Nsf:DueState"] = state;
+        if (state == RejectedState) ReportLoss("EMAIL_STORE_NSF_TASK_REJECTED", "The task was rejected. Other formats have no such state, and it is kept only as an item property.");
+    }
+
+    /// <summary>Reads the text of a changed occurrence and adds its files to those of the entry.</summary>
+    private void ReadOccurrenceContent(NsfCalendarNote note, NsfCalendarNote entry, List<NsfAttachment> attachments, EmailStoreItemReadOptions options,
+        long maximumDecodedBytes) {
+        if (!HasContent(note.Note)) {
+            note.Text = entry.Text;
+            note.Html = entry.Html;
+            return;
+        }
+        List<NsfAttachment> files = ReadAttachments(note.Fields, out bool isComplete);
+        var parts = new List<NsfValue>();
+        ReadMimeParts(note.Note, note.Fields, parts);
+        int inlineCount;
+        if (parts.Count > 0) {
+            using EmailReadResult result = ReadMimeMessage(note.Note, note.Fields, parts, files, options, maximumDecodedBytes);
+            note.Text = result.Document.Body.Text;
+            note.Html = result.Document.Body.Html;
+            inlineCount = result.Document.Attachments.Count(attachment => !attachment.IsProjectedSemanticContent);
+        } else {
+            var document = new EmailDocument();
+            inlineCount = ReadRichText(document, note.Fields, maximumDecodedBytes).Count;
+            note.Text = document.Body.Text;
+            note.Html = document.Body.Html;
+        }
+        // The files of all occurrences are together, because the shared model has them only for the entry.
+        attachments.AddRange(files.Where(file => !attachments.Any(known => known.Name == file.Name && known.Length == file.Length)));
+        if (!isComplete) ReportUnavailable("The description of a file is damaged.", attachmentsIncomplete: true);
+        if (note.Note.Items.Any(IsMissingContent) || IsBodyEncrypted(note.Note, parts.Count > 0))
+            ReportUnavailable("The text or a file of an occurrence is encrypted or not in the database.", attachmentsIncomplete: true);
+        if (inlineCount > 0 && (note.Text != entry.Text || note.Html != entry.Html))
+            ReportUnavailable("Pictures or files inside the text of a changed occurrence were left out.", attachmentsIncomplete: true);
+        if (note.Fields.HasDamagedValues) entry.Fields.ReportDamagedValue();
+    }
+
+    /// <summary>Adds the calendar content of an invitation, update, cancellation or answer to its message.</summary>
+    private void ApplyNotice(EmailDocument document, NsfCalendarNote note) {
+        string? type = note.Fields.Text("NoticeType");
+        if (NsfCalendarProjection.GetMethod(type) is not { } method) {
+            if (type != null) {
+                _report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_NOTICE_AS_MESSAGE",
+                    "A calendar notice of type " + type + " has no equivalent in other calendars and is read as a message.",
+                    OfficeDiagnosticSeverity.Information, _location));
+            }
+            return;
+        }
+        note.Text = document.Body.Text;
+        var projection = CreateProjection(new[] { note }, isTask: false, method);
+        if (projection.Create() is { } calendar) {
+            string? messageClass = document.MessageClass;
+            document.MessageClass = null;
+            if (Project(document, calendar)) AddPeople(document, projection);
+            document.MessageClass ??= messageClass;
+        } else {
+            ReportLoss("EMAIL_STORE_NSF_NOTICE_WITHOUT_DATE", "A calendar notice has no date that can be read. It is read as a message.");
+        }
+    }
+
+    private NsfCalendarProjection CreateProjection(IReadOnlyList<NsfCalendarNote> notes, bool isTask, NsfCalendarMethod method) =>
+        new NsfCalendarProjection(notes, isTask, method, _options.MaxMessageBytes, Report, _cancellationToken);
+
+    private bool Project(EmailDocument document, string calendar) {
+        var diagnostics = new List<EmailDiagnostic>();
+        bool isProjected = IcsCalendarCodec.TryProject(calendar, document, diagnostics, "calendar",
+            limits: ContentLineLoadOptions.ForOwnOutput(Encoding.UTF8.GetByteCount(calendar)));
+        IcsCalendarCodec.CompleteProjection(document);
+        CopyDiagnostics(diagnostics);
+        if (!isProjected) return false;
+        IcsCalendarItems.AddSource(document, calendar, "text/calendar");
+        _calendarState = CalendarState.Complete;
+        return true;
+    }
+
+    /// <summary>Adds the people of whom only the Notes name is known, because a calendar file names them by their address.</summary>
+    private void AddPeople(EmailDocument document, NsfCalendarProjection projection) {
+        if (projection.Organizer is { } organizer && EmailSmtpAddress.NormalizeValue(organizer.Address) == null) {
+            _calendarState = CalendarState.Incomplete;
+            if (document.From == null) document.From = organizer;
+            else if (!IsSame(document.From, organizer) && document.Appointment != null) document.Appointment.Organizer = organizer;
+        }
+        EmailRecipient[] unknown = projection.Attendees.Where(attendee => EmailSmtpAddress.NormalizeValue(attendee.Address.Address) == null).ToArray();
+        if (unknown.Length == 0) return;
+        _calendarState = CalendarState.Incomplete;
+        foreach (EmailRecipient attendee in unknown)
+            if (!document.Recipients.Any(known => IsSame(known.Address, attendee.Address))) document.RecipientList.Add(attendee);
+        if (document.Appointment is not { } appointment) return;
+        appointment.RequiredAttendees = Join(EmailRecipientKind.To);
+        appointment.OptionalAttendees = Join(EmailRecipientKind.Cc);
+        appointment.AllAttendees = Join(EmailRecipientKind.To, EmailRecipientKind.Cc);
+
+        string? Join(params EmailRecipientKind[] kinds) {
+            string names = string.Join("; ", kinds.SelectMany(kind => projection.Attendees.Where(attendee => attendee.Kind == kind))
+                .Select(attendee => attendee.Address.DisplayName ?? attendee.Address.Address));
+            return names.Length == 0 ? null : names;
+        }
+    }
+
+    private static bool IsSame(EmailAddress left, EmailAddress right) => left.RawValue != null
+        ? string.Equals(left.RawValue, right.RawValue, StringComparison.OrdinalIgnoreCase)
+        : string.Equals(left.DisplayName, right.DisplayName, StringComparison.OrdinalIgnoreCase);
+
+    private void ReportLoss(string code, string message) => Report(code, message, isLoss: true);
+
+    /// <summary>Reports what the item does not have, or something unusual that it has as it is.</summary>
+    private void Report(string code, string message, bool isLoss) => _report(isLoss
+        ? EmailDiagnostic.ForStore(code, message, OfficeDiagnosticSeverity.Warning, _location, OfficeConversionLossKind.Approximation, operation: "read-item")
+        : EmailDiagnostic.ForStore(code, message, OfficeDiagnosticSeverity.Information, _location));
+}
