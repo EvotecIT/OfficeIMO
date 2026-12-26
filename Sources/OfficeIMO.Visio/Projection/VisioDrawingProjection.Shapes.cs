@@ -17,7 +17,8 @@ internal sealed partial class VisioDrawingProjection {
             if (VisioForeignImage.IsForeign(shape)) {
                 if (VisioForeignImage.TryGetProjection(shape, page, projection.GeometryDensity, imageDiagnostics, location, out OfficeImageProjection image)) {
                     string contentType = "image/png";
-                    if (VisioForeignImage.TryGetMetafile(shape, _token, out byte[] bytes)) {
+                    if (VisioForeignImage.TryGetMetafile(shape, _token, out byte[] bytes, out string? omitted)) {
+                        if (omitted != null) imageDiagnostics.Add(OfficeMetafileSvgConverter.CreateOmissionDiagnostic(omitted, location));
                         contentType = OfficeImageInfo.GetContentType(OfficeMetafileSvgConverter.GetFormat(bytes));
                     } else {
                         OfficeRasterImage raster = VisioForeignImage.Decode(shape, null, imageDiagnostics, location, _token);

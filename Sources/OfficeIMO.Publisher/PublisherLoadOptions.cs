@@ -22,7 +22,7 @@ public sealed class PublisherLoadOptions {
     public int MaxImageBytes { get; set; } = 16 * 1024 * 1024;
     /// <summary>Maximum total extracted and projected image bytes.</summary>
     public int MaxTotalImageBytes { get; set; } = 64 * 1024 * 1024;
-    /// <summary>Optional trusted application codec for native WMF/EMF pictures with records that cannot be drawn and for supported raster payloads requiring picture effects. Original bytes remain in ImageAssets.</summary>
+    /// <summary>Optional trusted application codec for native WMF/EMF pictures with records that cannot be drawn or with picture effects, and for supported raster payloads requiring picture effects. Original bytes remain in ImageAssets.</summary>
     public OfficeIMO.Drawing.IOfficeRasterImageCodec? ImageCodec { get; set; }
     /// <summary>Optional scoped font faces used for story flow and drawing rendering. The collection is copied; providers remain shared.</summary>
     public OfficeIMO.Drawing.OfficeFontFaceCollection? Fonts { get; set; }

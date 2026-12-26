@@ -17,9 +17,9 @@ internal static partial class OfficeMetafileSvgConverter {
 
     /// <summary>The records a converted SVG names as missing, or <c>null</c> for a complete picture or any other SVG.</summary>
     internal static string? ReadOmitted(byte[] svg) {
-        string head = System.Text.Encoding.UTF8.GetString(svg, 0, Math.Min(svg.Length, 1024));
-        int end = head.IndexOf('>'), start = head.IndexOf(OmittedAttribute, StringComparison.Ordinal);
-        if (start < 0 || start > end) return null;
+        string head = System.Text.Encoding.UTF8.GetString(svg, 0, Math.Max(0, Array.IndexOf(svg, (byte)'>')));
+        int start = head.IndexOf(OmittedAttribute, StringComparison.Ordinal);
+        if (start < 0) return null;
         start += OmittedAttribute.Length;
         int close = head.IndexOf('"', start);
         return close > start ? head.Substring(start, close - start) : null;

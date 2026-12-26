@@ -123,6 +123,7 @@ internal static partial class OfficeMetafileSvgConverter {
         }
         if (canvas.Muted) return;
 
+        canvas.PlaceShape(data);
         string? strokes = stroke ? StrokeAttributes(canvas) : null;
         if (!fill && strokes != null) {
             canvas.AddStroke(data, " fill=\"none\"" + strokes, line);
@@ -136,12 +137,15 @@ internal static partial class OfficeMetafileSvgConverter {
 
     private static void FillPath(SvgCanvas canvas, string data, MetafileBrush brush) {
         if (brush.IsNull || canvas.Muted) return;
+        canvas.PlaceShape(data);
         if (FillAttributes(canvas, brush, canvas.State.ForegroundMix) is { } fill)
             canvas.AddElement("<path d=\"" + data + "\"" + fill + " stroke=\"none\"/>");
     }
 
-    private static void FillRectangle(SvgCanvas canvas, string pathData, int color) =>
+    private static void FillRectangle(SvgCanvas canvas, string pathData, int color) {
+        canvas.PlaceShape(pathData);
         canvas.AddElement("<path d=\"" + pathData + "\" fill=\"" + Color(canvas.Paint(color)) + "\" stroke=\"none\"/>");
+    }
 
     /// <summary>Fills a rectangle with a raster operation that uses the brush and the page but no source bitmap.</summary>
     private static void FillByOperation(SvgCanvas canvas, double x, double y, double width, double height, uint operation) {
@@ -155,13 +159,13 @@ internal static partial class OfficeMetafileSvgConverter {
             case 0x00AA0029: break;                        // DSTCOPY leaves the page as it is.
             case 0x00A000C9: Fill(brush, 9); break;        // Brush AND page
             case 0x00FA0089: Fill(brush, 15); break;       // Brush OR page
-            case PatternInvert when canvas.InvertBrush == null: canvas.InvertBrush = ResolveBrush(canvas, brush); break;
-            case PatternInvert when SameBrush(canvas.InvertBrush!, ResolveBrush(canvas, brush)): canvas.InvertBrush = null; break;
+            case PatternInvert when canvas.TryInvert(ResolveBrush(canvas, brush), path): break;
             default: canvas.Omit(OperationName(operation)); break;
         }
 
         void Fill(MetafileBrush with, int mode) {
             if (with.IsNull || canvas.Muted) return;
+            canvas.PlaceShape(path);
             if (FillAttributes(canvas, with, mode) is { } fill) canvas.AddElement("<path d=\"" + path + "\"" + fill + " stroke=\"none\"/>");
         }
     }

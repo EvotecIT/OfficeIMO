@@ -4,9 +4,9 @@ using System.Threading;
 namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeMetafileSvgConverter {
-    private static string? ConvertEmf(byte[] data, int depth, WorkBudget? budget, out string? omitted, out double scale, CancellationToken cancellationToken) {
+    private static string? ConvertEmf(byte[] data, int depth, WorkBudget? budget, out string? omitted, out PictureSize size, CancellationToken cancellationToken) {
         omitted = null;
-        scale = 1D;
+        size = PictureSize.Default;
         int boundsLeft = ReadInt32(data, 8), boundsTop = ReadInt32(data, 12), boundsRight = ReadInt32(data, 16), boundsBottom = ReadInt32(data, 20);
         int frameLeft = ReadInt32(data, 24), frameTop = ReadInt32(data, 28), frameRight = ReadInt32(data, 32), frameBottom = ReadInt32(data, 36);
         int deviceWidth = ReadInt32(data, 72), deviceHeight = ReadInt32(data, 76);
@@ -55,7 +55,7 @@ internal static partial class OfficeMetafileSvgConverter {
         }
         if (drawn == null) return null;
         omitted = drawn.Omitted;
-        scale = drawn.OutputScale;
+        size = new PictureSize(drawn.OutputScale, drawn.Nesting);
         return drawn.ToSvg(widthPoints, heightPoints);
 
         SvgCanvas Play(bool plus) {

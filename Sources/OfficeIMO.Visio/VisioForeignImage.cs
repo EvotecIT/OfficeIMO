@@ -25,9 +25,10 @@ internal static partial class VisioForeignImage {
     }
 
     /// <summary>Gets the bytes of a Windows metafile that can be drawn, so a drawing keeps it as a vector picture.</summary>
-    internal static bool TryGetMetafile(VisioShape shape, CancellationToken cancellationToken, out byte[] bytes) {
+    internal static bool TryGetMetafile(VisioShape shape, CancellationToken cancellationToken, out byte[] bytes, out string? omitted) {
+        omitted = null;
         bytes = FindImage(shape)?.Bytes ?? Array.Empty<byte>();
-        return bytes.Length <= MaximumEncodedBytes && OfficeMetafileSvgConverter.TryConvertPreferred(bytes, null, out _, out _, cancellationToken);
+        return bytes.Length <= MaximumEncodedBytes && OfficeMetafileSvgConverter.TryConvertPreferred(bytes, null, out _, out omitted, cancellationToken);
     }
 
     /// <summary>Encodes the picture for vector output: a Windows metafile as SVG, anything else as decoded PNG.</summary>

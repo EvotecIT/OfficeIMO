@@ -6,9 +6,9 @@ namespace OfficeIMO.Drawing;
 internal static partial class OfficeMetafileSvgConverter {
     private const uint WmfPlaceableKey = 0x9AC6CDD7;
 
-    private static string? ConvertWmf(byte[] data, int depth, WorkBudget? budget, out string? omitted, out double scale, CancellationToken cancellationToken) {
+    private static string? ConvertWmf(byte[] data, int depth, WorkBudget? budget, out string? omitted, out PictureSize size, CancellationToken cancellationToken) {
         omitted = null;
-        scale = 1D;
+        size = PictureSize.Default;
         bool placeable = ReadUInt32(data, 0) == WmfPlaceableKey;
         int header = placeable ? 22 : 0;
         double left, top, right, bottom, unitsPerInch;
@@ -57,7 +57,7 @@ internal static partial class OfficeMetafileSvgConverter {
 
         canvas.Finish();
         omitted = canvas.Omitted;
-        scale = canvas.OutputScale;
+        size = new PictureSize(canvas.OutputScale, canvas.Nesting);
         if (!canvas.HasContent) return null;
         return canvas.ToSvg((right - left) / unitsPerInch * 72D, (bottom - top) / unitsPerInch * 72D);
     }

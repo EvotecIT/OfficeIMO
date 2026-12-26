@@ -6,6 +6,7 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private readonly SvgFormRegistry svgForms;
+        private bool _capturesSvgContent;
 
         private bool TryDrawSvgImageAt(OfficeDrawingImage image, double originX, double originTopY, long? logicalOrder = null,
             OfficeDrawing? parsed = null) {
@@ -61,7 +62,8 @@ internal static partial class PdfWriter {
         private void ReportOmittedImageContent(OfficeDrawing vector, string source) {
             if (PdfSvgImageReader.GetOmitted(vector) is string omitted)
                 currentOpts.AddLayoutDiagnostic(OfficeDiagnosticCodes.ImageSourceSvgPreviewLoss, source,
-                    OfficeMetafileSvgConverter.DescribeOmission(omitted), PdfLayoutDiagnosticKind.SimplifiedContent);
+                    OfficeMetafileSvgConverter.DescribeOmission(omitted), PdfLayoutDiagnosticKind.SimplifiedContent,
+                    lossKind: OfficeConversionLossKind.Omission);
         }
 
         private OfficeDrawing ReadSvgImageForPdf(byte[] bytes) {
@@ -139,12 +141,14 @@ internal static partial class PdfWriter {
             bool previousLinks = _suppressDrawingLinks;
             bool previousOpacityData = _drawingIsOpacityData;
             bool previousDirty = pageDirty;
+            bool previousCapture = _capturesSvgContent;
             var previousSourceStructure = _drawingSourceStructure;
             OfficeTransform previousEffectToPage = _canvasEffectToPage;
             sb = new StringBuilder();
             _suppressCanvasAccessibilityWrappers = true;
             _suppressDrawingLinks = true;
             _drawingIsOpacityData = opacityData;
+            _capturesSvgContent = true;
             _drawingSourceStructure = null;
             _canvasEffectToPage = drawingToPage;
             try {
@@ -158,6 +162,7 @@ internal static partial class PdfWriter {
                 _drawingSourceStructure = previousSourceStructure;
                 _canvasEffectToPage = previousEffectToPage;
                 pageDirty = previousDirty;
+                _capturesSvgContent = previousCapture;
             }
         }
 
@@ -202,7 +207,7 @@ internal static partial class PdfWriter {
                         image.SvgImages = page.Images.GetRange(images, page.Images.Count - images);
                         double scale = Math.Max(image.W / vector.Width, image.H / vector.Height);
                         foreach (PageImage nested in image.SvgImages) {
-                            nested.PlacementScale = scale;
+                            nested.PlacementScale ??= scale;
                             nested.IsInlineDecoration = true; // The alternative text belongs to the picture around it.
                         }
                     }

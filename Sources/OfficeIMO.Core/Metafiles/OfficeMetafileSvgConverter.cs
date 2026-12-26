@@ -29,6 +29,8 @@ internal static partial class OfficeMetafileSvgConverter {
     private const int SvgReaderNestingDepth = 64;
     // The deepest element markup nests one level: a cropped bitmap is an inner svg around its image.
     private const int ElementNestingDepth = 1;
+    // The definitions of a picture: defs, pattern, group and shape.
+    private const int DefinitionNestingDepth = 4;
     // Deeper intersections keep the current clip, so each element carries a bounded number of clip groups and the
     // deepest element still fits under the reader's nesting limit.
     private const int MaximumClipDepth = SvgReaderNestingDepth - ElementNestingDepth;
@@ -212,6 +214,13 @@ internal static partial class OfficeMetafileSvgConverter {
         internal DeviceContext Clone() => (DeviceContext)MemberwiseClone();
     }
 
+    private const string NestedPicture = "picture inside the picture";
+
+    /// <summary>What an outer picture has to know of a converted one: its output units per device pixel and its element levels.</summary>
+    private readonly record struct PictureSize(double Scale, int Nesting) {
+        internal static PictureSize Default => new(1D, DefinitionNestingDepth);
+    }
+
     /// <summary>What one playback of a picture may still do. The pictures inside it draw on the same budget.</summary>
     private sealed class WorkBudget {
         private long _work = MaximumWork;
@@ -284,8 +293,11 @@ internal static partial class OfficeMetafileSvgConverter {
         internal DeviceContext State { get; set; } = new();
         /// <summary>Plays records for their state only: the EMF records of a picture that is drawn from its EMF+ records.</summary>
         internal bool Muted { get; set; }
-        /// <summary>The brush of an open PATINVERT pair: shapes between the two show through in this brush.</summary>
-        internal MetafileBrush? InvertBrush { get; set; }
+        /// <summary>The brush of an open PATINVERT pair, when the current shape lies in its area and shows through in this brush.</summary>
+        internal MetafileBrush? InvertBrush { get; private set; }
+        private Inversion? _inversion;
+        /// <summary>The levels of elements below the root.</summary>
+        internal int Nesting { get; private set; } = DefinitionNestingDepth;
         internal PendingBitmap? Pending { get; set; }
         internal int PatternFills { get; set; }
         internal double PixelsPerMillimeterX { get; }
@@ -388,6 +400,57 @@ internal static partial class OfficeMetafileSvgConverter {
         /// it again leaves the brush where black was drawn.</summary>
         internal int Paint(int color) => InvertBrush is { } brush ? brush.IsTiled ? AverageColor(this, brush) ^ color : brush.Color ^ color : color;
 
+        private sealed record Inversion(MetafileBrush Brush, string Path, string? ClipIds, bool CurvedClip, (double Left, double Top, double Right, double Bottom) Area);
+
+        /// <summary>Starts a PATINVERT pair, or ends it with the same brush over the same area.</summary>
+        internal bool TryInvert(MetafileBrush brush, string path) {
+            if (_inversion is not { } open) {
+                _inversion = new Inversion(brush, path, State.ClipIds, State.ClipIds != null && State.ClipRectangle == null, Clipped(Bounds(path)));
+                InvertBrush = brush;
+                return true;
+            }
+            if (open.Path != path || open.ClipIds != State.ClipIds || !SameBrush(open.Brush, brush)) return false;
+            _inversion = null;
+            InvertBrush = null;
+            return true;
+        }
+
+        /// <summary>Decides whether the next shape lies in the inverted area. One that is only partly inside cannot be drawn exactly.</summary>
+        internal void PlaceShape(string path) {
+            if (_inversion != null) PlaceShape(Bounds(path));
+        }
+
+        internal void PlaceShape((double Left, double Top, double Right, double Bottom) bounds) {
+            if (_inversion is not { } open) return;
+            bounds = Clipped(bounds);
+            (double left, double top, double right, double bottom) = open.Area;
+            double tolerance = 2D * Hairline;
+            bool outside = bounds.Left >= right || bounds.Right <= left || bounds.Top >= bottom || bounds.Bottom <= top;
+            InvertBrush = outside ? null : open.Brush;
+            if (!outside && (open.CurvedClip && open.ClipIds != State.ClipIds || bounds.Left < left - tolerance || bounds.Right > right + tolerance ||
+                bounds.Top < top - tolerance || bounds.Bottom > bottom + tolerance)) Omit("PATINVERT");
+        }
+
+        private (double Left, double Top, double Right, double Bottom) Clipped((double Left, double Top, double Right, double Bottom) bounds) =>
+            State.ClipIds != null && State.ClipRectangle is { } clip
+                ? (Math.Max(bounds.Left, clip.Left), Math.Max(bounds.Top, clip.Top), Math.Min(bounds.Right, clip.Right), Math.Min(bounds.Bottom, clip.Bottom))
+                : bounds;
+
+        /// <summary>The box around the points of path data written by this converter.</summary>
+        private static (double Left, double Top, double Right, double Bottom) Bounds(string path) {
+            double left = double.MaxValue, top = double.MaxValue, right = double.MinValue, bottom = double.MinValue;
+            bool vertical = false;
+            foreach (string part in path.Split(PathSeparators, StringSplitOptions.RemoveEmptyEntries)) {
+                double value = double.Parse(part, CultureInfo.InvariantCulture);
+                if (vertical) (top, bottom) = (Math.Min(top, value), Math.Max(bottom, value));
+                else (left, right) = (Math.Min(left, value), Math.Max(right, value));
+                vertical = !vertical;
+            }
+            return (left, top, right, bottom);
+        }
+
+        private static readonly char[] PathSeparators = { 'M', 'L', 'C', 'Z', ' ' };
+
         internal void AppendPathData(string data) {
             if (Path == null || data.Length == 0) return;
             // A path bracket opened after MOVETO starts its first line or curve at the current position.
@@ -468,10 +531,22 @@ internal static partial class OfficeMetafileSvgConverter {
             FlushStroke();
         }
 
-        internal void AddElement(string element) {
+        /// <summary>Starts the page again. A clip keeps what is outside it, so only an opaque colour can cover the rest.</summary>
+        internal void Clear(bool opaque) {
+            if (State.ClipIds == null) {
+                Pending = null;
+                _strokePath = null;
+                _body.Clear();
+                _elementCount = ShapeCount = 0;
+            } else if (!opaque && (HasContent || Pending != null || _strokePath != null)) {
+                Omit("Clear inside a clip");
+            }
+        }
+
+        internal void AddElement(string element, int nesting = ElementNestingDepth) {
             if (Muted) return;
             Flush();
-            WriteElement(element, State.ClipIds, State.ClipIds == null ? 0 : State.ClipDepth);
+            WriteElement(element, State.ClipIds, State.ClipIds == null ? 0 : State.ClipDepth, nesting);
         }
 
         /// <summary>Adds an element under a clip that was set earlier.</summary>
@@ -483,10 +558,16 @@ internal static partial class OfficeMetafileSvgConverter {
         /// <summary>Ends the picture: held-back elements are written and an unfinished inversion is reported.</summary>
         internal void Finish() {
             Flush();
-            if (InvertBrush != null) Omit("PATINVERT");
+            if (_inversion != null) Omit("PATINVERT");
         }
 
-        private void WriteElement(string element, string? clipIds, int depth) {
+        private void WriteElement(string element, string? clipIds, int depth, int nesting = ElementNestingDepth) {
+            if (depth + nesting > SvgReaderNestingDepth) {
+                // The SVG reader refuses the whole document for one element that nests too deep.
+                Omit(NestedPicture);
+                return;
+            }
+            Nesting = Math.Max(Nesting, depth + nesting);
             // Each clip adds '<g clip-path="url(#' + id + ')">' and '</g>'; the ids and their separators make up the id string.
             Budget.SpendCharacters(element.Length + 1L + (clipIds == null ? 0 : clipIds.Length - (depth - 1) + depth * 26L));
             string[] clips = clipIds?.Split(' ') ?? Array.Empty<string>();
@@ -760,11 +841,13 @@ internal static partial class OfficeMetafileSvgConverter {
         string rotation = Math.Abs(angle) > 0.01D
             ? " transform=\"rotate(" + Number(angle) + " " + Number(ox) + " " + Number(oy) + ")\""
             : string.Empty;
+        double centerX = left + width / 2D, centerY = baseline - size / 2D;
+        if (!canvas.Muted) canvas.PlaceShape((centerX, centerY, centerX, centerY));
         // An opaque background mode paints the character cells in the background colour before the glyphs.
         if (state.BackgroundMode == 2) AddBar(baseline - size * 0.905D, size * 1.117D, state.BackgroundColor);
 
-        // Text outside the picture is not written; the SVG reader counts it as content it cannot draw.
-        bool visible = rotation.Length != 0 || left < canvas.ViewLeft + canvas.ViewWidth && left + width * 1.5D > canvas.ViewLeft &&
+        // An advance of zero moves nothing but its character is still drawn. Text outside the picture is not written; the SVG reader counts it as content it cannot draw.
+        bool visible = rotation.Length != 0 || left < canvas.ViewLeft + canvas.ViewWidth && left + (width > 0 ? width * 1.5D : size * 0.5D) > canvas.ViewLeft &&
             baseline - size < canvas.ViewTop + canvas.ViewHeight && baseline + size * 0.05D > canvas.ViewTop;
         bool staggered = verticalAdvances != null && verticalAdvances.Count == text.Length && verticalAdvances.Any(advance => advance != 0);
         var element = new StringBuilder();

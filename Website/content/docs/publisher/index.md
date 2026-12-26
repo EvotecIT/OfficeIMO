@@ -139,7 +139,7 @@ The Reader projection keeps every story once in native order, native table rows,
 ## Limits
 
 - The Publisher 2002-and-later Contents/Quill generation is qualified. Publisher 97/98 and 2000 files are recognized and rejected; encrypted or damaged files are not decrypted or salvaged.
-- Native WMF and EMF pictures stay available in `Images`; pages draw them as vectors and report records that cannot be drawn.
+- Native WMF and EMF pictures stay available in `Images`; pages draw them as vectors, or as pixels when a picture has native effects, and report records that cannot be drawn.
 - Rendering uses OfficeIMO's managed text layout. Line breaks, font substitution and some native effects can differ from Publisher and are reported as approximations.
 - Dynamic fields keep their cached text and are not evaluated. Macros, external resource refresh and embedded-object activation are outside the contract.
 - Page resizing, deletion and reordering are not provided.

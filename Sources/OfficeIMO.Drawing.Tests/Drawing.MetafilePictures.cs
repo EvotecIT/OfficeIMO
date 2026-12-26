@@ -179,6 +179,50 @@ public partial class DrawingTests {
         Assert.Equal(text, XDocument.Load(new MemoryStream(svg)).Descendants().Single(element => element.Name.LocalName == "text").Value);
     }
 
+    [Fact]
+    public void MetafilesNestedThroughBitmapObjectsShareOneDepthLimit() {
+        byte[] picture = BuildEmf(100, 100, new List<byte[]> { EmfRecord(43, 10, 10, 90, 90) });
+        for (int level = 0; level < 200; level++) {
+            // An EMF+ bitmap object whose compressed data is the metafile of the level below, drawn beside a rectangle.
+            byte[] image = PlusRecord(0x4008, 0x0500, Ints(unchecked((int)0xDBC01002), 1, 0, 0, 0, 0, 1).Concat(picture).ToArray());
+            byte[] draw = PlusRecord(0x401A, 0, Ints(0, 2, Single(0), Single(0), Single(100), Single(100), Single(0), Single(0), Single(100), Single(100)));
+            picture = BuildEmf(100, 100, new List<byte[]> { PlusComment(image.Concat(draw).Concat(BlueRectangle(0, 0, 10, 10)).ToArray()) });
+        }
+
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(picture, out byte[] svg, out string? omitted, CancellationToken.None));
+
+        Assert.Contains("picture inside the picture", omitted);
+        Assert.InRange(XDocument.Load(new MemoryStream(svg)).Descendants(SvgNamespace + "path").Count(), 2, 10);
+    }
+
+    [Fact]
+    public void ClearOfAnEmfPlusPictureRemovesWhatWasDrawnBefore() {
+        byte[] plus = BlueRectangle(0, 0, 50, 100).Concat(PlusRecord(0x4009, 0, 0)).Concat(BlueRectangle(50, 0, 50, 100)).ToArray();
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(BuildEmf(100, 100, new List<byte[]> { PlusComment(plus) }), null, out OfficeRasterImage? image, out _));
+
+        Assert.Equal(0, image!.GetPixel(image.Width / 4, 10).A);
+        Assert.Equal(OfficeColor.Blue, image.GetPixel(image.Width * 3 / 4, 10));
+    }
+
+    [Fact]
+    public void ShapesOutsideAnInvertedAreaKeepTheirColour() {
+        // PATBLT with PATINVERT and the white stock brush over the left half, twice, with black rectangles between the two.
+        byte[] invert = EmfRecord(76, 0, 0, 0, 0, 0, 0, 50, 100, 0x005A0049, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        var records = new List<byte[]> {
+            EmfRecord(37, unchecked((int)0x80000000)), invert, EmfRecord(37, unchecked((int)0x80000004)),
+            EmfRecord(43, 10, 10, 30, 90), EmfRecord(43, 60, 10, 90, 90), EmfRecord(37, unchecked((int)0x80000000)), invert
+        };
+
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg, out bool complete));
+
+        Assert.True(complete);
+        Assert.Equal(new[] { "#FFFFFF", "#000000" }, XDocument.Load(new MemoryStream(svg)).Descendants(SvgNamespace + "path").Select(path => (string?)path.Attribute("fill")?.Value.ToUpperInvariant()));
+    }
+
+    private static byte[] BlueRectangle(float x, float y, float width, float height) =>
+        PlusRecord(0x400A, 0x8000, Ints(unchecked((int)0xFF0000FF), 1, Single(x), Single(y), Single(width), Single(height)));
+
     private static int Single(float value) => BitConverter.ToInt32(BitConverter.GetBytes(value), 0);
 
     private static byte[] Ints(params int[] values) => values.SelectMany(BitConverter.GetBytes).ToArray();

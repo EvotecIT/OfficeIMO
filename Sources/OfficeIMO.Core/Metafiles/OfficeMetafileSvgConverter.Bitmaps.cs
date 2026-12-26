@@ -71,7 +71,7 @@ internal static partial class OfficeMetafileSvgConverter {
 
         /// <summary>Combines this bitmap with the next one in the same place.</summary>
         internal bool TryCombine(SvgCanvas canvas, uint operation, OfficeRasterImage image, ImageFrame frame) {
-            if (!_frame.Matches(frame, Math.Max(canvas.Hairline, 0.01D))) return false;
+            if (_clipIds != canvas.State.ClipIds || !_frame.Matches(frame, Math.Max(canvas.Hairline, 0.01D))) return false;
             // XOR image, AND mask, XOR image leaves the image where the mask is black.
             if (_operation == SourceInvert && _mask == null && operation == SourceAnd) {
                 canvas.Pending = new PendingBitmap(canvas, SourceInvert, _image, _frame, image);

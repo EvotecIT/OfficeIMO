@@ -69,12 +69,14 @@ internal static partial class HtmlPdfRenderedConverter {
             internal PreparedImage(PdfCore.PdfCanvasImageResource? resource, string? frameLoss, OfficeRasterDecodeInfo? conversion) {
                 Resource = resource;
                 FrameLoss = frameLoss;
+                OmittedContent = conversion?.OmittedContent;
                 HdrToneMapped = conversion?.HdrToneMapped == true;
                 ReducedFromBits = conversion?.ReducedFromBits ?? 0;
             }
 
             internal PdfCore.PdfCanvasImageResource? Resource { get; }
             internal string? FrameLoss { get; }
+            internal string? OmittedContent { get; }
             internal bool HdrToneMapped { get; }
             internal int ReducedFromBits { get; }
         }
@@ -135,11 +137,15 @@ internal static partial class HtmlPdfRenderedConverter {
                 image = new PreparedImage(success ? PdfCore.PdfCanvasImageResource.Create(prepared) : null, frameLoss, conversion);
                 byContentType.Add(contentType, image);
             }
-            if ((image.FrameLoss != null || image.HdrToneMapped || image.ReducedFromBits > 0) && _reportedLosses.Add(image)) {
+            if ((image.FrameLoss != null || image.OmittedContent != null || image.HdrToneMapped || image.ReducedFromBits > 0) && _reportedLosses.Add(image)) {
                 if (image.FrameLoss != null)
                     _conversionReport!.Add(new PdfCore.PdfConversionWarning(
                         "OfficeIMO.Html.Pdf", HtmlPdfDiagnosticCodes.ImageStaticFrameSelected, "html-image-resource",
                         image.FrameLoss, OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission));
+                if (image.OmittedContent != null)
+                    _conversionReport!.Add(new PdfCore.PdfConversionWarning(
+                        "OfficeIMO.Html.Pdf", global::OfficeIMO.OfficeDiagnosticCodes.ImageSourceSvgPreviewLoss, "html-image-resource",
+                        OfficeMetafileSvgConverter.DescribeOmission(image.OmittedContent), OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission));
                 if (image.HdrToneMapped)
                     _conversionReport!.Add(new PdfCore.PdfConversionWarning(
                         "OfficeIMO.Html.Pdf", global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated, "html-image-resource",

@@ -258,7 +258,7 @@ internal static partial class RtfPdfConverter {
             var decodeOptions = new OfficeRasterDecodeOptions { CancellationToken = options.CancellationToken };
             // A metafile kept as vectors is SVG by now, which the raster decoder does not read.
             byte[] cropSource = PdfCore.PdfDocument.IsSvgImage(imageBytes, out _) ? image.Data : imageBytes;
-            if (!OfficeRasterImageDecoder.TryDecode(cropSource, decodeOptions, out OfficeRasterImage? raster, out _) || raster == null) {
+            if (!OfficeRasterImageDecoder.TryDecode(cropSource, decodeOptions, out OfficeRasterImage? raster, out OfficeRasterDecodeInfo decodeInfo) || raster == null) {
                 AddConversionWarning(options, "ImageCropDecodeFailed", source, "The picture could not be decoded to preserve crop padding.", RtfConversionAction.Blocked);
                 return false;
             }
@@ -276,6 +276,9 @@ internal static partial class RtfPdfConverter {
             using var output = new MemoryStream();
             OfficePngWriter.EncodeTo(padded, output, new OfficePngEncodeOptions(), options.CancellationToken);
             imageBytes = output.ToArray();
+            if (decodeInfo.OmittedContent != null)
+                options.Report.Add(new PdfCore.PdfConversionWarning("OfficeIMO.Rtf.Pdf", OfficeDiagnosticCodes.ImageSourceSvgPreviewLoss, source,
+                    OfficeMetafileSvgConverter.DescribeOmission(decodeInfo.OmittedContent), OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission));
             ReportImageSubstitution(options, source, image.Format, "PNG", "Picture crop padding was composed through the shared raster engine.");
             return true;
         } catch (InvalidDataException exception) {

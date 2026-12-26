@@ -36,6 +36,7 @@ public class PdfDocumentMetafileValidationTests {
 
         PdfConversionWarning warning = Assert.Single(report.Warnings, item => item.Code == OfficeDiagnosticCodes.ImageSourceSvgPreviewLoss);
         Assert.Contains("INVERTRGN", warning.Message, StringComparison.Ordinal);
+        Assert.Equal(OfficeConversionLossKind.Omission, warning.LossKind);
     }
 
     private static byte[] EmfRecord(int type, params int[] values) {

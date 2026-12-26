@@ -18,8 +18,8 @@ internal static partial class PdfWriter {
         }
 
         // W/H are the full source placement after the render plan has expanded for crop and fit.
-        int targetWidth = ResolvePlacementPixelSize(image.W * image.PlacementScale, options.TargetDpi);
-        int targetHeight = ResolvePlacementPixelSize(image.H * image.PlacementScale, options.TargetDpi);
+        int targetWidth = ResolvePlacementPixelSize(image.W * (image.PlacementScale ?? 1D), options.TargetDpi);
+        int targetHeight = ResolvePlacementPixelSize(image.H * (image.PlacementScale ?? 1D), options.TargetDpi);
         bool downsample = options.Mode != OfficeImageOptimizationMode.Recompress &&
             RequiresDownsampling(image.Info, targetWidth, targetHeight, options.DownsampleThreshold);
         bool recompress = options.Mode != OfficeImageOptimizationMode.Downsample && image.Info.Format == OfficeImageFormat.Jpeg;

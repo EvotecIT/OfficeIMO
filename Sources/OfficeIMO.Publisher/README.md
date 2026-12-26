@@ -971,7 +971,8 @@ complete Publisher fidelity.
 Native WMF/EMF assets remain available in `Images`, and pages draw them as
 vectors. For a picture with records that cannot be drawn, the page projection uses
 an explicit application `PublisherLoadOptions.ImageCodec` when supplied; otherwise
-it draws the rest and reports what is missing. Codec output is subject to pixel and
+it draws the rest and reports what is missing. A picture with native picture effects
+is drawn as pixels instead, by that codec when one is supplied. Codec output is subject to pixel and
 encoded-byte limits. No external decoder is installed or invoked by the package.
 
 Publisher 97/98 and 2000 profiles are recognized and rejected. Native saving

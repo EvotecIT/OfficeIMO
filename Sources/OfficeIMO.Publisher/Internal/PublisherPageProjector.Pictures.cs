@@ -29,8 +29,15 @@ internal sealed partial class PublisherPageProjector {
         OfficeImageFormat format = OfficeImageInfo.FromContentType(contentType);
         bool metafile = format is OfficeImageFormat.Wmf or OfficeImageFormat.Emf;
         // A metafile stays a vector picture unless picture controls or the application codec have to paint it.
-        if (!effects.HasProjection && (!metafile ||
-            OfficeMetafileSvgConverter.TryConvertPreferred(image.Bytes, _context.Options.ImageCodec, out _, out _, _context.Token))) return image.Bytes;
+        if (!effects.HasProjection) {
+            if (!metafile) return image.Bytes;
+            if (OfficeMetafileSvgConverter.TryConvertPreferred(image.Bytes, _context.Options.ImageCodec, out _, out string? omitted, _context.Token)) {
+                if (omitted != null)
+                    _context.Add(OfficeImageExportDiagnosticCodes.SourceSvgPreviewLoss, OfficeMetafileSvgConverter.DescribeOmission(omitted),
+                        OfficeConversionLossKind.Omission, PublisherEscherReader.ShapeLocation(objectId));
+                return image.Bytes;
+            }
+        }
         // Every use of a metafile without picture controls paints the same raster, so the codec runs once per image.
         if (!effects.HasProjection && _metafiles.TryGetValue(image.Id, out ProjectedMetafile? decoded)) {
             foreach (OfficeDiagnostic diagnostic in decoded.Diagnostics)

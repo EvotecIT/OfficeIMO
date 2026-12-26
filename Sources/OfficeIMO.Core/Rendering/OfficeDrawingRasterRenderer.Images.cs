@@ -132,17 +132,16 @@ internal static partial class OfficeDrawingRasterRenderer {
                 (imageCodec as OfficeRasterImageFallbackCodec)?.AddCallerCodecDiagnostic(contentType);
                 return true;
             }
+            long pixelsBefore = transformedTextBudget.IntermediatePixels;
             try {
                 image = RenderVectorImage(metafile!, targetWidth, targetHeight, imageCodec, textShapingProvider, textShapingLanguage,
                     diagnosticSink, diagnosticSource, transformedTextBudget, maximumRasterPixels,
                     OfficeMetafileSvgConverter.MaximumClipEdgeChecks, cancellationToken);
-                if (omitted != null) {
-                    if (diagnosticSink != null) diagnosticSink.Add(OfficeMetafileSvgConverter.CreateOmissionDiagnostic(omitted, diagnosticSource));
-                    else (imageCodec as OfficeRasterImageFallbackCodec)?.AddMetafileOmissionDiagnostic(omitted);
-                }
+                if (omitted != null) ReportOmission(omitted);
                 return true;
             } catch (InvalidDataException) {
-                // Clip work beyond its limit; the natural-size decode below may still fit.
+                // Clip work beyond its limit; the natural-size decode below may still fit. The abandoned surface no longer counts.
+                transformedTextBudget.IntermediatePixels = pixelsBefore;
             }
         }
         reduced = TryDecodeReducedImage(bytes, targetWidth, targetHeight, transformedTextBudget, maximumRasterPixels,
@@ -181,7 +180,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             } finally {
                 if (!decoded && reservedPixels > 0L) transformedTextBudget.ReleaseIntermediateSurfacePixels(reservedPixels);
             }
-            if (decoded && image != null && decodeInfo != null && !decodeInfo.UsedCallerCodec &&
+            if (decoded && image != null && decodeInfo != null && !decodeInfo.UsedCallerCodec && decodeInfo.OmittedContent == null &&
                 !decodeInfo.AnimationDiscarded && !decodeInfo.FramesOrPagesDiscarded && !decodeInfo.HdrToneMapped)
                 imageCache?.AddDecoded(bytes, image);
         }
@@ -195,6 +194,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                     decodeInfo.Diagnostic ?? "The selected static image does not retain animation or other frames/pages.",
                     diagnosticSource, OfficeConversionLossKind.Omission));
             }
+            if (decodeInfo?.OmittedContent != null) ReportOmission(decodeInfo.OmittedContent);
             if (decodeInfo != null && decodeInfo.HdrToneMapped)
                 diagnosticSink?.Add(OfficeImageExportDiagnostics.CreateHdrToneMapped(diagnosticSource));
             if (reservedPixels == 0L) {
@@ -293,6 +293,11 @@ internal static partial class OfficeDrawingRasterRenderer {
             return true;
         }
         return false;
+
+        void ReportOmission(string content) {
+            if (diagnosticSink != null) diagnosticSink.Add(OfficeMetafileSvgConverter.CreateOmissionDiagnostic(content, diagnosticSource));
+            else (imageCodec as OfficeRasterImageFallbackCodec)?.AddMetafileOmissionDiagnostic(content);
+        }
     }
 
     /// <summary>Draws a vector image at the size it is placed in.</summary>

@@ -73,7 +73,10 @@ internal static partial class OfficeMetafileSvgConverter {
                     _canvas.Budget.CountRecord(_canvas.CancellationToken);
                     int function = ReadUInt16(data, position), flags = ReadUInt16(data, position + 2);
                     int recordSize = ReadInt32(data, position + 4), dataSize = ReadInt32(data, position + 8);
-                    if (recordSize < 12 || recordSize > end - position || dataSize < 0 || dataSize > recordSize - 12) break;
+                    if (recordSize < 12 || recordSize > end - position || dataSize < 0 || dataSize > recordSize - 12) {
+                        _canvas.Omit("damaged EMF+ record");
+                        break;
+                    }
                     // The EMF records after GetDC draw into the picture until the next EMF+ record.
                     deviceRecords = function == 0x4004;
                     try {
@@ -220,7 +223,7 @@ internal static partial class OfficeMetafileSvgConverter {
             internal string? Uri { get; set; }
             internal string? Picture { get; set; }
             /// <summary>Units of the inner picture's view box for one of its device pixels.</summary>
-            internal double PictureScale { get; set; } = 1D;
+            internal PictureSize PictureSize { get; set; } = PictureSize.Default;
             internal int Width { get; set; }
             internal int Height { get; set; }
         }
@@ -254,6 +257,7 @@ internal static partial class OfficeMetafileSvgConverter {
                 case 0x4008: ReadObject(flags, reader); break;
                 case 0x4009: { // Clear
                     uint color = reader.UInt32();
+                    _canvas.Clear(opaque: color >> 24 == 255);
                     FillPath(RectanglePath(_canvas.ViewLeft, _canvas.ViewTop, _canvas.ViewLeft + _canvas.ViewWidth, _canvas.ViewTop + _canvas.ViewHeight),
                         new PlusBrush { Color = color });
                     break;
@@ -670,10 +674,13 @@ internal static partial class OfficeMetafileSvgConverter {
                 string inner = image.Picture.Replace(" id=\"", " id=\"" + prefix).Replace("url(#", "url(#" + prefix);
                 // The source rectangle selects the part of the inner picture to show, in its device pixels.
                 int attributes = inner.IndexOf(" preserveAspectRatio=", StringComparison.Ordinal);
-                double scale = image.PictureScale;
+                double scale = image.PictureSize.Scale;
                 string element = "<svg" + place.Position + " viewBox=\"" + Number(source.X * scale) + " " + Number(source.Y * scale) + " " +
                     Number(source.Width * scale) + " " + Number(source.Height * scale) + "\"" + inner.Substring(attributes);
-                _canvas.AddElement(place.Transform.Length == 0 ? element : "<g" + place.Transform + ">" + element + "</g>");
+                // The inner picture adds its own levels to the ones around it.
+                int nesting = image.PictureSize.Nesting + 1;
+                if (place.Transform.Length == 0) _canvas.AddElement(element, nesting);
+                else _canvas.AddElement("<g" + place.Transform + ">" + element + "</g>", nesting + 1);
                 return;
             }
             if (image.Uri == null || source.Width <= 0 || source.Height <= 0) return;
@@ -1001,15 +1008,14 @@ internal static partial class OfficeMetafileSvgConverter {
             if (kind == 2) {
                 reader.Int32();
                 int size = reader.Int32();
-                string? picture = ConvertNested(reader.Bytes(size > 0 && size < reader.Remaining ? size : reader.Remaining), _canvas, out double scale);
-                if (picture == null) _canvas.Omit("picture inside the picture");
-                return picture == null ? null : new PlusImage { Picture = picture, PictureScale = scale };
+                return ReadPicture(reader.Bytes(size > 0 && size < reader.Remaining ? size : reader.Remaining));
             }
             OfficeRasterImage? raster = null;
             if (kind == 1) {
                 int width = reader.Int32(), height = reader.Int32(), stride = reader.Int32(), format = reader.Int32();
                 byte[] data = reader.UInt32() == 1 ? reader.Bytes(reader.Remaining) : Array.Empty<byte>();
                 if (data.Length > 0) {
+                    if (IsMetafile(data)) return ReadPicture(data);
                     if (_canvas.TryChargeBitmap(0, data.Length) && OfficeImageReader.TryIdentifyByContent(data, null, out OfficeImageInfo? info) && info != null &&
                         OfficeRasterGuards.TryEnsurePixelCount(info.Width, info.Height, out int pixels) && _canvas.TryChargeBitmap(pixels, 0)) {
                         raster = OfficeRasterImageDecoder.TryDecode(data, out OfficeRasterImage? decoded) ? decoded : null;
@@ -1026,6 +1032,12 @@ internal static partial class OfficeMetafileSvgConverter {
                 return null;
             }
             return new PlusImage { Uri = PngUri(raster), Width = raster.Width, Height = raster.Height };
+        }
+
+        private PlusImage? ReadPicture(byte[] data) {
+            if (ConvertNested(data, _canvas, out PictureSize size) is { } picture) return new PlusImage { Picture = picture, PictureSize = size };
+            _canvas.Omit(NestedPicture);
+            return null;
         }
 
         private OfficeRasterImage? ReadPixels(Reader reader, int width, int height, int stride, int format) {
@@ -1067,13 +1079,13 @@ internal static partial class OfficeMetafileSvgConverter {
     }
 
     /// <summary>Converts a metafile that another one holds as an image object.</summary>
-    private static string? ConvertNested(byte[] data, SvgCanvas canvas, out double scale) {
-        scale = 1D;
+    private static string? ConvertNested(byte[] data, SvgCanvas canvas, out PictureSize size) {
+        size = PictureSize.Default;
         if (canvas.Depth + 1 >= MaximumPictureDepth || !IsMetafile(data)) return null;
         string? picture, omitted;
         try {
-            picture = IsEmf(data) ? ConvertEmf(data, canvas.Depth + 1, canvas.Budget, out omitted, out scale, canvas.CancellationToken)
-                : ConvertWmf(data, canvas.Depth + 1, canvas.Budget, out omitted, out scale, canvas.CancellationToken);
+            picture = IsEmf(data) ? ConvertEmf(data, canvas.Depth + 1, canvas.Budget, out omitted, out size, canvas.CancellationToken)
+                : ConvertWmf(data, canvas.Depth + 1, canvas.Budget, out omitted, out size, canvas.CancellationToken);
         } catch (Exception exception) when (exception is InvalidDataException or OverflowException or ArgumentException or IndexOutOfRangeException) {
             return null;
         }

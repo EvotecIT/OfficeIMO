@@ -28,7 +28,7 @@ public sealed partial class OdgPage {
         var report = new OdfConversionReport("ODG", "OfficeDrawing");
         var drawing = new OfficeDrawing(Width.ToPoints(), Height.ToPoints());
         ApplyDrawingProfile(drawing, renderingProfile);
-        ProjectBackground(drawing, report);
+        ProjectBackground(drawing, report, cancellationToken);
         var fields = new DrawingFieldContext(this, logicalPageNumber, logicalPageCount, dateTimeFields, cancellationToken);
         if (Master is XElement textMaster)
             PrepareTextFrames(new OdgShapes(_document, textMaster), drawing, report, EffectiveLayers, forPrint, cancellationToken, fields, layoutMetrics);

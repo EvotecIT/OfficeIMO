@@ -154,7 +154,16 @@ internal static class OfficeBmpReader {
         int height = Math.Abs(signedHeight);
         if (!OfficeRasterGuards.TryEnsurePixelCount(width, height, out _)) return false;
         int rowStride = checked(((width * bitsPerPixel) + 31) / 32 * 4);
-        long pixelLength = runLength ? bytes.Length - pixelOffset : (long)rowStride * height;
+        long pixelLength = (long)rowStride * height;
+        if (runLength) {
+            // The runs end where the colour profile of a version 5 header starts.
+            pixelLength = bytes.Length - pixelOffset;
+            if (dibHeaderSize == 124 && ReadUInt32LittleEndian(bytes, 70) is 0x4C494E4BU or 0x4D424544U) {
+                long available = (long)BitmapFileHeaderSize + ReadUInt32LittleEndian(bytes, 126) - pixelOffset;
+                if (available > 0 && available < pixelLength) pixelLength = available;
+                if (ReadUInt32LittleEndian(bytes, 34) > pixelLength) return false;
+            }
+        }
         if (pixelOffset + pixelLength > bytes.Length ||
             !core && !OfficeBitmapV5ProfileValidator.TryValidate(
                 bytes,
@@ -168,7 +177,7 @@ internal static class OfficeBmpReader {
 
         layout = new BmpLayout(
             pixelOffset, width, height, rowStride, bitsPerPixel, signedHeight < 0, explicitAlpha, compression == BiRgbCompression,
-            compression, masks, paletteOffset, paletteEntries, paletteEntrySize);
+            compression, masks, paletteOffset, paletteEntries, paletteEntrySize, (int)(pixelOffset + pixelLength));
         return true;
     }
 
@@ -218,8 +227,8 @@ internal static class OfficeBmpReader {
     private static bool TryDecodeRunLength(byte[] source, BmpLayout layout, OfficeRasterImage result, CancellationToken cancellationToken) {
         byte[] target = result.PixelBuffer;
         bool nibbles = layout.Compression == RunLength4;
-        int position = layout.PixelOffset, x = 0, y = 0;
-        while (position <= source.Length - 2) {
+        int position = layout.PixelOffset, end = layout.PixelEnd, x = 0, y = 0;
+        while (position <= end - 2) {
             cancellationToken.ThrowIfCancellationRequested();
             int count = source[position], value = source[position + 1];
             position += 2;
@@ -231,13 +240,13 @@ internal static class OfficeBmpReader {
             } else if (value == 1) {
                 return true;
             } else if (value == 2) {
-                if (position > source.Length - 2) return false;
+                if (position > end - 2) return false;
                 x += source[position];
                 y += source[position + 1];
                 position += 2;
             } else {
                 int bytes = nibbles ? (value + 1) / 2 : value;
-                if (position > source.Length - bytes) return false;
+                if (position > end - bytes) return false;
                 for (int index = 0; index < value; index++) {
                     int pixel = nibbles ? source[position + index / 2] >> ((index & 1) == 0 ? 4 : 0) & 15 : source[position + index];
                     Put(pixel);
@@ -246,8 +255,8 @@ internal static class OfficeBmpReader {
             }
             if (y >= layout.Height) return true;
         }
-        // Writers leave out the end marker.
-        return y > 0 || x > 0;
+        // Writers leave out the end marker. Half a command is a cut-off file, unless it is only padding after the last pixel.
+        return position >= end ? y > 0 || x > 0 : y == layout.Height - 1 && x >= layout.Width;
 
         void Put(int index) {
             if (x < layout.Width && y < layout.Height) WritePaletteColor(source, layout, index, target, ((layout.Height - 1 - y) * layout.Width + x) * 4);
@@ -299,7 +308,8 @@ internal static class OfficeBmpReader {
             uint[]? masks = null,
             int paletteOffset = 0,
             int paletteEntries = 0,
-            int paletteEntrySize = 4) {
+            int paletteEntrySize = 4,
+            int pixelEnd = 0) {
             PixelOffset = pixelOffset;
             Width = width;
             Height = height;
@@ -313,6 +323,7 @@ internal static class OfficeBmpReader {
             PaletteOffset = paletteOffset;
             PaletteEntries = paletteEntries;
             PaletteEntrySize = paletteEntrySize;
+            PixelEnd = pixelEnd;
         }
 
         internal int Compression { get; }
@@ -323,6 +334,7 @@ internal static class OfficeBmpReader {
         internal int PaletteEntrySize { get; }
 
         internal int PixelOffset { get; }
+        internal int PixelEnd { get; }
         internal int Width { get; }
         internal int Height { get; }
         internal int RowStride { get; }

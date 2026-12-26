@@ -52,7 +52,8 @@ namespace OfficeIMO.Drawing {
 
                     if (!TryValidateTranscodeDimensions(detected, maximumTranscodePixels, out unsupportedReason)) return false;
 
-                    if (!OfficeImagePngConverter.TryConvertToPng(bytes, out byte[] normalizedPng) ||
+                    var options = new OfficeRasterDecodeOptions { MaxDecodedPixels = System.Math.Min(maximumTranscodePixels, OfficeRasterGuards.MaxPixels) };
+                    if (!OfficeImagePngConverter.TryConvertToPng(bytes, options, out byte[] normalizedPng, out _) ||
                         !TryValidatePngContainer(normalizedPng, out unsupportedReason)) {
                         unsupportedReason ??= $"Detected {detected.Format} ({detected.ContentType}), but the payload could not be normalized by OfficeIMO.Drawing.";
                         return false;
