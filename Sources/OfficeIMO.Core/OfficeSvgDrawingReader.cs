@@ -114,7 +114,9 @@ public static partial class OfficeSvgDrawingReader {
                 ref unsupportedFeatureCount,
                 out OfficeBlendMode rootBlendMode,
                 out OfficeDrawingSoftMask? rootSoftMask,
+                out bool rootObjectMask,
                 out SvgFilterEffect? rootFilterEffect);
+            if (rootObjectMask) unsupportedFeatureCount++;
             rootHasEffects |= rootOpacity < 1D;
             if (rootHasEffects && !references.TryChargeEffectSurfaces(viewWidth, viewHeight, rootSoftMask != null)) {
                 return false;

@@ -7,6 +7,8 @@ public static partial class HtmlComputedStyleEngine {
     // within that operation only; a later computation must observe DOM changes.
     internal sealed class AngleSharpSelectorElementCache {
         private readonly OfficeIMO.Core.Internal.OfficeSegmentedDictionary<IElement, AngleSharpSelectorElement> _elements = new();
+        /// <summary>Whether ancestors are those of the element's own tree rather than of the composed page.</summary>
+        internal bool FollowsShadowTrees { get; init; }
         internal AngleSharpSelectorElement Get(IElement element) {
             if (!_elements.TryGetValue(element, out AngleSharpSelectorElement? projection)) {
                 projection = new AngleSharpSelectorElement(element, this);
@@ -20,14 +22,23 @@ public static partial class HtmlComputedStyleEngine {
         private readonly IElement _element;
         private readonly AngleSharpSelectorElementCache _cache;
         private IReadOnlyList<OfficeIMO.Html.Css.HtmlCssSelectorAttributeValue>? _attributes;
+        private AngleSharpSelectorElement? _parent;
+        private bool _parentResolved;
         internal AngleSharpSelectorElement(IElement element, AngleSharpSelectorElementCache cache) { _element = element; _cache = cache; }
         public object Identity => _element;
         public string LocalName => _element.LocalName ?? _element.TagName ?? string.Empty;
         public string NamespaceUri => _element.NamespaceUri ?? string.Empty;
         public string Id => _element.Id ?? string.Empty;
         public bool IsQuirksMode => UsesQuirksIdClassMatching(_element.Owner);
-        public OfficeIMO.Html.Css.IHtmlCssSelectorElement? ParentElement =>
-            _element.ParentElement == null ? null : _cache.Get(_element.ParentElement);
+        public OfficeIMO.Html.Css.IHtmlCssSelectorElement? ParentElement {
+            get {
+                if (_parentResolved) return _parent;
+                IElement? parent = _cache.FollowsShadowTrees ? HtmlShadowScope.FindParentInTree(_element) : _element.ParentElement;
+                _parent = parent == null ? null : _cache.Get(parent);
+                _parentResolved = true;
+                return _parent;
+            }
+        }
         public object? SiblingParentIdentity => _element.Parent;
         public IReadOnlyList<OfficeIMO.Html.Css.IHtmlCssSelectorElement> GetSiblingElements(
             Action? recordEvaluation,

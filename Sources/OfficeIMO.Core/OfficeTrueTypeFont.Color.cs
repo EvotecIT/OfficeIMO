@@ -102,6 +102,16 @@ public sealed partial class OfficeTrueTypeFont {
 
     internal bool HasPaintedColorGlyphs => _colorGlyphs != null || _bitmapGlyphs != null || _svgGlyphs != null;
 
+    /// <summary>Whether a character of the text is painted from color artwork, which keeps its own colors.</summary>
+    internal bool ContainsPaintedColorGlyph(string text, CancellationToken cancellationToken = default) {
+        if (!HasPaintedColorGlyphs) return false;
+        for (int index = 0; index < text.Length;) {
+            int glyph = ReadMappedGlyph(text, ref index, out _);
+            if (glyph > 0 && (_colorGlyphs?.HasColorGlyph(glyph) == true || IsPaintedColorGlyph(glyph, cancellationToken))) return true;
+        }
+        return false;
+    }
+
     /// <summary>
     /// Whether a mapped glyph depends on color artwork that cannot be read or drawn: its outline is
     /// empty, so painting it as an ordinary glyph would leave a silent blank.

@@ -3,6 +3,7 @@ using OfficeIMO.Html.Pdf;
 using OfficeIMO.Markdown;
 using OfficeIMO.Markdown.Pdf;
 using OfficeIMO.TestAssets;
+using OfficeIMO.Tests;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
 
@@ -69,6 +70,38 @@ public sealed class HtmlPdfColorEmojiTests {
 
         Assert.True(alone > 0, "The letter is painted.");
         Assert.InRange(overlapping, alone * 0.9D, alone * 1.1D);
+    }
+
+    [Fact]
+    public void StrokedPngGlyphKeepsItsArtworkWhenShapingIsRetained() {
+        byte[] font = ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false);
+
+        Assert.True(CountRed(ConvertHtml(font, Text, "-webkit-text-stroke:1px #000;font-feature-settings:'liga' 0")) > 0, "The color glyph artwork is painted.");
+    }
+
+    // The opacity of the fill must not fade the stroke, also when the font holds color artwork.
+    [Theory]
+    [InlineData("transparent")]
+    [InlineData("rgba(0,0,0,.1)")]
+    public void StrokeKeepsItsOpacityInAColorFont(string color) {
+        byte[] font = ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false, overlappingLetter: 'A');
+
+        byte[] pdf = ConvertHtml(font, "A", "-webkit-text-stroke:2px #000;color:" + color);
+
+        Assert.Contains("A", PdfCore.PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
+        Assert.True(CountDark(pdf) > 0, "The stroke is painted.");
+    }
+
+    [Theory]
+    [InlineData("\U0001F600", "filter:grayscale(1)", 1)]
+    [InlineData("A", "filter:grayscale(1)", 0)]
+    [InlineData("\U0001F600", "filter:grayscale(0) brightness(1)", 0)]
+    [InlineData("\U0001F600", "filter:blur(1px) grayscale(1)", 0)]
+    public void ColorFilterThatCannotChangeAColorGlyphIsReported(string text, string style, int expected) {
+        byte[] font = ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false, overlappingLetter: 'A');
+
+        Assert.Equal(expected, HtmlRenderTestDriver.Render(EmojiHtml(font, text, style)).Diagnostics
+            .Count(item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported));
     }
 
     [Fact]

@@ -40,14 +40,18 @@ public static partial class HtmlComputedStyleEngine {
             int index = declaration.Span.Offset;
             int endName = index;
             if (!HtmlCssIdentifierParser.TryRead(css, ref endName, out string name)) continue;
-            name = name.ToLowerInvariant();
+            name = GetCanonicalPropertyName(name.ToLowerInvariant());
             string? prefix = name == "font" || FontShorthandLonghands.Contains(name)
                 ? FontDeclarationSentinelPrefix
                 : LayoutDeclarationNames.Contains(name) || DimensionDeclarationNames.Contains(name) ? LayoutDeclarationSentinelPrefix
                 : BorderDeclarationNames.Contains(name) ? BorderDeclarationSentinelPrefix
                 // Zero blur is positional: dropping it turns the spread into a blur radius.
                 : name == "box-shadow" ? BoxShadowDeclarationSentinelPrefix
-                : name == "background" || BackgroundLonghands.Contains(name) ? BackgroundDeclarationSentinelPrefix : null;
+                : name == "background" || BackgroundLonghands.Contains(name) ? BackgroundDeclarationSentinelPrefix
+                // The provider predates light-dark(), color-mix() and most math functions, and drops their declarations.
+                : SupportedProperties.Contains(name) && (HtmlCssValueFunctions.ContainsLightDark(declaration.ValueText)
+                    || HtmlCssValueFunctions.ContainsManagedMath(declaration.ValueText)
+                    || declaration.ValueText.IndexOf("color-mix(", StringComparison.OrdinalIgnoreCase) >= 0) ? LayoutDeclarationSentinelPrefix : null;
             // The provider drops an invalid flow; the layout would report it and fall back to rows.
             if (prefix == null || name == "grid-auto-flow" && !IsGridAutoFlowSyntax(declaration.ValueText)) continue;
             (result ??= new System.Text.StringBuilder(css.Length)).Append(css, copied, index - copied).Append(prefix).Append(declarationId++).Append('-').Append(name);

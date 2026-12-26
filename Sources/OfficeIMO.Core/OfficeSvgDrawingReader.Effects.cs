@@ -52,9 +52,11 @@ public static partial class OfficeSvgDrawingReader {
         ref int unsupported,
         out OfficeBlendMode blendMode,
         out OfficeDrawingSoftMask? softMask,
+        out bool objectMask,
         out SvgFilterEffect? filterEffect) {
         blendMode = OfficeBlendMode.Normal;
         softMask = null;
+        objectMask = false;
         filterEffect = null;
         bool hasEffects = false;
 
@@ -94,50 +96,15 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         hasEffects = true;
-        if (!references.TryEnterLocal(maskValue, out string maskId, out XElement? maskElement)) {
-            unsupported++;
-            return hasEffects;
-        }
-        try {
-            if (maskElement == null || !maskElement.Name.LocalName.Equals("mask", StringComparison.OrdinalIgnoreCase)) {
-                unsupported++;
-                return hasEffects;
-            }
-            string? maskUnits = maskElement.Attribute("maskUnits")?.Value;
-            if (string.IsNullOrWhiteSpace(maskUnits)
-                || !maskUnits!.Trim().Equals("userSpaceOnUse", StringComparison.OrdinalIgnoreCase)) {
-                unsupported++;
-                return hasEffects;
-            }
-            string? contentUnits = maskElement.Attribute("maskContentUnits")?.Value;
-            if (!string.IsNullOrWhiteSpace(contentUnits)
-                && !contentUnits!.Trim().Equals("userSpaceOnUse", StringComparison.OrdinalIgnoreCase)) {
-                unsupported++;
-                return hasEffects;
-            }
-
-            if (!TryResolveUserSpaceMaskRegion(maskElement, width, height, viewX, viewY,
-                    out double regionX, out double regionY, out double regionWidth, out double regionHeight)) {
-                unsupported++;
-                return hasEffects;
-            }
-
-            var maskContent = new OfficeDrawing(width, height);
-            maskContent.Fonts.AddRange(fonts);
-            SvgPaintContext maskStyle = ResolveDefinitionPaintContext(maskElement, paintServers, ref unsupported);
-            OfficeTransform maskTransform = ResolveTransform(maskElement, transform, viewX, viewY, ref unsupported);
-            AddChildren(maskElement, maskContent, maskStyle, paintServers, references, maskTransform, viewX, viewY,
-                maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
-                ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
-            OfficeDrawing maskDrawing = ClipMaskToRegion(maskContent, regionX, regionY, regionWidth, regionHeight, transform);
-            OfficeSoftMaskMode mode = ReadPresentationProperty(maskElement, "mask-type")?.Trim().Equals("alpha", StringComparison.OrdinalIgnoreCase) == true
-                ? OfficeSoftMaskMode.Alpha
-                : OfficeSoftMaskMode.Luminosity;
-            softMask = new OfficeDrawingSoftMask(maskDrawing, mode);
+        if (UsesObjectMaskUnits(maskValue, references)) {
+            // The mask depends on the size of the element, which is known only once its content is drawn.
+            objectMask = true;
             return true;
-        } finally {
-            references.Exit(maskId);
         }
+        softMask = ResolveSvgMask(element, null, width, height, fonts, paintServers, references, transform, viewX, viewY,
+            maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
+            ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
+        return true;
     }
 
     private static bool TryResolveSvgFilter(
@@ -418,38 +385,6 @@ public static partial class OfficeSvgDrawingReader {
             context = ResolvePaintContext(ancestor, context, paintServers, ref unsupported);
         }
         return ResolvePaintContext(definition, context, paintServers, ref unsupported);
-    }
-
-    private static bool TryResolveUserSpaceMaskRegion(
-        XElement maskElement,
-        double width,
-        double height,
-        double viewX,
-        double viewY,
-        out double x,
-        out double y,
-        out double regionWidth,
-        out double regionHeight) {
-        x = viewX - width * 0.1D;
-        y = viewY - height * 0.1D;
-        regionWidth = width * 1.2D;
-        regionHeight = height * 1.2D;
-        if (maskElement.Attribute("x") != null) {
-            if (!TryViewportLength(maskElement.Attribute("x")!.Value, width, out x, out bool percentage)) return false;
-            if (percentage) x += viewX;
-        }
-        if (maskElement.Attribute("y") != null) {
-            if (!TryViewportLength(maskElement.Attribute("y")!.Value, height, out y, out bool percentage)) return false;
-            if (percentage) y += viewY;
-        }
-        if (maskElement.Attribute("width") != null
-            && !TryViewportLength(maskElement.Attribute("width")!.Value, width, out regionWidth, out _)) return false;
-        if (maskElement.Attribute("height") != null
-            && !TryViewportLength(maskElement.Attribute("height")!.Value, height, out regionHeight, out _)) return false;
-
-        x -= viewX;
-        y -= viewY;
-        return regionWidth > 0D && regionHeight > 0D;
     }
 
     private static OfficeDrawing ClipMaskToRegion(

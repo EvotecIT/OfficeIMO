@@ -59,7 +59,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CheckCancellation();
             if (IsFloatValue(item.Value.GetValue("float")) || HtmlRenderStyleResolver.ResolveLegacyFloatSide(item.Key) != null
                 || _computedStyles.TryGetPseudoStyle(item.Key, HtmlPseudoElementKind.FirstLetter, out HtmlComputedStyle letter)
-                    && IsFloatValue(letter.GetValue("float"))) {
+                    && FloatsFirstLetter(letter)) {
                 _mayHaveFloatingElements = true;
                 return true;
             }

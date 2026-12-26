@@ -167,6 +167,7 @@ OfficeIMO.Html.Css.HtmlCssMathExpressionKind
 OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Add = 1 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
 OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Calc = 5 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
 OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Clamp = 8 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
+OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Function = 9 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
 OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Divide = 4 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
 OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Literal = 0 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
 OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Max = 7 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind

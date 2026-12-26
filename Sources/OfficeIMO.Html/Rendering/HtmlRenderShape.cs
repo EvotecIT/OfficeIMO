@@ -6,7 +6,7 @@ namespace OfficeIMO.Html;
 /// Positioned vector shape produced by HTML paint preparation.
 /// </summary>
 public sealed class HtmlRenderShape : HtmlRenderVisual {
-    private readonly OfficeShape _shape;
+    private OfficeShape _shape;
     // Boxed: the four sides are larger than the rest of the visual, and few of its many copies have them.
     private readonly object? _fragmentSideBorders;
 
@@ -117,6 +117,12 @@ public sealed class HtmlRenderShape : HtmlRenderVisual {
 
     /// <summary>Owned immutable geometry for internal readers; clone it before editing.</summary>
     internal OfficeShape InnerShape => _shape;
+
+    internal HtmlRenderShape MapColors(Func<OfficeColor, OfficeColor> map) {
+        var mapped = new HtmlRenderShape(this, X, Y, PaintOrder, LayoutY, CollapsedBorderBoundaryY) { _shape = _shape.Clone() };
+        mapped._shape.MapColors(map);
+        return CopyStackingContextTo(mapped);
+    }
 
     internal override HtmlRenderVisual TranslateCore(double offsetX, double offsetY, int paintOrder) =>
         new HtmlRenderShape(this, X + offsetX, Y + offsetY, paintOrder, LayoutY + offsetY, CollapsedBorderBoundaryY + offsetY);

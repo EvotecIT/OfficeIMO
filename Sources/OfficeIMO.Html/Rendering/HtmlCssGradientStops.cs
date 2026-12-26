@@ -33,7 +33,7 @@ internal sealed class HtmlCssGradientStops {
         definition = null;
         stopLimitExceeded = false;
         int stopCount = arguments.Count - startIndex;
-        if (stopCount < 2) return false;
+        if (stopCount < 1) return false;
         if (stopCount > maximumStops) {
             stopLimitExceeded = true;
             return false;
@@ -49,6 +49,8 @@ internal sealed class HtmlCssGradientStops {
                 return false;
             }
         }
+        // One colour with two positions is a gradient too: a common way to write a solid image.
+        if (stops.Count < 2) return false;
         definition = new HtmlCssGradientStops(stops.AsReadOnly(), maximumStops);
         return true;
     }
@@ -64,7 +66,7 @@ internal sealed class HtmlCssGradientStops {
         definition = null;
         stopLimitExceeded = false;
         int stopCount = arguments.Count - startIndex;
-        if (stopCount < 2) return false;
+        if (stopCount < 1) return false;
         var stops = new List<HtmlCssGradientStop>(stopCount);
         for (int index = 0; index < stopCount; index++) {
             if (!TryParseConicColorStop(arguments[index + startIndex], out OfficeColor color, out string? firstPosition, out string? secondPosition)) return false;
@@ -75,6 +77,8 @@ internal sealed class HtmlCssGradientStops {
                 return false;
             }
         }
+        // One colour with two positions is a gradient too: a common way to write a solid image.
+        if (stops.Count < 2) return false;
         definition = new HtmlCssGradientStops(stops.AsReadOnly(), maximumStops);
         return true;
     }

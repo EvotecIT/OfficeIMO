@@ -283,6 +283,11 @@ internal static class HtmlRenderCssValues {
         return normalized.Length == 0 ? fallback : normalized;
     }
 
+    /// <summary>Parses a finite plain CSS number.</summary>
+    internal static bool TryNumber(string value, out double number) =>
+        OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out number)
+        && IsFinite(number);
+
     internal static IReadOnlyList<string> FontFamilyNames(string? value) {
         IReadOnlyList<string> parts = SplitTopLevelCommas(value);
         if (parts.Count == 0) return Array.Empty<string>();
