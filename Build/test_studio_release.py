@@ -212,7 +212,10 @@ class WorkflowTests(unittest.TestCase):
                                   "${{ inputs.execute && 'submit' || 'check' }}": "submit"}.items():
             self.assertIn(expression, name)
             name = name.replace(expression, value)
-        with mock.patch.object(studio_release, "gh_json", return_value=[{"displayTitle": name}]):
+        run_of = {"status": "completed", "conclusion": "success", "html_url": ""}
+        pages = [{"workflow_runs": [{**run_of, "display_title": "Studio catalogs: Studio-v0.1.21 all submit"}]},
+                 {"workflow_runs": [{**run_of, "display_title": name}]}]
+        with mock.patch.object(studio_release, "gh_json", return_value=pages):
             self.assertEqual(("winget", "store"), studio_release.catalog_runs("Studio-v0.1.20")[0]["channels"])
 
 

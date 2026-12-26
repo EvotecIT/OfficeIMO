@@ -262,7 +262,8 @@ def winget_state(version):
     """Returns `published`, the address of an open pull request, or an empty string."""
     if gh_json("api", f"{WINGET}/{version}", missing_ok=True) is not None:
         return "published"
-    query = f'repo:microsoft/winget-pkgs is:pr is:open in:title "EvotecIT.OfficeIMO.Studio" "{version}"'
+    # Titles name the package ID or the product, such as "Add OfficeIMO Studio 0.1.9769". Both contain these words.
+    query = f'repo:microsoft/winget-pkgs is:pr is:open in:title OfficeIMO Studio "{version}"'
     found = gh_json("api", "-X", "GET", "search/issues", "-f", f"q={query}")
     if found["incomplete_results"]:
         raise RuntimeError("GitHub did not finish the search for WinGet pull requests")
@@ -288,8 +289,10 @@ def website_is_current(release, delivery):
 
 def catalog_runs(tag):
     """Submissions of this release, newest first. The run name holds the tag, the channel and `submit` or `check`."""
-    runs = gh_json("run", "list", "--repo", REPOSITORY, "--workflow", CATALOGS, "--event", "workflow_dispatch",
-                   "--limit", "100", "--json", "displayTitle,status,conclusion,url")
+    pages = gh_json("api", "--paginate", "--slurp",
+                    f"repos/{REPOSITORY}/actions/workflows/{CATALOGS}/runs?event=workflow_dispatch&per_page=100")
+    runs = [{"displayTitle": run["display_title"], "status": run["status"], "conclusion": run["conclusion"],
+             "url": run["html_url"]} for page in pages for run in page["workflow_runs"]]
     submissions = []
     for run in runs:
         match = re.fullmatch(r"Studio catalogs: (Studio-v[\d.]+) (all|winget|store) (submit|check)", run["displayTitle"])
