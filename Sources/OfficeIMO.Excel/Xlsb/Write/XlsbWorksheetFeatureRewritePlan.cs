@@ -18,32 +18,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbRecordBlockEdit[] created = Array.Empty<XlsbRecordBlockEdit>();
                 if (XlsbWriteLoss.TryWrite(code, context.Sheet, () => created = create().ToArray())) edits.AddRange(created);
             }
-            OfficeXmlNode sourceExtensions = source.FeatureElements.FirstOrDefault(static element =>
-                element.Is(Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "extLst"));
-            // Ordinary and Excel 2010 rules share their priorities, so they change together.
-            if (!XlsbWorksheetFeatureProjector.Matches(worksheet, source, "conditionalFormatting")
-                || !XlsbFutureRecord.Matches(worksheet, sourceExtensions, XlsbExtendedConditionalFormattingWriter.ElementName)) {
-                Edit(XlsbWriteLoss.Codes.ConditionalFormatting, () => {
-                    if (source.HasUnprojectedConditionalFormatting) {
-                        throw new NotSupportedException(
-                            $"Native XLSB rewriting cannot change conditional formatting on worksheet '{context.Sheet.Name}' because it also holds conditional formatting that is kept as native records. Save as .xlsx to retain that change.");
-                    }
-                    var links = new HashSet<Guid>();
-                    IReadOnlyList<XlsbGeneratedRecord> extended = XlsbExtendedConditionalFormattingWriter.Create(context, links);
-                    return new[] {
-                        new XlsbRecordBlockEdit(XlsbWorksheetConditionalFormattingWriter.BrtBeginConditionalFormatting,
-                            XlsbWorksheetConditionalFormattingWriter.BrtEndConditionalFormatting, XlsbWorksheetConditionalFormattingWriter.Create(context, links)),
-                        new XlsbRecordBlockEdit(XlsbExtendedConditionalFormattingWriter.BrtBeginConditionalFormattings, XlsbFutureRecord.BrtFRTEnd, extended)
-                    };
-                });
-            }
-            if (!XlsbFutureRecord.Matches(worksheet, sourceExtensions, XlsbSparklineCodec.ElementName)) {
-                Edit(XlsbWriteLoss.Codes.Sparkline, () => {
-                    if (source.HasUnprojectedSparklines) {
-                        throw new NotSupportedException($"Native XLSB rewriting cannot change the sparklines of worksheet '{context.Sheet.Name}' because some of them are kept as native records.");
-                    }
-                    return new[] { new XlsbRecordBlockEdit(XlsbSparklineCodec.BrtBeginSparklineGroups, XlsbFutureRecord.BrtFRTEnd, XlsbSparklineCodec.Create(context)) };
-                });
+            foreach (string code in FormulaFeatures) {
+                if (IsChanged(worksheet, source, code)) {
+                    Edit(code, () => {
+                        (context.Formulas as XlsbFormulaWriteContext)?.Kept.EnsureReplaced(context.Sheet, code);
+                        return CreateFormulaFeature(context, source, code);
+                    });
+                }
             }
             if (!XlsbWorksheetFeatureProjector.Matches(worksheet, source, XlsbPhoneticSettingsCodec.ElementName)) {
                 Edit(XlsbWriteLoss.Codes.Layout, () => new[] { new XlsbRecordBlockEdit(XlsbPhoneticSettingsCodec.BrtPhoneticInfo,
@@ -74,8 +55,67 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 Edit(XlsbWriteLoss.Codes.IgnoredError, () => new[] { new XlsbRecordBlockEdit(XlsbWorksheetIgnoredErrorWriter.BrtBeginCellIgnoreECs,
                     XlsbWorksheetIgnoredErrorWriter.BrtEndCellIgnoreECs, XlsbWorksheetIgnoredErrorWriter.Create(context)) });
             }
-            if (!XlsbWorksheetFeatureProjector.Matches(worksheet, source, "dataValidations")) {
-                Edit(XlsbWriteLoss.Codes.DataValidation, () => {
+            return edits;
+        }
+
+        /// <summary>The features whose records hold formulas, by the code of their loss.</summary>
+        internal static readonly string[] FormulaFeatures = {
+            XlsbWriteLoss.Codes.ConditionalFormatting, XlsbWriteLoss.Codes.Sparkline, XlsbWriteLoss.Codes.DataValidation
+        };
+
+        /// <summary>The feature that a formula record belongs to; for one in a future-record block, the record that opens the block's collection.</summary>
+        internal static string? FeatureOf(int recordType) => recordType switch {
+            XlsbWorksheetConditionalFormattingWriter.BrtBeginCFRule or XlsbWorksheetConditionalFormattingWriter.BrtCFVO
+                or XlsbExtendedConditionalFormattingWriter.BrtBeginConditionalFormattings => XlsbWriteLoss.Codes.ConditionalFormatting,
+            XlsbSparklineCodec.BrtBeginSparklineGroups => XlsbWriteLoss.Codes.Sparkline,
+            XlsbWorksheetDataValidationWriter.BrtDVal => XlsbWriteLoss.Codes.DataValidation,
+            _ => null
+        };
+
+        /// <summary>Whether the worksheet's collection of a feature differs from the loaded one, so that the save writes it anew.</summary>
+        internal static bool IsChanged(OfficeXmlNode worksheet, XlsbSheet source, string feature) {
+            OfficeXmlNode sourceExtensions = source.FeatureElements.FirstOrDefault(static element =>
+                element.Is(Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "extLst"));
+            return feature switch {
+                // Ordinary and Excel 2010 rules share their priorities, so they change together.
+                XlsbWriteLoss.Codes.ConditionalFormatting => !XlsbWorksheetFeatureProjector.Matches(worksheet, source, "conditionalFormatting")
+                    || !XlsbFutureRecord.Matches(worksheet, sourceExtensions, XlsbExtendedConditionalFormattingWriter.ElementName),
+                XlsbWriteLoss.Codes.Sparkline => !XlsbFutureRecord.Matches(worksheet, sourceExtensions, XlsbSparklineCodec.ElementName),
+                _ => !XlsbWorksheetFeatureProjector.Matches(worksheet, source, "dataValidations")
+            };
+        }
+
+        /// <summary>Why the edits of a feature can't be written, or null when they can or there are none.</summary>
+        internal static string? FindRefusal(XlsbWorksheetFeatureContext context, XlsbSheet source, string feature) {
+            if (!IsChanged(context.WorksheetMarkup, source, feature)) return null;
+            try {
+                CreateFormulaFeature(context, source, feature);
+                return null;
+            } catch (NotSupportedException exception) {
+                return exception.Message;
+            }
+        }
+
+        private static XlsbRecordBlockEdit[] CreateFormulaFeature(XlsbWorksheetFeatureContext context, XlsbSheet source, string feature) {
+            switch (feature) {
+                case XlsbWriteLoss.Codes.ConditionalFormatting:
+                    if (source.HasUnprojectedConditionalFormatting) {
+                        throw new NotSupportedException(
+                            $"Native XLSB rewriting cannot change conditional formatting on worksheet '{context.Sheet.Name}' because it also holds conditional formatting that is kept as native records. Save as .xlsx to retain that change.");
+                    }
+                    var links = new HashSet<Guid>();
+                    IReadOnlyList<XlsbGeneratedRecord> extended = XlsbExtendedConditionalFormattingWriter.Create(context, links);
+                    return new[] {
+                        new XlsbRecordBlockEdit(XlsbWorksheetConditionalFormattingWriter.BrtBeginConditionalFormatting,
+                            XlsbWorksheetConditionalFormattingWriter.BrtEndConditionalFormatting, XlsbWorksheetConditionalFormattingWriter.Create(context, links)),
+                        new XlsbRecordBlockEdit(XlsbExtendedConditionalFormattingWriter.BrtBeginConditionalFormattings, XlsbFutureRecord.BrtFRTEnd, extended)
+                    };
+                case XlsbWriteLoss.Codes.Sparkline:
+                    if (source.HasUnprojectedSparklines) {
+                        throw new NotSupportedException($"Native XLSB rewriting cannot change the sparklines of worksheet '{context.Sheet.Name}' because some of them are kept as native records.");
+                    }
+                    return new[] { new XlsbRecordBlockEdit(XlsbSparklineCodec.BrtBeginSparklineGroups, XlsbFutureRecord.BrtFRTEnd, XlsbSparklineCodec.Create(context)) };
+                default:
                     if (source.HasUndecodedDataValidations) {
                         throw new NotSupportedException($"Native XLSB rewrite cannot change the data validations of worksheet '{context.Sheet.Name}' because some of its existing validations could not be decoded.");
                     }
@@ -84,9 +124,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     }
                     return new[] { new XlsbRecordBlockEdit(XlsbWorksheetDataValidationWriter.BrtBeginDVals,
                         XlsbWorksheetDataValidationWriter.BrtEndDVals, XlsbWorksheetDataValidationWriter.Create(context)) };
-                });
             }
-            return edits;
         }
     }
 }

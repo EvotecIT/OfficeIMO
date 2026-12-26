@@ -160,6 +160,61 @@ public sealed class ExcelXlsbLoadedRelatedPartsTests {
         Assert.Contains("Rate*2</", reader.ReadToEnd());
     }
 
+    [Theory]
+    [InlineData("conditional formatting")]
+    [InlineData("validation")]
+    [InlineData("table column")]
+    public void A_name_goes_together_with_the_only_feature_that_used_it(string feature) {
+        const string rejected = "LET(x,1,x+4)";
+        using ExcelDocument created = Load(CreateSource());
+        ExcelSheet data = created["Data"];
+        AddContent(data, "Codes");
+        created.SetNamedRange("Rate", "'Data'!$A$1", save: false);
+        Use(created, "Rate>1");
+        byte[] source = Save(created);
+
+        using ExcelDocument removed = Load(source);
+        Clear(removed);
+        Assert.True(removed.RemoveNamedRange("Rate"));
+        Assert.Null(Load(Save(removed)).GetNamedRange("Rate"));
+
+        // An edit that can't be written leaves the loaded formula in the file, so its name stays too.
+        using ExcelDocument refused = Load(source);
+        Clear(refused);
+        Use(refused, rejected);
+        Assert.True(refused.RemoveNamedRange("Rate"));
+        using ExcelDocument reported = Load(refused.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report }));
+        if (feature == "validation") {
+            // Validations are left out one by one, so nothing goes back to the loaded one.
+            Assert.Null(reported.GetNamedRange("Rate"));
+            return;
+        }
+        Assert.NotNull(reported.GetNamedRange("Rate"));
+        using var archive = new ZipArchive(new MemoryStream(reported.ToBytes(ExcelFileFormat.Xlsx)), ZipArchiveMode.Read);
+        string part = feature == "table column" ? "xl/tables/" : "xl/worksheets/sheet";
+        Assert.Contains(archive.Entries.Where(entry => entry.FullName.StartsWith(part, StringComparison.Ordinal)), static entry => {
+            using var reader = new StreamReader(entry.Open());
+            return reader.ReadToEnd().Contains(">Rate&gt;1<");
+        });
+
+        void Use(ExcelDocument document, string formula) {
+            ExcelSheet sheet = document["Data"];
+            if (feature == "conditional formatting") sheet.Range("A1:A5").ConditionalFormat().Formula(formula, OfficeColor.Red);
+            if (feature == "validation") sheet.Range("A1:A5").Validation().CustomFormula(formula);
+            if (feature == "table column") {
+                sheet.Table("Codes").CalculatedColumn("Count", formula);
+                sheet.Cell(11, 2).Value(3d);
+            }
+        }
+
+        void Clear(ExcelDocument document) {
+            ExcelSheet sheet = document["Data"];
+            if (feature == "conditional formatting") sheet.ClearConditionalFormatting();
+            if (feature == "validation") sheet.RemoveDataValidations();
+            if (feature == "table column") sheet.Table("Codes").ClearCalculatedColumn("Count");
+        }
+    }
+
     [Fact]
     public void Notes_that_a_loaded_xlsb_cannot_take_are_reported() {
         using ExcelDocument created = Load(CreateSource());

@@ -20,7 +20,7 @@ internal sealed class XlsbSheetStructure {
     internal Dictionary<string, string> PartNames { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, string> NewCodeNames { get; } = new(StringComparer.Ordinal);
     internal bool Changed { get; }
-    internal IReadOnlyDictionary<string, string> KeptTables { get; }
+    internal XlsbKeptContent Kept { get; }
     internal XlsbDefinedNameRewrite Names { get; }
     internal XlsbExternalLinkTable ExternalLinks { get; }
     internal XlsbSourceFormulas SourceFormulas { get; }
@@ -28,9 +28,9 @@ internal sealed class XlsbSheetStructure {
 
     /// <param name="document">The workbook being saved.</param>
     /// <param name="source">The workbook as it was loaded.</param>
-    /// <param name="keptTables">Worksheets that keep their loaded tables because the changes to them can't be written, with the reason.</param>
-    internal XlsbSheetStructure(ExcelDocument document, XlsbWorkbook source, IReadOnlyDictionary<string, string>? keptTables = null) {
-        KeptTables = keptTables ?? new Dictionary<string, string>();
+    /// <param name="kept">Edited content that stays as it was loaded, because the edit can't be written.</param>
+    internal XlsbSheetStructure(ExcelDocument document, XlsbWorkbook source, XlsbKeptContent? kept = null) {
+        Kept = kept ?? new XlsbKeptContent();
         _source = source; Bindings = document.NativeXlsbPreservation.ReadCurrent(document);
         // The workbook view's active and first tab, set by activation or by hiding the active sheet, are written over
         // the source view record; other view settings keep their source values.
@@ -42,7 +42,7 @@ internal sealed class XlsbSheetStructure {
             throw new NotSupportedException("Native XLSB requires a nonempty collection of uniquely named sheets.");
         ExternalLinks = XlsbExternalLinkTable.Create(document, source);
         SourceFormulas = new XlsbSourceFormulas(source, Bindings, ExternalLinks);
-        Names = new XlsbDefinedNameRewrite(document, source, Bindings, Map, KeptTables, SourceFormulas);
+        Names = new XlsbDefinedNameRewrite(document, source, Bindings, Map, Kept, SourceFormulas);
         Changed = Names.HasRemoved || _activeTab.HasValue || _firstSheet.HasValue || Bindings.Count != source.Sheets.Count || Bindings.Any(binding => binding.Original == null || binding.Original.NativeIndex != binding.Index
             || binding.Name != binding.Original.Name || binding.State != source.Sheets[binding.Original.NativeIndex].State);
         BindNames();

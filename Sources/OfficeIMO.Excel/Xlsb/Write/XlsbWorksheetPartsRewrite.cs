@@ -115,7 +115,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var tableParts = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             var tablePartNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Table, _sheet, () => {
-                _formulas.EnsureTablesChange(_sheet);
+                _formulas.Kept.EnsureReplaced(_sheet, XlsbWriteLoss.Codes.Table);
                 XlsbWorksheetTableWriter.Rewrite(new XlsbWorksheetFeatureContext(_document, _sheet, _formulas, parts: null),
                     XlsbWorksheetTableProjector.Pair(_sheet, _source), tableParts, tablePartNames);
                 if (!ChangesTableList(_document, _sheet, _source, _workbook, _formulas, out HashSet<string> keptIds, out removed)) return;

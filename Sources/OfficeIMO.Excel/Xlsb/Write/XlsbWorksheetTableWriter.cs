@@ -52,7 +52,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private static readonly string[] StyleAttributes = { "name", "showFirstColumn", "showLastColumn", "showRowStripes", "showColumnStripes" };
 
         internal static void Append(XlsbWorksheetFeatureRecords records, XlsbWorksheetFeatureContext context) {
-            (context.Formulas as XlsbFormulaWriteContext)?.EnsureTablesChange(context.Sheet);
+            (context.Formulas as XlsbFormulaWriteContext)?.Kept.EnsureReplaced(context.Sheet, XlsbWriteLoss.Codes.Table);
             records.TableParts.AddRange(Create(context));
         }
 
@@ -147,7 +147,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>Refuses to remove a table that a formula or a pivot table kept by the save still uses.</summary>
         internal static void EnsureRemovable(Model.XlsbTable table, ExcelDocument document, Model.XlsbWorkbook workbook, XlsbFormulaWriteContext formulas, string sheetName) {
-            string? user = XlsbKeptFormulas.FindTables(document, workbook, formulas.Names, formulas.KeptTables, formulas.SourceFormulas).Contains(table.Id) ? "formulas in the source refer to it"
+            string? user = XlsbKeptFormulas.FindTables(document, workbook, formulas.Names, formulas.Kept, formulas.SourceFormulas).Contains(table.Id) ? "formulas in the source refer to it"
                 : XlsbPivotCacheTable.IsSource(document, table.DisplayName) ? "a pivot table takes its data from it" : null;
             if (user != null) throw new NotSupportedException($"Native XLSB rewriting cannot remove table '{table.DisplayName}' from worksheet '{sheetName}' because {user}; save as .xlsx to retain that change.");
         }
