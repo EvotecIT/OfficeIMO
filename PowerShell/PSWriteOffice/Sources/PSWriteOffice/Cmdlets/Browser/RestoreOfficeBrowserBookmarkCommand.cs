@@ -7,8 +7,11 @@ namespace PSWriteOffice.Cmdlets.Browser;
 /// <summary>Puts bookmarks into a browser profile, or makes a file the browser imports.</summary>
 /// <para>Chrome, Edge, Brave, Opera, Vivaldi and other Chromium profiles are written directly. The browser must be closed, and its
 /// previous file stays in the profile under a new name. Firefox and Safari profiles are never changed: the command writes
-/// -ImportFilePath and NextStep in the result says how to import it. The same happens when a Chromium browser keeps its bookmarks only
-/// encrypted.</para>
+/// -ImportFilePath and NextStep in the result says how to import it. The same happens when the
+/// encrypted copy a Chromium browser keeps of its bookmarks is newer than the plain file, or the only one.</para>
+/// <para>Importing an .html file only ever adds. A file made with -Mode Merge may hold only the bookmarks the browser is missing, so keep
+/// the ones it has. To replace them, make the file with -Mode Replace, export the browser's bookmarks as a backup, and only then
+/// delete them and import the file.</para>
 /// <para>The command asks for confirmation. -WhatIf shows how many items would be added and removed, and -PlanOnly returns them.
 /// Browser sync can undo a restore or copy it to other devices, so pause sync before -Mode Replace. Only bookmarks are restored.
 /// History, passwords, cookies and other data are not.</para>
@@ -40,8 +43,9 @@ public sealed class RestoreOfficeBrowserBookmarkCommand : OfficeBrowserCmdlet {
     public BrowserProfile Profile { get; set; } = null!;
 
     /// <summary>Merge adds what the profile doesn't have. Replace also removes the other bookmarks of a Chromium profile, except those
-    /// the browser keeps for a signed-in account. For Firefox, only an import file with the extension .jsonlz4 or .json replaces
-    /// bookmarks. An .html import file only ever adds, in every browser, so delete the old bookmarks in the browser first.</summary>
+    /// the browser keeps for a signed-in account. For Firefox it makes a .jsonlz4 or .json file whose restore
+    /// deletes the bookmarks Firefox has. An .html import file only ever adds: keep the browser's bookmarks after Merge, because the
+    /// file may not have them. Delete them only for a file made with Replace, and after exporting a backup.</summary>
     [Parameter]
     public BrowserRestoreMode Mode { get; set; } = BrowserRestoreMode.Merge;
 

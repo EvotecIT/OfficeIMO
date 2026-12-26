@@ -54,7 +54,12 @@ $result = $saved | Restore-OfficeBrowserBookmark -Profile $target -ImportFilePat
 $result.NextStep
 ```
 
-An HTML import only ever adds. To replace the bookmarks in Firefox, use `-Mode Replace` with an `-ImportFilePath` that ends in `.jsonlz4`. In Safari, delete the old bookmarks first.
+Some Chromium profiles can't be written directly either: those whose encrypted copy of the bookmarks is newer than the plain `Bookmarks` file, or is the only one. The command then asks for `-ImportFilePath` and writes an HTML file in both modes. Import it in the browser's settings, as `NextStep` says.
+
+**An HTML import only ever adds.** A file made with `-Mode Merge`, the default, may hold only the bookmarks the browser is missing, so keep the ones it has. To replace bookmarks:
+
+- **Firefox:** use `-Mode Replace` with an `-ImportFilePath` that ends in `.jsonlz4`. Restoring that file in Firefox deletes the bookmarks it has, so make a backup in Firefox first.
+- **Safari, and Chromium profiles that need an import file:** make the file with `-Mode Replace`, export the browser's bookmarks as a backup, and only then delete them and import the file.
 
 The [recipe](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Workflows/Recipe-MoveBrowserBookmarks.ps1) runs the whole move with two made-up profiles.
 

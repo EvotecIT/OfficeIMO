@@ -370,7 +370,9 @@ public sealed class BrowserProfileTests {
         Assert.Contains(merge.Diagnostics, diagnostic => diagnostic.Message.Contains("can end up twice. An older copy in the profile has 1 of them"));
         BrowserRestoreReport merged = merge.Apply();
         Assert.Equal(new[] { "Known", "New", "Has it" }.OrderBy(title => title), BrowserBookmarks.Load(merged.OutputPath!).GetBookmarks().Select(bookmark => bookmark.Title).OrderBy(title => title));
+        Assert.StartsWith("In Firefox", merged.NextStep);
         Assert.Contains("Import Bookmarks from HTML", merged.NextStep);
+        Assert.Contains(merge.Diagnostics, diagnostic => diagnostic.Message.Contains("Don't delete those"));
 
         BrowserRestorePlan replace = firefox.PlanRestore(source, new BrowserRestoreOptions { Mode = BrowserRestoreMode.Replace, ImportFilePath = folder.At("replace.jsonlz4") });
         Assert.Equal(BrowserRestoreMethod.ImportFile, replace.Method);
@@ -384,9 +386,15 @@ public sealed class BrowserProfileTests {
         Assert.Equal(planned.Length, replaced.ItemsWritten);
 
         BrowserRestoreReport toSafari = safari.PlanRestore(source, new BrowserRestoreOptions { ImportFilePath = folder.At("safari.html") }).Apply();
+        Assert.Contains(toSafari.Diagnostics, diagnostic => diagnostic.Message.Contains("only the bookmarks the browser is missing") && diagnostic.Message.Contains("Don't delete those"));
+        // Only a file with everything may be imported after the old bookmarks are gone, and never without a backup.
+        BrowserRestoreReport replaceSafari = safari.PlanRestore(source, new BrowserRestoreOptions { Mode = BrowserRestoreMode.Replace, ImportFilePath = folder.At("safari-replace.html") }).Apply();
+        Assert.Equal(3, BrowserBookmarks.Load(replaceSafari.OutputPath!).GetBookmarks().Count);
+        Assert.Contains("as a backup and delete them", replaceSafari.NextStep);
+        Assert.Contains(replaceSafari.Diagnostics, diagnostic => diagnostic.Message.Contains("as a backup, then delete them"));
         Assert.Equal(new[] { "New", "Has it" }.OrderBy(title => title), BrowserBookmarks.Load(toSafari.OutputPath!).GetBookmarks().Select(bookmark => bookmark.Title).OrderBy(title => title));
         Assert.Equal(before, before.Where(File.Exists));
-        Assert.Equal(before.Length + 3, Directory.GetFiles(folder.Root, "*", SearchOption.AllDirectories).Length);
+        Assert.Equal(before.Length + 4, Directory.GetFiles(folder.Root, "*", SearchOption.AllDirectories).Length);
     }
 
     [Theory]
