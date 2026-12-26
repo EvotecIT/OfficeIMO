@@ -10,6 +10,7 @@ public static partial class MarkdownPdfConverterExtensions {
         private readonly HashSet<string> _registered = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _missing = new HashSet<string>(StringComparer.Ordinal);
         private readonly MarkdownPdfExportOptions _options;
+        private readonly MarkdownHeadingCatalog _headings;
 
         /// <summary>Export options of the conversion this context belongs to.</summary>
         internal MarkdownPdfExportOptions Options => _options;
@@ -31,6 +32,8 @@ public static partial class MarkdownPdfConverterExtensions {
 
         internal AnchorContext(MarkdownDocument document, IReadOnlyList<IMarkdownBlock> blocks, MarkdownPdfExportOptions options) {
             _options = options;
+            // One catalog for the whole export: the document builds a new one for each anchor it is asked for.
+            _headings = document.GetBlocksAndHeadingSlugs(cancellationToken: options.CancellationToken).HeadingCatalog;
             foreach (IMarkdownBlock block in blocks) {
                 if (!(block is MarkdownObject root)) continue;
                 var stack = new Stack<(MarkdownObject Node, IMarkdownBlock Owner, bool Flattened)>();
@@ -46,7 +49,7 @@ public static partial class MarkdownPdfConverterExtensions {
                     if (!entry.Flattened && node is IMarkdownBlock childBlock &&
                         !renderedWithOwner && !(node is ParagraphBlock && node.Parent is ListItem)) owner = childBlock;
                     string? identifier = node.Attributes.ElementId;
-                    if (node is HeadingBlock heading) Add(owner, document.GetHeadingAnchor(heading));
+                    if (node is HeadingBlock heading) Add(owner, GetHeadingAnchor(heading));
                     if (node is FootnoteDefinitionBlock note) Add(owner, "fn:" + note.Label);
                     Add(owner, identifier);
                     if (node is HtmlRawInline html && TryGetInlineAnchor(html.Html, out string? inlineAnchor)) Add(owner, inlineAnchor);
@@ -57,6 +60,8 @@ public static partial class MarkdownPdfConverterExtensions {
                 }
             }
         }
+
+        internal string GetHeadingAnchor(HeadingBlock heading) => _headings.GetHeadingAnchor(heading);
 
         private void Add(IMarkdownBlock owner, string? name) {
             if (string.IsNullOrWhiteSpace(name)) return;

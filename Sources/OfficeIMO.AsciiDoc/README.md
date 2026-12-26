@@ -86,6 +86,7 @@ Unchanged line slices have exact positions. Heading-level offsets, inline condit
 ## Current limits
 
 - The native parser and writer do not use external packages or executables.
+- Resolving attribute references reads and copies at most 256 million characters for one document, or four times `MaxOutputLength` when that is set above 64 million.
 - Parsing never reads includes or executes registered directives. Only the explicit processor can do so, under caller-supplied policy and hard limits.
 - The built-in include resolver is root-confined and rejects remote, absolute, traversal, and symbolic-link escape by default.
 - The implementation does not claim every Asciidoctor substitution, macro, extension, advanced table layout, or rendering behavior.

@@ -1871,6 +1871,8 @@ internal static partial class PdfWriter {
                 while (nextBreakpoint < breakpoints.Length && breakpoints[nextBreakpoint] <= position) nextBreakpoint++;
                 for (int index = nextBreakpoint; index <= breakpoints.Length; index++) {
                     int candidate = index < breakpoints.Length ? breakpoints[index] : token.Length;
+                    // Every later candidate is longer still.
+                    if (IsFarTooWide(candidate - position, maxWidthForChunk)) break;
                     string chunkText = token.Substring(position, candidate - position);
                     if (chunkText.Length == 0) {
                         continue;
@@ -1933,6 +1935,17 @@ internal static partial class PdfWriter {
                     currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing)
                 + (position == 0 && !startOnFreshLine ? MeasureLongTokenBoundary(text) : 0D);
 
+            // Measuring all the remaining text for every line takes too long in a long token. A start of it that is much
+            // wider than the line tells that it doesn't fit.
+            bool IsFarTooWide(int length, double availableWidth) {
+                for (int probe = 256; probe < length; probe *= 2) {
+                    int end = position + probe;
+                    if (char.IsHighSurrogate(token[end - 1])) end--;
+                    if (MeasurePlannedChunk(token.Substring(position, end - position)) > availableWidth * 2D + runFontSize) return true;
+                }
+                return false;
+            }
+
             bool TryPlanDelimiterBoundedWordGroup(double maxWidthForChunk, out string selectedText, out double selectedWidth) {
                 selectedText = string.Empty;
                 selectedWidth = 0D;
@@ -1974,7 +1987,7 @@ internal static partial class PdfWriter {
                 int segmentEnd = nextBreakpoint < breakpoints.Length ? breakpoints[nextBreakpoint] : token.Length;
 
                 if (segmentEnd < token.Length && segmentEnd > position + 1 && IsLongTokenDelimiterBreakChar(token[segmentEnd - 1]) &&
-                    IsValidTokenBreakIndex(token, segmentEnd - 1, boundaries)) {
+                    IsValidTokenBreakIndex(token, segmentEnd - 1, boundaries) && !IsFarTooWide(segmentEnd - position - 1, maxWidthForChunk)) {
                     string textWithoutTrailingDelimiter = token.Substring(position, segmentEnd - position - 1);
                     if (textWithoutTrailingDelimiter.Length > 0) {
                         double widthWithoutTrailingDelimiter = MeasurePlannedChunk(textWithoutTrailingDelimiter);
