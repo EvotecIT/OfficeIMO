@@ -38,6 +38,48 @@ public class VisioLegacyForeignDataTests {
         Assert.Equal(Pixel, Convert.FromBase64String(XDocument.Load(new MemoryStream(VisioLegacyRoutes.LoadXml(new MemoryStream(legacy.Value), family).Value.ToVdx().Value)).Descendants(Ns + "ForeignData").Single().Value));
     }
 
+    [Fact]
+    public void EmbeddedOfficeDocumentOfAPackageRelationshipSurvivesAnEdit() {
+        const string packageRelationship = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/package";
+        const string workbookType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        using var fixture = Fixture(false, false);
+        byte[] source = VisioLegacyRoutes.LoadXml(fixture, VisioPackageType.Drawing).Value.ToBytes();
+        string imagePart;
+        using (var archive = new ZipArchive(new MemoryStream(source)))
+            imagePart = Assert.Single(archive.Entries, entry => entry.FullName.StartsWith("visio/media/foreign", StringComparison.Ordinal)).FullName;
+        const string embedded = "visio/embeddings/Microsoft_Excel_Sheet1.xlsx";
+        byte[] workbook = { 0x50, 0x4B, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+        using var edited = new MemoryStream();
+        edited.Write(source, 0, source.Length);
+        using (var archive = new ZipArchive(edited, ZipArchiveMode.Update, leaveOpen: true)) {
+            archive.GetEntry(imagePart)!.Delete();
+            using (Stream part = archive.CreateEntry(embedded).Open()) part.Write(workbook, 0, workbook.Length);
+            PackageEntries.RewriteXml(archive, "[Content_Types].xml", root => {
+                XElement entry = root.Elements().Single(element => (string?)element.Attribute("PartName") == "/" + imagePart);
+                entry.SetAttributeValue("PartName", "/" + embedded);
+                entry.SetAttributeValue("ContentType", workbookType);
+            });
+            PackageEntries.RewriteXml(archive, "visio/pages/_rels/page1.xml.rels", root => {
+                XElement relationship = root.Elements().Single(element => ((string?)element.Attribute("Type"))!.EndsWith("/image", StringComparison.Ordinal));
+                relationship.SetAttributeValue("Type", packageRelationship);
+                relationship.SetAttributeValue("Target", "../embeddings/Microsoft_Excel_Sheet1.xlsx");
+            });
+        }
+
+        var document = VisioDocument.Load(new MemoryStream(edited.ToArray()));
+        document.Pages[0].Shapes[0].Text = "Edited";
+
+        using var saved = new ZipArchive(new MemoryStream(document.ToBytes()));
+        ZipArchiveEntry kept = Assert.Single(saved.Entries, entry => entry.FullName.StartsWith("visio/embeddings/", StringComparison.Ordinal));
+        Assert.EndsWith(".xlsx", kept.FullName);
+        using var bytes = new MemoryStream(); using (var stream = kept.Open()) stream.CopyTo(bytes);
+        Assert.Equal(workbook, bytes.ToArray());
+        Assert.Contains(PackageEntries.ReadXml(saved, "visio/pages/_rels/page1.xml.rels").Root!.Elements(), element =>
+            (string?)element.Attribute("Type") == packageRelationship && ((string?)element.Attribute("Target"))!.EndsWith(kept.Name, StringComparison.Ordinal));
+        Assert.Contains(PackageEntries.ReadXml(saved, "[Content_Types].xml").Root!.Elements(), element => (string?)element.Attribute("ContentType") == workbookType);
+        Assert.Contains(document.ToVdx().Report.Diagnostics, diagnostic => diagnostic.Code == "VDX_FOREIGN_PACKAGE");
+    }
+
     [Theory]
     [InlineData(VisioPackageType.Stencil, false)]
     [InlineData(VisioPackageType.Template, true)]

@@ -5,6 +5,8 @@ internal sealed class VisioForeignResource {
     internal string RelationshipId { get; set; } = string.Empty;
     internal string RelationshipType { get; set; } = string.Empty;
     internal string ContentType { get; set; } = string.Empty;
+    /// <summary>Extension of the stored part. A document embedded as a package keeps it, such as .xlsx.</summary>
+    internal string Extension { get; set; } = ".bin";
     internal byte[] Bytes { get; set; } = Array.Empty<byte>();
 }
 

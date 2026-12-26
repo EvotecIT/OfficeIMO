@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Visio"
+  ],
+  "description": "Visio drawings that embed an Office document, such as an Excel workbook, open and keep it when saved."
+}

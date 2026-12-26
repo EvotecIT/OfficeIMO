@@ -20,7 +20,9 @@ public partial class VisioDocument {
             OfficeOpcRelationship relationship = owner.GetRelationship(id);
             if (relationship.IsExternal) throw new NotSupportedException("External Visio foreign content is not loaded.");
             string type = relationship.Type;
-            if (!type.EndsWith("/image", StringComparison.Ordinal) && !type.EndsWith("/oleObject", StringComparison.Ordinal))
+            // An embedded Office document is a package of its own; other embedded objects are OLE storages.
+            bool embeddedPackage = type.EndsWith("/package", StringComparison.Ordinal);
+            if (!embeddedPackage && !type.EndsWith("/image", StringComparison.Ordinal) && !type.EndsWith("/oleObject", StringComparison.Ordinal))
                 throw new NotSupportedException("Unsupported Visio foreign content relationship: " + type);
             VisioPackagePart part = owner.Package.GetTargetPart(relationship);
             if (part.GetRelationships().Any()) throw new NotSupportedException("Foreign content with dependent package parts is outside the preservation profile.");
@@ -34,7 +36,10 @@ public partial class VisioDocument {
             using var hash = SHA256.Create();
             string remapped = "rIdForeign" + BitConverter.ToString(hash.ComputeHash(data)).Replace("-", "")
                 + BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(type + "\n" + part.ContentType))).Replace("-", "");
-            resources.Add(new VisioForeignResource { RelationshipId = remapped, RelationshipType = type, ContentType = part.ContentType, Bytes = data });
+            var resource = new VisioForeignResource { RelationshipId = remapped, RelationshipType = type, ContentType = part.ContentType, Bytes = data };
+            string extension = Path.GetExtension(part.Name);
+            if (embeddedPackage && extension.Length > 1) resource.Extension = extension;
+            resources.Add(resource);
             _loadedForeignParts.Add(part.Name);
             aliases.Add(id, remapped); rel!.SetAttributeValue(relNs + "id", remapped);
         }
@@ -72,7 +77,7 @@ public partial class VisioDocument {
             bool image = resource.RelationshipType.EndsWith("/image", StringComparison.Ordinal);
             string directory = image ? "media" : "embeddings";
             string target;
-            do { target = "/visio/" + directory + "/foreign" + index++.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".bin"; }
+            do { target = "/visio/" + directory + "/foreign" + index++.ToString(System.Globalization.CultureInfo.InvariantCulture) + resource.Extension; }
             while (owner.Package.PartExists(target));
             VisioPackagePart part = owner.Package.CreatePart(target, resource.ContentType);
             using (Stream stream = part.OpenWrite()) stream.Write(resource.Bytes, 0, resource.Bytes.Length);

@@ -44,6 +44,9 @@ internal static partial class VisioLegacyXmlCodec {
             OfficeOpcRelationship rel = owner.GetRelationship(id);
             if (rel.IsExternal) { report.Add("VDX_FOREIGN_DATA", "External foreign content cannot be embedded in legacy XML."); foreign.Remove(); continue; }
             VisioPackagePart part = owner.Package.GetTargetPart(rel);
+            if (rel.Type.EndsWith("/package", StringComparison.Ordinal))
+                report.Add("VDX_FOREIGN_PACKAGE", "The bytes of an embedded Office document are kept, but legacy XML does not mark them as a document package.",
+                    OfficeConversionLossKind.Approximation, (string?)foreign.Parent?.Attribute("ID"));
             using Stream input = part.OpenRead();
             using var output = new MemoryStream(); input.CopyTo(output);
             foreign.ReplaceNodes(Convert.ToBase64String(output.ToArray())); handled.Add(part.Name);
