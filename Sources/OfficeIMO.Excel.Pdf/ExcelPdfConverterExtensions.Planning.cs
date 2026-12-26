@@ -183,6 +183,12 @@ namespace OfficeIMO.Excel.Pdf {
                         }
                     }
                 }
+
+                foreach (WorksheetPdfExportPlan plan in exportPlans) {
+                    foreach (string? family in plan.ExportData.RichText?.Values.SelectMany(runs => runs).Select(run => run.FontFamily).Distinct() ?? []) {
+                        RegisterWorksheetFontCandidate(family, pdfOptions, registeredFamilies, registeredFontSlots, options, plan.SheetName);
+                    }
+                }
             }
 
             foreach (WorksheetPdfExportPlan plan in exportPlans) {

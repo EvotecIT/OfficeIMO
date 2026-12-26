@@ -90,9 +90,24 @@ namespace OfficeIMO.Excel.Pdf {
                 return GetLineHeight(size);
             }
 
+            /// <summary>The width of the widest line and the height of all lines, which break only where the text does.</summary>
+            public (double Width, double Height) MeasureLines(IReadOnlyList<CellTextPart> source) {
+                CellTextPart[] parts = NormalizeLineBreaks(source);
+                double width = 0D;
+                int start = 0;
+                foreach (string line in string.Concat(parts.Select(part => part.Text)).Split('\n')) {
+                    width = Math.Max(width, Measure(parts, start, start + line.Length));
+                    start += line.Length + 1;
+                }
+                return (width, GetWrappedHeight(parts, double.MaxValue));
+            }
+
+            private static CellTextPart[] NormalizeLineBreaks(IReadOnlyList<CellTextPart> source) =>
+                source.Select(part => new CellTextPart(part.Text.Replace("\r\n", "\n").Replace('\r', '\n'), part.Style)).ToArray();
+
             /// <summary>The height of the lines Excel's word wrap produces for a width in points.</summary>
             public double GetWrappedHeight(IReadOnlyList<CellTextPart> source, double width) {
-                CellTextPart[] parts = source.Select(part => new CellTextPart(part.Text.Replace("\r\n", "\n").Replace('\r', '\n'), part.Style)).ToArray();
+                CellTextPart[] parts = NormalizeLineBreaks(source);
                 string text = parts.Length == 1 ? parts[0].Text : string.Concat(parts.Select(part => part.Text));
                 double height = 0D;
                 int paragraph = 0;

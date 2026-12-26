@@ -16,7 +16,8 @@ namespace OfficeIMO.Excel.Pdf {
             if (GetTextRotation(style) is not int rotation) return measurer.GetLineHeight(parts);
             if (rotation == StackedTextRotation) return measurer.GetWrappedHeight(StackCellText(parts), double.MaxValue);
             double angle = Math.Abs(GetRotationDegrees(rotation)) * Math.PI / 180D;
-            return (measurer.Measure(parts) + 2D * WorksheetCellPaddingX) * Math.Sin(angle) + measurer.GetLineHeight(parts) * Math.Cos(angle);
+            (double width, double height) = measurer.MeasureLines(parts);
+            return (width + 2D * WorksheetCellPaddingX) * Math.Sin(angle) + height * Math.Cos(angle);
         }
 
         /// <summary>
@@ -90,8 +91,8 @@ namespace OfficeIMO.Excel.Pdf {
                 } else if (!stacked) {
                     double angle = degrees * Math.PI / 180D;
                     double cos = Math.Cos(angle), sin = Math.Abs(Math.Sin(angle));
-                    boxWidth = measurer.Measure(parts) + 2D * WorksheetCellPaddingX + 1D;
-                    boxHeight = measurer.GetLineHeight(parts);
+                    (boxWidth, boxHeight) = measurer.MeasureLines(parts);
+                    boxWidth += 2D * WorksheetCellPaddingX + 1D;
                     double boundsWidth = boxWidth * cos + boxHeight * sin, boundsHeight = boxWidth * sin + boxHeight * cos;
                     centerX = horizontal switch {
                         OfficeAlignment.Left => cellX + boundsWidth / 2D,
@@ -105,7 +106,6 @@ namespace OfficeIMO.Excel.Pdf {
                     };
                     clipLeft = Math.Min(clipLeft, centerX - boundsWidth / 2D);
                     clipRight = Math.Max(clipRight, centerX + boundsWidth / 2D);
-                    horizontal = OfficeAlignment.Center;
                     vertical = OfficeTextVerticalAlignment.Center;
                 }
 

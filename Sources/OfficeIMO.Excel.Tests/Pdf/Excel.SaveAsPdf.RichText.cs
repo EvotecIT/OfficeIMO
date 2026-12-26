@@ -92,6 +92,32 @@ public partial class Excel {
     }
 
     [Fact]
+    public void SaveAsPdf_SlantedCellKeepsEveryLine() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Lines");
+        ExcelCell cell = sheet.Cell(1, 1);
+        cell.Value("First\nSecond");
+        cell.TextRotation = 45;
+
+        using PdfPigDocument pdf = OpenWorksheetPdf(document);
+
+        string text = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value));
+        Assert.Contains("First", text, StringComparison.Ordinal);
+        Assert.Contains("Second", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ResolvesFontsUsedOnlyByRuns() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Fonts");
+        sheet.Cell(1, 1).RichText(new ExcelRichTextRun("plain "), new ExcelRichTextRun("special") { FontFamily = "Narrative Test Face" });
+
+        // A font that is not available is reported, as it is for a cell style.
+        using var stream = new MemoryStream();
+        Assert.Contains(document.SaveAsPdf(stream).Diagnostics, diagnostic => diagnostic.Message.Contains("Narrative Test Face", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void SaveAsPdf_LargeRunSetsTheAutomaticRowHeight() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Height");
