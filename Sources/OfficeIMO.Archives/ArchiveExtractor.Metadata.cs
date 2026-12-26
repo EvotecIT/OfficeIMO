@@ -9,18 +9,39 @@ internal static partial class ArchiveExtractor {
         return target;
     }
 
+    /// <summary>Sets the times and permissions of a file that is still open, so its path isn't resolved again.</summary>
+    private static void ApplyFileMetadata(FileStream file, string staging, string path, DateTimeOffset? lastWriteTime, int? unixMode,
+        ArchiveLimits limits) {
+#if NET8_0_OR_GREATER
+        // Later writes would change the time again.
+        file.Flush();
+        if (FilesystemTime(lastWriteTime) is DateTime time) File.SetLastWriteTimeUtc(file.SafeFileHandle, time);
+        if (limits.UnixPermissions != ArchiveExtractionPermission.None && unixMode.HasValue && !OperatingSystem.IsWindows())
+            File.SetUnixFileMode(file.SafeFileHandle, UnixMode(File.GetUnixFileMode(file.SafeFileHandle), unixMode.Value, limits));
+#else
+        file.Dispose();
+        ApplyFileMetadata(staging, path, lastWriteTime, unixMode, limits);
+#endif
+    }
+
     private static void ApplyFileMetadata(string staging, string path, DateTimeOffset? lastWriteTime, int? unixMode, ArchiveLimits limits) {
         string target = StagingPath(staging, path);
         if (FilesystemTime(lastWriteTime) is DateTime time) File.SetLastWriteTimeUtc(target, time);
 #if NET6_0_OR_GREATER
         if (limits.UnixPermissions != ArchiveExtractionPermission.None && unixMode.HasValue && !OperatingSystem.IsWindows()) {
-            const UnixFileMode execute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
-            // Setuid, setgid and sticky bits are never applied.
-            UnixFileMode applied = limits.UnixPermissions == ArchiveExtractionPermission.All ? (UnixFileMode)0x1FF : execute;
-            File.SetUnixFileMode(target, (File.GetUnixFileMode(target) & ~applied) | ((UnixFileMode)unixMode.Value & applied));
+            File.SetUnixFileMode(target, UnixMode(File.GetUnixFileMode(target), unixMode.Value, limits));
         }
 #endif
     }
+
+#if NET6_0_OR_GREATER
+    private static UnixFileMode UnixMode(UnixFileMode current, int authored, ArchiveLimits limits) {
+        const UnixFileMode execute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+        // Setuid, setgid and sticky bits are never applied.
+        UnixFileMode applied = limits.UnixPermissions == ArchiveExtractionPermission.All ? (UnixFileMode)0x1FF : execute;
+        return (current & ~applied) | ((UnixFileMode)authored & applied);
+    }
+#endif
 
     /// <summary>Reads a link target stored as member content, within the path length limit.</summary>
     private static string ReadLinkTarget(Stream payload, long length, ArchiveLimits limits, CancellationToken token) {

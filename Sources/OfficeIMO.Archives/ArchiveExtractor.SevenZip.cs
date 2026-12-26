@@ -36,7 +36,6 @@ internal static partial class ArchiveExtractor {
         IReadOnlyList<SevenZipArchiveEntry> members = archive.List();
         string?[] targets = ArchivePaths.Select(limits, members.Count,
             ordinal => (members[ordinal].Name, members[ordinal].RelativePath, members[ordinal].Kind), token);
-        var selected = new List<SevenZipArchiveEntry>();
         Func<SevenZipArchiveEntry, bool> select = entry => targets[entry.Ordinal] != null;
         if (limits.Links != ArchiveExtractionLink.Refuse) {
             // Links leave the file selection; their targets are the member content, read separately.
@@ -53,13 +52,11 @@ internal static partial class ArchiveExtractor {
         archive.ExtractTo(entry => {
             ArchiveLimits.Add(ref stagedBytes, entry.Length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
             Record(files, new ExtractedArchiveFile(targets[entry.Ordinal]!, entry.Length), limits);
-            selected.Add(entry);
-            return OpenStagedArchiveFile(staging, targets[entry.Ordinal]!);
+            string path = targets[entry.Ordinal]!;
+            // The decoder closes each file once it is written.
+            return OpenStagedArchiveFile(staging, path, limits,
+                file => ApplyFileMetadata(file, staging, path, entry.LastWriteTime, entry.UnixMode, limits));
         }, token, select);
-        foreach (SevenZipArchiveEntry entry in selected) {
-            token.ThrowIfCancellationRequested();
-            ApplyFileMetadata(staging, targets[entry.Ordinal]!, entry.LastWriteTime, entry.UnixMode, limits);
-        }
         PublishDirectories(staging, members.Where(entry => entry.Kind == ArchiveEntryKind.Directory && targets[entry.Ordinal] != null)
             .Select(entry => (targets[entry.Ordinal]!, entry.LastWriteTime)).ToList(), token);
         total = stagedBytes;

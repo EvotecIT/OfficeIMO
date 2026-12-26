@@ -13,9 +13,10 @@ public enum ArchiveEntryKind {
     File,
     /// <summary>A directory record.</summary>
     Directory,
-    /// <summary>A symbolic link. Its target is metadata only; extraction never creates links.</summary>
+    /// <summary>A symbolic link. Extraction creates it only with <see cref="ArchiveExtractionLink.Create"/>.</summary>
     SymbolicLink,
-    /// <summary>A hard link to another archived member. Extraction never creates links.</summary>
+    /// <summary>A hard link to another archived member. Extraction creates it only with
+    /// <see cref="ArchiveExtractionLink.Create"/>.</summary>
     HardLink,
     /// <summary>A character device, block device or FIFO record. Extraction never creates these.</summary>
     Special

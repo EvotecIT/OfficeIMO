@@ -154,7 +154,7 @@ internal sealed class DebPackage {
         ("Replaces", LinuxPackageDependencyKind.Replaces)
     };
 
-    internal LinuxPackageMetadata ReadMetadata(CancellationToken token) {
+    internal LinuxPackageInfo ReadMetadata(CancellationToken token) {
         Dictionary<string, string> fields = ParseFields(ControlFile("control")!, token);
         string? Field(string name) => fields.TryGetValue(name, out string? value) && value.Length != 0 ? value : null;
         string Required(string name) => Field(name) ?? throw ArchiveCorruption.Create("The Debian control file has no " + name + " field.");
@@ -177,7 +177,7 @@ internal sealed class DebPackage {
         var dependencies = new List<LinuxPackageDependency>();
         foreach (var (field, kind) in RelationFields) if (Field(field) is { } value) ParseRelations(value, kind, dependencies, token);
 
-        return new LinuxPackageMetadata(ArchiveFormat.Deb, name, version) {
+        return new LinuxPackageInfo(ArchiveFormat.Deb, name, version) {
             Epoch = epoch, Release = revision, Architecture = Field("Architecture"), SourcePackage = Field("Source"),
             Summary = newline < 0 ? description : description!.Substring(0, newline),
             Description = newline < 0 ? null : Paragraphs(description!.Substring(newline + 1)),

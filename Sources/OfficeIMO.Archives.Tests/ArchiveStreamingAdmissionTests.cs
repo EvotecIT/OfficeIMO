@@ -32,7 +32,7 @@ public sealed class ArchiveStreamingAdmissionTests {
     [Fact]
     public void ForwardTarListsOversizedMembersWhenTheSizeLimitIsDeferred() {
         byte[] tar = Tar(("two.bin", new byte[2]));
-        var options = new ArchiveReaderOptions { MaxEntryBytes = 1, DeferTarEntrySizeLimitUntilRead = true };
+        var options = new ArchiveReaderOptions { MaxEntryBytes = 1, DeferSizeLimitsUntilRead = true };
 
         ArchiveStreamEntry entry = ArchiveReader.Enumerate(new ZipArchiveWriterTests.NonSeekableStream(tar), options).First();
 

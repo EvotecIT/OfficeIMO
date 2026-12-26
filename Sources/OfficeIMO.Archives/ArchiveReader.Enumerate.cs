@@ -39,7 +39,7 @@ public sealed partial class ArchiveReader {
 
     private static IEnumerable<ArchiveStreamEntry> EnumerateTar(ArchiveForwardStream input, ArchiveLimits limits,
         CancellationToken token) {
-        bool deferEntrySize = limits.DeferTarEntrySizeLimitUntilRead;
+        bool deferEntrySize = limits.DeferSizeLimitsUntilRead;
         var headers = new TarArchiveContent.TarHeaderReader(input, limits, checkEntrySize: !deferEntrySize);
         long expanded = 0, work = 0;
         while (headers.Next(token) is { } member) {

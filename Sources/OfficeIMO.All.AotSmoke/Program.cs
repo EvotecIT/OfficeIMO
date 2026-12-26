@@ -11,7 +11,7 @@ using OfficeIMO.Data.Conversions;
 using OfficeIMO.DocBook;
 using OfficeIMO.Excel;
 using OfficeIMO.GoogleWorkspace.Auth.GoogleApis;
-using OfficeIMO.Browser;
+using OfficeIMO.BrowserData;
 using OfficeIMO.Opml;
 using OfficeIMO.Pdf;
 using OfficeIMO.Reader;

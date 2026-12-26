@@ -57,7 +57,7 @@ public static class OfficeDocumentReaderBuilderArchiveExtensions {
         if (options == null) return null;
         return new ArchiveTraversalOptions {
             MaxSelectedEntryCount = options.MaxSelectedEntryCount,
-            MaxWarnings = options.MaxWarnings,
+            MaxDiagnostics = options.MaxDiagnostics,
             MaxPathDepth = options.MaxPathDepth,
             MaxExpandedBytes = options.MaxExpandedBytes,
             MaxEntryBytes = options.MaxEntryBytes,

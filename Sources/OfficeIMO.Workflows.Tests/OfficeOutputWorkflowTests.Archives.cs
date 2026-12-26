@@ -9,8 +9,8 @@ public sealed partial class OfficeOutputWorkflowTests {
     [InlineData(true, false, 598, null)]
     [InlineData(false, false, 599, "RAR_LEGACY_COMPRESSION")]
     [InlineData(true, true, 599, "RAR_LEGACY_COMPRESSION")]
-    [InlineData(false, false, 598, "MaxEntryBytes")]
-    [InlineData(true, true, 598, "MaxEntryBytes")]
+    [InlineData(false, false, 598, "uncompressed-size limit")]
+    [InlineData(true, true, 598, "uncompressed-size limit")]
     public async Task UnsupportedLegacyRarIsSkippedOnlyWhenDiscoveredAndTheIgnoreOptionIsEnabled(bool ignore, bool explicitlySelected,
         int maximumEntryBytes, string? expectedError) {
         using var scope = new TestDirectory();
