@@ -3,7 +3,7 @@
 `generate.py` writes three packages with the same 116 charts, `category-axes.pptx` (one chart
 per slide), `category-axes.docx` (one chart per page) and `category-axes.xlsx` (one chart per
 worksheet), with the package writer of the `AutomaticColors` fixtures. Labels are 10 points.
-It also writes `axis-limits.pptx`, whose 55 charts are listed further below.
+It also writes `axis-limits.pptx`, whose 60 charts are listed further below.
 
 | Charts | Content |
 | --- | --- |
@@ -67,6 +67,9 @@ references. Their paths and text positions show that:
 | 46-48 | Data tables of a logarithmic axis, with turned text and with a list style |
 | 49-53 | Dates that count from 1904: months, limits, a data table, an ordinary axis and a crossing date |
 | 54-55 | Nested categories drawn as one beside bars, with more names than fit and with an empty first name |
+| 56 | Dates that count from 1904 as values, in labels and in a data table |
+| 57-59 | Nested categories with labels on the far side of the plot |
+| 60 | A smoothed line through uneven dates |
 
 - Stored limits set the first and last slot. Lines and areas run on to the points beyond them
   and are cut at the edge of the plot. The value axis and the data table still count every point.
@@ -82,6 +85,10 @@ references. Their paths and text positions show that:
 - Bars without a fill stay transparent when they are inverted, even with a stored colour.
 - Up/down bars, high-low lines and drop lines belong to the series of their own line group.
 - Series lines keep their slope and are cut at the edge of the plot.
+- Labels on the far side take all levels with them. Joined names then end on the line of the other labels.
+- A date axis without stored limits is lengthened by the whole steps that a smoothed line runs past its points.
+- Value axes and data labels with a source-linked format show the format of the values (chart 56), which
+  is not drawn that way yet.
 - PowerPoint draws an ordinary category axis with `c:auto` as a date axis when its numbers have a date
   format (chart 52). It is not drawn that way yet.
 - With a stored minimum the value axis counts its steps from that minimum, which is not

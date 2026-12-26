@@ -187,11 +187,30 @@ public static partial class OfficeChartDrawingRenderer {
             forward = Math.Max(forward, trendline.Forward);
         }
         DateSlots? slots = DateSlots.Create(axis, snapshot.Data.Categories, details.Date1904, backward, forward);
+        if (slots != null && GetSmoothedOverhang(snapshot, layout, slots) is var (before, after) && (before > 0D || after > 0D))
+            slots = DateSlots.Create(axis, snapshot.Data.Categories, details.Date1904, Math.Max(backward, before), Math.Max(forward, after));
         // Every point keeps its own place when the categories are not dates.
         return layout with {
             CategoryAxisNumberFormat = slots == null ? layout.CategoryAxisNumberFormat : axis.NumberFormat ?? layout.CategoryAxisNumberFormat,
             PlotDetails = details with { DateSlots = slots }
         };
+    }
+
+    // A smoothed line through uneven dates can turn back before its first point or beyond its last one, for which Office
+    // lengthens the axis by whole steps.
+    private static (double Before, double After) GetSmoothedOverhang(OfficeChartSnapshot snapshot, OfficeChartLayout layout, DateSlots slots) {
+        double first = slots.Slots.Min(), last = slots.Slots.Max(), before = 0D, after = 0D;
+        foreach (OfficeSeries series in snapshot.Data.Series) {
+            if (series.LineDetails?.Smooth != true || !IsLineChart(GetEffectiveSeriesKind(snapshot, series))) continue;
+            OfficePoint[] points = Array.ConvertAll(slots.Order, index => new OfficePoint(slots.Slots[index], 0D));
+            bool[] plotted = Array.ConvertAll(slots.Order, index => TryGetSeriesValue(series, index, out _));
+            if (layout.BlankDisplay == OfficeChartBlankDisplay.Span) CompactPlottedPoints(points, plotted, out points, out plotted);
+            foreach (OfficePoint point in CreateSmoothLine(points, plotted, out _)) {
+                before = Math.Max(before, Math.Truncate(first - point.X));
+                after = Math.Max(after, Math.Truncate(point.X - last));
+            }
+        }
+        return (before, after);
     }
 
     private static int GetCategorySlotCount(int categoryCount, OfficeChartLayout layout) => layout.PlotDetails?.DateSlots?.Count ?? categoryCount;
@@ -217,8 +236,10 @@ public static partial class OfficeChartDrawingRenderer {
     private static bool IsVisibleCategory(int category, OfficeChartLayout layout) => layout.PlotDetails?.DateSlots?.IsVisible(category) != false;
 
     /// <summary>Cuts a line that runs along the date axis at the edges of the plot.</summary>
-    private static void ClipToDateLimits(ref OfficePoint[] points, ref bool[] plotted, double start, double length, OfficeChartLayout layout) {
-        if (layout.PlotDetails?.DateSlots?.Clips != true) return;
+    private static void ClipToDateLimits(ref OfficePoint[] points, ref bool[] plotted, double start, double length, OfficeChartLayout layout,
+        bool smoothed = false) {
+        // A smoothed line can leave the axis although all of its points lie on it.
+        if (layout.PlotDetails?.DateSlots is not { } dates || !dates.Clips && !smoothed) return;
         double end = start + length;
         var clipped = new List<OfficePoint>(points.Length + 2);
         var visible = new List<bool>(points.Length + 2);

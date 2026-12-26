@@ -381,7 +381,8 @@ public static partial class OfficeChartDrawingRenderer {
         return Math.Max(1, Math.Min(count, (int)Math.Floor(width / itemWidth)));
     }
 
-    private static void AddCategoryAxisLabels(OfficeDrawing drawing, IReadOnlyList<string> categories, double plotLeft, double labelY, double plotWidth, OfficeChartStyle style, OfficeChartLayout layout, bool onTickMarks = false) {
+    private static void AddCategoryAxisLabels(OfficeDrawing drawing, IReadOnlyList<string> categories, double plotLeft, double labelY, double plotWidth, OfficeChartStyle style, OfficeChartLayout layout, bool onTickMarks = false,
+        Func<int, double>? raise = null) {
         if (categories.Count == 0) {
             return;
         }
@@ -416,7 +417,7 @@ public static partial class OfficeChartDrawingRenderer {
             double centerX = onTickMarks
                 ? GetCategoryPointX(plotLeft, categories.Count > 1 ? plotWidth / (categories.Count - 1) : 0D, i, categories.Count, layout)
                 : GetCategorySlotCenterX(plotLeft, slot, i, categories.Count, layout);
-            AddChartText(drawing, label, centerX - labelWidth / 2D, labelY, labelWidth, GetAxisLabelBoxHeight(layout), layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, OfficeAlignment.Center, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
+            AddChartText(drawing, label, centerX - labelWidth / 2D, labelY - (raise?.Invoke(i) ?? 0D), labelWidth, GetAxisLabelBoxHeight(layout), layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, OfficeAlignment.Center, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
     }
 
@@ -700,7 +701,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static string FormatAxisValue(double value, OfficeChartLayout layout, bool percentDefault, string? numberFormat = null, double? displayUnitDivisor = null) {
         double displayValue = displayUnitDivisor.HasValue ? value / displayUnitDivisor.Value : value;
-        if (TryFormatDataLabelValue(displayValue, numberFormat ?? layout.AxisNumberFormat, out string? formatted)) {
+        if (TryFormatDataLabelValue(displayValue, numberFormat ?? layout.AxisNumberFormat, out string? formatted, layout.PlotDetails?.Date1904 == true)) {
             return formatted!;
         }
 
@@ -747,7 +748,8 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         if (layout.ShowDataLabelValues) {
-            parts.Add(FormatDataLabelValue(value, layout.DataLabelNumberFormat));
+            parts.Add(TryFormatDataLabelValue(value, layout.DataLabelNumberFormat, out string? text, layout.PlotDetails?.Date1904 == true)
+                ? text! : FormatDataLabelValue(value, layout.DataLabelNumberFormat));
         }
 
         if (layout.ShowDataLabelPercentages) {

@@ -107,7 +107,7 @@ public static partial class OfficeChartDrawingRenderer {
                     outlinePlotted = visible.ToArray();
                     lineJoin = OfficeStrokeLineJoin.Round;
                 }
-                ClipToDateLimits(ref outlinePoints, ref outlinePlotted, plotLeft, plotWidth, layout);
+                ClipToDateLimits(ref outlinePoints, ref outlinePlotted, plotLeft, plotWidth, layout, currentSeries.LineDetails?.Smooth == true);
                 if (lineJoin is OfficeStrokeLineJoin join) {
                     AddJoinedSeriesOutline(geometry, outlinePoints, currentSeries.SeriesStyle?.OutlineColor ?? color,
                         strokeWidth, dashStyle, join, outlinePlotted, plotBounds: clipPlot ? plotBounds : null,

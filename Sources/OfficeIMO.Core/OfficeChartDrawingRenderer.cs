@@ -181,8 +181,8 @@ public static partial class OfficeChartDrawingRenderer {
             crossings.Vertical > 0D && crossings.Vertical < 1D;
         bool replacesCategoryLabels = ReplacesCategoryLabels(snapshot, layout);
         if (!barChart && (replacesCategoryLabels || GetCategoryLevels(snapshot, layout) is { Joined: false })) {
-            // Nested names and a data table stay below the plot wherever the axis crosses.
-            horizontalAxisLabelsHigh = false;
+            // A data table stays below the plot wherever the axis crosses, and so do nested names unless their labels are placed high.
+            horizontalAxisLabelsHigh = !replacesCategoryLabels && layout.HorizontalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.High;
             horizontalAxisLabelsAtAxis = false;
         }
         ValueRange secondaryAxisRange = secondaryAxis.Range;
@@ -204,7 +204,7 @@ public static partial class OfficeChartDrawingRenderer {
             (horizontalAxisLabelsHigh || (barChart && hasSecondaryAxis)) ? 15D : 0D;
         double secondaryAxisLabelBandWidth = secondaryAxis.LabelBandWidth;
         double verticalAxisRightLabelWidth = Math.Max(
-            showVerticalAxisLabels && verticalAxisLabelsHigh ? verticalAxisLabelBandWidth + 8D : 0D,
+            showVerticalAxisLabels && verticalAxisLabelsHigh ? verticalAxisLabelBandWidth + 8D + GetVerticalLevelBand(snapshot, layout) : 0D,
             !barChart && secondaryAxisLabelBandWidth > 0D ? secondaryAxisLabelBandWidth + 8D : 0D);
         // Vertical axis titles read bottom to top in their own band beside the tick labels,
         // so they never collide with display-unit labels or data labels above the plot.
@@ -221,7 +221,7 @@ public static partial class OfficeChartDrawingRenderer {
         // Labels drawn beside an axis inside the plot need no band outside it.
         double verticalAxisLabelBandReserve = showVerticalAxisLabels && verticalAxisLabelsAtAxis ? 0D : verticalAxisLabelBandWidth;
         double plainLabelBandReserve = verticalAxisLabelBandReserve;
-        verticalAxisLabelBandReserve = Math.Max(verticalAxisLabelBandReserve + GetVerticalLevelBand(snapshot, layout),
+        verticalAxisLabelBandReserve = Math.Max(verticalAxisLabelBandReserve + (verticalAxisLabelsHigh ? 0D : GetVerticalLevelBand(snapshot, layout)),
             GetDataTableNameWidth(snapshot, layout) - verticalAxisTitleBand);
         double plotLeft = 8D + verticalAxisTitleBand + verticalAxisLabelBandReserve + (leftLegend ? legendWidth : 0D);
         double plotRight = 12D + secondaryVerticalTitleBand + verticalAxisRightLabelWidth + (leftLegend ? 0D : legendWidth);
@@ -231,11 +231,12 @@ public static partial class OfficeChartDrawingRenderer {
             (showHorizontalAxisLabels && horizontalAxisLabelsAtAxis ? 20D : 0D) + horizontalAxisTitleHeight + bottomLegendHeight;
         double minimumPlotWidth = Math.Min(20D, width);
         double extraCategoryBand = GetExtraCategoryBand(snapshot, layout, Math.Max(minimumPlotWidth, width - plotLeft - plotRight));
-        // Date labels placed high or beside an axis inside the plot need no room below it.
-        bool dateLabelsAbove = layout.PlotDetails?.DateSlots != null && !barChart && horizontalAxisLabelsHigh;
-        double labelBandBelow = layout.PlotDetails?.DataTable == null && !barChart && (horizontalAxisLabelsHigh || horizontalAxisLabelsAtAxis) ? 0D : extraCategoryBand;
+        // Labels placed high or beside an axis inside the plot need no room below it.
+        double labelBandAbove = !barChart && horizontalAxisLabelsHigh && !IsScatterChart(snapshot.ChartType)
+            ? GetExtraLabelBand(snapshot, layout, Math.Max(minimumPlotWidth, width - plotLeft - plotRight)) : 0D;
+        double labelBandBelow = layout.PlotDetails?.DataTable == null && !barChart && (horizontalAxisLabelsHigh || horizontalAxisLabelsAtAxis) ? 0D : extraCategoryBand - labelBandAbove;
         plotBottom += labelBandBelow;
-        if (dateLabelsAbove) plotTop += extraCategoryBand;
+        plotTop += labelBandAbove;
         double minimumPlotHeight = Math.Min(20D, height);
         if (plotLeft + plotRight > width - minimumPlotWidth) {
             double marginScale = Math.Max(0D, width - minimumPlotWidth) / (plotLeft + plotRight);
@@ -251,7 +252,7 @@ public static partial class OfficeChartDrawingRenderer {
             // An outer rectangle includes the axis labels and titles beside the plot; an inner one is the plot itself.
             double insetLeft = verticalAxisTitleBand + verticalAxisLabelBandReserve;
             double insetRight = verticalAxisRightLabelWidth + secondaryVerticalTitleBand;
-            double insetTop = horizontalAxisTopLabelHeight + secondaryHorizontalTitleHeight;
+            double insetTop = horizontalAxisTopLabelHeight + labelBandAbove + secondaryHorizontalTitleHeight;
             double insetBottom = horizontalAxisTitleHeight + labelBandBelow +
                 (showHorizontalAxisLabels && !horizontalAxisLabelsHigh && !horizontalAxisLabelsAtAxis ? 20D : 0D);
             bool outer = plotAreaLayout.Target == OfficeChartLayoutTarget.Outer;
@@ -290,7 +291,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
         double axisLabelRight = plotLeft + plotWidth + 4D;
         double axisLabelRightWidth = Math.Max(12D,
-            hasSecondaryAxis ? secondaryAxisLabelBandWidth : verticalAxisLabelBandWidth);
+            hasSecondaryAxis && !barChart ? secondaryAxisLabelBandWidth : verticalAxisLabelBandWidth);
         double verticalAxisX = crossings.Vertical <= 0D ? plotLeft : crossings.Vertical >= 1D ? plotLeft + plotWidth :
             numericPlotLeft + numericPlotWidth * crossings.Vertical;
         if (verticalAxisLabelsAtAxis) {
@@ -600,8 +601,9 @@ public static partial class OfficeChartDrawingRenderer {
                     verticalAxisLabelsHigh ? OfficeAlignment.Left : OfficeAlignment.Right, style, layout);
             } else if (layout.ShowCategoryAxis && layout.ShowCategoryAxisLabels) {
                 if (GetVerticalLevelBand(snapshot, layout) > 0D)
-                    AddVerticalCategoryLevels(drawing, snapshot, plotLeft, plotLeft - axisLabelLeft, plotTop, plotHeight, verticalAxisColor,
-                        verticalAxisLineWidth, verticalAxisLineDashStyle, style, layout);
+                    AddVerticalCategoryLevels(drawing, snapshot, verticalAxisLabelsHigh ? plotLeft + plotWidth : plotLeft,
+                        verticalAxisLabelsHigh ? axisLabelRight + axisLabelRightWidth - plotLeft - plotWidth : plotLeft - axisLabelLeft, plotTop, plotHeight,
+                        verticalAxisColor, verticalAxisLineWidth, verticalAxisLineDashStyle, style, layout, verticalAxisLabelsHigh);
                 AddHorizontalCategoryAxisLabels(
                     drawing,
                     snapshot.Data.Categories,
@@ -673,20 +675,22 @@ public static partial class OfficeChartDrawingRenderer {
                 } else if (layout.PlotDetails?.DateSlots != null) {
                     AddDateLabels(drawing, snapshot, plotLeft, plotWidth, horizontalAxisLabelBaseY + 7D, plotTop, horizontalAxisLabelsHigh, style, layout);
                 } else if (GetCategoryLevels(snapshot, layout) is { Joined: false }) {
-                    AddCategoryLevels(drawing, snapshot, plotLeft, plotWidth, plotBottomY, horizontalAxisColor, horizontalAxisLineWidth,
-                        horizontalAxisLineDashStyle, style, layout);
+                    AddCategoryLevels(drawing, snapshot, plotLeft, plotWidth, horizontalAxisLabelsHigh ? plotTop : plotBottomY, horizontalAxisColor,
+                        horizontalAxisLineWidth, horizontalAxisLineDashStyle, style, layout, horizontalAxisLabelsHigh);
                 } else {
-                    if (GetCategoryLevels(snapshot, layout) != null)
-                        AddJoinedCategoryLevels(drawing, snapshot, plotLeft, plotWidth, horizontalAxisLabelBaseY + 7D, style, layout);
+                    double labelY = horizontalAxisLabelsHigh ? plotTop - 13D : horizontalAxisLabelBaseY + 7D;
+                    OfficeChartCategoryLevels? joinedLevels = GetCategoryLevels(snapshot, layout);
+                    if (joinedLevels != null) AddJoinedCategoryLevels(drawing, snapshot, plotLeft, plotWidth, labelY, style, layout, horizontalAxisLabelsHigh);
                     AddCategoryAxisLabels(
                         drawing,
                         snapshot.Data.Categories,
                         plotLeft,
-                        horizontalAxisLabelsHigh ? plotTop - 13D : horizontalAxisLabelBaseY + 7D,
+                        labelY,
                         plotWidth,
                         style,
                         layout,
-                        UsesTickMarkCategoryPoints(snapshot, layout));
+                        UsesTickMarkCategoryPoints(snapshot, layout),
+                        joinedLevels != null && horizontalAxisLabelsHigh ? category => GetJoinedNamesHeight(category, joinedLevels, layout) : null);
                 }
             }
 

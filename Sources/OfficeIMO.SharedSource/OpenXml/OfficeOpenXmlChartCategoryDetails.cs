@@ -119,9 +119,9 @@ internal static class OfficeOpenXmlChartCategoryDetails {
             line?.ShowOutline == false ? null : line?.OutlineColor ??
                 OfficeOpenXmlChartAutomaticColors.ChartTint(OfficeOpenXmlChartPlotDetails.ReadDarkColor(scheme), 0.75D),
             line?.OutlineWidth?.ToPoints() ?? 1D) {
-            TextColor = OfficeOpenXmlThemeColorResolver.ResolveColor(run.Child(NsA, "solidFill"), scheme),
+            TextColor = text.Color ?? OfficeOpenXmlThemeColorResolver.ResolveColor(run.Child(NsA, "solidFill"), scheme),
             FontSize = run.IntAttr("sz") is int size && size >= 100 && size <= 400000 ? size / 100D : null,
-            FontFamily = family == null || family.StartsWith("+", StringComparison.Ordinal) ? null : family,
+            FontFamily = text.Family ?? (family == null || family.StartsWith("+", StringComparison.Ordinal) ? null : family),
             FontStyle = text.Style ?? (run.Attribute("b") == null && run.Attribute("i") == null ? null : style)
         };
 

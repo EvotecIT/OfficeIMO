@@ -366,4 +366,22 @@ add('28 categories drawn as one in bars', bars([wave(28)], THIRDS, direction='ba
 UNNAMED = levels(['2023', None, None, '2024', None, None], ['Q1', 'Q2', 'Q3', None, 'Q2', 'Q3'])
 add('Group without a first name in bars', bars([A], UNNAMED, direction='bar'), level_axes('l', 'b', plain=1))
 
+# Dates from 1904 as values, nested names on the far side of the plot, and a smoothed line that turns back before its first date
+VALUE_LABELS = ('<c:dLbls><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/>'
+                '<c:showBubbleSize val="0"/></c:dLbls>')
+DAYS_1904 = [number - 1462 for number in (day(2024, 3, 1), day(2024, 3, 20), day(2024, 4, 10))]
+add_1904('Dates from 1904 as values', bars([DAYS_1904], strings(['A', 'B', 'C']), code='m/d/yyyy').replace('<c:cat>', VALUE_LABELS + '<c:cat>'),
+         limited(g.axes(), DAYS_1904[0] - 10, DAYS_1904[2] + 10, axis=2) + table())
+
+
+def far(axes):
+    return axes.replace('<c:tickLblPos val="nextTo"/>', '<c:tickLblPos val="high"/>', 1)
+
+
+add('Three levels in bars on the far side', bars([EIGHT], REGIONS, direction='bar'), far(level_axes('l', 'b')))
+add('Three levels on the far side', bars([EIGHT], REGIONS), far(level_axes()))
+add('Two levels drawn as one on the far side', bars([EIGHT], HALVES), far(level_axes(plain=1)))
+add('Smoothed line with uneven dates', lines([[2, 9, 4]], dates([day(2024, 1, 1), day(2024, 1, 2), day(2024, 4, 10)])).replace('<c:smooth val="0"/>', '<c:smooth val="1"/>'),
+    date_axes(ticks='out'))
+
 g.build_presentation(HERE / 'axis-limits.pptx')

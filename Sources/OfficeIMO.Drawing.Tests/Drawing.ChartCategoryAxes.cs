@@ -43,6 +43,43 @@ public sealed class DrawingChartCategoryAxisTests {
     }
 
     [Fact]
+    public void ValueAxesAndLabelsShowDatesFrom1904() {
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" },
+            new[] { new OfficeSeries("Series", new[] { 43890D }) })) {
+            Layout = new OfficeChartLayout { ShowDataLabels = true, DataLabelNumberFormat = "m/d/yyyy", AxisNumberFormat = "m/d/yyyy", VerticalAxisMinimum = 43880D,
+                VerticalAxisMaximum = 43900D, PlotDetails = new OfficeChartPlotDetails { Date1904 = true } }
+        });
+
+        Assert.Contains("3/1/2024", Texts(drawing));
+        Assert.Contains("2/20/2024", Texts(drawing));
+    }
+
+    [Theory]
+    [InlineData(OfficeChartType.BarClustered)]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    public void OuterNamesFollowTheirLabelsToTheFarSide(OfficeChartType kind) {
+        var levels = new OfficeChartCategoryLevels(new[] { new[] { new OfficeChartCategoryGroup(0, "North"), new OfficeChartCategoryGroup(2, "South") } }, Joined: false);
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A", "B", "C" },
+            new[] { new OfficeSeries("Series", new[] { 1D, 2D, 3D }) { SeriesStyle = new OfficeChartPointStyle(Bar, showOutline: false) } })) {
+            Layout = new OfficeChartLayout { ShowLegend = false, HorizontalAxisTickLabelPosition = OfficeChartAxisTickLabelPosition.High,
+                VerticalAxisTickLabelPosition = OfficeChartAxisTickLabelPosition.High, PlotDetails = new OfficeChartPlotDetails { OfficeAxisSteps = true, CategoryLevels = levels } }
+        });
+
+        OfficeDrawingText inner = Find("A"), outer = Find("North");
+        if (kind == OfficeChartType.BarClustered) {
+            Assert.True(inner.X >= Bars(drawing).Max(bar => bar.X + bar.Shape.Width));
+            // The outer name is turned about the point that carries it to its place.
+            double angle = outer.RotationDegrees * Math.PI / 180D, x = outer.X + outer.Width / 2D - outer.RotationCenterX, y = outer.Y + outer.Height / 2D - outer.RotationCenterY;
+            Assert.True(outer.RotationCenterX + x * Math.Cos(angle) - y * Math.Sin(angle) > inner.X);
+        } else {
+            Assert.True(inner.Y + inner.Height <= Bars(drawing).Min(bar => bar.Y) + 1D);
+            Assert.True(outer.Y < inner.Y);
+        }
+
+        OfficeDrawingText Find(string text) => drawing.Elements.OfType<OfficeDrawingText>().Single(element => element.Text == text);
+    }
+
+    [Fact]
     public void ColumnsStandAtTheirDates() {
         var axis = new OfficeChartDateAxis(null, null, null, "m/d/yyyy");
         // March 1, 6 and 3, 2024, stored out of order.

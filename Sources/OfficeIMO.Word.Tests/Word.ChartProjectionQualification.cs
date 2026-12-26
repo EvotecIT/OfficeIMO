@@ -356,10 +356,12 @@ public sealed class WordChartProjectionQualificationTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }) }));
         WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.Chart>()!.PlotArea!.AddChild(new C.DataTable(new C.ShowHorizontalBorder { Val = true },
-            new C.TextProperties(new A.BodyProperties(), new A.ListStyle(new A.Level1ParagraphProperties { Alignment = A.TextAlignmentTypeValues.Left }), new A.Paragraph())), true));
+            new C.TextProperties(new A.BodyProperties(), new A.ListStyle(new A.Level1ParagraphProperties { Alignment = A.TextAlignmentTypeValues.Left }),
+                new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(new A.LatinFont { Typeface = "+mn-lt" }))))), true));
 
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
-        Assert.NotNull(snapshot!.Layout!.PlotDetails!.DataTable);
+        // The theme font of the paragraph still applies.
+        Assert.False(string.IsNullOrEmpty(snapshot!.Layout!.PlotDetails!.DataTable!.FontFamily));
     }
 
     // The hidden secondary axis comes first in the file and does not know dates, so it only agrees with days in a row,

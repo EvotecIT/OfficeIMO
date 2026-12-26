@@ -50,7 +50,7 @@ public sealed class PowerPointChartPlotDetailsTests {
     // The last date of a stored limit, of forecasts by day and by month, bars that stay transparent despite a stored colour,
     // joined names beside bars, table values that a logarithmic axis cannot plot, and dates that count from 1904: months,
     // stored limits with the equation of the stored numbers, a data table and the names of an ordinary axis;
-    // and a group whose first category has no name.
+    // a group whose first category has no name, table values that are dates, and an axis lengthened for a smoothed line.
     [Theory]
     [InlineData(3, "3/8/2024", null)]
     [InlineData(19, "3/17/2024", null)]
@@ -64,6 +64,8 @@ public sealed class PowerPointChartPlotDetailsTests {
     [InlineData(51, "3/15/2024", "2020")]
     [InlineData(52, "3/15/2024", "2020")]
     [InlineData(55, ">2024<", null)]
+    [InlineData(56, ">3/20/2024<", "2020")]
+    [InlineData(60, ">12/26/2023<", null)]
     public void DateLimitsAndForecastsAreDrawnInStrictMode(int number, string expected, string? unexpected) {
         string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "CategoryAxes", "axis-limits");
 
@@ -97,6 +99,8 @@ public sealed class PowerPointChartPlotDetailsTests {
         });
 
         Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Message.Contains("secondary one places them differently"));
+        // The axis starts at serial 30000 of the 1904 date system.
+        Assert.Contains(">2/19/1986<", Encoding.UTF8.GetString(image.Bytes), StringComparison.Ordinal);
     }
 
     private static string Render(int number, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics,

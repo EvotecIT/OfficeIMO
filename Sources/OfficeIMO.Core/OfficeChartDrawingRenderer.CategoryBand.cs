@@ -35,6 +35,16 @@ public static partial class OfficeChartDrawingRenderer {
     /// <summary>The room below the plot that nested names, date labels or a data table need beyond plain labels.</summary>
     private static double GetExtraCategoryBand(OfficeChartSnapshot snapshot, OfficeChartLayout layout, double plotWidth) {
         if (IsScatterChart(snapshot.ChartType)) return 0D;
+        double extra = GetExtraLabelBand(snapshot, layout, plotWidth);
+        if (layout.PlotDetails?.DataTable != null) {
+            double table = CreateDataTable(snapshot, layout, plotWidth).Height;
+            extra = ReplacesCategoryLabels(snapshot, layout) ? table - PlainLabelBand : extra + table + DataTableGap;
+        }
+        return Math.Max(0D, extra);
+    }
+
+    /// <summary>The room that nested names or date labels need beyond plain labels, on either side of the plot.</summary>
+    private static double GetExtraLabelBand(OfficeChartSnapshot snapshot, OfficeChartLayout layout, double plotWidth) {
         double extra = 0D;
         bool labelsShown = layout.ShowCategoryAxis && layout.ShowCategoryAxisLabels;
         if (!IsBarChart(snapshot.ChartType) && !ReplacesCategoryLabels(snapshot, layout)) {
@@ -43,10 +53,6 @@ public static partial class OfficeChartDrawingRenderer {
             else if (GetCategoryLevels(snapshot, layout) is { } levels)
                 extra = levels.Joined ? levels.Outer.Count * GetLabelLineHeight(layout)
                     : GetLevelRows(snapshot, layout, levels, plotWidth).Sum(row => row.Height) - PlainLabelBand;
-        }
-        if (layout.PlotDetails?.DataTable != null) {
-            double table = CreateDataTable(snapshot, layout, plotWidth).Height;
-            extra = ReplacesCategoryLabels(snapshot, layout) ? table - PlainLabelBand : extra + table + DataTableGap;
         }
         return Math.Max(0D, extra);
     }
@@ -208,13 +214,14 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static void AddCategoryLevels(OfficeDrawing drawing, OfficeChartSnapshot snapshot, double plotLeft, double plotWidth, double top,
-        OfficeColor axisColor, double axisWidth, OfficeStrokeDashStyle axisDash, OfficeChartStyle style, OfficeChartLayout layout) {
+        OfficeColor axisColor, double axisWidth, OfficeStrokeDashStyle axisDash, OfficeChartStyle style, OfficeChartLayout layout, bool above) {
         OfficeChartCategoryLevels levels = layout.PlotDetails!.CategoryLevels!;
         int count = snapshot.Data.Categories.Count;
         double slot = plotWidth / count;
         IReadOnlyList<LevelRow> rows = GetLevelRows(snapshot, layout, levels, plotWidth);
         for (int index = 0; index < rows.Count; index++) {
             LevelRow row = rows[index];
+            if (above) top -= row.Height;
             // Names that stay wider than their slot are thinned out rather than drawn over each other.
             double widest = row.Cells.Max(cell => cell.Lines.Max(line => MeasureAxisLabelWidth(line, layout)) / (cell.End - cell.Start));
             int stride = index == 0 ? EnsureLabelStride(GetCategoryLabelStride(count, horizontalBars: false, layout), slot, widest) : 1;
@@ -230,7 +237,7 @@ public static partial class OfficeChartDrawingRenderer {
             if (layout.ShowCategoryAxisLine)
                 foreach (int boundary in separated.Cells.Select(cell => cell.Start).Concat(new[] { count }))
                     AddShape(drawing, OfficeShape.Line(0D, 0D, 0D, row.Height), GetSpan(boundary, boundary).Left, top, null, axisColor, axisWidth, axisDash);
-            top += row.Height;
+            if (!above) top += row.Height;
         }
 
         (double Left, double Right) GetSpan(int start, int end) => layout.ReverseCategoryAxis
@@ -246,15 +253,15 @@ public static partial class OfficeChartDrawingRenderer {
             ? levels.Outer.Count * GetVerticalLevelWidth(layout) : 0D;
 
     private static void AddVerticalCategoryLevels(OfficeDrawing drawing, OfficeChartSnapshot snapshot, double axisX, double innerWidth, double plotTop,
-        double plotHeight, OfficeColor axisColor, double axisWidth, OfficeStrokeDashStyle axisDash, OfficeChartStyle style, OfficeChartLayout layout) {
+        double plotHeight, OfficeColor axisColor, double axisWidth, OfficeStrokeDashStyle axisDash, OfficeChartStyle style, OfficeChartLayout layout, bool rightSide) {
         OfficeChartCategoryLevels levels = layout.PlotDetails!.CategoryLevels!;
         int count = snapshot.Data.Categories.Count;
-        double slot = plotHeight / count, band = GetVerticalLevelWidth(layout), right = axisX - innerWidth;
+        double slot = plotHeight / count, band = GetVerticalLevelWidth(layout), side = rightSide ? 1D : -1D;
         double At(int boundary) => layout.ReverseCategoryAxis ? plotTop + boundary * slot : plotTop + plotHeight - boundary * slot;
-        for (int index = 0; index < levels.Outer.Count; index++, right -= band) {
+        for (int index = 0; index < levels.Outer.Count; index++) {
             foreach ((int start, int end, string name) in GetGroupSpans(levels.Outer[index], count)) {
                 double length = Math.Abs(At(end) - At(start));
-                AddTurnedLabel(drawing, name, right - band / 2D, (At(start) + At(end)) / 2D, length, -90D, style.MutedTextColor, style, layout);
+                AddTurnedLabel(drawing, name, axisX + side * (innerWidth + (index + 0.5D) * band), (At(start) + At(end)) / 2D, length, -90D, style.MutedTextColor, style, layout);
                 if (!layout.ShowCategoryAxisLine) continue;
                 AddSeparator(start, index);
                 if (end == count) AddSeparator(end, index);
@@ -262,8 +269,8 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         void AddSeparator(int boundary, int index) {
-            double from = axisX - innerWidth - (index + 1) * band, to = index == 0 ? axisX : from + band;
-            AddShape(drawing, OfficeShape.Line(0D, 0D, to - from, 0D), from, At(boundary), null, axisColor, axisWidth, axisDash);
+            double far = axisX + side * (innerWidth + (index + 1) * band), near = index == 0 ? axisX : far - side * band;
+            AddShape(drawing, OfficeShape.Line(0D, 0D, Math.Abs(far - near), 0D), Math.Min(near, far), At(boundary), null, axisColor, axisWidth, axisDash);
         }
     }
 
@@ -281,16 +288,22 @@ public static partial class OfficeChartDrawingRenderer {
         return lines;
     }
 
+    // Above the plot the last of the joined names stands on the line of the other labels.
+    private static double GetJoinedNamesHeight(int category, OfficeChartCategoryLevels levels, OfficeChartLayout layout, int firstLevel = 0) =>
+        levels.Outer.Skip(firstLevel).Count(level => level.Any(group => group.Start == category)) * GetLabelLineHeight(layout);
+
     // Nested names that are not drawn as levels follow the first category of their group on lines of their own.
     private static void AddJoinedCategoryLevels(OfficeDrawing drawing, OfficeChartSnapshot snapshot, double plotLeft, double plotWidth, double labelY,
-        OfficeChartStyle style, OfficeChartLayout layout) {
+        OfficeChartStyle style, OfficeChartLayout layout, bool above) {
         int count = snapshot.Data.Categories.Count;
-        IReadOnlyList<IReadOnlyList<OfficeChartCategoryGroup>> outer = layout.PlotDetails!.CategoryLevels!.Outer;
+        OfficeChartCategoryLevels levels = layout.PlotDetails!.CategoryLevels!;
+        IReadOnlyList<IReadOnlyList<OfficeChartCategoryGroup>> outer = levels.Outer;
         for (int level = 0; level < outer.Count; level++)
             foreach (OfficeChartCategoryGroup group in outer[level]) {
                 double x = GetCartesianCategoryPointX(snapshot, plotLeft, plotWidth, group.Start, count, layout);
                 double width = MeasureAxisLabelWidth(group.Name, layout) + 4D;
-                AddLabelLines(drawing, new[] { group.Name }, x - width / 2D, labelY + (level + 1) * GetLabelLineHeight(layout), width,
+                AddLabelLines(drawing, new[] { group.Name }, x - width / 2D,
+                    above ? labelY - GetJoinedNamesHeight(group.Start, levels, layout, level + 1) : labelY + (level + 1) * GetLabelLineHeight(layout), width,
                     style.MutedTextColor, style, layout);
             }
     }
