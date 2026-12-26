@@ -4357,3 +4357,4 @@ static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Avif(this OfficeIMO.D
 override OfficeIMO.Drawing.OfficeAvifEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat
 OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Avif = 12 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat
 OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Heic = 13 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat
+OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Mp4 = 14 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat

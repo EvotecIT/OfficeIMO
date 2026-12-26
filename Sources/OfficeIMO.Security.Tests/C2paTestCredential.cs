@@ -165,6 +165,26 @@ internal sealed class C2paTestCredential {
         return InsertPng(store);
     }
 
+    /// <summary>Signs a media file. The credential follows the file type box, as producers write it.</summary>
+    /// <param name="fileType">Brand of the file, for example <c>avif</c> or <c>isom</c>.</param>
+    /// <param name="content">The boxes behind the credential.</param>
+    /// <param name="createBinding">Creates the binding from the file with a credential of the final size.</param>
+    /// <param name="bindingLabel">Label of the binding.</param>
+    internal byte[] SignMedia(string fileType, byte[] content, Func<byte[], object> createBinding, string bindingLabel = "c2pa.hash.bmff.v3") {
+        byte[] file = Array.Empty<byte>();
+        for (int pass = 0; pass < 3; pass++) {
+            _labels = 0;
+            byte[] manifest = CreateManifest(NextLabel(), (bindingLabel, createBinding(file)));
+            file = Join(PlainBox("ftyp", Encoding.ASCII.GetBytes(fileType + "\0\0\0\0" + fileType)),
+                MediaCredential("manifest", new byte[8], Box("c2pa", "c2pa", manifest), new byte[40]), content);
+        }
+        return file;
+    }
+
+    internal static byte[] MediaCredential(string purpose, params byte[][] content) => PlainBox("uuid", Join(
+        new byte[] { 0xD8, 0xFE, 0xC3, 0xD6, 0x1B, 0x0E, 0x48, 0x3C, 0x92, 0x97, 0x58, 0x28, 0x87, 0x7E, 0xC4, 0x81, 0, 0, 0, 0 },
+        Encoding.ASCII.GetBytes(purpose + "\0"), Join(content)));
+
     /// <summary>References the claim lists in addition to those of its assertions.</summary>
     internal object[] ExtraReferences { get; set; } = Array.Empty<object>();
 
@@ -218,7 +238,7 @@ internal sealed class C2paTestCredential {
 
     private static byte[] ContentBytes(byte[] cbor) => PlainBox("cbor", cbor);
 
-    private static byte[] PlainBox(string type, byte[] content) => Join(BigEndian(content.Length + 8), Encoding.ASCII.GetBytes(type), content);
+    internal static byte[] PlainBox(string type, byte[] content) => Join(BigEndian(content.Length + 8), Encoding.ASCII.GetBytes(type), content);
 
     internal static byte[] Sha256(byte[] data) => DigestUtilities.CalculateDigest("SHA-256", data);
 

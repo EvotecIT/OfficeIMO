@@ -22,6 +22,7 @@ OfficeIMO separates bounded structural inspection and selective removal from cry
 | GIF89a | `C2PA_GIF` application extension | XMP application extension | Requires one complete image and an exact trailer; GIF87a provenance applications are preserved as unsupported carriers |
 | TIFF / BigTIFF | Primary-IFD C2PA tag | XMP tag 700 | Preserves overlapping IFD, pixel, strip, tile, JPEG, and shared-value storage |
 | AVIF / HEIC | Top-level C2PA `uuid` box: `manifest`, or `original` with a final `update`, and their `merkle` boxes | XMP metadata item | Pixels and item offsets never move: a box between other boxes becomes an empty `free` box of the same size, a box at the end of the file is cut off, and EXIF and XMP are rewritten in their own storage. XMP that no longer fits moves to the end. Metadata that shares bytes with another item, and protected or encoded metadata, is kept |
+| MP4, MOV, M4A and other ISO media | Top-level C2PA `uuid` box, as in AVIF and HEIC | Not read | None: credentials are found and verified, and a removal request leaves the file unchanged. Only the box structure is read, so audio and video data is neither decoded nor held in memory when the input is a file or a seekable stream |
 | SVG | `c2pa:manifest` text in SVG metadata | Metadata-scoped `x:xmpmeta` or direct RDF/IPTC scope | Rewrites bounded XML only when the selected carrier is structurally unambiguous |
 | ZIP / OPC image packages | Native `META-INF/content_credential.c2pa` plus supported embedded images | Supported embedded-image XMP | Generic removal blocks signed packages; document owners must explicitly handle signature invalidation |
 | Structured text | Legacy multiline delimited blocks plus the C2PA 2.4 same-line comment form whose payload is a manifest reference | Not applicable | Accepts exact common language comment envelopes, including `#`, `//`, `--`, `;`, `%`, `'`, `REM`, `::`, `/* */`, `<!-- -->`, and `<# #>`; rejects duplicate carriers and preserves bare same-line delimiters and other lookalikes |
@@ -38,21 +39,23 @@ Structural inspection reports whether the carrier shape is safe to interpret or 
 | Check | Supported | Not supported, reported as `Indeterminate` |
 | --- | --- | --- |
 | Claims | Version 1 and version 2 claims in standard and update manifests | Compressed manifests |
-| Claim signature | ES256, ES384, ES512, PS256, PS384, PS512 and Ed25519; the C2PA rules for signing certificates | Critical COSE headers it does not know |
+| Claim signature | ES256, ES384, ES512, PS256, PS384, PS512 and Ed25519; the C2PA rules for signing certificates, except for a certificate on the allowed list, where only its validity period and revocation count | Critical COSE headers it does not know |
 | Trust | Chain to the supplied trust anchors, or an exact match with the supplied allowed certificates | |
 | Signing time | RFC 3161 timestamps in the signature and in timestamp assertions, from an authority that leads to a supplied trust anchor | |
 | Revocation | OCSP responses included in the credential; nothing is fetched | |
-| Content binding | Data hash in JPEG, PNG, GIF, WebP, TIFF, SVG and PDF; box hash in JPEG, PNG, GIF and WebP; collection hash in ZIP packages | BMFF hashes (HEIC, AVIF, MP4), multi-asset hashes, box hash in other formats |
+| Content binding | Data hash in JPEG, PNG, GIF, WebP, TIFF, SVG and PDF; box hash in JPEG, PNG, GIF and WebP; collection hash in ZIP packages; BMFF hash versions 2 and 3 in HEIC, AVIF, MP4, MOV and M4A, including media data hashed in blocks | The first BMFF hash version, which the specification withdrew; videos split into separately signed fragments; bindings that leave out the picture, sound or video data; multi-asset hashes; box hash in other formats |
 | Earlier credentials | Every manifest in the ingredient history, up to 32 levels and 256 manifests | |
-| Where the credential is | Embedded in the file | Text and HTML files, PDFs with more than one store or a compressed or damaged one, credentials kept online, pictures inside a document |
+| Where the credential is | Embedded in the file | A HEIC, AVIF or MP4 credential updated in a second place, text and HTML files, PDFs with more than one store or a compressed or damaged one, credentials kept online, pictures inside a document |
 
 | Status | Meaning |
 | --- | --- |
 | `Valid` | Everything matches and the signer leads to a supplied trust anchor or is on the allowed list |
 | `Untrusted` | Everything matches, but the supplied trust material does not cover the signer, or the timestamp that an expired certificate depends on. This is the best possible result without trust anchors or an allowed list |
-| `Invalid` | The content, an assertion or the signature was changed, the certificate breaks the C2PA rules or was revoked, or it had expired and no usable timestamp proves an earlier signing time |
+| `Invalid` | The content, an assertion or the signature was changed, the certificate breaks the C2PA rules and is not on the allowed list, it was revoked, or it had expired and no usable timestamp proves an earlier signing time |
 | `Indeterminate` | Something is not supported, damaged or over a limit, so there is no verdict |
 | `NotPresent` | The file has no Content Credentials |
+
+Producers can leave parts of a HEIC, AVIF or MP4 file out of the BMFF hash. The verdict then names those parts as not protected. If they include tables that say where the content is, the file must not have other unprotected data they could point to. The verifier reads MP4 files as a stream, so their size is limited only by the time allowed; assessment and Studio also apply their input limit, 256 MB by default.
 
 The first findings explain the verdict. Earlier credentials that already had a problem when they were used, and that the signer recorded, are reported without changing the verdict; so are untrusted or expired signers of earlier credentials. Some older files protect only the claim of an earlier credential, not who signed it; there, an untrusted earlier signer makes the result `Untrusted`.
 
@@ -68,7 +71,7 @@ The first findings explain the verdict. Earlier credentials that already had a p
 - An expired certificate without a usable timestamp is `Invalid`. The `c2patool` adapter reports it as `Untrusted`.
 - An included OCSP response that says the certificate was revoked makes the credential `Invalid`. `c2patool` does not report it.
 - A signing certificate without an organization name is accepted, because the specification does not require one. `c2patool` reports a wrong signature.
-- Without trust anchors, a timestamp does not count. `c2patool` accepts timestamps in version 1 claims without checking the authority.
+- Without a trust anchor for its authority, a timestamp doesn't prove when a file was signed. If it covers an expired certificate, the result is `Untrusted` instead of `Invalid`. `c2patool` accepts timestamps in version 1 claims without checking the authority.
 
 `IOfficeProvenanceSignalDetector` is the extension point for vendor-specific watermark and disclosure services. Each result retains the provider name, signal type, and `Detected`, `NotDetected`, `Inconclusive`, `ProviderUnavailable`, or `Error` status. `OfficeProvenanceAssessment` combines those results with structural, verification, and Unicode evidence without producing an `IsAi` property.
 
@@ -171,6 +174,7 @@ Comments, descriptions and credits are written by people too, so they count only
 | TIFF / BigTIFF | Yes | Yes | Yes (tags 270, 305 and 315, XMP) | Yes (EXIF `UserComment`) | No |
 | SVG | Yes | Yes | Partial: XMP; generator comments are a gap | No | Gap (embedded `data:` images) |
 | HEIC / AVIF | Yes | Yes | Yes (EXIF, XMP) | Yes (EXIF `UserComment`) | No |
+| MP4, MOV, M4A | Found and verified, not removed | No | No | No | No |
 | Word, Excel, PowerPoint, Visio | Yes | Yes (embedded images) | Partial: `DocumentProperties` removes authors, not the application name; embedded images as for JPEG | Yes for embedded images | Yes for images; Gap for embedded OLE packages and attached files |
 | OpenDocument | Yes | Yes (embedded images) | Partial: generator string removed with `DocumentProperties`; embedded images as for JPEG | Yes for embedded images | Yes for package images |
 | EPUB | Yes | Yes (manifest images) | Partial: embedded images as for JPEG; `dc:contributor`/generator `meta` is a gap | Yes for manifest images | Yes for manifest images |
@@ -199,7 +203,7 @@ Invisible watermarks embedded in pixels or audio, such as SynthID, TrustMark or 
 - Resource limits are configurable through `OfficeProvenanceOptions` and `OfficeProvenanceRemovalOptions`; inputs that exceed them are rejected instead of partially inspected. The expanded-data limit counts decompressed container and stream bytes plus the scanline working set of each PNG decoded to validate its provenance carriers; a PNG without carriers is not decoded. Embedded assets draw from their container's remaining budget.
 - Signing depends on the external `c2patool` adapter. The built-in verifier in `OfficeIMO.Security` needs no other program; `c2patool` is an optional alternative for verification. Core inspection, assessment, lifecycle policy, text integrity, and removal remain dependency-free.
 - Unix process containment requires `setsid` from `util-linux`. The adapter recognizes standard Linux paths and Homebrew's macOS keg paths, and fails closed before launching `c2patool` when a session launcher is unavailable.
-- Audio and video remain an intentional product boundary, including MP4 files that share the AVIF and HEIC container. Provenance does not acquire standalone parsers for them. AVIF and HEIC use the picture metadata reader, up to 128 MiB per file; hash bindings in their credentials are not checked. A format becomes eligible only after an OfficeIMO owner supports its required read, preserve, write, reopen, and carrier-validation contract. The signer commits only formats that Core can independently confirm after the installed tool signs them.
+- Audio and video remain an intentional product boundary. For MP4 and related files, provenance reads only the box structure needed to find and verify Content Credentials; it does not decode, change or remove anything in them. AVIF and HEIC use the picture metadata reader, up to 128 MiB per file. A format becomes eligible for removal only after an OfficeIMO owner supports its required read, preserve, write, reopen, and carrier-validation contract. The signer commits only formats that Core can independently confirm after the installed tool signs them.
 
 The browser's separate text review uses `OfficeTextIntegrityReview` and accepts strict UTF-8 or BOM-declared UTF-16/32. Its limits are 1 MiB encoded text, 1,048,576 UTF-16 code units and 512 findings. Users select exact occurrences; export preserves the source encoding, BOM, line endings and unselected characters. Pasted text exports as UTF-8 without a BOM. Text reports use `officeimo.text-integrity.result.v1` and bind findings/selections to source hashes. This is Unicode inspection and selected-character cleanup, not statistical watermark removal.
 

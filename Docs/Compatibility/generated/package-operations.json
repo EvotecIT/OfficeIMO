@@ -1459,6 +1459,48 @@
       "limitation":"This is content-body conversion, not live page synchronization; Confluence-only macros, layouts, extensions, and presentation outside the supported ADF/storage subset may be simplified."
     },
     {
+      "id":"provenance:core-media:inspect",
+      "packageId":"OfficeIMO.Core",
+      "formatId":"Audio and video provenance",
+      "targetFormatId":"",
+      "capabilityId":"core-media",
+      "operation":"Inspect",
+      "state":"Supported",
+      "publicApi":"OfficeProvenanceWorkflowCatalog",
+      "evidence":"OfficeIMO.Provenance::core-media::inspect",
+      "sourceCatalog":"OfficeIMO.Provenance",
+      "extensions":[".m4a",".m4v",".mov",".mp4"],
+      "limitation":"Content Credentials are found and verified without decoding the audio or video. They are not removed."
+    },
+    {
+      "id":"provenance:core-media:assess",
+      "packageId":"OfficeIMO.Core",
+      "formatId":"Audio and video provenance",
+      "targetFormatId":"",
+      "capabilityId":"core-media",
+      "operation":"Validate",
+      "state":"Supported",
+      "publicApi":"OfficeProvenanceWorkflowCatalog",
+      "evidence":"OfficeIMO.Provenance::core-media::assess",
+      "sourceCatalog":"OfficeIMO.Provenance",
+      "extensions":[".m4a",".m4v",".mov",".mp4"],
+      "limitation":"Content Credentials are found and verified without decoding the audio or video. They are not removed."
+    },
+    {
+      "id":"provenance:core-media:remove",
+      "packageId":"OfficeIMO.Core",
+      "formatId":"Audio and video provenance",
+      "targetFormatId":"",
+      "capabilityId":"core-media",
+      "operation":"Remove",
+      "state":"Unsupported",
+      "publicApi":"OfficeProvenanceWorkflowCatalog",
+      "evidence":"OfficeIMO.Provenance::core-media::remove",
+      "sourceCatalog":"OfficeIMO.Provenance",
+      "extensions":[".m4a",".m4v",".mov",".mp4"],
+      "limitation":"Content Credentials are found and verified without decoding the audio or video. They are not removed."
+    },
+    {
       "id":"provenance:core-images:inspect",
       "packageId":"OfficeIMO.Core",
       "formatId":"Image provenance",
