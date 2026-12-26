@@ -11,5 +11,8 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The last row and column that print, for sheets where fills or borders run on beyond them.</summary>
         internal Dictionary<string, (int Row, int Column)> PrintedEnds { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The sheets that are left out when the whole workbook is printed.</summary>
+        internal HashSet<string> UnprintedSheets { get; } = new(StringComparer.OrdinalIgnoreCase);
     }
 }

@@ -188,8 +188,9 @@ public static partial class ExcelOdsConverterExtensions {
         if (story == null || !OdfBoolean.ReadCompatible((string?)story.Attribute(OdfNamespaces.Style + "display"), true)) return 0D;
         XElement? properties = layout.Element(OdfNamespaces.Style + (kind + "-style"))?.Element(OdfNamespaces.Style + "header-footer-properties");
         if (properties == null) return 0D;
-        return Math.Max(0D, ReadPagePoints(properties, OdfNamespaces.Svg + "height") ?? ReadPagePoints(properties, OdfNamespaces.Fo + "min-height") ?? 0D)
-            + Math.Max(0D, ReadPagePoints(properties, OdfNamespaces.Fo + ("margin-" + innerSide)) ?? 0D);
+        // Spreadsheet applications write a height that holds the space between the header and the cells as well.
+        return Math.Max(ReadPagePoints(properties, OdfNamespaces.Svg + "height") ?? ReadPagePoints(properties, OdfNamespaces.Fo + "min-height") ?? 0D,
+            Math.Max(0D, ReadPagePoints(properties, OdfNamespaces.Fo + ("margin-" + innerSide)) ?? 0D));
     }
 
     private static double? ReadPagePoints(XElement properties, XName name) =>

@@ -566,6 +566,7 @@ public static partial class ExcelOdsConverterExtensions {
 
             IReadOnlyList<OdsRowRun> rowRuns = odsSheet.GetRowRuns(columnRuns);
             if (FindPrintedEnd(source, rowRuns, paintedBlankStyleCache) is { } printedEnd) sourceLayout.PrintedEnds[sheet.Name] = printedEnd;
+            if (odsSheet.Element.Attribute(OdfNamespaces.Table + "print") is { } print && !OdfBoolean.ReadCompatible(print.Value, true)) sourceLayout.UnprintedSheets.Add(sheet.Name);
             int materializedRowLayouts = 0;
             double? uniformDefaultRowHeight = effective.MaxRows == 1_048_576
                 ? TryGetUniformRowHeight(rowRuns) : null;
@@ -1011,6 +1012,10 @@ public static partial class ExcelOdsConverterExtensions {
         AddUnmappedOdfFindings(source.InspectFeatures(), report, formulas, convertedValidations,
             externalHyperlinks, sourceComments, namedRanges, convertedConditionalMapCount, convertedCharts,
             source.DataPilotTables.Count, headerFields.Count);
+        // Files whose sheets are all left out print anyway.
+        if (sourceLayout.UnprintedSheets.Count == source.Sheets.Count) sourceLayout.UnprintedSheets.Clear();
+        AddUnsupported(report, "sheet-printing", sourceLayout.UnprintedSheets.Count,
+            "Excel has no setting that keeps a sheet out of printing, so these sheets print from the workbook.");
         target = Normalize(target);
         target.SourceLayout = sourceLayout;
         return new OdfConversionResult<ExcelDocument>(target, report).ApplyPolicy(effective.LossPolicy);
