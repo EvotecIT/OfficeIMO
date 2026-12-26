@@ -10,12 +10,6 @@ namespace OfficeIMO.Provenance;
 /// </summary>
 internal static class OfficeProvenanceHeif {
     private const int BoxHeaderLength = 8;
-    private const int UserTypeLength = 16;
-
-    // C2PA Technical Specification 2.2, A.5.1.1.
-    private static readonly byte[] C2paUserType = {
-        0xD8, 0xFE, 0xC3, 0xD6, 0x1B, 0x0E, 0x48, 0x3C, 0x92, 0x97, 0x58, 0x28, 0x87, 0x7E, 0xC4, 0x81
-    };
 
     /// <summary>Identifies still pictures and picture sequences from the file-type brands; other media in this container are not matched.</summary>
     internal static OfficeProvenanceAssetFormat DetectFormat(byte[] data) {
@@ -38,11 +32,7 @@ internal static class OfficeProvenanceHeif {
     internal static void Inspect(byte[] data, OfficeProvenanceOptions options, OfficeProvenanceContext context) {
         HeifFile file = Read(data, options);
         if (file.Info == null) context.Diagnostics.Add("The picture's item structure could not be read, so its EXIF and XMP were not inspected.");
-        foreach (C2paBox box in file.C2paBoxes.Where(static box => !box.IsAuxiliary)) {
-            bool valid = file.CredentialsAreValid;
-            context.Add(new OfficeProvenanceEvidence(OfficeProvenanceCarrierKind.C2paManifest, Location(file, box), valid, box.StoreLength)
-                .WithManifest(valid ? OfficeC2paManifestStore.TryDescribe(data, box.StoreOffset, box.StoreLength) : null));
-        }
+        OfficeProvenanceIsoMedia.Report(file.Name, file.Credentials, file.CredentialsAreValid, options, context);
         foreach (MetadataItem item in file.MetadataItems) {
             string location = Location(file, item);
             ThrowIfTooLarge(item, options);
@@ -93,19 +83,20 @@ internal static class OfficeProvenanceHeif {
             }
         }
 
-        if (options.RemoveC2paManifests && file.C2paBoxes.Any(static box => !box.IsAuxiliary) &&
-            (file.CredentialsAreValid || !options.RequireStructurallyValidCarrier)) {
+        if (options.RemoveC2paManifests && file.Credentials.Count > 0 && (file.CredentialsAreValid || !options.RequireStructurallyValidCarrier)) {
             int end = output.Length;
-            foreach (C2paBox box in Enumerable.Reverse(file.C2paBoxes)) {
+            bool hasStore = file.Credentials.Any(static credential => !credential.IsAuxiliary);
+            foreach (OfficeIsoMediaCredential credential in Enumerable.Reverse(file.Credentials)) {
                 // Never cleared or cut, not even when damaged credentials may be removed: the picture can be stored in these bytes.
-                if (box.IsShared) continue;
-                bool atEnd = box.Box.EndOffset == end;
-                if (atEnd) end = box.Box.Offset;
-                else ClearBox(output, box.Box);
+                if (credential.IsShared) continue;
+                int start = (int)credential.Box.Offset, length = (int)(credential.Box.EndOffset - credential.Box.Offset);
+                bool atEnd = start + length == end;
+                if (atEnd) end = start;
+                else ClearBox(output, credential.Box);
                 reserialized |= !atEnd;
-                if (!box.IsAuxiliary) {
-                    changes.Add(new OfficeProvenanceChange(OfficeProvenanceCarrierKind.C2paManifest, Location(file, box),
-                        atEnd ? box.Box.EndOffset - box.Box.Offset : 0));
+                // Auxiliary hashes without the store they belong to are leftovers, reported once.
+                if (hasStore ? !credential.IsAuxiliary : credential == file.Credentials[0]) {
+                    changes.Add(new OfficeProvenanceChange(OfficeProvenanceCarrierKind.C2paManifest, $"{file.Name}/uuid-C2PA@{start}", atEnd ? length : 0));
                 }
             }
             if (end < output.Length) Array.Resize(ref output, end);
@@ -195,7 +186,6 @@ internal static class OfficeProvenanceHeif {
         OfficeHeifMetadataReader.TryWriteMetadata(data, new OfficeImageMetadata { XmpProfile = packet },
             OfficeImageMetadataProfileKinds.Xmp, out _, options.Limits.CancellationToken);
 
-    private static string Location(HeifFile file, C2paBox box) => $"{file.Name}/uuid-C2PA@{box.Box.Offset}";
     private static string Location(HeifFile file, MetadataItem item) => $"{file.Name}/item[{item.ItemId}]-{(item.IsXmp ? "XMP" : "Exif")}";
 
     private static HeifFile Read(byte[] data, OfficeProvenanceOptions options) {
@@ -234,44 +224,13 @@ internal static class OfficeProvenanceHeif {
     }
 
     private static void ReadC2paBoxes(byte[] data, IReadOnlyList<OfficeHeifFileBox> boxes, RangeIndex ranges, OfficeProvenanceOptions options, bool validFile, HeifFile file) {
-        int firstMedia = int.MaxValue;
-        bool valid = validFile;
-        var purposes = new List<string>();
-        foreach (OfficeHeifFileBox box in boxes) {
-            if (box.Type is "mdat" or "moov") firstMedia = Math.Min(firstMedia, box.Offset);
-            if (box.Type != "uuid" || box.EndOffset - box.DataOffset < UserTypeLength || !HasC2paUserType(data, box.DataOffset)) continue;
-            int cursor = box.DataOffset + UserTypeLength;
-            bool wellFormed = box.EndOffset - cursor > 4 && OfficeProvenanceBinary.ReadUInt32(data, cursor, littleEndian: false) == 0;
-            cursor = Math.Min(cursor + 4, box.EndOffset);
-            int terminator = Array.IndexOf(data, (byte)0, cursor, Math.Min(box.EndOffset - cursor, 16));
-            string purpose = terminator < 0 ? string.Empty : System.Text.Encoding.ASCII.GetString(data, cursor, terminator - cursor);
-            // Without a readable item structure it is unknown which bytes the picture uses.
-            bool shared = file.Info == null && boxes.Any(static item => item.Type == "meta") || ranges.Overlaps(box.Offset, box.EndOffset, exceptItem: null);
-            valid &= wellFormed && !shared;
-            if (purpose == "merkle") {
-                file.C2paBoxes.Add(new C2paBox(box, 0, 0, isAuxiliary: true, shared));
-                continue;
-            }
-            purposes.Add(purpose);
-            // The store follows an eight-byte file offset of the first auxiliary box and can be padded.
-            int store = terminator < 0 ? box.EndOffset : terminator + 1;
-            if (!IsJumbf(data, store, box.EndOffset)) store = (int)Math.Min((long)store + 8, box.EndOffset);
-            int available = box.EndOffset - store;
-            long length = IsJumbf(data, store, box.EndOffset) ? OfficeProvenanceBinary.ReadUInt32(data, store, littleEndian: false) : available;
-            if (length == 1 && available >= 16) length = (long)Math.Min(OfficeProvenanceBinary.ReadUInt64(data, store + 8, littleEndian: false), long.MaxValue);
-            valid &= length <= available;
-            int storeLength = (int)Math.Min(length, available);
-            valid &= OfficeC2paManifestStore.IsValid(data, store, storeLength, options.MaxManifestBytes, options.MaxContainerEntries, out _);
-            valid &= purpose == "update" ? box.EndOffset == data.Length : box.Offset < firstMedia;
-            file.C2paBoxes.Add(new C2paBox(box, store, storeLength, isAuxiliary: false, shared));
-        }
-        // One store, or an original store followed by its update. Anything else is ambiguous.
-        file.CredentialsAreValid = valid && (purposes.SequenceEqual(new[] { "manifest" }) || purposes.SequenceEqual(new[] { "original", "update" }));
-        if (purposes.Count == 0 && file.C2paBoxes.Count > 0) {
-            // Auxiliary hashes without the store they belong to are leftovers, reported as a malformed credential.
-            C2paBox first = file.C2paBoxes[0];
-            file.C2paBoxes[0] = new C2paBox(first.Box, first.Box.EndOffset, 0, isAuxiliary: false, first.IsShared);
-        }
+        // Without a readable item structure it is unknown which bytes the picture uses.
+        bool unknown = file.Info == null && boxes.Any(static box => box.Type == "meta");
+        using var stream = new MemoryStream(data, writable: false);
+        file.Credentials.AddRange(OfficeProvenanceIsoMedia.ReadCredentials(stream,
+            boxes.Select(static box => new OfficeIsoMediaBox(box.Type, box.Offset, box.DataOffset, box.EndOffset)).ToList(), options,
+            (start, end) => unknown || ranges.Overlaps(start, end, exceptItem: null), out bool valid));
+        file.CredentialsAreValid = valid && validFile;
     }
 
     private static void ReadMetadataItems(byte[] data, IReadOnlyList<OfficeHeifFileBox> boxes, OfficeHeifFileBox? itemData, RangeIndex ranges, OfficeProvenanceOptions options, bool validFile, HeifFile file) {
@@ -296,18 +255,10 @@ internal static class OfficeProvenanceHeif {
     private static bool Contains(OfficeHeifFileBox box, OfficeHeifItemExtentInfo extent) =>
         extent.Offset >= box.DataOffset && (long)extent.Offset + extent.Length <= box.EndOffset;
 
-    private static bool HasC2paUserType(byte[] data, int offset) {
-        for (int index = 0; index < C2paUserType.Length; index++) if (data[offset + index] != C2paUserType[index]) return false;
-        return true;
-    }
-
-    private static bool IsJumbf(byte[] data, int offset, int end) =>
-        end - offset >= BoxHeaderLength && OfficeProvenanceBinary.MatchesAscii(data, offset + 4, "jumb");
-
     /// <summary>Turns a box into free space of the same size, which readers skip.</summary>
-    private static void ClearBox(byte[] data, OfficeHeifFileBox box) {
-        System.Text.Encoding.ASCII.GetBytes("free").CopyTo(data, box.Offset + 4);
-        Array.Clear(data, box.DataOffset, box.EndOffset - box.DataOffset);
+    private static void ClearBox(byte[] data, OfficeIsoMediaBox box) {
+        System.Text.Encoding.ASCII.GetBytes("free").CopyTo(data, (int)box.Offset + 4);
+        Array.Clear(data, (int)box.DataOffset, (int)(box.EndOffset - box.DataOffset));
     }
 
     /// <summary>Finds the TIFF structure of an EXIF item, which starts with the TIFF header's offset (ISO/IEC 23008-12, A.2.1).</summary>
@@ -359,20 +310,9 @@ internal static class OfficeProvenanceHeif {
         internal HeifFile(string name, OfficeHeifImageInfo? info) { Name = name; Info = info; }
         internal string Name { get; }
         internal OfficeHeifImageInfo? Info { get; }
-        internal List<C2paBox> C2paBoxes { get; } = new List<C2paBox>();
+        internal List<OfficeIsoMediaCredential> Credentials { get; } = new List<OfficeIsoMediaCredential>();
         internal bool CredentialsAreValid { get; set; }
         internal List<MetadataItem> MetadataItems { get; } = new List<MetadataItem>();
-    }
-
-    private readonly struct C2paBox {
-        internal C2paBox(OfficeHeifFileBox box, int storeOffset, int storeLength, bool isAuxiliary, bool isShared) {
-            IsShared = isShared; Box = box; StoreOffset = storeOffset; StoreLength = storeLength; IsAuxiliary = isAuxiliary;
-        }
-        internal OfficeHeifFileBox Box { get; }
-        internal int StoreOffset { get; }
-        internal int StoreLength { get; }
-        internal bool IsAuxiliary { get; }
-        internal bool IsShared { get; }
     }
 
     private sealed class MetadataItem {

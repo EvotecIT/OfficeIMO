@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4938,
+  "packages": [
+    "OfficeIMO.Tool"
+  ],
+  "description": "The PDF redline tool checks its output folder again before each file is written, like the other PDF tools."
+}

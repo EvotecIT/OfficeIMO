@@ -772,7 +772,7 @@ A `true` result means the payload is well-formed SVG and stays within the input,
 `MaxElements`, `MaxViewportDimension`, and `MaxViewportPixels` can be lowered for an application policy or raised for trusted input up to their documented hard maxima. They do not relax the fixed 8 MiB input, nesting, path-command, transform, reference-depth, conservative stylesheet/reference, or 256-viewport raster-work checks. Raster work includes projected paint bounds and the estimated cost of blur, morphology, convolution, and turbulence filter parameters.
 ### Inspect and remove provenance carriers
 
-`OfficeIMO.Provenance` inspects C2PA Content Credentials and IPTC Digital Source Type declarations without loading a cryptographic provider. The bounded parsers understand the format-native carriers used by JPEG, PNG, WebP, GIF, TIFF, SVG, ZIP-based document packages, and structured or variation-selector text.
+`OfficeIMO.Provenance` inspects C2PA Content Credentials and IPTC Digital Source Type declarations without loading a cryptographic provider. The bounded parsers understand the format-native carriers used by JPEG, PNG, WebP, GIF, TIFF, SVG, AVIF, HEIC, MP4 (read only), ZIP-based document packages, and structured or variation-selector text.
 
 ```csharp
 using OfficeIMO.Provenance;

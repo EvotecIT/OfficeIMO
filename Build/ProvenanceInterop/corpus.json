@@ -77,6 +77,14 @@
       "verification": "Untrusted",
       "builtInVerification": "Invalid",
       "difference": "The binding also leaves the EXIF data in front of the credential unprotected, which the specification does not allow."
+    },
+    {
+      "file": "truepic-20230212-zoetrope.mp4",
+      "sha256": "23db1d7891973ad0eed6f87967abc2e748663afddacfb0ceb839aa20848cfff3",
+      "hasManifest": true,
+      "verification": "Untrusted",
+      "sourceDirectory": "legacy/1.4/video/mp4",
+      "verifyOnly": true
     }
   ]
 }
