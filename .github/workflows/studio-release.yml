@@ -1,0 +1,314 @@
+name: Release Studio
+run-name: Release ${{ github.event.release.tag_name || inputs.tag || 'Studio (check only)' }}
+
+# Build/Studio/Publish-StudioRelease.ps1 drafts a release with the signed Windows packages and starts this workflow. It
+# adds the Linux packages, checks everything, publishes the draft and offers it to the website, WinGet and the Store.
+# Start it again with the same tag after a failure. Finished parts are skipped.
+# A pull request checks the published Windows packages and a Linux package from its own source, and publishes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Drafted or published Studio release, for example Studio-v0.1.9769
+        required: true
+        type: string
+  release:
+    types: [published]
+  pull_request:
+    branches: [master]
+    paths:
+      - '.github/workflows/studio-release.yml'
+      - '.github/workflows/studio-channels.yml'
+      - 'Build/studio_release.py'
+      - 'Build/test_studio_release.py'
+      - 'Build/Studio/*.json'
+      - 'Build/Studio/*.ps1'
+      - 'Build/Studio/*.sh'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('studio-release-pr-{0}', github.event.pull_request.number) || 'studio-release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  PSPUBLISHMODULE_VERSION: 3.0.213
+  # A stalled download ends after a minute.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
+jobs:
+  state:
+    if: >-
+      github.repository == 'EvotecIT/OfficeIMO' &&
+      (github.event_name == 'pull_request' ||
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' ||
+      github.event_name == 'release' && !github.event.release.prerelease && startsWith(github.event.release.tag_name, 'Studio-v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # GitHub shows drafts only to a token that may write.
+      contents: write
+    outputs:
+      tag: ${{ steps.state.outputs.tag }}
+      version: ${{ steps.state.outputs.version }}
+      commit: ${{ steps.state.outputs.commit }}
+      draft: ${{ steps.state.outputs.draft }}
+      linux: ${{ steps.state.outputs.linux }}
+      linux-version: ${{ steps.state.outputs.linux-version }}
+      previous: ${{ steps.state.outputs.previous }}
+      linux-previous: ${{ steps.state.outputs.linux-previous }}
+      check: ${{ steps.state.outputs.check }}
+      snapshot: ${{ steps.state.outputs.snapshot }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Test the release script
+        if: github.event_name == 'pull_request'
+        run: python -m unittest discover -s Build -p test_studio_release.py
+      - name: Read the state of the release
+        id: state
+        # Bash with pipefail, so a failed read stops the run instead of skipping the checks.
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SOURCE: ${{ github.sha }}
+        run: |
+          # A pull request has no tag and looks at the newest published release.
+          python Build/studio_release.py state ${RELEASE_TAG:+"$RELEASE_TAG"} | tee "$RUNNER_TEMP/state"
+          cat "$RUNNER_TEMP/state" >> "$GITHUB_OUTPUT"
+          value() { sed -n "s/^$1=//p" "$RUNNER_TEMP/state"; }
+          version=$(value version)
+          if [ "$EVENT" = pull_request ]; then
+            # The package gets a version above the published one, so the upgrade from it is checked as well.
+            { echo "commit=$SOURCE"; echo "linux=true"; echo "check=true"
+              echo "linux-version=${version%.*}.$((${version##*.} + 1))"; echo "linux-previous=$version"; } >> "$GITHUB_OUTPUT"
+          else
+            # A published release passed the checks before, unless somebody published the draft by hand.
+            if [ "$(value draft)" = true ] || [ "$(value linux)" = true ] || [ "$EVENT" = release ]; then check=true; else check=false; fi
+            { echo "check=$check"; echo "linux-version=$version"; echo "linux-previous=$(value previous)"; } >> "$GITHUB_OUTPUT"
+          fi
+
+  linux-build:
+    needs: state
+    if: needs.state.outputs.linux == 'true'
+    # Debian packages need Linux, and Linux packages have no signature, so they don't need the signing computer.
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.state.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - name: Install PSPublishModule
+        shell: pwsh
+        run: Install-PSResource PSPublishModule -Version $env:PSPUBLISHMODULE_VERSION -Repository PSGallery -TrustRepository -Scope CurrentUser
+      - name: Build the Debian packages and archives
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.state.outputs.linux-version }}
+        run: |
+          ./Build/Studio/Build-StudioLinuxRelease.ps1 -ReleaseVersion $env:VERSION
+          if ($LASTEXITCODE) { throw 'The Linux build failed.' }
+          Push-Location Artifacts/Studio/LinuxRelease/GitHub
+          Get-ChildItem -File | Format-Table Name, Length
+          sha256sum --check --ignore-missing ../linux-SHA256SUMS.txt
+          if ($LASTEXITCODE) { throw 'The packages do not match their checksums.' }
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: studio-linux
+          path: |
+            Artifacts/Studio/LinuxRelease/GitHub/*.deb
+            Artifacts/Studio/LinuxRelease/GitHub/*.zip
+            Artifacts/Studio/LinuxRelease/linux-release-manifest.json
+            Artifacts/Studio/LinuxRelease/linux-SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  linux-check:
+    needs: [state, linux-build]
+    if: always() && needs.state.outputs.check == 'true' && needs.linux-build.result != 'failure' && needs.linux-build.result != 'cancelled'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, architecture: amd64 }
+          - { runner: ubuntu-24.04-arm, architecture: arm64 }
+    name: linux-check (${{ matrix.architecture }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.state.outputs.linux-version }}
+      PREVIOUS: ${{ needs.state.outputs.linux-previous }}
+      ARCHITECTURE: ${{ matrix.architecture }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: Build/Studio
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: needs.linux-build.result == 'success'
+        with:
+          name: studio-linux
+          path: built
+      - name: Download the published packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.state.outputs.tag }}
+        run: |
+          mkdir -p current previous
+          file="officeimo-studio_${VERSION}_${ARCHITECTURE}.deb"
+          if [ -d built ]; then find built -name "$file" -exec cp {} current/ \;; else gh release download "$TAG" --dir current --pattern "$file"; fi
+          test -f "current/$file"
+          if [ -n "$PREVIOUS" ]; then gh release download "Studio-v$PREVIOUS" --dir previous --pattern "officeimo-studio_${PREVIOUS}_${ARCHITECTURE}.deb"; fi
+      - name: Check that the release did not change
+        if: needs.linux-build.result != 'success'
+        shell: pwsh
+        env:
+          SNAPSHOT: ${{ needs.state.outputs.snapshot }}
+        run: ./Build/Studio/Assert-StudioFiles.ps1 -Root current -Snapshot $env:SNAPSHOT
+      - name: Install, start, upgrade and remove
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool desktop-file-utils >/dev/null
+          bash Build/Studio/test-studio-install.sh "$VERSION" current/*.deb ${PREVIOUS:+previous/*.deb}
+
+  windows-files:
+    needs: state
+    if: needs.state.outputs.check == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check that the file check itself refuses bad releases
+        shell: pwsh
+        run: ./Build/Studio/Test-StudioCatalogPreview.ps1 -ScratchRoot $env:RUNNER_TEMP
+      - name: Check hashes and signatures and prepare the manifests
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.state.outputs.tag }}
+          SNAPSHOT: ${{ needs.state.outputs.snapshot }}
+        run: |
+          ./Build/Studio/Prepare-StudioCatalogPreview.ps1 -Tag $env:TAG -AllowDraft -Workspace "$env:RUNNER_TEMP/studio"
+          ./Build/Studio/Assert-StudioFiles.ps1 -Root "$env:RUNNER_TEMP/studio/assets" -Snapshot $env:SNAPSHOT
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: studio-catalogs-${{ needs.state.outputs.tag }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/studio/catalog/Winget/**/*.yaml
+            ${{ runner.temp }}/studio/scoop/officeimo-studio.json
+
+  windows-check:
+    needs: state
+    if: needs.state.outputs.check == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-latest, architecture: x64 }
+          - { runner: windows-11-arm, architecture: arm64 }
+    name: windows-check (${{ matrix.architecture }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.state.outputs.version }}
+      PREVIOUS: ${{ needs.state.outputs.previous }}
+      ARCHITECTURE: ${{ matrix.architecture }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: Build/Studio
+      - name: Download the installers
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.state.outputs.tag }}
+          SNAPSHOT: ${{ needs.state.outputs.snapshot }}
+        run: |
+          gh release download $env:TAG --dir installers --pattern "OfficeIMO-Studio-$env:VERSION-win-$env:ARCHITECTURE.msi"
+          if ($LASTEXITCODE) { throw 'The installer download failed.' }
+          ./Build/Studio/Assert-StudioFiles.ps1 -Root installers -Snapshot $env:SNAPSHOT
+          if ($env:PREVIOUS) {
+            gh release download "Studio-v$env:PREVIOUS" --dir installers --pattern "OfficeIMO-Studio-$env:PREVIOUS-win-$env:ARCHITECTURE.msi"
+            if ($LASTEXITCODE) { throw 'The previous installer download failed.' }
+          }
+      - name: Install, start, upgrade and remove
+        shell: pwsh
+        run: |
+          $parameters = @{ Installer = Resolve-Path "installers/OfficeIMO-Studio-$env:VERSION-win-$env:ARCHITECTURE.msi"; Version = $env:VERSION }
+          if ($env:PREVIOUS) { $parameters.PreviousInstaller = Resolve-Path "installers/OfficeIMO-Studio-$env:PREVIOUS-win-$env:ARCHITECTURE.msi" }
+          ./Build/Studio/Test-StudioInstall.ps1 @parameters
+
+  publish:
+    needs: [state, linux-build, linux-check, windows-files, windows-check]
+    if: >-
+      always() && github.event_name != 'pull_request' && needs.state.result == 'success' &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.state.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: needs.linux-build.result == 'success'
+        with:
+          name: studio-linux
+          path: built
+      # The Linux files are added together after their checks. A part of them left by a failed upload is replaced.
+      - name: Add the Linux packages
+        if: needs.linux-build.result == 'success'
+        run: find built -type f -print0 | xargs -0 gh release upload "$TAG" --clobber
+      - name: Publish the draft
+        env:
+          SNAPSHOT: ${{ needs.state.outputs.snapshot }}
+          BUILT: ${{ needs.linux-build.result == 'success' && 'built' || '' }}
+        run: python Build/studio_release.py publish "$TAG" --snapshot "$SNAPSHOT" ${BUILT:+--built "$BUILT"}
+      - name: Update the website, WinGet and the Store
+        env:
+          STUDIO_CATALOG_SUBMIT: ${{ vars.STUDIO_CATALOG_SUBMIT }}
+        run: python Build/studio_release.py finish "$TAG"
+
+  channels:
+    needs: [state, publish]
+    if: always() && github.event_name != 'pull_request' && needs.state.result != 'skipped'
+    permissions:
+      contents: read
+      actions: write
+      issues: write
+    uses: ./.github/workflows/studio-channels.yml
+    with:
+      release-result: ${{ needs.publish.result }}

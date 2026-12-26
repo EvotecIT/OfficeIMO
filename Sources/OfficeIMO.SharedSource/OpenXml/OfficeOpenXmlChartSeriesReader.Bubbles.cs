@@ -38,6 +38,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (!TryReadStrictCachedNumbers(xSource, true, maximumPoints, out var x) ||
                     !TryReadStrictCachedNumbers(ySource, true, maximumPoints, out var y) ||
                     !TryReadStrictCachedNumbers(sizeSource, false, maximumPoints, out var sizes)) return null;
+                int cachedPoints = y.Count;
                 x = SourceVisibility.Select(visibility, xSource, x);
                 y = SourceVisibility.Select(visibility, ySource, y);
                 sizes = SourceVisibility.Select(visibility, sizeSource, sizes);
@@ -67,12 +68,14 @@ namespace OfficeIMO.OpenXml.Internal {
                     if (fill == null) return null;
                     automaticColor = true;
                 }
+                // The formats of single points name their positions in the cache.
+                IReadOnlyList<T>? Drawn<T>(IReadOnlyList<T>? formats) => formats == null ? null : SourceVisibility.Select(visibility, ySource, formats);
                 var data = (OfficeSeries.CreateBubble(name, x, y, sizes, fill,
-                    ReadBubblePointColors(element, x.Count, colorScheme, maximumPointOverrides), markerOutlineColor: stroke,
-                    markerOutlineWidth: width, showMarkerOutline: outline.Child(NsA, "noFill").IsNone) with { SeriesStyle = OfficeOpenXmlChartPointStyles.ReadSeriesStyle(element, colorScheme) }) with { PointStyles = forDataUpdate ? null : OfficeOpenXmlChartPointStyles.Read(
-                        OfficeOpenXmlChartPointStyles.GetBoundedPoints(element, maximumPointOverrides), x.Count, colorScheme) };
+                    Drawn(ReadBubblePointColors(element, cachedPoints, colorScheme, maximumPointOverrides)), markerOutlineColor: stroke,
+                    markerOutlineWidth: width, showMarkerOutline: outline.Child(NsA, "noFill").IsNone) with { SeriesStyle = OfficeOpenXmlChartPointStyles.ReadSeriesStyle(element, colorScheme) }) with { PointStyles = forDataUpdate ? null : Drawn(OfficeOpenXmlChartPointStyles.Read(
+                        OfficeOpenXmlChartPointStyles.GetBoundedPoints(element, maximumPointOverrides), cachedPoints, colorScheme)) };
                 if (!forDataUpdate)
-                    data = data.WithErrorBars(OfficeOpenXmlChartErrorBars.Read(element, colorScheme, maximumPoints,
+                    data = data.WithLineDetails(OfficeOpenXmlChartPlotDetails.ReadLineDetails(element, SourceVisibility.Formats(visibility))).WithErrorBars(OfficeOpenXmlChartErrorBars.Read(element, colorScheme, maximumPoints,
                         visibility == null ? null : (source, amounts) => SourceVisibility.Select(visibility, source, amounts)));
                 series.Add(new Series(element.Child(NsC, "idx").UIntVal() ?? (uint)index,
                     data, hasAutomaticColor: automaticColor));

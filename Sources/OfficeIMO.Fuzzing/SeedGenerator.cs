@@ -3,6 +3,7 @@ using System.Text;
 using OfficeIMO.BrowserData;
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
+using OfficeIMO.Email.Tests;
 using OfficeIMO.LegacyImport.Tests;
 using OfficeIMO.Tests;
 
@@ -53,6 +54,12 @@ internal static class SeedGenerator {
         } finally {
             try { Directory.Delete(directory, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
+    }
+
+    /// <summary>Notes databases from the builder of the email tests.</summary>
+    public static IEnumerable<(string Name, byte[] Data)> Nsf() {
+        yield return ("meeting.nsf", NsfSampleDatabases.CreateRepeatingMeeting().ToArray());
+        yield return ("names.nsf", NsfSampleDatabases.CreateAddressBook().ToArray());
     }
 
     /// <summary>Plain TAR archives, because changes to a gzip stream rarely reach the code behind it.</summary>

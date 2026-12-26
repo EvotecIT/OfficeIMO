@@ -404,6 +404,7 @@ Website/data/office_capabilities.json
 Website/data/office_conversion_routes.json
 Website/data/capability_overview.json
 Website/data/stats.json
+Website/data/studio_installer_downloads.json
 Website/data/cli/commands.json
 Website/content/docs/capabilities/index.md
 Website/data/api_links.json

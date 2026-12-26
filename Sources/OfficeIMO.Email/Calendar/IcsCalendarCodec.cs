@@ -543,7 +543,7 @@ internal static partial class IcsCalendarCodec {
     private static string EscapeParameter(string value) => value.Replace("^", "^^")
         .Replace("\r\n", "^n").Replace("\r", "^n").Replace("\n", "^n").Replace("\"", "^'");
 
-    private static string EscapeUriValue(string value) => value.Replace("\r", string.Empty).Replace("\n", string.Empty)
+    internal static string EscapeUriValue(string value) => value.Replace("\r", string.Empty).Replace("\n", string.Empty)
         .Replace("%", "%25").Replace(";", "%3B").Replace(",", "%2C");
 
     internal sealed class IcsProperty {

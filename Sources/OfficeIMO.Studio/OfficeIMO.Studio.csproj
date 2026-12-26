@@ -7,7 +7,8 @@
     <AssemblyTitle>OfficeIMO Studio</AssemblyTitle>
     <Product>OfficeIMO Studio</Product>
     <ApplicationIcon>Assets\OfficeIMO.Studio.ico</ApplicationIcon>
-    <Version>0.1.9768</Version>
+    <!-- A development version. Releases take the next free version; see Build/Studio/README.md. -->
+    <Version>0.1.0</Version>
     <Company>Evotec</Company>
     <Authors>Przemyslaw Klys</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

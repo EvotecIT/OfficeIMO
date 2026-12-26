@@ -28,7 +28,8 @@ namespace OfficeIMO.OpenXml.Internal {
             }
             internal IReadOnlyList<string> Categories { get; }
             internal IReadOnlyList<Series> Series { get; }
-            internal OfficeOpenXmlChartSourceFormats.CellReader? VisibleFormats { get; init; }
+            internal SourceVisibility? Visibility { get; init; }
+            internal OfficeOpenXmlChartSourceFormats.CellReader? VisibleFormats => SourceVisibility.Formats(Visibility);
             internal OfficeChartData ToData() => new OfficeChartData(Categories, Series.Select(item => item.Data));
         }
 

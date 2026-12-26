@@ -12,9 +12,10 @@ internal static class OfficeOpenXmlChartPlotDetails {
         OfficeXmlNode values = series.Child(NsC, "val");
         OfficeChartSourceFormats? valueFormats = DropGeneral(OfficeOpenXmlChartSourceFormats.ReadValues(values.IsNone ? series.Child(NsC, "yVal") : values, cells));
         OfficeChartSourceFormats? xFormats = DropGeneral(OfficeOpenXmlChartSourceFormats.Read(series.Child(NsC, "xVal"), cells));
-        bool formatted = valueFormats != null || xFormats != null;
+        OfficeChartSourceFormats? sizeFormats = DropGeneral(OfficeOpenXmlChartSourceFormats.Read(series.Child(NsC, "bubbleSize"), cells));
+        bool formatted = valueFormats != null || xFormats != null || sizeFormats != null;
         if (!(group.IsChart("lineChart") || group.IsChart("stockChart") || group.IsChart("scatterChart") || group.IsChart("radarChart")))
-            return !formatted ? null : new OfficeSeriesLineDetails(false, false, false) { ValueFormats = valueFormats, XFormats = xFormats };
+            return !formatted ? null : new OfficeSeriesLineDetails(false, false, false) { ValueFormats = valueFormats, XFormats = xFormats, SizeFormats = sizeFormats };
         OfficeXmlNode markers = series.Child(NsC, "marker").Child(NsC, "spPr");
         var details = new OfficeSeriesLineDetails(IsSmoothed(series), markers.Child(NsA, "noFill").Exists,
             markers.Child(NsA, "ln").Child(NsA, "noFill").Exists,
@@ -119,7 +120,7 @@ internal static class OfficeOpenXmlChartPlotDetails {
         // Labels without a number format of their own show those of their cells; beside a percentage their own belongs to that.
         if (layout.ShowDataLabels)
             OfficeOpenXmlChartSourceFormats.QualifyLabels(plot, layout.ShowDataLabelValues && (layout.DataLabelNumberFormat == null || layout.ShowDataLabelPercentages),
-                layout.ShowDataLabelCategoryNames, cells);
+                layout.ShowDataLabelCategoryNames, layout.DataLabelNumberFormat == null, layout.ShowDataLabelBubbleSizes, cells);
         var primary = new OfficeChartPlotDetails { OfficeAxisSteps = true };
         OfficeChartPlotDetails? secondary = null;
         var lineGroups = new Dictionary<int, OfficeChartPlotDetails>();
