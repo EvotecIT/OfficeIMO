@@ -419,7 +419,7 @@ public partial class PdfImageExtractorTests {
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(4, ReadPngColorType(image.Bytes));
-        Assert.Equal(new byte[] { 0, 0, 0, 0, 255 }, DecodeStoredPngIdat(image.Bytes));
+        Assert.Equal(new byte[] { 0, 0, 255, 0, 0 }, DecodeStoredPngIdat(image.Bytes));
         Assert.True(OfficeImageReader.TryIdentify(image.Bytes, null, out var info));
         Assert.Equal(OfficeImageFormat.Png, info.Format);
     }

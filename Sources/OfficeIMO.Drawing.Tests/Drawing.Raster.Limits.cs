@@ -55,11 +55,11 @@ public sealed class DrawingRasterLimitTests {
 
     [Fact]
     public void DrawingRendererAppliesCallerPixelCeilingBeforeManagedImageDecode() {
-        byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Red));
+        byte[] bmp = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(2, 2, OfficeColor.Red), OfficeImageExportFormat.Bmp);
         var drawing = new OfficeDrawing(1D, 1D);
         drawing.AddImage(
-            png,
-            "image/png",
+            bmp,
+            "image/bmp",
             new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 1D, 1D)));
 
         OfficeRasterImage rendered = OfficeDrawingRasterRenderer.Render(

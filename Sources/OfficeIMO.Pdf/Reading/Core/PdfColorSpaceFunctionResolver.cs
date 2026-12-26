@@ -24,7 +24,7 @@ internal sealed class PdfColorFunctionResolutionContext {
 /// <summary>Resolves bounded PDF functions shared by content, image, and shading color projection.</summary>
 internal static partial class PdfColorSpaceFunctionResolver {
     private const int MaxFunctionDepth = 16;
-    private const int MaxParsedFunctionNodes = 1024;
+    private const int MaxParsedFunctionNodes = 8192;
     private const int MaxSampledInputs = 4;
     // Repeating gradients converted to CMYK need several hundred steps; the node limit bounds them.
     private const int MaxStitchingFunctions = MaxParsedFunctionNodes - 1;
@@ -535,7 +535,13 @@ internal static partial class PdfColorSpaceFunctionResolver {
         int childIndex = 0;
         bool selectsLeftEndpointFunction = bounds.Length > 0 && value == domain[0] && bounds[0] == domain[0];
         if (!selectsLeftEndpointFunction) {
-            while (childIndex < bounds.Length && value >= bounds[childIndex]) childIndex++;
+            // The child after the last bound that is not above the value; bounds are ordered.
+            int upper = bounds.Length;
+            while (childIndex < upper) {
+                int middle = childIndex + (upper - childIndex) / 2;
+                if (value >= bounds[middle]) childIndex = middle + 1;
+                else upper = middle;
+            }
         }
         double sourceStart = childIndex == 0 ? domain[0] : bounds[childIndex - 1];
         double sourceEnd = childIndex == bounds.Length ? domain[1] : bounds[childIndex];
@@ -598,8 +604,11 @@ internal static partial class PdfColorSpaceFunctionResolver {
                 if (IsFinite(input) && input > sourceStart && input < sourceEnd) result.Add(input);
             }
         }
-        return LimitSuggestedPoints(result, requiredBreakpoints);
+        return LimitSuggestedPoints(result, requiredBreakpoints, StitchingPointLimit(bounds));
     }
+
+    /// <summary>Every part of a stitching function needs its own points, however many parts there are.</summary>
+    private static int StitchingPointLimit(double[] bounds) => MaxSuggestedSampleBreakpoints + bounds.Length * 2;
 
     private static double[] CreateStitchingDiscontinuities(
         double[] domain,
@@ -621,7 +630,7 @@ internal static partial class PdfColorSpaceFunctionResolver {
             }
         }
         int reservedDomainBoundaries = domain.Count(boundary => !result.Contains(boundary));
-        int maximumDiscontinuities = MaxSuggestedSampleBreakpoints - reservedDomainBoundaries;
+        int maximumDiscontinuities = StitchingPointLimit(bounds) - reservedDomainBoundaries;
         hasCompleteDiscontinuities = result.Distinct().Count() <= maximumDiscontinuities;
         return LimitSuggestedPoints(
             result,

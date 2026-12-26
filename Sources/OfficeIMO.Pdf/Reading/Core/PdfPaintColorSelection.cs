@@ -128,6 +128,24 @@ internal sealed class PdfPaintColorSelection {
         return true;
     }
 
+    /// <summary>Selects the color a color space starts with when <c>cs</c> or <c>CS</c> chooses it (ISO 32000-1, 8.6.8).</summary>
+    internal static bool TryCreateInitial(
+        PdfPageColorSpace colorSpace,
+        OfficeIccRenderingIntent renderingIntent,
+        PdfOutputIntentColorTransform? outputIntentColorTransform,
+        out PdfPaintColorSelection? selection,
+        out OfficeColor color) {
+        selection = null;
+        color = OfficeColor.Black;
+        if (colorSpace.Kind == PdfPageColorSpaceKind.Pattern || colorSpace.SuppressesPaint) return false;
+        var components = new object[colorSpace.ComponentCount];
+        for (int index = 0; index < components.Length; index++) {
+            components[index] = colorSpace.Kind is PdfPageColorSpaceKind.Separation or PdfPageColorSpaceKind.DeviceN ||
+                colorSpace.Kind == PdfPageColorSpaceKind.DeviceCmyk && index == 3 ? 1D : 0D;
+        }
+        return TryCreate(components, colorSpace, renderingIntent, out selection, out color, outputIntentColorTransform);
+    }
+
     internal static bool TryCreateDefaultBlack(
         OfficeIccRenderingIntent renderingIntent,
         PdfOutputIntentColorTransform outputIntentColorTransform,

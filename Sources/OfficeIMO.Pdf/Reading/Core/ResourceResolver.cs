@@ -34,7 +34,8 @@ internal static partial class ResourceResolver {
             string resourceName = fontEntry.Key;
             PdfDictionary? font = ResolveDict(fontEntry.Value, objects);
             if (font is null) continue;
-            fonts[resourceName] = fontFactory?.Invoke(resourceName, font, objects) ?? CreateFontResource(resourceName, font, objects);
+            PdfFontResource created = fontFactory?.Invoke(resourceName, font, objects) ?? CreateFontResource(resourceName, font, objects);
+            fonts[resourceName] = created.Type3 is { InheritsResources: true } glyphs ? new PdfFontResource(resourceName, created, type3: glyphs.WithResources(resources)) : created;
         }
         return fonts;
     }
@@ -348,7 +349,7 @@ internal static partial class ResourceResolver {
                             continue;
                         }
 
-                        emit(BuildExtractedImage(pageNumber, kv.Key, objectNumber, directStreamIdentity, stream, objects, resources: resources, maxDecodedStreamBytes: limits.MaxDecodedStreamBytes, outputIntentColorTransform: outputIntentColorTransform, colorFunctionEvaluationBudget: colorFunctionEvaluationBudget, functionResolutionContext: functionResolutionContext, maxImageReferenceSteps: limits.MaxImageReferenceSteps, deferredPayloads: deferredPayloads, cancellationToken: cancellationToken));
+                        emit(BuildExtractedImage(pageNumber, kv.Key, objectNumber, directStreamIdentity, stream, objects, resources: resources, colorizeImageMask: colorizeImageMasks, maxDecodedStreamBytes: limits.MaxDecodedStreamBytes, outputIntentColorTransform: outputIntentColorTransform, colorFunctionEvaluationBudget: colorFunctionEvaluationBudget, functionResolutionContext: functionResolutionContext, maxImageReferenceSteps: limits.MaxImageReferenceSteps, deferredPayloads: deferredPayloads, cancellationToken: cancellationToken));
                     } else {
                         List<EffectiveImageIntent> effectiveIntents = GetDistinctImageIntents(
                             matchingPlacements,
@@ -369,6 +370,7 @@ internal static partial class ResourceResolver {
                                 stream,
                                 objects,
                                 resources: resources,
+                                colorizeImageMask: colorizeImageMasks,
                                 maxDecodedStreamBytes: limits.MaxDecodedStreamBytes,
                                 inheritedRenderingIntent: renderingIntent,
                                 outputIntentColorTransform: outputIntentColorTransform,
@@ -540,6 +542,7 @@ internal static partial class ResourceResolver {
             hasDeclaredEncoding,
             embeddedProgram);
         if (string.Equals(resource.FontSubtype, "Type0", StringComparison.Ordinal)) {
+            if (isVerticalWriting) resource.VerticalMetrics = PdfVerticalMetrics.Read(fontVal, objects);
             SetCompositeTextSources(resource, fontVal, objects, graph, embeddedProgram);
         }
         if (!hasDeclaredEncoding && cffKind == "Type1" && cffStream != null) {
@@ -738,12 +741,13 @@ internal static partial class ResourceResolver {
             }
         }
 
-        PdfDictionary resources = font.Items.TryGetValue("Resources", out PdfObject? resourcesObject)
-            ? ResolveDict(resourcesObject, objects) ?? new PdfDictionary()
-            : new PdfDictionary();
+        PdfDictionary? resources = font.Items.TryGetValue("Resources", out PdfObject? resourcesObject)
+            ? ResolveDict(resourcesObject, objects)
+            : null;
         int paintType = TryReadType3Integer(font, "PaintType", objects, out int resolvedPaintType) ? resolvedPaintType : 1;
         if (paintType is not 1 and not 2) return null;
-        return new PdfType3FontResource(fontMatrix, resources, paintType == 2, glyphNames, glyphStreams, firstCharacter, widths);
+        return new PdfType3FontResource(fontMatrix, resources ?? new PdfDictionary(), paintType == 2, glyphNames, glyphStreams,
+            firstCharacter, widths, inheritsResources: resources == null);
     }
 
     private static bool TryReadType3Integer(PdfDictionary dictionary, string key, Dictionary<int, PdfIndirectObject> objects, out int value) {
@@ -1453,6 +1457,15 @@ internal static partial class ResourceResolver {
         bool ownsBytes = false;
         string? transparencyMaskKind = GetTransparencyMaskKind(stream.Dictionary, objects);
         bool transparencyMaskResolved = false;
+        // Only drawing combines a mask with an image of another size; extraction reports the image as stored.
+        if (colorizeImageMask && !isImageMask && !hasMalformedFilterDeclaration &&
+            TryCompositeFineMask(stream, width, height, transparencyMaskKind, objects, maxDecodedStreamBytes,
+                unmasked => BuildExtractedImagePayload(unmasked, objects, objectNumber: 0, width, height, bitsPerComponent, isImageMask,
+                    colorSpaceObject, effectiveColorSpaceObject, deviceFallback, colorSpace, filter, hasMalformedFilterDeclaration,
+                    hasSupportedOutputIntent, imageMaskColor, colorizeImageMask, maxDecodedStreamBytes, renderingIntent,
+                    outputIntentColorTransform, colorFunctionEvaluationBudget, functionResolutionContext, indexedSoftMaskMemo: null,
+                    compositeSoftMasks: false, cancellationToken),
+                out PdfExtractedImagePayload? composite, cancellationToken)) return composite!;
 
         // An ICC default can pass structural checks yet have neither a readable
         // profile nor a usable alternate. Resolve it only inside the image budget.

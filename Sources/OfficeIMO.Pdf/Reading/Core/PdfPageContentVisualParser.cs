@@ -72,12 +72,17 @@ internal static partial class PdfPageContentVisualParser {
         Action? operationCheck = null,
         double? initialMiterLimit = null,
         Action<int>? strokeDashProjectionConsumer = null,
-        int maxGraphicsStateDepth = PdfReadLimits.DefaultMaxGraphicsStateDepth) {
+        int maxGraphicsStateDepth = PdfReadLimits.DefaultMaxGraphicsStateDepth,
+        Matrix2D? contentTransform = null,
+        bool outlineStrokes = false) {
         if (content.IsNullOrEmpty) {
             return Array.Empty<PdfPageVisualPrimitive>();
         }
 
-        var parser = new Parser(content, pageWidth, pageHeight, graphicsStates, colorSpaces, shadings, shadingPatterns, tilingPatterns, optionalContentVisibility, paintOrderBase, paintOrderScale, paintOrderOffset, initialClipPath, initialFillColor, initialFillColorSpace, initialFillOpacity, initialStrokeColor, initialStrokeColorSpace, initialStrokeOpacity, initialStrokeWidth, initialStrokeDashStyle, initialStrokeLineCap, initialStrokeLineJoin, maxOperations, patternBaseColorSpaces, maxNestingDepth, maxOperands, primitiveVisitor, retainPrimitiveData, scaleStrokeWidthWithTransform, unsupportedShadingTransformVisitor, requireExactType3ShadingProjection, authoredShadingInvocationVisitor, unrenderedShadingVisitor, unsupportedOperatorVisitor, initialFillPattern, initialStrokePattern, textClippingBudget, initialRenderingIntent, initialFillColorSelection, initialStrokeColorSelection, outputIntentColorTransform, inlineImageArrayComponentCount, initialStrokeDashPattern, operationCheck, initialMiterLimit, maxGraphicsStateDepth);
+        var parser = new Parser(content, pageWidth, pageHeight, graphicsStates, colorSpaces, shadings, shadingPatterns, tilingPatterns, optionalContentVisibility, paintOrderBase, paintOrderScale, paintOrderOffset, initialClipPath, initialFillColor, initialFillColorSpace, initialFillOpacity, initialStrokeColor, initialStrokeColorSpace, initialStrokeOpacity, initialStrokeWidth, initialStrokeDashStyle, initialStrokeLineCap, initialStrokeLineJoin, maxOperations, patternBaseColorSpaces, maxNestingDepth, maxOperands, primitiveVisitor, retainPrimitiveData, scaleStrokeWidthWithTransform, unsupportedShadingTransformVisitor, requireExactType3ShadingProjection, authoredShadingInvocationVisitor, unrenderedShadingVisitor, unsupportedOperatorVisitor, initialFillPattern, initialStrokePattern, textClippingBudget, initialRenderingIntent, initialFillColorSelection, initialStrokeColorSelection, outputIntentColorTransform, inlineImageArrayComponentCount, initialStrokeDashPattern, operationCheck, initialMiterLimit, maxGraphicsStateDepth) {
+            PatternBaseTransform = contentTransform ?? Matrix2D.Identity,
+            OutlinesStrokes = outlineStrokes
+        };
         parser.SetStrokeDashProjectionConsumer(strokeDashProjectionConsumer);
         return parser.Parse();
     }
@@ -256,6 +261,9 @@ internal static partial class PdfPageContentVisualParser {
         private readonly OfficeColor? _initialStrokeTilingTint;
         private readonly PdfPageColorSpace? _initialStrokePatternBaseColorSpace;
         private readonly Matrix2D _initialStrokePatternPaintTransform;
+        // A pattern matrix starts from the initial matrix of the page or form that uses the pattern,
+        // never from the matrix in effect when the pattern is selected (ISO 32000-1, 8.7.3.1).
+        internal Matrix2D PatternBaseTransform { get; init; } = Matrix2D.Identity;
         private GraphicsState _state;
         private PdfPageTilingPatternResource? _fillTilingPattern;
         private OfficeColor? _fillTilingTint;
@@ -477,8 +485,17 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private void AddPrimitive(PdfPageVisualPrimitive primitive) {
+            if (_paintsTextPattern) primitive = primitive with { IsTextPattern = true };
             primitive = primitive.WithSourceOperatorIndex(_currentOperatorIndex)
                 .WithStrokeStyle(_state.MiterLimit, double.IsPositiveInfinity(_state.StrokeWidth));
+            if (_capturedPrimitives != null) {
+                _capturedPrimitives.Add(primitive);
+                return;
+            }
+            EmitPrimitive(primitive);
+        }
+
+        private void EmitPrimitive(PdfPageVisualPrimitive primitive) {
             if (_primitiveVisitor != null) {
                 _primitiveVisitor(primitive);
             } else {
@@ -560,6 +577,13 @@ internal static partial class PdfPageContentVisualParser {
                     }
 
                     break;
+                case "Tj":
+                case "TJ":
+                case "'":
+                case "\"":
+                    if (_compatibilityDepth == 0 && !HasHiddenContent() && !HasValidTextStateOperands(op)) _unsupportedOperatorVisitor?.Invoke(op);
+                    if (OutlinesStrokes && (_fillTilingPattern != null || _state.FillPattern.HasValue)) PaintTextPattern(paintOrder);
+                    break;
                 case "n":
                     ClearPath();
                     break;
@@ -637,30 +661,51 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private void PaintPath(bool fill, bool stroke, OfficeFillRule fillRule, double paintOrder) {
-            if (_path.Count < 2) {
-                ClearPath();
-                return;
+            if (_path.Count > 0 && !HasHiddenContent()) {
+                fill &= !_state.FillColorSpace.SuppressesPaint;
+                stroke &= !_state.StrokeColorSpace.SuppressesPaint;
+                if (!fill || !stroke || !TryPaintCompoundPath(fillRule, paintOrder)) PaintCurrentPath(fill, stroke, fillRule, paintOrder);
             }
+            ClearPath();
+        }
 
-            if (HasHiddenContent()) {
-                ClearPath();
-                return;
-            }
+        private bool _paintsTextPattern;
 
-            fill &= !_state.FillColorSpace.SuppressesPaint;
-            stroke &= !_state.StrokeColorSpace.SuppressesPaint;
-            if (!fill && !stroke) {
-                ClearPath();
-                return;
-            }
+        /// <summary>Paints the active fill pattern over the clip; the page drawing limits it to the glyphs of the text.</summary>
+        private void PaintTextPattern(double paintOrder) {
+            if (_path.Count > 0 || HasHiddenContent() || _state.FillColorSpace.SuppressesPaint ||
+                !TryGetShadingPaintBounds(out double x, out double y, out double width, out double height)) return;
+            _path.Add((x, _pageHeight - y));
+            _path.Add((x + width, _pageHeight - y));
+            _path.Add((x + width, _pageHeight - y - height));
+            _path.Add((x, _pageHeight - y - height));
+            _path.Add((x, _pageHeight - y));
+            _pathCommands.Add(OfficePathCommand.MoveTo(new OfficePoint(x, y)));
+            _pathCommands.Add(OfficePathCommand.LineTo(new OfficePoint(x + width, y)));
+            _pathCommands.Add(OfficePathCommand.LineTo(new OfficePoint(x + width, y + height)));
+            _pathCommands.Add(OfficePathCommand.LineTo(new OfficePoint(x, y + height)));
+            _pathCommands.Add(OfficePathCommand.Close());
+            _paintsTextPattern = true;
+            PaintCurrentPath(fill: true, stroke: false, OfficeFillRule.NonZero, paintOrder);
+            _paintsTextPattern = false;
+            _path.Clear();
+            _pathCommands.Clear();
+        }
 
+        private void PaintCurrentPath(bool fill, bool stroke, OfficeFillRule fillRule, double paintOrder) {
+            if (!fill && !stroke) return;
             if (stroke && _hasInexactDash) _unsupportedOperatorVisitor?.Invoke("d");
+            if (stroke && OutlinesStrokes && fill && NeedsSeparateStroke()) {
+                PaintCurrentPath(fill: true, stroke: false, fillRule, paintOrder);
+                PaintCurrentPath(fill: false, stroke: true, fillRule, paintOrder);
+                return;
+            }
+            if (!fill && TryPaintStrokeOutline(paintOrder)) return;
+            if (_path.Count < 2) return;
             if (fill && TryPaintFieldPatternFill(fillRule, paintOrder)) {
                 fill = false;
-                if (!stroke) {
-                    ClearPath();
-                    return;
-                }
+                if (!stroke) return;
+                if (TryPaintStrokeOutline(paintOrder)) return;
             }
             if (stroke && _state.StrokePattern?.Shading.FunctionShading != null) _unsupportedShadingTransformVisitor?.Invoke();
             bool isAxisAlignedRectangle = TryCreateAxisAlignedRectangle(
@@ -770,7 +815,7 @@ internal static partial class PdfPageContentVisualParser {
                     paintOrder,
                     fill ? CreateTilingPatternPaint(_fillTilingPattern, _fillTilingTint, _fillPatternPaintTransform, _state.FillOpacity) : null,
                     stroke && _state.StrokeWidth > 0D ? CreateTilingPatternPaint(_strokeTilingPattern, _strokeTilingTint, _strokePatternPaintTransform, _state.StrokeOpacity) : null,
-                    _retainPrimitiveData,
+                    _retainPrimitiveData && ReferenceEquals(pathCommands, _pathCommands),
                     stroke && _state.StrokeWidth > 0D ? GetRenderedStrokeDashPattern() : null,
                     out PdfPageVisualPrimitive pathPrimitive)) {
                     AddPrimitive(pathPrimitive);
@@ -778,8 +823,6 @@ internal static partial class PdfPageContentVisualParser {
                     AddStrokedPathSegments(pathCommands, paintOrder);
                 }
             }
-
-            ClearPath();
         }
 
         private bool TryReadShadingPattern(string patternName, out PdfPageShadingPatternResource pattern) {
@@ -1014,9 +1057,15 @@ internal static partial class PdfPageContentVisualParser {
             if (_state.FillPattern is not PdfPageShadingPatternResource pattern ||
                 pattern.Shading.FunctionShading is not PdfFunctionShading field ||
                 _requireExactType3ShadingProjection ||
-                !TryGetPathBounds(out double x, out double y, out double width, out double height) ||
-                !PdfPageClipPath.TryCreatePath(CloseFilledSubpaths(_pathCommands), fillRule, out PdfPageClipPath pathClip)) return false;
-            Matrix2D shadingToPage = Matrix2D.Multiply(_fillPatternPaintTransform, pattern.Matrix);
+                !TryGetPathBounds(out double x, out double y, out double width, out double height)) return false;
+            return PaintPatternField(field, pattern, _fillPatternPaintTransform, CloseFilledSubpaths(_pathCommands), fillRule,
+                x, y, width, height, _state.FillOpacity, paintOrder);
+        }
+
+        private bool PaintPatternField(PdfFunctionShading field, PdfPageShadingPatternResource pattern, Matrix2D paintTransform,
+            List<OfficePathCommand> area, OfficeFillRule fillRule, double x, double y, double width, double height, double? opacity, double paintOrder) {
+            if (!PdfPageClipPath.TryCreatePath(area, fillRule, out PdfPageClipPath pathClip)) return false;
+            Matrix2D shadingToPage = Matrix2D.Multiply(paintTransform, pattern.Matrix);
             if (!IsRepresentableRadialShadingTransform(shadingToPage)) {
                 _unsupportedShadingTransformVisitor?.Invoke();
                 return true;
@@ -1025,7 +1074,7 @@ internal static partial class PdfPageContentVisualParser {
                 .Then(new OfficeTransform(1D, 0D, 0D, -1D, 0D, _pageHeight));
             PdfPageClipPath clip = _textClippingBudget.ResolveActiveClip(_state.ClipPath, pathClip);
             AddPrimitive(PdfPageVisualPrimitive.FunctionRectangle(x, y, width, height,
-                new PdfPageFunctionPaint(field, transform), _state.FillOpacity, clip, paintOrder));
+                new PdfPageFunctionPaint(field, transform), opacity, clip, paintOrder));
             return true;
         }
 
@@ -1356,6 +1405,8 @@ internal static partial class PdfPageContentVisualParser {
             _pathCommands.Add(OfficePathCommand.MoveTo(ToOfficePoint(point)));
         }
 
+        private OfficeFillRule? _pendingClipRule;
+
         private void CaptureClipPath(OfficeFillRule fillRule) {
             if (_path.Count < 2) {
                 _state = _state.WithClipPath(_textClippingBudget.ResolveActiveClip(
@@ -1384,8 +1435,11 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private void ClosePath() {
-            if (_path.Count == 0 || _currentSubpathStartIndex < 0 || _currentSubpathStartIndex >= _path.Count || !_currentSubpathHasDraw) {
-                return;
+            if (_path.Count == 0 || _currentSubpathStartIndex < 0 || _currentSubpathStartIndex >= _path.Count) return;
+            if (!_currentSubpathHasDraw) {
+                // A move closed at once is a dot under round caps; other readers of the path have no use for it.
+                if (!OutlinesStrokes || _pathCommands.Count == 0 || _pathCommands[_pathCommands.Count - 1].Kind != OfficePathCommandKind.MoveTo) return;
+                _currentSubpathHasDraw = true;
             }
 
             _path.Add(_path[_currentSubpathStartIndex]);
@@ -1458,6 +1512,11 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private void ClearPath() {
+            // The clip takes effect after the operator that ends its path has painted (ISO 32000-1, 8.5.4).
+            if (_pendingClipRule is OfficeFillRule clipRule) {
+                _pendingClipRule = null;
+                CaptureClipPath(clipRule);
+            }
             _path.Clear();
             _pathCommands.Clear();
             _currentSubpathStartIndex = -1;

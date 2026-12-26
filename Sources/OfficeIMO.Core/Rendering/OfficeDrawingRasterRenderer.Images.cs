@@ -115,6 +115,8 @@ internal static partial class OfficeDrawingRasterRenderer {
             MaximumInspectionWorkPixels = Math.Max(1L, Math.Min(remainingPixels, OfficeRasterGuards.MaxPixels)),
             CancellationToken = cancellationToken
         };
+        if (TryDecodeReducedImage(bytes, targetWidth, targetHeight, transformedTextBudget, maximumRasterPixels,
+                cancellationToken, out image)) return true;
         bool identifiedManagedRaster = OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo identified) &&
             (identified.Format == OfficeImageFormat.Png || identified.Format == OfficeImageFormat.Jpeg ||
              identified.Format == OfficeImageFormat.Bmp || identified.Format == OfficeImageFormat.Webp ||
@@ -279,6 +281,28 @@ internal static partial class OfficeDrawingRasterRenderer {
             image = jpegFallback.CreateFallbackImage(contentType, width, height, failure.Diagnostic);
             return true;
         }
+        return false;
+    }
+
+    /// <summary>
+    /// Decodes a PNG or baseline JPEG that is over the pixel or encoded-size limit at the detail the output needs.
+    /// A scan is usually many times finer than the picture it lands on, so the reduced image shows the same page.
+    /// </summary>
+    private static bool TryDecodeReducedImage(byte[] bytes, double targetWidth, double targetHeight,
+        OfficeRasterTransformedTextBudget transformedTextBudget, long maximumRasterPixels,
+        System.Threading.CancellationToken cancellationToken, out OfficeRasterImage? image) {
+        image = null;
+        if (!OfficeRasterReducedDecoder.TryIdentify(bytes, out OfficeImageFormat format, out int width, out int height)) return false;
+        long limit = Math.Min(maximumRasterPixels, OfficeRasterGuards.MaxPixels);
+        if ((long)width * height <= limit && bytes.Length <= OfficeRasterGuards.MaxEncodedBytes) return false;
+        int reduction = OfficeRasterReducedDecoder.ChooseReduction(format, width, height, targetWidth, targetHeight,
+            Math.Min(limit, maximumRasterPixels - transformedTextBudget.IntermediatePixels));
+        if (reduction == 0) return false;
+        long pixels = OfficeRasterReducedDecoder.ReducedLength(width, reduction) *
+            OfficeRasterReducedDecoder.ReducedLength(height, reduction);
+        transformedTextBudget.ChargeIntermediateSurfacePixels(pixels, maximumRasterPixels);
+        if (OfficeRasterReducedDecoder.TryDecode(bytes, format, reduction, cancellationToken, out image)) return true;
+        transformedTextBudget.ReleaseIntermediateSurfacePixels(pixels);
         return false;
     }
 

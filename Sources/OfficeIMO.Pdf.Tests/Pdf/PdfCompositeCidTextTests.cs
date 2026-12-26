@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using Xunit;
 
@@ -215,6 +216,28 @@ public sealed class PdfCompositeCidTextTests {
         Assert.Equal(PdfTextDecodingSource.ToUnicode, span.DecodingEvidence.Source);
         Assert.False(span.DecodingEvidence.UsedFallback);
         Assert.Equal("čůȘţX", PdfDocument.Load(pdf, new PdfLoadOptions { UseWinAnsiFallback = false }).Read().Text.Trim());
+    }
+
+    [Fact]
+    public void VerticalWritingStacksGlyphsCenteredOnTheTextPosition() {
+        // ISO 32000-1, 9.7.4.3: DW2 defaults to [880 -1000], so each glyph hangs 0.88 em below the position,
+        // centred on it, and the next one starts a full em lower.
+        byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "OfficeIMOBaselineSans-Regular.ttf"));
+        Assert.True(PdfTrueTypeFontProgram.Parse(font).TryGetGlyphId('H', out int glyph));
+        string code = glyph.ToString("X4", CultureInfo.InvariantCulture);
+        byte[] pdf = BuildCompositePdf("Identity-V", "Identity", code + code, descendantSubtype: "CIDFontType2", fontProgram: font,
+            textOperators: "5 0 0 5 300 600 Tm <" + code + code + "> Tj");
+
+        OfficeRasterImage page = OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(pdf), background: OfficeColor.White);
+        int[] rows = Enumerable.Range(0, page.Height)
+            .Where(y => Enumerable.Range(0, page.Width).Any(x => page.GetPixel(x, y).R < 128)).ToArray();
+        int[] columns = Enumerable.Range(0, page.Width)
+            .Where(x => Enumerable.Range(0, page.Height).Any(y => page.GetPixel(x, y).R < 128)).ToArray();
+        int gap = Enumerable.Range(1, rows.Length - 1).Single(index => rows[index] != rows[index - 1] + 1);
+
+        const double em = 90D;
+        Assert.InRange(rows[gap] - rows[0], em - 2D, em + 2D);
+        Assert.True(columns[0] < 300 && columns[^1] > 300);
     }
 
     private static byte[] BuildCompositePdf(string encoding, string ordering, string codes, string? toUnicode = null,

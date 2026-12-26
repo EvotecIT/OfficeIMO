@@ -9,9 +9,9 @@ public sealed class DrawingRasterPngRenderCancellationTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PngRenderingObservesCancellationAfterTheFinalDrawingDiagnostic(bool cancel) {
-        byte[] source = OfficePngWriter.Encode(new OfficeRasterImage(3, 3, OfficeColor.Red));
+        byte[] source = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(3, 3, OfficeColor.Red), OfficeImageExportFormat.Bmp);
         var drawing = new OfficeDrawing(2, 2);
-        drawing.AddImage(source, "image/png",
+        drawing.AddImage(source, "image/bmp",
             new OfficeImageProjection(new OfficeImagePlacement(0, 0, 2, 2)));
         using var cancellation = new CancellationTokenSource();
         var diagnostics = new CancellingDiagnostics(cancel ? cancellation : null);

@@ -106,7 +106,9 @@ internal static partial class PdfPageXObjectInvocationParser {
                             HasArtifactContent(),
                             _state.ImagePaintEffectState,
                             new PdfTextStateSnapshot(_textFont, _textSize, _textLeading, _textCharSpacing,
-                                _textWordSpacing, _textHScale, _textRise, _textRenderingMode)));
+                                _textWordSpacing, _textHScale, _textRise, _textRenderingMode)) {
+                            StrokeMiterLimit = _state.StrokeMiterLimit
+                        });
                     }
 
                     break;

@@ -1065,7 +1065,7 @@ internal static partial class TextContentParser {
                     if (args.Count >= 1 && TryReadColorSpace(ToName(args[args.Count - 1]), out PdfPageColorSpace parsedColorSpace)) {
                         fillColorSelection = null;
                         fillColorSpace = parsedColorSpace;
-                        fillColorResolved = TryCreateInitialTextPaint(parsedColorSpace, renderingIntent,
+                        fillColorResolved = PdfPaintColorSelection.TryCreateInitial(parsedColorSpace, renderingIntent,
                             outputIntentColorTransform, out fillColorSelection, out OfficeColor initialSpaceFill);
                         if (fillColorResolved) fillColor = initialSpaceFill;
                     } else {
@@ -1080,7 +1080,7 @@ internal static partial class TextContentParser {
                     if (args.Count >= 1 && TryReadColorSpace(ToName(args[args.Count - 1]), out PdfPageColorSpace parsedStrokeColorSpace)) {
                         strokeColorSelection = null;
                         strokeColorSpace = parsedStrokeColorSpace;
-                        strokeColorResolved = TryCreateInitialTextPaint(parsedStrokeColorSpace, renderingIntent,
+                        strokeColorResolved = PdfPaintColorSelection.TryCreateInitial(parsedStrokeColorSpace, renderingIntent,
                             outputIntentColorTransform, out strokeColorSelection, out OfficeColor initialSpaceStroke);
                         if (strokeColorResolved) strokeColor = initialSpaceStroke;
                     } else {
@@ -1242,6 +1242,7 @@ internal static partial class TextContentParser {
         bool ShowTextRun(byte[] bytes, double paintOrder, bool forceCannotRestamp, double[]? kerningAfterByte = null,
             bool retryAsOperands = false) {
             if (!inText || bytes == null || bytes.Length == 0) return true;
+            if (GetVerticalFont() is { } verticalFont) return ShowVerticalTextRun(verticalFont, bytes, paintOrder);
             if (plainRuns is not null && unknownTextPosition is null && TryShowPlainRun(plainRuns, bytes, paintOrder, kerningAfterByte)) return true;
             if (onUnmappableText is null || !useLogicalTextFilters || requireMappedText) {
                 return ProcessTextRun(bytes, paintOrder, forceCannotRestamp, kerningAfterByte, retryAsOperands: false);
@@ -1262,6 +1263,37 @@ internal static partial class TextContentParser {
                 onUnmappableText(failure, CurrentContentStreamObjectNumber());
                 return true;
             }
+        }
+
+        // Text this small leaves no trace at any output scale, but a page can hold millions of such glyphs.
+        bool IsTooSmallToDraw() {
+            Matrix2D glyphs = Matrix2D.Multiply(ctm, textMatrix);
+            double scale = Math.Max(Math.Abs(glyphs.A) + Math.Abs(glyphs.B), Math.Abs(glyphs.C) + Math.Abs(glyphs.D));
+            return Math.Abs(size) * scale * Math.Max(1D, Math.Abs(hScale)) < 0.002D;
+        }
+
+        // Drawing places the glyphs of a column one by one. Reading text keeps a column as one run.
+        PdfFontResource? GetVerticalFont() => !useLogicalTextFilters && twoByteFontForResource?.Invoke(font) is { VerticalMetrics: not null } vertical ? vertical : null;
+
+        // Each glyph hangs from its vertical origin, and the text position moves down the column (ISO 32000-1, 9.4.4 and 9.7.4.3).
+        bool ShowVerticalTextRun(PdfFontResource vertical, byte[] bytes, double paintOrder) {
+            for (int index = 0; index < bytes.Length;) {
+                cancellationCheck?.Invoke();
+                int length = Math.Min(vertical.GetCompositeCodeLength(bytes, index), bytes.Length - index);
+                var code = new byte[length];
+                Buffer.BlockCopy(bytes, index, code, 0, length);
+                index += length;
+                int? cid = vertical.PredefinedCMap is { } mapping
+                    ? mapping.Value.TryGetPaintedCid(code, 0, length, out int mapped) ? mapped : null
+                    : length == 2 ? (code[0] << 8) | code[1] : null;
+                (double advance, double originX, double originY) = vertical.VerticalMetrics!.Get(cid, GetGlyphWidth1000(code));
+                Matrix2D columnMatrix = textMatrix;
+                textMatrix = Matrix2D.Multiply(columnMatrix, Matrix2D.Translation(-originX / 1000D * size * hScale, -originY / 1000D * size));
+                ProcessTextRun(code, paintOrder, forceCannotRestamp: true, kerningAfterByte: null, retryAsOperands: false);
+                double spacing = charSpacing + (length == 1 && code[0] == 0x20 ? wordSpacing : 0D);
+                textMatrix = Matrix2D.Multiply(columnMatrix, Matrix2D.Translation(0D, advance / 1000D * size + spacing));
+            }
+            return true;
         }
 
         // The span and text position the complete path gives a filled run of independently mapped codes.
@@ -1668,6 +1700,8 @@ internal static partial class TextContentParser {
             }
 
             void AddTextSpan(string rawText) {
+                if (onCompletedDrawingScope != null && !useLogicalTextFilters && textRenderingMode < 4 &&
+                    isType3FontResource?.Invoke(font) != true && IsTooSmallToDraw()) return;
                 bool logicalLeadingSpace = char.IsWhiteSpace(rawText[0]);
                 bool logicalTrailingSpace = char.IsWhiteSpace(rawText[rawText.Length - 1]);
                 string normalizedText = NormalizeShatteredSpan(rawText);
@@ -2112,8 +2146,10 @@ internal static partial class TextContentParser {
         }
 
         void MoveByTextArrayAdjustment(double number) {
-            double delta = -number / 1000.0 * size * hScale;
-            textMatrix = Matrix2D.Multiply(textMatrix, Matrix2D.Translation(delta, 0));
+            double delta = -number / 1000.0 * size;
+            textMatrix = Matrix2D.Multiply(textMatrix, GetVerticalFont() != null
+                ? Matrix2D.Translation(0D, delta)
+                : Matrix2D.Translation(delta * hScale, 0D));
         }
 
         static string ToName(object o) { return o as string ?? string.Empty; }
@@ -2824,7 +2860,7 @@ internal static partial class TextContentParser {
                     fillColorSelection = null;
                     if (args.Count >= 1 && TryReadColorSpace(ToName(args[args.Count - 1]), out PdfPageColorSpace parsedColorSpace)) {
                         fillColorSpace = parsedColorSpace;
-                        fillColorResolved = TryCreateInitialTextPaint(parsedColorSpace, renderingIntent,
+                        fillColorResolved = PdfPaintColorSelection.TryCreateInitial(parsedColorSpace, renderingIntent,
                             outputIntentColorTransform, out fillColorSelection, out OfficeColor initialSpaceFill);
                         if (fillColorResolved) fillColor = initialSpaceFill;
                     } else {
@@ -2838,7 +2874,7 @@ internal static partial class TextContentParser {
                     strokeColorSelection = null;
                     if (args.Count >= 1 && TryReadColorSpace(ToName(args[args.Count - 1]), out PdfPageColorSpace parsedStrokeColorSpace)) {
                         strokeColorSpace = parsedStrokeColorSpace;
-                        strokeColorResolved = TryCreateInitialTextPaint(parsedStrokeColorSpace, renderingIntent,
+                        strokeColorResolved = PdfPaintColorSelection.TryCreateInitial(parsedStrokeColorSpace, renderingIntent,
                             outputIntentColorTransform, out strokeColorSelection, out OfficeColor initialSpaceStroke);
                         if (strokeColorResolved) strokeColor = initialSpaceStroke;
                     } else {

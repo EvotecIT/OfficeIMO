@@ -3,6 +3,44 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfReadPage {
+    // Every run painted with a pattern keeps its own outline and surface.
+    private const int MaximumPatternTextRuns = 4096;
+
+    /// <summary>
+    /// Replaces text filled with a pattern by the pattern, clipped to the outlines of the same glyphs. The pattern comes
+    /// from the content operator that shows the text, so both carry the same source position.
+    /// </summary>
+    private static List<PdfPageDrawingElement> PaintPatternText(OfficeDrawing drawing, double pageHeight,
+        List<PdfPageDrawingElement> elements, PageContentBudget budget) {
+        static bool IsTextPattern(PdfPageDrawingElement element) =>
+            element.Kind == PdfPageDrawingElementKind.Primitive && element.Primitive.IsTextPattern;
+        if (!elements.Any(IsTextPattern)) return elements;
+        var result = new List<PdfPageDrawingElement>(elements.Count);
+        int runCount = 0;
+        for (int start = 0, end; start < elements.Count; start = end) {
+            budget.CancellationToken.ThrowIfCancellationRequested();
+            PdfContentOrderKey? key = elements[start].ContentOrderKey;
+            end = start + 1;
+            while (key != null && end < elements.Count && elements[end].ContentOrderKey is { } next && next.CompareTo(key) == 0) end++;
+            List<PdfPageDrawingElement> shown = elements.GetRange(start, end - start);
+            PdfPageDrawingElement? pattern = shown.Find(IsTextPattern);
+            if (pattern == null) {
+                result.AddRange(shown);
+                continue;
+            }
+            List<PdfTextSpan> runs = shown.Where(static element => element.TextSpan is { IsVisible: true, IsType3Font: false, TextRenderingMode: 0 or 4 })
+                .Select(static element => element.TextSpan!).ToList();
+            bool replaced = false;
+            if (runs.Count > 0 && runCount++ < MaximumPatternTextRuns &&
+                TextClipReplay.TryCreateOutlineClip(drawing, pageHeight, runs, budget, out OfficeClipPath glyphs)) {
+                result.Add(pattern.WithTextClip(glyphs));
+                replaced = true;
+            }
+            result.AddRange(shown.Where(element => !IsTextPattern(element) && !(replaced && element.TextSpan != null && runs.Contains(element.TextSpan))));
+        }
+        return result;
+    }
+
     /// <summary>
     /// Clips paint by the glyphs of text rendering modes 4 to 7. Each clip is the outline of its text object's
     /// runs, taken from the fonts the page draws with, and applies to the paint inside its scope.
@@ -48,7 +86,8 @@ public sealed partial class PdfReadPage {
             if (!element.Effect.IsDefault) {
                 // Blend modes and masks composite the clipped paint with what is behind it.
                 Flush();
-                paint(destination, element.WithTextClip(RetainClip()));
+                OfficeClipPath clip = RetainClip();
+                paint(destination, element.WithTextClip(element.TextClip == null ? clip : Intersect(new[] { element.TextClip, clip })));
                 return;
             }
             if (!ReferenceEquals(_pendingDestination, destination)) Flush();
@@ -105,14 +144,22 @@ public sealed partial class PdfReadPage {
             _budget.CancellationToken.ThrowIfCancellationRequested();
             if (_runs.TryGetValue(scope.TextObject, out List<PdfTextSpan>? runs) &&
                 !scope.HasUnnamedGlyph) {
-                OfficeDrawing outlines = CreateSurface(_drawing);
-                foreach (PdfTextSpan run in runs) AddTextSpan(outlines, _pageHeight, run.WithClipOutlinePaint(), _budget, _budget.CancellationToken);
-                // Runs outside the page are left out of the scene, so they clip everything on it.
-                if (outlines.Elements.Count == 0) return OfficeClipPath.Empty();
-                if (OfficeDrawingRasterRenderer.TryCreateTextClip(outlines, _budget.CancellationToken, out OfficeClipPath? clip) && clip != null) return clip;
+                if (TryCreateOutlineClip(_drawing, _pageHeight, runs, _budget, out OfficeClipPath clip)) return clip;
             }
             _budget.RecordRenderDegradation(PdfRenderCapabilities.TextClippingId, "glyph outlines unavailable");
             return CreateFrameClip(scope.TextFrames);
+        }
+
+        internal static bool TryCreateOutlineClip(OfficeDrawing drawing, double pageHeight, IEnumerable<PdfTextSpan> runs,
+            PageContentBudget budget, out OfficeClipPath clip) {
+            OfficeDrawing outlines = CreateSurface(drawing);
+            foreach (PdfTextSpan run in runs) AddTextSpan(outlines, pageHeight, run.WithClipOutlinePaint(), budget, budget.CancellationToken);
+            clip = OfficeClipPath.Empty();
+            // Runs outside the page are left out of the scene, so they clip everything on it.
+            if (outlines.Elements.Count == 0) return true;
+            if (!OfficeDrawingRasterRenderer.TryCreateTextClip(outlines, budget.CancellationToken, out OfficeClipPath? glyphs) || glyphs == null) return false;
+            clip = glyphs;
+            return true;
         }
 
         private OfficeClipPath CreateFrameClip(PdfPageClipPath frames) {
@@ -128,7 +175,7 @@ public sealed partial class PdfReadPage {
             return OfficeClipPath.Path(_drawing.Width, _drawing.Height, commands, OfficeFillRule.NonZero);
         }
 
-        private static OfficeDrawing CreateSurface(OfficeDrawing source) {
+        internal static OfficeDrawing CreateSurface(OfficeDrawing source) {
             var surface = new OfficeDrawing(source.Width, source.Height) {
                 TextShapingProvider = source.TextShapingProvider,
                 TextShapingLanguage = source.TextShapingLanguage

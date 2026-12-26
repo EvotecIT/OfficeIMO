@@ -1493,7 +1493,7 @@ public sealed partial class PdfReadPage {
                     invocation.StrokeColor,
                     invocation.StrokeColorSpace,
                     invocation.FillOpacity,
-                    invocation.StrokeOpacity,
+                    GetFormStrokeOpacity(formDict, invocation.FillOpacity, invocation.StrokeOpacity),
                     invocation.TextRenderingMode,
                     invocation.ClipPath,
                     invocation.HasUnsupportedEffect || HasTransparencyGroupForTextEditing(formDict),

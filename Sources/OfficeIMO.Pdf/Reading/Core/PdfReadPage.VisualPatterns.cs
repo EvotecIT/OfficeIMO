@@ -541,7 +541,9 @@ public sealed partial class PdfReadPage {
             patternTextClippingBudget: patternTextClippingBudget,
             pageContentBudget: pageContentBudget,
             contentOrderPrefix: PdfContentOrderKey.Root,
-            initialRenderingIntent: renderingIntent);
+            initialRenderingIntent: renderingIntent,
+            scaleStrokeWidthWithTransform: true,
+            outlineStrokes: true);
         for (int i = 0; i < primitives.Count; i++) elements.Add(PdfPageDrawingElement.FromPrimitive(primitives[i], elements.Count));
 
         var spans = new List<PdfTextSpan>();
