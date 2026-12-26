@@ -228,16 +228,35 @@ internal static partial class PdfWriter {
         return block.Style ?? options.DefaultHorizontalRuleStyleSnapshot ?? new PdfHorizontalRuleStyle();
     }
 
+    private static PdfImageStyle MirrorAlignment(PdfImageStyle style) {
+        OfficeAlignment alignment = PdfDocument.MirrorLogical(style.LogicalAlignment);
+        if (alignment == style.LogicalAlignment) return style;
+        PdfImageStyle mirrored = style.Clone();
+        mirrored.Alignment = alignment;
+        return mirrored;
+    }
+
+    private static PdfDrawingStyle MirrorAlignment(PdfDrawingStyle style) {
+        OfficeAlignment alignment = PdfDocument.MirrorLogical(style.LogicalAlignment);
+        if (alignment == style.LogicalAlignment) return style;
+        PdfDrawingStyle mirrored = style.Clone();
+        mirrored.Alignment = alignment;
+        return mirrored;
+    }
+
     private static PdfImageStyle ResolveImageStyle(ImageBlock block, PdfCreateOptions options) {
-        return block.Style ?? options.DefaultImageStyleSnapshot ?? new PdfImageStyle();
+        PdfImageStyle style = block.Style ?? options.DefaultImageStyleSnapshot ?? new PdfImageStyle();
+        return block.IsRightToLeft ? MirrorAlignment(style) : style;
     }
 
     private static PdfDrawingStyle ResolveDrawingStyle(ShapeBlock block, PdfCreateOptions options) {
-        return block.Style ?? options.DefaultDrawingStyleSnapshot ?? new PdfDrawingStyle();
+        PdfDrawingStyle style = block.Style ?? options.DefaultDrawingStyleSnapshot ?? new PdfDrawingStyle();
+        return block.IsRightToLeft ? MirrorAlignment(style) : style;
     }
 
     private static PdfDrawingStyle ResolveDrawingStyle(DrawingBlock block, PdfCreateOptions options) {
-        return block.Style ?? options.DefaultDrawingStyleSnapshot ?? new PdfDrawingStyle();
+        PdfDrawingStyle style = block.Style ?? options.DefaultDrawingStyleSnapshot ?? new PdfDrawingStyle();
+        return block.IsRightToLeft ? MirrorAlignment(style) : style;
     }
 
     private static (double X, double Width, double FirstLineX, double FirstLineWidth) GetParagraphTextFrame(PdfParagraphStyle? style, double x, double width) {

@@ -409,6 +409,21 @@ public class PdfLayoutControlTests {
         else Assert.True(first > second);
     }
 
+    [Fact]
+    public void RightToLeftImageUsesThePageDefaultStyleSetAfterItsContent() {
+        byte[] bytes = PdfDocument.Create(document => document.Page(page => {
+            page.Content(content => content
+                .Image(PdfPngTestImages.CreateRgbPng(2, 2), Points(40), Points(10))
+                .Image(PdfPngTestImages.CreateRgbPng(2, 2), Points(300), Points(30)));
+            page.DefaultImageStyle(new PdfImageStyle { ScaleDownToFit = true, Alignment = OfficeAlignment.End });
+        }), Options(OfficeTextDirection.RightToLeft)).ToBytes();
+
+        PdfImagePlacement[] images = PdfImageExtractor.ExtractImagePlacements(bytes).OrderByDescending(image => image.Y).ToArray();
+        Assert.Equal(new[] { 40D, 160D }, images.Select(image => Math.Round(image.Width, 1)));
+        // The end of a right-to-left line is its left side.
+        Assert.Equal(20D, images[0].X, 1);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

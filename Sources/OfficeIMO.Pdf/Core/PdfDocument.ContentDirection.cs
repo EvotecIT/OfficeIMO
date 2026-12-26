@@ -49,6 +49,15 @@ public sealed partial class PdfDocument {
             case PdfListBlock list:
                 list.IsRightToLeft = true;
                 return list;
+            case ImageBlock image:
+                image.IsRightToLeft = true;
+                return image;
+            case ShapeBlock shape:
+                shape.IsRightToLeft = true;
+                return shape;
+            case DrawingBlock drawing:
+                drawing.IsRightToLeft = true;
+                return drawing;
             case RowBlock row:
                 row.IsRightToLeft = true;
                 return row;
