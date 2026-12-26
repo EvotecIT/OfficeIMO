@@ -178,24 +178,47 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
 
                 if (visual is HtmlRenderEffectGroup effectGroup) {
+                    // Relative positioning moves the box and its paint, while pages are cut in the normal flow.
+                    double relativeOffset = effectGroup.RelativePaintOffsetY;
+                    HtmlRenderTransformedBox? transformedBox = effectGroup.TransformedBox?.Slice(
+                        start + relativeOffset, Math.Min(end, visualBottom) + relativeOffset);
                     bool translated = TryGetVerticalPaintTranslation(effectGroup.Transform, out double verticalTranslation);
+                    if (!translated) verticalTranslation = 0D;
                     double childStart = translated ? start - verticalTranslation : start;
                     double childEnd = translated ? end - verticalTranslation : end;
+                    // No other page can show what a moved box had before its first or after its last part.
+                    if (verticalTranslation < 0D && start <= visualTop + 0.0001D) childStart = start;
+                    if (verticalTranslation > 0D && includeEndAnchor) childEnd = Math.Max(childEnd, visualBottom);
                     IReadOnlyList<HtmlRenderVisual> children = SliceVisuals(effectGroup.Visuals, childStart, childEnd, includeEndAnchor, owner: effectGroup);
                     if (children.Count > 0) {
-                        if (translated && Math.Abs(verticalTranslation) > 0.0001D) {
+                        if (Math.Abs(childStart - start) > 0.0001D) {
                             // Child fragments are rebased to their pre-transform window;
                             // move them back to this page before applying the effect.
                             children = children.Select((child, index) =>
-                                child.Translate(0D, -verticalTranslation, index)).ToList();
+                                child.Translate(0D, childStart - start, index)).ToList();
                         }
                         double translatedY = -start;
+                        HtmlRenderGroupEffects? effects = effectGroup.Effects?.Translate(0D, -start);
                         OfficeTransform transform = OfficeTransform.Translate(0D, -translatedY)
                             .Then(effectGroup.Transform)
                             .Then(OfficeTransform.Translate(0D, translatedY));
+                        if (transformedBox != null) {
+                            _dividesTransformedBox = true;
+                            transformedBox = transformedBox.Translate(0D, -start);
+                            (transform, HtmlRenderGroup3D? plane) = transformedBox.Resolve(transformedBox.X, transformedBox.Y, transformedBox.Height);
+                            // The children were chosen for the move of the whole box, which a percentage makes differ from that of its part.
+                            if (translated) {
+                                double correction = verticalTranslation - transform.OffsetY;
+                                transform = transform.Then(OfficeTransform.Translate(0D, correction));
+                                if (plane?.Transform is { } spatial) plane = plane with { Transform = HtmlMatrix3D.Translate(0D, correction, 0D).Multiply(spatial) };
+                            }
+                            // The parts share the identity that their children use to find the plane.
+                            if (plane != null && effects?.ThreeD is { } whole)
+                                effects = effects with { ThreeD = whole with { Transform = plane.Transform, Perspective = plane.Perspective } };
+                        }
                         fragment.Add(new HtmlRenderEffectGroup(
                             effectGroup.X,
-                            effectGroup.Y - start,
+                            transformedBox == null ? effectGroup.Y - start : intersectionTop - start + relativeOffset,
                             effectGroup.Width,
                             Math.Max(0.01D, intersectionBottom - intersectionTop),
                             transform,
@@ -204,7 +227,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             fragment.Count,
                             effectGroup.Source,
                             Math.Max(start, effectGroup.LayoutY) - start,
-                            effectGroup.Effects?.Translate(0D, -start)));
+                            effects).WithTransformedBox(transformedBox));
                     }
                     continue;
                 }
@@ -240,6 +263,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     || visual is HtmlRenderShape
                     || visual is HtmlRenderAnchorFragment) {
                     fragment.Add(CreateVerticallyClippedVisualFragment(visual, start, intersectionTop, intersectionBottom, fragment.Count));
+                    continue;
+                }
+
+                if (visual is HtmlRenderText) {
+                    // A line that no page boundary can avoid, as in a moved box, stays whole on the page with its middle.
+                    double middle = (visualTop + visualBottom) / 2D;
+                    if (middle >= start && middle < end) fragment.Add(visual.Translate(0D, -start, fragment.Count));
                     continue;
                 }
 
