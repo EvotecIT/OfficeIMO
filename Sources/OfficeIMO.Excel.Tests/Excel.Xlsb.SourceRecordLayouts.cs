@@ -25,6 +25,13 @@ public sealed class ExcelXlsbSourceRecordLayoutsTests {
         untouched["Data"].Cell(6, 1).Value("new");
         Assert.Equal(new[] { 427, 426 }, GroupTypes(untouched.ToBytes(ExcelFileFormat.Xlsb)));
 
+        // A cell that both ranges cover belongs to neither when it names another cell.
+        using ExcelDocument damaged = Load(Rewrite(workbook, static (record, write) => {
+            if (record.Type == 9 && XlsbFormulaGroup.Read(record.Data, 18) == 5 && XlsbFormulaGroup.Read(record.Data, 23) == 2) XlsbFormulaGroup.Put(record.Data, 23, 8);
+            write(record.Type, record.Data);
+        }));
+        Assert.Null(damaged["Data"].GetFormulaText(3, 2));
+
         static void AssertFormulas(ExcelDocument document, string second) {
             ExcelSheet sheet = document["Data"];
             Assert.Equal(new[] { "A1+5", second, "SUM(A1:A2)", "A4+5" }, Enumerable.Range(1, 4).Select(row => sheet.GetFormulaText(row, 2)));
@@ -50,16 +57,25 @@ public sealed class ExcelXlsbSourceRecordLayoutsTests {
         source.AddSheet("Data").Cell(1, 1).Value("Name");
         source["Data"].Cell(2, 1).Value("First");
         byte[] blank = { 0, 0, 0, 0, 8, 0, 0, 0, 0 };
-        byte[] workbook = Rewrite(source.ToBytes(ExcelFileFormat.Xlsb), (record, write) => {
-            if (record.Type == 130) { // BrtEndSheet
+        byte[] AddBlocks(bool terminated = true, bool sheetData = false) => Rewrite(source.ToBytes(ExcelFileFormat.Xlsb), (record, write) => {
+            if (record.Type is 145 or 130) { // BrtBeginSheetData and BrtEndSheet
                 write(XlsbFutureRecord.BrtFRTBegin, new byte[] { 2, 14, 1, 0 });
+                if (sheetData) write(145, Array.Empty<byte>());
                 write(1, blank);
-                write(XlsbFutureRecord.BrtFRTEnd, Array.Empty<byte>());
+                if (sheetData) write(146, Array.Empty<byte>());
+                if (terminated || record.Type == 145) write(XlsbFutureRecord.BrtFRTEnd, Array.Empty<byte>());
             }
             write(record.Type, record.Data);
         });
+        byte[] workbook = AddBlocks(), unterminated = AddBlocks(terminated: false);
+        Assert.Throws<OfficeInvalidFileException>(() => Load(unterminated));
+        Assert.Throws<InvalidDataException>(() => {
+            using var rows = ExcelDocument.OpenReader(new MemoryStream(unterminated));
+            while (rows.Read()) { }
+        });
 
-        using (var rows = ExcelDocument.OpenReader(new MemoryStream(workbook))) {
+        foreach (byte[] content in new[] { workbook, AddBlocks(sheetData: true) }) {
+            using var rows = ExcelDocument.OpenReader(new MemoryStream(content));
             Assert.True(rows.Read());
             Assert.Equal("First", rows.GetValue(0));
             Assert.False(rows.Read());

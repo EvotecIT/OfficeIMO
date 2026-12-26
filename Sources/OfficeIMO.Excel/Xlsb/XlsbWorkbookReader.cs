@@ -936,7 +936,7 @@ namespace OfficeIMO.Excel.Xlsb {
                 }
             }
 
-            if (inSheetData || inColumnInfos || inMergeCells || currentAutoFilter != null || currentFilterColumn != null || inFilterValues || inHeaderFooter) {
+            if (inSheetData || futureDepth != 0 || inColumnInfos || inMergeCells || currentAutoFilter != null || currentFilterColumn != null || inFilterValues || inHeaderFooter) {
                 throw new InvalidDataException($"The XLSB worksheet part '{partName}' contains an unterminated record collection.");
             }
             features.Complete();
