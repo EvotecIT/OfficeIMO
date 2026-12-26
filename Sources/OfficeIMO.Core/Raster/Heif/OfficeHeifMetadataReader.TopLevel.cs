@@ -24,12 +24,27 @@ public static partial class OfficeHeifMetadataReader {
         return success;
     }
 
+    /// <summary>Finds the <c>idat</c> box, which stores item data inside the metadata.</summary>
+    internal static OfficeHeifFileBox? FindItemDataBox(byte[] data, CancellationToken cancellationToken) {
+        OfficeHeifFileBox? found = null;
+        return TryRun(data, cancellationToken, parser => parser.TryFindItemDataBox(data, out found)) ? found : null;
+    }
+
     private sealed partial class Parser {
         internal bool TryReadTopLevelBoxes(byte[] data, List<OfficeHeifFileBox> boxes) {
             foreach (Box box in EnumerateBoxes(data, 0, data.Length)) {
                 boxes.Add(new OfficeHeifFileBox(box.Type, box.Offset, box.DataOffset, box.EndOffset));
             }
             return boxes.Count > 0;
+        }
+
+        internal bool TryFindItemDataBox(byte[] data, out OfficeHeifFileBox? itemData) {
+            itemData = null;
+            if (!TryFindMetaBox(data, out Box meta) || meta.DataOffset + 4 > meta.EndOffset) return false;
+            foreach (Box box in EnumerateBoxes(data, meta.DataOffset + 4, meta.EndOffset)) {
+                if (box.Type == "idat") itemData = new OfficeHeifFileBox(box.Type, box.Offset, box.DataOffset, box.EndOffset);
+            }
+            return itemData != null;
         }
     }
 }

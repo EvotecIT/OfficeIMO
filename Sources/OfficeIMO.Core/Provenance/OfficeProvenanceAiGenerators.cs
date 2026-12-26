@@ -102,12 +102,13 @@ internal static class OfficeProvenanceAiGenerators {
         return word.Length <= 6 && char.IsDigit(word[digits]);
     }
 
-    /// <summary>Midjourney ends the prompt it writes into descriptions with "Job ID: " and a GUID.</summary>
+    /// <summary>Midjourney ends the prompt it writes into descriptions with "Job ID: " and a GUID, with nothing after it.</summary>
     private static bool IsMidjourneyJob(string text) {
         const string marker = "Job ID: ";
         int index = text.LastIndexOf(marker, StringComparison.Ordinal);
         return index >= 0 && text.Length - index - marker.Length >= 36 &&
-            Guid.TryParseExact(text.Substring(index + marker.Length, 36), "D", out _);
+            Guid.TryParseExact(text.Substring(index + marker.Length, 36), "D", out _) &&
+            text.Substring(index + marker.Length + 36).All(static character => character == '\0' || char.IsWhiteSpace(character));
     }
 
     /// <summary>
@@ -117,7 +118,20 @@ internal static class OfficeProvenanceAiGenerators {
     private static bool IsSettingsRecord(string text) {
         bool Has(string value) => text.IndexOf(value, StringComparison.Ordinal) >= 0;
         return Has("Steps: ") && Has("Seed: ") && (Has("Sampler: ") || Has("CFG scale: ")) ||
-            Has("\"steps\"") && Has("\"seed\"") && Has("\"sampler\"");
+            HasJsonMember(text, "steps") && HasJsonMember(text, "seed") && HasJsonMember(text, "sampler");
+    }
+
+    /// <summary>Whether a text in braces has the quoted name with a colon after it. A sentence that quotes the name has neither.</summary>
+    private static bool HasJsonMember(string text, string name) {
+        string trimmed = text.Trim().Trim('\0');
+        if (trimmed.Length < 2 || trimmed[0] != '{' || trimmed[trimmed.Length - 1] != '}') return false;
+        string quoted = "\"" + name + "\"";
+        for (int index = trimmed.IndexOf(quoted, StringComparison.Ordinal); index >= 0; index = trimmed.IndexOf(quoted, index + 1, StringComparison.Ordinal)) {
+            int next = index + quoted.Length;
+            while (next < trimmed.Length && char.IsWhiteSpace(trimmed[next])) next++;
+            if (next < trimmed.Length && trimmed[next] == ':') return true;
+        }
+        return false;
     }
 
     /// <summary>Decodes a comment whose encoding is not declared: UTF-8 when it is valid UTF-8, otherwise Latin-1.</summary>

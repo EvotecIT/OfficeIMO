@@ -112,13 +112,18 @@ internal static partial class OfficeProvenanceTiff {
             ? ifds.FirstOrDefault(ifd => (ulong)ifd.Offset == exifOffset)
             : null;
         // Every distinct value is decoded once and drawn from the expanded-byte budget first: the inspection's cumulative budget
-        // when there is one, otherwise a budget for this call. Entries that share a value reuse its decoded text.
+        // when there is one, otherwise a budget for this call. Entries that share a value reuse its decoded text, but plain text
+        // and comments are decoded differently, so each keeps its own result.
         long decodedBytes = 0;
-        var decoded = new Dictionary<long, string?>();
+        var texts = new Dictionary<long, string?>();
+        var comments = new Dictionary<long, string?>();
         bool TryDecode(int offset, int length, bool comment, out string? text) {
             long key = ((long)offset << 32) | (uint)length;
+            Dictionary<long, string?> decoded = comment ? comments : texts;
             if (decoded.TryGetValue(key, out text)) return true;
-            if (context != null) {
+            if ((comment ? texts : comments).ContainsKey(key)) {
+                // Already charged.
+            } else if (context != null) {
                 context.ReserveExpandedBytes(length, "TIFF generator fields exceed the configured expanded-byte limit.");
             } else {
                 decodedBytes += length;

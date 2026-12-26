@@ -31,6 +31,8 @@ public sealed class ProvenanceImageLabelContracts {
     [InlineData("Not made with Midjourney")]
     [InlineData("Sunset over the harbour. Edited with Adobe Photoshop")]
     [InlineData("Google AI office in Zurich")]
+    [InlineData("Support Job ID: 0f8fad5b-d9cb-469f-a165-70867728950e belongs to this screenshot.")]
+    [InlineData("The API accepts \"steps\", \"seed\", and \"sampler\".")]
     public void CaptionsThatMentionAProductAreLeftAlone(string caption) {
         byte[] jpeg = Insert(OfficeJpegCodec.Encode(new OfficeRasterImage(8, 8, OfficeColor.CornflowerBlue)), 2, JpegComment(Encoding.UTF8.GetBytes(caption)));
         byte[] png = ProvenanceAiGeneratorMetadataContracts.CreatePng(ProvenanceAiGeneratorMetadataContracts.CreateTextChunk("iTXt", "Description", caption));
@@ -51,6 +53,46 @@ public sealed class ProvenanceImageLabelContracts {
 
         Assert.Equal(value, Assert.Single(OfficeProvenanceInspector.Inspect(source, "image.png").Evidence).Value);
         Assert.Equal(ProvenanceAiGeneratorMetadataContracts.CreatePng(title), OfficeProvenanceRemover.Remove(source, "image.png").ToBytes());
+    }
+
+    [Fact]
+    public void JpegCommentsAfterTheFirstScanAreReportedAndRemoved() {
+        byte[] plain = OfficeJpegCodec.Encode(new OfficeRasterImage(8, 8, OfficeColor.CornflowerBlue));
+        int end = plain.Length - 2;
+        byte[] kept = Insert(plain, end, JpegComment(Encoding.ASCII.GetBytes("Harbour")));
+
+        AssertRemoved(Insert(kept, end, JpegComment(Encoding.ASCII.GetBytes("Made with Midjourney"))), kept, $"JPEG[0]/COM@{end}", "Midjourney");
+    }
+
+    [Fact]
+    public void ExifTextSharedWithAnOrdinaryCommentIsNotReadAsACommentLabel() {
+        // ImageDescription and UserComment point at the same bytes.
+        byte[] text = Encoding.ASCII.GetBytes("ASCII\0\0\0holiday\0");
+        var tiff = new MemoryStream();
+        var writer = new BinaryWriter(tiff);
+        void Entry(int tag, int type, int count, int value) { writer.Write((ushort)tag); writer.Write((ushort)type); writer.Write(count); writer.Write(value); }
+        writer.Write(new byte[] { 0x49, 0x49, 42, 0, 8, 0, 0, 0, 2, 0 });
+        Entry(270, 2, text.Length, 56);
+        Entry(34665, 4, 1, 38);
+        writer.Write(0);
+        writer.Write((ushort)1);
+        Entry(37510, 7, text.Length, 56);
+        writer.Write(0);
+        writer.Write(text);
+        byte[] exif = Encoding.ASCII.GetBytes("Exif\0\0").Concat(tiff.ToArray()).ToArray();
+        byte[] segment = new byte[] { 0xFF, 0xE1, 0, (byte)(exif.Length + 2) }.Concat(exif).ToArray();
+        byte[] jpeg = Insert(OfficeJpegCodec.Encode(new OfficeRasterImage(8, 8, OfficeColor.CornflowerBlue)), 2, segment);
+
+        Assert.Empty(OfficeProvenanceInspector.Inspect(jpeg, "photo.jpg").Evidence);
+    }
+
+    [Fact]
+    public void PrivateAttributesOnAnXmpListAreNotTakenForADeclaration() {
+        byte[] packet = Encoding.UTF8.GetBytes(
+            "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:p=\"urn:example\">" +
+            "<rdf:Description><dc:creator><rdf:Seq p:owner=\"Alice\"><rdf:li>Midjourney</rdf:li></rdf:Seq></dc:creator></rdf:Description></rdf:RDF>");
+
+        Assert.False(OfficeProvenanceXmp.HasOnlyDigitalSourceTypes(packet, new OfficeProvenanceOptions()));
     }
 
     [Fact]

@@ -151,6 +151,121 @@ public sealed class ProvenanceHeifContracts {
         Assert.Contains(Encoding.ASCII.GetString(picture), Encoding.ASCII.GetString(result.ToBytes()));
     }
 
+    private const string EmptyRdf = "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">";
+    private const string PrivateXmp = EmptyRdf + "<rdf:Description xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>Alice's private garden in spring</dc:title></rdf:Description></rdf:RDF>";
+    private const string GainMapXmp = EmptyRdf + "<rdf:Description xmlns:HDRGainMap=\"http://ns.apple.com/HDRGainMap/1.0/\"><HDRGainMap:HDRGainMapVersion>65536</HDRGainMap:HDRGainMapVersion></rdf:Description></rdf:RDF>";
+
+    [Fact]
+    public void CleanupCoversTheMetadataOfEveryPictureAndKeepsOrientationAndDensity() {
+        var main = new OfficeImageMetadata();
+        main.SetExifValue(OfficeExifTag.Orientation, (ushort)6);
+        main.SetExifValue(OfficeExifTag.ResolutionUnit, (ushort)3);
+        main.SetExifValue(OfficeExifTag.XResolution, new OfficeRational(118, 1));
+        main.SetExifValue(OfficeExifTag.YResolution, new OfficeRational(236, 1));
+        main.SetExifValue(OfficeExifTag.Make, "Camera maker");
+        var second = new OfficeImageMetadata();
+        second.SetExifValue(OfficeExifTag.Artist, "Alice Example");
+        byte[] source = CreateHeic(new[] {
+            ("hvc1", "", new byte[] { 1, 2, 3 }), ("Exif", "", ExifItem(main)), ("hvc1", "", new byte[] { 4, 5 }), ("Exif", "", ExifItem(second)),
+            ("mime", "", Encoding.UTF8.GetBytes(PrivateXmp)), ("mime", "", Encoding.UTF8.GetBytes(GainMapXmp))
+        });
+
+        byte[] output = Clean(source, out OfficeHiddenDataOutcome? outcome)!;
+
+        Assert.Equal(OfficeHiddenDataOutcome.Removed, outcome);
+        string text = Encoding.UTF8.GetString(output);
+        Assert.DoesNotContain("Camera maker", text);
+        Assert.DoesNotContain("Alice", text);
+        Assert.Contains("HDRGainMapVersion>65536", text);
+        Assert.True(OfficeHeifMetadataReader.TryReadExifProfile(output, out OfficeImageMetadata? exif));
+        Assert.Equal((ushort)6, exif!.GetExifValue(OfficeExifTag.Orientation)?.Value);
+        Assert.Equal((118D, 236D, OfficeImageResolutionUnit.PixelsPerCentimeter), (exif.HorizontalResolution, exif.VerticalResolution, exif.ResolutionUnits));
+        Assert.Null(Clean(output, out outcome));
+        Assert.Null(outcome);
+    }
+
+    [Theory]
+    [InlineData("encoded")]
+    [InlineData("damaged-exif")]
+    public void MetadataThatCannotBeCleanedIsReportedAsKept(string problem) {
+        var readable = new OfficeImageMetadata();
+        readable.SetExifValue(OfficeExifTag.Make, "Camera maker");
+        byte[] source = CreateHeic(new[] {
+            ("hvc1", "", new byte[] { 1, 2, 3 }), ("Exif", "", ExifItem(readable)),
+            problem == "encoded" ? ("mime", "deflate", new byte[] { 9, 9, 9 }) : ("Exif", "", new byte[40])
+        });
+
+        Assert.Null(Clean(source, out OfficeHiddenDataOutcome? outcome));
+        Assert.NotNull(outcome);
+        Assert.NotEqual(OfficeHiddenDataOutcome.Removed, outcome);
+    }
+
+    [Fact]
+    public void AnEmptyExifItemDoesNotHideOtherMetadata() {
+        byte[] source = CreateHeic(new[] { ("hvc1", "", new byte[] { 1, 2, 3 }), ("Exif", "", Array.Empty<byte>()), ("mime", "", Encoding.UTF8.GetBytes(PrivateXmp)) });
+
+        Assert.DoesNotContain("Alice", Encoding.UTF8.GetString(Clean(source, out _)!));
+    }
+
+    [Fact]
+    public void ItemSizeAndExpandedByteLimitsAreEnforced() {
+        byte[] source = CreateHeic(new[] { ("hvc1", "", new byte[] { 1, 2, 3 }), ("mime", "", Encoding.UTF8.GetBytes(PrivateXmp)) });
+
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(source, "photo.heic", new OfficeProvenanceOptions { MaxManifestBytes = 64 }));
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(source, "photo.heic", new OfficeProvenanceOptions { MaxExpandedContainerBytes = 64 }));
+        var removal = new OfficeProvenanceRemovalOptions();
+        removal.Limits.MaxManifestBytes = 64;
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeProvenanceRemover.Remove(source, "photo.heic", removal));
+    }
+
+    [Fact]
+    public void AnItemThatRunsPastItsDataBoxIsNotEdited() {
+        byte[] exif = Join(new byte[4], ProvenanceAiGeneratorMetadataContracts.CreateExif("Midjourney v6", "ASCII\0\0\0holiday"));
+        byte[] source = CreateHeic(new byte[] { 1, 2, 3 }, exif, exifOffset: 3, exifLength: exif.Length + 8, afterItemData: Box("free", new byte[16]));
+
+        Assert.False(Assert.Single(OfficeProvenanceInspector.Inspect(source, "photo.heic").Evidence).IsStructurallyValid);
+        Assert.Equal(source, OfficeProvenanceRemover.Remove(source, "photo.heic").ToBytes());
+    }
+
+    [Fact]
+    public void AnExtendedSizeFileTypeBoxIsRecognised() {
+        byte[] picture = CreateHeic(new byte[] { 1, 2, 3 }, new byte[4], exifOffset: 3);
+        int length = ReadUInt32(picture, 0);
+        byte[] source = Join(UInt32(1), Encoding.ASCII.GetBytes("ftyp"), new byte[4], UInt32(length + 8), picture.Skip(8).ToArray());
+
+        Assert.Equal(OfficeProvenanceAssetFormat.Heic, OfficeProvenanceInspector.Inspect(source, "photo.heic").Format);
+    }
+
+    private static byte[]? Clean(byte[] source, out OfficeHiddenDataOutcome? outcome) {
+        var collector = new OfficeHiddenDataCollector("probe", new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.ImageMetadata });
+        byte[]? output = OfficeHiddenDataAssets.ProcessImage(source, "photo.heic", collector);
+        outcome = collector.Build().GetFindings(OfficeHiddenDataKinds.ImageMetadata).SingleOrDefault()?.Outcome;
+        return output;
+    }
+
+    private static byte[] ExifItem(OfficeImageMetadata metadata) => Join(new byte[4], metadata.EncodeExifProfile()!);
+
+    /// <summary>A picture file with the given items stored one after another; the first is the main picture and the second describes it.</summary>
+    private static byte[] CreateHeic((string Type, string ContentEncoding, byte[] Data)[] items) {
+        int offset = 0;
+        var entries = new List<byte[]>();
+        var places = new List<byte[]>();
+        for (int index = 0; index < items.Length; index++) {
+            (string type, string contentEncoding, byte[] data) = items[index];
+            byte[] mime = type == "mime" ? Encoding.ASCII.GetBytes("application/rdf+xml\0" + contentEncoding + "\0") : Array.Empty<byte>();
+            entries.Add(Box("infe", Join(new byte[] { 2, 0, 0, 0, 0, (byte)(index + 1), 0, 0 }, Encoding.ASCII.GetBytes(type), new byte[1], mime)));
+            places.Add(Join(new byte[] { 0, (byte)(index + 1), 0, 1, 0, 0, 0, 1 }, UInt32(offset), UInt32(data.Length)));
+            offset += data.Length;
+        }
+        byte[] meta = Box("meta", Join(new byte[4],
+            Box("pitm", new byte[] { 0, 0, 0, 0, 0, 1 }),
+            Box("iinf", Join(new byte[] { 0, 0, 0, 0, 0, (byte)items.Length }, Join(entries.ToArray()))),
+            Box("iloc", Join(new byte[] { 1, 0, 0, 0, 0x44, 0, 0, (byte)items.Length }, Join(places.ToArray()))),
+            Box("iref", Join(new byte[4], Box("cdsc", new byte[] { 0, 2, 0, 1, 0, 1 }))),
+            Box("idat", Join(items.Select(static item => item.Data).ToArray()))));
+        return Join(Box("ftyp", Encoding.ASCII.GetBytes("heic\0\0\0\0mif1heic")), meta);
+    }
+
     [Fact]
     public void MetadataThatSharesBytesWithThePictureIsReportedButNotEdited() {
         byte[] exif = Join(new byte[4], ProvenanceAiGeneratorMetadataContracts.CreateExif("Midjourney v6", "ASCII\0\0\0holiday"));
@@ -215,7 +330,7 @@ public sealed class ProvenanceHeifContracts {
         return output;
     }
 
-    private static byte[] CreateHeic(byte[] picture, byte[] exif, int exifOffset, int? exifLength = null) {
+    private static byte[] CreateHeic(byte[] picture, byte[] exif, int exifOffset, int? exifLength = null, byte[]? afterItemData = null) {
         static byte[] Entry(int id, string type) => Box("infe", Join(new byte[] { 2, 0, 0, 0, 0, (byte)id, 0, 0 }, Encoding.ASCII.GetBytes(type), new byte[1]));
         static byte[] Place(int id, int offset, int length) => Join(new byte[] { 0, (byte)id, 0, 1, 0, 0, 0, 1 }, UInt32(offset), UInt32(length));
         byte[] meta = Box("meta", Join(new byte[4],
@@ -223,7 +338,7 @@ public sealed class ProvenanceHeifContracts {
             Box("iinf", Join(new byte[] { 0, 0, 0, 0, 0, 2 }, Entry(1, "hvc1"), Entry(2, "Exif"))),
             Box("iloc", Join(new byte[] { 1, 0, 0, 0, 0x44, 0, 0, 2 }, Place(1, 0, picture.Length), Place(2, exifOffset, exifLength ?? exif.Length))),
             Box("iref", Join(new byte[4], Box("cdsc", new byte[] { 0, 2, 0, 1, 0, 1 }))),
-            Box("idat", Join(picture, exif))));
+            Box("idat", Join(picture, exif)), afterItemData ?? Array.Empty<byte>()));
         return Join(Box("ftyp", Encoding.ASCII.GetBytes("heic\0\0\0\0mif1heic")), meta);
     }
 

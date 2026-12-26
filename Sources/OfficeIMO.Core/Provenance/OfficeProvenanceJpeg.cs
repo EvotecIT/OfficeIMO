@@ -48,6 +48,18 @@ internal static class OfficeProvenanceJpeg {
             bool hasDuplicateC2paSequences = CountC2paSequences(
                 data, offset, options, out bool hasImageFrameAndScan, out int completeImageEnd) > 1;
             bool hasCompleteImagePayload = hasImageFrameAndScan && IsCompleteJpegPayload(data, imageStart, completeImageEnd);
+            // Reports a comment that is an AI label; true when it also has to be left out of the output.
+            bool RemovesComment(int start, int payloadStart, int end) {
+                if (OfficeProvenanceAiGenerators.DescribeLabel(
+                    OfficeProvenanceAiGenerators.DecodeText(data, payloadStart, end - payloadStart), "Comment") is not string label) return false;
+                string location = $"JPEG[{imageIndex}]/COM@{start}";
+                context?.Add(new OfficeProvenanceEvidence(OfficeProvenanceCarrierKind.AiGeneratorMetadata, location,
+                    hasCompleteImagePayload, end - payloadStart, label, OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia));
+                if (output == null || removalOptions == null || changes == null || !removalOptions.RemoveAiSourceMetadata ||
+                    !hasCompleteImagePayload && removalOptions.RequireStructurallyValidCarrier) return false;
+                changes.Add(new OfficeProvenanceChange(OfficeProvenanceCarrierKind.AiGeneratorMetadata, location, end - start));
+                return true;
+            }
             while (offset < data.Length) {
                 int segmentStart = offset;
                 if (!TryReadMarker(data, segmentStart, out byte marker, out int payloadOffset, out int payloadLength, out int segmentEnd)) {
@@ -62,8 +74,16 @@ internal static class OfficeProvenanceJpeg {
                     break;
                 }
                 if (marker == 0xDA) {
-                    int imageEnd = FindEnd(data, segmentStart, ref markerCount, options.MaxContainerEntries);
-                    output?.Write(data, segmentStart, imageEnd - segmentStart);
+                    // Comments can also stand between scans or before the end marker.
+                    var comments = new List<(int Start, int End)>();
+                    int imageEnd = FindEnd(data, segmentStart, ref markerCount, options.MaxContainerEntries, comments);
+                    int copied = segmentStart;
+                    foreach ((int start, int end) in comments) {
+                        if (!RemovesComment(start, start + 4, end)) continue;
+                        output?.Write(data, copied, start - copied);
+                        copied = end;
+                    }
+                    output?.Write(data, copied, imageEnd - copied);
                     searchOffset = imageEnd;
                     imageIndex++;
                     break;
@@ -114,17 +134,7 @@ internal static class OfficeProvenanceJpeg {
                     continue;
                 }
 
-                if (marker == 0xFE && OfficeProvenanceAiGenerators.DescribeLabel(
-                    OfficeProvenanceAiGenerators.DecodeText(data, payloadOffset, payloadLength), "Comment") is string label) {
-                    string location = $"JPEG[{imageIndex}]/COM@{segmentStart}";
-                    context?.Add(new OfficeProvenanceEvidence(OfficeProvenanceCarrierKind.AiGeneratorMetadata, location,
-                        hasCompleteImagePayload, payloadLength, label, OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia));
-                    if (output != null && removalOptions != null && changes != null && removalOptions.RemoveAiSourceMetadata &&
-                        (hasCompleteImagePayload || !removalOptions.RequireStructurallyValidCarrier)) {
-                        changes.Add(new OfficeProvenanceChange(OfficeProvenanceCarrierKind.AiGeneratorMetadata, location, segmentEnd - segmentStart));
-                    } else {
-                        output?.Write(data, segmentStart, segmentEnd - segmentStart);
-                    }
+                if (marker == 0xFE && RemovesComment(segmentStart, payloadOffset, segmentEnd)) {
                     offset = segmentEnd;
                     continue;
                 }
@@ -472,7 +482,8 @@ internal static class OfficeProvenanceJpeg {
         return false;
     }
 
-    private static int FindEnd(byte[] data, int scanStart, ref int markerCount, int maximumEntries) {
+    private static int FindEnd(byte[] data, int scanStart, ref int markerCount, int maximumEntries,
+        List<(int Start, int End)>? comments = null) {
         if (!TryReadMarker(data, scanStart, out byte marker, out _, out _, out int offset) || marker != 0xDA) {
             throw new InvalidDataException("JPEG scan marker is invalid.");
         }
@@ -489,6 +500,7 @@ internal static class OfficeProvenanceJpeg {
             if (data.Length - offset < 2) break;
             int length = (data[offset] << 8) | data[offset + 1];
             if (length < 2 || length > data.Length - offset) break;
+            if (value == 0xFE) comments?.Add((offset - 2, offset + length));
             offset += length;
         }
         throw new InvalidDataException("JPEG scan does not contain an end marker.");

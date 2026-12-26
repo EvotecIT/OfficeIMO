@@ -163,6 +163,21 @@ internal static class OfficeProvenanceXmp {
         return true;
     }
 
+    /// <summary>
+    /// Whether a packet holds only the numbers phones store for an auxiliary picture such as an HDR gain map. Without them the
+    /// picture displays differently, and they describe no person or place.
+    /// </summary>
+    internal static bool HasOnlyAuxiliaryPictureValues(byte[] packet, OfficeProvenanceOptions options) {
+        if (!TryLoad(packet, options, out XDocument? document) || document == null) return false;
+        static bool IsValue(XName name, string value) =>
+            name.NamespaceName is "http://ns.apple.com/HDRGainMap/1.0/" or "http://ns.apple.com/pixeldatainfo/1.0/" or "http://ns.adobe.com/hdr-gain-map/1.0/" &&
+            value.Trim().Length <= 64;
+        XElement[] descriptions = document.Descendants(RdfNamespace + "RDF").Elements().ToArray();
+        return descriptions.Length > 0 && descriptions.All(description => description.Name == RdfNamespace + "Description" &&
+            description.Attributes().All(attribute => attribute.IsNamespaceDeclaration || attribute.Name == RdfNamespace + "about" || IsValue(attribute.Name, attribute.Value)) &&
+            description.Elements().All(property => TryReadPlainText(property, out string[] texts) && texts.All(text => IsValue(property.Name, text))));
+    }
+
     private static bool IsDigitalSourceType(XName name) =>
         name.NamespaceName == IptcNamespace && name.LocalName == "DigitalSourceType";
 
@@ -217,6 +232,7 @@ internal static class OfficeProvenanceXmp {
         if (IsScalarRdfProperty(property, null)) return true;
         XElement[] children = property.Elements().ToArray();
         if (children.Length != 1 || property.Attributes().Any(attribute => !attribute.IsNamespaceDeclaration) ||
+            children[0].Attributes().Any(attribute => !attribute.IsNamespaceDeclaration) ||
             children[0].Name != RdfNamespace + "Alt" && children[0].Name != RdfNamespace + "Seq" && children[0].Name != RdfNamespace + "Bag") return false;
         XElement[] items = children[0].Elements().ToArray();
         if (items.Length == 0 || items.Any(item => item.Name != RdfNamespace + "li" || !IsScalarRdfProperty(item, null))) return false;

@@ -21,10 +21,13 @@ internal static class OfficeProvenanceHeif {
     internal static OfficeProvenanceAssetFormat DetectFormat(byte[] data) {
         if (data.Length < 16 || !OfficeProvenanceBinary.MatchesAscii(data, 4, "ftyp")) return OfficeProvenanceAssetFormat.Unknown;
         uint length = OfficeProvenanceBinary.ReadUInt32(data, 0, littleEndian: false);
-        int end = (int)Math.Min(length, Math.Min(data.Length, 4096));
+        // A size of 1 puts the real size in eight more bytes, and 0 means the rest of the file.
+        int start = length == 1 ? 16 : BoxHeaderLength;
+        ulong size = length == 1 ? OfficeProvenanceBinary.ReadUInt64(data, 8, littleEndian: false) : length == 0 ? ulong.MaxValue : length;
+        int end = (int)Math.Min(size, (ulong)Math.Min(data.Length, 4096));
         bool heif = false;
-        for (int offset = 8; offset <= end - 4; offset += 4) {
-            if (offset == 12) continue; // Minor version.
+        for (int offset = start; offset <= end - 4; offset += 4) {
+            if (offset == start + 4) continue; // Minor version.
             string brand = System.Text.Encoding.ASCII.GetString(data, offset, 4);
             if (brand is "avif" or "avis") return OfficeProvenanceAssetFormat.Avif;
             heif |= brand is "heic" or "heix" or "heim" or "heis" or "hevc" or "hevx" or "hevm" or "hevs" or "mif1" or "mif2" or "msf1";
@@ -42,10 +45,12 @@ internal static class OfficeProvenanceHeif {
         }
         foreach (MetadataItem item in file.MetadataItems) {
             string location = Location(file, item);
+            ThrowIfTooLarge(item, options);
             if (!item.IsReadable) {
                 context.Diagnostics.Add($"{location} is encoded, protected or outside the file and was not inspected.");
                 continue;
             }
+            context.ReserveExpandedBytes(item.Length, "The picture's EXIF and XMP exceed the configured expanded-byte limit.");
             byte[] payload = ReadItem(data, item);
             if (item.IsXmp) {
                 OfficeProvenanceXmp.Inspect(payload, options, context, location, item.IsEditable);
@@ -61,7 +66,9 @@ internal static class OfficeProvenanceHeif {
         HeifFile file = Read(data, options.Limits);
         byte[]? relocatedXmp = null;
         if (options.RemoveAiSourceMetadata) {
-            foreach (MetadataItem item in file.MetadataItems.Where(static item => item.IsReadable)) {
+            foreach (MetadataItem item in file.MetadataItems) {
+                ThrowIfTooLarge(item, options.Limits);
+                if (!item.IsReadable) continue;
                 byte[] payload = ReadItem(data, item);
                 var itemChanges = new List<OfficeProvenanceChange>();
                 byte[] cleaned;
@@ -112,6 +119,66 @@ internal static class OfficeProvenanceHeif {
         return output;
     }
 
+    /// <summary>
+    /// The TIFF structure or XMP packet of every EXIF and XMP item that has content, for all pictures in the file. The content is
+    /// null when the item cannot be read.
+    /// </summary>
+    internal static IEnumerable<(bool IsXmp, byte[]? Content)> ReadStoredMetadata(byte[] data, OfficeProvenanceOptions options) {
+        foreach (MetadataItem item in Read(data, options).MetadataItems) {
+            if (!item.IsEmpty) yield return (item.IsXmp, ReadContent(data, item));
+        }
+    }
+
+    /// <summary>
+    /// Replaces the content of stored EXIF and XMP items. <paramref name="edit"/> gets the TIFF structure or packet and returns the
+    /// new one, or null to leave the item alone. Returns null, and changes nothing, when an item cannot be read or written.
+    /// </summary>
+    internal static byte[]? ReplaceStoredMetadata(byte[] data, OfficeProvenanceOptions options, Func<bool, byte[], byte[]?> edit) {
+        HeifFile file = Read(data, options);
+        byte[] output = (byte[])data.Clone();
+        var moved = new OfficeImageMetadata();
+        OfficeImageMetadataProfileKinds movedKinds = OfficeImageMetadataProfileKinds.None;
+        foreach (MetadataItem item in file.MetadataItems) {
+            if (item.IsEmpty) continue;
+            byte[]? content = ReadContent(data, item);
+            if (content == null) return null;
+            byte[]? replacement = edit(item.IsXmp, content);
+            if (replacement == null) continue;
+            byte[] payload = replacement;
+            if (!item.IsXmp) {
+                // The TIFF header follows its offset directly.
+                payload = new byte[replacement.Length + 4];
+                Buffer.BlockCopy(replacement, 0, payload, 4, replacement.Length);
+            }
+            if (item.IsEditable && payload.Length <= item.Length) {
+                WriteItem(output, item, payload);
+            } else if (item.IsXmp && item.ItemId == file.Info!.XmpItem?.ItemId) {
+                moved.XmpProfile = replacement;
+                movedKinds |= OfficeImageMetadataProfileKinds.Xmp;
+            } else if (!item.IsXmp && item.ItemId == file.Info!.ExifItem?.ItemId) {
+                moved.ExifProfile = replacement;
+                movedKinds |= OfficeImageMetadataProfileKinds.Exif;
+            } else {
+                return null;
+            }
+        }
+        if (movedKinds == OfficeImageMetadataProfileKinds.None) return output;
+        return OfficeHeifMetadataReader.TryWriteMetadata(output, moved, movedKinds, out byte[]? relocated, options.CancellationToken) ? relocated : null;
+    }
+
+    private static byte[]? ReadContent(byte[] data, MetadataItem item) {
+        if (!item.IsReadable) return null;
+        byte[] payload = ReadItem(data, item);
+        if (item.IsXmp) return payload;
+        return TryGetTiff(payload, out int offset) ? CopyFrom(payload, offset) : null;
+    }
+
+    private static void ThrowIfTooLarge(MetadataItem item, OfficeProvenanceOptions options) {
+        if (item.IsTooLarge) {
+            throw OfficeProvenanceLimitException.Create("MaxManifestBytes", options.MaxManifestBytes, "The picture's EXIF or XMP exceeds the configured metadata limit.");
+        }
+    }
+
     private static bool CanWriteXmp(byte[] data, byte[] packet, OfficeProvenanceRemovalOptions options) =>
         OfficeHeifMetadataReader.TryWriteMetadata(data, new OfficeImageMetadata { XmpProfile = packet },
             OfficeImageMetadataProfileKinds.Xmp, out _, options.Limits.CancellationToken);
@@ -150,7 +217,7 @@ internal static class OfficeProvenanceHeif {
         bool validFile = boxes[0].Type == "ftyp" && boxes.Count(static box => box.Type == "ftyp") == 1 &&
             boxes.Count(static box => box.Type == "meta") == 1 && info?.PrimaryItem != null;
         ReadC2paBoxes(data, boxes, index, options, validFile, file);
-        if (info != null) ReadMetadataItems(data, boxes, index, options, validFile, file);
+        if (info != null) ReadMetadataItems(data, boxes, OfficeHeifMetadataReader.FindItemDataBox(data, options.CancellationToken), index, options, validFile, file);
         return file;
     }
 
@@ -193,23 +260,27 @@ internal static class OfficeProvenanceHeif {
         }
     }
 
-    private static void ReadMetadataItems(byte[] data, IReadOnlyList<OfficeHeifFileBox> boxes, RangeIndex ranges, OfficeProvenanceOptions options, bool validFile, HeifFile file) {
+    private static void ReadMetadataItems(byte[] data, IReadOnlyList<OfficeHeifFileBox> boxes, OfficeHeifFileBox? itemData, RangeIndex ranges, OfficeProvenanceOptions options, bool validFile, HeifFile file) {
         foreach (OfficeHeifItemInfo item in file.Info!.Items) {
             options.CancellationToken.ThrowIfCancellationRequested();
             if (!item.HasExif && !item.HasXmp) continue;
             OfficeHeifItemLocationInfo? location = item.Location;
             bool readable = location != null && item.ItemProtectionIndex == 0 && string.IsNullOrEmpty(item.ContentEncoding) &&
                 (location.IsFileBacked || location.IsItemDataBoxBacked) && location.Extents.Count > 0 &&
-                location.Extents.All(extent => extent.Offset >= 0 && extent.Length >= 0 && extent.Offset <= data.Length - extent.Length) &&
-                location.Extents.Sum(static extent => (long)extent.Length) <= options.MaxManifestBytes;
-            // An edit must stay inside stored media data and must not touch bytes another item uses, or another part of this one.
+                location.Extents.All(extent => extent.Offset >= 0 && extent.Length >= 0 && extent.Offset <= data.Length - extent.Length);
+            long length = location?.Extents.Sum(static extent => (long)extent.Length) ?? 0;
+            bool tooLarge = readable && length > options.MaxManifestBytes;
+            readable &= !tooLarge;
+            // An edit must stay inside the box that stores item data and must not touch bytes another item uses, or another part of this one.
             bool editable = readable && validFile && location!.Extents.All(extent => extent.Length == 0 ||
                 !ranges.Overlaps(extent.Offset, (long)extent.Offset + extent.Length, item.ItemId) &&
-                boxes.Any(box => box.Type == (location.IsFileBacked ? "mdat" : "meta") &&
-                    extent.Offset >= box.DataOffset && (long)extent.Offset + extent.Length <= box.EndOffset));
-            file.MetadataItems.Add(new MetadataItem(item.ItemId, item.HasXmp, readable, editable, location?.Extents ?? Array.Empty<OfficeHeifItemExtentInfo>()));
+                (location.IsFileBacked ? boxes.Any(box => box.Type == "mdat" && Contains(box, extent)) : itemData is OfficeHeifFileBox box && Contains(box, extent)));
+            file.MetadataItems.Add(new MetadataItem(item.ItemId, item.HasXmp, readable, editable, tooLarge, location != null && location.Extents.Count > 0 && length == 0, length, location?.Extents ?? Array.Empty<OfficeHeifItemExtentInfo>()));
         }
     }
+
+    private static bool Contains(OfficeHeifFileBox box, OfficeHeifItemExtentInfo extent) =>
+        extent.Offset >= box.DataOffset && (long)extent.Offset + extent.Length <= box.EndOffset;
 
     private static bool HasC2paUserType(byte[] data, int offset) {
         for (int index = 0; index < C2paUserType.Length; index++) if (data[offset + index] != C2paUserType[index]) return false;
@@ -230,6 +301,10 @@ internal static class OfficeProvenanceHeif {
         offset = 0;
         if (payload.Length < 12) return false;
         if (IsTiffHeader(payload, 0)) return true; // Written without the offset by some producers.
+        if (OfficeProvenanceBinary.MatchesAscii(payload, 0, "Exif\0\0")) { // The JPEG form, also without the offset.
+            offset = 6;
+            return payload.Length >= 14 && IsTiffHeader(payload, offset);
+        }
         uint declared = OfficeProvenanceBinary.ReadUInt32(payload, 0, littleEndian: false);
         if (declared > (uint)(payload.Length - 12)) return false;
         offset = 4 + (int)declared;
@@ -246,7 +321,7 @@ internal static class OfficeProvenanceHeif {
     }
 
     private static byte[] ReadItem(byte[] data, MetadataItem item) {
-        var payload = new byte[item.Extents.Sum(static extent => extent.Length)];
+        var payload = new byte[item.Length];
         int position = 0;
         foreach (OfficeHeifItemExtentInfo extent in item.Extents) {
             Buffer.BlockCopy(data, extent.Offset, payload, position, extent.Length);
@@ -286,13 +361,18 @@ internal static class OfficeProvenanceHeif {
     }
 
     private sealed class MetadataItem {
-        internal MetadataItem(uint itemId, bool isXmp, bool isReadable, bool isEditable, IReadOnlyList<OfficeHeifItemExtentInfo> extents) {
+        internal MetadataItem(uint itemId, bool isXmp, bool isReadable, bool isEditable, bool isTooLarge, bool isEmpty, long length,
+            IReadOnlyList<OfficeHeifItemExtentInfo> extents) {
+            IsTooLarge = isTooLarge; IsEmpty = isEmpty; Length = length;
             ItemId = itemId; IsXmp = isXmp; IsReadable = isReadable; IsEditable = isEditable; Extents = extents;
         }
         internal uint ItemId { get; }
         internal bool IsXmp { get; }
         internal bool IsReadable { get; }
         internal bool IsEditable { get; }
+        internal bool IsTooLarge { get; }
+        internal bool IsEmpty { get; }
+        internal long Length { get; }
         internal IReadOnlyList<OfficeHeifItemExtentInfo> Extents { get; }
     }
 
