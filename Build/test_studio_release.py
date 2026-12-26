@@ -1,6 +1,9 @@
 from datetime import datetime, timezone
+import hashlib
+import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -13,7 +16,7 @@ COMMIT = "a" * 40
 
 def release(version, draft=False, names=None):
     names = studio_release.windows_assets(version) + studio_release.linux_assets(version) if names is None else names
-    return {"tag_name": f"Studio-v{version}", "version": version, "draft": draft, "prerelease": False,
+    return {"tag_name": f"Studio-v{version}", "id": 5, "version": version, "draft": draft, "prerelease": False,
             "target_commitish": COMMIT, "published_at": None if draft else "2027-01-10T00:00:00Z",
             "assets": [{"name": name, "state": "uploaded", "digest": "sha256:" + "0" * 64} for name in names]}
 
@@ -46,22 +49,64 @@ class StateTests(unittest.TestCase):
 
 
 class PublishTests(unittest.TestCase):
-    def publish(self, *tag_commits):
-        edits = []
-        with mock.patch.multiple(studio_release, find_release=lambda tag: release("0.1.20", draft=True),
-                                 tag_commit=mock.Mock(side_effect=tag_commits), release_notes=lambda *_: "",
-                                 gh=lambda *arguments: edits.append(arguments)), mock.patch("builtins.print"):
-            try:
-                studio_release.publish("Studio-v0.1.20")
-            except SystemExit as error:
-                return len(edits), str(error)
-        return len(edits), ""
+    def publish(self, current, *tag_commits, checked=None, built=()):
+        """Returns how often the release was made public and why it stopped."""
+        changes = []
 
-    def test_a_tag_at_another_commit_stops_the_release_before_it_is_public(self):
-        self.assertEqual((1, ""), self.publish(None, COMMIT))
-        edits, error = self.publish("b" * 40)
-        self.assertEqual(0, edits)
-        self.assertIn("already points to", error)
+        def change(*arguments):
+            changes.append(arguments)
+            return current
+
+        with mock.patch.object(studio_release, "studio_releases", return_value=[checked or current]):
+            snapshot = json.loads(studio_release.state("Studio-v0.1.20")["snapshot"])
+        with mock.patch.multiple(studio_release, find_release=lambda _: current, release_notes=lambda *_: "",
+                                 tag_commit=mock.Mock(side_effect=tag_commits), gh_json=change), \
+                mock.patch("builtins.print"):
+            try:
+                studio_release.publish("Studio-v0.1.20", snapshot, built)
+            except SystemExit as error:
+                return len(changes), str(error)
+        return len(changes), ""
+
+    def test_a_wrong_or_missing_tag_is_found_before_anything_changes(self):
+        draft, public = release("0.1.20", draft=True), release("0.1.20")
+        self.assertEqual((1, ""), self.publish(draft, None, COMMIT))
+        self.assertEqual((0, ""), self.publish(public, COMMIT))
+        for current, commit in ((draft, "b" * 40), (public, "b" * 40), (public, None)):
+            with self.subTest(draft=current["draft"], commit=commit):
+                changes, error = self.publish(current, commit)
+                self.assertEqual(0, changes)
+                self.assertIn("not to the commit", error)
+
+    def test_a_draft_that_changed_after_its_checks_stays_private(self):
+        checked = release("0.1.20", draft=True)
+        replaced = release("0.1.20", draft=True)
+        replaced["assets"][2] = {**replaced["assets"][2], "digest": "sha256:" + "1" * 64}
+        extra = release("0.1.20", draft=True, names=[asset["name"] for asset in checked["assets"]] + ["other.msi"])
+        for name, current in {"file": replaced, "extra file": extra, "commit": {**checked, "target_commitish": "b" * 40},
+                              "draft": {**checked, "id": 6}}.items():
+            with self.subTest(name):
+                changes, error = self.publish(current, None, checked=checked)
+                self.assertEqual(0, changes)
+                self.assertIn("changed after its checks", error)
+
+    def test_linux_files_must_be_the_ones_this_run_built(self):
+        windows = release("0.1.20", draft=True, names=studio_release.windows_assets("0.1.20"))
+        with tempfile.TemporaryDirectory() as directory:
+            built = [Path(directory) / name for name in studio_release.linux_assets("0.1.20")]
+            for path in built:
+                path.write_bytes(b"package")
+            complete = release("0.1.20", draft=True)
+            self.assertIn("amd64.deb", self.publish(complete, None, checked=windows, built=built)[1])
+            for asset in complete["assets"][len(windows["assets"]):]:
+                asset["digest"] = "sha256:" + hashlib.sha256(b"package").hexdigest()
+            self.assertEqual((1, ""), self.publish(complete, None, COMMIT, checked=windows, built=built))
+
+    def test_nested_annotated_tags_lead_to_their_commit(self):
+        answers = [{"object": {"type": "tag", "sha": "1"}}, {"object": {"type": "tag", "sha": "2"}},
+                   {"object": {"type": "commit", "sha": COMMIT}}]
+        with mock.patch.object(studio_release, "gh_json", side_effect=answers):
+            self.assertEqual(COMMIT, studio_release.tag_commit("Studio-v0.1.20"))
 
 
 class SubmissionTests(unittest.TestCase):

@@ -61,6 +61,7 @@ jobs:
       previous: ${{ steps.state.outputs.previous }}
       linux-previous: ${{ steps.state.outputs.linux-previous }}
       check: ${{ steps.state.outputs.check }}
+      snapshot: ${{ steps.state.outputs.snapshot }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -80,14 +81,11 @@ jobs:
           EVENT: ${{ github.event_name }}
           SOURCE: ${{ github.sha }}
         run: |
-          if [ "$EVENT" = pull_request ]; then
-            RELEASE_TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select((.draft or .prerelease | not) and (.tag_name | startswith("Studio-v")))] | sort_by(.published_at) | last | .tag_name')
-          fi
-          python Build/studio_release.py state "$RELEASE_TAG" | tee "$RUNNER_TEMP/state"
+          # A pull request has no tag and looks at the newest published release.
+          python Build/studio_release.py state ${RELEASE_TAG:+"$RELEASE_TAG"} | tee "$RUNNER_TEMP/state"
           cat "$RUNNER_TEMP/state" >> "$GITHUB_OUTPUT"
           value() { sed -n "s/^$1=//p" "$RUNNER_TEMP/state"; }
           version=$(value version)
-          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
           if [ "$EVENT" = pull_request ]; then
             # The package gets a version above the published one, so the upgrade from it is checked as well.
             { echo "commit=$SOURCE"; echo "linux=true"; echo "check=true"
@@ -176,6 +174,12 @@ jobs:
           if [ -d built ]; then find built -name "$file" -exec cp {} current/ \;; else gh release download "$TAG" --dir current --pattern "$file"; fi
           test -f "current/$file"
           if [ -n "$PREVIOUS" ]; then gh release download "Studio-v$PREVIOUS" --dir previous --pattern "officeimo-studio_${PREVIOUS}_${ARCHITECTURE}.deb"; fi
+      - name: Check that the release did not change
+        if: needs.linux-build.result != 'success'
+        shell: pwsh
+        env:
+          SNAPSHOT: ${{ needs.state.outputs.snapshot }}
+        run: ./Build/Studio/Assert-StudioFiles.ps1 -Root current -Snapshot $env:SNAPSHOT
       - name: Install, start, upgrade and remove
         run: |
           sudo apt-get update -qq
@@ -201,7 +205,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.state.outputs.tag }}
-        run: ./Build/Studio/Prepare-StudioCatalogPreview.ps1 -Tag $env:TAG -AllowDraft -Workspace "$env:RUNNER_TEMP/studio"
+          SNAPSHOT: ${{ needs.state.outputs.snapshot }}
+        run: |
+          ./Build/Studio/Prepare-StudioCatalogPreview.ps1 -Tag $env:TAG -AllowDraft -Workspace "$env:RUNNER_TEMP/studio"
+          ./Build/Studio/Assert-StudioFiles.ps1 -Root "$env:RUNNER_TEMP/studio/assets" -Snapshot $env:SNAPSHOT
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: studio-catalogs-${{ needs.state.outputs.tag }}
@@ -239,9 +246,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.state.outputs.tag }}
+          SNAPSHOT: ${{ needs.state.outputs.snapshot }}
         run: |
           gh release download $env:TAG --dir installers --pattern "OfficeIMO-Studio-$env:VERSION-win-$env:ARCHITECTURE.msi"
           if ($LASTEXITCODE) { throw 'The installer download failed.' }
+          ./Build/Studio/Assert-StudioFiles.ps1 -Root installers -Snapshot $env:SNAPSHOT
           if ($env:PREVIOUS) {
             gh release download "Studio-v$env:PREVIOUS" --dir installers --pattern "OfficeIMO-Studio-$env:PREVIOUS-win-$env:ARCHITECTURE.msi"
             if ($LASTEXITCODE) { throw 'The previous installer download failed.' }
@@ -284,7 +293,10 @@ jobs:
         if: needs.linux-build.result == 'success'
         run: find built -type f -print0 | xargs -0 gh release upload "$TAG" --clobber
       - name: Publish the draft
-        run: python Build/studio_release.py publish "$TAG"
+        env:
+          SNAPSHOT: ${{ needs.state.outputs.snapshot }}
+          BUILT: ${{ needs.linux-build.result == 'success' && 'built' || '' }}
+        run: python Build/studio_release.py publish "$TAG" --snapshot "$SNAPSHOT" ${BUILT:+--built "$BUILT"}
       - name: Update the website, WinGet and the Store
         env:
           STUDIO_CATALOG_SUBMIT: ${{ vars.STUDIO_CATALOG_SUBMIT }}

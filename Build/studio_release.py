@@ -8,8 +8,10 @@ Every command reads the real state first, so running it again skips finished par
 
 import argparse
 from datetime import datetime, timedelta, timezone
+import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
@@ -58,9 +60,15 @@ def tag_commit(tag):
     reference = gh_json("api", f"repos/{REPOSITORY}/git/ref/tags/{tag}", missing_ok=True)
     if reference is None:
         return None
-    target = reference["object"]
-    if target["type"] == "tag":
+    return peel(reference["object"])
+
+
+def peel(target):
+    """Follows annotated tags, which may point to other tags, to their commit."""
+    while target["type"] == "tag":
         target = gh_json("api", f"repos/{REPOSITORY}/git/tags/{target['sha']}")["object"]
+    if target["type"] != "commit":
+        raise RuntimeError(f"A release tag points to a {target['type']}, not to a commit")
     return target["sha"]
 
 
@@ -112,15 +120,26 @@ def previous_release(version):
                  if version_key(release["version"]) < version_key(version)), None)
 
 
+def digests(release):
+    return {asset["name"]: asset.get("digest") for asset in release["assets"]}
+
+
 def state(tag):
-    release = find_release(tag)
+    release = find_release(tag or studio_releases(drafts=False)[0]["tag_name"])
     previous = previous_release(release["version"])
+    linux = linux_assets(release["version"])
+    build_linux = bool(missing_assets(release, linux))
+    files = {name: digest for name, digest in digests(release).items() if not build_linux or name not in linux}
     return {
+        "tag": release["tag_name"],
         "version": release["version"],
         "commit": release["target_commitish"],
         "draft": str(release["draft"]).lower(),
-        "linux": str(bool(missing_assets(release, linux_assets(release["version"])))).lower(),
+        "linux": str(build_linux).lower(),
         "previous": previous["version"] if previous else "",
+        # What the checks look at. Publishing accepts only this, plus the Linux files this run builds.
+        "snapshot": json.dumps({"id": release["id"], "commit": release["target_commitish"], "files": files},
+                               separators=(",", ":")),
     }
 
 
@@ -128,10 +147,7 @@ def library_tag(commit):
     """The library release built from this commit, or an empty string for a Studio release of its own."""
     tags = gh_json("api", f"repos/{REPOSITORY}/git/matching-refs/tags/OfficeIMO-v")
     for tag in reversed(tags):
-        sha = tag["object"]["sha"]
-        if tag["object"]["type"] == "tag":
-            sha = gh_json("api", f"repos/{REPOSITORY}/git/tags/{sha}")["object"]["sha"]
-        if sha == commit:
+        if peel(tag["object"]) == commit:
             return tag["ref"].removeprefix("refs/tags/")
     return ""
 
@@ -152,23 +168,41 @@ The packages include .NET. Installing, starting, upgrading and removing were che
 """
 
 
-def publish(tag):
+def check_unchanged(release, snapshot, built):
+    """Stops when the release is not exactly what this run checked."""
+    expected = dict(snapshot["files"])
+    for path in built:
+        expected[path.name] = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+    actual = digests(release)
+    changed = sorted(name for name in expected.keys() | actual.keys() if expected.get(name) != actual.get(name))
+    if release["id"] != snapshot["id"] or release["target_commitish"] != snapshot["commit"]:
+        changed.insert(0, "the release itself")
+    if changed:
+        raise SystemExit(f"{release['tag_name']} changed after its checks started: {', '.join(changed)}. Run the checks again.")
+
+
+def publish(tag, snapshot, built):
     release = find_release(tag)
     version = release["version"]
     missing = missing_assets(release, linux_assets(version))
     if missing:
         raise SystemExit(f"{tag} has no complete Linux build. Missing: {', '.join(missing)}")
+    check_unchanged(release, snapshot, built)
     # GitHub keeps an existing tag where it is, so a wrong one has to stop the release while it is still private.
     commit = tag_commit(tag)
-    if commit not in (None, release["target_commitish"]):
-        raise SystemExit(f"{tag} already points to {commit}, not to the commit it was built from.")
+    if commit != release["target_commitish"] and (commit or not release["draft"]):
+        raise SystemExit(f"{tag} points to {commit}, not to the commit it was built from.")
     if not release["draft"]:
         print(f"{tag} is already published.")
         return
     # The libraries keep the "latest" mark, which other tools use to find them.
-    gh("release", "edit", tag, "--repo", REPOSITORY, "--target", release["target_commitish"],
-       "--title", f"OfficeIMO Studio {version}", "--notes", release_notes(version, release["target_commitish"]),
-       "--latest=false", "--draft=false")
+    # The ID makes sure that this is the checked draft, and not another one with the same tag.
+    published = gh_json("api", "--method", "PATCH", f"repos/{REPOSITORY}/releases/{release['id']}",
+                        "-f", f"tag_name={tag}", "-f", f"target_commitish={release['target_commitish']}",
+                        "-f", f"name=OfficeIMO Studio {version}",
+                        "-f", f"body={release_notes(version, release['target_commitish'])}",
+                        "-f", "make_latest=false", "-F", "draft=false")
+    check_unchanged(published, snapshot, built)
     commit = tag_commit(tag)
     if commit != release["target_commitish"]:
         raise SystemExit(f"{tag} points to {commit}, not to the commit it was built from.")
@@ -192,7 +226,7 @@ def fetch(url, headers=None):
 
 def delivery_id(release):
     """The public Control delivery with the exact installers of this release, or an empty string."""
-    digests = {asset["name"]: asset["digest"] for asset in release["assets"]}
+    files = digests(release)
     found = set()
     for architecture in ("x64", "arm64"):
         address = DELIVERY.format(architecture)
@@ -207,7 +241,7 @@ def delivery_id(release):
         # One byte is enough to read the hash that Control recorded for the file.
         status, headers, _ = fetch(location, {"Range": "bytes=0-0"})
         name = f"OfficeIMO-Studio-{release['version']}-win-{architecture}.msi"
-        if status != 206 or digests.get(name) != f"sha256:{headers.get('X-Artifact-Sha256', '').lower()}":
+        if status != 206 or files.get(name) != f"sha256:{headers.get('X-Artifact-Sha256', '').lower()}":
             return ""
         found.add(match[1])
     return found.pop() if len(found) == 1 else ""
@@ -403,8 +437,11 @@ def channels(update_issue):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("state", "publish"):
-        commands.add_parser(name).add_argument("tag")
+    commands.add_parser("state").add_argument("tag", nargs="?", help="the newest published release when omitted")
+    publishing = commands.add_parser("publish")
+    publishing.add_argument("tag")
+    publishing.add_argument("--snapshot", required=True, type=json.loads, help="the snapshot that `state` printed")
+    publishing.add_argument("--built", type=Path, help="folder with the Linux files this run built")
     commands.add_parser("finish").add_argument("tag", nargs="?", help="the newest published release when omitted")
     commands.add_parser("channels").add_argument("--issue", action="store_true")
     arguments = parser.parse_args()
@@ -412,7 +449,8 @@ def main():
         for key, value in state(arguments.tag).items():
             print(f"{key}={value}")
     elif arguments.command == "publish":
-        publish(arguments.tag)
+        built = [path for path in arguments.built.rglob("*") if path.is_file()] if arguments.built else []
+        publish(arguments.tag, arguments.snapshot, built)
     elif arguments.command == "finish":
         finish(arguments.tag or studio_releases(drafts=False)[0]["tag_name"])
     else:
