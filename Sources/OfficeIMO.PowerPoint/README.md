@@ -49,10 +49,11 @@ record Region(string Name, decimal Revenue, double Margin);
 ## What it does
 
 - **Compose in one block** with `PowerPointDocument.Create(path, p => p.Slide(s => s.Title("Revenue").Subtitle("Three regions").Table(regions).Notes(n => n.Text("Lead with West."))))`. Each keyword wraps an `Add...` method and hands its result to a lambda, `Model` gives the plain object inside the lambda, and `Save()` stays a separate call.
-- **Build slides** with titles, text boxes, bullets, images, shapes, connectors, tables, native charts, SmartArt and speaker notes. Positions and sizes are `OfficeLength` values, and `PowerPointLayoutBox` splits a slide into rows, columns and bands.
+- **Build slides** with titles, text boxes, bullets, images, shapes, connectors, tables, native charts, SmartArt and speaker notes. Positions and sizes are `OfficeLength` values, and `PowerPointLayoutBox` splits a slide into rows, columns and bands. Shapes can be aligned, distributed and arranged in a grid.
 - **Masters and layouts**: add shapes and placeholders that show on every slide, create layouts and bind content to placeholders with `BindToPlaceholder`.
 - **Edit existing decks**: `ReplaceAll` across slides, tables and, on request, speaker notes; reorder, duplicate and remove slides; sections and transitions.
-- **Corporate templates and deck plans**: compose designer-style slides from a template and a plan.
+- **Corporate templates and deck plans**: compose designer-style slides from a template and a plan, including executive summaries, chart stories, screenshots, architecture and appendix tables, and check the plan before the deck is written.
+- **Validate** a presentation against a chosen Office version with `ValidateDocument`.
 - **Read large decks slide by slide** with `PowerPointSlideReader`, which returns titles, shapes, tables, image references and notes without loading the whole presentation, and extracts Markdown chunks.
 - **Review**: comments and review threads.
 - **Before sharing**: `InspectHiddenData` and `RemoveHiddenData` remove properties, comments, notes, custom XML and image metadata, and optionally hidden slides and off-slide shapes.
@@ -88,7 +89,7 @@ Saving to another format returns an `OfficeConversionReport` that lists anything
 ## Targets and dependencies
 
 - Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
-- Dependencies: `OfficeIMO.Core`. The package reads and writes presentations with its own package layer, without the Open XML SDK. Add `OfficeIMO.Security` only to validate package signatures.
+- Dependencies: `OfficeIMO.Core`, plus `Microsoft.Bcl.AsyncInterfaces` and `System.Text.Encoding.CodePages` on `netstandard2.0` and .NET Framework 4.7.2. The package reads and writes presentations with its own package layer, without the Open XML SDK. Add `OfficeIMO.Security` only to validate package signatures.
 - License: MIT.
 
 <!-- officeimo-operation-catalog:start -->

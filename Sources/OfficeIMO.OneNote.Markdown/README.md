@@ -17,6 +17,8 @@ OneNoteSection section = OneNoteSection.Load("Notes.one");
 string markdown = section.ToMarkdown().ToMarkdown();
 ```
 
+The projection covers the section and page hierarchy, rich text, lists, tables, links, attachments and math. `SaveAsMarkdown` writes UTF-8 to a path or a stream.
+
 Current pages are projected by default. Conflict copies and historical page versions are explicit because including them can duplicate or expose superseded content:
 
 ```csharp
@@ -38,7 +40,13 @@ Projection normalizes OneNote/RichEdit vertical-tab and form-feed paragraph sepa
 
 Caller-created models are validated before projection. Cyclic or shared section groups, pages, and content elements fail with a bounded `OneNoteFormatException` instead of recursing indefinitely or expanding the same graph repeatedly. `MaxSectionGroupDepth` defaults to 32, while `MaxPageRelationshipDepth` and `MaxContentDepth` default to 128; all three can be tightened up to the hard ceiling of 256. Conflict and version relationships are validated only when their projection is requested.
 
-The package is MIT licensed and has no Graph, GraphEssentialsX, COM, or installed-OneNote dependency.
+The package has no Graph, GraphEssentialsX, COM, or installed-OneNote dependency.
+
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.OneNote`, `OfficeIMO.Markdown` and `OfficeIMO.Core`.
+- External dependencies: none.
+- License: MIT.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

@@ -22,6 +22,8 @@ OfficeConversionReport report = rtf.SaveAsMarkdown("output.md", options);
 
 Footnotes and endnotes become Markdown footnote references and definitions. Tables, lists, rich inline formatting, links, and supported images have semantic mappings. Nested tables are flattened inside Markdown table cells; annotations become footnotes labelled `comment1`, `comment2` and so on, and shapes keep the text of their text box or WordArt. Headers and footers are omitted with a diagnostic.
 
+Call `report.ThrowIfLoss()` to stop when a conversion reported loss, or set `LossPolicy = OfficeLossPolicy.Fail` as above to stop before anything is written.
+
 Convert the other direction with `markdown.ToRtf(options)` or `markdown.SaveAsRtf(path, options)`. `ToMarkdown` returns the `MarkdownDocument` model; call its `ToMarkdown()` for text.
 
 This bridge converts document meaning, not raw control words. Use `OfficeIMO.Rtf` lossless APIs when the original RTF syntax must remain exact.

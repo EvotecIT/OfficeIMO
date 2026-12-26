@@ -11,7 +11,7 @@ of exact invoice bytes.
 dotnet add package OfficeIMO.Invoicing
 ```
 
-This package does not depend on a PDF engine. Java and Saxon are needed only for
+This package does not depend on a PDF engine. Submitting invoices to the Polish KSeF service, checking their status and downloading the receipt (UPO) is in [OfficeIMO.Invoicing.KSeF](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Invoicing.KSeF/README.md). Java and Saxon are needed only for
 the business-rule stage of [validation](#validate-against-xsd-and-schematron).
 
 ## Create invoice XML

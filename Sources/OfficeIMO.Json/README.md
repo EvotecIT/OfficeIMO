@@ -1,6 +1,6 @@
 # OfficeIMO.Json
 
-Validate, query and patch JSON on .NET: JSON Schema, JSONPath, JSON Pointer, JSON Patch and JSON Merge Patch over one small data model. The package has no runtime dependencies beyond the .NET libraries, works with trimming and NativeAOT, and targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
+Validate, query and patch JSON on .NET: JSON Schema, JSONPath, JSON Pointer, JSON Patch and JSON Merge Patch over one small data model. The package has no runtime dependencies beyond the .NET libraries (`System.Buffers` and `System.Memory` on the older targets), works with trimming and NativeAOT, and targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
 
 [OfficeIMO.Yaml](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Yaml/README.md) and [OfficeIMO.Toml](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Toml/README.md) use it too: `ToJsonData()` on a YAML or TOML document gives the same data model, so everything here also works on those files, with the line and column of the original text.
 
@@ -56,6 +56,8 @@ foreach (JsonPathMatch match in JsonPath.Parse("$.book[?@.price < 10].title").Se
 Queries follow RFC 9535: names, wildcards, indexes, slices, recursive descent, filters, and the functions `length`, `count`, `match`, `search` and `value`. A `JsonPath` is read once and can run many times, also from several threads. Each match has its value, its normalized `Path` and its JSON `Pointer`.
 
 ## Changing documents with patches
+
+JSON Patch follows RFC 6902, JSON Merge Patch RFC 7396 and JSON Pointer RFC 6901.
 
 ```csharp
 JsonPatch patch = JsonPatch.Parse("""[ { "op": "replace", "path": "/version", "value": 2 }, { "op": "add", "path": "/tags/-", "value": "new" } ]""");

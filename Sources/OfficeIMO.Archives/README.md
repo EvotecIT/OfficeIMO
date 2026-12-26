@@ -744,3 +744,9 @@ product and upgrade codes, manufacturer, version and `ALLUSERS` value. It also
 reads selected summary fields and the authored CustomAction table by default.
 Both are optional. Values remain literal, and the managed reader opens only the
 installer database. Use `ArchiveReader.Open` for the file and media inventory.
+
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.Core`.
+- External dependencies: `System.Memory`, `Microsoft.Bcl.AsyncInterfaces` and `System.Text.Encoding.CodePages` on `netstandard2.0` and .NET Framework 4.7.2.
+- License: MIT.
