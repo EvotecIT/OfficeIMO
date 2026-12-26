@@ -194,28 +194,31 @@ public sealed partial class PdfReadPage {
 
     // A font that is not in the file is drawn with a similar one. When the widths of that font differ from the
     // declared ones, stretching the whole run would move every glyph, so each is placed on its own: at its natural
-    // width when it is narrower than declared, condensed when it is wider. Returns null when the run can stay whole.
+    // width when it is narrower than declared, condensed when it is wider. An embedded font can disagree as well, when
+    // several codes with different widths select one glyph; its glyphs keep their own shape. Returns null when the run can stay whole.
     private static IReadOnlyList<double>? GetSubstituteAdvances(OfficeDrawing drawing, PdfTextSpan span, PageContentBudget pageContentBudget) {
-        if (span.DrawingFontFamily != null || span.IsType3Font || span.HasActualText || span.GlyphPaintedAdvances is not { Count: > 0 } declared ||
+        if (span.IsType3Font || span.HasActualText || span.GlyphPaintedAdvances is not { Count: > 0 } declared ||
             span.GlyphCharacterLengths?.Count != span.Text.Length || declared.Count != span.Text.Length) return null;
-        OfficeFontInfo font = ToOfficeFontInfo(span.BaseFont, span.FontSize, null, span.Bold, span.Italic);
+        OfficeFontInfo font = ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.Bold, span.Italic);
+        bool embedded = span.DrawingFontFamily != null;
         if (!(font.Size > 0D)) return null;
         double[] natural = new double[declared.Count];
         double declaredTotal = 0D, naturalTotal = 0D;
         for (int index = 0; index < natural.Length; index++) {
-            if (!IsUnshapedSpacingCharacter(span.Text[index]) || !(declared[index] > 0D)) return null;
+            if (!IsUnshapedSpacingCharacter(span.Text[index]) || !(declared[index] > 0D) && !(embedded && declared[index] == 0D)) return null;
             natural[index] = pageContentBudget.GetSubstituteAdvance(drawing, font, span.Text[index]) * font.Size;
             declaredTotal += declared[index];
             naturalTotal += natural[index];
         }
         if (!(naturalTotal > 0D)) return null;
         double scale = declaredTotal / naturalTotal, tolerance = font.Size * MaximumSubstituteGlyphShift, shift = 0D;
-        bool fits = declaredTotal - naturalTotal <= declaredTotal * 0.03D;
+        bool fits = embedded || declaredTotal - naturalTotal <= declaredTotal * 0.03D;
         for (int index = 0; index < natural.Length && fits; index++) {
             shift += natural[index] * scale - declared[index];
             fits = Math.Abs(shift) <= tolerance;
         }
         if (fits) return null;
+        if (embedded) return natural.All(static advance => advance > 0D) ? natural : null;
         for (int index = 0; index < natural.Length; index++) natural[index] = natural[index] > 0D ? Math.Min(natural[index], declared[index]) : declared[index];
         return natural;
     }
@@ -244,7 +247,7 @@ public sealed partial class PdfReadPage {
                 sharedClip = sharedClipBounds.ToOfficeClipPath(sharedClipBounds.X, sharedClipBounds.Y);
             }
         }
-        if (!CanExpandSpacedText(span, pageContentBudget, cancellationToken, out double direction)) return false;
+        if (!CanExpandSpacedText(span, substituteAdvances, pageContentBudget, cancellationToken, out double direction)) return false;
         IReadOnlyList<int> characterLengths = span.GlyphCharacterLengths!;
         IReadOnlyList<double> paintedAdvances = substituteAdvances ?? span.GlyphPaintedAdvances!;
         IReadOnlyList<double> characterAdvances = span.CharacterAdvances!;
@@ -396,7 +399,7 @@ public sealed partial class PdfReadPage {
         (!clip.HasValue || paint.Right > clip.Value.X && paint.Bottom > clip.Value.Y &&
             paint.Left < clip.Value.X + clip.Value.Width && paint.Top < clip.Value.Y + clip.Value.Height);
 
-    private static bool CanExpandSpacedText(PdfTextSpan span, PageContentBudget pageContentBudget,
+    private static bool CanExpandSpacedText(PdfTextSpan span, IReadOnlyList<double>? drawnAdvances, PageContentBudget pageContentBudget,
         System.Threading.CancellationToken cancellationToken,
         out double direction) {
         direction = 0D;
@@ -411,7 +414,7 @@ public sealed partial class PdfReadPage {
             if (!IsUnshapedSpacingCharacter(span.Text[index])) return false;
         }
         IReadOnlyList<int>? lengths = span.GlyphCharacterLengths;
-        IReadOnlyList<double>? widths = span.GlyphPaintedAdvances;
+        IReadOnlyList<double>? widths = drawnAdvances ?? span.GlyphPaintedAdvances;
         if (lengths == null || widths == null || lengths.Count == 0 || lengths.Count != widths.Count) return false;
         long count = 0;
         for (int index = 0; index < lengths.Count; index++) {
