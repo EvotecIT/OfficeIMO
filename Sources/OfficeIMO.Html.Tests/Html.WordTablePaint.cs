@@ -153,6 +153,7 @@ public class WordHtmlTablePaintTests {
         var baseStyle = new Style(new StyleTableCellProperties(
             new Shading { Val = ShadingPatternValues.Clear, Fill = "ABABAB" })) { Type = StyleValues.Table, StyleId = "BasePaint" };
         var derived = new Style(new BasedOn { Val = "BasePaint" },
+            new StyleTableProperties(new TableStyleRowBandSize { Val = 1 }),
             new TableStyleProperties(new TableStyleConditionalFormattingTableCellProperties(
                 new TableCellBorders(new BottomBorder { Val = BorderValues.Single, Size = 2U, Color = "00FF00", ThemeColor = ThemeColorValues.Accent1 }),
                 new Shading { Val = ShadingPatternValues.Clear, Fill = "FF0000", ThemeFill = ThemeColorValues.Accent1 })) { Type = TableStyleOverrideValues.FirstRow },
