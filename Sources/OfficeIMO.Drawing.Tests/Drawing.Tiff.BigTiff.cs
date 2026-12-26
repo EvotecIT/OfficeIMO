@@ -100,6 +100,30 @@ public sealed class BigTiffTests {
         Assert.Equal(OfficeImageOrientation.Rotate90Clockwise, snapshot.Orientation);
     }
 
+    [Theory]
+    [InlineData(OfficeImageMetadataPolicy.Strip)]
+    [InlineData(OfficeImageMetadataPolicy.SelectiveCopy)]
+    public void RemovingMetadataRewritesAFileWhoseMetadataCannotBeRead(OfficeImageMetadataPolicy policy) {
+        byte[] encoded = AddTags(Read("profiles.tif"), (700, 64));
+        int xmp = BitConverter.ToInt32(encoded, FindEntry(encoded, 700) + 12);
+        "<private-location/>"u8.CopyTo(encoded.AsSpan(xmp));
+        int exif = BitConverter.ToInt32(encoded, FindEntry(encoded, 34665) + 12);
+        Array.Clear(encoded, exif + 8 + 4, 8); // the first Exif entry has no values
+        // Without a rotation and a color profile, only the unreadable metadata is left to remove.
+        encoded[FindEntry(encoded, 274) + 12] = 1;
+        BitConverter.GetBytes((ushort)34676).CopyTo(encoded, FindEntry(encoded, 34675));
+        Assert.Equal(OfficeImageOptimizationStatus.AlreadySuitable, OfficeImageOptimizer.Optimize(encoded, new OfficeImageOptimizationRequest(Width, Height) { OutputFormat = OfficeImageFormat.Tiff }).Status);
+        Assert.True(encoded.AsSpan().IndexOf("<private-location/>"u8) >= 0);
+
+        OfficeImageOptimizationResult result = OfficeImageOptimizer.Optimize(encoded, new OfficeImageOptimizationRequest(Width, Height) {
+            OutputFormat = OfficeImageFormat.Tiff, MetadataPolicy = policy, MetadataSelection = OfficeImageMetadataKinds.Orientation
+        });
+
+        Assert.Equal(OfficeImageOptimizationStatus.Optimized, result.Status);
+        Assert.True(result.Bytes.AsSpan().IndexOf("<private-location/>"u8) < 0);
+        Assert.True(result.Bytes.AsSpan().IndexOf("Example Camera"u8) < 0);
+    }
+
     [Fact]
     public void EmptyExifDirectoryDoesNotHideTheOtherProfiles() {
         byte[] encoded = Read("profiles.tif");

@@ -25,6 +25,8 @@ internal static partial class OfficeImageMetadataInspector {
             if (classic == null) {
                 // Metadata that cannot be read may still change the colors, so callers that need plain sRGB must not accept the file.
                 if (OfficeTiffCodec.TryFindBigTiffTag(data, 34675, cancellationToken, out _, out _, out _)) snapshot.Kinds |= OfficeImageMetadataKinds.Icc;
+                // The remaining kinds count as present, so that a request to remove metadata never returns the file unchanged.
+                snapshot.Kinds |= OfficeImageMetadataKinds.Exif | OfficeImageMetadataKinds.Xmp | OfficeImageMetadataKinds.Comments | OfficeImageMetadataKinds.Resolution;
                 snapshot.HasColorRenderingMetadata = true;
                 snapshot.HasDeviceCmyk = OfficeTiffCodec.TryReadBigTiffScalar(data, 262, cancellationToken, out int photometric) && photometric == 5;
                 if (OfficeImageOrientationNormalizer.TryRead(data, cancellationToken, out OfficeImageOrientation stored)) {
