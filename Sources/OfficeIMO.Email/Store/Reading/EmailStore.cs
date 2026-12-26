@@ -184,6 +184,36 @@ public sealed partial class EmailStore : IDisposable {
     }
 
     /// <summary>
+    /// Returns the message exactly as the store holds it, for example to upload it into another mailbox without changing it.
+    /// </summary>
+    /// <remarks>
+    /// Mbox, Maildir, EMLX, DBX and the messages of a Zimbra export keep the original message. Only what the store itself put
+    /// around it is left out: the "From " separator, the escaping and the blank line of an mbox file, and the length and the
+    /// property list of an EMLX file. Line endings and header fields that a mail program added, such as Status, stay.
+    /// PST, OST, NSF and OLM files hold the fields of a message instead, so the result is false for every item, as it is for a
+    /// contact or calendar item of a Zimbra export and for a partial EMLX file, whose attachments are stored elsewhere.
+    /// <see cref="ReadItem(EmailStoreItemReference, CancellationToken)"/> reads those.
+    /// </remarks>
+    /// <param name="reference">Item of this store.</param>
+    /// <param name="message">The bytes of the message when the result is true.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>Whether the store holds the original message of this item.</returns>
+    /// <exception cref="OfficeLimitExceededException">The message is larger than <see cref="EmailStoreReaderOptions.MaxMessageBytes"/>.</exception>
+    /// <exception cref="InvalidDataException">The source changed since it was opened.</exception>
+    public bool TryReadOriginalMessage(EmailStoreItemReference reference, out byte[]? message,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(reference);
+        ThrowIfDisposed();
+        cancellationToken.ThrowIfCancellationRequested();
+        try {
+            message = (_backend as IEmailStoreOriginalMessageBackend)?.ReadOriginalMessage(reference, cancellationToken);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
+            throw EmailStoreMessageReader.ConvertLimit(exception);
+        }
+        return message != null;
+    }
+
+    /// <summary>
     /// Reads only the small set of source properties needed for browsing and search when the format supports it.
     /// A complete summary already carried by <paramref name="reference"/> is returned without another source read.
     /// Partial PST/OST contents-table rows are enriched from the bounded message metadata properties.

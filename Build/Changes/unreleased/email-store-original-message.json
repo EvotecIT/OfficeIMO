@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "`EmailStore.TryReadOriginalMessage` returns a message exactly as an mbox, Maildir, EMLX, DBX or Zimbra store holds it, so it can be uploaded into another mailbox unchanged. It returns false for PST, OST, NSF and OLM files, which hold no original message."
+}

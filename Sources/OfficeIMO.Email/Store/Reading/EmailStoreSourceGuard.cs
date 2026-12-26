@@ -15,23 +15,31 @@ internal sealed class EmailStoreSourceGuard {
         _length = length;
         _maximumBytes = maximumBytes;
         _invalidate = invalidate;
+        DateTime? writeTime = GetWriteTime(source);
         try {
             _fingerprint = isSnapshot ? null : EmailStoreSourceFingerprint.Compute(source, length, maximumBytes, cancellationToken);
         } catch (InvalidDataException) { Invalidate(); throw; }
+        _verifiedWriteTime = writeTime;
     }
 
     /// <summary>
     /// Compares the source with its indexed bytes. During a bulk read, which compares them when it starts and ends, one read
     /// checks only the length and the file time, so reading every item does not read the whole source again for each one.
     /// </summary>
-    internal void Validate(Stream source, CancellationToken cancellationToken) {
+    /// <param name="source">Open source.</param>
+    /// <param name="cancellationToken">Cancels the comparison.</param>
+    /// <param name="trustWriteTime">
+    /// Whether an unchanged length and file time are enough outside a bulk read too. A source without a file time is always
+    /// compared in full.
+    /// </param>
+    internal void Validate(Stream source, CancellationToken cancellationToken, bool trustWriteTime = false) {
         cancellationToken.ThrowIfCancellationRequested();
         if (_changed) throw ChangedSource();
         try {
             if (source.Length != _length) throw ChangedSource();
             if (_fingerprint == null) return;
-            DateTime? writeTime = _bulkReads > 0 ? GetWriteTime(source) : null;
-            if (_bulkReads > 0 && writeTime == _verifiedWriteTime) return;
+            DateTime? writeTime = GetWriteTime(source);
+            if ((_bulkReads > 0 || trustWriteTime && writeTime.HasValue) && writeTime == _verifiedWriteTime) return;
             VerifyFingerprint(source, cancellationToken);
             _verifiedWriteTime = writeTime;
         } catch (InvalidDataException) { Invalidate(); throw; }
@@ -62,8 +70,12 @@ internal sealed class EmailStoreSourceGuard {
             StringComparison.Ordinal)) throw ChangedSource();
     }
 
-    internal static DateTime? GetWriteTime(Stream source) =>
-        source is FileStream file ? File.GetLastWriteTimeUtc(file.Name) : null;
+    internal static DateTime? GetWriteTime(Stream source) {
+        if (source is not FileStream file) return null;
+        DateTime writeTime = File.GetLastWriteTimeUtc(file.Name);
+        // The time of a file that is no longer there, for example after it was renamed.
+        return writeTime.Year <= 1601 ? null : writeTime;
+    }
 
     private sealed class BulkReadScope : IDisposable {
         private readonly EmailStoreSourceGuard _guard;

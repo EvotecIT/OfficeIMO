@@ -43,20 +43,36 @@ internal sealed class EmlxStoreReader {
         }
     }
 
-    internal EmailStoreReadResult Read(Stream stream, string? sourceName, CancellationToken cancellationToken) {
+    /// <summary>Returns the stored message, or null for a partial file, whose attachments are stored elsewhere.</summary>
+    internal static byte[]? ReadOriginalMessage(Stream stream, string? sourceName, EmailStoreReaderOptions options,
+        CancellationToken cancellationToken) {
+        if (IsPartial(GetItemName(sourceName))) return null;
+        long length = OpenMessage(stream, options, cancellationToken);
+        if (length > int.MaxValue) throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxMessageBytes), length, int.MaxValue);
+        return ReadExact(stream, (int)length, cancellationToken, "The EMLX message ended unexpectedly.");
+    }
+
+    private static bool IsPartial(string itemName) => itemName.EndsWith(".partial.emlx", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Leaves the stream at the start of the message and returns its length.</summary>
+    private static long OpenMessage(Stream stream, EmailStoreReaderOptions options, CancellationToken cancellationToken) {
         stream.Position = 0;
         long declaredMessageBytes = ReadLengthPrefix(stream, cancellationToken);
-        if (declaredMessageBytes > _options.MaxMessageBytes) {
+        if (declaredMessageBytes > options.MaxMessageBytes) {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxMessageBytes),
-                declaredMessageBytes, _options.MaxMessageBytes);
+                declaredMessageBytes, options.MaxMessageBytes);
         }
         if (declaredMessageBytes > stream.Length - stream.Position) {
             throw new InvalidDataException("The EMLX message byte count exceeds the remaining source length.");
         }
+        return declaredMessageBytes;
+    }
 
+    internal EmailStoreReadResult Read(Stream stream, string? sourceName, CancellationToken cancellationToken) {
+        long declaredMessageBytes = OpenMessage(stream, _options, cancellationToken);
         long messageStart = stream.Position;
         string itemName = GetItemName(sourceName);
-        bool isPartial = itemName.EndsWith(".partial.emlx", StringComparison.OrdinalIgnoreCase);
+        bool isPartial = IsPartial(itemName);
         using var messageStream = new EmailStoreSegmentStream(stream, messageStart, declaredMessageBytes);
         using EmlxPartialMessageRecovery? recovery = isPartial
             ? EmlxPartialMessageRecovery.Restore(messageStream, _options, _propertyLimit, _partialPartOpener, _diagnostics, cancellationToken) : null;

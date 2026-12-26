@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace OfficeIMO.Email.Store;
 
-internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreBulkReadBackend {
+internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreBulkReadBackend, IEmailStoreOriginalMessageBackend {
     private readonly string _root;
     private readonly string _unixOpenRoot;
     private readonly string _windowsOpenRoot;
@@ -154,6 +154,25 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
             return new EmailStoreItem(file.Id, file.FolderId, document,
                 loadedParts: loadedParts, format: EmailStoreFormat.MailboxDirectory);
         }
+    }
+
+    public byte[]? ReadOriginalMessage(EmailStoreItemReference reference, CancellationToken cancellationToken) {
+        if (TryGetAggregate(reference, out AggregateItem aggregate)) {
+            ValidateDbxCatalog(cancellationToken);
+            byte[]? stored = (aggregate.Backend as IEmailStoreOriginalMessageBackend)?.ReadOriginalMessage(aggregate.Reference, cancellationToken);
+            ValidateDbxCatalog(cancellationToken);
+            return stored;
+        }
+        if (!_filesById.TryGetValue(reference.Id.Value, out MailboxFile? file) || file.FolderId != reference.FolderId.Value ||
+            reference.IsAssociated || reference.IsOrphaned) throw new KeyNotFoundException("The item reference does not belong to this mailbox-directory session.");
+        using FileStream stream = OpenRegularMailboxFile(file.Path);
+        ValidateFileSource(file, stream, cancellationToken);
+        stream.Position = 0;
+        byte[]? message = file.IsEmlx
+            ? EmlxStoreReader.ReadOriginalMessage(stream, Path.GetFileName(file.Path), _options, cancellationToken)
+            : EmailByteReader.ReadAll(stream, _options.MaxMessageBytes, cancellationToken);
+        ValidateFileSource(file, stream, cancellationToken);
+        return message;
     }
 
     public void Dispose() => _resources.Dispose();

@@ -1705,7 +1705,9 @@ be verified. XML is read under the same limits as a normal read, and a record th
 reported on its own while the other records are exported; every skipped record gets a manifest row. A later
 copy of an entry that was already recovered is skipped before it is decoded. Searching for the data descriptors of
 entries without recorded sizes has a bound proportional to the archive's length, so an archive with many such
-entries reports `EMAIL_STORE_OLM_SALVAGE_SEARCH_LIMIT` instead of rescanning the file for each one. A message whose
+entries reports `EMAIL_STORE_OLM_SALVAGE_SEARCH_LIMIT` instead of rescanning the file for each one. Recovery decodes at
+most 256 MB plus 100 times the size of the file, or `MaxArchiveDecodedBytes` when that is less, and reports
+`EMAIL_STORE_OLM_SALVAGE_DECODED_LIMIT` for what it leaves out. A message whose
 attachment entry is damaged is recovered without that attachment and marked partial.
 OLM items are written as MSG by default. Conversion loss is reported in each item's diagnostics rather than
 rejecting the item. To reject lossy items instead, pass
@@ -1763,7 +1765,8 @@ sources retain a completeness diagnostic; `Fail` rejects the conversion, while `
 accepts it with that diagnostic. The [qualification runner](https://github.com/EvotecIT/OfficeIMO/blob/master/Build/Email/README.md)
 distinguishes the pinned independent storage fixture from native Apple Mail acceptance.
 
-OLM sessions retain summaries and one bounded XML entry, then project selected records. They
+OLM sessions retain summaries and the recently read records of one XML entry. An entry is read record by record, and a
+record with more fields than `MaxPropertiesPerItem` is refused while it is read. They
 preserve nested, repeated, attributed, and case-colliding fields as XML fragments in
 `Olm:StructuredProperties`, and item attributes in `Olm:ItemAttributes`. Export reports archive
 metadata that has no target representation. OLM creation and rewriting are outside the contract.

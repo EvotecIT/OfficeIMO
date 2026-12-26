@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Exposes active messages in one DBX message database through the common store session.</summary>
-internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend {
+internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend, IEmailStoreOriginalMessageBackend {
     private const string FolderId = "dbx:folder:root";
     private const string MessageIdPrefix = "dbx:item:";
     private const uint ReadFlag = 0x80;
@@ -145,9 +145,19 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend {
         return new EmailStoreItem(reference.Id.Value, FolderId, document, loadedParts: loaded, format: Format);
     }
 
+    public byte[]? ReadOriginalMessage(EmailStoreItemReference reference, CancellationToken cancellationToken) {
+        uint address = GetAddress(reference);
+        using Stream? owned = _openSource?.Invoke();
+        Stream input = owned ?? _source!;
+        using Stream message = OpenIndexedMessage(input, address, cancellationToken, out _, out _, out _, trustWriteTime: true);
+        byte[] bytes = EmailByteReader.ReadAll(message, _options.MaxMessageBytes, cancellationToken);
+        _guard.Validate(input, cancellationToken, trustWriteTime: true);
+        return bytes;
+    }
+
     private Stream OpenIndexedMessage(Stream input, uint address, CancellationToken cancellationToken,
-        out DbxIndexedRecord record, out uint? flags, out DateTimeOffset? receivedDate) {
-        _guard.Validate(input, cancellationToken);
+        out DbxIndexedRecord record, out uint? flags, out DateTimeOffset? receivedDate, bool trustWriteTime = false) {
+        _guard.Validate(input, cancellationToken, trustWriteTime);
         var database = new DbxDatabase(input, _options);
         record = database.ReadIndexedRecord(address, cancellationToken);
         flags = record.ReadUInt32(0x01, cancellationToken);

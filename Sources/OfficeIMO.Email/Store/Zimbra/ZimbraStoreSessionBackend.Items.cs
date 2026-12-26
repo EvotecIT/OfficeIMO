@@ -43,6 +43,12 @@ internal sealed partial class ZimbraStoreSessionBackend {
         return new EmailStoreItem(item.Id, item.Folder.Id, document, loadedParts: loaded, format: Format);
     }
 
+    public byte[]? ReadOriginalMessage(EmailStoreItemReference reference, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        Item item = GetItem(reference);
+        return item.Kind == OutlookItemKind.Message ? _archive.ReadContent(item.Source, _options.MaxMessageBytes) : null;
+    }
+
     private EmailDocument ReadMessage(Item item, EmailStoreItemReadOptions options, DecodedBudget budget, CancellationToken cancellationToken) {
         using var content = new EmailStoreSegmentStream(_archive.Content, item.Source.ContentOffset, item.Source.ContentLength);
         using EmailReadResult result = EmailStoreMessageReader.Read(content, _options, cancellationToken,

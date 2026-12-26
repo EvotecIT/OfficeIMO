@@ -177,6 +177,32 @@ foreach (EmailAttachment attachment in item.Document.Attachments) {
 Opening a deferred attachment stream does not decode its payload. Bytes are pulled as the caller reads. The stream
 becomes invalid when its owning session is disposed.
 
+To move a message into another mailbox without changing it, take the bytes that the store holds:
+
+```csharp
+using EmailStore session = EmailStore.Open("archive.mbox");
+foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
+    if (session.TryReadOriginalMessage(reference, out byte[]? message)) {
+        // Upload the message as it is.
+    } else {
+        EmailDocument document = session.ReadItem(reference).Document;
+        // The store has no original of this item, so a new message has to be written from its fields.
+    }
+}
+```
+
+| Store | Original message |
+| --- | --- |
+| Mbox | Yes, without the `From ` separator, its escaping and the blank line between messages. |
+| Maildir, EML and MIME files in a directory | Yes, the complete file. |
+| EMLX | Yes, without the length and the property list. No for `.partial.emlx`, whose attachments are stored elsewhere. |
+| DBX | Yes. |
+| Zimbra TGZ | Yes for messages, no for contacts, appointments and tasks. |
+| PST, OST, NSF and OLM | No. They hold the fields of a message. |
+
+Line endings and header fields that a mail program added, such as `Status`, stay as they are stored. A message over
+`MaxMessageBytes` throws `OfficeLimitExceededException`.
+
 To go through the complete store, read one item at a time. `Diagnostics` lists what opening the store could not use:
 
 ```csharp
@@ -225,8 +251,8 @@ for partial EMLX artifacts whose sibling content is absent.
 
 PST/OST and mailbox-directory sessions are lazy. Mbox opening streams the aggregate once to build item offsets and
 summaries, enforces the cross-item attachment budget, and does not retain decoded messages; selected entries are
-decoded again on demand. Single EMLX input contains one item. OLM currently validates and materializes its bounded
-ZIP/XML archive when the session opens; query, validation, and export then use the same session contracts.
+decoded again on demand. Single EMLX input contains one item. OLM reads its complete bounded ZIP/XML archive once when
+the session opens, one record at a time, and keeps the summaries; query, validation, and export then use the same session contracts.
 
 ## Inspect, validate, and recover
 
