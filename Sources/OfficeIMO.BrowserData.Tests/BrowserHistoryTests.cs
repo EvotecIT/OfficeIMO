@@ -157,6 +157,26 @@ public sealed class BrowserHistoryTests {
     }
 
     [Fact]
+    public void ReadingSaysWhatItLeftOut() {
+        using var folder = new TemporaryFolder();
+        using BrowserHistory history = HistoryFiles.Profile(folder, BrowserKind.Chromium).LoadHistory();
+
+        IEnumerable<BrowserVisit> visits = history.GetVisits();
+        using (IEnumerator<BrowserVisit> partial = visits.GetEnumerator()) partial.MoveNext();
+        Assert.Empty(history.Diagnostics);
+        Assert.Equal(4, visits.Count());
+        OfficeDiagnostic omitted = Assert.Single(history.Diagnostics);
+        // Every pass over the same result counts from zero.
+        Assert.Equal(4, visits.Count());
+        Assert.Equal(omitted.Message, Assert.Single(history.Diagnostics).Message);
+        Assert.Contains("(1 item)", omitted.Message);
+        Assert.Equal(OfficeConversionLossKind.Omission, omitted.LossKind);
+        Assert.Contains("no longer knows", omitted.Message);
+        Assert.Equal(3, history.GetDownloads().Count());
+        Assert.Empty(history.Diagnostics);
+    }
+
+    [Fact]
     public void HtmlSaysWhichTextItCannotHold() {
         using var folder = new TemporaryFolder();
         using BrowserHistory history = HistoryFiles.Profile(folder, BrowserKind.Chromium, engine => engine.Run("DELETE FROM visits WHERE id>1").Run("UPDATE urls SET title=$1 WHERE id=1", "a\u0001b\u0002")
@@ -229,6 +249,24 @@ public sealed class BrowserHistoryTests {
         Assert.Equal(TimeSpan.FromTicks(19000000001234560), saved.GetVisits().First().Duration);
         Assert.Equal(live.GetDownloads().Select(Show), saved.GetDownloads().Select(Show));
         Assert.Equal(4, backup.Profiles[0].LoadBookmarks().GetBookmarks().Count);
+    }
+
+    [Fact]
+    public void AnAddressSharedByManyRowsIsReadOnce() {
+        using var folder = new TemporaryFolder();
+        BrowserProfile profile = HistoryFiles.Profile(folder, BrowserKind.Firefox,
+            engine => engine.Run("INSERT INTO moz_bookmarks(id,type,fk,parent,position,title) VALUES(20,1,1,3,3,'Again')")
+                .Run("UPDATE moz_places SET url='https://example.com/a?q=1' WHERE id=1"));
+
+        string[] addresses = profile.LoadBookmarks().GetBookmarks().Select(bookmark => bookmark.Url).Where(url => url == "https://example.com/a?q=1").ToArray();
+        Assert.Equal(2, addresses.Length);
+        Assert.Same(addresses[0], addresses[1]);
+
+        // Leaving out the query string makes a new text, once for each page.
+        using BrowserHistory history = profile.LoadHistory(new BrowserHistoryLoadOptions { RemoveQueryStrings = true });
+        string[] shown = history.GetVisits().Select(visit => visit.Url).Where(url => url == "https://example.com/a").ToArray();
+        Assert.Equal(2, shown.Length);
+        Assert.Same(shown[0], shown[1]);
     }
 
     [Fact]

@@ -11,7 +11,8 @@ internal static class PstTestFileBuilder {
         bool includeFixedNidSearchFolder = false, uint? inboxParentNid = null,
         long? attachmentDeclaredLength = null,
         (byte[] Bytes, int InternetCodePage, int? MessageCodePage)? ansiSubject = null,
-        bool includeFallbackArchive = false, byte[]? string8AttachmentFileName = null) {
+        bool includeFallbackArchive = false, byte[]? string8AttachmentFileName = null,
+        int attachmentCount = 1, int attachmentSubnodeCount = 1) {
         if (fourK && (!ost || ansi)) throw new ArgumentException("4K test stores must use the Unicode OST variant.");
         if (compressBlocks && !fourK) throw new ArgumentException("Only 4K test blocks can be compressed.");
         if (compressBlocks && cryptMethod != 0) throw new ArgumentException("The fixture does not combine compression and encoding.");
@@ -53,7 +54,8 @@ internal static class PstTestFileBuilder {
         if (includeEmbeddedMessage) AddEmbeddedMessageBlocks(nodes[3], blocks, ansi);
         if (attachmentContent != null) {
             AddByValueAttachmentBlocks(nodes[3], blocks, attachmentContent, ansi,
-                attachmentDeclaredLength ?? attachmentContent.LongLength, string8AttachmentFileName);
+                attachmentDeclaredLength ?? attachmentContent.LongLength, string8AttachmentFileName,
+                attachmentCount, attachmentSubnodeCount);
         }
 
         int bbtOffset = fourK ? 4096 : BbtOffset;
@@ -272,16 +274,17 @@ internal static class PstTestFileBuilder {
     }
 
     private static void AddByValueAttachmentBlocks(TestNode messageNode,
-        ICollection<TestBlock> blocks, byte[] content, bool ansi, long declaredLength, byte[]? string8FileName) {
+        ICollection<TestBlock> blocks, byte[] content, bool ansi, long declaredLength, byte[]? string8FileName,
+        int attachmentCount, int attachmentSubnodeCount) {
         const uint attachmentNid = 0x205;
         const uint contentNid = 0x321;
         var attachment = new TestBlock(0x110,
             CreateByValueAttachmentPropertyContext(contentNid, declaredLength, string8FileName));
         var contentBlock = new TestBlock(0x114, content.ToArray());
         var attachmentSubnodes = new TestBlock(0x11A,
-            CreateSubnodeBlock(contentNid, contentBlock.Bid, 0, ansi));
+            CreateSubnodeBlock(contentNid, contentBlock.Bid, 0, ansi, attachmentSubnodeCount));
         var messageSubnodes = new TestBlock(0x11E,
-            CreateSubnodeBlock(attachmentNid, attachment.Bid, attachmentSubnodes.Bid, ansi));
+            CreateSubnodeBlock(attachmentNid, attachment.Bid, attachmentSubnodes.Bid, ansi, attachmentCount));
         messageNode.SubnodeBid = messageSubnodes.Bid;
         blocks.Add(attachment);
         blocks.Add(contentBlock);
@@ -334,7 +337,7 @@ internal static class PstTestFileBuilder {
         return CreateHeapBlock(allocations);
     }
 
-    private static byte[] CreateHeapBlock(IReadOnlyList<byte[]> allocations) {
+    internal static byte[] CreateHeapBlock(IReadOnlyList<byte[]> allocations) {
         int dataEnd = 12 + allocations.Sum(item => item.Length);
         int mapOffset = (dataEnd + 1) & ~1;
         int mapLength = 4 + (allocations.Count + 1) * 2;
@@ -357,19 +360,23 @@ internal static class PstTestFileBuilder {
         return block;
     }
 
-    private static byte[] CreateSubnodeBlock(uint nid, ulong dataBid, ulong subnodeBid, bool ansi) {
-        var block = new byte[ansi ? 16 : 32];
+    /// <summary>Lists the same blocks under <paramref name="count"/> node numbers, starting with <paramref name="nid"/>.</summary>
+    private static byte[] CreateSubnodeBlock(uint nid, ulong dataBid, ulong subnodeBid, bool ansi, int count = 1) {
+        int headerSize = ansi ? 4 : 8, entrySize = ansi ? 12 : 24;
+        var block = new byte[headerSize + entrySize * count];
         block[0] = 0x02;
         block[1] = 0x00;
-        WriteUInt16(block, 2, 1);
-        int offset = ansi ? 4 : 8;
-        WriteUInt32(block, offset, nid);
-        if (ansi) {
-            WriteUInt32(block, offset + 4, checked((uint)dataBid));
-            WriteUInt32(block, offset + 8, checked((uint)subnodeBid));
-        } else {
-            WriteUInt64(block, offset + 8, dataBid);
-            WriteUInt64(block, offset + 16, subnodeBid);
+        WriteUInt16(block, 2, count);
+        for (int index = 0; index < count; index++) {
+            int offset = headerSize + index * entrySize;
+            WriteUInt32(block, offset, nid + ((uint)index << 5));
+            if (ansi) {
+                WriteUInt32(block, offset + 4, checked((uint)dataBid));
+                WriteUInt32(block, offset + 8, checked((uint)subnodeBid));
+            } else {
+                WriteUInt64(block, offset + 8, dataBid);
+                WriteUInt64(block, offset + 16, subnodeBid);
+            }
         }
         return block;
     }

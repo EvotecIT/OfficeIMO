@@ -5,7 +5,7 @@ namespace OfficeIMO.Drawing;
 public static partial class OfficeChartDrawingRenderer {
     private static double GetSeriesLegendWidth(IReadOnlyList<OfficeSeries> series, double chartWidth, OfficeChartLayout layout,
         bool overlaid = false) {
-        if (!ShouldRenderLegendSide(layout, overlaid) || chartWidth < 180D) {
+        if (!ShouldRenderLegendSide(layout, overlaid) || IsTooNarrowForLegend(layout, chartWidth, 180D)) {
             return 0D;
         }
 
@@ -14,10 +14,12 @@ public static partial class OfficeChartDrawingRenderer {
             return 0D;
         }
 
+        if (MeasureOfficeLegendWidth(series, layout) is double measured)
+            return BoundLegendWidth(measured, chartWidth, layout.SeriesLegendWidthRatio);
         double widest = 0D;
         for (int i = 0; i < legendIndexes.Count; i++) {
             int seriesIndex = legendIndexes[i];
-            string name = string.IsNullOrWhiteSpace(series[seriesIndex].Name) ? "Series " + (seriesIndex + 1).ToString(CultureInfo.InvariantCulture) : series[seriesIndex].Name;
+            string name = GetLegendSeriesName(series, seriesIndex);
             widest = Math.Max(widest, Math.Min(72D, name.Length * 6D));
         }
 
@@ -26,23 +28,34 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static double GetOverlaySeriesLegendWidth(IReadOnlyList<OfficeSeries> series, double chartWidth, OfficeChartLayout layout) {
         List<int> legendIndexes = GetLegendSeriesIndexes(series);
-        if (!layout.ShowLegend || legendIndexes.Count == 0 || chartWidth < 120D) {
+        if (!layout.ShowLegend || legendIndexes.Count == 0 || IsTooNarrowForLegend(layout, chartWidth, 120D)) {
             return 0D;
         }
 
+        if (MeasureOfficeLegendWidth(series, layout) is double measured)
+            return BoundLegendWidth(measured, chartWidth, layout.SeriesLegendWidthRatio);
         double widest = 0D;
         for (int i = 0; i < legendIndexes.Count; i++) {
             int seriesIndex = legendIndexes[i];
-            string name = string.IsNullOrWhiteSpace(series[seriesIndex].Name) ? "Series " + (seriesIndex + 1).ToString(CultureInfo.InvariantCulture) : series[seriesIndex].Name;
+            string name = GetLegendSeriesName(series, seriesIndex);
             widest = Math.Max(widest, Math.Min(72D, name.Length * 6D));
         }
 
         return BoundLegendWidth(Math.Max(58D, widest + 34D), chartWidth, layout.SeriesLegendWidthRatio);
     }
 
+    // Office fits the legend to its longest name.
+    private static double? MeasureOfficeLegendWidth(IReadOnlyList<OfficeSeries> series, OfficeChartLayout layout) =>
+        layout.PlotDetails?.OfficeAxisSteps != true ? null :
+            GetLegendSeriesIndexes(series).Max(index => MeasureLegendText(GetLegendSeriesName(series, index), layout)) +
+            GetLegendKeyWidth(layout, series) + layout.LegendTextGap.ToPoints() + 12D;
+
+    private static string GetLegendSeriesName(IReadOnlyList<OfficeSeries> series, int index) =>
+        string.IsNullOrWhiteSpace(series[index].Name) ? "Series " + (index + 1).ToString(CultureInfo.InvariantCulture) : series[index].Name;
+
     private static double GetCategoryLegendWidth(IReadOnlyList<string> categories, double chartWidth, OfficeChartLayout layout,
         bool overlaid = false) {
-        if (!ShouldRenderLegendSide(layout, overlaid) || chartWidth < 180D) {
+        if (!ShouldRenderLegendSide(layout, overlaid) || IsTooNarrowForLegend(layout, chartWidth, 180D)) {
             return 0D;
         }
 
@@ -63,7 +76,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static double GetOverlayCategoryLegendWidth(IReadOnlyList<string> categories, double chartWidth, OfficeChartLayout layout) {
         List<int> legendIndexes = GetCategoryLegendIndexes(categories, layout);
-        if (!layout.ShowLegend || legendIndexes.Count == 0 || chartWidth < 120D) {
+        if (!layout.ShowLegend || legendIndexes.Count == 0 || IsTooNarrowForLegend(layout, chartWidth, 120D)) {
             return 0D;
         }
 
@@ -82,31 +95,42 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static void AddSeriesLegend(OfficeDrawing drawing, IReadOnlyList<OfficeSeries> series, double x, double y, double width, double plotHeight, OfficeChartStyle style, OfficeChartLayout layout, OfficeChartType chartKind = OfficeChartType.ColumnClustered) {
         List<int> legendIndexes = GetLegendSeriesIndexes(series);
-        if (!layout.ShowLegend || legendIndexes.Count == 0 || width < 28D) {
+        if (!layout.ShowLegend || legendIndexes.Count == 0) {
             return;
         }
 
+        bool office = IsOfficeChart(layout);
+        bool lineKeys = HasLineKeys(layout, series);
+        double textOffset = GetLegendKeyWidth(layout, series) + layout.LegendTextGap.ToPoints();
+        // A legend above or below the plot passes through here with no width.
+        if (width <= 0D && !ShouldRenderLegendSide(layout) || !FitsLegendEntry(layout, width, textOffset, 28D)) return;
         OfficeColor legendTextColor = GetLegendTextColor(style);
         double rowHeight = layout.LegendRowHeight.ToPoints();
         double visibleRows = Math.Min(legendIndexes.Count, Math.Max(1D, Math.Floor(plotHeight / rowHeight)));
+        ReportHiddenLegendEntries(layout, legendIndexes.Count, visibleRows);
         // A top-right legend (OOXML tr) starts at the top of its column instead of being centred on the plot.
         double startY = layout.LegendPosition == OfficeChartLegendPosition.TopRight ? y :
             y + Math.Max(0D, (plotHeight - visibleRows * rowHeight) / 2D);
+        if (IsOfficeChart(layout) && startY + rowHeight > drawing.Height) {
+            ReportHiddenLegendEntries(layout, legendIndexes.Count, 0D);
+            return;
+        }
         AddLegendFrame(drawing, x - 2D, startY - 2D, width + 4D, visibleRows * rowHeight + 4D, style);
         for (int i = 0; i < legendIndexes.Count && i < visibleRows; i++) {
             int seriesIndex = legendIndexes[i];
             double rowY = startY + i * rowHeight;
             double swatchOffset = Math.Max(0D, (rowHeight - layout.LegendSwatchSize.ToPoints()) / 2D);
-            AddLegendSwatch(drawing, x, rowY + swatchOffset, layout.LegendSwatchSize.ToPoints(), GetSeriesColor(style, series, seriesIndex), series[seriesIndex].SeriesStyle,
+            if (office) AddSeriesKey(drawing, series[seriesIndex].ChartType ?? chartKind, series[seriesIndex], GetSeriesColor(style, series, seriesIndex),
+                x, GetLegendKeyCenter(rowY, rowHeight, layout), layout.LegendFontSize.ToPoints(), lineKeys);
+            else AddLegendSwatch(drawing, x, rowY + swatchOffset, layout.LegendSwatchSize.ToPoints(), GetSeriesColor(style, series, seriesIndex), series[seriesIndex].SeriesStyle,
                 UsesLineLegendSwatch(series[seriesIndex], chartKind));
-            string name = string.IsNullOrWhiteSpace(series[seriesIndex].Name) ? "Series " + (seriesIndex + 1).ToString(CultureInfo.InvariantCulture) : series[seriesIndex].Name;
-            double textOffset = layout.LegendSwatchSize.ToPoints() + layout.LegendTextGap.ToPoints();
+            string name = GetLegendSeriesName(series, seriesIndex);
             AddChartText(drawing, name, x + textOffset, rowY, width - textOffset, rowHeight, layout.LegendFontSize.ToPoints(), legendTextColor, OfficeAlignment.Left, style, layout.LegendFontFamily, layout.LegendFontStyle);
         }
     }
 
     private static void AddCategoryLegend(OfficeDrawing drawing, IReadOnlyList<string> categories, double x, double y, double width, double plotHeight, OfficeChartStyle style, OfficeChartLayout layout, IReadOnlyList<OfficeColor?>? pointColors = null, IReadOnlyList<OfficeChartPointStyle?>? pointStyles = null) {
-        if (!layout.ShowLegend || width < 28D) {
+        if (!layout.ShowLegend || width <= 0D && !ShouldRenderLegendSide(layout) || !FitsLegendEntry(layout, width, layout.LegendSwatchSize.ToPoints() + layout.LegendTextGap.ToPoints(), 28D)) {
             return;
         }
 
@@ -118,9 +142,14 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeColor legendTextColor = GetLegendTextColor(style);
         double rowHeight = layout.LegendRowHeight.ToPoints();
         double visibleRows = Math.Min(legendIndexes.Count, Math.Max(1D, Math.Floor(plotHeight / rowHeight)));
+        ReportHiddenLegendEntries(layout, legendIndexes.Count, visibleRows);
         // A top-right legend (OOXML tr) starts at the top of its column instead of being centred on the plot.
         double startY = layout.LegendPosition == OfficeChartLegendPosition.TopRight ? y :
             y + Math.Max(0D, (plotHeight - visibleRows * rowHeight) / 2D);
+        if (IsOfficeChart(layout) && startY + rowHeight > drawing.Height) {
+            ReportHiddenLegendEntries(layout, legendIndexes.Count, 0D);
+            return;
+        }
         AddLegendFrame(drawing, x - 2D, startY - 2D, width + 4D, visibleRows * rowHeight + 4D, style);
         for (int i = 0; i < legendIndexes.Count && i < visibleRows; i++) {
             int categoryIndex = legendIndexes[i];
@@ -166,7 +195,7 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static double GetSeriesLegendBandHeight(IReadOnlyList<OfficeSeries> series, double chartWidth, OfficeChartLayout layout) {
-        if (!ShouldRenderLegendBand(layout) || chartWidth < 160D) {
+        if (!ShouldRenderLegendBand(layout) || IsTooNarrowForLegend(layout, chartWidth, 160D)) {
             return 0D;
         }
 
@@ -175,11 +204,11 @@ public static partial class OfficeChartDrawingRenderer {
             return 0D;
         }
 
-        return GetLegendBandHeight(legendIndexes.Select(index => series[index].Name), chartWidth, layout);
+        return GetLegendBandHeight(legendIndexes.Select(index => series[index].Name), chartWidth, layout, GetLegendKeyWidth(layout, series));
     }
 
     private static double GetCategoryLegendBandHeight(IReadOnlyList<string> categories, double chartWidth, OfficeChartLayout layout) {
-        if (!ShouldRenderLegendBand(layout) || chartWidth < 160D) {
+        if (!ShouldRenderLegendBand(layout) || IsTooNarrowForLegend(layout, chartWidth, 160D)) {
             return 0D;
         }
 
@@ -193,7 +222,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     // A placed band (one with a height) is drawn where its manual layout puts it, even over the plot.
     private static void AddSeriesLegendBand(OfficeDrawing drawing, IReadOnlyList<OfficeSeries> series, double x, double y, double width, OfficeChartStyle style, OfficeChartLayout layout, OfficeChartType chartKind = OfficeChartType.ColumnClustered, double? placedHeight = null) {
-        if ((placedHeight.HasValue ? !layout.ShowLegend : !ShouldRenderLegendBand(layout)) || width < 48D) {
+        if ((placedHeight.HasValue ? !layout.ShowLegend : !ShouldRenderLegendBand(layout)) || IsTooNarrowForLegend(layout, width, 48D)) {
             return;
         }
 
@@ -213,12 +242,13 @@ public static partial class OfficeChartDrawingRenderer {
             legendIndexes.Select(index => (OfficeColor?)GetSeriesColor(style, series, index)).ToList(),
             legendIndexes.Select(index => series[index].SeriesStyle).ToList(),
             legendIndexes.Select(index => UsesLineLegendSwatch(series[index], chartKind)).ToList(),
-            GetLegendBandRows(placedHeight, layout));
+            GetLegendBandRows(placedHeight, layout),
+            layout.PlotDetails?.OfficeAxisSteps == true ? legendIndexes.Select(index => series[index]).ToList() : null);
     }
 
     // An automatic band shows up to two rows; a placed band shows as many as its height holds.
     private static int GetLegendBandRows(double? placedHeight, OfficeChartLayout layout) =>
-        placedHeight is double height ? Math.Max(1, (int)Math.Floor((height - 4D) / layout.LegendRowHeight.ToPoints())) : 2;
+        placedHeight is double height ? Math.Max(1, (int)Math.Floor((height - 4D) / layout.LegendRowHeight.ToPoints())) : layout.PlotDetails?.MaximumLegendRows ?? 2;
 
     // Line series are keyed by a short stroke rather than a filled square, as in Office.
     private static bool UsesLineLegendSwatch(OfficeSeries series, OfficeChartType chartKind) {
@@ -249,7 +279,7 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static void AddCategoryLegendBand(OfficeDrawing drawing, IReadOnlyList<string> categories, double x, double y, double width, OfficeChartStyle style, OfficeChartLayout layout, IReadOnlyList<OfficeColor?>? pointColors = null, IReadOnlyList<OfficeChartPointStyle?>? pointStyles = null, double? placedHeight = null) {
-        if ((placedHeight.HasValue ? !layout.ShowLegend : !ShouldRenderLegendBand(layout)) || width < 48D) {
+        if ((placedHeight.HasValue ? !layout.ShowLegend : !ShouldRenderLegendBand(layout)) || IsTooNarrowForLegend(layout, width, 48D)) {
             return;
         }
 
@@ -300,28 +330,35 @@ public static partial class OfficeChartDrawingRenderer {
         (layout.LegendPosition == OfficeChartLegendPosition.Left || layout.LegendPosition == OfficeChartLegendPosition.Right ||
          layout.LegendPosition == OfficeChartLegendPosition.TopRight);
 
-    private static double GetLegendBandHeight(IEnumerable<string?> labels, double chartWidth, OfficeChartLayout layout) {
+    private static double GetLegendBandHeight(IEnumerable<string?> labels, double chartWidth, OfficeChartLayout layout, double? keyWidth = null) {
         int count = labels.Count();
         if (count == 0) {
             return 0D;
         }
 
-        int columns = GetLegendBandColumns(labels, chartWidth, layout);
-        int rows = Math.Min(2, (int)Math.Ceiling(count / (double)Math.Max(1, columns)));
+        // A legend that is left out needs no room. A placed one is measured where it is drawn.
+        if (layout.LegendLayout == null &&
+            !FitsLegendEntry(layout, chartWidth, (keyWidth ?? layout.LegendSwatchSize.ToPoints()) + layout.LegendTextGap.ToPoints(), minimum: 0D)) return 0D;
+        int columns = GetLegendBandColumns(labels, chartWidth, layout, keyWidth);
+        int rows = Math.Min(GetLegendBandRows(null, layout), (int)Math.Ceiling(count / (double)Math.Max(1, columns)));
         return rows * layout.LegendRowHeight.ToPoints() + 4D;
     }
 
-    private static void AddLegendBand(OfficeDrawing drawing, IEnumerable<string?> labels, double x, double y, double width, OfficeChartStyle style, OfficeChartLayout layout, IReadOnlyList<OfficeColor?>? pointColors = null, IReadOnlyList<OfficeChartPointStyle?>? pointStyles = null, IReadOnlyList<bool>? lineSwatches = null, int maximumRows = 2) {
+    private static void AddLegendBand(OfficeDrawing drawing, IEnumerable<string?> labels, double x, double y, double width, OfficeChartStyle style, OfficeChartLayout layout, IReadOnlyList<OfficeColor?>? pointColors = null, IReadOnlyList<OfficeChartPointStyle?>? pointStyles = null, IReadOnlyList<bool>? lineSwatches = null, int maximumRows = 2,
+        IReadOnlyList<OfficeSeries>? officeEntries = null) {
         List<string?> labelList = labels.ToList();
         if (labelList.Count == 0) {
             return;
         }
 
-        int columns = GetLegendBandColumns(labelList, width, layout);
+        double keyWidth = officeEntries == null ? layout.LegendSwatchSize.ToPoints() : GetLegendKeyWidth(layout, officeEntries);
+        if (!FitsLegendEntry(layout, width, keyWidth + layout.LegendTextGap.ToPoints(), minimum: 0D)) return;
+        int columns = GetLegendBandColumns(labelList, width, layout, keyWidth);
         int visibleCount = (int)Math.Min(labelList.Count, (long)columns * maximumRows);
+        ReportHiddenLegendEntries(layout, labelList.Count, visibleCount);
         // Entries sit together at their measured width instead of spreading across the chart:
-        // a top legend starts at the left edge under the title, a bottom legend is centred.
-        double textOffset = layout.LegendSwatchSize.ToPoints() + layout.LegendTextGap.ToPoints();
+        // a top legend starts at the left edge under the title, a bottom legend and those of Office charts are centred.
+        double textOffset = keyWidth + layout.LegendTextGap.ToPoints();
         double measured = 0D;
         for (int i = 0; i < visibleCount; i++) {
             measured = Math.Max(measured, MeasureLegendText(GetLegendBandLabel(labelList, i), layout));
@@ -331,7 +368,7 @@ public static partial class OfficeChartDrawingRenderer {
         int visibleRows = (int)Math.Ceiling(visibleCount / (double)Math.Max(1, columns));
         int usedColumns = Math.Min(columns, visibleCount);
         double blockWidth = usedColumns * itemWidth;
-        double blockLeft = layout.LegendPosition == OfficeChartLegendPosition.Top
+        double blockLeft = layout.LegendPosition == OfficeChartLegendPosition.Top && layout.PlotDetails?.OfficeAxisSteps != true
             ? x
             : x + Math.Max(0D, (width - blockWidth) / 2D);
         AddLegendFrame(drawing, blockLeft - 2D, y - 2D, blockWidth + 4D, visibleRows * rowHeight + 4D, style);
@@ -342,7 +379,9 @@ public static partial class OfficeChartDrawingRenderer {
             string name = GetLegendBandLabel(labelList, i);
             double itemX = blockLeft + column * itemWidth;
             double rowY = y + row * rowHeight;
-            AddLegendSwatch(drawing, itemX, rowY + swatchOffset, layout.LegendSwatchSize.ToPoints(), GetPointColor(style, pointColors, i), GetPointStyle(pointStyles, i),
+            if (officeEntries != null) AddSeriesKey(drawing, officeEntries[i].ChartType ?? OfficeChartType.ColumnClustered, officeEntries[i],
+                GetPointColor(style, pointColors, i), itemX, GetLegendKeyCenter(rowY, rowHeight, layout), layout.LegendFontSize.ToPoints(), HasLineKeys(layout, officeEntries));
+            else AddLegendSwatch(drawing, itemX, rowY + swatchOffset, layout.LegendSwatchSize.ToPoints(), GetPointColor(style, pointColors, i), GetPointStyle(pointStyles, i),
                 lineSwatches != null && i < lineSwatches.Count && lineSwatches[i]);
             AddChartText(drawing, name, itemX + textOffset, rowY, Math.Max(1D, itemWidth - textOffset - 2D), rowHeight, layout.LegendFontSize.ToPoints(), GetLegendTextColor(style), OfficeAlignment.Left, style, layout.LegendFontFamily, layout.LegendFontStyle);
         }
@@ -358,7 +397,9 @@ public static partial class OfficeChartDrawingRenderer {
             string.IsNullOrWhiteSpace(layout.LegendFontFamily) ? OfficeFontInfo.Default.FamilyName : layout.LegendFontFamily!,
             layout.LegendFontSize.ToPoints(), layout.LegendFontStyle ?? OfficeFontStyle.Regular);
         OfficeTextMeasurer measurer = OfficeTextMeasurer.Create(font);
-        return measurer.MeasureWidth(label, measurer.CreateStyle(font)) * OfficeTextMeasurer.PointsPerInch / OfficeTextMeasurer.DefaultDpi;
+        double measured = measurer.MeasureWidth(label, measurer.CreateStyle(font)) * OfficeTextMeasurer.PointsPerInch / OfficeTextMeasurer.DefaultDpi;
+        // The estimate is too narrow for fixed-pitch fonts, whose characters are all 0.6 em wide.
+        return OfficeTextMeasurer.GetFontFamilyWidthFactor(font) > 1.1D ? Math.Max(measured, 0.602D * font.Size * label.Length) : measured;
     }
 
     private static void AddLegendFrame(OfficeDrawing drawing, double x, double y, double width, double height, OfficeChartStyle style) {
@@ -368,16 +409,16 @@ public static partial class OfficeChartDrawingRenderer {
             style.LegendBorderColor.HasValue ? style.LegendBorderWidth?.ToPoints() ?? 0.75D : 0D);
     }
 
-    private static int GetLegendBandColumns(IEnumerable<string?> labels, double width, OfficeChartLayout layout) {
+    private static int GetLegendBandColumns(IEnumerable<string?> labels, double width, OfficeChartLayout layout, double? keyWidth = null) {
         double widest = 0D;
         int count = 0;
         foreach (string? label in labels) {
             count++;
             string name = string.IsNullOrWhiteSpace(label) ? "Series " + count.ToString(CultureInfo.InvariantCulture) : label!;
-            widest = Math.Max(widest, Math.Min(92D, name.Length * 4.8D));
+            widest = Math.Max(widest, layout.PlotDetails?.OfficeAxisSteps == true ? MeasureLegendText(name, layout) : Math.Min(92D, name.Length * 4.8D));
         }
 
-        double itemWidth = Math.Max(48D, widest + layout.LegendSwatchSize.ToPoints() + layout.LegendTextGap.ToPoints() + 8D);
+        double itemWidth = Math.Max(48D, widest + (keyWidth ?? layout.LegendSwatchSize.ToPoints()) + layout.LegendTextGap.ToPoints() + 8D);
         return Math.Max(1, Math.Min(count, (int)Math.Floor(width / itemWidth)));
     }
 
@@ -508,8 +549,20 @@ public static partial class OfficeChartDrawingRenderer {
     private static double GetAxisTitleFontSize(OfficeChartLayout layout) =>
         layout.AxisTitleFontSize?.ToPoints() ?? Math.Min(8.5D, Math.Max(layout.AxisLabelFontSize.ToPoints() + 0.7D, layout.AxisLabelFontSize.ToPoints()));
 
-    private static double GetAxisTitleBandHeight(OfficeChartLayout layout) =>
-        Math.Max(12D, GetAxisTitleFontSize(layout) + 4D);
+    // The distance between the lines of an axis title, as a share of its font size.
+    private const double AxisTitleLineHeight = 1.17D;
+
+    private static string[] GetAxisTitleLines(string title) => title.Replace("\r", string.Empty).Split('\n');
+
+    private static string? GetHorizontalAxisTitle(OfficeChartType chartKind, OfficeChartLayout layout) =>
+        IsBarChart(chartKind) ? layout.ValueAxisTitle : layout.CategoryAxisTitle;
+
+    private static string? GetVerticalAxisTitle(OfficeChartType chartKind, OfficeChartLayout layout) =>
+        IsBarChart(chartKind) ? layout.CategoryAxisTitle : layout.ValueAxisTitle;
+
+    private static double GetAxisTitleBandHeight(OfficeChartLayout layout, string? title) =>
+        Math.Max(12D, GetAxisTitleFontSize(layout) + 4D) +
+            (GetAxisTitleLines(title ?? string.Empty).Length - 1) * AxisTitleLineHeight * GetAxisTitleFontSize(layout);
 
     private static double GetAxisLabelBoxHeight(OfficeChartLayout layout) =>
         Math.Max(10D, layout.AxisLabelFontSize.ToPoints() + 3D);
@@ -538,11 +591,15 @@ public static partial class OfficeChartDrawingRenderer {
 
         if (!string.IsNullOrWhiteSpace(horizontalTitle)) {
             double titleY = plotBottomY + 20D;
-            if (titleY + titleHeight > drawing.Height) {
-                titleY = Math.Max(0D, drawing.Height - titleHeight);
+            string[] lines = GetAxisTitleLines(horizontalTitle!);
+            double lineHeight = AxisTitleLineHeight * titleFontSize;
+            double linesHeight = titleHeight + (lines.Length - 1) * lineHeight;
+            if (titleY + linesHeight > drawing.Height) {
+                titleY = Math.Max(0D, drawing.Height - linesHeight);
             }
 
-            AddChartText(drawing, horizontalTitle!, 8D, titleY, Math.Max(1D, drawing.Width - 16D), titleHeight, titleFontSize, axisTitleColor, OfficeAlignment.Center, style, axisTitleFontFamily, axisTitleFontStyle);
+            for (int line = 0; line < lines.Length; line++)
+                AddChartText(drawing, lines[line], 8D, titleY + line * lineHeight, Math.Max(1D, drawing.Width - 16D), titleHeight, titleFontSize, axisTitleColor, OfficeAlignment.Center, style, axisTitleFontFamily, axisTitleFontStyle);
         }
     }
 
@@ -555,23 +612,28 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeFontStyle? fontStyle) {
         if (string.IsNullOrWhiteSpace(title)) return;
         double band = Math.Min(Math.Max(10D, fontSize + 2D), drawing.Height);
-        double left = Math.Max(0D, Math.Min(bandLeft, drawing.Width - band));
         double top = Math.Max(0D, plotTop);
-        double length = Math.Min(Math.Max(1D, plotHeight), Math.Min(drawing.Width - left, drawing.Height - top));
+        string[] lines = GetAxisTitleLines(title);
+        double[] lefts = lines.Select((_, line) => Math.Max(0D, Math.Min(bandLeft + line * AxisTitleLineHeight * fontSize, drawing.Width - band))).ToArray();
+        // All lines share the length that fits the last one, so their centres line up.
+        double length = Math.Min(Math.Max(1D, plotHeight), Math.Min(drawing.Width - lefts[lefts.Length - 1], drawing.Height - top));
         if (length < 1D || top + band > drawing.Height) return;
-        drawing.AddText(
-            title,
-            left,
-            top,
-            length,
-            band,
-            new OfficeFontInfo(string.IsNullOrWhiteSpace(fontFamily) ? style.FontFamily : fontFamily!, fontSize, fontStyle ?? OfficeFontStyle.Regular),
-            color,
-            OfficeAlignment.Center,
-            band,
-            rotationDegrees: -90D,
-            rotationCenterX: left + length / 2D,
-            rotationCenterY: top + length / 2D);
+        for (int line = 0; line < lines.Length; line++) {
+            if (string.IsNullOrWhiteSpace(lines[line])) continue;
+            drawing.AddText(
+                lines[line],
+                lefts[line],
+                top,
+                length,
+                band,
+                new OfficeFontInfo(string.IsNullOrWhiteSpace(fontFamily) ? style.FontFamily : fontFamily!, fontSize, fontStyle ?? OfficeFontStyle.Regular),
+                color,
+                OfficeAlignment.Center,
+                band,
+                rotationDegrees: -90D,
+                rotationCenterX: lefts[line] + length / 2D,
+                rotationCenterY: top + length / 2D);
+        }
     }
 
     // How far outside the radar web a category label's centre sits.

@@ -1,15 +1,36 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Matches exact related-resource references in HTML content.</summary>
-internal static class MimeRelatedResourceReference {
-    internal static bool ContainsContentId(string html, string contentId) {
-        string expected = contentId.Trim().Trim('<', '>');
-        if (expected.Length == 0) return false;
+/// <summary>
+/// Finds the related resources that HTML content refers to. The content is read once, however many attachments are looked up.
+/// </summary>
+internal sealed class MimeRelatedResourceReferences {
+    private readonly string? _html;
+    private HashSet<string>? _contentIds;
+    private HashSet<string>? _contentLocations;
 
+    internal MimeRelatedResourceReferences(string? html) => _html = string.IsNullOrWhiteSpace(html) ? null : html;
+
+    internal bool Contains(EmailAttachment attachment) => _html != null &&
+        (!string.IsNullOrWhiteSpace(attachment.ContentId) && ContainsContentId(attachment.ContentId!) ||
+            !string.IsNullOrWhiteSpace(attachment.ContentLocation) && ContainsContentLocation(attachment.ContentLocation!));
+
+    private bool ContainsContentId(string contentId) {
+        _contentIds ??= new HashSet<string>(ReadContentIds(_html!).Select(DecodeReference), StringComparer.OrdinalIgnoreCase);
+        string expected = contentId.Trim().Trim('<', '>');
+        return expected.Length > 0 && _contentIds.Contains(expected);
+    }
+
+    private bool ContainsContentLocation(string contentLocation) {
+        _contentLocations ??= new HashSet<string>(ReadContentLocations(_html!).Select(DecodeReference), StringComparer.Ordinal);
+        string expected = DecodeReference(contentLocation.Trim());
+        return expected.Length > 0 && _contentLocations.Contains(expected);
+    }
+
+    private static IEnumerable<string> ReadContentIds(string html) {
         int searchStart = 0;
         while (searchStart < html.Length) {
             int marker = html.IndexOf("cid:", searchStart, StringComparison.OrdinalIgnoreCase);
-            if (marker < 0) return false;
+            if (marker < 0) yield break;
             if (marker > 0 && IsSchemeCharacter(html[marker - 1])) {
                 searchStart = marker + 4;
                 continue;
@@ -18,20 +39,12 @@ internal static class MimeRelatedResourceReference {
             int valueStart = marker + 4;
             int valueEnd = valueStart;
             while (valueEnd < html.Length && !IsCidTerminator(html[valueEnd])) valueEnd++;
-            if (valueEnd > valueStart && MatchesDecoded(
-                    html.Substring(valueStart, valueEnd - valueStart), expected,
-                    StringComparison.OrdinalIgnoreCase)) {
-                return true;
-            }
-            searchStart = Math.Max(valueEnd, marker + 4);
+            if (valueEnd > valueStart) yield return html.Substring(valueStart, valueEnd - valueStart);
+            searchStart = valueEnd;
         }
-        return false;
     }
 
-    internal static bool ContainsContentLocation(string html, string contentLocation) {
-        string expected = DecodeReference(contentLocation.Trim());
-        if (expected.Length == 0) return false;
-
+    private static IEnumerable<string> ReadContentLocations(string html) {
         int searchStart = 0;
         while (searchStart < html.Length) {
             int equals = html.IndexOf('=', searchStart);
@@ -43,10 +56,11 @@ internal static class MimeRelatedResourceReference {
             }
             int valueStart = SkipWhitespace(html, equals + 1);
             if (TryReadValue(html, valueStart, out string value, out int valueEnd)) {
-                bool matches = string.Equals(attributeName, "srcset", StringComparison.OrdinalIgnoreCase)
-                    ? ContainsSrcSetCandidate(value, expected)
-                    : MatchesDecoded(value, expected, StringComparison.Ordinal);
-                if (matches) return true;
+                if (string.Equals(attributeName, "srcset", StringComparison.OrdinalIgnoreCase)) {
+                    foreach (string candidate in ReadSrcSetCandidates(value)) yield return candidate;
+                } else {
+                    yield return value;
+                }
             }
             searchStart = Math.Max(valueEnd, equals + 1);
         }
@@ -54,18 +68,14 @@ internal static class MimeRelatedResourceReference {
         searchStart = 0;
         while (searchStart < html.Length) {
             int marker = html.IndexOf("url(", searchStart, StringComparison.OrdinalIgnoreCase);
-            if (marker < 0) return false;
+            if (marker < 0) yield break;
             int valueStart = SkipWhitespace(html, marker + 4);
-            if (TryReadCssUrl(html, valueStart, out string value, out int valueEnd) &&
-                MatchesDecoded(value, expected, StringComparison.Ordinal)) {
-                return true;
-            }
+            if (TryReadCssUrl(html, valueStart, out string value, out int valueEnd)) yield return value;
             searchStart = Math.Max(valueEnd, marker + 4);
         }
-        return false;
     }
 
-    private static bool ContainsSrcSetCandidate(string value, string expected) {
+    private static IEnumerable<string> ReadSrcSetCandidates(string value) {
         int candidateStart = 0;
         while (candidateStart < value.Length) {
             while (candidateStart < value.Length &&
@@ -77,15 +87,10 @@ internal static class MimeRelatedResourceReference {
                 !char.IsWhiteSpace(value[candidateEnd]) && value[candidateEnd] != ',') {
                 candidateEnd++;
             }
-            if (candidateEnd > candidateStart && MatchesDecoded(
-                    value.Substring(candidateStart, candidateEnd - candidateStart), expected,
-                    StringComparison.Ordinal)) {
-                return true;
-            }
+            if (candidateEnd > candidateStart) yield return value.Substring(candidateStart, candidateEnd - candidateStart);
             while (candidateEnd < value.Length && value[candidateEnd] != ',') candidateEnd++;
             candidateStart = candidateEnd + 1;
         }
-        return false;
     }
 
     private static bool TryReadValue(string html, int start, out string value, out int end) {
@@ -123,10 +128,6 @@ internal static class MimeRelatedResourceReference {
         while (end < html.Length && html[end] != ')') end++;
         if (end < html.Length) end++;
         return true;
-    }
-
-    private static bool MatchesDecoded(string value, string expected, StringComparison comparison) {
-        return string.Equals(DecodeReference(value), expected, comparison);
     }
 
     private static string DecodeReference(string value) {

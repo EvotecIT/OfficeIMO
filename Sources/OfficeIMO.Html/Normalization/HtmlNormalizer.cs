@@ -21,6 +21,9 @@ internal static partial class HtmlNormalizer {
     private static readonly HashSet<string> UrlAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "action", "background", "cite", "data-original", "data-original-src", "data-lazy-src", "data-poster", "data-src", "formaction", "href", "poster", "src", "xlink:href"
     };
+    private static readonly HashSet<string> CssUrlAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        "clip-path", "cursor", "fill", "filter", "marker", "marker-end", "marker-mid", "marker-start", "mask", "stroke"
+    };
     private static readonly HashSet<string> LazyUrlAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "data-original", "data-original-src", "data-lazy-src", "data-poster", "data-src"
     };
@@ -148,6 +151,8 @@ internal static partial class HtmlNormalizer {
         }
 
         string emittedName = IsForeignContent(element) ? element.TagName : name;
+        // Nothing inside these two is markup, and nothing can end a plaintext element, so their text moves to a pre element.
+        if (name is "xmp" or "plaintext" && IsHtmlElement(element)) emittedName = "pre";
         AppendElementStart(builder, emittedName, element, emittedElements);
         foreach (KeyValuePair<string, string> attribute in NormalizeAttributes(element, options, srcDocDepth, cancellationToken)) {
             builder.Append(' ').Append(attribute.Key);
@@ -161,10 +166,16 @@ internal static partial class HtmlNormalizer {
             if (name == "style" && options.PreserveStyleElements) {
                 string styleText = NormalizeCssUrls(HtmlStyleElementText.Read(element), options.BaseUri, GetResourceUrlPolicy(options), options.Limits, cancellationToken);
                 if (styleText.Length > 0) {
-                    builder.Append(EscapeRawTextElementContent(styleText, "style"));
+                    // Only the style element of HTML holds raw text. In SVG and MathML the text is ordinary
+                    // character data, where an unescaped tag would become an element.
+                    builder.Append(IsHtmlElement(element)
+                        ? EscapeRawTextElementContent(IsForeignContent(element) ? EscapeCssTagStarts(styleText) : styleText, "style")
+                        : WebUtility.HtmlEncode(styleText));
                 }
             } else {
                 bool childPreserveWhitespace = preserveWhitespace || IsPreformattedElement(name);
+                // Parsers drop the first line break of these elements, so one that is part of the text needs another before it.
+                if (IsPreformattedElement(name) && IsHtmlElement(element) && element.FirstChild is IText text && text.Data.StartsWith("\n", StringComparison.Ordinal)) builder.Append('\n');
                 foreach (INode child in element.ChildNodes) {
                     AppendNode(builder, child, options, srcDocDepth, childPreserveWhitespace, cancellationToken, emittedElements);
                 }
@@ -253,6 +264,10 @@ internal static partial class HtmlNormalizer {
             return NormalizeCssUrls(value, options.BaseUri, GetResourceUrlPolicy(options), options.Limits, cancellationToken, trimOuterWhitespace: true);
         }
 
+        if (CssUrlAttributes.Contains(name) && value.IndexOf('(') >= 0) {
+            return NormalizeCssUrls(value, options.BaseUri, GetResourceUrlPolicy(options), options.Limits, cancellationToken, keepFragments: true);
+        }
+
         if (string.Equals(name, "class", StringComparison.OrdinalIgnoreCase)) {
             return string.Join(" ", value.Split(WhitespaceSeparators, StringSplitOptions.RemoveEmptyEntries));
         }
@@ -315,8 +330,14 @@ internal static partial class HtmlNormalizer {
 
     private static bool IsPreformattedElement(string name) {
         return string.Equals(name, "pre", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(name, "textarea", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(name, "textarea", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, "listing", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, "xmp", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, "plaintext", StringComparison.OrdinalIgnoreCase);
     }
+
+    private static bool IsHtmlElement(IElement element) =>
+        element.NamespaceUri is null or "http://www.w3.org/1999/xhtml";
 
     private static bool IsUrlAttribute(IElement element, string name) {
         if (LazyUrlAttributes.Contains(name)) {

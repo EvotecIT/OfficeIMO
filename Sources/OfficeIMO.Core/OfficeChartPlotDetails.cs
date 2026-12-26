@@ -117,6 +117,9 @@ internal sealed record OfficeChartPlotDetails {
     /// <summary>Whether automatic value axes use Office's intervals.</summary>
     internal bool OfficeAxisSteps { get; init; }
 
+    /// <summary>The most rows a legend above or below the plot gets, set while the chart is rendered.</summary>
+    internal int? MaximumLegendRows { get; init; }
+
     /// <summary>The most intervals an automatic horizontal value axis gets, set while the chart is rendered.</summary>
     internal int? MaximumHorizontalIntervals { get; init; }
 

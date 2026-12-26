@@ -69,10 +69,9 @@ internal sealed class NetscapeBookmarkReader {
             position = nameEnd == nameStart ? position + 1 : ReadTag(name, closing, nameEnd);
         }
         BrowserBookmarkFolder target = _isFirefox ? _building.Bookmarks.Menu : _building.Bookmarks.Other;
-        foreach (BrowserBookmarkNode node in _loose.Children.ToArray()) {
-            _loose.Remove(node);
-            target.Add(node);
-        }
+        BrowserBookmarkNode[] loose = _loose.Children.ToArray();
+        _loose.Clear();
+        foreach (BrowserBookmarkNode node in loose) target.Add(node);
     }
 
     private BrowserBookmarkFolder Current => _open.Count > 0 ? _open.Peek() : _loose;

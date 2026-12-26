@@ -92,13 +92,17 @@ internal abstract class BookmarkStore {
             diagnostics.Add(BookmarkFindings.Diagnostic("What the browser has now can't be read, so the file holds all bookmarks and those it already has can end up twice."
                 + (both == 0 ? string.Empty : $" An older copy in the profile has {both.ToString(CultureInfo.InvariantCulture)} of them."), OfficeConversionLossKind.None));
         }
-        if (options.Mode == BrowserRestoreMode.Replace) {
+        if (options.Mode == BrowserRestoreMode.Merge) {
+            diagnostics.Add(BookmarkFindings.Diagnostic((known is { IsCurrent: true } ? "The file has only the bookmarks the browser is missing. " : string.Empty)
+                + "Importing adds to the bookmarks the browser has. Don't delete those, because the file may not have them.", OfficeConversionLossKind.None));
+        } else {
             diagnostics.Add(BookmarkFindings.Diagnostic(
-                "Importing adds to the bookmarks the browser has. To replace them, delete them in the browser first.", OfficeConversionLossKind.None));
+                "Importing adds to the bookmarks the browser has. To replace them, first export them in the browser as a backup, then delete them and import this file.", OfficeConversionLossKind.None));
         }
         var findings = new BookmarkFindings();
         FormatLosses.ReportKeptRoots(source, additions, Array.Empty<BrowserBookmarkFolder>(), findings);
         diagnostics.AddRange(findings.Diagnostics);
+        if (options.Mode == BrowserRestoreMode.Replace) nextStep = "Export the browser's bookmarks as a backup and delete them. " + nextStep;
         return PlanImport(state, additions, BrowserBookmarkFormat.NetscapeHtml, changes, options, diagnostics, nextStep, cancellationToken);
     }
 

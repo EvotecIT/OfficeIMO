@@ -282,13 +282,14 @@ internal sealed partial class PstStoreReader {
         }
         var result = new HashSet<uint> { requested };
         if (!options.IncludeDescendants) return result;
-        bool added;
-        do {
-            added = false;
-            foreach (PstNodeReference folder in _folderNodes.Values) {
-                if (result.Contains(folder.ParentNid) && result.Add(folder.Nid)) added = true;
+        ILookup<uint, uint> children = _folderNodes.Values.ToLookup(folder => folder.ParentNid, folder => folder.Nid);
+        var pending = new Queue<uint>();
+        pending.Enqueue(requested);
+        while (pending.Count > 0) {
+            foreach (uint child in children[pending.Dequeue()]) {
+                if (result.Add(child)) pending.Enqueue(child);
             }
-        } while (added);
+        }
         return result;
     }
 

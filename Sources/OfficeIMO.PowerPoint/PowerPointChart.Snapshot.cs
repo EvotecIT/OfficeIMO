@@ -435,7 +435,7 @@ namespace OfficeIMO.PowerPoint {
             // text and surfaces are outside the qualified 2-D style contract.
             if (!forDataUpdate && kind == PowerPointChartSnapshotKind.Bubble)
                 style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(SharedChartPart, chart, OfficeChartType.Bubble,
-                    colorScheme, style, data.Categories.Count);
+                    colorScheme, style, data.Categories.Count, presentation: true);
             if (!forDataUpdate &&
                 (plot.Child(CNs, "radarChart").Exists ||
                  plot.Child(CNs, "pieChart").Exists ||
@@ -444,15 +444,17 @@ namespace OfficeIMO.PowerPoint {
                     PowerPointChartSnapshotKind.Doughnut)
                 style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(
                     SharedChartPart, chart, PowerPointChartSnapshotMapper.MapKind(kind), colorScheme,
-                    style, data.Categories.Count);
+                    style, data.Categories.Count, presentation: true);
+            // Scatter charts are drawn without the formatting that cannot be expressed, and report it, in every projection.
+            OfficeChartStyle ReadStyle() => OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(
+                SharedChartPart, chart, PowerPointChartSnapshotMapper.MapKind(kind), colorScheme, style, presentation: true);
             // Single-group category charts project their native surfaces and axis styling too, so a chart area
             // written without fill on a dark slide is not drawn as a white panel. Formatting the shared contract
             // cannot express skips the chart in strict projections; best-effort projections keep the text-only style
             // and report it.
             if (!forDataUpdate && kind is not (PowerPointChartSnapshotKind.Radar or PowerPointChartSnapshotKind.Pie or
-                    PowerPointChartSnapshotKind.Doughnut or PowerPointChartSnapshotKind.Bubble or PowerPointChartSnapshotKind.Scatter))
-                style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(
-                    SharedChartPart, chart, PowerPointChartSnapshotMapper.MapKind(kind), colorScheme, style);
+                    PowerPointChartSnapshotKind.Doughnut or PowerPointChartSnapshotKind.Bubble))
+                style = kind == PowerPointChartSnapshotKind.Scatter ? OfficeOpenXmlChartFidelityScope.ReadApproximately(ReadStyle) : ReadStyle();
             if (!forDataUpdate && (kind is PowerPointChartSnapshotKind.Pie or PowerPointChartSnapshotKind.Doughnut)) {
                 OfficeXmlNode radialSeries = FirstPieSeries(plot);
                 OfficeColor[]? palette = radialSeries.IsNone ? null :
@@ -636,9 +638,9 @@ namespace OfficeIMO.PowerPoint {
                 logicalAxes.Select(axis => axis.Child(CNs, "title")).Where(title => title.Exists),
                 OwnerColorScheme, allowMultiline: true), "axis title");
             return new OfficeChartLayout() {
-                LegendFontSize = OfficeChartValues.Points(legendText.Size) ?? OfficeChartLayout.Default.LegendFontSize,
+                LegendFontSize = OfficeChartValues.Points(legendText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 LegendFontFamily = legendText.Family,
-                AxisLabelFontSize = OfficeChartValues.Points(axisText.Size) ?? OfficeChartLayout.Default.AxisLabelFontSize,
+                AxisLabelFontSize = OfficeChartValues.Points(axisText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 AxisTextFontFamily = axisText.Family,
                 ShowLegend = legend.Exists,
                 LegendPosition = position,
@@ -648,7 +650,7 @@ namespace OfficeIMO.PowerPoint {
                 ShowDataLabelCategoryNames = radialLabels?.Categories == true,
                 ShowDataLabelSeriesNames = radialLabels?.SeriesNames == true,
                 DataLabelSeparator = radialLabels?.Separator,
-                DataLabelFontSize = OfficeChartValues.Points(radialLabels?.FontSize) ?? OfficeChartLayout.Default.DataLabelFontSize,
+                DataLabelFontSize = OfficeChartValues.Points(radialLabels?.FontSize) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 DataLabelFontFamily = radialLabels?.FontFamily,
                 DataLabelPosition = radialLabels?.Position ?? OfficeChartDataLabelPosition.BestFit,
                 DataLabelNumberFormat = radialLabels?.NumberFormat,

@@ -9,12 +9,14 @@ internal static partial class MimeWriter {
         internal EmailAttachment[] RegularAttachments { get; set; } = Array.Empty<EmailAttachment>();
         internal bool IncludeTextBody { get; set; }
         internal string? GeneratedText { get; set; }
+        internal MimeRelatedResourceReferences HtmlReferences { get; set; } = null!;
         internal bool HasAlternative { get; set; }
         internal bool HasRelatedResources { get; set; }
         internal bool HasUnrelatedAttachments { get; set; }
         internal ulong? BoundaryContentHash { get; set; }
         internal byte[]? TextUtf8 { get; set; }
         internal byte[]? HtmlUtf8 { get; set; }
+        internal bool IsRelatedResource(EmailAttachment attachment) => MimeWriter.IsRelatedResource(HtmlReferences, attachment);
     }
 
     private static readonly HashSet<string> ManagedHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
@@ -95,7 +97,7 @@ internal static partial class MimeWriter {
                     calendarSourceReused ? calendarAttachment : null, contactBodyPart);
             }
             for (int i = 0; i < regularAttachments.Length; i++) {
-                if (IsRelatedResource(document, regularAttachments[i])) continue;
+                if (plan.IsRelatedResource(regularAttachments[i])) continue;
                 WriteLine(output, string.Concat("--", boundary));
                 WriteAttachment(output, regularAttachments[i], state, depth + 1, i);
             }
@@ -166,10 +168,12 @@ internal static partial class MimeWriter {
         includeTextBody |= generatedText != null;
         bool hasAlternative = CountBodyAlternatives(document.Body, includeTextBody) +
             (calendarContent == null ? 0 : 1) > 1;
+        var htmlReferences = new MimeRelatedResourceReferences(document.Body.Html);
         bool hasRelatedResources = document.Body.IsHtmlRelatedRoot ||
-            regularAttachments.Any(attachment => IsRelatedResource(document, attachment));
-        bool hasUnrelatedAttachments = regularAttachments.Any(attachment => !IsRelatedResource(document, attachment));
+            regularAttachments.Any(attachment => IsRelatedResource(htmlReferences, attachment));
+        bool hasUnrelatedAttachments = regularAttachments.Any(attachment => !IsRelatedResource(htmlReferences, attachment));
         return new MimeContentPlan {
+            HtmlReferences = htmlReferences,
             CalendarAttachment = calendarAttachment,
             CalendarSourceReused = calendarSourceReused,
             CalendarContent = calendarContent,
@@ -189,7 +193,7 @@ internal static partial class MimeWriter {
     /// </summary>
     internal static EmailAttachment? FindPhotoLeftToCard(EmailDocument document, bool semanticSourceUnchanged) =>
         VCardCodec.FindPhotoInCard(document, semanticSourceUnchanged && VCardCodec.FindSemanticAttachment(document) != null) is { } photo &&
-        !IsRelatedResource(document, photo) ? photo : null;
+        !IsRelatedResource(new MimeRelatedResourceReferences(document.Body.Html), photo) ? photo : null;
 
     /// <summary>Checks whether the ordinary EML body plan can retain the original text and related HTML nesting.</summary>
     internal static bool CanPreserveRelatedHtmlAlternative(EmailDocument document) =>
@@ -230,7 +234,7 @@ internal static partial class MimeWriter {
         WriteBodyEntity(output, document, plan, state, depth, hasAlternative, includeTextBody, calendarContent,
             calendarAttachment, contactBodyPart);
         for (int i = 0; i < attachments.Count; i++) {
-            if (!IsRelatedResource(document, attachments[i])) continue;
+            if (!plan.IsRelatedResource(attachments[i])) continue;
             WriteLine(output, string.Concat("--", boundary));
             WriteAttachment(output, attachments[i], state, depth + 1, i);
         }
@@ -238,16 +242,8 @@ internal static partial class MimeWriter {
         if (alternativeBoundary != null) WriteLine(output, string.Concat("--", alternativeBoundary, "--"));
     }
 
-    private static bool IsRelatedResource(EmailDocument document, EmailAttachment attachment) {
-        if (attachment.IsMimeRelated) return true;
-        if (string.IsNullOrWhiteSpace(document.Body.Html)) return false;
-        if (!string.IsNullOrWhiteSpace(attachment.ContentId) &&
-            MimeRelatedResourceReference.ContainsContentId(document.Body.Html!, attachment.ContentId!)) {
-            return true;
-        }
-        return !string.IsNullOrWhiteSpace(attachment.ContentLocation) &&
-            MimeRelatedResourceReference.ContainsContentLocation(document.Body.Html!, attachment.ContentLocation!);
-    }
+    private static bool IsRelatedResource(MimeRelatedResourceReferences htmlReferences, EmailAttachment attachment) =>
+        attachment.IsMimeRelated || htmlReferences.Contains(attachment);
 
     private static void WriteBodyEntity(Stream output, EmailDocument document, MimeContentPlan plan, MimeWriterState state, int depth,
         bool hasAlternative, bool includeTextBody, byte[]? calendarContent, EmailAttachment? calendarAttachment,
