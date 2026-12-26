@@ -54,29 +54,46 @@ internal static partial class PdfWriter {
 
     /// <summary>Whether a segment ends with the space Word adds where East Asian and Latin text meet.</summary>
     private static bool EndsWithAutomaticGap(RichSeg segment, char next) => segment.InlineElement == null && segment.Text.Length > 0 &&
-        EndsWithAutomaticGap(segment, segment.Text[segment.Text.Length - 1], next);
+        EndsWithAutomaticGap(segment, LastCharacter(segment.Text), next);
 
     // The quarter of the character size that separates the two is part of the segment's own character spacing.
     private static bool EndsWithAutomaticGap(RichSeg segment, char character, char next) => segment.CharacterSpacing > 0D &&
-        IsEastAsianText(character) != IsEastAsianText(next) && char.IsLetterOrDigit(character) && char.IsLetterOrDigit(next);
+        IsEastAsianText(character) != IsEastAsianText(next) && IsSpacedCharacter(character) && IsSpacedCharacter(next);
+
+    // A supplementary ideograph is known by its first surrogate.
+    private static char LastCharacter(string text) => text[text.Length - (text.Length > 1 && char.IsLowSurrogate(text[text.Length - 1]) ? 2 : 1)];
+
+    private static bool IsSpacedCharacter(char value) => char.IsLetterOrDigit(value) || value >= '\uD840' && value <= '\uD8BF';
 
     private static double AutomaticGap(RichSeg segment) => EffectiveRichFontSize(segment.FontSize, segment.Baseline) * .25D;
 
     private static char FirstCharacter(IReadOnlyList<RichSeg> line, int index) =>
         index < line.Count && line[index].InlineElement == null && !line[index].LeadingSpace && line[index].Text.Length > 0 ? line[index].Text[0] : ' ';
 
-    private static PunctuationRoom MeasurePunctuationRoom(IReadOnlyList<RichSeg> line, string following, PdfPunctuationFit punctuation, bool compressesSpaces, PdfCreateOptions options) {
+    private static bool Permits(RichSeg segment, PdfPunctuationFit fit) => segment.LineBreakRules?.Punctuation.HasFlag(fit) == true;
+
+    // The space where two runs meet gives way when either of them is East Asian text that lets it.
+    private static bool PermitsGap(IReadOnlyList<RichSeg> line, int index) => Permits(line[index], PdfPunctuationFit.Gaps) ||
+        index + 1 < line.Count && Permits(line[index + 1], PdfPunctuationFit.Gaps);
+
+    /// <summary>
+    /// Measures the text on a line before the current run's next text. The segments from <paramref name="runStart"/> are the
+    /// run's own and follow its rules, which they do not carry yet.
+    /// </summary>
+    private static PunctuationRoom MeasurePunctuationRoom(IReadOnlyList<RichSeg> line, string following, int runStart, PdfPunctuationFit run,
+        PdfPunctuationFit punctuation, bool compressesSpaces, PdfCreateOptions options) {
         double compression = 0D, expansion = 0D;
         for (int index = WordCompressionStart(line); index < line.Count; index++) {
             RichSeg segment = line[index];
             if (compressesSpaces) compression += WordCompressionCapacity(segment, options);
             expansion += WordPreferredExpansionCapacity(segment);
             if (segment.InlineElement != null || segment.Text.Length == 0) continue;
-            if (punctuation.HasFlag(PdfPunctuationFit.Gaps) && EndsWithAutomaticGap(segment, index + 1 < line.Count ? FirstCharacter(line, index + 1) : following[0])) {
+            if ((index + 1 >= runStart && punctuation.HasFlag(PdfPunctuationFit.Gaps) || PermitsGap(line, index)) &&
+                EndsWithAutomaticGap(segment, index + 1 < line.Count ? FirstCharacter(line, index + 1) : following[0])) {
                 compression += AutomaticGap(segment) / 2D;
                 expansion += AutomaticGap(segment);
             }
-            if (punctuation.HasFlag(PdfPunctuationFit.Compresses))
+            if (index >= runStart ? run.HasFlag(PdfPunctuationFit.Compresses) : Permits(segment, PdfPunctuationFit.Compresses))
                 compression += MarkCompression(line, index);
             expansion += segment.Text.Length * (GetWordPreferredCharacterCapacity(segment, options) ?? 0D);
         }
@@ -123,9 +140,9 @@ internal static partial class PdfWriter {
             if (segment.InlineElement != null) { last = null; continue; }
             if (segment.Text.Length == 0) continue;
             last = segment;
-            if (segment.LineBreakRules?.Punctuation.HasFlag(PdfPunctuationFit.Compresses) == true)
+            if (Permits(segment, PdfPunctuationFit.Compresses))
                 marks += MarkCompression(line, index);
-            if (segment.LineBreakRules?.Punctuation.HasFlag(PdfPunctuationFit.Gaps) == true && EndsWithAutomaticGap(segment, FirstCharacter(line, index + 1)))
+            if (PermitsGap(line, index) && EndsWithAutomaticGap(segment, FirstCharacter(line, index + 1)))
                 marks += AutomaticGap(segment) / 2D;
         }
         if (last == null) return false;

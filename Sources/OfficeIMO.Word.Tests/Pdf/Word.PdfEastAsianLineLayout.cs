@@ -150,9 +150,58 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(new[] { 0D, 20D, 40D, 69D, 98D }, line.Select(x => Math.Round(x - line[0], 1)));
     }
 
+    // Without punctuation compression the comma keeps its width; the two spaces beside the Latin letter give up the four points.
+    [Fact]
+    public void JustifiedLineWithoutPunctuationCompressionSqueezesOnlyItsGaps() {
+        var line = FirstLine(Letters("\u6F22\u3001\u6F22A\u6F22\u6F22\u6F22\u6F22\u6F22", true, null, justified: (126, false, true), modern: true));
+        Assert.Equal(new[] { 0D, 20D, 40D, 63D, 86D, 106D }, line.Select(x => Math.Round(x - line[0], 1)));
+    }
+
+    // The space that ends the line hangs past it, so the last character before it reaches the edge.
+    [Theory]
+    [InlineData("AAAAA\u3000AAA", 108, false, true)]
+    [InlineData("AAAAA\u3000\u3000AAA", 108, false, true)]
+    [InlineData("\u6F22\u6F22\u6F22\u6F22\u6F22\u3000\u6F22\u6F22", 124, true, false)]
+    public void StretchedLineReachesItsEdgeBeforeAHangingWideSpace(string text, int width, bool eastAsian, bool distributed) {
+        var line = FirstLine(Letters(text, eastAsian, null, justified: (width, false, true), distributed: distributed)
+            .Where(letter => !string.IsNullOrWhiteSpace(letter.Value)));
+        Assert.Equal(Enumerable.Range(0, 5).Select(index => index * (width - 20D) / 4D), line.Select(x => Math.Round(x - line[0], 1)));
+    }
+
+    // Only the marks of a run with East Asian text give way; the space where such a run meets another belongs to both.
+    [Theory]
+    [InlineData("AAA\u2019", "\u6F22\u6F22", 96, 4, 80D)]
+    [InlineData("\u6F22\u6F22", "A\u2019", 76, 2, null)]
+    [InlineData("AAA", "\u6F22\u6F22", 103, 5, 103D)]
+    public void LineOfSeveralRunsTakesOnlyTheTextItCanSqueeze(string first, string second, int width, int characters, double? end) {
+        var line = FirstLine(Letters(first, true, null, justified: (width, true, false), afterEmptyRun: second));
+        Assert.Equal(characters, line.Count);
+        if (end is { } edge) Assert.Equal(edge, line[line.Count - 1] + 20D - line[0], 0);
+    }
+
+    // Ideographs outside the first plane and compatibility ideographs squeeze a line as the common ones do.
+    [Theory]
+    [InlineData("\U00020000")]
+    [InlineData("\uF900")]
+    public void EveryIdeographFollowsTheEastAsianPunctuationRules(string ideograph) {
+        foreach ((string text, int width) in new[] { ("\u6F22\u6F22\u2019\u6F22\u6F22\u6F22\u6F22\u6F22", 118), ("\u6F22\u6F22\u6F22A\u6F22\u6F22\u6F22\u6F22", 126) }) {
+            List<double> common = FirstLine(Letters(text, true, null, justified: (width, true, true)));
+            List<double> other = FirstLine(Letters(text.Replace("\u6F22", ideograph), true, null, justified: (width, true, true)));
+            Assert.Equal(6, common.Count);
+            Assert.Equal(common.Select(x => Math.Round(x, 1)), other.Select(x => Math.Round(x, 1)));
+        }
+    }
+
+    private static List<double> FirstLine(IEnumerable<UglyToad.PdfPig.Content.Letter> letters) {
+        var all = letters.ToList();
+        double first = all.Max(letter => letter.StartBaseLine.Y);
+        return all.Where(letter => letter.StartBaseLine.Y > first - 1D).Select(letter => letter.StartBaseLine.X).OrderBy(x => x).ToList();
+    }
+
     private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing,
         bool condensed = false, bool balanced = false, string? afterEmptyRun = null,
-        (int Width, bool Compress, bool Overflow)? justified = null, bool wordPerfect = false, string? larger = null) {
+        (int Width, bool Compress, bool Overflow)? justified = null, bool wordPerfect = false, string? larger = null,
+        bool modern = false, bool distributed = false) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
@@ -164,6 +213,9 @@ public sealed class WordPdfEastAsianLineLayoutTests {
             if (eastAsian) settings.AddChild(balanced
                 ? new W.Compatibility(new W.BalanceSingleByteDoubleByteWidth(), new W.UseFarEastLayout())
                 : new W.Compatibility(new W.UseFarEastLayout()));
+            if (modern) settings.GetFirstChild<W.Compatibility>()!.AppendChild(new W.CompatibilitySetting {
+                Name = W.CompatSettingNameValues.CompatibilityMode, Uri = "http://schemas.microsoft.com/office/word", Val = "15"
+            });
             if (wordPerfect) settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.WordPerfectJustification());
         });
         WordParagraph paragraph = document.AddParagraph(text);
@@ -179,7 +231,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         if (justified is { } frame) paragraph.Edit(p => {
             W.ParagraphProperties properties = p.ParagraphProperties ??= new W.ParagraphProperties();
             properties.AddChild(new W.OverflowPunctuation { Val = frame.Overflow });
-            properties.AddChild(new W.Justification { Val = W.JustificationValues.Both });
+            properties.AddChild(new W.Justification { Val = distributed ? W.JustificationValues.Distribute : W.JustificationValues.Both });
         });
         if (afterEmptyRun != null) paragraph.Edit(p => {
             W.Run first = p.GetFirstChild<W.Run>()!;
@@ -193,7 +245,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         });
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family,
-            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x0301, 0x2002, 0x3000, 0x3001, 0x3002, 0x300C, 0x6F22, 0x20000)));
+            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x0301, 0x2002, 0x2019, 0x3000, 0x3001, 0x3002, 0x300C, 0x6F22, 0xF900, 0x20000)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();

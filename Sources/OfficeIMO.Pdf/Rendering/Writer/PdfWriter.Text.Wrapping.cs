@@ -418,9 +418,11 @@ internal static partial class PdfWriter {
         Func<string, double> PunctuationFitMeasure(string text, bool startsLine, Func<string, double> measure) {
             RichSeg style = CreateRunKerningProbe(text.Substring(0, 1), currentTextRun!, baseFont, fontSize, options);
             List<RichSeg> line = lines[lines.Count - 1];
-            PunctuationRoom room = startsLine ? default : MeasurePunctuationRoom(line, text, CurrentPunctuation(), compressWordSpaces, options!)
+            PdfPunctuationFit punctuation = CurrentPunctuation(), run = currentRunBreakRules?.Punctuation ?? PdfPunctuationFit.None;
+            PunctuationRoom room = startsLine ? default : MeasurePunctuationRoom(line, text, lines.Count - 1 == runStartLine ? runStartSegment : 0, run, punctuation, compressWordSpaces, options!)
                 with { EndsWithCharacter = !pendingLeadingSeparator && EndsWithCharacter(line, line.Count) };
-            PdfPunctuationFit punctuation = CurrentPunctuation();
+            // Marks give up width by the rules of their own run.
+            if (!run.HasFlag(PdfPunctuationFit.Compresses)) punctuation &= ~PdfPunctuationFit.Compresses;
             return part => MeasurePunctuationFit(part, style, punctuation, room, measure, options!);
         }
 
