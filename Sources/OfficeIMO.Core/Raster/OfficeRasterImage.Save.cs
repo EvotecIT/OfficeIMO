@@ -6,6 +6,7 @@ public sealed partial class OfficeRasterImage {
     private static readonly OfficeImageExportFormat[] ExtensionFormats = {
         OfficeImageExportFormat.Png, OfficeImageExportFormat.Jpeg, OfficeImageExportFormat.Tiff, OfficeImageExportFormat.Webp,
         OfficeImageExportFormat.Bmp, OfficeImageExportFormat.Pbm, OfficeImageExportFormat.Tga, OfficeImageExportFormat.Icon, OfficeImageExportFormat.Gif,
+        OfficeImageExportFormat.Avif,
         OfficeImageExportFormat.Svg
     };
 
@@ -15,7 +16,7 @@ public sealed partial class OfficeRasterImage {
     /// An extension without a raster encoder (including <c>.svg</c>) throws <see cref="NotSupportedException"/>.
     /// <see cref="OfficeRasterEncodingOptions.Metadata"/> is written when set; the image's own <see cref="Metadata"/> is not written unless you pass it there.
     /// </remarks>
-    /// <param name="path">Destination file. Its extension selects the format: .png, .jpg/.jpeg, .tif/.tiff, .webp, .gif, .bmp, .pbm, .tga or .ico.</param>
+    /// <param name="path">Destination file. Its extension selects the format: .png, .jpg/.jpeg, .tif/.tiff, .webp, .avif, .gif, .bmp, .pbm, .tga or .ico.</param>
     /// <param name="options">Format settings, output limit and metadata.</param>
     /// <param name="cancellationToken">Cancels encoding and prevents the file from being replaced when observed before commit.</param>
 #pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
@@ -101,8 +102,8 @@ public sealed partial class OfficeRasterImage {
             return format;
         }
         throw new NotSupportedException(string.IsNullOrEmpty(extension)
-            ? "The path has no extension, so the image format is unknown. Use .png, .jpg, .tif, .webp, .gif, .bmp, .pbm, .tga or .ico."
-            : "No raster image encoder writes '" + extension + "' files. Use .png, .jpg, .tif, .webp, .gif, .bmp, .pbm, .tga or .ico.");
+            ? "The path has no extension, so the image format is unknown. Use .png, .jpg, .tif, .webp, .avif, .gif, .bmp, .pbm, .tga or .ico."
+            : "No raster image encoder writes '" + extension + "' files. Use .png, .jpg, .tif, .webp, .avif, .gif, .bmp, .pbm, .tga or .ico.");
     }
 
     internal static void EnsureEncodable(OfficeImageExportFormat format) {
