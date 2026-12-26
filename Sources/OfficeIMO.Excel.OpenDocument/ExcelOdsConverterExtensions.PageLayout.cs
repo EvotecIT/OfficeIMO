@@ -127,6 +127,42 @@ public static partial class ExcelOdsConverterExtensions {
         }
     }
 
+    // Fills and borders this far beyond the content decorate the screen. Printing them takes hundreds of empty pages.
+    private const int MaximumPrintedBlankRows = 84;
+    private const int MaximumPrintedBlankColumns = 30;
+
+    /// <summary>
+    /// Finds where the pages of a sheet end when long runs of equal painted blank cells follow its content, or null when
+    /// everything that is painted prints.
+    /// </summary>
+    private static (int Row, int Column)? FindPrintedEnd(OdsDocument source, IReadOnlyList<OdsRowRun> rowRuns, IDictionary<string, bool> paintedStyles) {
+        long contentRows = 0, contentColumns = 0;
+        foreach (OdsRowRun rowRun in rowRuns) {
+            foreach (OdsCellRun cell in rowRun.CellRuns) {
+                if (cell.IsCovered || IsBlankCellRun(cell)) continue;
+                contentRows = Math.Max(contentRows, SaturatingAdd(rowRun.StartRow, Math.Max(rowRun.RepeatCount, cell.RowSpan)));
+                contentColumns = Math.Max(contentColumns, SaturatingAdd(cell.StartColumn, Math.Max(cell.RepeatCount, cell.ColumnSpan)));
+            }
+        }
+        long rows = contentRows, columns = contentColumns;
+        bool shortened = false;
+        foreach (OdsRowRun rowRun in rowRuns) {
+            long rowEnd = SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount);
+            bool longRun = rowEnd - Math.Max(rowRun.StartRow, contentRows) >= MaximumPrintedBlankRows;
+            foreach (OdsCellRun cell in rowRun.CellRuns) {
+                if (!IsBlankCellRun(cell) || !PaintsBlankCell(source, cell.StyleName, paintedStyles)) continue;
+                long columnEnd = SaturatingAdd(cell.StartColumn, cell.RepeatCount);
+                if (longRun || columnEnd - Math.Max(cell.StartColumn, contentColumns) >= MaximumPrintedBlankColumns) {
+                    shortened = true;
+                    continue;
+                }
+                rows = Math.Max(rows, rowEnd);
+                columns = Math.Max(columns, columnEnd);
+            }
+        }
+        return shortened ? ((int)Math.Min(Math.Max(rows, 1L), 1_048_576L), (int)Math.Min(Math.Max(columns, 1L), 16_384L)) : null;
+    }
+
     /// <summary>The paper of a file that names none: Letter where the country of its default text uses it, otherwise A4.</summary>
     private static ExcelPaperSize GetUsualPaperSize(OdsDocument source) {
         string? country = source.GetExistingXml("styles.xml")?.Root?.Element(OdfNamespaces.Office + "styles")?

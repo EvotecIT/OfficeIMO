@@ -69,11 +69,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public ExcelChartStylePreset? DefaultChartStylePreset { get; set; }
 
-        /// <summary>
-        /// The digit width in pixels that column widths were stored with, when they stand for lengths of the source file.
-        /// Printing then keeps those lengths instead of scaling the columns with the printed font.
-        /// </summary>
-        internal double? PhysicalColumnDigitWidth { get; set; }
+        /// <summary>Page details of the file this workbook was converted from.</summary>
+        internal ExcelSourceLayout? SourceLayout { get; set; }
 
         /// <summary>
         /// Execution policy for controlling parallel vs sequential operations.

@@ -588,7 +588,7 @@ namespace OfficeIMO.Excel.Pdf {
                 options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths),
                 options.Uses(ExcelPdfWorksheetFeatures.RowHeights),
                 options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns));
-            if (workbookSheet?.Document.PhysicalColumnDigitWidth is double digitWidth) geometry.MaximumDigitWidthPoints = digitWidth * 72D / 96D;
+            if (workbookSheet?.Document.SourceLayout is { } layout) geometry.MaximumDigitWidthPoints = layout.ColumnDigitWidth * 72D / 96D;
             return geometry;
         }
 

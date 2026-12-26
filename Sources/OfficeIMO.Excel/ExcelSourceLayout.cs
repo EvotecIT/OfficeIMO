@@ -1,0 +1,15 @@
+namespace OfficeIMO.Excel {
+    /// <summary>What a converted source file says about its pages that a workbook cannot hold. It is not saved.</summary>
+    internal sealed class ExcelSourceLayout {
+        internal ExcelSourceLayout(double columnDigitWidth) => ColumnDigitWidth = columnDigitWidth;
+
+        /// <summary>
+        /// The digit width in pixels that column widths were stored with. They stand for lengths of the source file, so
+        /// printing keeps those lengths instead of scaling the columns with the printed font.
+        /// </summary>
+        internal double ColumnDigitWidth { get; }
+
+        /// <summary>The last row and column that print, for sheets where fills or borders run on beyond them.</summary>
+        internal Dictionary<string, (int Row, int Column)> PrintedEnds { get; } = new(StringComparer.OrdinalIgnoreCase);
+    }
+}

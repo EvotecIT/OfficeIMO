@@ -423,6 +423,7 @@ public static partial class ExcelOdsConverterExtensions {
         target.Properties.Subject = source.Properties.Subject;
         ImportWorkbookDefaultFont(source, target);
         double columnDigitWidth = GetColumnDigitWidth(target);
+        var sourceLayout = new ExcelSourceLayout(columnDigitWidth);
         var dataStyles = source.DataStyles.GroupBy(style => style.Name, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         IReadOnlyDictionary<string, string> textFormats = ReadOdsTextFormats(source);
@@ -564,6 +565,7 @@ public static partial class ExcelOdsConverterExtensions {
             if (columnWidths.Count > 0) sheet.SetColumnWidths(columnWidths);
 
             IReadOnlyList<OdsRowRun> rowRuns = odsSheet.GetRowRuns(columnRuns);
+            if (FindPrintedEnd(source, rowRuns, paintedBlankStyleCache) is { } printedEnd) sourceLayout.PrintedEnds[sheet.Name] = printedEnd;
             int materializedRowLayouts = 0;
             double? uniformDefaultRowHeight = effective.MaxRows == 1_048_576
                 ? TryGetUniformRowHeight(rowRuns) : null;
@@ -1010,7 +1012,7 @@ public static partial class ExcelOdsConverterExtensions {
             externalHyperlinks, sourceComments, namedRanges, convertedConditionalMapCount, convertedCharts,
             source.DataPilotTables.Count, headerFields.Count);
         target = Normalize(target);
-        target.PhysicalColumnDigitWidth = columnDigitWidth;
+        target.SourceLayout = sourceLayout;
         return new OdfConversionResult<ExcelDocument>(target, report).ApplyPolicy(effective.LossPolicy);
     }
 
