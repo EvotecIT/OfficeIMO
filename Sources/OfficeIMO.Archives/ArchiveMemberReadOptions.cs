@@ -14,10 +14,8 @@ internal sealed class ArchiveMemberReadOptions {
     /// Null means no password was supplied and encrypted members raise <see cref="OfficePasswordException"/> when read;
     /// an empty string is a supplied password.</summary>
     internal string? Password { get; set; }
-    /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
-    internal int MaxSevenZipPrefixBytes { get; set; }
-    /// <summary>Maximum passive prefix length before the first ZIP record. Zero keeps standard ZIP admission.</summary>
-    internal int MaxZipPrefixBytes { get; set; }
+    /// <summary>Maximum number of bytes before the archive itself. Zero expects it at the start.</summary>
+    internal int MaxPrefixBytes { get; set; }
 
     /// <summary>Maximum compressed input bytes, including unselected members. Defaults to 64 MiB. Nonseekable input is snapshotted first, within this limit; depending on the reader the snapshot stays in memory, bounded by Int32.MaxValue, or moves to a temporary file beyond 8 MiB.</summary>
     internal long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
@@ -53,7 +51,7 @@ internal sealed class ArchiveMemberReadOptions {
     /// bzip2 checks the level's declared block capacity of 100,000 to 900,000 bytes.
     /// For BCJ2 inputs, LZMA dictionaries are raised to at least 4 KiB. LZMA and LZMA2 then cap history at the decoded input size.
     /// Unix compress bounds its dictionary and phrase workspace at eight bytes per code slot.
-    /// RAR5 also enforces the reader’s separate dictionary limit. It bounds retained history by the group starter's dictionary
+    /// RAR5 bounds retained history by the group starter's dictionary
     /// and the unpacked size of the required prefix. Legacy RAR version 29 retains at most 4 MiB of history under this limit.</summary>
     internal long MaxWindowBytes { get; set; } = ArchiveDecompressionOptions.DefaultMaxWindowBytes;
     /// <summary>Maximum member path segments.</summary>
@@ -66,7 +64,7 @@ internal sealed class ArchiveMemberReadOptions {
 
     internal ArchiveLimits Limits() => new(new ArchiveExtractionOptions {
         OperationBudget = OperationBudget, ZipLegacyCodePage = ZipLegacyCodePage, TarLegacyCodePage = TarLegacyCodePage, Password = Password,
-        MaxSevenZipPrefixBytes = MaxSevenZipPrefixBytes, MaxZipPrefixBytes = MaxZipPrefixBytes, MaxWindowBytes = MaxWindowBytes,
+        MaxPrefixBytes = MaxPrefixBytes, MaxWindowBytes = MaxWindowBytes,
         MaxInputBytes = MaxInputBytes, MaxEntryCount = MaxEntryCount, MaxEntryBytes = MaxEntryBytes,
         MaxExpandedBytes = MaxExpandedBytes, MaxDecompressionWorkBytes = MaxDecompressionWorkBytes, MaxPathDepth = MaxPathDepth, MaxPathLength = MaxPathLength,
         IncludeFile = IncludeFile

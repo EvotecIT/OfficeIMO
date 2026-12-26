@@ -477,7 +477,7 @@ officeimo archive extract bundle.7z --output-directory unpacked --entry notes/re
 officeimo archive verify private.7z --password-env OFFICEIMO_ARCHIVE_PASSWORD
 
 # Read a prefixed ZIP with an explicit size limit
-officeimo archive list wrapped.zip --max-zip-prefix-bytes 262144
+officeimo archive list wrapped.zip --max-prefix-bytes 262144
 
 # Inspect and convert tabular data without loading an editable workbook
 officeimo tabular sheets workbook.xlsx

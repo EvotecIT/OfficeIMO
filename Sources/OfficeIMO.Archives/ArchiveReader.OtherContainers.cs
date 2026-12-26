@@ -9,11 +9,11 @@ public sealed partial class ArchiveReader {
             token.ThrowIfCancellationRequested();
             var folder = member.FolderOrdinal is int ordinal ? archive.Folder(ordinal) : null;
             var diagnostic = member.Kind is not (ArchiveEntryKind.File or ArchiveEntryKind.Directory)
-                ? new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "This 7z member has no regular file payload.")
+                ? new ArchiveDiagnostic("ARCHIVE_MEMBER_KIND", "This 7z member has no regular file payload.")
                 : member.Compression == ArchiveCompression.Unknown
-                    ? new ArchiveInspectionDiagnostic("7Z_COMPRESSION", "The 7z folder uses unsupported compression.")
+                    ? new ArchiveDiagnostic("7Z_COMPRESSION", "The 7z folder uses unsupported compression.")
                     : folder?.IsEncrypted == true && !archive.HasPassword
-                        ? new ArchiveInspectionDiagnostic(SevenZipAes.PasswordRequired, "The 7z member is encrypted. Supply Password to read it.")
+                        ? new ArchiveDiagnostic(SevenZipAes.PasswordRequired, "The 7z member is encrypted. Supply Password to read it.")
                         : null;
             entries.Add(new ArchiveEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
                 null, null, null, member.Compression, null, member.FolderOrdinal, folder?.PackedSize, folder?.Size,

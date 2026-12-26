@@ -31,7 +31,7 @@ internal sealed partial class SevenZipArchive : IDisposable {
     }
 
     internal static SevenZipArchive Open(Stream source, ArchiveLimits limits, CancellationToken token, bool validatePaths = true) {
-        if (limits.SevenZipPrefix > 0 && SevenZipEnvelope.TryFind(source, limits.SevenZipPrefix, token, out long startOffset) && startOffset != 0)
+        if (limits.Prefix > 0 && SevenZipEnvelope.TryFind(source, limits.Prefix, token, out long startOffset) && startOffset != 0)
             source = new SeekableReadWindowStream(source, startOffset, source.Length - startOffset);
         source.Position = 0;
         var signature = new byte[SignatureSize];

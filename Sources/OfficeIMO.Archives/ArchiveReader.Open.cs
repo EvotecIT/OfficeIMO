@@ -131,7 +131,7 @@ public sealed partial class ArchiveReader {
             limits.Operation.AdmitInput(inputAdmitted || admitted != null ? 0 : length);
             stream.Position = 0;
             ArchiveFormatKind format = formatHint
-                ?? ArchiveExtractor.Detect(stream, cancellationToken, null, limits.SevenZipPrefix, limits.ZipPrefix);
+                ?? ArchiveExtractor.Detect(stream, cancellationToken, null, limits.Prefix);
             stream.Position = 0;
             if (ArchiveReader.UsesStreamInventory(format)) {
                 Stream snapshot = length > MaximumInMemorySnapshotBytes ? ArchiveTemporaryFile.Create()
@@ -184,19 +184,14 @@ public sealed partial class ArchiveReader {
         var limits = new ArchiveLimits(new ArchiveExtractionOptions {
             OperationBudget = requested.OperationBudget, ZipLegacyCodePage = requested.ZipLegacyCodePage, TarLegacyCodePage = requested.TarLegacyCodePage, Password = requested.Password,
             MaxCompressionRatio = requested.MaxCompressionRatio,
-            MaxSevenZipPrefixBytes = requested.MaxSevenZipPrefixBytes, MaxZipPrefixBytes = requested.MaxZipPrefixBytes,
+            MaxPrefixBytes = requested.MaxPrefixBytes,
             MaxInputBytes = requested.MaxInputBytes, MaxEntryCount = requested.MaxEntryCount, MaxWindowBytes = requested.MaxWindowBytes,
-            MaxRar5DictionaryBytes = requested.MaxRar5DictionaryBytes,
             MaxCabinetCount = requested.MaxCabinetCount, MaxEntryBytes = requested.MaxEntryBytes,
             MaxExpandedBytes = requested.MaxExpandedBytes, MaxDecompressionWorkBytes = requested.MaxDecompressionWorkBytes,
             MaxMetadataBytes = requested.MaxMetadataBytes, MaxTableRows = requested.MaxTableRows,
             MaxStringPoolEntries = requested.MaxStringPoolEntries, MaxPathDepth = requested.MaxPathDepth,
             MaxPathLength = requested.MaxPathLength, MaxTemporaryBytes = requested.MaxTemporaryBytes,
-            DeferZipExpansionLimitsUntilRead = requested.DeferZipExpansionLimitsUntilRead,
-            DeferSevenZipEntrySizeLimitUntilRead = requested.DeferSevenZipEntrySizeLimitUntilRead,
-            DeferTarEntrySizeLimitUntilRead = requested.DeferTarEntrySizeLimitUntilRead,
-            DeferRar5EntrySizeLimitUntilRead = requested.DeferRar5EntrySizeLimitUntilRead,
-            DeferRarLegacyEntrySizeLimitUntilRead = requested.DeferRarLegacyEntrySizeLimitUntilRead,
+            DeferSizeLimitsUntilRead = requested.DeferSizeLimitsUntilRead,
             OpenPackagesAsInstalledFiles = requested.OpenPackagesAsInstalledFiles
         });
         if (requested.MaxDirectoryRecords < 1) throw new ArgumentOutOfRangeException(nameof(requested.MaxDirectoryRecords));
@@ -233,7 +228,7 @@ public sealed partial class ArchiveReader {
             }
             token.ThrowIfCancellationRequested();
             snapshot.Position = 0;
-            ArchiveFormatKind format = formatHint ?? ArchiveExtractor.Detect(snapshot, token, null, limits.SevenZipPrefix, limits.ZipPrefix);
+            ArchiveFormatKind format = formatHint ?? ArchiveExtractor.Detect(snapshot, token, null, limits.Prefix);
             if (ArchiveReader.UsesStreamInventory(format)) {
                 int volumeCount = source is ArchiveVolumeStream volumes ? volumes.VolumeCount : 1;
                 var inspection = new ArchiveReader(snapshot, limits, directoryRecords, token, format, sourceName, volumeCount: volumeCount);

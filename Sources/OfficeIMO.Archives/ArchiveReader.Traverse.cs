@@ -5,13 +5,13 @@ namespace OfficeIMO.Archives;
 
 public sealed partial class ArchiveReader {
     /// <summary>Applies an ingestion selection policy to the inventory without reading member content. Members with unsafe paths,
-    /// unreadable profiles, excessive depth, size or compression ratio are skipped with a warning; limits on the accepted count
-    /// and combined size stop traversal. Use <see cref="OpenRead"/> or <see cref="ReadMembers"/> for the accepted payloads.</summary>
+    /// unreadable profiles, excessive depth, size or compression ratio are skipped with a diagnostic; limits on the accepted count
+    /// and combined size stop traversal. Use <see cref="OpenRead(int, CancellationToken)"/> or <see cref="ReadMembers"/> for the accepted payloads.</summary>
     public ArchiveTraversalResult Traverse(ArchiveTraversalOptions? options = null, CancellationToken cancellationToken = default) {
         ThrowIfDisposed();
         ArchiveTraversalOptions policy = options ?? new ArchiveTraversalOptions();
         int maxSelected = Math.Max(1, policy.MaxSelectedEntryCount);
-        int maxWarnings = Math.Max(1, policy.MaxWarnings);
+        int maxDiagnostics = Math.Max(1, policy.MaxDiagnostics);
         int maxDepth = Math.Max(1, policy.MaxPathDepth);
         long? maxExpanded = policy.MaxExpandedBytes is { } expanded ? Math.Max(1, expanded) : null;
         long? maxEntry = policy.MaxEntryBytes is { } entryLimit ? Math.Max(1, entryLimit) : null;
@@ -19,16 +19,17 @@ public sealed partial class ArchiveReader {
         cancellationToken.ThrowIfCancellationRequested();
 
         var accepted = new List<ArchiveEntry>(Math.Min(Entries.Count, maxSelected));
-        var warnings = new List<ArchiveTraversalWarning>();
-        bool warningsTruncated = false;
-        void Warn(string path, string message, string? code = null) {
-            if (warnings.Count < maxWarnings) warnings.Add(new ArchiveTraversalWarning(path, message, code));
-            else if (!warningsTruncated) {
-                warnings[maxWarnings - 1] = new ArchiveTraversalWarning(string.Empty,
-                    $"Further entry warnings were omitted after MaxWarnings ({maxWarnings}) was reached.");
-                warningsTruncated = true;
+        var diagnostics = new List<ArchiveDiagnostic>();
+        bool diagnosticsTruncated = false;
+        void Report(ArchiveDiagnostic diagnostic) {
+            if (diagnostics.Count < maxDiagnostics) diagnostics.Add(diagnostic);
+            else if (!diagnosticsTruncated) {
+                diagnostics[maxDiagnostics - 1] = new ArchiveDiagnostic("ARCHIVE_DIAGNOSTICS_OMITTED",
+                    $"Further diagnostics were omitted after MaxDiagnostics ({maxDiagnostics}) was reached.");
+                diagnosticsTruncated = true;
             }
         }
+        void Warn(string code, string path, string message) => Report(new ArchiveDiagnostic(code, message, entryPath: path));
 
         IEnumerable<ArchiveEntry> ordered = policy.DeterministicOrder
             ? Entries.OrderBy(entry => entry.RawName, StringComparer.Ordinal).ThenBy(entry => entry.Ordinal)
@@ -40,42 +41,42 @@ public sealed partial class ArchiveReader {
             visited++;
             if (entry.IsAssociatedFile) continue;
             string path = entry.Path;
-            if (entry.Diagnostic != null) { Warn(path, entry.Diagnostic.Message, entry.Diagnostic.Code); continue; }
-            if (path.Length == 0) { Warn(string.Empty, "Skipped entry because its path is empty."); continue; }
+            if (entry.Diagnostic != null) { Report(entry.Diagnostic); continue; }
+            if (path.Length == 0) { Warn("ARCHIVE_PATH_EMPTY", path, "Skipped entry because its path is empty."); continue; }
             bool isDirectory = entry.IsDirectory || path.EndsWith("/", StringComparison.Ordinal);
             if (isDirectory && !policy.IncludeDirectories) continue;
             if (!isDirectory && entry.Kind != ArchiveEntryKind.File) {
-                Warn(path, $"Skipped entry because it is a {entry.Kind} member rather than a file."); continue;
+                Warn("ARCHIVE_MEMBER_KIND", path, $"Skipped entry because it is a {entry.Kind} member rather than a file."); continue;
             }
             if (OfficeArchiveSafety.IsUnsafePath(path)) {
-                Warn(path, "Skipped entry because path traversal or absolute path patterns were detected."); continue;
+                Warn("ARCHIVE_PATH_UNSAFE", path, "Skipped entry because path traversal or absolute path patterns were detected."); continue;
             }
             int depth = OfficeArchiveSafety.ComputeDepth(path, isDirectory);
             if (depth > maxDepth) {
-                Warn(path, $"Skipped entry because depth {depth} exceeds MaxPathDepth ({maxDepth})."); continue;
+                Warn("ARCHIVE_PATH_DEPTH", path, $"Skipped entry because depth {depth} exceeds MaxPathDepth ({maxDepth})."); continue;
             }
             if (policy.IncludeFile != null && !policy.IncludeFile(path)) continue;
             if (accepted.Count >= maxSelected) {
-                Warn(path, $"Stopped traversal because MaxSelectedEntryCount ({maxSelected}) was reached."); break;
+                Warn("ARCHIVE_SELECTION_COUNT", path, $"Stopped traversal because MaxSelectedEntryCount ({maxSelected}) was reached."); break;
             }
             if (!isDirectory) {
                 long length = entry.Length;
-                if (length < 0) { Warn(path, "Skipped entry because its declared size is negative."); continue; }
+                if (length < 0) { Warn("ARCHIVE_SIZE_INVALID", path, "Skipped entry because its declared size is negative."); continue; }
                 if (maxEntry.HasValue && length > maxEntry.Value) {
-                    Warn(path, $"Skipped entry because its size {length} exceeds MaxEntryBytes ({maxEntry.Value})."); continue;
+                    Warn("ARCHIVE_ENTRY_SIZE", path, $"Skipped entry because its size {length} exceeds MaxEntryBytes ({maxEntry.Value})."); continue;
                 }
                 if (maxRatio.HasValue && ArchiveLimits.ExceedsCompressionRatio(entry, maxRatio.Value)) {
-                    Warn(path, "Skipped entry because its compression ratio exceeds MaxCompressionRatio ("
+                    Warn("ARCHIVE_COMPRESSION_RATIO", path, "Skipped entry because its compression ratio exceeds MaxCompressionRatio ("
                         + maxRatio.Value.ToString(CultureInfo.InvariantCulture) + ")."); continue;
                 }
                 if (maxExpanded.HasValue && length > maxExpanded.Value - selectedBytes) {
-                    Warn(path, $"Stopped traversal because MaxExpandedBytes ({maxExpanded.Value}) would be exceeded."); break;
+                    Warn("ARCHIVE_SELECTION_SIZE", path, $"Stopped traversal because MaxExpandedBytes ({maxExpanded.Value}) would be exceeded."); break;
                 }
                 selectedBytes = checked(selectedBytes + length);
             }
             accepted.Add(entry);
         }
-        return new ArchiveTraversalResult(accepted.AsReadOnly(), warnings.AsReadOnly(), selectedBytes, visited);
+        return new ArchiveTraversalResult(accepted.AsReadOnly(), diagnostics.AsReadOnly(), selectedBytes, visited);
     }
 
     /// <summary>Reads every file member accepted by <paramref name="include"/> into memory, in source order.

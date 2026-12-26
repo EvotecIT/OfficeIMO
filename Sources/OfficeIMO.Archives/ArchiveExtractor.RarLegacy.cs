@@ -72,11 +72,11 @@ internal static partial class ArchiveExtractor {
                 limits.LinkPlan.Add(limits.Links, targets[ordinal]!, ArchiveEntryKind.SymbolicLink, archive.ReadLinkTarget(member, copy), "Legacy RAR");
                 return;
             }
-            using (FileStream output = OpenStagedArchiveFile(staging, targets[ordinal]!))
-                copy(output);
+            using FileStream output = OpenStagedArchiveFile(staging, targets[ordinal]!, limits);
+            copy(output);
             // The DOS modification time keeps the time in the low word and the date in the high word.
             uint dos = member.Identity.Time;
-            ApplyFileMetadata(staging, targets[ordinal]!, ArchiveTimestamp.ReadZipDos((ushort)(dos >> 16), (ushort)dos),
+            ApplyFileMetadata(output, staging, targets[ordinal]!, ArchiveTimestamp.ReadZipDos((ushort)(dos >> 16), (ushort)dos),
                 member.UnixMode, limits);
         }
     }

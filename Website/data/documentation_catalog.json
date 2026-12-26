@@ -463,17 +463,17 @@
       ]
     },
     {
-      "name": "OfficeIMO.Browser",
-      "packageId": "OfficeIMO.Browser",
+      "name": "OfficeIMO.BrowserData",
+      "packageId": "OfficeIMO.BrowserData",
       "category": "Formats and interoperability",
       "description": "Reads, converts, merges, backs up and restores browser bookmarks per profile for Chrome, Edge, Brave and other Chromium browsers, Firefox and Safari. Reads and exports their history and download lists.",
       "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Browser/OfficeIMO.Browser.csproj",
+      "projectPath": "Sources/OfficeIMO.BrowserData/OfficeIMO.BrowserData.csproj",
       "sourceFileCount": 44,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": "/api/browser/",
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Browser",
+      "apiUrl": "/api/browser-data/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.BrowserData",
       "targetFrameworks": [
         "netstandard2.0",
         "net10.0",

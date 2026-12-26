@@ -35,8 +35,8 @@ public sealed class ReaderArchivesModularTests {
             Assert.True(result.Entries.Count <= 2);
             Assert.All(result.Entries, e => Assert.True(e.Path.Split('/').Length <= 3));
             Assert.All(result.Entries, e => Assert.DoesNotContain("..", e.Path, StringComparison.Ordinal));
-            Assert.Contains(result.Warnings, w => w.Message.Contains("path traversal", StringComparison.OrdinalIgnoreCase));
-            Assert.Contains(result.Warnings, w => w.Message.Contains("MaxPathDepth", StringComparison.Ordinal)
+            Assert.Contains(result.Diagnostics, w => w.Message.Contains("path traversal", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(result.Diagnostics, w => w.Message.Contains("MaxPathDepth", StringComparison.Ordinal)
                 || w.Message.Contains("MaxSelectedEntryCount", StringComparison.Ordinal));
         } finally {
             if (File.Exists(zipPath)) File.Delete(zipPath);
@@ -118,12 +118,12 @@ public sealed class ReaderArchivesModularTests {
 
         using ArchiveReader inspection = ArchiveReader.Open(source);
         ArchiveTraversalResult result = inspection.Traverse(new ArchiveTraversalOptions {
-            MaxWarnings = 2, DeterministicOrder = false
+            MaxDiagnostics = 2, DeterministicOrder = false
         });
 
         Assert.Equal("safe.md", Assert.Single(result.Entries).Path);
-        Assert.Equal(2, result.Warnings.Count);
-        Assert.Contains("MaxWarnings", result.Warnings[1].Message, StringComparison.Ordinal);
+        Assert.Equal(2, result.Diagnostics.Count);
+        Assert.Contains("MaxDiagnostics", result.Diagnostics[1].Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed class ReaderArchivesModularTests {
             ArchiveTraversalResult result = inspection.Traverse(new ArchiveTraversalOptions { MaxCompressionRatio = 2 });
 
             Assert.Empty(result.Entries);
-            Assert.Contains(result.Warnings, w => w.Message.Contains("MaxCompressionRatio", StringComparison.Ordinal));
+            Assert.Contains(result.Diagnostics, w => w.Message.Contains("MaxCompressionRatio", StringComparison.Ordinal));
         } finally {
             if (File.Exists(zipPath)) File.Delete(zipPath);
         }
@@ -199,8 +199,8 @@ public sealed class ReaderArchivesModularTests {
             Assert.Equal(
                 new[] { "safe.txt", "safe/.../literal.txt", "safe//double.txt" },
                 result.Entries.Select(entry => entry.Path));
-            Assert.Equal(2, result.Warnings.Count);
-            Assert.All(result.Warnings, warning =>
+            Assert.Equal(2, result.Diagnostics.Count);
+            Assert.All(result.Diagnostics, warning =>
                 Assert.Contains("path traversal", warning.Message, StringComparison.OrdinalIgnoreCase));
         } finally {
             if (File.Exists(zipPath)) File.Delete(zipPath);
@@ -326,7 +326,7 @@ public sealed class ReaderArchivesModularTests {
             WriteBytesEntry(archive, "inner.zip", inner.ToArray());
         }
         outer.Position = 0;
-        OfficeDocumentReader reader = CreateMarkdownZipReader(new ArchiveTraversalOptions { MaxWarnings = 2 });
+        OfficeDocumentReader reader = CreateMarkdownZipReader(new ArchiveTraversalOptions { MaxDiagnostics = 2 });
 
         OfficeDocumentReadResult document = reader.ReadDocument(outer, "outer.zip");
 
@@ -334,7 +334,7 @@ public sealed class ReaderArchivesModularTests {
         OfficeDocumentDiagnostic skipped = Assert.Single(document.Diagnostics, item => item.Code == "unsupported-content");
         Assert.Equal("outer.zip::inner.zip::a.bin", skipped.Location?.Path);
         OfficeDocumentDiagnostic overflow = Assert.Single(document.Diagnostics, item => item.Code == "archive-content-omitted");
-        Assert.Contains("MaxWarnings (2)", overflow.Message, StringComparison.Ordinal);
+        Assert.Contains("MaxDiagnostics (2)", overflow.Message, StringComparison.Ordinal);
     }
 
     [Fact]
