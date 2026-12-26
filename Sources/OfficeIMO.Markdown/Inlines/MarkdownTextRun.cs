@@ -15,6 +15,7 @@ public sealed class MarkdownTextRun : MarkdownInline, IRenderableMarkdownInline,
     // source of that length starts at 0), so a read racing that replacement returns the same text.
     // One int keeps the run the size it was before slices.
     private readonly int _slice = -1;
+    private const int LiteralText = -2;
     private const int SliceLengthBits = 12;
     private const int MaxSliceStart = int.MaxValue >> SliceLengthBits;
     private const int MaxSliceLength = (1 << SliceLengthBits) - 1;
@@ -114,6 +115,16 @@ public sealed class MarkdownTextRun : MarkdownInline, IRenderableMarkdownInline,
     /// <summary>Creates a plain text run.</summary>
     public MarkdownTextRun(string text) { _value = text ?? string.Empty; }
 
+    private MarkdownTextRun(string text, int slice) { _value = text; _slice = slice; }
+
+    /// <summary>
+    /// Creates a run for text from another format. Writing it as Markdown also escapes tags, character references,
+    /// code and strikethrough marks, which text added in code may use as markup.
+    /// </summary>
+    internal static MarkdownTextRun CreateLiteral(string? text) => new(text ?? string.Empty, LiteralText);
+
+    internal bool IsLiteral => _slice == LiteralText;
+
     // A run of the length characters of source at start, copied only when Text is read (or now, for a
     // slice that is too long or too far into its text to pack).
     internal MarkdownTextRun(string source, int start, int length) {
@@ -148,7 +159,13 @@ public sealed class MarkdownTextRun : MarkdownInline, IRenderableMarkdownInline,
         };
     }
 
-    internal string RenderMarkdown() => MarkdownEscaper.EscapeTextForWriter(Text);
+    /// <summary>Whether this run is one character that was written with a backslash.</summary>
+    internal bool IsEscapedCharacter => _value is MarkdownTextRunSyntaxMetadata { EscapedCharacter.Length: > 0 };
+
+    // An escape in the source is kept: the character may be markup without it, also together with what follows.
+    internal string RenderMarkdown() => IsEscapedCharacter ? "\\" + Text
+        : IsLiteral ? MarkdownEscaper.EscapeConvertedTextForWriter(Text)
+        : MarkdownEscaper.EscapeTextForWriter(Text);
     internal string RenderHtml() => HtmlTextEncoder.Encode(Text, HtmlRenderContext.Options);
     string IRenderableMarkdownInline.RenderMarkdown() => RenderMarkdown();
     string IRenderableMarkdownInline.RenderHtml() => RenderHtml();

@@ -200,6 +200,12 @@ internal sealed class MarkdownSourceLines : IReadOnlyList<string> {
     }
 #endif
 
+    /// <summary>Whether a line contains an ASCII text, in any letter case.</summary>
+    internal bool LineContains(int index, string value) {
+        GetSlice(index, out string text, out int start, out int end);
+        return text.IndexOf(value, start, end - start, StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
     /// <summary>
     /// False only when no line can contain <paramref name="value"/>: every line still reads from the
     /// source text and the text does not contain it. Answers in one search instead of one per line.

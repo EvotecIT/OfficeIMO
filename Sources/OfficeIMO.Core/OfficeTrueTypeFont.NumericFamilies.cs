@@ -79,6 +79,8 @@ public sealed partial class OfficeTrueTypeFont {
         if (key == "segoeui" && windows.Length > 0) {
             foreach (string file in new[] { "segoeuil.ttf", "seguili.ttf", "seguisl.ttf", "seguisli.ttf", "seguisb.ttf", "seguisbi.ttf", "seguibl.ttf", "seguibli.ttf" })
                 paths.Add(Path.Combine(windows, "Fonts", file));
+        } else if ((key is "leelawadeeui" or "nirmalaui") && windows.Length > 0) {
+            paths.Add(Path.Combine(windows, "Fonts", key == "nirmalaui" ? "NirmalaS.ttf" : "LeelUIsl.ttf"));
         }
         foreach (string path in paths) {
             // Directory matching is by file name, so "Arial" also finds Arial Black and the 23 MB
@@ -113,4 +115,14 @@ public sealed partial class OfficeTrueTypeFont {
         }
         return new OfficeFontFaceDescriptor(weight, stretch, slant);
     }
+
+    // Some system collections, such as Myanmar Sangam MN and Sinhala Sangam MN on macOS, give their bold
+    // face the regular weight and flags, so only its subfamily name tells the two faces apart.
+    private OfficeFontFaceDescriptor WithNamedBold(OfficeFontFaceDescriptor declared) =>
+        declared.Weight == 400 && !_variationModel.IsVariable
+            && FirstName(2) is string subfamily
+            && (subfamily.Equals("Bold", StringComparison.OrdinalIgnoreCase)
+                || subfamily.Equals("Bold Italic", StringComparison.OrdinalIgnoreCase))
+            ? new OfficeFontFaceDescriptor(700, declared.StretchPercent, declared.Slant)
+            : declared;
 }

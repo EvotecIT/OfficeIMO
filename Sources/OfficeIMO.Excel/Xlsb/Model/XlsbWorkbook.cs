@@ -5,6 +5,7 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         private Dictionary<uint, HashSet<string>>? _localNamesBySheet;
         private readonly List<XlsbExternalSheetReference> _externalSheetReferences = new List<XlsbExternalSheetReference>();
         private readonly List<bool> _selfSupportingLinks = new List<bool>();
+        private readonly List<string?> _supportingLinkIds = new List<string?>();
         private readonly List<XlsbImportDiagnostic> _diagnostics = new List<XlsbImportDiagnostic>();
         private readonly List<XlsbPreservedRecordInfo> _preservedRecords = new List<XlsbPreservedRecordInfo>();
 
@@ -52,6 +53,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The custom XML data parts.</summary>
         internal List<string> CustomXmlParts { get; } = new();
 
+        /// <summary>The parts listing the people who wrote threaded comments, with their workbook relationship ids.</summary>
+        internal List<(string Id, string PartName)> PersonParts { get; } = new();
+
         /// <summary>The one-based cell-metadata blocks that mark an array formula as dynamic.</summary>
         internal HashSet<uint> DynamicArrayBlocks { get; set; } = new();
 
@@ -72,6 +76,26 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         internal IReadOnlyList<XlsbExternalSheetReference> ExternalSheetReferences => _externalSheetReferences;
 
         internal IReadOnlyList<bool> SelfSupportingLinks => _selfSupportingLinks;
+
+        /// <summary>The workbook relationship of each supporting link that names an External Link part, or null for other kinds.</summary>
+        internal IReadOnlyList<string?> SupportingLinkIds => _supportingLinkIds;
+
+        /// <summary>The decoded links to other workbooks, DDE topics and OLE objects, in the order of their numbers.</summary>
+        internal List<XlsbExternalLink> ExternalLinks { get; } = new List<XlsbExternalLink>();
+
+        /// <summary>The pivot caches the workbook lists: the number that pivot tables use, and the workbook relationship.</summary>
+        internal List<(uint Id, string RelationshipId)> PivotCacheIds { get; } = new List<(uint, string)>();
+
+        /// <summary>The pivot caches that could be decoded.</summary>
+        internal List<XlsbPivotCache> PivotCaches { get; } = new List<XlsbPivotCache>();
+
+        /// <summary>Decoded parts with content that only their native form keeps.</summary>
+        internal HashSet<string> PartiallyDecodedParts { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The external link behind a reference of the external-sheet table, or null for a link of another kind or one that wasn't decoded.</summary>
+        internal XlsbExternalLink? FindExternalLink(XlsbExternalSheetReference reference) =>
+            reference.SupportingLinkIndex < _supportingLinkIds.Count && _supportingLinkIds[(int)reference.SupportingLinkIndex] is string id
+                ? ExternalLinks.Find(link => link.RelationshipId == id) : null;
 
         internal IReadOnlyList<XlsbImportDiagnostic> Diagnostics => _diagnostics;
 
@@ -134,7 +158,10 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         internal void AddExternalSheetReference(XlsbExternalSheetReference reference) => _externalSheetReferences.Add(reference);
 
-        internal void AddSupportingLink(bool isSelf) => _selfSupportingLinks.Add(isSelf);
+        internal void AddSupportingLink(bool isSelf, string? relationshipId = null) {
+            _selfSupportingLinks.Add(isSelf);
+            _supportingLinkIds.Add(relationshipId);
+        }
 
         internal void AddDiagnostic(XlsbImportDiagnostic diagnostic) => _diagnostics.Add(diagnostic);
 

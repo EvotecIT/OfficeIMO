@@ -66,7 +66,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             XlsbWorkbookMarkup.UnsupportedAttribute(protection, SupportedAttributes);
 
         internal static bool IsProtected(OfficeXmlNode protection) =>
-            XlsbWorkbookMarkup.ReadBoolean(protection, "sheet") ?? true;
+            XlsbWorkbookMarkup.ReadBoolean(protection, "sheet") ?? false;
 
         /// <summary>Yields the permission bits the native worksheet protection record stores.</summary>
         internal static IEnumerable<bool> AllowedActions(OfficeXmlNode protection) {

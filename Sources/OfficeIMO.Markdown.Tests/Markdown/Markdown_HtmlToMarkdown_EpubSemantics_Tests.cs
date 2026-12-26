@@ -134,11 +134,10 @@ public sealed class MarkdownHtmlToMarkdownTestsEpubSemantics {
         Assert.Contains("3. Three", markdown, StringComparison.Ordinal);
         Assert.Contains("7. Seven", markdown, StringComparison.Ordinal);
         Assert.Contains("6. Six", markdown, StringComparison.Ordinal);
-        Assert.Contains("27. Twenty seven", markdown, StringComparison.Ordinal);
-        Assert.Contains("28. Twenty eight", markdown, StringComparison.Ordinal);
+        Assert.Contains("27) Twenty seven", markdown, StringComparison.Ordinal);
+        Assert.Contains("28) Twenty eight", markdown, StringComparison.Ordinal);
         Assert.Contains("<ol start=\"3\" reversed>", ((IMarkdownBlock)lists[0]).RenderHtml(), StringComparison.Ordinal);
         MarkdownDocument parsed = MarkdownDocument.Parse(markdown);
-        OrderedListBlock parsedList = Assert.Single(parsed.Blocks.OfType<OrderedListBlock>());
-        Assert.Equal(5, parsedList.Items.Count);
+        Assert.Equal(new[] { 3, 2 }, parsed.Blocks.OfType<OrderedListBlock>().Select(list => list.Items.Count));
     }
 }

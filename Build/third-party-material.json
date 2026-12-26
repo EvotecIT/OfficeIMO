@@ -65,6 +65,26 @@
       "licenseFiles": {"Sources/OfficeIMO.Core/Licenses/sa-lao-LICENSE.txt": "Licenses/sa-lao-LICENSE.txt"}
     },
     {
+      "id": "core-khmer-line-break-dictionary",
+      "title": "ICU Khmer dictionary",
+      "kind": "data",
+      "license": "Unicode-3.0",
+      "source": "https://github.com/unicode-org/icu/blob/457157a92aa053e632cc7fcfd0e12f8a943b2d11/icu4c/source/data/brkitr/dictionaries/khmerdict.txt",
+      "project": "OfficeIMO.Core",
+      "files": ["Sources/OfficeIMO.Core/Typography/LineBreaking/khmer.trie.gz"],
+      "licenseFiles": {"Sources/OfficeIMO.Core/Licenses/Unicode-LICENSE.txt": "Licenses/Unicode-LICENSE.txt"}
+    },
+    {
+      "id": "core-burmese-line-break-dictionary",
+      "title": "ICU Burmese dictionary",
+      "kind": "data",
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/unicode-org/icu/blob/457157a92aa053e632cc7fcfd0e12f8a943b2d11/icu4c/source/data/brkitr/dictionaries/burmesedict.txt",
+      "project": "OfficeIMO.Core",
+      "files": ["Sources/OfficeIMO.Core/Typography/LineBreaking/burmese.trie.gz"],
+      "licenseFiles": {"Sources/OfficeIMO.Core/Licenses/sa-burmese-LICENSE.txt": "Licenses/sa-burmese-LICENSE.txt"}
+    },
+    {
       "id": "core-windows-1257-mapping",
       "title": "Windows-1257 mapping data",
       "kind": "data",

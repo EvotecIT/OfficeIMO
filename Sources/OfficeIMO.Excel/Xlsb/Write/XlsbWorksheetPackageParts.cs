@@ -66,6 +66,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         internal XlsbPartNameAllocator Names { get; }
 
+        /// <summary>The loaded package being rewritten, whose parts keep their names; null for a new package.</summary>
+        internal XlsbRewriteParts? Source { get; init; }
+
         internal IReadOnlyList<XlsbPackageRelationship> Relationships => _relationships;
 
         internal IReadOnlyList<XlsbGeneratedPart> Parts => _parts;

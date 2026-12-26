@@ -5222,7 +5222,35 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Existing package parts are preservation-owned. Unsupported cross-format output either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:modern-to-legacy",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel",
+      "targetFormatId":"Excel.Xlsb",
+      "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::modern-to-legacy",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
+      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:modern-to-legacy",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel",
+      "targetFormatId":"Excel.Xlsb",
+      "capabilityId":"Excel.Xlsb.Analytics.Sparklines",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Sparklines::modern-to-legacy",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
+      "limitation":"Sparklines project and are written natively, and can be added, edited and removed in a loaded XLSB. The format stores every color, so a color the group leaves out is written as black."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Calculation.Settings:modern-to-legacy",
@@ -5281,6 +5309,20 @@
       "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
     },
     {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:modern-to-legacy",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel",
+      "targetFormatId":"Excel.Xlsb",
+      "capabilityId":"Excel.Xlsb.Data.ExternalLinks",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::modern-to-legacy",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
+    },
+    {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:modern-to-legacy",
       "packageId":"OfficeIMO.Excel",
       "formatId":"Excel",
@@ -5292,7 +5334,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Query tables, and adding or removing a table in a loaded XLSB, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables can be added to and removed from a loaded XLSB; query tables, and adding, removing or reordering columns of a loaded table, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:modern-to-legacy",
@@ -5320,7 +5362,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively for new workbooks; a loaded XLSB keeps them unchanged and updates their sheet references on rename. ChartEx charts, chart edits in a loaded XLSB, and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:modern-to-legacy",
@@ -5334,7 +5376,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Worksheet drawings project into the editable model, and new workbooks write their DrawingML drawing, image, and shape parts natively. A loaded XLSB keeps its drawings unchanged; adding, removing, or editing them, SmartArt, and controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:modern-to-legacy",
@@ -5376,7 +5418,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Conditional::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Office 2010 extension rules are preserved on import and block on generation or edit."
+      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Excel 2010 rules, with their data bar axes, custom icon sets and references to other sheets, are written natively too; a text rule that looks for the text of a cell becomes the same formula rule."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Styles:modern-to-legacy",
@@ -5404,7 +5446,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references and defined names they use. References to other workbooks, LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:modern-to-legacy",
@@ -5530,7 +5572,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Comments project and are written natively, and edits to existing comments are rewritten in place. Threaded comments block, as does adding comments to a sheet of a loaded XLSB that has none."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:modern-to-legacy",
@@ -7681,12 +7723,40 @@
       "targetFormatId":"",
       "capabilityId":"Excel.Xlsb.Analytics.Pivots",
       "operation":"Create",
-      "state":"Rejected",
+      "state":"Partial",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Existing package parts are preservation-owned. Unsupported cross-format output either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:new-legacy-write",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
+      "operation":"Create",
+      "state":"Rejected",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::new-legacy-write",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:new-legacy-write",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.Sparklines",
+      "operation":"Create",
+      "state":"Partial",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Sparklines::new-legacy-write",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Sparklines project and are written natively, and can be added, edited and removed in a loaded XLSB. The format stores every color, so a color the group leaves out is written as black."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Calculation.Settings:new-legacy-write",
@@ -7745,6 +7815,20 @@
       "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
     },
     {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:new-legacy-write",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Data.ExternalLinks",
+      "operation":"Create",
+      "state":"Partial",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::new-legacy-write",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
+    },
+    {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:new-legacy-write",
       "packageId":"OfficeIMO.Excel",
       "formatId":"Excel.Xlsb",
@@ -7756,7 +7840,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Query tables, and adding or removing a table in a loaded XLSB, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables can be added to and removed from a loaded XLSB; query tables, and adding, removing or reordering columns of a loaded table, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:new-legacy-write",
@@ -7784,7 +7868,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively for new workbooks; a loaded XLSB keeps them unchanged and updates their sheet references on rename. ChartEx charts, chart edits in a loaded XLSB, and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:new-legacy-write",
@@ -7798,7 +7882,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and new workbooks write their DrawingML drawing, image, and shape parts natively. A loaded XLSB keeps its drawings unchanged; adding, removing, or editing them, SmartArt, and controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:new-legacy-write",
@@ -7840,7 +7924,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Conditional::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Office 2010 extension rules are preserved on import and block on generation or edit."
+      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Excel 2010 rules, with their data bar axes, custom icon sets and references to other sheets, are written natively too; a text rule that looks for the text of a cell becomes the same formula rule."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Styles:new-legacy-write",
@@ -7868,7 +7952,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references and defined names they use. References to other workbooks, LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:new-legacy-write",
@@ -7994,7 +8078,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Comments project and are written natively, and edits to existing comments are rewritten in place. Threaded comments block, as does adding comments to a sheet of a loaded XLSB that has none."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:new-legacy-write",
@@ -8059,12 +8143,40 @@
       "targetFormatId":"",
       "capabilityId":"Excel.Xlsb.Analytics.Pivots",
       "operation":"Read",
-      "state":"Preserved",
+      "state":"Supported",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Existing package parts are preservation-owned. Unsupported cross-format output either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:legacy-import",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
+      "operation":"Read",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::legacy-import",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:legacy-import",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.Sparklines",
+      "operation":"Read",
+      "state":"Supported",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Sparklines::legacy-import",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Sparklines project and are written natively, and can be added, edited and removed in a loaded XLSB. The format stores every color, so a color the group leaves out is written as black."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Calculation.Settings:legacy-import",
@@ -8123,6 +8235,20 @@
       "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
     },
     {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:legacy-import",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Data.ExternalLinks",
+      "operation":"Read",
+      "state":"Supported",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::legacy-import",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
+    },
+    {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-import",
       "packageId":"OfficeIMO.Excel",
       "formatId":"Excel.Xlsb",
@@ -8134,7 +8260,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Query tables, and adding or removing a table in a loaded XLSB, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables can be added to and removed from a loaded XLSB; query tables, and adding, removing or reordering columns of a loaded table, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-import",
@@ -8162,7 +8288,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively for new workbooks; a loaded XLSB keeps them unchanged and updates their sheet references on rename. ChartEx charts, chart edits in a loaded XLSB, and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:legacy-import",
@@ -8176,7 +8302,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and new workbooks write their DrawingML drawing, image, and shape parts natively. A loaded XLSB keeps its drawings unchanged; adding, removing, or editing them, SmartArt, and controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:legacy-import",
@@ -8218,7 +8344,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Conditional::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Office 2010 extension rules are preserved on import and block on generation or edit."
+      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Excel 2010 rules, with their data bar axes, custom icon sets and references to other sheets, are written natively too; a text rule that looks for the text of a cell becomes the same formula rule."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Styles:legacy-import",
@@ -8246,7 +8372,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references and defined names they use. References to other workbooks, LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-import",
@@ -8372,7 +8498,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Comments project and are written natively, and edits to existing comments are rewritten in place. Threaded comments block, as does adding comments to a sheet of a loaded XLSB that has none."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:legacy-import",
@@ -8442,7 +8568,35 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Existing package parts are preservation-owned. Unsupported cross-format output either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:legacy-round-trip-edit",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
+      "operation":"Edit",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::legacy-round-trip-edit",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:legacy-round-trip-edit",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.Sparklines",
+      "operation":"Edit",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Sparklines::legacy-round-trip-edit",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Sparklines project and are written natively, and can be added, edited and removed in a loaded XLSB. The format stores every color, so a color the group leaves out is written as black."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Calculation.Settings:legacy-round-trip-edit",
@@ -8501,6 +8655,20 @@
       "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
     },
     {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:legacy-round-trip-edit",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Data.ExternalLinks",
+      "operation":"Edit",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::legacy-round-trip-edit",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
+    },
+    {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-round-trip-edit",
       "packageId":"OfficeIMO.Excel",
       "formatId":"Excel.Xlsb",
@@ -8512,7 +8680,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Query tables, and adding or removing a table in a loaded XLSB, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables can be added to and removed from a loaded XLSB; query tables, and adding, removing or reordering columns of a loaded table, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-round-trip-edit",
@@ -8540,7 +8708,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively for new workbooks; a loaded XLSB keeps them unchanged and updates their sheet references on rename. ChartEx charts, chart edits in a loaded XLSB, and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:legacy-round-trip-edit",
@@ -8554,7 +8722,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and new workbooks write their DrawingML drawing, image, and shape parts natively. A loaded XLSB keeps its drawings unchanged; adding, removing, or editing them, SmartArt, and controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:legacy-round-trip-edit",
@@ -8596,7 +8764,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Conditional::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Office 2010 extension rules are preserved on import and block on generation or edit."
+      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Excel 2010 rules, with their data bar axes, custom icon sets and references to other sheets, are written natively too; a text rule that looks for the text of a cell becomes the same formula rule."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Styles:legacy-round-trip-edit",
@@ -8624,7 +8792,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references and defined names they use. References to other workbooks, LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-round-trip-edit",
@@ -8750,7 +8918,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Comments project and are written natively, and edits to existing comments are rewritten in place. Threaded comments block, as does adding comments to a sheet of a loaded XLSB that has none."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:legacy-round-trip-edit",
@@ -8820,7 +8988,35 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Existing package parts are preservation-owned. Unsupported cross-format output either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:legacy-round-trip-preserve",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
+      "operation":"Preserve",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::legacy-round-trip-preserve",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:legacy-round-trip-preserve",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Analytics.Sparklines",
+      "operation":"Preserve",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Sparklines::legacy-round-trip-preserve",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Sparklines project and are written natively, and can be added, edited and removed in a loaded XLSB. The format stores every color, so a color the group leaves out is written as black."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Calculation.Settings:legacy-round-trip-preserve",
@@ -8879,6 +9075,20 @@
       "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
     },
     {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:legacy-round-trip-preserve",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Data.ExternalLinks",
+      "operation":"Preserve",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::legacy-round-trip-preserve",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
+    },
+    {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-round-trip-preserve",
       "packageId":"OfficeIMO.Excel",
       "formatId":"Excel.Xlsb",
@@ -8890,7 +9100,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Query tables, and adding or removing a table in a loaded XLSB, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables can be added to and removed from a loaded XLSB; query tables, and adding, removing or reordering columns of a loaded table, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-round-trip-preserve",
@@ -8918,7 +9128,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively for new workbooks; a loaded XLSB keeps them unchanged and updates their sheet references on rename. ChartEx charts, chart edits in a loaded XLSB, and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:legacy-round-trip-preserve",
@@ -8932,7 +9142,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and new workbooks write their DrawingML drawing, image, and shape parts natively. A loaded XLSB keeps its drawings unchanged; adding, removing, or editing them, SmartArt, and controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:legacy-round-trip-preserve",
@@ -8974,7 +9184,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Conditional::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Office 2010 extension rules are preserved on import and block on generation or edit."
+      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Excel 2010 rules, with their data bar axes, custom icon sets and references to other sheets, are written natively too; a text rule that looks for the text of a cell becomes the same formula rule."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Styles:legacy-round-trip-preserve",
@@ -9002,7 +9212,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references and defined names they use. References to other workbooks, LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-round-trip-preserve",
@@ -9128,7 +9338,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Comments project and are written natively, and edits to existing comments are rewritten in place. Threaded comments block, as does adding comments to a sheet of a loaded XLSB that has none."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:legacy-round-trip-preserve",
@@ -9193,12 +9403,40 @@
       "targetFormatId":"Excel",
       "capabilityId":"Excel.Xlsb.Analytics.Pivots",
       "operation":"Convert",
-      "state":"Partial",
+      "state":"Supported",
       "publicApi":"ExcelCompatibilityCatalog.Xlsb",
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Pivots::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Existing package parts are preservation-owned. Unsupported cross-format output either blocks or uses the omission-gated worksheet cell-raster fallback."
+      "limitation":"Pivot tables on worksheet data project and are written natively with their cached records, grouping, filters and styles. OLAP and external sources, consolidated ranges, calculated fields and items, and conditional formatting attached to a pivot block; in a loaded XLSB they stay unchanged."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.SlicersTimelines:legacy-to-modern",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"Excel",
+      "capabilityId":"Excel.Xlsb.Analytics.SlicersTimelines",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.SlicersTimelines::legacy-to-modern",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Slicers and timelines in a loaded XLSB stay unchanged. Writing them from another format either blocks or uses the omission-gated worksheet cell-raster fallback."
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Analytics.Sparklines:legacy-to-modern",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"Excel",
+      "capabilityId":"Excel.Xlsb.Analytics.Sparklines",
+      "operation":"Convert",
+      "state":"Supported",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Analytics.Sparklines::legacy-to-modern",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Sparklines project and are written natively, and can be added, edited and removed in a loaded XLSB. The format stores every color, so a color the group leaves out is written as black."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Calculation.Settings:legacy-to-modern",
@@ -9257,6 +9495,20 @@
       "limitation":"Every filter criterion, including colors, and sort orders by value, color, icon or custom list are written natively. Criteria in a loaded XLSB can be edited while the filter range is unchanged; adding, removing or resizing the filter there blocks."
     },
     {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.ExternalLinks:legacy-to-modern",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"Excel",
+      "capabilityId":"Excel.Xlsb.Data.ExternalLinks",
+      "operation":"Convert",
+      "state":"Supported",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.ExternalLinks::legacy-to-modern",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Links with their cached sheets, names and values project and are written natively, together with the formulas that use them. Removing or reordering the sheets and names of a link in a loaded XLSB blocks."
+    },
+    {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Tables:legacy-to-modern",
       "packageId":"OfficeIMO.Excel",
       "formatId":"Excel.Xlsb",
@@ -9268,7 +9520,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Data.Tables::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Query tables, and adding or removing a table in a loaded XLSB, block."
+      "limitation":"Tables and structured references project and are written natively, and edits to existing tables are rewritten in place. Custom table styles, sort orders and alternative text are kept; formatting set for a header cell through the table is not written while the header row is shown. Tables can be added to and removed from a loaded XLSB; query tables, and adding, removing or reordering columns of a loaded table, block."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Data.Validation:legacy-to-modern",
@@ -9296,7 +9548,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.Charts::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet charts with their styles and colors project and are written natively for new workbooks; a loaded XLSB keeps them unchanged and updates their sheet references on rename. ChartEx charts, chart edits in a loaded XLSB, and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
+      "limitation":"Worksheet charts with their styles and colors project and are written natively, including charts added, edited or removed in a loaded XLSB, and follow a sheet rename. ChartEx charts and generated chart sheets still block or use the cell-raster fallback; imported chart sheets are preserved."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Drawing.ImagesShapes:legacy-to-modern",
@@ -9310,7 +9562,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Drawing.ImagesShapes::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Worksheet drawings project into the editable model, and new workbooks write their DrawingML drawing, image, and shape parts natively. A loaded XLSB keeps its drawings unchanged; adding, removing, or editing them, SmartArt, and controls still block or use the palette-quantized cell-raster fallback."
+      "limitation":"Worksheet drawings project into the editable model, and their DrawingML drawing, image, and shape parts are written natively, including drawings added, edited or removed in a loaded XLSB. SmartArt and new controls still block or use the palette-quantized cell-raster fallback."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Embedded.OleActiveX:legacy-to-modern",
@@ -9352,7 +9604,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formatting.Conditional::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Office 2010 extension rules are preserved on import and block on generation or edit."
+      "limitation":"Cell-value, expression, text, date, top/bottom, average, duplicate, blank and error rules, color scales, data bars and icon sets project and are written natively; edited rules are re-encoded on rewrite. Excel 2010 rules, with their data bar axes, custom icon sets and references to other sheets, are written natively too; a text rule that looks for the text of a cell becomes the same formula rule."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Formatting.Styles:legacy-to-modern",
@@ -9380,7 +9632,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references and defined names they use. References to other workbooks, LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-to-modern",
@@ -9506,7 +9758,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Review.Comments::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Comments project and are written natively, and edits to existing comments are rewritten in place. Threaded comments block, as does adding comments to a sheet of a loaded XLSB that has none."
+      "limitation":"Notes and threaded comments project and are written natively, and can be added, edited and removed in a loaded XLSB. Adding notes to a loaded sheet whose VML drawing holds other objects blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Security.DigitalSignatures:legacy-to-modern",

@@ -132,7 +132,7 @@ public sealed partial class PdfEmbeddedFontFamily {
             System.Collections.Generic.Dictionary<string, FontTableRecord> tables = ReadFontTableDirectory(candidate.Data);
             if (tables.TryGetValue("OS/2", out FontTableRecord os2) && os2.Length >= 8) {
                 int declaredWeight = ReadUInt16(candidate.Data, os2.Offset + 4);
-                if (declaredWeight >= 1 && declaredWeight <= 1000) weight = declaredWeight;
+                if (declaredWeight >= 1 && declaredWeight <= 1000 && (weight != 700 || declaredWeight != 400)) weight = declaredWeight;
                 int widthClass = ReadUInt16(candidate.Data, os2.Offset + 6);
                 double[] stretches = { 0D, 50D, 62.5D, 75D, 87.5D, 100D, 112.5D, 125D, 150D, 200D };
                 if (widthClass >= 1 && widthClass <= 9) stretch = stretches[widthClass];

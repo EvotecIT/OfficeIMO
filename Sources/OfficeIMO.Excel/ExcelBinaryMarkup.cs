@@ -33,7 +33,7 @@ internal static class ExcelBinaryMarkup {
         return false;
     }
 
-    private static readonly string[] TextLeaves = { "formula", "formula1", "formula2", "f", "sqref", "securityDescriptor" };
+    private static readonly string[] TextLeaves = { "formula", "formula1", "formula2", "f", "sqref", "id", "securityDescriptor" };
 
     internal static bool HasUnsupportedFormulaContent(OfficeXmlNode formula) =>
         formula.HasAttributes || HasUnsupportedScalarContent(formula);

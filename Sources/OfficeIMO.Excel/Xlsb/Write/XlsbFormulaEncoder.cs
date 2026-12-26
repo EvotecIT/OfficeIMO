@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// _xlfn. spelling), or null when the target workbook cannot provide that name.</remarks>
         internal static bool TryEncode(string formulaText, LegacyXlsFormulaNameIndex names, int sheetIndex, Func<ushort, ushort>? mapExternal,
             out byte[] formulaPayload, out string? reason, bool arrayFormula = false, byte resultClass = 0,
-            Func<string, uint?>? futureFunctions = null, XlsbTableReferenceIndex? tables = null) {
+            Func<string, uint?>? futureFunctions = null, XlsbTableReferenceIndex? tables = null, XlsbExternalReferences? otherWorkbooks = null) {
             formulaPayload = Array.Empty<byte>();
             reason = null;
             ArgumentNullException.ThrowIfNull(formulaText);
@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 reason = $"Formula syntactic nesting exceeds the supported depth of {MaximumNestingDepth}.";
                 return false;
             }
-            var parser = new XlsbFormulaParser(formulaText, names, sheetIndex, mapExternal, futureFunctions, tables);
+            var parser = new XlsbFormulaParser(formulaText, names, sheetIndex, mapExternal, futureFunctions, tables, otherWorkbooks);
             if (!parser.TryParse(out byte[] biff12Tokens, out byte[] extra, out reason)) return false;
             if (biff12Tokens.Length == 0 || biff12Tokens.Length > MaximumTokenBytes) {
                 reason = "The encoded formula is outside the XLSB formula-token size limit.";

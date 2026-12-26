@@ -99,6 +99,10 @@ public sealed class CodeBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, ISy
     /// <inheritdoc />
     string IMarkdownBlock.RenderMarkdown() {
         string fence = MarkdownFence.BuildSafeFence(Content);
+        if (fence[0] == '`' && InfoString.IndexOf('`') >= 0) {
+            // The text after a backtick fence cannot contain a backtick.
+            fence = new string('~', Math.Max(3, MarkdownFence.LongestRun(Content, '~') + 1));
+        }
 
         StringBuilder sb = new StringBuilder();
         var standaloneAttributes = GetStandaloneRenderedAttributes();
