@@ -221,8 +221,9 @@ internal static class OfficeHiddenDataAssets {
                 }
             } else {
                 OfficeImageMetadata main = OfficeImageMetadata.Read(data);
-                hasExif = main.OriginalExifData is byte[] tiff && LinksOtherDirectories(tiff);
-                foreach (OfficeImageMetadata metadata in IsTiff(data) ? OfficeImageMetadata.ReadTiffPages(data, CancellationToken.None) : new List<OfficeImageMetadata> { main }) {
+                bool isTiff = IsTiff(data);
+                hasExif = isTiff ? OfficeImageMetadata.HasUnlistedTiffMetadata(data, CancellationToken.None) : main.OriginalExifData is byte[] exif && LinksOtherDirectories(exif);
+                foreach (OfficeImageMetadata metadata in isTiff ? OfficeImageMetadata.ReadTiffPages(data, CancellationToken.None) : new List<OfficeImageMetadata> { main }) {
                     Exif(metadata);
                     byte[]? xmp = metadata.XmpProfileData;
                     hasXmp |= xmp != null && !HasOnlyDeclarations(xmp);
@@ -247,7 +248,7 @@ internal static class OfficeHiddenDataAssets {
     /// <summary>Tells a picture format with metadata by its signature, because a picture with damaged metadata is not identified otherwise.</summary>
     private static bool CanHoldMetadata(byte[] data) =>
         OfficeJpegCodec.IsJpeg(data) || OfficeWebpCodec.IsWebp(data) || OfficeProvenanceBinary.HasPrefix(data, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) ||
-        OfficeProvenanceBinary.HasPrefix(data, 0x47, 0x49, 0x46, 0x38) || OfficeProvenanceBinary.HasPrefix(data, 0x49, 0x49, 0x2A, 0x00) || OfficeProvenanceBinary.HasPrefix(data, 0x4D, 0x4D, 0x00, 0x2A);
+        OfficeProvenanceBinary.HasPrefix(data, 0x47, 0x49, 0x46, 0x38) || OfficeTiffCodec.IsTiffOrBigTiff(data);
 
     private static bool IsHeif(byte[] data) => OfficeProvenanceHeif.DetectFormat(data) != OfficeProvenanceAssetFormat.Unknown;
 

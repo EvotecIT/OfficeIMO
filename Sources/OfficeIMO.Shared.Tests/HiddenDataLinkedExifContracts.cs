@@ -63,12 +63,89 @@ public class HiddenDataLinkedExifContracts {
         Assert.Equal(before!.GetPixels(), after!.GetPixels());
     }
 
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    public void PrivateFieldsOfALinkedTiffImageAreReportedAndKept(int page, bool isPrivate) {
+        byte[] source = new byte[] { 0x49, 0x49, 42, 0, 8, 0, 0, 0 }
+            .Concat(TiffPage(8, 158, isPrivate: false, page == 1 ? 308 : 0)).Concat(TiffPage(158, 0, isPrivate: false, page == 2 ? 308 : 0))
+            .Concat(TiffPage(308, 0, isPrivate)).ToArray();
+
+        Assert.Null(Clean(source, out OfficeHiddenDataOutcome? outcome));
+
+        // A smaller version of the picture without private fields is not a finding.
+        Assert.Equal(isPrivate ? OfficeHiddenDataOutcome.Retained : null, outcome);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PrivateFieldsOnALaterBigTiffPageAreReportedAndKept(bool isPrivate) {
+        byte[] source = BigTiff(isPrivate);
+        Assert.True(OfficeRasterImageDecoder.TryDecode(source, out _));
+
+        Assert.Null(Clean(source, out OfficeHiddenDataOutcome? outcome));
+
+        Assert.Equal(isPrivate ? OfficeHiddenDataOutcome.Retained : null, outcome);
+    }
+
+    [Theory]
+    [InlineData(-1)] // 0xFFFFFFFF
+    [InlineData(158)] // Just past the end.
+    [InlineData(157)] // The entry count crosses the end.
+    public void TiffWithADamagedPageLinkIsReportedAndKept(int next) {
+        byte[] source = new byte[] { 0x49, 0x49, 42, 0, 8, 0, 0, 0 }.Concat(TiffPage(8, next, isPrivate: true)).ToArray();
+
+        Assert.Null(Clean(source, out OfficeHiddenDataOutcome? outcome));
+
+        Assert.Equal(OfficeHiddenDataOutcome.Retained, outcome);
+        Assert.Throws<FormatException>(() => OfficeImageMetadata.ReadTiffPages(source, CancellationToken.None));
+    }
+
+    [Fact]
+    public void CleaningATiffPageNeverDamagesTheColorProfileOfAnother() {
+        byte[] first = TiffPage(8, 158, isPrivate: false, extra: (34675, 7, 6, 158 + 142)); // Its profile is the artist of the second page.
+        byte[] source = new byte[] { 0x49, 0x49, 42, 0, 8, 0, 0, 0 }.Concat(first).Concat(TiffPage(158, 0, isPrivate: true)).ToArray();
+
+        Assert.Null(Clean(source, out OfficeHiddenDataOutcome? outcome));
+
+        Assert.Equal(OfficeHiddenDataOutcome.Retained, outcome);
+    }
+
+    /// <summary>Two one-pixel grayscale pages, the second with an optional artist.</summary>
+    private static byte[] BigTiff(bool isPrivate) {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        writer.Write(new byte[] { 0x49, 0x49, 43, 0, 8, 0, 0, 0 });
+        writer.Write(16L);
+        foreach (bool last in new[] { false, true }) {
+            var entries = new List<(int Tag, int Type, long Count, long Value)> {
+                (256, 3, 1, 1), (257, 3, 1, 1), (258, 3, 1, 8), (259, 3, 1, 1), (262, 3, 1, 1), (273, 4, 1, 8), (277, 3, 1, 1), (278, 3, 1, 1), (279, 4, 1, 1)
+            };
+            if (last && isPrivate) entries.Add((315, 2, 6, BitConverter.ToInt64(Encoding.ASCII.GetBytes("Alice\0\0\0"), 0)));
+            long next = stream.Position + 8 + entries.Count * 20 + 8;
+            writer.Write((long)entries.Count);
+            foreach ((int tag, int type, long count, long value) in entries) {
+                writer.Write((ushort)tag);
+                writer.Write((ushort)type);
+                writer.Write(count);
+                writer.Write(value);
+            }
+            writer.Write(last ? 0L : next);
+        }
+        return stream.ToArray();
+    }
+
     /// <summary>A one-pixel grayscale page of 150 bytes, with the pixel and the optional artist after its directory.</summary>
-    private static byte[] TiffPage(int offset, int next, bool isPrivate) {
+    private static byte[] TiffPage(int offset, int next, bool isPrivate, int subDirectory = 0, (int Tag, int Type, int Count, int Value)? extra = null) {
         var entries = new List<(int Tag, int Type, int Count, int Value)> {
             (256, 3, 1, 1), (257, 3, 1, 1), (258, 3, 1, 8), (259, 3, 1, 1), (262, 3, 1, 1), (273, 4, 1, offset + 140), (277, 3, 1, 1), (278, 3, 1, 1), (279, 4, 1, 1)
         };
         if (isPrivate) entries.Add((315, 2, 6, offset + 142));
+        if (subDirectory != 0) entries.Add((330, 4, 1, subDirectory));
+        if (extra != null) entries.Add(extra.Value);
         var page = new List<byte>(BitConverter.GetBytes((ushort)entries.Count));
         foreach ((int tag, int type, int count, int value) in entries) {
             page.AddRange(BitConverter.GetBytes((ushort)tag));
