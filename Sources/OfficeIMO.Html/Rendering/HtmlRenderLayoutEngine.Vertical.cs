@@ -379,22 +379,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         shift = 0D;
         if (GetGroupChildren(visual) is not { } children
             || visual is HtmlRenderEffectGroup effect && !effect.Transform.Equals(OfficeTransform.Identity)) return null;
-        double first = -1D, last = 0D, top = 0D;
-        foreach (double bottom in lineBottoms) {
-            if (first < 0D && visual.Y < bottom - 0.01D) first = top;
-            if (visual.Y + visual.Height > top + 0.01D) last = bottom;
-            top = bottom;
-        }
-        if (first < 0D) return null;
-        shift = first + last;
-        if (Math.Abs(shift - ResolveVerticalLineShift(visual.Y, visual.Height, lineBottoms)) <= 0.01D
-            && !lineBottoms.Any(bottom => bottom > first + 0.01D && bottom < last - 0.01D)) return null;
+        int first = FindVerticalLine(visual.Y + 0.01D, lineBottoms);
+        int last = Math.Min(FindVerticalLine(visual.Y + visual.Height - 0.01D, lineBottoms), lineBottoms.Count - 1);
+        if (first >= last) return null;
+        shift = (first == 0 ? 0D : lineBottoms[first - 1]) + lineBottoms[last];
         CheckCancellation();
         ChargeLayoutOperations(children.Count, "vertical lines of an inline group");
         var moved = new List<HtmlRenderVisual>(children.Count);
         foreach (HtmlRenderVisual child in children) {
             HtmlRenderVisual inner = ReverseVerticalLines(child, lineBottoms, out double innerShift) ?? child;
-            if (ReferenceEquals(inner, child)) innerShift = ResolveVerticalLineShift(child.Y, child.Height, lineBottoms);
+            if (ReferenceEquals(inner, child)) innerShift = ResolveVerticalLineShift(child, lineBottoms);
             moved.Add(inner.Translate(0D, shift - innerShift, child.PaintOrder));
         }
         return CloneGroupWithChildren(visual, moved);
@@ -403,18 +397,31 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Turns the line of a visual where it stands when lines advance to the right.</summary>
     private static OfficeTransform ResolveVerticalLineTransform(HtmlRenderVisual visual, OfficeTransform axisTransform, IReadOnlyList<double>? lineBottoms) {
         if (lineBottoms == null) return axisTransform;
-        return OfficeTransform.RotateDegrees(90D).Then(OfficeTransform.Translate(ResolveVerticalLineShift(visual.Y, visual.Height, lineBottoms), 0D));
+        return OfficeTransform.RotateDegrees(90D).Then(OfficeTransform.Translate(ResolveVerticalLineShift(visual, lineBottoms), 0D));
+    }
+
+    private static double ResolveVerticalLineShift(HtmlRenderVisual visual, IReadOnlyList<double> lineBottoms) {
+        if (visual is not HtmlRenderEffectGroup effect) return ResolveVerticalLineShift(visual.Y, visual.Height, lineBottoms);
+        // An upright box is turned inside its line, so its own height is not the height it takes there.
+        var bounds = effect.Transform.TransformRectangleBounds(effect.X, effect.Y, Math.Max(0.01D, effect.Width), Math.Max(0.01D, effect.Height));
+        return ResolveVerticalLineShift(bounds.Top, bounds.Bottom - bounds.Top, lineBottoms);
     }
 
     /// <summary>The edges of the line around a box added up, which turns the box around the middle of that line.</summary>
     private static double ResolveVerticalLineShift(double y, double height, IReadOnlyList<double> lineBottoms) {
-        double center = y + height / 2D;
-        double top = 0D;
-        foreach (double bottom in lineBottoms) {
-            if (center <= bottom) return top + bottom;
-            top = bottom;
+        int line = FindVerticalLine(y + height / 2D, lineBottoms);
+        return line == lineBottoms.Count ? 2D * y + height : (line == 0 ? 0D : lineBottoms[line - 1]) + lineBottoms[line];
+    }
+
+    /// <summary>Finds the first line that ends at or after a position, or the number of lines when none does.</summary>
+    private static int FindVerticalLine(double position, IReadOnlyList<double> lineBottoms) {
+        int low = 0, high = lineBottoms.Count;
+        while (low < high) {
+            int middle = low + (high - low) / 2;
+            if (lineBottoms[middle] < position) low = middle + 1;
+            else high = middle;
         }
-        return 2D * y + height;
+        return low;
     }
 
     private static double MaximumVerticalSourceRight(IEnumerable<HtmlRenderVisual> visuals) {

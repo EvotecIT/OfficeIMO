@@ -184,6 +184,20 @@ public sealed class HtmlVerticalTextTests {
         Assert.Equal(1600, Paint(rendered).Count(item => item.Visual is HtmlRenderShape shape && shape.Shape.FillColor == OfficeColor.Red));
     }
 
+    [Theory]
+    [InlineData("{0}")]
+    [InlineData("<span style='opacity:0.5'>{0}</span>")]
+    public void HtmlRender_TallUprightBoxStaysInItsLine(string wrapper) {
+        string box = "<span style='display:inline-block;width:10px;height:100px;background:red'></span>";
+        List<Painted> painted = Paint(HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<div style='writing-mode:vertical-lr;height:300px'>a<br>" + string.Format(wrapper, box) + "<br>b<br>c</div>")));
+        double Left(string letter) => painted.Single(item => (item.Visual as HtmlRenderText)?.Text == letter).Bounds.Left;
+        OfficeRectangle upright = Assert.Single(painted, item => item.Visual is HtmlRenderShape shape && shape.Shape.FillColor == OfficeColor.Red).Bounds;
+
+        Assert.Equal(10D, upright.Width, 1);
+        Assert.InRange(upright.Left, Left("a") + 5D, Left("b") - 5D);
+    }
+
     [Fact]
     public void HtmlRender_LinesOfATranslucentSpanKeepTheirOrder() {
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
