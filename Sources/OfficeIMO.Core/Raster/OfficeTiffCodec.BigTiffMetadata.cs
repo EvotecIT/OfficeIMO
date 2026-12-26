@@ -7,14 +7,15 @@ internal static partial class OfficeTiffCodec {
 
     /// <summary>
     /// Copies the first page's profiles, density, orientation and color tags from a BigTIFF file into a small classic TIFF, so that the
-    /// metadata readers need one directory layout. Returns null when the directory is damaged or its values exceed the profile limit.
+    /// metadata readers need one directory layout and apply their own limits to each profile. Returns null when the directory is damaged or
+    /// the copy does not fit in the working memory next to the file and the memory the caller already holds.
     /// </summary>
-    internal static byte[]? CreateClassicMetadata(byte[] bigTiff, CancellationToken cancellationToken) {
+    internal static byte[]? CreateClassicMetadata(byte[] bigTiff, long retainedBytes, CancellationToken cancellationToken) {
         try {
             var layout = new TiffLayout(bigTiff);
             if (!TryCollectMetadata(bigTiff, layout, layout.FirstDirectory, parentTag: 0, cancellationToken, out List<MetadataValue> values)) return null;
             long length = MeasureDirectory(values) + 8L;
-            if (length > OfficeExifProfileCodec.MaxProfileBytes) return null;
+            if (length > OfficeRasterGuards.MaxDecodedBytes - bigTiff.LongLength - retainedBytes) return null;
             var output = new byte[(int)length];
             Buffer.BlockCopy(bigTiff, 0, output, 0, 2);
             OfficeExifProfileCodec.Write(output, 2, 42, 2, layout.LittleEndian);
@@ -28,13 +29,16 @@ internal static partial class OfficeTiffCodec {
         }
     }
 
-    /// <summary>Resets a BigTIFF orientation tag to its default without touching the pixels.</summary>
-    internal static bool TryResetBigTiffOrientation(byte[] bigTiff, CancellationToken cancellationToken) {
+    /// <summary>Locates one tag of a BigTIFF file's first page without copying any value.</summary>
+    internal static bool TryFindBigTiffTag(byte[] bigTiff, int tag, CancellationToken cancellationToken, out int type, out int count, out int valueOffset) {
+        type = count = valueOffset = 0;
         try {
             var layout = new TiffLayout(bigTiff);
             if (!layout.TryReadDirectory(layout.FirstDirectory, cancellationToken, out Dictionary<int, TiffEntry> entries, out _) ||
-                !entries.TryGetValue(274, out TiffEntry orientation) || orientation.Type != 3 || orientation.Count != 1) return false;
-            OfficeExifProfileCodec.Write(bigTiff, orientation.ValueOffset, 1, 2, layout.LittleEndian);
+                !entries.TryGetValue(tag, out TiffEntry entry)) return false;
+            type = entry.Type;
+            count = entry.Count;
+            valueOffset = entry.ValueOffset;
             return true;
         } catch (FormatException) {
             return false;

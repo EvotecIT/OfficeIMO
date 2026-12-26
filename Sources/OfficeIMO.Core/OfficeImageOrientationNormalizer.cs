@@ -38,9 +38,11 @@ internal static class OfficeImageOrientationNormalizer {
             return TryReadJpeg(imageBytes, cancellationToken, out orientation);
         }
         if (OfficeTiffCodec.IsBigTiff(imageBytes)) {
-            byte[]? classic = OfficeTiffCodec.CreateClassicMetadata(imageBytes, cancellationToken);
-            if (classic == null) return false;
-            imageBytes = classic;
+            if (!OfficeTiffCodec.TryFindBigTiffTag(imageBytes, 274, cancellationToken, out int type, out int count, out int offset) || type != 3 || count != 1) return false;
+            int value = ReadUInt16(imageBytes, offset, imageBytes[0] == (byte)'I');
+            if (value < 1 || value > 8) return false;
+            orientation = (OfficeImageOrientation)value;
+            return true;
         }
         return TryReadTiffOrientation(new OfficeByteView(imageBytes), cancellationToken, out orientation);
     }
@@ -87,12 +89,18 @@ internal static class OfficeImageOrientationNormalizer {
             return false;
         }
         byte[] source = imageBytes!;
-        if (!applyEmbeddedOrientation) {
+        // BigTIFF pixels are decoded with the tag ignored; the other formats reset it in a copy.
+        bool ignoreTiffOrientation = !applyEmbeddedOrientation && OfficeTiffCodec.IsBigTiff(source);
+        if (!applyEmbeddedOrientation && !ignoreTiffOrientation) {
             source = CloneWithCancellation(imageBytes!, cancellationToken);
             if (!TryNeutralizeOrientation(source, cancellationToken)) return false;
         }
         if (!OfficeImageReader.TryIdentify(source, null, cancellationToken, out OfficeImageInfo sourceInfo)
-            || !OfficeImagePngConverter.TryConvertToPng(source, cancellationToken, out normalizedPng)) {
+            || !OfficeImagePngConverter.TryConvertToPng(
+                source,
+                new OfficeRasterDecodeOptions { CancellationToken = cancellationToken, IgnoreTiffOrientation = ignoreTiffOrientation },
+                out normalizedPng,
+                out _)) {
             normalizedPng = Array.Empty<byte>();
             return false;
         }
@@ -136,9 +144,7 @@ internal static class OfficeImageOrientationNormalizer {
         cancellationToken.ThrowIfCancellationRequested();
         if (data.Length < 8) return false;
         if (data[0] != 0xFF || data[1] != 0xD8) {
-            return OfficeTiffCodec.IsBigTiff(data)
-                ? OfficeTiffCodec.TryResetBigTiffOrientation(data, cancellationToken)
-                : TryWriteTiffOrientation(data, 0, data.Length);
+            return TryWriteTiffOrientation(data, 0, data.Length);
         }
         int offset = 2;
         bool inScan = false;

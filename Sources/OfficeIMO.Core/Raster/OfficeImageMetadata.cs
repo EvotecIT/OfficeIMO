@@ -164,8 +164,10 @@ public sealed partial class OfficeImageMetadata {
 
     internal static OfficeImageMetadata ReadIdentified(byte[] encodedBytes, OfficeImageFormat format, long retainedBytes, CancellationToken cancellationToken) {
         if (format == OfficeImageFormat.Tiff && OfficeTiffCodec.IsBigTiff(encodedBytes)) {
+            byte[] classic = OfficeTiffCodec.CreateClassicMetadata(encodedBytes, retainedBytes, cancellationToken) ??
+                throw new FormatException("The BigTIFF metadata is damaged or exceeds the managed working-set limit.");
             retainedBytes = checked(retainedBytes + encodedBytes.LongLength);
-            encodedBytes = OfficeTiffCodec.CreateClassicMetadata(encodedBytes, cancellationToken) ?? throw new FormatException("The BigTIFF metadata is damaged or exceeds the profile-size limit.");
+            encodedBytes = classic;
         }
         OfficeImageMetadataSnapshot snapshot = OfficeImageMetadataInspector.Inspect(encodedBytes, format, retainedBytes, cancellationToken);
         var metadata = new OfficeImageMetadata();

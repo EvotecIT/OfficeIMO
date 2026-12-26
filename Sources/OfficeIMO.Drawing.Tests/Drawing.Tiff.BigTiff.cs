@@ -57,6 +57,53 @@ public sealed class BigTiffTests {
         Assert.Throws<NotSupportedException>(() => OfficeImageMetadata.Apply(encoded, OfficeImageMetadata.Read(encoded)));
     }
 
+    [Fact]
+    public void ProfilesLargerThanTheLimitTogetherAreStillRead() {
+        const int size = 9 * 1024 * 1024;
+        byte[] encoded = AddTags(Read("profiles.tif"), (700, size), (33723, size));
+
+        OfficeImageMetadata metadata = OfficeImageMetadata.Read(encoded);
+
+        AssertProfiles(metadata);
+        Assert.Equal(size, metadata.XmpProfile!.Length);
+        Assert.Equal(size, metadata.IptcProfile!.Length);
+    }
+
+    [Fact]
+    public void UnreadableMetadataStillReportsTheColorProfileAndOrientation() {
+        // Three tags share one 80 MiB value, so a copy of the metadata cannot fit in the working memory.
+        const int size = 80 * 1024 * 1024;
+        byte[] encoded = AddTags(Read("profiles.tif"), (700, size), (33723, -size), (33432, -size));
+
+        OfficeImageMetadataSnapshot snapshot = OfficeImageMetadataInspector.Inspect(encoded, OfficeImageFormat.Tiff);
+        Assert.True(snapshot.HasColorRenderingMetadata);
+        Assert.True((snapshot.Kinds & OfficeImageMetadataKinds.Icc) != 0);
+        Assert.True(OfficeImageOrientationNormalizer.TryRead(encoded, out OfficeImageOrientation orientation));
+        Assert.Equal(OfficeImageOrientation.Rotate90Clockwise, orientation);
+    }
+
+    [Fact]
+    public void ColorProfileOverTheCallerLimitIsReportedAsPresent() {
+        byte[]? profile = OfficeImageMetadataInspector.ReadIccProfile(Read("profiles.tif"), OfficeImageFormat.Tiff, 100, CancellationToken.None, out bool hasProfile);
+
+        Assert.Null(profile);
+        Assert.True(hasProfile);
+    }
+
+    [Fact]
+    public void IgnoringTheOrientationKeepsPixelsThatShareItsBytes() {
+        byte[] encoded = Read("profiles.tif");
+        int orientation = FindEntry(encoded, 274) + 12, strip = FindEntry(encoded, 273) + 12;
+        BitConverter.GetBytes((uint)orientation).CopyTo(encoded, strip);
+        Array.Resize(ref encoded, Math.Max(encoded.Length, orientation + Width * Height * 3));
+
+        Assert.True(OfficeImageOrientationNormalizer.TryNormalizeToPng(encoded, applyEmbeddedOrientation: false, out byte[] png, out _));
+
+        OfficeRasterImage image = OfficeRasterImage.Load(png);
+        Assert.Equal((Width, Height), (image.Width, image.Height));
+        Assert.Equal(6, image.GetPixel(0, 0).R);
+    }
+
     [Theory]
     [InlineData(4)]  // offset size
     [InlineData(8)]  // first directory
@@ -68,6 +115,41 @@ public sealed class BigTiffTests {
         for (int index = 0; index < (position == 4 ? 2 : 8); index++) encoded[target + index] = 0xFF;
 
         Assert.Throws<InvalidDataException>(() => OfficeRasterFrames.Load(encoded));
+    }
+
+    // Moves the first directory to the end of the file with more BYTE tags. A negative length reuses the previous tag's value.
+    private static byte[] AddTags(byte[] encoded, params (int Tag, int Length)[] tags) {
+        int directory = checked((int)BitConverter.ToUInt64(encoded, 8)), count = checked((int)BitConverter.ToUInt64(encoded, directory));
+        var entries = Enumerable.Range(0, count).Select(index => encoded.AsSpan(directory + 8 + index * 20, 20).ToArray()).ToList();
+        int end = encoded.Length, valueOffset = 0;
+        foreach ((int tag, int length) in tags) {
+            if (length > 0) {
+                valueOffset = end;
+                end += length;
+            }
+            var entry = new byte[20];
+            BitConverter.GetBytes((ushort)tag).CopyTo(entry, 0);
+            BitConverter.GetBytes((ushort)1).CopyTo(entry, 2);
+            BitConverter.GetBytes((long)Math.Abs(length)).CopyTo(entry, 4);
+            BitConverter.GetBytes((long)valueOffset).CopyTo(entry, 12);
+            entries.Add(entry);
+        }
+        var result = new byte[end + 16 + entries.Count * 20];
+        encoded.CopyTo(result, 0);
+        BitConverter.GetBytes((long)end).CopyTo(result, 8);
+        BitConverter.GetBytes((long)entries.Count).CopyTo(result, end);
+        int position = end + 8;
+        foreach (byte[] entry in entries.OrderBy(entry => BitConverter.ToUInt16(entry, 0))) {
+            entry.CopyTo(result, position);
+            position += 20;
+        }
+        return result;
+    }
+
+    private static int FindEntry(byte[] encoded, int tag) {
+        int entry = checked((int)BitConverter.ToUInt64(encoded, 8)) + 8;
+        while (BitConverter.ToUInt16(encoded, entry) != tag) entry += 20;
+        return entry;
     }
 
     private static void AssertProfiles(OfficeImageMetadata metadata) {

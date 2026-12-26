@@ -21,8 +21,13 @@ internal static partial class OfficeImageMetadataInspector {
         cancellationToken.ThrowIfCancellationRequested();
         var snapshot = new OfficeImageMetadataSnapshot();
         if (format == OfficeImageFormat.Tiff && OfficeTiffCodec.IsBigTiff(data)) {
-            byte[]? classic = OfficeTiffCodec.CreateClassicMetadata(data, cancellationToken);
-            if (classic == null) return snapshot;
+            byte[]? classic = OfficeTiffCodec.CreateClassicMetadata(data, retainedManagedBytes, cancellationToken);
+            if (classic == null) {
+                // Metadata that cannot be read may still change the colors, so callers that need plain sRGB must not accept the file.
+                if (OfficeTiffCodec.TryFindBigTiffTag(data, 34675, cancellationToken, out _, out _, out _)) snapshot.Kinds |= OfficeImageMetadataKinds.Icc;
+                snapshot.HasColorRenderingMetadata = true;
+                return snapshot;
+            }
             data = classic;
         }
         if (OfficeImageOrientationNormalizer.TryRead(data, cancellationToken, out OfficeImageOrientation orientation)) {
