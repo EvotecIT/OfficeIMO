@@ -69,10 +69,10 @@ public sealed class ImageMetadataRemovalTests {
             case "jpeg-appended": return Join(Clean(output), secret);
             case "png-unknown-chunk": {
                 byte[] png = Clean(output), chunk = Join(Encoding.ASCII.GetBytes("prVt"), secret);
-                return Join(png[..33], BigEndian(secret.Length), chunk, BigEndian((int)Crc(chunk)), png[33..]);
+                return Join(Part(png, 0, 33), BigEndian(secret.Length), chunk, BigEndian((int)Crc(chunk)), Part(png, 33, png.Length));
             }
             case "webp-unknown-chunk": {
-                byte[] webp = Clean(output), image = webp[12..];
+                byte[] webp = Clean(output), image = Part(webp, 12, webp.Length);
                 Assert.Equal("VP8L", Encoding.ASCII.GetString(image, 0, 4));
                 byte[] body = Join(Encoding.ASCII.GetBytes("WEBPVP8X"), BitConverter.GetBytes(10), [0, 0, 0, 0, 7, 0, 0, 7, 0, 0], image,
                     Encoding.ASCII.GetBytes("PRIV"), BitConverter.GetBytes(secret.Length), secret);
@@ -89,7 +89,7 @@ public sealed class ImageMetadataRemovalTests {
                 byte[] extension = carrier == "gif-application"
                     ? Join([0x21, 0xFF, 11], Encoding.ASCII.GetBytes("PRIVATE 1.0"), [(byte)secret.Length], secret, [0])
                     : Join([0x21, 0x01, 12], new byte[12], [(byte)secret.Length], secret, [0]);
-                return Join(gif[..^1], extension, [0x3B]);
+                return Join(Part(gif, 0, gif.Length - 1), extension, [0x3B]);
         }
     }
 
@@ -125,7 +125,7 @@ public sealed class ImageMetadataRemovalTests {
         }).Bytes;
 
     private static byte[] InsertSegment(byte[] jpeg, byte marker, byte[] payload) =>
-        Join(jpeg[..2], [0xFF, marker, (byte)((payload.Length + 2) >> 8), (byte)(payload.Length + 2)], payload, jpeg[2..]);
+        Join(Part(jpeg, 0, 2), [0xFF, marker, (byte)((payload.Length + 2) >> 8), (byte)(payload.Length + 2)], payload, Part(jpeg, 2, jpeg.Length));
 
     private static byte[] BigEndian(int value) => [(byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value];
 
@@ -137,6 +137,8 @@ public sealed class ImageMetadataRemovalTests {
         }
         return ~crc;
     }
+
+    private static byte[] Part(byte[] bytes, int start, int end) => bytes.Skip(start).Take(end - start).ToArray();
 
     private static byte[] Join(params byte[][] parts) => parts.SelectMany(part => part).ToArray();
 }
