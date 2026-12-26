@@ -684,7 +684,7 @@ namespace OfficeIMO.PowerPoint {
                 HorizontalAxisMinorTickMark = horizontalMinorTickMark,
                 VerticalAxisMinorTickMark = verticalMinorTickMark,
                 CategoryAxisNumberFormat = forDataUpdate ? null :
-                    OfficeOpenXmlChartSeriesReader.ReadCategoryAxisNumberFormat(logicalCategoryAxis),
+                    OfficeOpenXmlChartCategoryDetails.ReadNumberFormat(logicalCategoryAxis),
                 CategoryAxisOrientationSpecified = categoryAxisIsCategorical &&
                     logicalCategoryAxis.Child(CNs, "scaling").Child(CNs, "orientation").Exists,
                 DataLabelSeriesIndexes = labeledSeries,

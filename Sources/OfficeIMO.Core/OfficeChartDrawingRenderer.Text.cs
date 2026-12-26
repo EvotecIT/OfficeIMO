@@ -381,12 +381,13 @@ public static partial class OfficeChartDrawingRenderer {
         return Math.Max(1, Math.Min(count, (int)Math.Floor(width / itemWidth)));
     }
 
-    private static void AddCategoryAxisLabels(OfficeDrawing drawing, IReadOnlyList<string> categories, double plotLeft, double labelY, double plotWidth, OfficeChartStyle style, OfficeChartLayout layout, bool onTickMarks = false) {
+    private static void AddCategoryAxisLabels(OfficeDrawing drawing, IReadOnlyList<string> categories, double plotLeft, double labelY, double plotWidth, OfficeChartStyle style, OfficeChartLayout layout, bool onTickMarks = false,
+        Func<int, double>? raise = null) {
         if (categories.Count == 0) {
             return;
         }
 
-        int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaxCategoryAxisLabels));
+        int stride = GetCategoryLabelStride(categories.Count, horizontalBars: false, layout);
         double slot = plotWidth / categories.Count;
         if (layout.PreventLabelOverlap) {
             // Thin the labels only when the widest one would not fit its step. Comparing with
@@ -416,31 +417,37 @@ public static partial class OfficeChartDrawingRenderer {
             double centerX = onTickMarks
                 ? GetCategoryPointX(plotLeft, categories.Count > 1 ? plotWidth / (categories.Count - 1) : 0D, i, categories.Count, layout)
                 : GetCategorySlotCenterX(plotLeft, slot, i, categories.Count, layout);
-            AddChartText(drawing, label, centerX - labelWidth / 2D, labelY, labelWidth, GetAxisLabelBoxHeight(layout), layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, OfficeAlignment.Center, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
+            AddChartText(drawing, label, centerX - labelWidth / 2D, labelY - (raise?.Invoke(i) ?? 0D), labelWidth, GetAxisLabelBoxHeight(layout), layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, OfficeAlignment.Center, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
     }
 
-    private static void AddHorizontalCategoryAxisLabels(OfficeDrawing drawing, IReadOnlyList<string> categories, double plotTop, double plotHeight, double labelLeft, double labelWidth, OfficeAlignment alignment, OfficeChartStyle style, OfficeChartLayout layout) {
+    private static void AddHorizontalCategoryAxisLabels(OfficeDrawing drawing, IReadOnlyList<string> categories, double plotTop, double plotHeight, double labelLeft, double labelWidth, OfficeAlignment alignment, OfficeChartStyle style, OfficeChartLayout layout,
+        bool onTickMarks, OfficeChartCategoryLevels? joinedLevels) {
         if (categories.Count == 0) {
             return;
         }
 
-        int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaxHorizontalCategoryAxisLabels));
-        bool onTickMarks = layout.CategoryPointsOnTickMarks && categories.Count > 1;
+        int stride = GetCategoryLabelStride(categories.Count, horizontalBars: true, layout);
         double slot = plotHeight / (onTickMarks ? categories.Count - 1 : categories.Count);
         if (layout.PreventLabelOverlap) {
-            stride = EnsureLabelStride(stride, slot, 10D + 2D);
+            stride = EnsureLabelStride(stride, slot, layout.PlotDetails?.OfficeAxisSteps == true ? LeastLabelDistance * layout.AxisLabelFontSize.ToPoints() : 10D + 2D);
         }
 
         for (int i = 0; i < categories.Count; i += stride) {
             string label = FormatCategoryAxisLabel(categories[i], layout);
-            if (string.IsNullOrWhiteSpace(label)) {
+            IReadOnlyList<string>? joinedNames = joinedLevels == null ? null : GetJoinedNames(label, i, joinedLevels, slot, layout);
+            if (joinedNames == null ? string.IsNullOrWhiteSpace(label) : joinedNames.Count == 0) {
                 continue;
             }
 
             int categorySlot = GetHorizontalBarCategorySlotIndex(i, categories.Count, layout);
             double centerY = plotTop + slot * categorySlot + (onTickMarks ? 0D : slot / 2D);
             double labelHeight = GetAxisLabelBoxHeight(layout);
+            if (joinedNames != null) {
+                AddLabelLines(drawing, joinedNames, labelLeft, centerY - (labelHeight + (joinedNames.Count - 1) * GetLabelLineHeight(layout)) / 2D, labelWidth,
+                    style.MutedTextColor, style, layout, alignment);
+                continue;
+            }
             AddChartText(drawing, label, labelLeft, centerY - labelHeight / 2D, labelWidth, labelHeight, layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
     }
@@ -694,7 +701,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static string FormatAxisValue(double value, OfficeChartLayout layout, bool percentDefault, string? numberFormat = null, double? displayUnitDivisor = null) {
         double displayValue = displayUnitDivisor.HasValue ? value / displayUnitDivisor.Value : value;
-        if (TryFormatDataLabelValue(displayValue, numberFormat ?? layout.AxisNumberFormat, out string? formatted)) {
+        if (TryFormatDataLabelValue(displayValue, numberFormat ?? layout.AxisNumberFormat, out string? formatted, layout.PlotDetails?.Date1904 == true)) {
             return formatted!;
         }
 
@@ -723,7 +730,7 @@ public static partial class OfficeChartDrawingRenderer {
 
         if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(label, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out double value))
             return label;
-        return TryFormatDataLabelValue(value, layout.CategoryAxisNumberFormat, out string? formatted)
+        return TryFormatDataLabelValue(value, layout.CategoryAxisNumberFormat, out string? formatted, layout.PlotDetails?.Date1904 == true)
             ? formatted!
             : label;
     }
@@ -741,7 +748,8 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         if (layout.ShowDataLabelValues) {
-            parts.Add(FormatDataLabelValue(value, layout.DataLabelNumberFormat));
+            parts.Add(TryFormatDataLabelValue(value, layout.DataLabelNumberFormat, out string? text, layout.PlotDetails?.Date1904 == true)
+                ? text! : FormatDataLabelValue(value, layout.DataLabelNumberFormat));
         }
 
         if (layout.ShowDataLabelPercentages) {
@@ -786,7 +794,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     // Chart caches hold spreadsheet values, so labels use the spreadsheet cell formatter: sections and
     // conditions, colour and currency tags, fractions, exponents, and 1900-system dates and times.
-    private static bool TryFormatDataLabelValue(double value, string? numberFormat, out string? formatted) {
+    private static bool TryFormatDataLabelValue(double value, string? numberFormat, out string? formatted, bool date1904 = false) {
         formatted = null;
         if (string.IsNullOrWhiteSpace(numberFormat) ||
             string.Equals(numberFormat, "General", StringComparison.OrdinalIgnoreCase) ||
@@ -796,7 +804,7 @@ public static partial class OfficeChartDrawingRenderer {
             return false;
         }
 
-        formatted = OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatSerialValue(value, numberFormat, LabelCulture);
+        formatted = OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatSerialValue(value, numberFormat, LabelCulture, date1904);
         return formatted != null;
     }
 

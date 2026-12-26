@@ -4,14 +4,9 @@ namespace OfficeIMO.Email.Store;
 [PowerForge.Fluent.Fluent]
 public sealed class EmailConversationGraphOptions {
 
-    /// <summary>Optional typed folder scope. Null scans every folder.</summary>
-    public EmailStoreFolderId? FolderId { get; set; }
-    /// <summary>Whether descendants of the selected folder are included.</summary>
-    public bool IncludeDescendants { get; set; } = true;
-    /// <summary>Whether folder-associated information items are included.</summary>
-    public bool IncludeAssociatedItems { get; set; }
-    /// <summary>Whether indexed items missing from folder contents tables are included.</summary>
-    public bool IncludeOrphanedItems { get; set; } = true;
+    /// <summary>Items to connect. The default covers every folder and orphaned items, and the folders below a chosen folder.</summary>
+    public EmailStoreScope Scope { get; set; } = new EmailStoreScope { IncludeDescendants = true, IncludeOrphanedItems = true };
+
     /// <summary>
     /// Whether otherwise unconnected items may be related by exact conversation topic or normalized subject.
     /// Such links are always marked heuristic.
@@ -20,7 +15,7 @@ public sealed class EmailConversationGraphOptions {
     /// <summary>Whether meeting Global Object IDs and task Global IDs form strong related-item links.</summary>
     public bool IncludeMeetingAndTaskLinks { get; set; } = true;
     /// <summary>Whether an unreadable item is diagnosed and retained as a summary-only graph node.</summary>
-    public bool ContinueOnItemError { get; set; } = true;
+    public bool ContinueOnError { get; set; } = true;
     /// <summary>Maximum items scanned. The builder probes one additional reference to report truncation.</summary>
     public int MaxItems { get; set; } = 100000;
     /// <summary>Maximum distinct graph edges.</summary>
@@ -28,15 +23,14 @@ public sealed class EmailConversationGraphOptions {
     /// <summary>Maximum Message-ID values decoded from one References field.</summary>
     public int MaxReferencesPerItem { get; set; } = 256;
     /// <summary>Per-item decoded-property byte cap for selective metadata reads.</summary>
-    public long MaxDecodedPropertyBytesPerItem { get; set; } = 4L * 1024L * 1024L;
+    public long MaxDecodedPropertyBytes { get; set; } = 4L * 1024L * 1024L;
 
     internal EmailConversationGraphOptions Validated() {
-        if (FolderId.HasValue && FolderId.Value.IsEmpty) throw new ArgumentException(
-            "A folder scope cannot be empty.", nameof(FolderId));
+        EmailStoreScope.Require(Scope, "A conversation graph");
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxEdges);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxReferencesPerItem);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDecodedPropertyBytesPerItem);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDecodedPropertyBytes);
         return this;
     }
 

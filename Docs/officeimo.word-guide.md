@@ -1348,8 +1348,8 @@ several series. Nonstandard axis arrangements,
 title shape fills or unsupported legend fills,
 manual axis-title layouts, unsupported numeric formats, and nondefault bar spacing
 require a richer projection and return false. Analytical overlays, empty, unequal or nonnumeric value caches,
-time-scaled date axes, inverted negative bars, unresolved native style presets, per-entry legend text,
-multiline, rotated or aligned text layouts, chart data tables, hierarchical categories, visible secondary category axes,
+inverted patterns and gradients, unresolved native style presets, per-entry legend text,
+multiline, rotated or aligned text layouts, hierarchical categories of radial charts, visible secondary category axes,
 category-label skipping, offsets or non-centered alignment, rounded chart frames, non-box bar shapes,
 bar connector lines, chart drawing overlays, nondefault cross-between geometry, and nonidentity Word color-scheme mappings also reject projection. Visible-only
 charts reject hidden rows or columns in their referenced workbook ranges; unrelated hidden cells do not affect the snapshot. Literal charts remain supported.

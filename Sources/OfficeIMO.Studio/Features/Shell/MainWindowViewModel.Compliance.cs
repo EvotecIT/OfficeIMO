@@ -10,13 +10,16 @@ public sealed partial class MainWindowViewModel {
     private long _complianceRevision = -1;
 
     public IReadOnlyList<ComplianceProfileChoice> ComplianceProfiles { get; } = [
+        new(PdfComplianceProfile.PdfA1B, "PDF/A-1b"),
         new(PdfComplianceProfile.PdfA2B, "PDF/A-2b"),
         new(PdfComplianceProfile.PdfA2U, "PDF/A-2u"),
         new(PdfComplianceProfile.PdfA3B, "PDF/A-3b"),
         new(PdfComplianceProfile.PdfA4, "PDF/A-4"),
         new(PdfComplianceProfile.PdfUa1, "PDF/UA-1"),
         new(PdfComplianceProfile.PdfUa2, "PDF/UA-2"),
-        new(PdfComplianceProfile.PdfX4, "PDF/X-4")
+        new(PdfComplianceProfile.PdfX3, "PDF/X-3"),
+        new(PdfComplianceProfile.PdfX4, "PDF/X-4"),
+        new(PdfComplianceProfile.PdfX6, "PDF/X-6")
     ];
 
     [ObservableProperty]

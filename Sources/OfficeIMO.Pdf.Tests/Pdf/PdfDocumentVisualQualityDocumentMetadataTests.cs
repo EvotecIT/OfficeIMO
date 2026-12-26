@@ -611,7 +611,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(PdfComplianceProfile.PdfA3U, clone.ComplianceProfile);
         Assert.True(clone.IncludeXmpMetadata);
         Assert.True(clone.IncludeStandardFontToUnicodeMaps);
-        Assert.Contains("PDF compliance profile must be None", invalidException.Message, StringComparison.Ordinal);
+        Assert.Equal(nameof(PdfCreateOptions.ComplianceProfile), invalidException.ParamName);
     }
 
     [Fact]

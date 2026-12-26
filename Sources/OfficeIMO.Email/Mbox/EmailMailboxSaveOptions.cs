@@ -15,14 +15,14 @@ public sealed class EmailMailboxSaveOptions : OfficeOutputOptions {
     public EmailSaveOptions MessageOptions { get; set; } = new EmailSaveOptions();
 
     /// <summary>Escaping convention to write. Defaults to <see cref="MboxVariant.Mboxrd"/>; <see cref="MboxVariant.Auto"/> is for reading only.</summary>
-    public MboxVariant Variant { get; set; } = MboxVariant.Mboxrd;
+    public MboxVariant MboxVariant { get; set; } = MboxVariant.Mboxrd;
 
     /// <summary>Creates an independent copy, including the message settings.</summary>
     public EmailMailboxSaveOptions Clone() => (EmailMailboxSaveOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new EmailMailboxSaveOptions { MessageOptions = MessageOptions?.Clone()!, Variant = Variant };
+        var copy = new EmailMailboxSaveOptions { MessageOptions = MessageOptions?.Clone()!, MboxVariant = MboxVariant };
         CopyOutputOptionsTo(copy);
         return copy;
     }
@@ -30,7 +30,7 @@ public sealed class EmailMailboxSaveOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override void ValidateCore() {
         RejectCulture("Mailbox");
-        ValidateVariant(Variant, nameof(Variant));
+        ValidateVariant(MboxVariant, nameof(MboxVariant));
         ArgumentNullException.ThrowIfNull(MessageOptions, nameof(MessageOptions));
         MessageOptions.Validate();
     }

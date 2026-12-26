@@ -20,7 +20,7 @@ public sealed class PstRecipientPropertyTests {
                 writer.Complete();
             }
 
-            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using EmailStore session = EmailStore.Open(path);
             IList<EmailRecipient> recipients = session.ReadItem(Assert.Single(session.EnumerateItems())).Document.RecipientList;
             Assert.Collection(recipients,
                 recipient => {

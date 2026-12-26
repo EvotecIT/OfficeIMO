@@ -18,7 +18,7 @@ Inspection reports component roles without requiring a readable Full Details fil
 using OfficeIMO.Email.AddressBook;
 
 OfflineAddressBookDiscoveryReport inventory =
-    OfflineAddressBookInspector.Inspect(@"C:\Users\me\AppData\Local\Microsoft\Outlook\Offline Address Books");
+    OfflineAddressBook.Discover(@"C:\Users\me\AppData\Local\Microsoft\Outlook\Offline Address Books");
 
 foreach (OfflineAddressBookFileInfo file in inventory.Files) {
     Console.WriteLine($"{file.Format}: {file.Length:N0} bytes; entries={file.CanEnumerateEntries}");
@@ -32,7 +32,7 @@ Directory discovery is deterministic, bounded by file count and depth, and does 
 Opening a directory creates one list descriptor per readable Full Details component. Records are opened and decoded as the caller enumerates them:
 
 ```csharp
-using OfflineAddressBookSession session = OfflineAddressBookSession.Open("Offline Address Books");
+using OfflineAddressBook session = OfflineAddressBook.Open("Offline Address Books");
 
 foreach (OfflineAddressBookEntryReference reference in session.EnumerateEntryReferences(
     new OfflineAddressBookEnumerationOptions { MaxEntries = 1_000 })) {
@@ -57,7 +57,7 @@ do {
             new[] { "engineering", "example.test" },
             fields: OfflineAddressBookSearchFields.Organization |
                     OfflineAddressBookSearchFields.Addresses,
-            matchMode: OfflineAddressBookSearchMatchMode.AllTerms,
+            matchMode: EmailSearchMatchMode.AllTerms,
             maxEntriesScanned: 50_000,
             maxResults: 250,
             resumeFrom: checkpoint));
@@ -69,7 +69,7 @@ do {
 } while (checkpoint != null);
 ```
 
-Queries can filter one address list or projected object type and search names, addresses, organization, phones, postal fields, comments, and membership. Term count, term length, per-entry searchable characters, records scanned, matches, progress interval, and error handling are explicit.
+Queries can filter one address list or projected object type and search names, addresses, organization, phones, postal fields, comments, and membership. Term count, term length, per-entry searchable characters, records scanned, matches, and error handling are explicit.
 
 Checkpoints belong to the same session snapshot and query scope. Reopen the session if Outlook replaces a source component.
 

@@ -64,10 +64,10 @@ internal static partial class PdfComplianceAnalyzer {
         PdfComplianceReadinessReport combinedReadiness = CombineReadiness(readiness, artifactReadiness);
         PdfExternalValidationResult[] validationSnapshot = SnapshotExternalValidations(externalValidations);
         PdfComplianceProfile? invoiceArchivalProfile = null;
-        if (IsElectronicInvoice(readiness.Profile)) {
+        if (readiness.Profile.IsElectronicInvoice()) {
             PdfXmpMetadataInfo? xmp = PdfInspector.Inspect(artifact, readOptions).XmpMetadata;
             if (xmp?.PdfAPart is int part)
-                invoiceArchivalProfile = PdfDocument.MapPdfAProfile(part, xmp.PdfAConformance?.Trim().ToUpperInvariant() ?? string.Empty);
+                invoiceArchivalProfile = PdfComplianceProfileFacts.FindPdfA(part, xmp.PdfAConformance?.Trim().ToUpperInvariant() ?? string.Empty);
         }
         return new PdfComplianceProofReport(
             combinedReadiness,
@@ -133,7 +133,7 @@ internal static partial class PdfComplianceAnalyzer {
         Guard.ComplianceProfile(profile, nameof(profile));
 
         var validators = new List<PdfExternalValidatorKind>();
-        if (IsPdfA(profile) || IsElectronicInvoice(profile)) {
+        if (profile.IsPdfA() || profile.IsElectronicInvoice()) {
             validators.Add(PdfExternalValidatorKind.VeraPdf);
         }
 
@@ -142,11 +142,11 @@ internal static partial class PdfComplianceAnalyzer {
             validators.Add(PdfExternalValidatorKind.PdfUaValidator);
         }
 
-        if (IsElectronicInvoice(profile)) {
+        if (profile.IsElectronicInvoice()) {
             validators.Add(PdfExternalValidatorKind.Mustang);
         }
 
-        if (IsPdfX(profile)) {
+        if (profile.IsPdfX()) {
             validators.Add(PdfExternalValidatorKind.PdfXValidator);
         }
 

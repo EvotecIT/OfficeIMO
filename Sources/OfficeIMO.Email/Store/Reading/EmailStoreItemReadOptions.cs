@@ -18,7 +18,7 @@ public sealed class EmailStoreItemReadOptions {
 
     /// <summary>
     /// Optional per-read cap for decoded property bytes. Backends may narrow this further and never widen
-    /// <see cref="EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem"/>.
+    /// <see cref="EmailStoreReaderOptions.MaxDecodedPropertyBytes"/>.
     /// </summary>
     public long? MaxDecodedPropertyBytes { get; set; }
 

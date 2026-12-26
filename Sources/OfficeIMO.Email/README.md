@@ -65,10 +65,10 @@ file, or when a folder mixes messages, mailboxes, calendars and contacts:
 ```csharp
 using OfficeIMO.Email.Data;
 
-using EmailDataOpenResult file = EmailDataArtifact.Open("unknown-file");
+using EmailDataArtifact file = EmailDataArtifact.Open("unknown-file");
 
 Console.WriteLine(file.Kind switch {
-    EmailDataArtifactKind.EmailDocument => $"Message: {file.EmailDocument!.Subject}",
+    EmailDataArtifactKind.EmailDocument => $"Message: {file.Email!.Subject}",
     EmailDataArtifactKind.Store => $"Mailbox with {file.Store!.Folders.Count} folders",
     EmailDataArtifactKind.Calendar => $"Calendar with {file.Calendar!.GetComponents("VEVENT").Count()} events",
     EmailDataArtifactKind.Contact => $"{file.Contact!.Cards.Count} contacts",
@@ -136,36 +136,36 @@ foreach (EmailDiagnostic diagnostic in report.NativeDiagnostics)
 
 ### Open, search and export a mailbox
 
-`EmailStoreSession.Open` reads PST, OST, mbox, Notes NSF, Outlook for Mac OLM, Outlook Express DBX, Zimbra TGZ, Maildir and
+`EmailStore.Open` reads PST, OST, mbox, Notes NSF, Outlook for Mac OLM, Outlook Express DBX, Zimbra TGZ, Maildir and
 Apple Mail folders. The file is not changed:
 
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession mailbox = EmailStoreSession.Open("archive.pst");
+using EmailStore mailbox = EmailStore.Open("archive.pst");
 
 foreach (EmailStoreFolderInfo folder in mailbox.Folders)
     Console.WriteLine($"{folder.Name}: {folder.ItemCount} items");
 
-EmailStoreSearchReport found = mailbox.Search(new EmailStoreQuery(subjectContains: "invoice"));
+EmailStoreSearchReport found = mailbox.Search(new EmailStoreQuery { SubjectContains = "invoice" });
 foreach (EmailStoreSearchResult match in found.Results)
     Console.WriteLine($"{match.Summary.ReceivedAt:d} {match.Summary.From}: {match.Summary.Subject}");
 ```
 
 `mailbox.ReadItem(match.Reference).Document` is the complete message, an ordinary `EmailDocument`. A search stops at its limits:
-`found.IsComplete` tells whether it saw the whole mailbox. `SearchContent` also looks in bodies and attachment names.
+`found.IsComplete` tells whether it saw the whole mailbox. Add `Terms` to the query to look in bodies and attachment names too.
 
 Export every message to its own file, or turn the mailbox into a PST:
 
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession mailbox = EmailStoreSession.Open("archive.mbox");
+using EmailStore mailbox = EmailStore.Open("archive.mbox");
 
 EmailStoreExportReport export = mailbox.SaveAsMessages("exported-mail");
 Console.WriteLine($"{export.SucceededCount} exported, {export.FailedCount} failed");
 
-EmailStorePstConversionReport converted = mailbox.SaveAsPst("converted.pst");
+EmailStorePstExportReport converted = mailbox.SaveAsPst("converted.pst");
 Console.WriteLine($"{converted.ConvertedItems} items converted, {converted.SkippedItems} skipped");
 ```
 
@@ -198,17 +198,17 @@ using OfficeIMO.Email;
 using EmailDocument message = EmailDocument.Load("message.eml");
 var me = new EmailAddress("ben@example.com", "Ben Example");
 
-EmailDocument reply = EmailComposer.ReplyAll(message, me, "Thanks, I will read it today.").Document;
+EmailDocument reply = message.ReplyAll(me, "Thanks, I will read it today.").Document;
 reply.Save("reply.eml");
 
-EmailDocument forward = EmailComposer.Forward(message, me, "For your records.",
+EmailDocument forward = message.Forward(me, "For your records.",
     new EmailCompositionOptions { IncludeAttachments = true }).Document;
 forward.AddRecipient(EmailRecipientKind.To, new EmailAddress("archive@example.com"));
 forward.Save("forward.eml");
 ```
 
-`EmailComposer` quotes the plain text only. For HTML messages use `EmailHtmlComposer` from `OfficeIMO.Email.Html`, which has the
-same methods and quotes the HTML.
+These quote the plain text only. For HTML messages use `ReplyAsHtml`, `ReplyAllAsHtml` and `ForwardAsHtml` from
+`OfficeIMO.Email.Html`.
 
 ### Invite people to a meeting
 
@@ -219,17 +219,17 @@ var ann = new EmailAddress("ann@example.com", "Ann Example");
 var ben = new EmailAddress("ben@example.com", "Ben Example");
 var start = new DateTimeOffset(2027, 1, 7, 10, 0, 0, TimeSpan.FromHours(1));
 
-EmailDocument request = EmailComposer.MeetingRequest(ann, "Planning",
+EmailDocument request = EmailDocument.CreateMeetingRequest(ann, "Planning",
     new OutlookAppointment { Start = start, End = start.AddHours(1), Location = "Room 1" }, "Agenda: budget").Document;
 request.AddRecipient(EmailRecipientKind.To, ben);
 request.Save("request.eml");
 
-EmailDocument update = EmailComposer.MeetingUpdate(request).Document;
+EmailDocument update = request.CreateMeetingUpdate().Document;
 update.Appointment!.Location = "Room 2";
 update.Save("update.eml");
 
-EmailComposer.MeetingCancellation(update).Document.Save("cancellation.eml");
-EmailComposer.MeetingResponse(update, ben, OutlookMeetingCommunicationKind.ResponseAccepted).Document.Save("response.eml");
+update.CreateMeetingCancellation().Document.Save("cancellation.eml");
+update.CreateMeetingResponse(ben, OutlookMeetingCommunicationKind.ResponseAccepted).Document.Save("response.eml");
 ```
 
 Each message has a calendar part that Outlook, Google and other calendars can answer or apply. Saving as `.msg` works too.
@@ -242,7 +242,7 @@ Each message has a calendar part that Outlook, Google and other calendars can an
 using OfficeIMO.Email;
 
 using VCardDocument cards = VCardDocument.Load("contacts.vcf");
-foreach (EmailDocument contact in EmailPortableContentImport.FromVCards(cards).Value)
+foreach (EmailDocument contact in cards.ToEmails())
     Console.WriteLine($"{contact.Contact!.DisplayName}: {contact.Contact.Email1.Address}");
 
 IcsDocument calendar = IcsDocument.Load("team.ics");
@@ -251,20 +251,19 @@ foreach (IcsOccurrence meeting in calendar.ExpandOccurrences(DateTimeOffset.Now,
 ```
 
 `ExpandOccurrences` includes every repetition of a recurring event. Contacts and appointments in a PST or MSG are
-`EmailDocument` items with `Contact` or `Appointment` set. `EmailPortableContentExport.ToVCard` and `ToCalendar` write them to
+`EmailDocument` items with `Contact` or `Appointment` set. `ToVCard` and `ToCalendar` write them to
 `.vcf` and `.ics`.
 
 ### Explain what happened to a message
 
-`EmailExplainer` lists the servers a message passed, what its headers say about SPF, DKIM and DMARC, and unusual
+`ExplainAsync` lists the servers a message passed, what its headers say about SPF, DKIM and DMARC, and unusual
 senders, links and attachments. It works offline and doesn't say whether a message is safe:
 
 ```csharp
 using OfficeIMO.Email;
 
 using EmailDocument message = EmailDocument.Load("received.eml");
-EmailExplanation explanation = await EmailExplainer.ExplainAsync(message,
-    new EmailExplanationOptions { HtmlInspector = new EmailHtmlInspector() });
+EmailExplanation explanation = await message.ExplainAsync(new EmailExplanationOptions { HtmlInspector = new EmailHtmlInspector() });
 
 foreach (EmailDeliveryHop hop in explanation.Delivery.Hops)
     Console.WriteLine($"{hop.From} -> {hop.By}: {hop.Delay}");
@@ -344,8 +343,7 @@ using OfficeIMO.Email;
 using EmailDocument message = EmailDocument.Load("message.eml");
 var composition = new EmailCompositionOptions();
 composition.OwnAddresses.Add("alias@example.com");
-EmailCompositionResult reply = EmailComposer.ReplyAll(message,
-    new EmailAddress("me@example.com", "Example User"), "Thanks for the update.", composition);
+EmailCompositionResult reply = message.ReplyAll(new EmailAddress("me@example.com", "Example User"), "Thanks for the update.", composition);
 reply.Document.Save("reply.eml");
 ```
 
@@ -370,7 +368,7 @@ MAPI metadata, and the original Message-ID are not inherited, and a reply has no
   plain `.eml` file with its original bytes, and any other is written again.
 - `Save` refuses an attached message whose `Content` you changed after `Forward`, because it no longer matches its
   `EmbeddedDocument`. Set the one you don't want to `null`.
-- Appointment, contact and task fields of an Outlook item are not copied. Export them with `EmailPortableContentExport`.
+- Appointment, contact and task fields of an Outlook item are not copied. Export them with `ToCalendar` or `ToVCard`.
 
 These builders quote the plain-text alternative, with a 256 KiB character limit and Unicode-safe truncation.
 HTML-only messages return a missing-plain-body diagnostic, and a quoted body that could not be decoded returns
@@ -447,7 +445,7 @@ purpose, and write `{{Copy|}}` for a recipient that may be left out.
 
 Records are read one at a time and each result is independent of the next, so a long list does not stay in memory. A
 record that cannot be merged, for example because its address is invalid or its attachment file is missing, has an `Error` and
-no message, and the merge continues unless `StopOnError` is set. A missing field stays visible unless `RemoveMissingFields`
+no message, and the merge continues unless `ContinueOnError` is off. A missing field stays visible unless `RemoveMissingFields`
 is set, and is reported either way together with record values that the template never uses. `EnsureComplete` turns any of
 these into an exception. `EmailMailMerge.InspectTemplate` lists the names in a template and its problems before you start.
 
@@ -464,7 +462,7 @@ Create an independent EML model with a reviewed plain-text body:
 using OfficeIMO.Email;
 
 using EmailDocument message = EmailDocument.Load("message.msg");
-EmailShareCopyResult share = EmailShareCopy.Create(message, new EmailShareCopyOptions {
+EmailShareCopyResult share = message.CreateShareCopy(new EmailShareCopyOptions {
     ReplacementSubject = "Shared discussion",
     ReplacementBodyText = "Text reviewed for sharing"
 });
@@ -635,10 +633,9 @@ that reads them.
 
 Use `OfficeLossPolicy.Report` only when the application has made an explicit decision to accept a documented
 loss. With that policy, opaque MAPI/TNEF metadata that has no portable EML equivalent is reported as a warning and
-the common message remains writable. Every artifact writer returns the same `EmailSaveReport`. `SourceSelection` says whether
-preserved bytes or regenerated model content was emitted, `AttachmentContentLifetime` records whether bounded content
-sources were opened for that operation, `DiagnosticCodes` retains stable evidence, and `LossDisposition` distinguishes
-no known loss, explicitly accepted loss, and a blocked write. Transport adapters can carry that result without defining
+the common message remains writable. Every artifact writer returns the same `EmailSaveReport`. `UsedPreservedSource` says whether
+the preserved bytes were written instead of regenerated content, `HasLoss` whether anything was lost, and the diagnostics
+name each loss with a stable code. Transport adapters can carry that result without defining
 another message or artifact model.
 
 ### Edit an EML subject while preserving the original message
@@ -651,7 +648,7 @@ message.Subject = "Revised archive summary";
 EmailSaveReport edit = message.Save("archive-edited.eml", new EmailSaveOptions { PreserveRawSource = true });
 ```
 
-With both options enabled, an eligible subject-only edit of a CRLF EML reports `PreservedSourceWithSubjectEdit`.
+With both options enabled, an eligible subject-only edit of a CRLF EML sets `UsedPreservedSource`.
 It copies every untouched header and the MIME body byte for byte, including address groups, multipart boundaries,
 and embedded messages. This path requires the buffered source and unchanged message content. Ordinary conversion
 rules apply when header removal is required or the source carries transport signatures or protected content.
@@ -676,7 +673,7 @@ policy. Unchanged raw-source output preserves the original bytes and headers. Re
 `Content-Length`, `Content-MD5`, `Content-Digest`, `Repr-Digest`, and `Digest` headers and reports their removal.
 These policies also cover embedded messages and do not mutate the input model's header collection.
 
-Use `EmailAttachmentTextReader.Read(attachment, maxBytes, cancellationToken)` for text attachments. It honors the
+Use `attachment.ReadText(maxBytes, cancellationToken)` for text attachments. It honors the
 MIME `charset`, uses a Unicode BOM when present, and returns the text, effective charset, bytes consumed, and decoding
 diagnostics. Charsetless text uses UTF-8 with Windows-1252 recovery; unavailable charsets and malformed byte sequences
 produce warnings. The byte limit applies to decoded attachment bytes before text decoding.
@@ -720,7 +717,7 @@ foreach (EmailMailboxEntry entry in mailbox.Messages) {
 }
 ```
 
-`EmailMailbox.Save` writes mboxrd by default. Set `EmailMailboxSaveOptions.Variant` for mboxo, mboxcl or mboxcl2.
+`EmailMailbox.Save` writes mboxrd by default. Set `EmailMailboxSaveOptions.MboxVariant` for mboxo, mboxcl or mboxcl2.
 
 | Variant | Body lines that start with `From ` | End of a message |
 | --- | --- | --- |
@@ -732,7 +729,7 @@ Reading detects the variant of each message. A `Content-Length` counts only when
 or at the end of the file; otherwise the reader looks for the next separator, so a stale length in an mboxo or mboxrd file
 does no harm. A line inside the declared body that starts with `From ` and contains a time such as `12:30` and a four-digit
 number still starts a new message, even in ordinary prose. When you know that a file is mboxcl or mboxcl2, set
-`EmailMailboxLoadOptions.Variant` (or `EmailStoreReaderOptions.MboxVariant` for a store session): such lines then stay in the
+`EmailMailboxLoadOptions.MboxVariant` (or `EmailStoreReaderOptions.MboxVariant` for a store session): such lines then stay in the
 message. A length that is missing, or that does not end at a `From ` line or at the end of the file, is reported as
 `EMAIL_MBOX_CONTENT_LENGTH_INVALID`, and the message ends at the next separator. A wrong length that happens to end at a later
 `From ` line is accepted without a warning, and the messages before that line stay inside the first one.
@@ -744,28 +741,22 @@ using OfficeIMO.Email;
 
 // Copies the messages with attachments. Each one is read, written and released before the next.
 // With the raw source, a signed message is copied instead of refused.
-var reader = new EmailMailboxReader(new EmailMailboxLoadOptions {
-    MessageOptions = new EmailLoadOptions { PreserveRawSource = true }
-});
-var writer = new EmailMailboxWriter(new EmailMailboxSaveOptions {
-    MessageOptions = new EmailSaveOptions { PreserveRawSource = true }
-});
-IEnumerable<EmailMailboxEntry> selected = reader.ReadEntries("archive.mbox")
+var load = new EmailMailboxLoadOptions { LoadOptions = new EmailLoadOptions { PreserveRawSource = true } };
+var save = new EmailMailboxSaveOptions { MessageOptions = new EmailSaveOptions { PreserveRawSource = true } };
+IEnumerable<EmailMailboxEntry> selected = EmailMailbox.ReadMessages("archive.mbox", load)
     .Select(item => item.Entry)
     .Where(entry => entry.Document.Attachments.Count > 0);
 
 using Stream destination = File.Create("export.mbox");
-EmailSaveReport report = writer.WriteEntries(selected, destination);
-report.ThrowIfLoss();
+EmailMailbox.WriteMessages(selected, destination, save);
 ```
 
 An mbox file has LF line endings, so the copies are not byte for byte the same as the source.
 
-`WriteEntries` doesn't throw when a message cannot be written without loss: it stops, leaves the file empty and says why in its
-report. `ThrowIfLoss` turns that into an exception.
+`WriteMessages` stops at a message that it may not write because of loss, leaves the file as it was and throws.
 
-`ReadEntries` retains at most one decoded message and restores a seekable caller-owned stream when enumeration ends.
-`WriteEntries` writes one complete mailbox. A stream that can seek holds only the new entries afterwards and is rewound; if
+`ReadMessages` retains at most one decoded message and restores a seekable caller-owned stream when enumeration ends.
+`WriteMessages` writes one complete mailbox. A stream that can seek holds only the new entries afterwards and is rewound; if
 the write stops early, it keeps its old content. A stream that cannot seek keeps the entries already written.
 
 ## Outlook item projections
@@ -801,15 +792,14 @@ using OfficeIMO.Email;
 using EmailDocument item = EmailDocument.Load("weekly-meeting.msg");
 OutlookRecurrence recurrence = item.Appointment!.Recurrence!;
 
-OutlookRecurrenceExpansionResult occurrences = OutlookRecurrenceExpander.Expand(
-    recurrence,
+OutlookRecurrenceExpansionResult occurrences = recurrence.Expand(
     new OutlookRecurrenceExpansionOptions {
         WindowStart = new DateTime(2026, 7, 1),
         WindowEnd = new DateTime(2026, 8, 1),
         MaxOccurrences = 500
     });
 
-OutlookRecurrenceIcsExportResult exported = OutlookRecurrenceIcsConverter.Export(recurrence);
+OutlookRecurrenceIcsExportResult exported = recurrence.ToIcs();
 ```
 
 Modified and deleted occurrences remain explicit. ICS import/export returns a conversion report and does not silently
@@ -827,9 +817,9 @@ template.Save("updated.oft");
 
 ## Standalone iCalendar and vCard documents
 
-`EmailPortableContentExport.ToCalendar(item)` exports an Outlook appointment or task as a standalone ICS stream.
-`ToVCard(item)` exports an individual contact. Both return an editable document, a detached UTF-8 byte snapshot and
-diagnostics. Unchanged imported semantic content retains its unknown properties. Regeneration uses the same loss
+`item.ToCalendar()` exports an Outlook appointment or task as a standalone ICS stream.
+`item.ToVCard()` exports an individual contact. Both return an editable document that you can save, and give their report
+to `OnReport`. Unchanged imported semantic content retains its unknown properties. Regeneration uses the same loss
 checks as EML conversion and blocks opaque recurrence, nonportable addresses or changed imported semantics by
 default. Select `OfficeLossPolicy.Report` explicitly when reviewing a lossy projection. These exports do not
 preserve the mail envelope, ordinary attachments or transport signatures.
@@ -844,31 +834,28 @@ have explicit diagnostics. Decoded parsing allows bounded UTF-8 expansion withou
 using OfficeIMO.Email;
 
 using EmailDocument meeting = EmailDocument.Load("meeting.msg");
-EmailPortableContentExportResult<IcsDocument> exported =
-    EmailPortableContentExport.ToCalendar(meeting);
-File.WriteAllBytes("meeting.ics", exported.ToBytes());
+meeting.ToCalendar().Save("meeting.ics");
 
 EmailDocument[] contacts = { EmailDocument.Load("ada.msg"), EmailDocument.Load("ben.msg") };
-EmailPortableContentExportResult<VCardDocument> cards =
-    EmailPortableContentCollection.ToVCards(contacts,
-        new EmailPortableContentExportOptions { MaxOutputBytes = 8 * 1024 * 1024 });
-File.WriteAllBytes("contacts.vcf", cards.ToBytes());
+contacts.ToVCard(new EmailPortableContentOptions { MaxOutputBytes = 8 * 1024 * 1024 }).Save("contacts.vcf");
 ```
 
-`EmailPortableContentImport.FromVCards` goes the other way and returns one contact item for every card:
+`VCardDocument.ToEmails` goes the other way and returns one contact item for every card:
 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Email;
 
 using VCardDocument file = VCardDocument.Load("contacts.vcf");
-OfficeConversionResult<IReadOnlyList<EmailDocument>> contacts = EmailPortableContentImport.FromVCards(file);
-foreach (EmailDocument contact in contacts.Value) {
+var options = new EmailItemImportOptions { OnReport = report => {
+    foreach (OfficeDiagnostic diagnostic in report.Diagnostics) Console.WriteLine($"{diagnostic.Location}: {diagnostic.Message}");
+} };
+foreach (EmailDocument contact in file.ToEmails(options)) {
     Console.WriteLine($"{contact.Contact!.DisplayName}: {contact.Contact.Email1.Address}");
 }
 ```
 
-Each contact keeps its source card, so EML and vCard output repeat it in full. `contacts.Report` names card properties
+Each contact keeps its source card, so EML and vCard output repeat it in full. The report names card properties
 that a contact has no field for, such as `X-SOCIALPROFILE`, and saving such a contact in an Outlook format needs
 `OfficeLossPolicy.Report`. Labels and identifiers of the program that wrote the card, such as `X-ABLabel` and `UID`, are
 listed as information and don't block a save. An anniversary, a spouse, a manager, an assistant or a child that Apple
@@ -880,7 +867,7 @@ An embedded contact photo is an attachment with `IsContactPhoto` set on the mess
 1604 in `Birthday` or `WeddingAnniversary` means that the year isn't known, as in Apple's cards. It is read from `--MMDD`
 and written with `X-APPLE-OMIT-YEAR`.
 
-`EmailPortableContentCollection.ToCalendars` keeps separate VCALENDAR roots rather than combining timezone,
+`ToCalendar` on several items keeps separate VCALENDAR roots rather than combining timezone,
 UID or METHOD scopes. Collection output has one aggregate byte limit and an item limit. The source byte limit
 applies to each item's imported semantic content. Generated output is bounded while the codec accumulates it;
 these options do not limit the size of a caller-created in-memory Outlook model.
@@ -919,7 +906,7 @@ meeting.SetProperty("SUMMARY", "Updated planning meeting");
 meeting.SetTemporalValue("DTSTART",
     IcsTemporalValue.Zoned(new DateTime(2026, 7, 20, 9, 0, 0), "Europe/Warsaw"));
 
-IReadOnlyList<ContentLineValidationIssue> calendarIssues = calendar.Validate();
+IReadOnlyList<EmailDiagnostic> calendarIssues = calendar.Validate();
 calendar.Save("updated.ics");
 
 VCardDocument contacts = VCardDocument.Load("contacts.vcf");
@@ -927,7 +914,7 @@ ContentLineComponent contact = contacts.Cards[0];
 contact.SetVCardText("FN", "Ada Lovelace");
 contact.AddProperty("EMAIL", "ada@example.com").SetParameter("TYPE", "work");
 
-IReadOnlyList<ContentLineValidationIssue> contactIssues = contacts.Validate();
+IReadOnlyList<EmailDiagnostic> contactIssues = contacts.Validate();
 contacts.Save("updated.vcf");
 ```
 
@@ -970,18 +957,15 @@ item.Mapi.Set(customName, "Retained with the artifact");
 
 ### Calendars and Outlook items
 
-`EmailPortableContentImport.FromCalendar` turns an ICS file into Outlook items for MSG or PST, one per event or task:
+`IcsDocument.ToEmails` turns an ICS file into Outlook items for MSG or PST, one per event or task:
 
 ```csharp
-using OfficeIMO;
 using OfficeIMO.Email;
 
-OfficeConversionResult<IReadOnlyList<EmailDocument>> imported =
-    EmailPortableContentImport.FromCalendar(IcsDocument.Load("team.ics"));
-
-foreach (OfficeDiagnostic diagnostic in imported.Report.Diagnostics)
-    Console.WriteLine($"{diagnostic.Location}: {diagnostic.Message}");
-foreach (EmailDocument item in imported.Value)
+IReadOnlyList<EmailDocument> items = IcsDocument.Load("team.ics").ToEmails(new EmailItemImportOptions {
+    OnReport = report => Console.WriteLine($"{report.Diagnostics.Count} remarks")
+});
+foreach (EmailDocument item in items)
     item.Save($"{Guid.NewGuid():N}.msg");
 ```
 
@@ -1026,19 +1010,19 @@ foreach (EmailDocument item in imported.Value)
 
 ### Meeting messages
 
-`EmailComposer.MeetingRequest`, `MeetingUpdate`, `MeetingCancellation` and `MeetingResponse` return drafts that you can change
+`EmailDocument.CreateMeetingRequest`, `CreateMeetingUpdate`, `CreateMeetingCancellation` and `CreateMeetingResponse` return drafts that you can change
 before you save them. Nothing is sent.
 
-- `MeetingRequest` starts without recipients. To are required attendees and Cc optional ones; rooms have their own recipient kind.
+- `CreateMeetingRequest` starts without recipients. To are required attendees and Cc optional ones; rooms have their own recipient kind.
   The meeting gets an `OutlookAppointment.Uid` unless you set one. The appointment you pass in is copied.
-- `MeetingUpdate` and `MeetingCancellation` take the last request or update, also one loaded from EML, MSG or ICS, or the
+- `CreateMeetingUpdate` and `CreateMeetingCancellation` take the last request or update, also one loaded from EML, MSG or ICS, or the
   organizer's own calendar item. They keep the UID, organizer and attendees, raise `Sequence` by one, set a new time stamp and
   ask everybody to answer again. An update keeps the attachments and separate calendar files of other events. It leaves out
   the calendar of the old version, hidden attachments, detached signatures and pictures that its description doesn't show.
 - Somebody who got the mail of a loaded request but isn't an attendee in its calendar is left out, because a recipient of the
   draft becomes an attendee. `EMAIL_COMPOSITION_RECIPIENT_OMITTED` says how many. Add them to the draft to invite them.
-- With only the UID and sequence at hand, pass an appointment with that `Uid` and the next `Sequence` to `MeetingRequest`.
-- `MeetingResponse` goes to the organizer and keeps the UID, `Sequence` and occurrence of the request. A diagnostic says when the
+- With only the UID and sequence at hand, pass an appointment with that `Uid` and the next `Sequence` to `CreateMeetingRequest`.
+- `CreateMeetingResponse` goes to the organizer and keeps the UID, `Sequence` and occurrence of the request. A diagnostic says when the
   request doesn't name the attendee.
 - An update keeps the description of the meeting. Text of the old mail that isn't in its calendar is left out, because services
   write the old time there. Pass `text` to replace the description.
@@ -1046,6 +1030,8 @@ before you save them. Nothing is sent.
   adds the link that the calendar (for example `CONFERENCE`) or the properties of an Outlook item declare. Without one it
   recognizes the join links of Teams, Zoom, Google Meet and Webex in the old text. A `text` with another join link replaces
   the old one, also in the location, where the name of a room stays, and is the link that later updates keep.
+  The same happens on saving when you change `Body` of the draft instead. A location you changed yourself stays as it is.
+  `EMAIL_CALENDAR_JOIN_LINK_UNCLEAR` says when it still has the old link, or when it isn't clear which link the text means.
 - Outlook often knows the organizer of a meeting only by an Exchange name. Loading the item finds the SMTP address in its list
   of people. The organizer isn't invited again.
 - A changed occurrence of a series keeps its own text in the calendar and in every update saved as EML or ICS. A new `text`
@@ -1095,7 +1081,7 @@ foreach (EmailDiagnostic diagnostic in result.Diagnostics)
   occurrences of its own.
 - `MaxOccurrences` keeps the earliest occurrences and `MaxCandidates` ends rules that never match. `Truncated` is then
   true and a diagnostic names the limit.
-- Cancelled occurrences are returned with `IsCancelled` set.
+- Cancelled occurrences are returned with `IsCanceled` set.
 - `Diagnostics` lists what could not be expanded, such as unknown time zones, invalid rules, `EXRULE` and calendar
   scales other than Gregorian.
 
@@ -1109,9 +1095,9 @@ RTF syntax editing and semantic conversion belong to `OfficeIMO.Rtf`. Generate R
 
 `EmailDocument.Protection` detects opaque and clear-signed S/MIME plus signed or encrypted OpenPGP/MIME wrappers. It
 retains the original artifact bytes automatically, including Outlook's complete outer `multipart/signed` attachment
-for `IPM.Note.SMIME.MultipartSigned`. `EmailSmime` creates and verifies clear/opaque S/MIME, creates and decrypts
-EnvelopedData, and supports sign-then-encrypt through an explicitly supplied security provider. `EmailPgp` verifies and
-decrypts OpenPGP, and `EmailDkim` and `EmailArc` verify transport signatures; both are described below.
+for `IPM.Note.SMIME.MultipartSigned`. `message.Security` creates and verifies clear/opaque S/MIME, creates and decrypts
+EnvelopedData, and signs before it encrypts, all through the security provider you pass. With an OpenPGP provider it verifies
+and decrypts OpenPGP. It also checks DKIM and ARC transport signatures; both are described below.
 Writing an unchanged protected document in its source format emits those bytes verbatim; an edited or cross-format
 write is blocked by default because regenerating the wrapper would invalidate its cryptographic meaning.
 
@@ -1128,32 +1114,29 @@ using X509Certificate2 signingCertificate = X509CertificateLoader.LoadPkcs12From
 EmailDocument protectedMessage = EmailDocument.Load("message.eml");
 IOfficeSecurityProvider security = OfficeSecurityProvider.Default;
 
-EmailSmimeVerificationResult verified = EmailSmime.Verify(protectedMessage, security);
-if (verified.IsCryptographicallyValid) {
+EmailSmimeVerificationResult verified = protectedMessage.Security.Verify(security);
+if (verified.IsValid) {
     Console.WriteLine(verified.SignedContent?.Subject);
 }
 
-EmailSmimeDecryptionResult decrypted = EmailSmime.Decrypt(protectedMessage, recipient, security);
-if (decrypted.Decrypted) {
+EmailSmimeDecryptionResult decrypted = protectedMessage.Security.Decrypt(recipient, security);
+if (decrypted.IsDecrypted) {
     Console.WriteLine(decrypted.DecryptedContent?.Body.Text);
 }
 
-EmailSmimeProcessingResult processed = EmailSmime.DecryptThenVerify(
-    protectedMessage, recipient, security);
-Console.WriteLine(string.Join(", ", processed.ProcessingOrder));
+EmailSmimeProcessingResult processed = protectedMessage.Security.DecryptAndVerify(recipient, security);
+Console.WriteLine($"Decrypted: {processed.Decryption.IsDecrypted}, valid signature: {processed.Verification?.IsValid}");
 
 using var outgoing = EmailDocument.Create().Subject("Protected report");
 outgoing.Body.Text = "Attached report details";
 
-EmailSmimeCreationResult signed = EmailSmime.Sign(
-    outgoing,
+EmailSmimeCreationResult signed = outgoing.Security.Sign(
     signingCertificate,
     security,
     EmailSmimeSignatureMode.ClearSigned);
 File.WriteAllBytes("signed.eml", signed.Message);
 
-EmailSmimeCreationResult encrypted = EmailSmime.SignAndEncrypt(
-    outgoing,
+EmailSmimeCreationResult encrypted = outgoing.Security.SignAndEncrypt(
     signingCertificate,
     new[] { recipient },
     security);
@@ -1167,7 +1150,7 @@ protected document is never mutated, and the decrypted/signed projection is retu
 uses the exact retained MIME bytes and, only when necessary, retries the standard CRLF canonical form used by S/MIME
 mail clients; `SignedMimeEntity` still exposes the original bytes and a structured diagnostic records the fallback.
 Results name the concrete provider and project signer identity, chain-building, revocation, timestamp, and offline-policy
-status into stable email diagnostic codes. `DecryptThenVerify` records and enforces the outer-decrypt, inner-verify order,
+status into stable email diagnostic codes. `DecryptAndVerify` always decrypts the outer layer before it verifies the inner signature,
 while an unparseable protected entity remains available as retained bytes plus diagnostics.
 On .NET 8 and later, the Security provider decrypts RSA PKCS#1/OAEP with AES-CBC through the supplied
 platform key handle without exporting private parameters. Keychain identity selection remains caller-owned.
@@ -1177,15 +1160,16 @@ Other envelope profiles and older targets require an exportable RSA key and repo
 
 ## DKIM and ARC verification
 
-`EmailDkim.VerifyAsync` checks every DKIM-Signature (RFC 6376) over the exact received bytes: simple and relaxed
+`message.Security.VerifyDkimAsync` checks every DKIM-Signature (RFC 6376) over the exact received bytes: simple and relaxed
 canonicalization, oversigned `h=` lists, body hashes, `rsa-sha256` and `ed25519-sha256` (RFC 8463). `rsa-sha1` and
-RSA keys under 1024 bits are refused with a `Policy` result (RFC 8301). `EmailArc.VerifyAsync` validates the ARC chain
+RSA keys under 1024 bits are refused with a `Policy` result (RFC 8301). `VerifyArcAsync` validates the ARC chain
 (RFC 8617): complete instance sets, `cv=` values, the newest ARC-Message-Signature and every ARC-Seal.
 
 OfficeIMO does not query DNS. Supply the `selector._domainkey.domain` TXT records through `IEmailDkimKeyResolver`
 (`EmailDkimStaticKeyResolver` holds a fixed set) and the signature math through `IOfficePublicKeySignatureVerifier`,
-which `OfficeSecurityProvider` from `OfficeIMO.Security` implements. Load messages with `EmailLoadOptions.PreserveRawSource`;
-a document without its original bytes is reported as not verifiable.
+which `OfficeSecurityProvider` from `OfficeIMO.Security` implements. Load messages with `EmailLoadOptions.PreserveRawSource`:
+without its original bytes, or after a change, a message throws `InvalidOperationException` instead of a failed result.
+When you have the bytes and need no message, as on a mail server, pass them to `EmailDkim.VerifyAsync` or `EmailArc.VerifyAsync`.
 
 ```csharp
 using OfficeIMO.Email;
@@ -1195,12 +1179,12 @@ EmailDocument message = EmailDocument.Load("received.eml", new EmailLoadOptions 
 var keys = new EmailDkimStaticKeyResolver()
     .Add("selector1", "example.com", "v=DKIM1; k=rsa; p=MIIBIjANBgkq...");
 
-EmailDkimVerificationResult dkim = await EmailDkim.VerifyAsync(message, keys, OfficeSecurityProvider.Default);
+EmailDkimVerificationResult dkim = await message.Security.VerifyDkimAsync(keys, OfficeSecurityProvider.Default);
 foreach (EmailDkimSignatureResult signature in dkim.Signatures) {
     Console.WriteLine($"{signature.Domain}: {signature.Result} {signature.FailureReason}");
 }
 
-EmailArcVerificationResult arc = await EmailArc.VerifyAsync(message, keys, OfficeSecurityProvider.Default);
+EmailArcVerificationResult arc = await message.Security.VerifyArcAsync(keys, OfficeSecurityProvider.Default);
 Console.WriteLine(arc.Status);
 ```
 
@@ -1212,7 +1196,7 @@ saved on disk are treated as CRLF and reported in the diagnostics.
 
 ## Explain a message
 
-`EmailExplainer.ExplainAsync` takes a loaded EML or MSG message or a store item and describes how it travelled, what
+`message.ExplainAsync` works for a loaded EML or MSG message and for a store item. It describes how it travelled, what
 authenticates it and what stands out. It works offline, changes nothing and never says whether a message is safe: every
 finding is an observation with a stable code, a severity, a sentence in plain language and its evidence.
 
@@ -1221,7 +1205,7 @@ using OfficeIMO.Email;
 using OfficeIMO.Security;
 
 EmailDocument message = EmailDocument.Load("received.eml", new EmailLoadOptions { PreserveRawSource = true });
-EmailExplanation explanation = await EmailExplainer.ExplainAsync(message, new EmailExplanationOptions {
+EmailExplanation explanation = await message.ExplainAsync(new EmailExplanationOptions {
     HtmlInspector = new EmailHtmlInspector(),                 // OfficeIMO.Email.Html: links and hidden text in HTML
     KeyResolver = new EmailDkimStaticKeyResolver()            // your DKIM and ARC keys
         .Add("selector1", "example.com", "v=DKIM1; k=rsa; p=MIIBIjANBgkq..."),
@@ -1300,8 +1284,8 @@ delivery status with `Source` set to `Header`: it names the failed recipients, w
 
 ## OpenPGP
 
-`EmailPgp.Verify` checks PGP/MIME `multipart/signed` messages (RFC 3156) over the exact bytes of the signed part, and
-inline cleartext-signed bodies. `EmailPgp.Decrypt` opens `multipart/encrypted` messages and inline armored messages,
+`message.Security.Verify` with an OpenPGP key set checks PGP/MIME `multipart/signed` messages (RFC 3156) over the exact bytes of the signed part, and
+inline cleartext-signed bodies. `message.Security.Decrypt` opens `multipart/encrypted` messages and inline armored messages,
 then verifies signatures inside the encryption, either combined with it or as a nested `multipart/signed` entity.
 `EmailDocument.Protection.InlinePgp` reports an armored block at the start of a plain-text body; inline blocks travel in
 the text, so they do not make the message `IsProtected`.
@@ -1319,7 +1303,7 @@ var keys = new OfficeOpenPgpKeySet(
     secretKeys: new[] { File.ReadAllBytes("bob-secret.asc") },
     passphraseProvider: keyId => Environment.GetEnvironmentVariable("PGP_PASSPHRASE")?.ToCharArray());
 
-EmailPgpDecryptionResult decrypted = EmailPgp.Decrypt(message, OfficeSecurityProvider.Default, keys);
+EmailPgpDecryptionResult decrypted = message.Security.Decrypt(OfficeSecurityProvider.Default, keys);
 if (decrypted.IsDecrypted) {
     Console.WriteLine(decrypted.DecryptedContent?.Body.Text);
     Console.WriteLine(decrypted.IsSignatureValid);
@@ -1340,15 +1324,14 @@ password-only encrypted messages.
 
 PST, OST, Outlook for Mac OLM, Zimbra TGZ, and Apple Mail EMLX containers are included in `OfficeIMO.Email`. The Store APIs yield ordinary `EmailDocument` instances while preserving folder paths, store metadata, diagnostics, and bounded attachment behavior.
 
-`EmailStoreSession.IsPstPasswordProtected` and `EmailStoreInspectionReport.IsPstPasswordProtected` expose the PST header's password-protection state. PST uses a checksum-based access deterrent, not cryptographic content encryption; these properties do not claim confidentiality or decrypt content.
+`EmailStore.IsPstPasswordProtected` and `EmailStoreInspectionReport.IsPstPasswordProtected` expose the PST header's password-protection state. PST uses a checksum-based access deterrent, not cryptographic content encryption; these properties do not claim confidentiality or decrypt content.
 
 ```csharp
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
-EmailStoreItemReference firstReference = session.EnumerateItems(
-    new EmailStoreEnumerationOptions { MaxItems = 1 }).Single();
+using EmailStore session = EmailStore.Open("archive.pst");
+EmailStoreItemReference firstReference = session.EnumerateItems().First();
 EmailDocument firstMessage = session.ReadItem(firstReference).Document;
 ```
 
@@ -1360,7 +1343,7 @@ unloaded properties, so the report does not establish duplicate equality or sele
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
+using EmailStore session = EmailStore.Open("archive.pst");
 EmailArchiveAnalysisReport analysis = session.AnalyzeArchive(
     new EmailArchiveAnalysisOptions { MaxItems = 10_000, MaxLargeAttachments = 25 });
 Console.WriteLine($"Scanned {analysis.ItemsScanned}; exhausted references: {analysis.ExhaustedSelectedReferences}");
@@ -1383,22 +1366,22 @@ and verification journal. Resume rejects changed sources or options instead of s
 ```csharp
 using OfficeIMO.Email.Store;
 
-var options = new EmailStorePstConversionOptions {
+var options = new EmailStorePstExportOptions {
     CheckpointPath = "migration.checkpoint",
-    CheckpointIntervalItems = 500,
-    PartialResultPolicy = EmailStorePartialResultPolicy.RetainResumableState,
+    CheckpointInterval = 500,
+    KeepCheckpoint = true,
     VerifyAfterWrite = true
 };
 
-EmailStorePstConversionReport migration = EmailStoreConverter.ConvertToPst(
-    "source-mail", "destination.pst", conversionOptions: options);
-Console.WriteLine($"{migration.Disposition}; resumed={migration.WasResumed}");
+using EmailStore source = EmailStore.Open("source-mail");
+EmailStorePstExportReport migration = source.SaveAsPst("destination.pst", options);
+Console.WriteLine($"Loss reported: {migration.HasLoss}; resumed: {migration.WasResumed}");
 Console.WriteLine($"Inspected {migration.InspectedItems}; converted {migration.ConvertedItems}");
 ```
 
 Attachment streams remain bounded and operation-scoped. A requested verification manifest records keyed fingerprints,
 ordinals, outcomes, and difference-path tokens without subjects, addresses, message content, filenames, or store IDs.
-Use `DiscardIncompleteState` when an interrupted migration must not retain its writer-owned staging files.
+Set `KeepCheckpoint = false` when an interrupted migration must not retain its writer-owned staging files.
 
 When converting an OST, an item explicitly marked as header-only is reported as an omission in PST, mbox,
 and Maildir output. A PST conversion refuses to publish that result unless `LossPolicy` is `Report`; a mailbox
@@ -1408,46 +1391,46 @@ content, let Outlook finish downloading it and use an updated copy of the OST.
 
 ### Search checkpoints, snapshots and maintenance
 
-Store table, content-search, and OAB search checkpoints are versioned persistence values bound to a complete-source SHA-256 and exact query signature. Persist the checkpoint's `Value`, parse it after restart, and expect resume to fail closed if the source bytes or query changed. Creating a durable checkpoint intentionally reads the complete selected source to establish that identity.
+Store and address book search checkpoints are versioned values bound to a complete-source SHA-256 and the exact query. A checkpoint saved by a version before 4.1 is refused with a message that says so. Persist the checkpoint's `Value`, parse it after restart, and expect resume to fail closed if the source bytes or query changed. Creating a durable checkpoint intentionally reads the complete selected source to establish that identity.
 
-`EmailStoreSession.Search` returns lightweight metadata matches with scan/result completion evidence. `SearchContent` supplies semantic field matches, snippets and durable batch continuation.
-Each content match also exposes `ResumeAfter`, a checkpoint immediately after that item; consumers
+`EmailStore.Search` returns lightweight summaries and says whether the scan and the results are complete. With `Terms` it also returns the matched fields and a snippet.
+Each text match also exposes `ResumeAfter`, a checkpoint immediately after that item; consumers
 returning only a prefix of a batch can resume there without losing the remaining matches.
 
-For repeated queries over one store file, use `EmailStoreSession.OpenSnapshot(path)` or its stream overload.
+For repeated queries over one store file, use `EmailStore.OpenSnapshot(path)` or its stream overload.
 The session makes a bounded private copy and hashes it while copying, then reuses the complete-source SHA-256
 for queries and checkpoints. Caller-side changes after opening cannot change the snapshot's results.
 Keep the original source stable while it is copied and dispose the session to remove its temporary file.
 Opening a new snapshot still validates checkpoints against the newly copied bytes; ordinary sessions continue
 to check the source before and after durable queries. Directory sessions are live catalogs: durable queries verify file membership, logical folders, and source content before and after scanning. A changed catalog requires reopening; directory snapshots are not implemented.
 
-`EmailStoreSession.PlanMaintenance` is read-only and source-bound. It returns `CompleteInspection` rather than `None` whenever item, recovery, structural page, block, or byte bounds leave evidence incomplete, or when requested structural verification is unsupported for the source format. Executable repair remains a separate operation through recovery export, PST compaction, or PST split planning; OfficeIMO never repairs the opened source in place and rewrite paths require semantic post-verification.
+`EmailStore.PlanMaintenance` is read-only and source-bound. It returns `CompleteInspection` rather than `None` whenever item, recovery, structural page, block, or byte bounds leave evidence incomplete, or when requested structural verification is unsupported for the source format. Executable repair remains a separate operation through recovery export, PST compaction, or PST split planning; OfficeIMO never repairs the opened source in place and rewrite paths require semantic post-verification.
 
 ### Converting whole mailboxes
 
-`EmailStoreConverter.ConvertMailbox` turns a PST, OST, mbox file, Zimbra export or Maildir tree into an mbox tree, a
-Maildir tree or a Zimbra TGZ archive. Messages stream one at a time through the same writers the export APIs use, so
+`SaveAsMboxTree`, `SaveAsMaildirTree` and `SaveAsZimbraArchive` turn any store into an mbox tree, a Maildir tree or a
+Zimbra TGZ archive. Messages stream one at a time through the same writers the export APIs use, so
 memory stays bounded for large stores. The output is staged beside the destination and moved into place at the end; the
 destination must not exist yet or, for the two trees, must be an empty directory.
 
 ```csharp
 using OfficeIMO.Email.Store;
 
-EmailStoreMailboxConversionReport converted = EmailStoreConverter.ConvertMailbox(
-    "archive.pst", "archive-mbox", EmailStoreMailboxFormat.Mbox);
+using EmailStore mailbox = EmailStore.Open("archive.pst");
+EmailStoreFolderExportReport converted = mailbox.SaveAsMboxTree("archive-mbox");
 
-foreach (EmailStoreMailboxConversionFolder folder in converted.Folders) {
+foreach (EmailStoreExportFolder folder in converted.Folders) {
     Console.WriteLine($"{folder.Name}: {folder.SucceededCount} written, {folder.FailedCount} failed");
 }
 Console.WriteLine($"Committed: {converted.Committed}; loss reported: {converted.HasLoss}");
 ```
 
 Mbox output writes one `mbox` file per folder inside nested `Name.mbox` directories, which keeps the folder tree
-(empty folders included) and can be reopened with `EmailStoreSession.Open`. Read, answered, flagged and deleted
+(empty folders included) and can be reopened with `EmailStore.Open`. Read, answered, flagged and deleted
 state is written as `Status` and `X-Status` headers in mbox and as `:2,` suffixes in Maildir, and dates travel with
 the messages. Windows does not allow `:` in file names, so a Maildir written there keeps that state in its export
 manifest. OfficeIMO restores it when it reads the directory; other Maildir programs show the messages as new. With
-`WriteMaildirManifest = false` the state counts as a loss. The received time of a Maildir message is the time of its
+`WriteManifest = false` the state counts as a loss. The received time of a Maildir message is the time of its
 file, as other mail programs expect, and the manifest keeps the exact value. A message without one gets its own date as
 the file time, which `EMAIL_STORE_MAILDIR_RECEIVED_TIME_FROM_DATE` lists when there is no manifest. Without any date the
 file is from 1970, which OfficeIMO reads as no time. When a directory comes from another program, a `Received` header
@@ -1467,14 +1450,12 @@ manifest, so there the changed names stay.
 ### Large stores
 
 Reading more items does not use up the reader limits of a session. `MaxNodeCount` covers one lookup or one pass over an
-index, and `MaxTotalAttachmentBytes` what one call returns: one item with its nested messages for `ReadItem`, and the
-whole store for `ReadAll`. Exports, conversions, merges and analysis read one item at a time, so they work for stores of any
-size. `MaxItemCount` covers the items that are in memory together: those of `ReadAll`, and in every format but PST and OST
-also the list of items that opening the store makes.
+index, and `MaxTotalAttachmentBytes` one item with its nested messages. Exports, conversions, merges and analysis read one item at a time, so they work for stores of any
+size. `MaxItems` covers the list of items that opening the store makes, in every format but PST and OST.
 
 One thing does add up: attachments read with `PreferStreamingAttachmentContent` from anything but a PST or OST stay in
 temporary files until the session closes, also when a progress callback of an export reads them. Together they can take `MaxTotalAttachmentBytes` or the decoded size of the
-source, whichever is larger, together with the item that a running export reads, and belong to at most `MaxItemCount` items. To read the same items again and again, open a
+source, whichever is larger, together with the item that a running export reads, and belong to at most `MaxItems` items. To read the same items again and again, open a
 new session.
 
 Operations that read many messages compare a whole mbox, OLM or DBX file at the start and at the end instead of around
@@ -1487,14 +1468,14 @@ store that is in use.
 
 ### Zimbra TGZ exports
 
-`EmailStoreSession.Open` reads the archive that Zimbra creates when a mailbox is exported (`.tgz`, or the same content as a
+`EmailStore.Open` reads the archive that Zimbra creates when a mailbox is exported (`.tgz`, or the same content as a
 plain `.tar`):
 
 ```csharp
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("ann@example.com.tgz");
+using EmailStore session = EmailStore.Open("ann@example.com.tgz");
 
 foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
     EmailDocument document = session.ReadItem(reference).Document;
@@ -1510,13 +1491,13 @@ flagged or answered messages as unread there. Documents, notes and
 wiki pages are skipped and counted in the session diagnostics. An archive that is damaged or cut off keeps the items before
 the damage. Opening unpacks the archive once into a private temporary file, bounded by the `MaxArchive*` options.
 
-To create an archive for Zimbra's import, convert any store:
+To create an archive for Zimbra's import, export any store:
 
 ```csharp
 using OfficeIMO.Email.Store;
 
-EmailStoreMailboxConversionReport zimbra = EmailStoreConverter.ConvertMailbox(
-    "archive.pst", "mailbox.tgz", EmailStoreMailboxFormat.ZimbraTgz);
+using EmailStore mailbox = EmailStore.Open("archive.pst");
+EmailStoreFolderExportReport zimbra = mailbox.SaveAsZimbraArchive("mailbox.tgz");
 Console.WriteLine($"{zimbra.SucceededCount} written, {zimbra.FailedCount} failed, loss reported: {zimbra.HasLoss}");
 ```
 
@@ -1530,7 +1511,7 @@ server yet, so try the import with a test account first.
 
 ### Import a FastTransfer message into a PST
 
-Use `FastTransferMessageReader` with a single framed MS-OXCFXICS message from concatenated transfer buffers.
+Use `FastTransferMessage.Load` with a single framed MS-OXCFXICS message from concatenated transfer buffers.
 `AddFastTransferItem` writes its MAPI properties, recipient rows, attachments, and embedded messages to a Unicode PST.
 Use `ToEmailDocument()` when you need the common message projection.
 
@@ -1539,7 +1520,7 @@ using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
 using var source = File.OpenRead("message.fts");
-FastTransferMessage message = FastTransferMessageReader.Read(source);
+FastTransferMessage message = FastTransferMessage.Load(source);
 using var writer = EmailStorePstWriter.Create("transfer.pst");
 EmailStoreFolderId folder = writer.AddFolder("Imported");
 writer.AddFastTransferItem(folder, message);
@@ -1562,21 +1543,20 @@ the .NET API, the OfficeIMO CLI, and PSWriteOffice.
 
 ### Thunderbird summaries
 
-Thunderbird keeps a Mork summary (`.msf`) beside each mbox folder. `ThunderbirdSummaryReader` reads it without
+Thunderbird keeps a Mork summary (`.msf`) beside each mbox folder. `ThunderbirdSummary.Load` reads it without
 Thunderbird and returns the folder info and one typed row per message:
 
 ```csharp
 using OfficeIMO.Email.Store;
 
-ThunderbirdSummary summary = ThunderbirdSummaryReader.Read("Inbox.msf");
+ThunderbirdSummary summary = ThunderbirdSummary.Load("Inbox.msf");
 Console.WriteLine($"{summary.FolderInfo?.Name}: {summary.FolderInfo?.MessageCount} messages");
 foreach (ThunderbirdSummaryMessage message in summary.Messages) {
     Console.WriteLine($"{message.Key} {message.Date:u} {message.Sender} {message.Subject} read={message.IsRead}");
 }
 ```
 
-Every table and row is also available through `summary.Tables` with raw cells. Parsing is bounded by
-`ThunderbirdSummaryReaderOptions`; malformed data raises `OfficeInvalidFileException` with the byte offset
+Parsing is bounded by `ThunderbirdSummaryLoadOptions`; malformed data raises `OfficeInvalidFileException` with the byte offset
 and line. A trailing transaction group without an end marker, left by an interrupted write, is ignored and reported
 as a `THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE` warning in `summary.Diagnostics`, so check the diagnostics when a
 complete summary matters. The summary is an index only: message bodies stay in the sibling mbox file.
@@ -1591,7 +1571,7 @@ mailbox is reported separately from an empty folder.
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession source = EmailStoreSession.Open("Mail backup/Folders.dbx");
+using EmailStore source = EmailStore.Open("Mail backup/Folders.dbx");
 EmailStoreExportReport export = source.SaveAsMessages("Exported EML");
 foreach (EmailStoreExportEntry entry in export.Entries) {
     Console.WriteLine(entry.DestinationPath);
@@ -1599,7 +1579,7 @@ foreach (EmailStoreExportEntry entry in export.Entries) {
 ```
 
 Open a standalone message database such as `Inbox.dbx` from a path or a readable
-seekable stream. Use `EmailStoreSession.OpenSnapshot` for repeated metadata
+seekable stream. Use `EmailStore.OpenSnapshot` for repeated metadata
 searches or EML export from a standalone DBX file. It copies the source into
 private temporary storage once and reuses that stable copy. Keep the original
 source stable until snapshot capture returns. `Folders.dbx` uses the live
@@ -1630,16 +1610,17 @@ Read the mail of a local Notes or Domino database without Notes installed. The N
 usual session operations apply: search, single-item reads, export to EML or MSG, and conversion to PST or mbox.
 
 ```csharp
+using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession source = EmailStoreSession.Open("mail/jdoe.nsf");
+using EmailStore source = EmailStore.Open("mail/jdoe.nsf");
 foreach (EmailStoreItemReference reference in source.EnumerateItems()) {
     EmailStoreItemSummary summary = source.ReadSummary(reference);
     Console.WriteLine($"{summary.SentAt:u} {summary.From} {summary.Subject}");
 }
 EmailStoreExportReport report = source.SaveAsMessages("Exported EML");
 Console.WriteLine($"{report.SucceededCount} messages exported, {report.FailedCount} failed");
-foreach (EmailStoreDiagnostic diagnostic in source.Diagnostics) Console.WriteLine(diagnostic.Message);
+foreach (EmailDiagnostic diagnostic in source.Diagnostics) Console.WriteLine(diagnostic.Message);
 ```
 
 Internet mail is rebuilt from its stored header fields and MIME parts. Notes rich text becomes plain text and basic
@@ -1665,7 +1646,7 @@ databases.
 
 ### Recovering damaged DBX and OLM files
 
-`EmailStoreSalvage` recovers readable items from a DBX message database or an OLM archive that the normal
+`EmailStore.Salvage` recovers readable items from a DBX message database or an OLM archive that the normal
 readers reject, for example after truncation, a broken index or a missing ZIP central directory. Each item is
 written on its own, and a tab-separated manifest records whether it came back fully, partially or not at all,
 with the source offset and the offset of the damage that stopped it. Rows whose `ItemId` starts with `source:`
@@ -1676,13 +1657,12 @@ folder. Temporary files that hold recovered content while it is written can be o
 ```csharp
 using OfficeIMO.Email.Store;
 
-var reader = new EmailStoreReader();
-EmailStoreSalvageReport report = reader.SaveRecoverableItemsAsDirectory("Inbox.dbx", "Recovered");
+EmailStoreSalvageReport report = EmailStore.Salvage("Inbox.dbx", "Recovered");
 foreach (EmailStoreSalvageEntry entry in report.Entries) {
     Console.WriteLine($"{entry.ItemId} {entry.Status} {entry.DamageCode}");
 }
 
-EmailStoreSalvageReport archive = reader.SaveRecoverableItemsAsDirectory("Outlook.olm", "Recovered OLM");
+EmailStoreSalvageReport archive = EmailStore.Salvage("Outlook.olm", "Recovered OLM");
 Console.WriteLine($"{archive.RecoveredCount} recovered, {archive.PartialCount} in part, {archive.NotRecoveredCount} not");
 ```
 
@@ -1706,12 +1686,12 @@ entries reports `EMAIL_STORE_OLM_SALVAGE_SEARCH_LIMIT` instead of rescanning the
 attachment entry is damaged is recovered without that attachment and marked partial.
 OLM items are written as MSG by default. Conversion loss is reported in each item's diagnostics rather than
 rejecting the item. To reject lossy items instead, pass
-`new EmailStoreSalvageOptions { WriterOptions = new EmailSaveOptions() }`.
+`new EmailStoreSalvageOptions { LossPolicy = OfficeLossPolicy.Fail }`.
 
 ### Apple Mail and Outlook for Mac
 
 Open an exported Apple Mail `.mbox` package, its containing folder, or a copied Mail directory
-with `EmailStoreSession.Open(path)`. Packages containing an aggregate `mbox` file and directories
+with `EmailStore.Open(path)`. Packages containing an aggregate `mbox` file and directories
 containing individual EMLX messages use the same folder and item APIs. Account directories remain
 part of folder identity, empty mailbox folders are retained, and AppleDouble `._` sidecars are skipped.
 `MaxDirectoryEntryCount` bounds every visited entry, including unrelated files and directories;
@@ -1736,7 +1716,7 @@ selected read, rejecting detected changes including same-length edits. Directory
 file when it is first projected, and reject subsequent content changes. A detected change expires
 retained attachment streams; reopen the session to read the changed source.
 The buffer size stays fixed, but each check reads the complete artifact or selected directory file.
-Use `EmailStoreSession.OpenSnapshot` for repeated reads of a standalone archive when a private stable
+Use `EmailStore.OpenSnapshot` for repeated reads of a standalone archive when a private stable
 copy can avoid repeated source hashing. The initial snapshot copy and hash perform source I/O.
 Use an exported or otherwise quiescent archive when the source is actively written; these reads do
 not take an atomic filesystem snapshot.
@@ -1768,7 +1748,7 @@ metadata that has no target representation. OLM creation and rewriting are outsi
 ```csharp
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("Mail Export");
+using EmailStore session = EmailStore.Open("Mail Export");
 EmailStoreItemReference reference = session.EnumerateItems().First();
 EmailStoreItem selected = session.ReadItem(reference,
     new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
@@ -1777,8 +1757,7 @@ EmailStoreItem selected = session.ReadItem(reference,
 EMLX, Mbox, mailbox-directory, and OLM selected reads honor the streaming preference. Decoded attachment
 files belong to the session; disposing it closes outstanding readers and expires their content
 sources. Repeated streaming reads consume the session's aggregate attachment and retained-read
-budgets. Keep the session open while writing or copying that content. `ReadAll` remains a
-materializing convenience and follows `RetainAttachmentContent`.
+budgets. Keep the session open while writing or copying that content.
 
 ### Store-backed attachment content
 
@@ -1789,7 +1768,7 @@ materializing convenience and follows `RetainAttachmentContent`.
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
-using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
+using EmailStore session = EmailStore.Open("archive.pst");
 EmailStoreItemReference reference = session.EnumerateItems().First();
 EmailDocument message = session.ReadItem(reference).Document;
 
@@ -1814,13 +1793,13 @@ does not reference AngleSharp or another HTML engine.
 
 ## Inspect local email data
 
-`OfficeIMO.Email.Data.EmailDataInspector` reports metadata through the existing artifact readers:
+`EmailDataArtifact.Inspect` in `OfficeIMO.Email.Data` reports metadata through the existing artifact readers:
 
 ```csharp
 using OfficeIMO.Email.Data;
 
-EmailDataInspectionReport report = EmailDataInspector.Inspect("message.eml",
-    new EmailDataInspectionOptions { MaxSamples = 32 });
+using EmailDataArtifact file = EmailDataArtifact.Open("message.eml", EmailDataOpenOptions.CreateForInspection());
+EmailDataInspectionReport report = file.Inspect(new EmailDataInspectionOptions { MaxSamples = 32 });
 foreach (EmailDataBodyAlternative body in report.Bodies)
     Console.WriteLine($"{body.Kind}: {body.CharacterCount} UTF-16 units; charset {body.DeclaredCharset}");
 ```
@@ -1834,16 +1813,16 @@ Store and OAB inspection reports catalogs and declared counts without projecting
 entries. ICS/VCF inspection reports parsed root counts; use those format owners' `Validate()` operations for
 semantic validation. These reports do not promise completeness beyond the selected owner's catalog or read policy.
 
-The default inspection profile bounds individual messages and decoded properties to 16 MiB, store files to
-4 GiB and 10,000 items, and OAB components to 64 MiB. `OpenOptions` supplies explicit owner-specific policies;
-the overload accepting an existing `EmailDataOpenResult` keeps the caller's read policy and resource ownership.
+`EmailDataOpenOptions.CreateForInspection` bounds individual messages and decoded properties to 16 MiB, store files to
+4 GiB and 10,000 items, and OAB components to 64 MiB. Change the returned options for
+other limits, or inspect a file that is already open with your own.
 Sample truncation and a bounded signature-header scan are visible in the report. Install `OfficeIMO.Email.Html`
 for the optional HTML safety adapter. Inspection does not access the network, discover certificates, decrypt,
 verify signatures, follow linked attachments or change the source.
 
 ## Resource limits
 
-Email reads expose an aggregate `ProcessingBudget` snapshot. MIME, MSG, embedded TNEF, and streaming payload paths share one operation ledger, so nested parsers do not receive fresh attachment, property, or structural allowances. A limit failure is an `OfficeLimitExceededException`; `EmailDiagnostic.FromLimit` and, for stores, `EmailStoreDiagnostic.FromLimit` turn it into a stable diagnostic without message content.
+Email reads expose an aggregate `ProcessingBudget` snapshot. MIME, MSG, embedded TNEF, and streaming payload paths share one operation ledger, so nested parsers do not receive fresh attachment, property, or structural allowances. A limit failure is an `OfficeLimitExceededException` that names the limit and holds no message content.
 
 `EmailLoadOptions` is immutable and applies limits before retaining decoded content. It controls source size, header size and count, MIME part count and depth, per-attachment and aggregate attachment bytes, embedded-message depth, CFB directory entries, MAPI properties and decoded property bytes, and TNEF attributes.
 
@@ -1877,7 +1856,7 @@ foreach (OfficeDocumentAsset attachment in result.Assets) {
 
 ## Scope boundary
 
-`OfficeIMO.Email` owns offline artifact parsing, serialization, and format-neutral Outlook data. It does not connect to mail servers, authenticate users, send messages, or discover certificates or private keys. `EmailSmime.Sign`, `Encrypt`, `SignAndEncrypt`, `Verify`, `Decrypt`, and `DecryptThenVerify` are thin data-oriented adapters over a caller-supplied `IOfficeSecurityProvider`: Email owns bounded MIME construction and exact protected-byte handling, while the provider owns CMS, certificates, and trust policy. The adapters create signed or encrypted MIME, verify exact clear-signed bytes and opaque signed-data, decrypt caller-selected EnvelopedData recipients, retain the original protected artifact, and return a separate parsed protected-content document when possible. Certificate/key and provider selection remain explicit and caller-owned.
+`OfficeIMO.Email` owns offline artifact parsing, serialization, and format-neutral Outlook data. It does not connect to mail servers, authenticate users, send messages, or discover certificates or private keys. `EmailDocument.Security` holds `Sign`, `Encrypt`, `SignAndEncrypt`, `Verify`, `Decrypt` and `DecryptAndVerify`, which are thin data-oriented adapters over a caller-supplied `IOfficeSecurityProvider`: Email owns bounded MIME construction and exact protected-byte handling, while the provider owns CMS, certificates, and trust policy. The adapters create signed or encrypted MIME, verify exact clear-signed bytes and opaque signed-data, decrypt caller-selected EnvelopedData recipients, retain the original protected artifact, and return a separate parsed protected-content document when possible. Certificate/key and provider selection remain explicit and caller-owned.
 
 The package does not expose general-purpose CFB transactions. Its Store API area owns PST, OST, OLM, EMLX, Mbox,
 Apple Mail, and Maildir traversal, selection, validation, native export, verified conversion, multi-store merge, and

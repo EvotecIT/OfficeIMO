@@ -175,7 +175,7 @@ public sealed partial class MhtmlDocument {
             MaxMapiPropertyCount = source.MaxMapiPropertyCount,
             MaxDecodedPropertyBytes = Math.Min(source.MaxDecodedPropertyBytes, safety.MaxExpandedPackageBytes),
             MaxTnefAttributeCount = source.MaxTnefAttributeCount,
-            MaxAttachmentCount = Math.Min(source.MaxAttachmentCount, safety.MaxPackageEntries),
+            MaxAttachments = Math.Min(source.MaxAttachments, safety.MaxPackageEntries),
             IncludeEmbeddedMessages = source.IncludeEmbeddedMessages
         };
 }

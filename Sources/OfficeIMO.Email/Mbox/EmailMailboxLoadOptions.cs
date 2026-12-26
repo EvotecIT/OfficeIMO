@@ -8,16 +8,16 @@ public sealed class EmailMailboxLoadOptions {
     private EmailLoadOptions _messageOptions = new EmailLoadOptions();
 
     /// <summary>Limits applied independently to each message.</summary>
-    public EmailLoadOptions MessageOptions {
+    public EmailLoadOptions LoadOptions {
         get => _messageOptions;
         set => _messageOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
 
     /// <summary>Escaping convention to decode. Detected by default.</summary>
-    public MboxVariant Variant { get; set; } = MboxVariant.Auto;
+    public MboxVariant MboxVariant { get; set; } = MboxVariant.Auto;
 
     /// <summary>Maximum messages in one mailbox. Defaults to 100,000.</summary>
-    public int MaxMessageCount { get; set; } = 100000;
+    public int MaxItems { get; set; } = 100000;
 
     /// <summary>Maximum source bytes consumed from one mailbox. Defaults to 512 MiB.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024L * 1024L;
@@ -36,7 +36,7 @@ public sealed class EmailMailboxLoadOptions {
     }
 
     internal EmailMailboxLoadOptions Validated() {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxMessageCount);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxInputBytes);
         _messageOptions.Validated();
         return this;

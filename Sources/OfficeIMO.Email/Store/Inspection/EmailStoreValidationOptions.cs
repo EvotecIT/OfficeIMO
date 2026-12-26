@@ -6,17 +6,8 @@ public sealed class EmailStoreValidationOptions {
     /// <summary>Validation depth.</summary>
     public EmailStoreValidationMode Mode { get; set; } = EmailStoreValidationMode.Summaries;
 
-    /// <summary>Optional folder identifier. Null validates every folder.</summary>
-    public EmailStoreFolderId? FolderId { get; set; }
-
-    /// <summary>Whether descendants of <see cref="FolderId"/> are included.</summary>
-    public bool IncludeDescendants { get; set; }
-
-    /// <summary>Whether folder-associated information items are validated.</summary>
-    public bool IncludeAssociatedItems { get; set; }
-
-    /// <summary>Whether recoverable items absent from contents tables are validated.</summary>
-    public bool IncludeOrphanedItems { get; set; } = true;
+    /// <summary>Items to validate. The default also checks orphaned items the source still holds.</summary>
+    public EmailStoreScope Scope { get; set; } = new EmailStoreScope { IncludeOrphanedItems = true };
 
     /// <summary>Maximum item references examined.</summary>
     public int MaxItems { get; set; } = 100_000;
@@ -37,7 +28,7 @@ public sealed class EmailStoreValidationOptions {
     public long MaxStructuralBytes { get; set; } = 1024L * 1024 * 1024;
 
     internal EmailStoreValidationOptions Validated() {
-        if (FolderId is { IsEmpty: true }) throw new ArgumentException("The folder identifier cannot be empty.", nameof(FolderId));
+        EmailStoreScope.Require(Scope, "Store validation");
         if (!Enum.IsDefined(typeof(EmailStoreValidationMode), Mode)) {
             throw new ArgumentOutOfRangeException(nameof(Mode));
         }

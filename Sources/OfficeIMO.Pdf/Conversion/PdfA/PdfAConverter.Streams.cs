@@ -23,9 +23,9 @@ internal sealed partial class PdfAConverter {
                 if (PdfObjectLookup.TryGet(_objects, reference, out PdfIndirectObject indirect)) pending.Push((indirect.Value, reference.ObjectNumber));
                 continue;
             }
-            if (_part != 4 && !CheckValueLimit(value) && objectNumber is int limitObject && limitReported.Add(limitObject)) {
+            if (_part != 4 && (!CheckValueLimit(value) || _part == 1 && ExceedsLimitsOfPart1(value)) && objectNumber is int limitObject && limitReported.Add(limitObject)) {
                 AddViolation(PdfAConversionRefusalReason.ImplementationLimitExceeded, "object " + limitObject.ToString(CultureInfo.InvariantCulture),
-                    "The object holds a number, string or name beyond the PDF/A implementation limits.", limitObject);
+                    "The object holds a number, string, name or collection beyond the PDF/A implementation limits.", limitObject);
             }
             if (value is PdfArray array) {
                 if (!visited.Add(array)) continue;
@@ -55,6 +55,7 @@ internal sealed partial class PdfAConverter {
         string location = "object " + (objectNumber?.ToString(CultureInfo.InvariantCulture) ?? "(direct)");
         string? type = GetName(dictionary, "Type");
         string? subtype = GetName(dictionary, "Subtype");
+        CheckLayerMembership(type, location, dictionary);
         if (stream is not null && subtype == "Image") {
             if (Resolve(dictionary.Items.TryGetValue("Interpolate", out PdfObject? interpolate) ? interpolate : null) is PdfBoolean { Value: true } &&
                 Change(PdfAConversionChangeKind.XObjectUpdated, location + " (image)",
@@ -88,13 +89,21 @@ internal sealed partial class PdfAConverter {
             dictionary.Items.Remove("ActualText");
         }
         if (!ReferenceEquals(dictionary, catalog) && dictionary.Items.TryGetValue("Metadata", out PdfObject? objectMetadata) &&
-            Resolve(objectMetadata) is PdfStream &&
+            Resolve(objectMetadata) is PdfStream packet && !(_verifyOnly && _part == 1 && IsReadableXmp(packet)) &&
             Change(PdfAConversionChangeKind.StructureUpdated, location,
                 "Removed object-level XMP metadata, whose properties PDF/A cannot validate without extension schemas. Document metadata is kept.",
                 dictionary, OfficeConversionLossKind.Omission)) {
             dictionary.Items.Remove("Metadata");
         }
     }
+
+    /// <summary>
+    /// PDF/A-1 allows XMP metadata on any object, and only the catalog's has to be uncompressed. Its properties are not compared
+    /// with the allowed schemas.
+    /// </summary>
+    private bool IsReadableXmp(PdfStream packet) =>
+        StreamDecoder.TryDecode(packet, _document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] data, _objects) &&
+        PdfReadDocument.IsReadableXmp(data, _cancellationToken);
 
     private static bool ContainsPrivateUse(string text) {
         for (int index = 0; index < text.Length; index++) {
@@ -227,7 +236,7 @@ internal sealed partial class PdfAConverter {
         }
     }
 
-    private static bool CheckValueLimit(PdfObject value) {
+    private bool CheckValueLimit(PdfObject value) {
         switch (value) {
             case PdfNumber number:
                 return !IsBeyondNumberLimit(number.Value);
@@ -248,13 +257,13 @@ internal sealed partial class PdfAConverter {
     }
 
     /// <summary>
-    /// PDF/A-2 and PDF/A-4 keep only attachments that are PDF/A themselves, so attachments are removed; PDF/A-3 and PDF/A-4f
+    /// PDF/A-1 carries no attachments. PDF/A-2 and PDF/A-4 keep only attachments that are PDF/A themselves, so attachments are removed; PDF/A-3 and PDF/A-4f
     /// keep all, with their relationships. PDF/A-4f also requires at least one attachment in the embedded-files name tree.
     /// </summary>
     private void ProcessEmbeddedFiles(PdfDictionary catalog) {
         PdfDictionary? names = ResolveDictionary(catalog.Items.TryGetValue("Names", out PdfObject? namesValue) ? namesValue : null);
-        string partName = PdfAConversionReport.ToProfileName(_options.Profile);
-        if (_part == 2 || (_part == 4 && !_attachmentsProfile)) {
+        string partName = _options.Profile.DisplayName();
+        if (_part is 1 or 2 || (_part == 4 && !_attachmentsProfile)) {
             foreach ((PdfDictionary fileSpec, string location) in _fileSpecifications) {
                 string fileName = DescribeFileSpecification(fileSpec);
                 if (_options.Attachments == PdfAAttachmentPolicy.Refuse) {

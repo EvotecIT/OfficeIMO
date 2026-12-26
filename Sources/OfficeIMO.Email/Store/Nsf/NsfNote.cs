@@ -168,7 +168,7 @@ internal sealed class NsfNote {
         if (_decodedItems.Contains(item.Index)) return;
         ref long total = ref CountsBodySeparately && item.Is("Body") ? ref _decodedBodyBytes : ref _decodedBytes;
         if (length > maximumDecodedBytes - total) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
                 total + length, maximumDecodedBytes);
         }
         _decodedItems.Add(item.Index);

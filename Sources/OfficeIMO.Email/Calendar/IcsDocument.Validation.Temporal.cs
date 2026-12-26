@@ -2,7 +2,7 @@ namespace OfficeIMO.Email;
 
 public sealed partial class IcsDocument {
     private static void ValidateCalendarScaleValues(ContentLineComponent calendar,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         foreach (ContentLineProperty calendarScale in calendar.GetProperties("CALSCALE")) {
             if (IsValidTokenValue(calendarScale)) continue;
             issues.Add(Issue("ICAL_CALSCALE_INVALID",
@@ -12,7 +12,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateMethodValues(ContentLineComponent calendar,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         foreach (ContentLineProperty method in calendar.GetProperties("METHOD")) {
             if (IsValidTokenValue(method)) continue;
             issues.Add(Issue("ICAL_METHOD_INVALID",
@@ -22,7 +22,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateAlarmActions(ContentLineComponent alarm,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         foreach (ContentLineProperty action in alarm.GetProperties("ACTION")) {
             if (IsValidTokenValue(action)) continue;
             issues.Add(Issue("ICAL_ALARM_ACTION_INVALID",
@@ -36,7 +36,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateSequenceValues(ContentLineComponent component,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         foreach (ContentLineProperty sequence in component.GetProperties("SEQUENCE")) {
             bool hasForbiddenValueParameter = sequence.Parameters.Any(parameter =>
                 string.Equals(parameter.Name, "VALUE", StringComparison.OrdinalIgnoreCase));
@@ -51,7 +51,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateExceptionDateRepresentation(ContentLineComponent component,
-        ContentLineProperty property, ICollection<ContentLineValidationIssue> issues) {
+        ContentLineProperty property, ICollection<EmailDiagnostic> issues) {
         ContentLineProperty? startProperty = component.GetFirstProperty("DTSTART");
         if (!IcsTemporalValue.TryParse(startProperty, out IcsTemporalValue start)) return;
 
@@ -82,7 +82,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateFreeBusyWindow(ContentLineComponent component,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         ContentLineProperty? startProperty = component.GetFirstProperty("DTSTART");
         ContentLineProperty? endProperty = component.GetFirstProperty("DTEND");
         bool validStart = IcsTemporalValue.TryParse(startProperty, out IcsTemporalValue start);
@@ -138,7 +138,7 @@ public sealed partial class IcsDocument {
 
     private static void ValidateRecurrenceIdentifier(ContentLineComponent component,
         IReadOnlyDictionary<(string Name, string Uid), ContentLineComponent> recurrenceMasters,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         ContentLineProperty? recurrenceProperty = component.GetFirstProperty("RECURRENCE-ID");
         if (recurrenceProperty == null) return;
         ValidateRecurrenceIdentifierRange(component, recurrenceProperty, issues);
@@ -173,7 +173,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateRecurrenceIdentifierRange(ContentLineComponent component,
-        ContentLineProperty recurrenceProperty, ICollection<ContentLineValidationIssue> issues) {
+        ContentLineProperty recurrenceProperty, ICollection<EmailDiagnostic> issues) {
         ContentLineParameter[] rangeParameters = recurrenceProperty.Parameters.Where(parameter =>
             string.Equals(parameter.Name, "RANGE", StringComparison.OrdinalIgnoreCase)).ToArray();
         if (rangeParameters.Length == 0) return;
@@ -186,7 +186,7 @@ public sealed partial class IcsDocument {
     }
 
     private static void ValidateTimeZoneObservanceTimes(ContentLineComponent component,
-        ICollection<ContentLineValidationIssue> issues) {
+        ICollection<EmailDiagnostic> issues) {
         ContentLineProperty? startProperty = component.GetFirstProperty("DTSTART");
         if (IcsTemporalValue.TryParse(startProperty, out IcsTemporalValue start) &&
             start.Kind != IcsTemporalValueKind.FloatingDateTime) {

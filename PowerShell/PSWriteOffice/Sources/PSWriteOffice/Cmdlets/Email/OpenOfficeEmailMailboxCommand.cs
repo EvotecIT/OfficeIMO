@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <summary>Reads an mbox mailbox, or edits it in a content block that saves it back.</summary>
 /// <example>
 ///   <summary>Read a bounded mailbox and keep the per-message diagnostics.</summary>
-///   <code>$mailbox = Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions @{ MaxMessageCount = 5000 } -ReportVariable report
+///   <code>$mailbox = Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions @{ MaxItems = 5000 } -ReportVariable report
 /// $mailbox.Messages.Count</code>
 /// </example>
 /// <example>

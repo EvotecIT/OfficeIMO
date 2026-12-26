@@ -19,27 +19,26 @@ public sealed class EmailSmimeTests {
         byte[] message = CreateClearSignedMessage(signedEntity, signature);
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(message);
 
-        EmailSmimeVerificationResult result = EmailSmime.Verify(
-            read.Document,
+        EmailSmimeVerificationResult result = read.Document.Security.Verify(
             OfficeSecurityProvider.Default,
             TrustSelfSigned());
 
         Assert.Equal(EmailProtectionKind.SmimeClearSigned, result.ProtectionKind);
         Assert.Equal(OfficeSecurityProvider.Default.Name, result.ProviderName);
-        Assert.True(result.IsCryptographicallyValid);
+        Assert.True(result.IsValid);
         Assert.Equal(
             SecurityValidationStatus.Valid,
             Assert.Single(result.Cryptography!.Signers).CertificateValidation.ChainStatus);
         Assert.Equal(signedEntity, result.SignedMimeEntity);
         Assert.Equal("Hello from clear-signed S/MIME", result.SignedContent?.Body.Text);
         Assert.Contains(result.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailSmimeDiagnosticCodes.SignerIdentity);
+            diagnostic.Code == EmailDiagnosticCodes.SmimeSignerIdentity);
         Assert.Contains(result.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailSmimeDiagnosticCodes.ChainStatus);
+            diagnostic.Code == EmailDiagnosticCodes.SmimeChainStatus);
         Assert.Contains(result.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailSmimeDiagnosticCodes.RevocationStatus);
+            diagnostic.Code == EmailDiagnosticCodes.SmimeRevocationStatus);
         Assert.Contains(result.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailSmimeDiagnosticCodes.TimestampStatus);
+            diagnostic.Code == EmailDiagnosticCodes.SmimeTimestampStatus);
     }
 
     [Fact]
@@ -51,12 +50,11 @@ public sealed class EmailSmimeTests {
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(
             CreateClearSignedMessage(tamperedEntity, signature));
 
-        EmailSmimeVerificationResult result = EmailSmime.Verify(
-            read.Document,
+        EmailSmimeVerificationResult result = read.Document.Security.Verify(
             OfficeSecurityProvider.Default,
             TrustSelfSigned());
 
-        Assert.False(result.IsCryptographicallyValid);
+        Assert.False(result.IsValid);
         Assert.Equal(SecurityValidationStatus.Invalid, result.Cryptography?.Signers[0].DigestStatus);
     }
 
@@ -73,12 +71,11 @@ public sealed class EmailSmimeTests {
                 .Replace("\r\n", "\n"));
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(normalizedByTransport);
 
-        EmailSmimeVerificationResult result = EmailSmime.Verify(
-            read.Document,
+        EmailSmimeVerificationResult result = read.Document.Security.Verify(
             OfficeSecurityProvider.Default,
             TrustSelfSigned());
 
-        Assert.True(result.IsCryptographicallyValid);
+        Assert.True(result.IsValid);
         Assert.NotNull(result.SignedMimeEntity);
         Assert.DoesNotContain((byte)'\r', result.SignedMimeEntity!);
         Assert.Contains(result.Diagnostics, diagnostic =>
@@ -103,12 +100,11 @@ public sealed class EmailSmimeTests {
         CmsVerificationOptions options = TrustSelfSigned();
         options.MaxContentBytes = normalizedEntity.LongLength;
 
-        EmailSmimeVerificationResult result = EmailSmime.Verify(
-            read.Document,
+        EmailSmimeVerificationResult result = read.Document.Security.Verify(
             OfficeSecurityProvider.Default,
             options);
 
-        Assert.False(result.IsCryptographicallyValid);
+        Assert.False(result.IsValid);
         Assert.DoesNotContain(result.Diagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_SMIME_CANONICAL_LINE_ENDINGS_APPLIED");
     }
@@ -137,13 +133,12 @@ public sealed class EmailSmimeTests {
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(
             new EmailDocumentWriter().ToBytes(source, format));
 
-        EmailSmimeVerificationResult result = EmailSmime.Verify(
-            read.Document,
+        EmailSmimeVerificationResult result = read.Document.Security.Verify(
             OfficeSecurityProvider.Default,
             TrustSelfSigned());
 
         Assert.Equal(EmailProtectionKind.SmimeClearSigned, result.ProtectionKind);
-        Assert.True(result.IsCryptographicallyValid);
+        Assert.True(result.IsValid);
         Assert.Equal(signedEntity, result.SignedMimeEntity);
         Assert.Equal("Outlook retained clear-signed body", result.SignedContent?.Body.Text);
     }
@@ -155,13 +150,12 @@ public sealed class EmailSmimeTests {
         byte[] cms = OfficeSecurityProvider.Default.SignCmsEncapsulated(content, certificate);
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(CreateOpaqueMessage(cms, "signed-data"));
 
-        EmailSmimeVerificationResult result = EmailSmime.Verify(
-            read.Document,
+        EmailSmimeVerificationResult result = read.Document.Security.Verify(
             OfficeSecurityProvider.Default,
             TrustSelfSigned());
 
         Assert.Equal(EmailProtectionKind.SmimeOpaque, result.ProtectionKind);
-        Assert.True(result.IsCryptographicallyValid);
+        Assert.True(result.IsValid);
         Assert.Equal(content, result.SignedMimeEntity);
         Assert.Equal("Opaque signed body", result.SignedContent?.Body.Text);
     }
@@ -175,8 +169,7 @@ public sealed class EmailSmimeTests {
         byte[] cms = OfficeSecurityProvider.Default.SignCmsEncapsulated(content, certificate);
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(CreateOpaqueMessage(cms, "signed-data"));
 
-        EmailSmimeVerificationResult result = EmailSmime.Verify(
-            read.Document,
+        EmailSmimeVerificationResult result = read.Document.Security.Verify(
             OfficeSecurityProvider.Default,
             TrustSelfSigned());
 
@@ -193,12 +186,11 @@ public sealed class EmailSmimeTests {
         byte[] cms = OfficeSecurityProvider.Default.EncryptCms(content, new[] { recipient });
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(CreateOpaqueMessage(cms, "enveloped-data"));
 
-        EmailSmimeDecryptionResult result = EmailSmime.Decrypt(
-            read.Document,
+        EmailSmimeDecryptionResult result = read.Document.Security.Decrypt(
             recipient,
             OfficeSecurityProvider.Default);
 
-        Assert.True(result.Decrypted);
+        Assert.True(result.IsDecrypted);
         Assert.Equal(OfficeSecurityProvider.Default.Name, result.ProviderName);
         Assert.Equal(content, result.DecryptedMimeEntity);
         Assert.Equal("Confidential message body", result.DecryptedContent?.Body.Text);
@@ -219,21 +211,18 @@ public sealed class EmailSmimeTests {
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(
             CreateOpaqueMessage(envelope, "enveloped-data"));
 
-        EmailSmimeProcessingResult result = EmailSmime.DecryptThenVerify(
-            read.Document,
+        EmailSmimeProcessingResult result = read.Document.Security.DecryptAndVerify(
             recipient,
             OfficeSecurityProvider.Default,
             verificationOptions: TrustSelfSigned());
 
         Assert.True(result.IsSuccessful);
         Assert.Equal(OfficeSecurityProvider.Default.Name, result.ProviderName);
-        Assert.Equal(
-            new[] { EmailSmimeProcessingStage.Decrypt, EmailSmimeProcessingStage.Verify },
-            result.ProcessingOrder);
-        Assert.True(result.Verification?.IsCryptographicallyValid);
+        Assert.NotNull(result.Verification);
+        Assert.True(result.Verification?.IsValid);
         Assert.Equal("Nested confidential body", result.Content?.Body.Text);
         Assert.Contains(result.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailSmimeDiagnosticCodes.DecryptThenVerify);
+            diagnostic.Code == EmailDiagnosticCodes.SmimeDecryptThenVerify);
         Assert.NotNull(read.Document.RawSource);
     }
 
@@ -248,17 +237,16 @@ public sealed class EmailSmimeTests {
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(
             CreateOpaqueMessage(outerEnvelope, "enveloped-data"));
 
-        EmailSmimeProcessingResult result = EmailSmime.DecryptThenVerify(
-            read.Document, recipient, OfficeSecurityProvider.Default);
+        EmailSmimeProcessingResult result = read.Document.Security.DecryptAndVerify(recipient, OfficeSecurityProvider.Default);
 
         Assert.True(result.IsSuccessful);
-        Assert.Equal(new[] { EmailSmimeProcessingStage.Decrypt }, result.ProcessingOrder);
+        Assert.Null(result.Verification);
         Assert.Null(result.Verification);
         Assert.Equal(EmailProtectionKind.SmimeOpaque, result.Content?.Protection.Kind);
         Assert.Contains(result.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailSmimeDiagnosticCodes.InnerOpaqueNotSigned);
+            diagnostic.Code == EmailDiagnosticCodes.SmimeInnerOpaqueNotSigned);
         Assert.DoesNotContain(result.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailSmimeDiagnosticCodes.DecryptThenVerify);
+            diagnostic.Code == EmailDiagnosticCodes.SmimeDecryptThenVerify);
     }
 
     [Fact]
@@ -270,12 +258,11 @@ public sealed class EmailSmimeTests {
             new[] { recipient });
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(CreateOpaqueMessage(cms, "enveloped-data"));
 
-        EmailSmimeDecryptionResult result = EmailSmime.Decrypt(
-            read.Document,
+        EmailSmimeDecryptionResult result = read.Document.Security.Decrypt(
             other,
             OfficeSecurityProvider.Default);
 
-        Assert.False(result.Decrypted);
+        Assert.False(result.IsDecrypted);
         Assert.Contains(result.Cryptography!.Findings, finding => finding.Code == "EnvelopeRecipientNotFound");
         Assert.NotNull(read.Document.RawSource);
     }
@@ -287,20 +274,18 @@ public sealed class EmailSmimeTests {
         using X509Certificate2 signer = CreateCertificate("OfficeIMO outbound S-MIME signer");
         EmailDocument source = CreateOutboundDocument("Signed body");
 
-        EmailSmimeCreationResult created = EmailSmime.Sign(
-            source,
+        EmailSmimeCreationResult created = source.Security.Sign(
             signer,
             OfficeSecurityProvider.Default,
             mode);
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(created.Message);
-        EmailSmimeVerificationResult verified = EmailSmime.Verify(
-            read.Document,
+        EmailSmimeVerificationResult verified = read.Document.Security.Verify(
             OfficeSecurityProvider.Default,
             TrustSelfSigned());
 
         Assert.Equal(expectedKind, created.ProtectionKind);
         Assert.Equal(expectedKind, read.Document.Protection.Kind);
-        Assert.True(verified.IsCryptographicallyValid);
+        Assert.True(verified.IsValid);
         Assert.Equal("Signed body", verified.SignedContent?.Body.Text);
         Assert.Contains("Subject: Protected outbound", Encoding.ASCII.GetString(created.Message), StringComparison.Ordinal);
     }
@@ -310,17 +295,15 @@ public sealed class EmailSmimeTests {
         using X509Certificate2 recipient = CreateCertificate("OfficeIMO outbound S-MIME recipient");
         EmailDocument source = CreateOutboundDocument("Encrypted outbound body");
 
-        EmailSmimeCreationResult created = EmailSmime.Encrypt(
-            source,
+        EmailSmimeCreationResult created = source.Security.Encrypt(
             new[] { recipient },
             OfficeSecurityProvider.Default);
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(created.Message);
-        EmailSmimeDecryptionResult decrypted = EmailSmime.Decrypt(
-            read.Document,
+        EmailSmimeDecryptionResult decrypted = read.Document.Security.Decrypt(
             recipient,
             OfficeSecurityProvider.Default);
 
-        Assert.True(decrypted.Decrypted);
+        Assert.True(decrypted.IsDecrypted);
         Assert.Equal("Encrypted outbound body", decrypted.DecryptedContent?.Body.Text);
     }
 
@@ -330,24 +313,21 @@ public sealed class EmailSmimeTests {
         using X509Certificate2 recipient = CreateCertificate("OfficeIMO sign-then-encrypt recipient");
         EmailDocument source = CreateOutboundDocument("Layered protection");
 
-        EmailSmimeCreationResult created = EmailSmime.SignAndEncrypt(
-            source,
+        EmailSmimeCreationResult created = source.Security.SignAndEncrypt(
             signer,
             new[] { recipient },
             OfficeSecurityProvider.Default);
         using EmailReadResult outer = new EmailDocumentReader().ReadDocument(created.Message);
-        EmailSmimeDecryptionResult decrypted = EmailSmime.Decrypt(
-            outer.Document,
+        EmailSmimeDecryptionResult decrypted = outer.Document.Security.Decrypt(
             recipient,
             OfficeSecurityProvider.Default);
-        EmailSmimeVerificationResult verified = EmailSmime.Verify(
-            decrypted.DecryptedContent!,
+        EmailSmimeVerificationResult verified = decrypted.DecryptedContent!.Security.Verify(
             OfficeSecurityProvider.Default,
             TrustSelfSigned());
 
-        Assert.True(decrypted.Decrypted);
+        Assert.True(decrypted.IsDecrypted);
         Assert.Equal(EmailProtectionKind.SmimeClearSigned, decrypted.DecryptedContent?.Protection.Kind);
-        Assert.True(verified.IsCryptographicallyValid);
+        Assert.True(verified.IsValid);
         Assert.Equal("Layered protection", verified.SignedContent?.Body.Text);
     }
 
@@ -356,11 +336,10 @@ public sealed class EmailSmimeTests {
         using X509Certificate2 signer = CreateCertificate("OfficeIMO bounded outbound signer");
         EmailDocument source = CreateOutboundDocument("bounded");
 
-        Assert.Throws<OfficeLimitExceededException>(() => EmailSmime.Sign(
-            source,
+        Assert.Throws<OfficeLimitExceededException>(() => source.Security.Sign(
             signer,
             OfficeSecurityProvider.Default,
-            writerOptions: new EmailSaveOptions { MaxOutputBytes = 100 }));
+            saveOptions: new EmailSaveOptions { MaxOutputBytes = 100 }));
     }
 
     [Fact]
@@ -369,8 +348,7 @@ public sealed class EmailSmimeTests {
         EmailDocument source = CreateOutboundDocument("bounded recipients");
         int enumerated = 0;
 
-        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => EmailSmime.Encrypt(
-            source,
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.Security.Encrypt(
             EnumerateRecipients(recipient, () => enumerated++),
             OfficeSecurityProvider.Default,
             new CmsEnvelopeOptions { MaxRecipients = 1 }));

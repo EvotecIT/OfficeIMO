@@ -234,7 +234,7 @@ public sealed class EmailReportTests {
         Assert.Equal(new[] { "nobody@example.net", "other@example.net" }, report.DeliveryStatus!.Recipients.Select(item => item.FinalRecipient!.Value));
         Assert.All(report.DeliveryStatus.Recipients, item => Assert.Equal(EmailDeliveryAction.Failed, item.Action));
         Assert.Null(report.DeliveryStatus.ReportingMta);
-        EmailFinding finding = Assert.Single((await EmailExplainer.ExplainAsync(bounce)).Findings, item => item.Area == EmailExplanationArea.Report);
+        EmailFinding finding = Assert.Single((await bounce.ExplainAsync()).Findings, item => item.Area == EmailExplanationArea.Report);
         Assert.Equal("X-Failed-Recipients", finding.Evidence["source"]);
 
         Assert.Throws<OperationCanceledException>(() => EmailReport.TryRead(bounce, out _, new CancellationToken(canceled: true)));
@@ -252,7 +252,7 @@ public sealed class EmailReportTests {
         Assert.Equal("nobody@example.net", Assert.Single(named!.DeliveryStatus!.Recipients).FinalRecipient!.Value);
         Assert.Empty(named.Diagnostics);
         Assert.Equal(EmailExplanationStatus.Completed,
-            (await EmailExplainer.ExplainAsync(repaired)).Coverage.Single(item => item.Area == EmailExplanationArea.Report).Status);
+            (await repaired.ExplainAsync()).Coverage.Single(item => item.Area == EmailExplanationArea.Report).Status);
 
         // Here the address itself is encoded, and a byte of it is lost.
         EmailDocument damaged = EmailDocument.Load(Ascii("Return-Path: <>\n\n" + body));
@@ -261,7 +261,7 @@ public sealed class EmailReportTests {
         Assert.Single(changed!.DeliveryStatus!.Recipients);
         Assert.Equal("EMAIL_MIME_CHARSET_INVALID_BYTES", Assert.Single(changed.Diagnostics).Code);
         Assert.Equal(EmailExplanationStatus.Partial,
-            (await EmailExplainer.ExplainAsync(damaged)).Coverage.Single(item => item.Area == EmailExplanationArea.Report).Status);
+            (await damaged.ExplainAsync()).Coverage.Single(item => item.Area == EmailExplanationArea.Report).Status);
 
         // Local parts can differ by case alone, and only the domain is compared without it.
         Assert.True(EmailReport.TryRead(EmailDocument.Load(Ascii("Return-Path: <>\n" +

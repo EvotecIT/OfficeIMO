@@ -34,7 +34,7 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreBulkReadBackend {
     public string DisplayName { get; }
     public long SourceLength { get; }
     public IReadOnlyList<EmailStoreFolderInfo> Folders { get; }
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
+    public IReadOnlyList<EmailDiagnostic> Diagnostics => _diagnostics;
     public EmailStoreReadResources Resources => _resources;
 
     public IDisposable? BeginBulkRead(CancellationToken cancellationToken) => null;
@@ -57,9 +57,9 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreBulkReadBackend {
                 if (note.IsView) _folders.AddDesign(note, cancellationToken);
                 if (!note.IsDocument) continue;
                 if (NsfMessageReader.IsMail(note, cancellationToken)) {
-                    if (_messages.Count >= _options.MaxItemCount) {
-                        throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItemCount),
-                            _messages.Count + 1L, _options.MaxItemCount);
+                    if (_messages.Count >= _options.MaxItems) {
+                        throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxItems),
+                            _messages.Count + 1L, _options.MaxItems);
                     }
                     messages[identifier] = NsfFolderIndex.ComputeRole(note, cancellationToken);
                     _messages.Add(identifier);
@@ -73,26 +73,26 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreBulkReadBackend {
         }
 
         if (damagedBuckets > 0) {
-            _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission("EMAIL_STORE_NSF_INDEX_DAMAGED",
+            _diagnostics.Add(EmailDiagnostic.CatalogOmission("EMAIL_STORE_NSF_INDEX_DAMAGED",
                 Count(damagedBuckets) + " parts of the note index are damaged. Messages can be missing.", "nsf:index"));
         }
         if (unreadableNotes > 0) {
-            _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission("EMAIL_STORE_NSF_NOTE_UNREADABLE",
+            _diagnostics.Add(EmailDiagnostic.CatalogOmission("EMAIL_STORE_NSF_NOTE_UNREADABLE",
                 Count(unreadableNotes) + " notes are damaged and were left out. They can be messages.", "nsf:index"));
         }
         if (_database.TrashCount > trashedNotes) {
-            _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_NSF_TRASH_UNRESOLVED",
+            _diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_TRASH_UNRESOLVED",
                 "The database has " + Count(_database.TrashCount) + " notes in the trash, but only " + Count(trashedNotes) +
                 " are marked. Deleted messages can be listed.", OfficeDiagnosticSeverity.Warning, "nsf:index"));
         }
         if (otherDocuments > 0) {
-            _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_NSF_OTHER_DOCUMENTS",
+            _diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_OTHER_DOCUMENTS",
                 Count(otherDocuments) + " documents are not messages and are not listed, such as profiles, calendar entries and contacts.",
                 OfficeDiagnosticSeverity.Information, "nsf:index"));
         }
         IReadOnlyList<EmailStoreFolderInfo> folders = _folders.Build(messages, DisplayName, cancellationToken);
         _folders.Report(_diagnostics.Add);
-        _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_NSF_READ_STATE_UNAVAILABLE",
+        _diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_READ_STATE_UNAVAILABLE",
             "Whether a message was read is not available.", OfficeDiagnosticSeverity.Information, "nsf:index"));
         return folders;
     }

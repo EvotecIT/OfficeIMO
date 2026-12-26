@@ -333,30 +333,30 @@ public sealed class EmailLenientReadingTests {
         string? Location(IEnumerable<EmailDiagnostic> diagnostics) =>
             diagnostics.SingleOrDefault(item => item.Code == "EMAIL_BODY_CONTENT_NOT_DECODED")?.Location;
 
-        var draft = EmailHtmlComposer.Reply(document, from, "Hi");
+        var draft = document.ReplyAsHtml(from, "Hi");
         Assert.Contains(payload, draft.Document.Body.Text, StringComparison.Ordinal);
         Assert.Equal(location, Location(draft.Diagnostics));
-        Assert.Null(Location(EmailHtmlComposer.Reply(document, from, "Hi", new EmailHtmlCompositionOptions {
-            Composition = new EmailCompositionOptions { QuoteOriginal = false } }).Diagnostics));
-        Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", EmailHtmlShareCopy.Create(document).BodyDiagnosticCodes);
+        Assert.Null(Location(document.ReplyAsHtml(from, "Hi", new EmailHtmlCompositionOptions {
+            QuoteOriginal = false }).Diagnostics));
+        Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", document.CreateHtmlShareCopy().BodyDiagnosticCodes);
         if (kind == "html") {
-            Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", EmailHtmlShareCopy.Create(document,
+            Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", document.CreateHtmlShareCopy(
                 cleanupSelection: new OfficeIMO.ContentSafety.OfficeContentCleanupSelection(Array.Empty<string>())).BodyDiagnosticCodes);
         }
 
         var share = new EmailShareCopyOptions();
         share.AttachmentIndexes.Add(0);
-        EmailShareCopyResult copy = EmailShareCopy.Create(document, share);
+        EmailShareCopyResult copy = document.CreateShareCopy(share);
         Assert.Equal("attachments/0", Assert.Single(copy.Diagnostics, item => item.Code == "EMAIL_ATTACHMENT_CONTENT_NOT_DECODED").Location);
         // The core composer and share copy use only the plain-text body.
         Assert.Equal(kind == "plain" ? location : null, Location(copy.Diagnostics));
-        Assert.Equal(kind == "plain" ? location : null, Location(EmailComposer.Forward(document, from, "Hi").Diagnostics));
+        Assert.Equal(kind == "plain" ? location : null, Location(document.Forward(from, "Hi").Diagnostics));
 
         if (kind == "plain") document.Body.Text = "Readable";
         else if (kind == "html") document.Body.Html = "Readable";
         else document.Body.Rtf = "{\\rtf1 Readable}";
-        Assert.Null(Location(EmailHtmlComposer.Reply(document, from, "Hi").Diagnostics));
-        Assert.Null(Location(EmailShareCopy.Create(document).Diagnostics));
+        Assert.Null(Location(document.ReplyAsHtml(from, "Hi").Diagnostics));
+        Assert.Null(Location(document.CreateShareCopy().Diagnostics));
     }
 
     [Fact]
@@ -418,7 +418,7 @@ public sealed class EmailLenientReadingTests {
             Encoding.ASCII.GetBytes("From a@example.test Mon Mar 02 10:00:00 2026\n").Concat(new byte[] { 0x78, 0x9F, 0x3E, 0x22 }).ToArray()));
         Assert.Throws<OfficeLimitExceededException>(() => EmailMailbox.Load(Encoding.ASCII.GetBytes(
             "From a@example.test Mon Mar 02 10:00:00 2026\n>From " + new string('a', 100) + "\nSubject: Small\n\nbody"),
-            new EmailMailboxLoadOptions { MessageOptions = new EmailLoadOptions { MaxInputBytes = 64 } }));
+            new EmailMailboxLoadOptions { LoadOptions = new EmailLoadOptions { MaxInputBytes = 64 } }));
         Assert.Throws<OfficeLimitExceededException>(() => EmailDocument.Load(Encoding.ASCII.GetBytes(
             "Content-Type: multipart/mixed; boundary=x\r\n\r\n" + Attachment("large.bin", "base64", "AAAAAAAAAAAA") + "--x--\r\n"),
             new EmailLoadOptions { MaxAttachmentBytes = 4 }));

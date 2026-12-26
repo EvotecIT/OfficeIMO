@@ -56,6 +56,10 @@ namespace OfficeIMO.Excel {
                 }
                 if (sizes[index] is IReadOnlyList<double> bubbleSizes && bubbleSizes.Count != series[index].Count) return null;
             }
+            // The groups of nested categories cannot leave out single cells.
+            if (seriesList.Any(element => HasNestedCategories(element) && (changed || HasHiddenCells(element.Child(C, "cat"))))) return null;
+            bool HasHiddenCells(OfficeXmlNode source) => TryGetHiddenCells(source, null, contextSheet, hiddenCellsBySheet, out OfficeOpenXmlChartHiddenCells hiddenCells,
+                out var range) && hiddenCells.Intersects(range.FirstRow, range.LastRow, range.FirstColumn, range.LastColumn);
             static OfficeXmlNode CategorySource(OfficeXmlNode element) => IsXySeries(element)
                 ? element.Child(C, "xVal")
                 : element.Child(C, "cat");
@@ -108,24 +112,36 @@ namespace OfficeIMO.Excel {
         // The visible cells of a source range, as offsets into its cached points; null when the range does not map one
         // cell to each cached point or nothing in it is hidden.
         private static int[]? GetVisibleOffsets(OfficeXmlNode source, int count, ExcelSheet contextSheet,
-            Dictionary<ExcelSheet, OfficeOpenXmlChartHiddenCells> hiddenCellsBySheet) {
+            Dictionary<ExcelSheet, OfficeOpenXmlChartHiddenCells> hiddenCellsBySheet) =>
+            TryGetHiddenCells(source, count, contextSheet, hiddenCellsBySheet, out OfficeOpenXmlChartHiddenCells hidden, out var range)
+                ? hidden.GetVisibleOffsets(range.FirstRow, range.LastRow, range.FirstColumn, range.LastColumn) : null;
+
+        // The source range and the hidden cells of its sheet; false when the range cannot be read or does not hold the expected number of cells.
+        private static bool TryGetHiddenCells(OfficeXmlNode source, int? count, ExcelSheet contextSheet,
+            Dictionary<ExcelSheet, OfficeOpenXmlChartHiddenCells> hiddenCellsBySheet, out OfficeOpenXmlChartHiddenCells hidden,
+            out (uint FirstRow, uint LastRow, uint FirstColumn, uint LastColumn) bounds) {
+            hidden = null!;
+            bounds = default;
             string? formula = ReferenceFormula(source, "numRef") ??
-                ReferenceFormula(source, "strRef");
+                ReferenceFormula(source, "strRef") ?? ReferenceFormula(source, "multiLvlStrRef");
             if (!TryParseSheetQualifiedRange(formula, out string sheetName, out string range) ||
                 !TryParseRange(range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn) ||
-                (long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1) != count) return null;
+                count != null && (long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1) != count) return false;
             ExcelSheet sheet;
             try {
                 sheet = contextSheet.Document[sheetName];
             } catch {
-                return null;
+                return false;
             }
-            if (!hiddenCellsBySheet.TryGetValue(sheet, out OfficeOpenXmlChartHiddenCells? hidden)) {
+            if (hiddenCellsBySheet.TryGetValue(sheet, out OfficeOpenXmlChartHiddenCells? known)) {
+                hidden = known;
+            } else {
                 var grid = sheet.GetOrCreateSheetData();
                 hidden = new OfficeOpenXmlChartHiddenCells(grid.Metadata, grid.Root);
                 hiddenCellsBySheet.Add(sheet, hidden);
             }
-            return hidden.GetVisibleOffsets((uint)firstRow, (uint)lastRow, (uint)firstColumn, (uint)lastColumn);
+            bounds = ((uint)firstRow, (uint)lastRow, (uint)firstColumn, (uint)lastColumn);
+            return true;
         }
 
         private static IReadOnlyList<T> Select<T>(IReadOnlyList<T> values, int[]? offsets) =>

@@ -10,7 +10,7 @@ internal sealed class EmlxPartialMessageRecovery : IDisposable {
     internal int UnresolvedParts { get; private set; }
 
     internal static EmlxPartialMessageRecovery Restore(Stream input, EmailStoreReaderOptions options, long propertyLimit,
-        Func<string, Stream?>? openPart, IList<EmailStoreDiagnostic> diagnostics, CancellationToken cancellationToken) {
+        Func<string, Stream?>? openPart, IList<EmailDiagnostic> diagnostics, CancellationToken cancellationToken) {
         var result = new EmlxPartialMessageRecovery();
         try {
             result.RestoreCore(input, options, propertyLimit, openPart, diagnostics, cancellationToken);
@@ -25,7 +25,7 @@ internal sealed class EmlxPartialMessageRecovery : IDisposable {
     }
 
     private void RestoreCore(Stream input, EmailStoreReaderOptions options, long propertyLimit, Func<string, Stream?>? openPart,
-        IList<EmailStoreDiagnostic> diagnostics, CancellationToken cancellationToken) {
+        IList<EmailDiagnostic> diagnostics, CancellationToken cancellationToken) {
         var mimeDiagnostics = new List<EmailDiagnostic>();
         IReadOnlyList<MimeStreamingParser.MimeSourcePart> parts = MimeStreamingParser.InspectParts(input,
             EmailStoreMessageReader.CreateOptions(options, false, propertyLimit), mimeDiagnostics, cancellationToken);
@@ -50,7 +50,7 @@ internal sealed class EmlxPartialMessageRecovery : IDisposable {
                 IsSupportedEncoding(encoding) ? openPart?.Invoke(path) : null;
             if (content == null) {
                 UnresolvedParts++;
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EMLX_PART_UNAVAILABLE",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EMLX_PART_UNAVAILABLE",
                     "The empty Apple Mail MIME part has no unambiguous supported sibling payload inside the selected root. Protected MIME content is not reconstructed.",
                     OfficeDiagnosticSeverity.Warning, path));
                 continue;
@@ -58,7 +58,7 @@ internal sealed class EmlxPartialMessageRecovery : IDisposable {
             long length = content.Length;
             if (length == 0) {
                 UnresolvedParts++;
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EMLX_PART_UNAVAILABLE",
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EMLX_PART_UNAVAILABLE",
                     "An empty sibling file cannot establish the missing Apple Mail part's content.", OfficeDiagnosticSeverity.Warning, path));
                 continue;
             }
@@ -77,7 +77,7 @@ internal sealed class EmlxPartialMessageRecovery : IDisposable {
             }
             cursor = part.End;
             RecoveredParts++;
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EMLX_PART_RECOVERED",
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EMLX_PART_RECOVERED",
                 "The identified decoded sibling payload was restored as Base64; original transfer formatting and payload-dependent integrity headers are not retained.",
                 OfficeDiagnosticSeverity.Information, path));
         }

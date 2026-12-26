@@ -35,36 +35,32 @@ public sealed class ExternalOutlookSmimeCorpusTests {
 
         foreach (string extension in new[] { ".eml", ".msg" }) {
             using EmailReadResult signed = Read(received, "Message from smime1 to smime2 (signed)" + extension);
-            EmailSmimeVerificationResult signedResult = EmailSmime.Verify(
-                signed.Document,
+            EmailSmimeVerificationResult signedResult = signed.Document.Security.Verify(
                 OfficeSecurityProvider.Default);
-            Assert.True(signedResult.IsCryptographicallyValid, Describe(signedResult.Cryptography));
+            Assert.True(signedResult.IsValid, Describe(signedResult.Cryptography));
             Assert.Single(signedResult.Cryptography!.Signers);
 
             using EmailReadResult encrypted = Read(received, "Message from smime1 to smime2 (encrypted)" + extension);
-            EmailSmimeDecryptionResult encryptedResult = EmailSmime.Decrypt(
-                encrypted.Document,
+            EmailSmimeDecryptionResult encryptedResult = encrypted.Document.Security.Decrypt(
                 recipient,
                 OfficeSecurityProvider.Default);
-            Assert.True(encryptedResult.Decrypted, Describe(encryptedResult.Cryptography));
+            Assert.True(encryptedResult.IsDecrypted, Describe(encryptedResult.Cryptography));
             Assert.NotNull(encryptedResult.DecryptedContent);
             Assert.False(encryptedResult.DecryptedContent!.Protection.IsProtected);
 
             using EmailReadResult nested = Read(
                 received,
                 "Message from smime1 to smime2 (signed and encrypted)" + extension);
-            EmailSmimeProcessingResult nestedResult = EmailSmime.DecryptThenVerify(
-                nested.Document,
+            EmailSmimeProcessingResult nestedResult = nested.Document.Security.DecryptAndVerify(
                 recipient,
                 OfficeSecurityProvider.Default);
-            Assert.True(nestedResult.Decryption.Decrypted,
+            Assert.True(nestedResult.Decryption.IsDecrypted,
                 Describe(nestedResult.Decryption.Cryptography));
-            Assert.Equal(new[] { EmailSmimeProcessingStage.Decrypt, EmailSmimeProcessingStage.Verify },
-                nestedResult.ProcessingOrder);
-            Assert.True(nestedResult.Verification?.IsCryptographicallyValid,
+            Assert.NotNull(nestedResult.Verification);
+            Assert.True(nestedResult.Verification?.IsValid,
                 Describe(nestedResult.Verification?.Cryptography));
             Assert.Contains(nestedResult.Diagnostics, diagnostic =>
-                diagnostic.Code == EmailSmimeDiagnosticCodes.DecryptThenVerify);
+                diagnostic.Code == EmailDiagnosticCodes.SmimeDecryptThenVerify);
             Assert.Single(nestedResult.Verification!.Cryptography!.Signers);
         }
     }

@@ -3,7 +3,7 @@ using System.Text;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    private static void BuildGeneratedStructTree(IList<byte[]> objects, IReadOnlyList<LayoutResult.Page> pages, List<int> pageIds, int structTreeRootId, string? documentLanguage, bool pdf20 = false) {
+    private static void BuildGeneratedStructTree(IList<byte[]> objects, IReadOnlyList<LayoutResult.Page> pages, List<int> pageIds, int structTreeRootId, string? documentLanguage, bool pdf20 = false, bool pdf14Types = false) {
         if (!pdf20 && !pages.Any(page => page.StructElements.Count > 0)) {
             ReplaceObject(objects, structTreeRootId, PdfStructTreeRootDictionaryBuilder.BuildEmptyStructTreeRootDictionary());
             return;
@@ -188,7 +188,7 @@ internal static partial class PdfWriter {
             ? 0
             : parentTreeEntries.Max(entry => entry.StructParentIndex) + 1;
         ReplaceObject(objects, structTreeRootId, PdfStructTreeRootDictionaryBuilder.BuildStructTreeRootDictionary(new[] { documentStructElementId }, parentTreeId, parentTreeNextKey,
-            pages.SelectMany(page => page.StructElements).Select(element => element.StructureType), BuildStructureIdTree(objects, pages), namespaceId));
+            pages.SelectMany(page => page.StructElements).Select(element => element.StructureType), BuildStructureIdTree(objects, pages), namespaceId, pdf14Types));
     }
 
     // A paragraph/cell/heading with interleaved links owns ordered Span/Link children.

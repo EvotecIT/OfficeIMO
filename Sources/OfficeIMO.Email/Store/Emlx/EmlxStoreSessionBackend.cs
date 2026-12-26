@@ -36,7 +36,7 @@ internal sealed class EmlxStoreSessionBackend : IEmailStoreBulkReadBackend {
     public string? DisplayName { get; }
     public long SourceLength { get; }
     public IReadOnlyList<EmailStoreFolderInfo> Folders { get; }
-    public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => _diagnostics;
+    public IReadOnlyList<EmailDiagnostic> Diagnostics => _diagnostics;
     public EmailStoreReadResources Resources => _resources;
 
     public IDisposable? BeginBulkRead(CancellationToken cancellationToken) =>
@@ -89,8 +89,8 @@ internal sealed class EmlxStoreSessionBackend : IEmailStoreBulkReadBackend {
 
     private void ValidateSource(CancellationToken cancellationToken) => _sourceGuard.Validate(_stream, cancellationToken);
 
-    private void AddDiagnostics(IEnumerable<EmailStoreDiagnostic> diagnostics) {
-        foreach (EmailStoreDiagnostic diagnostic in diagnostics) _diagnostics.Add(diagnostic);
+    private void AddDiagnostics(IEnumerable<EmailDiagnostic> diagnostics) {
+        foreach (EmailDiagnostic diagnostic in diagnostics) _diagnostics.Add(diagnostic);
     }
 
     public void Dispose() => _resources.Dispose();

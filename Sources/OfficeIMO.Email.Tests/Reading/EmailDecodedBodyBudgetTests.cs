@@ -53,7 +53,7 @@ public sealed class EmailDecodedBodyBudgetTests {
                     writer.Write("<emails><email><OPFMessageCopyBody>body beyond five bytes</OPFMessageCopyBody></email></emails>");
                 }
             }
-            using var session = EmailStoreSession.Open(path);
+            using var session = EmailStore.Open(path);
             var reference = Assert.Single(session.EnumerateItems());
             var exceeded = Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference,
                 new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.Bodies, MaxDecodedPropertyBytes = 5 }));

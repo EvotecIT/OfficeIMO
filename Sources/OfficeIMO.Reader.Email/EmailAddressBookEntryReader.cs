@@ -49,7 +49,7 @@ public static class EmailAddressBookEntryReader {
         CancellationToken cancellationToken) {
         OfflineAddressBookReaderOptions effective =
             ReaderEmailAddressBookOptionsCloner.CreateEffective(adapterOptions, readerOptions);
-        using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(
+        using (OfflineAddressBook session = OfflineAddressBook.Open(
             path, effective, cancellationToken)) {
             foreach (ReaderEmailAddressBookEntryResult result in ReadSession(
                 session, path, readerOptions, adapterOptions, cancellationToken)) {
@@ -79,7 +79,7 @@ public static class EmailAddressBookEntryReader {
                 out ownsParseStream, cancellationToken);
         }
         try {
-            using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(
+            using (OfflineAddressBook session = OfflineAddressBook.Open(
                 parseStream, sourceName, effective, cancellationToken)) {
                 foreach (ReaderEmailAddressBookEntryResult result in ReadSession(
                     session, sourceName, readerOptions, adapterOptions, cancellationToken)) {
@@ -96,7 +96,7 @@ public static class EmailAddressBookEntryReader {
     }
 
     private static IEnumerable<ReaderEmailAddressBookEntryResult> ReadSession(
-        OfflineAddressBookSession session,
+        OfflineAddressBook session,
         string sourceName,
         ReaderOptions readerOptions,
         ReaderEmailAddressBookOptions adapterOptions,
@@ -110,7 +110,7 @@ public static class EmailAddressBookEntryReader {
                 new OfflineAddressBookEnumerationOptions {
                     AddressListId = adapterOptions.AddressListId,
                     MaxEntries = adapterOptions.MaxEntries,
-                    ContinueOnEntryError = adapterOptions.ContinueOnEntryError
+                    ContinueOnError = adapterOptions.ContinueOnEntryError
                 },
                 cancellationToken);
         } else {

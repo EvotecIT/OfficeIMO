@@ -72,7 +72,7 @@ internal sealed class DbxIndexedRecord {
                 }
             }
             if (maximumDecodedBytes.HasValue && read < length)
-                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+                throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
                     checked(previousDecodedBytes + read + 1), maximumDecodedBytes.Value);
             throw DbxDatabase.Invalid("An indexed string has no bounded terminator.");
         } finally {

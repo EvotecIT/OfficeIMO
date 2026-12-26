@@ -97,8 +97,8 @@ internal static class EmailDocumentStateFingerprint {
 
             PropertyInfo[] properties = type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
                 .Where(property => property.CanRead && property.GetIndexParameters().Length == 0 &&
-                    // The file location is not part of the message, and the raw source is what the fingerprint guards.
-                    !(type == typeof(EmailDocument) && (property.Name is nameof(EmailDocument.RawSource) or nameof(EmailDocument.FilePath))) &&
+                    // The file location and the security actions are not part of the message, and the raw source is what the fingerprint guards.
+                    !(type == typeof(EmailDocument) && (property.Name is nameof(EmailDocument.RawSource) or nameof(EmailDocument.FilePath) or nameof(EmailDocument.Security))) &&
                     !(ReferenceEquals(value, _ignoreSubjectOn) && property.Name == nameof(EmailDocument.Subject)))
                 .OrderBy(property => property.Name, StringComparer.Ordinal)
                 .ToArray();

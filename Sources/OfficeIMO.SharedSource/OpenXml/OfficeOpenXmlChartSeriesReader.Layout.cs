@@ -215,22 +215,6 @@ namespace OfficeIMO.OpenXml.Internal {
             return OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(axis);
         }
 
-        /// <summary>Reads the display format of numeric categories, resolving a source-linked format from the category cache.</summary>
-        internal static string? ReadCategoryAxisNumberFormat(OfficeXmlNode axis) {
-            if (!axis.IsChart("catAx") && !axis.IsChart("dateAx")) return null;
-            OfficeXmlNode numbering = axis.Child(NsC, "numFmt");
-            string? format = numbering.Attribute("formatCode");
-            if (numbering.BoolAttr("sourceLinked") == true || string.IsNullOrWhiteSpace(format)) {
-                OfficeXmlNode parent = axis.Parent;
-                if (parent.IsChart("plotArea"))
-                    format = parent.ContentDescendants(NsC, "cat")
-                        .Select(categories => categories.Child(NsC, "numRef").Child(NsC, "numCache").ChildText(NsC, "formatCode"))
-                        .FirstOrDefault(code => !string.IsNullOrWhiteSpace(code)) ?? format;
-            }
-            return string.IsNullOrWhiteSpace(format) || string.Equals(format, "General", StringComparison.OrdinalIgnoreCase)
-                ? null : format;
-        }
-
         private static bool IsClearlyTextualCategoryCache(OfficeXmlNode plot) {
             List<OfficeXmlNode> caches = plot.ContentDescendants(NsC, "cat");
             return caches.Count > 0 && caches.All(category => {

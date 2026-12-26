@@ -29,7 +29,7 @@ internal sealed class DbxSalvage {
     private readonly CancellationToken _cancellationToken;
     private readonly long _length;
     private readonly string _displayName;
-    private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
     private readonly List<uint> _records = new List<uint>();
     private readonly Dictionary<uint, Fragment> _fragments = new Dictionary<uint, Fragment>();
     private readonly HashSet<uint> _consumedFragments = new HashSet<uint>();
@@ -45,7 +45,7 @@ internal sealed class DbxSalvage {
         EmailStoreSalvageWriter output, CancellationToken cancellationToken) {
         _source = source;
         _options = options;
-        _limits = options.ReaderOptions;
+        _limits = options.LoadOptions;
         _output = output;
         _cancellationToken = cancellationToken;
         _length = Math.Min(source.Length, uint.MaxValue);
@@ -198,7 +198,7 @@ internal sealed class DbxSalvage {
     }
 
     /// <summary>Both the outcome bound and the source item bound stop recovery.</summary>
-    private bool AtItemLimit(int count) => count >= _options.MaxRecoveredItems || count >= _limits.MaxItemCount;
+    private bool AtItemLimit(int count) => count >= _options.MaxRecoveredItems || count >= _limits.MaxItems;
 
     private void ValidateHeader() {
         var signature = new byte[24];
@@ -264,7 +264,7 @@ internal sealed class DbxSalvage {
             uint record = UInt32(node, offset);
             if (record < HeaderLength || record >= _length)
                 throw new TreeDamageException("A tree entry points outside the file.", address);
-            if (records.Count >= _limits.MaxItemCount)
+            if (records.Count >= _limits.MaxItems)
                 throw new TreeDamageException("The index exceeds the configured item bound.", address);
             records.Add(record);
             uint child = UInt32(node, offset + 4);
@@ -293,7 +293,7 @@ internal sealed class DbxSalvage {
                 bool fragmentShape = second >= 1 && second <= MaximumFragmentAllocation && third >= 1 && third <= second;
                 bool linkValid = fourth != address && (fourth == 0 || (fourth >= HeaderLength && fourth % 4 == 0));
                 bool recordShape = buffer[index + 10] > 0 && buffer[index + 10] * 4L <= second &&
-                    second <= _limits.MaxDecodedPropertyBytesPerItem;
+                    second <= _limits.MaxDecodedPropertyBytes;
                 // A fragment with a broken link still holds readable bytes; the chain walk reports the link. The
                 // link only decides the shape when the header could also be a message record.
                 if (fragmentShape && (linkValid || !recordShape)) {
@@ -314,7 +314,7 @@ internal sealed class DbxSalvage {
         EmailStoreExportPathBuilder paths) {
         string id = RecordPrefix + address.ToString("x8", CultureInfo.InvariantCulture);
         string location = "record 0x" + address.ToString("x", CultureInfo.InvariantCulture);
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         if (!TryReadRecordTable(address, requireAscending: indexed != true, out byte[] table)) {
             // Candidates that do not hold a valid message property table are not message records.
             if (indexed == true)
@@ -339,7 +339,7 @@ internal sealed class DbxSalvage {
             DbxIndexedRecord record = database.ReadIndexedRecord(address, _cancellationToken);
             firstFragment = record.ReadUInt32(0x04, _cancellationToken) ?? 0;
             flags = TryRead(() => record.ReadUInt32(0x01, _cancellationToken), id, diagnostics);
-            subject = TryRead(() => record.ReadString(0x05, _cancellationToken, _limits.MaxDecodedPropertyBytesPerItem), id, diagnostics);
+            subject = TryRead(() => record.ReadString(0x05, _cancellationToken, _limits.MaxDecodedPropertyBytes), id, diagnostics);
             declared = TryRead(() => record.ReadUInt32(0x11, _cancellationToken), id, diagnostics);
             ulong? fileTime = TryRead(() => record.ReadUInt64(0x12, _cancellationToken), id, diagnostics);
             if (fileTime.HasValue && fileTime.Value != 0 && fileTime.Value <= (ulong)DateTimeOffset.MaxValue.ToFileTime())
@@ -353,7 +353,7 @@ internal sealed class DbxSalvage {
                 "The message record has no local message body.", diagnostics, subject, declared);
         firstFragments.Add(firstFragment);
         if (recoveredBodies.Contains(firstFragment)) {
-            _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_DBX_SALVAGE_DUPLICATE_RECORD",
+            _diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_DBX_SALVAGE_DUPLICATE_RECORD",
                 "A stale message record points at a message body that another record already recovered.",
                 OfficeDiagnosticSeverity.Information, location));
             return null;
@@ -368,12 +368,12 @@ internal sealed class DbxSalvage {
         string id = ChainPrefix + head.ToString("x8", CultureInfo.InvariantCulture);
         string location = "fragment chain 0x" + head.ToString("x", CultureInfo.InvariantCulture);
         return Recover(id, location, head, head, indexed, subject: null, declared: null, flags: null,
-            received: null, isChain: true, paths, new List<EmailStoreDiagnostic>());
+            received: null, isChain: true, paths, new List<EmailDiagnostic>());
     }
 
     private EmailStoreSalvageEntry Recover(string id, string location, uint sourceOffset, uint firstFragment,
         bool? indexed, string? subject, long? declared, uint? flags, DateTimeOffset? received, bool isChain,
-        EmailStoreExportPathBuilder paths, List<EmailStoreDiagnostic> diagnostics) {
+        EmailStoreExportPathBuilder paths, List<EmailDiagnostic> diagnostics) {
         var reference = new EmailStoreItemReference(id, FolderId, isAssociated: false, isOrphaned: isChain);
         string? spillPath = null;
         try {
@@ -383,7 +383,7 @@ internal sealed class DbxSalvage {
                 spillPath = createdPath;
                 chain = CopyChain(firstFragment, spill, carving: isChain, declared);
             } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED", exception.Message,
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED", exception.Message,
                     OfficeDiagnosticSeverity.Error, id));
                 return new EmailStoreSalvageEntry(id, EmailStoreSalvageStatus.NotRecovered, location, sourceOffset, 0,
                     declared, indexed, null, "EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED", OutlookItemKind.Message, subject,
@@ -397,10 +397,10 @@ internal sealed class DbxSalvage {
                     " of the " + declared.Value.ToString(CultureInfo.InvariantCulture) + " bytes the record declares.");
             }
             if (chain.DamageCode != null) {
-                diagnostics.Add(new EmailStoreDiagnostic(chain.DamageCode, chain.DamageMessage!,
-                    chain.Bytes > 0 ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error,
-                    location, "salvage", chain.DamageOffset, null, null, null, EmailDiagnosticDisposition.Recovered,
-                    EmailDataLossRisk.Confirmed, "Recover the remaining message content from another copy of the mailbox."));
+                diagnostics.Add(EmailDiagnostic.ForStore(chain.DamageCode, chain.DamageMessage!,
+                    chain.Bytes > 0 ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error, location,
+                    OfficeConversionLossKind.Omission, operation: "salvage", byteOffset: chain.DamageOffset,
+                    suggestedAction: "Recover the remaining message content from another copy of the mailbox."));
             }
             if (chain.Bytes == 0)
                 return NotRecovered(id, location, sourceOffset, indexed, chain.DamageOffset, chain.DamageCode,
@@ -412,12 +412,12 @@ internal sealed class DbxSalvage {
             string? destination = null;
             long written = 0;
             try {
-                if (format == EmailFileFormat.Eml && chain.Bytes > _options.WriterOptions.MaxOutputBytes) {
-                    diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_ITEM_LIMIT",
-                        "The recovered message is larger than " + nameof(EmailSaveOptions.MaxOutputBytes) + ".",
-                        OfficeDiagnosticSeverity.Error, id, "salvage", null, nameof(EmailSaveOptions.MaxOutputBytes),
-                        chain.Bytes, _options.WriterOptions.MaxOutputBytes, EmailDiagnosticDisposition.Skipped,
-                        EmailDataLossRisk.Confirmed, "Raise MaxOutputBytes to write this message."));
+                if (format == EmailFileFormat.Eml && chain.Bytes > _options.MessageOptions.MaxOutputBytes) {
+                    diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_SALVAGE_ITEM_LIMIT",
+                        "The recovered message is larger than " + nameof(EmailSaveOptions.MaxOutputBytes) + ".", OfficeDiagnosticSeverity.Error,
+                        id, OfficeConversionLossKind.Omission, operation: "salvage", limitName: nameof(EmailSaveOptions.MaxOutputBytes),
+                        actualValue: chain.Bytes, maximumValue: _options.MessageOptions.MaxOutputBytes,
+                        suggestedAction: "Raise MaxOutputBytes to write this message."));
                 } else if (format == EmailFileFormat.Eml) {
                     subject ??= ReadSubject(spillPath!, id, diagnostics);
                     string path = _output.ResolvePath(paths, reference, subject, format);
@@ -432,7 +432,7 @@ internal sealed class DbxSalvage {
                     EmailDocument document = result.Document;
                     // A converted artifact carries what decoding lost; the raw EML path keeps the bytes unchanged.
                     foreach (EmailDiagnostic diagnostic in result.Diagnostics)
-                        diagnostics.Add(EmailStoreSession.ConvertDiagnostic(diagnostic, id));
+                        diagnostics.Add(EmailStore.ConvertDiagnostic(diagnostic, id));
                     if (result.HasErrors) damageCode ??= "EMAIL_STORE_DBX_SALVAGE_MIME_DAMAGED";
                     if (document.Subject == null && subject != null) document.Subject = subject;
                     document.ReceivedDate ??= received;
@@ -451,7 +451,7 @@ internal sealed class DbxSalvage {
             } catch (Exception exception) when (exception is InvalidDataException || exception is IOException ||
                                                  exception is UnauthorizedAccessException || exception is NotSupportedException ||
                                                  exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
-                diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED", exception.Message,
+                diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED", exception.Message,
                     OfficeDiagnosticSeverity.Error, id));
             }
             if (destination == null)
@@ -532,14 +532,14 @@ internal sealed class DbxSalvage {
         return index > 0 && index < read && bytes[index] == (byte)':';
     }
 
-    private string? ReadSubject(string path, string id, List<EmailStoreDiagnostic> diagnostics) {
+    private string? ReadSubject(string path, string id, List<EmailDiagnostic> diagnostics) {
         try {
             using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             var envelope = new List<EmailDiagnostic>();
             return MimeHeaderParser.ReadEnvelope(input, EmailStoreMessageReader.CreateOptions(_limits), envelope,
                 _cancellationToken).Subject;
         } catch (Exception exception) when (exception is InvalidDataException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_DBX_SALVAGE_HEADER_UNREADABLE", exception.Message,
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_DBX_SALVAGE_HEADER_UNREADABLE", exception.Message,
                 OfficeDiagnosticSeverity.Warning, id));
             return null;
         }
@@ -579,11 +579,11 @@ internal sealed class DbxSalvage {
         return false;
     }
 
-    private T? TryRead<T>(Func<T?> read, string id, List<EmailStoreDiagnostic> diagnostics) {
+    private T? TryRead<T>(Func<T?> read, string id, List<EmailDiagnostic> diagnostics) {
         try {
             return read();
         } catch (Exception exception) when (exception is InvalidDataException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
-            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_DBX_SALVAGE_PROPERTY_UNREADABLE", exception.Message,
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_DBX_SALVAGE_PROPERTY_UNREADABLE", exception.Message,
                 OfficeDiagnosticSeverity.Warning, id));
             return default;
         }
@@ -605,10 +605,10 @@ internal sealed class DbxSalvage {
     }
 
     private EmailStoreSalvageEntry NotRecovered(string id, string location, uint offset, bool? indexed,
-        long? damageOffset, string? damageCode, string message, List<EmailStoreDiagnostic> diagnostics,
+        long? damageOffset, string? damageCode, string message, List<EmailDiagnostic> diagnostics,
         string? subject = null, long? declared = null) {
         if (!diagnostics.Any(diagnostic => diagnostic.Code == damageCode))
-            diagnostics.Add(new EmailStoreDiagnostic(damageCode ?? "EMAIL_STORE_SALVAGE_ITEM_NOT_RECOVERED", message,
+            diagnostics.Add(EmailDiagnostic.ForStore(damageCode ?? "EMAIL_STORE_SALVAGE_ITEM_NOT_RECOVERED", message,
                 OfficeDiagnosticSeverity.Error, location));
         return new EmailStoreSalvageEntry(id, EmailStoreSalvageStatus.NotRecovered, location, offset, 0, declared,
             indexed, damageOffset, damageCode, OutlookItemKind.Message, subject, null, 0, diagnostics.AsReadOnly());
@@ -630,10 +630,10 @@ internal sealed class DbxSalvage {
     }
 
     private void Add(string code, string message, OfficeDiagnosticSeverity severity, long? offset) =>
-        _diagnostics.Add(new EmailStoreDiagnostic(code, message, severity,
+        _diagnostics.Add(EmailDiagnostic.ForStore(code, message, severity,
             offset.HasValue ? "offset 0x" + offset.Value.ToString("x", CultureInfo.InvariantCulture) : null,
-            "salvage", offset, null, null, null, EmailDiagnosticDisposition.Recovered,
-            severity == OfficeDiagnosticSeverity.Error ? EmailDataLossRisk.Confirmed : EmailDataLossRisk.Possible, null));
+            severity == OfficeDiagnosticSeverity.Error ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.Approximation,
+            operation: "salvage", byteOffset: offset));
 
     private int ReadAvailable(long offset, byte[] buffer, int start, int count) {
         if (offset >= _length) return 0;

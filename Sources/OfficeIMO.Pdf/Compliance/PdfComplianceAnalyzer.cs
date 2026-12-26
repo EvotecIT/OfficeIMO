@@ -38,58 +38,39 @@ internal static partial class PdfComplianceAnalyzer {
         PdfGeneratedFormAccessibilityEvidence[]? generatedFormSnapshot = SnapshotGeneratedForms(generatedForms);
         var requirements = new List<PdfComplianceRequirement>();
         if (profile == PdfComplianceProfile.None) {
-            return new PdfComplianceReadinessReport(profile, GetDisplayName(profile), requirements.AsReadOnly());
+            return new PdfComplianceReadinessReport(profile, profile.DisplayName(), requirements.AsReadOnly());
         }
 
         PdfFileVersion effectiveFileVersion = generatedEvidence?.EffectiveFileVersion ?? options.FileVersion;
-        if (RequiresPdf17FileVersion(profile)) {
-            AddFileVersionRequirement(requirements, effectiveFileVersion);
+        if (profile.FileVersion() is PdfFileVersion requiredFileVersion) {
+            string version = DescribeFileVersion(requiredFileVersion);
+            Add(requirements, "pdf-file-version", "PDF " + version + " file header",
+                effectiveFileVersion == requiredFileVersion,
+                "Generated output is configured for a PDF " + version + " file header.",
+                "Set PdfOptions.FileVersion or PdfDocument.FileVersion(...) to PdfFileVersion." + requiredFileVersion + " for " + profile.DisplayName() + ".");
         }
 
-        if (RequiresPdf20FileVersion(profile)) {
-            AddPdf20FileVersionRequirement(requirements, effectiveFileVersion);
-        }
-
-        if (profile == PdfComplianceProfile.PdfX1A2003) {
-            Add(requirements, "pdf-file-version", "PDF 1.4 file header",
-                effectiveFileVersion == PdfFileVersion.Pdf14,
-                "Generated output is configured for a PDF 1.4 file header.",
-                "Set PdfOptions.FileVersion to Pdf14 for PDF/X-1a:2003.");
-        } else if (profile == PdfComplianceProfile.PdfX4) {
-            Add(requirements, "pdf-file-version", "PDF 1.6 file header",
-                effectiveFileVersion == PdfFileVersion.Pdf16,
-                "Generated output is configured for a PDF 1.6 file header.",
-                "Set PdfOptions.FileVersion to Pdf16 for PDF/X-4.");
-        }
-
-        if (IsPdfA(profile) || IsElectronicInvoice(profile)) {
+        if (profile.IsPdfA() || profile.IsElectronicInvoice()) {
             AddPdfARequirements(requirements, profile, options, generatedFontSnapshot, generatedFontUsageSnapshot, generatedEvidence);
         }
 
-        if (RequiresUnicodeMapping(profile) || IsElectronicInvoice(profile)) {
+        if (profile.RequiresUnicodeMapping() || profile.IsElectronicInvoice()) {
             AddUnicodeRequirements(requirements, options, generatedFontUsageSnapshot, generatedEvidence);
         }
 
-        if (RequiresAccessibility(profile)) {
+        if (profile.RequiresAccessibility()) {
             AddAccessibilityRequirements(requirements, profile, options, documentTitle, hasDocumentMetadataEvidence, generatedImageSnapshot, generatedDrawingSnapshot, generatedFormSnapshot, generatedEvidence?.FormulasMissingAlternativeText);
         }
 
-        if (IsElectronicInvoice(profile)) {
+        if (profile.IsElectronicInvoice()) {
             AddElectronicInvoiceRequirements(requirements, options);
         }
 
-        if (IsPdfX(profile)) {
+        if (profile.IsPdfX()) {
             AddPdfXRequirements(requirements, profile, options, generatedFontSnapshot, generatedFontUsageSnapshot, generatedEvidence);
         }
 
-        return new PdfComplianceReadinessReport(profile, GetDisplayName(profile), requirements.AsReadOnly());
-    }
-
-    private static void AddFileVersionRequirement(List<PdfComplianceRequirement> requirements, PdfFileVersion fileVersion) {
-        Add(requirements, "pdf-file-version", "PDF 1.7 file header",
-            fileVersion == PdfFileVersion.Pdf17,
-            "Generated output is configured for a PDF 1.7 file header.",
-            "Set PdfOptions.FileVersion or PdfDocument.FileVersion(...) to PdfFileVersion.Pdf17 for PDF/A-2, PDF/A-3, PDF/UA-1, and e-invoice profile groundwork.");
+        return new PdfComplianceReadinessReport(profile, profile.DisplayName(), requirements.AsReadOnly());
     }
 
     private static void AddUnicodeRequirements(List<PdfComplianceRequirement> requirements, PdfCreateOptions options, PdfGeneratedFontComplianceEvidence[]? generatedFontUsages, PdfGeneratedDocumentComplianceEvidence? generatedEvidence) {
@@ -244,99 +225,10 @@ internal static partial class PdfComplianceAnalyzer {
             satisfied ? satisfiedDiagnostic : missingDiagnostic));
     }
 
-    private static bool IsPdfA(PdfComplianceProfile profile) =>
-        profile == PdfComplianceProfile.PdfA2B ||
-        profile == PdfComplianceProfile.PdfA2U ||
-        profile == PdfComplianceProfile.PdfA2A ||
-        profile == PdfComplianceProfile.PdfA3B ||
-        profile == PdfComplianceProfile.PdfA3U ||
-        profile == PdfComplianceProfile.PdfA3A ||
-        profile == PdfComplianceProfile.PdfA4 ||
-        profile == PdfComplianceProfile.PdfA4E ||
-        profile == PdfComplianceProfile.PdfA4F;
-
-    private static bool RequiresPdf17FileVersion(PdfComplianceProfile profile) =>
-        profile == PdfComplianceProfile.PdfA2B ||
-        profile == PdfComplianceProfile.PdfA2U ||
-        profile == PdfComplianceProfile.PdfA2A ||
-        profile == PdfComplianceProfile.PdfA3B ||
-        profile == PdfComplianceProfile.PdfA3U ||
-        profile == PdfComplianceProfile.PdfA3A ||
-        profile == PdfComplianceProfile.PdfUa1 ||
-        IsElectronicInvoice(profile);
-
-    private static bool RequiresPdf20FileVersion(PdfComplianceProfile profile) =>
-        profile == PdfComplianceProfile.PdfA4 ||
-        profile == PdfComplianceProfile.PdfA4E ||
-        profile == PdfComplianceProfile.PdfA4F ||
-        profile == PdfComplianceProfile.PdfUa2;
-
-    private static void AddPdf20FileVersionRequirement(List<PdfComplianceRequirement> requirements, PdfFileVersion fileVersion) {
-        Add(requirements, "pdf-file-version", "PDF 2.0 file header",
-            fileVersion == PdfFileVersion.Pdf20,
-            "Generated output is configured for a PDF 2.0 file header.",
-            "Set PdfOptions.FileVersion or PdfDocument.FileVersion(...) to PdfFileVersion.Pdf20 for PDF/A-4 and PDF/UA-2 groundwork.");
-    }
-
-    private static bool RequiresUnicodeMapping(PdfComplianceProfile profile) =>
-        profile == PdfComplianceProfile.PdfA2U ||
-        profile == PdfComplianceProfile.PdfA2A ||
-        profile == PdfComplianceProfile.PdfA3U ||
-        profile == PdfComplianceProfile.PdfA3A ||
-        profile == PdfComplianceProfile.PdfA4 ||
-        profile == PdfComplianceProfile.PdfA4E ||
-        profile == PdfComplianceProfile.PdfA4F ||
-        profile == PdfComplianceProfile.PdfUa1 ||
-        profile == PdfComplianceProfile.PdfUa2;
-
-    private static bool RequiresAccessibility(PdfComplianceProfile profile) =>
-        profile == PdfComplianceProfile.PdfA2A ||
-        profile == PdfComplianceProfile.PdfA3A ||
-        profile == PdfComplianceProfile.PdfUa1 ||
-        profile == PdfComplianceProfile.PdfUa2;
-
-    private static bool IsElectronicInvoice(PdfComplianceProfile profile) =>
-        profile == PdfComplianceProfile.FacturX ||
-        profile == PdfComplianceProfile.Zugferd;
-
-    private static bool IsPdfX(PdfComplianceProfile profile) =>
-        profile == PdfComplianceProfile.PdfX1A2003 ||
-        profile == PdfComplianceProfile.PdfX4;
-
-    private static string GetDisplayName(PdfComplianceProfile profile) {
-        switch (profile) {
-            case PdfComplianceProfile.PdfA2B:
-                return "PDF/A-2b";
-            case PdfComplianceProfile.PdfA2U:
-                return "PDF/A-2u";
-            case PdfComplianceProfile.PdfA2A:
-                return "PDF/A-2a";
-            case PdfComplianceProfile.PdfA3B:
-                return "PDF/A-3b";
-            case PdfComplianceProfile.PdfA3U:
-                return "PDF/A-3u";
-            case PdfComplianceProfile.PdfA3A:
-                return "PDF/A-3a";
-            case PdfComplianceProfile.PdfA4:
-                return "PDF/A-4";
-            case PdfComplianceProfile.PdfA4E:
-                return "PDF/A-4e";
-            case PdfComplianceProfile.PdfA4F:
-                return "PDF/A-4f";
-            case PdfComplianceProfile.PdfUa1:
-                return "PDF/UA-1";
-            case PdfComplianceProfile.PdfUa2:
-                return "PDF/UA-2";
-            case PdfComplianceProfile.FacturX:
-                return "Factur-X";
-            case PdfComplianceProfile.Zugferd:
-                return "ZUGFeRD";
-            case PdfComplianceProfile.PdfX1A2003:
-                return "PDF/X-1a:2003";
-            case PdfComplianceProfile.PdfX4:
-                return "PDF/X-4";
-            default:
-                return "None";
-        }
-    }
+    private static string DescribeFileVersion(PdfFileVersion version) => version switch {
+        PdfFileVersion.Pdf14 => "1.4",
+        PdfFileVersion.Pdf16 => "1.6",
+        PdfFileVersion.Pdf20 => "2.0",
+        _ => "1.7"
+    };
 }

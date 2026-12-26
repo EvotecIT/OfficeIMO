@@ -12,7 +12,7 @@ internal static class EmailStoreReaderAdapter {
         ReaderEmailStoreOptions adapterOptions,
         CancellationToken cancellationToken) {
         EmailStoreReaderOptions effective = ReaderEmailStoreOptionsCloner.CreateEffective(adapterOptions, readerOptions);
-        using (EmailStoreSession session = EmailStoreSession.Open(path, effective, cancellationToken)) {
+        using (EmailStore session = EmailStore.Open(path, effective, cancellationToken)) {
             EmailStoreProjection projection = EmailStoreReaderProjection.Create(
                 session, path, adapterOptions, cancellationToken);
             return EmailReaderProjection.ProjectEmailDocumentsToChunks(
@@ -37,7 +37,7 @@ internal static class EmailStoreReaderAdapter {
         Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(
             stream, effective.MaxInputBytes, out bool ownsParseStream, cancellationToken);
         try {
-            using (EmailStoreSession session = EmailStoreSession.Open(
+            using (EmailStore session = EmailStore.Open(
                 parseStream, logicalSourceName, effective, leaveOpen: true, cancellationToken)) {
                 EmailStoreProjection projection = EmailStoreReaderProjection.Create(
                     session, logicalSourceName, adapterOptions, cancellationToken);
@@ -61,7 +61,7 @@ internal static class EmailStoreReaderAdapter {
         ReaderEmailStoreOptions adapterOptions,
         CancellationToken cancellationToken) {
         EmailStoreReaderOptions effective = ReaderEmailStoreOptionsCloner.CreateEffective(adapterOptions, readerOptions);
-        using (EmailStoreSession session = EmailStoreSession.Open(path, effective, cancellationToken)) {
+        using (EmailStore session = EmailStore.Open(path, effective, cancellationToken)) {
             bool isDbx = session.Format == EmailStoreFormat.Dbx;
             // A DBX catalog projects sibling files. Hash the store source that supplies the content.
             string? dbxSourceHash = isDbx && adapterOptions.ComputeSourceHash
@@ -102,7 +102,7 @@ internal static class EmailStoreReaderAdapter {
         Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(
             stream, effective.MaxInputBytes, out bool ownsParseStream, cancellationToken);
         try {
-            using (EmailStoreSession session = EmailStoreSession.Open(
+            using (EmailStore session = EmailStore.Open(
                 parseStream, logicalSourceName, effective, leaveOpen: true, cancellationToken)) {
                 EmailStoreProjection projection = EmailStoreReaderProjection.Create(
                     session, logicalSourceName, adapterOptions, cancellationToken);

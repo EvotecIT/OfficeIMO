@@ -13,8 +13,7 @@ public sealed partial class DbxStoreReaderTests {
     [Fact]
     public void SalvagesAnIntactDbxByteForByteWithProvenance() {
         WithDestination(destination => {
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(
-                Path.Combine(CorpusRoot, "dbx-metadata-unknown-producer", "Inbox.dbx"), destination);
+            EmailStoreSalvageReport report = EmailStore.Salvage(Path.Combine(CorpusRoot, "dbx-metadata-unknown-producer", "Inbox.dbx"), destination);
 
             EmailStoreSalvageEntry entry = Assert.Single(report.Entries);
             Assert.Equal(WelcomeItem, entry.ItemId.Value);
@@ -34,8 +33,7 @@ public sealed partial class DbxStoreReaderTests {
     [Fact]
     public void SalvagesTheReadablePrefixOfATruncatedDbxAndReportsWhereItStopped() {
         WithDestination(destination => {
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(
-                DamagedFixture("Inbox-truncated.dbx"), destination);
+            EmailStoreSalvageReport report = EmailStore.Salvage(DamagedFixture("Inbox-truncated.dbx"), destination);
 
             EmailStoreSalvageEntry entry = Assert.Single(report.Entries);
             Assert.Equal(WelcomeItem, entry.ItemId.Value);
@@ -64,8 +62,7 @@ public sealed partial class DbxStoreReaderTests {
     [Fact]
     public void StopsAtABrokenDbxFragmentLinkAndReportsTheDetachedTail() {
         WithDestination(destination => {
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(
-                DamagedFixture("Inbox-broken-link.dbx"), destination);
+            EmailStoreSalvageReport report = EmailStore.Salvage(DamagedFixture("Inbox-broken-link.dbx"), destination);
 
             EmailStoreSalvageEntry entry = Assert.Single(report.Entries);
             Assert.Equal(EmailStoreSalvageStatus.Partial, entry.Status);
@@ -73,7 +70,7 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Equal(5 * FragmentPayload, entry.RecoveredBytes);
             Assert.Equal(0x12340, entry.DamageOffset);
             Assert.Equal("EMAIL_STORE_DBX_SALVAGE_FRAGMENT_INVALID", entry.DamageCode);
-            EmailStoreDiagnostic detached = Assert.Single(report.NativeDiagnostics,
+            EmailDiagnostic detached = Assert.Single(report.NativeDiagnostics,
                 diagnostic => diagnostic.Code == "EMAIL_STORE_DBX_SALVAGE_UNATTACHED_FRAGMENTS");
             Assert.Equal(0xf524, detached.ByteOffset);
             Assert.StartsWith("15 ", detached.Message, StringComparison.Ordinal);
@@ -83,17 +80,17 @@ public sealed partial class DbxStoreReaderTests {
     [Fact]
     public void RecoversEveryMessageWhenOnlyTheDbxIndexIsDamaged() {
         using var input = new FileStream(DamagedFixture("Inbox-no-index.dbx"), FileMode.Open, FileAccess.Read);
-        Assert.Equal(OfficeLimitOwners.EmailStore, Assert.Throws<OfficeInvalidFileException>(() => EmailStoreSession.Open(input, "Inbox.dbx")).Owner);
+        Assert.Equal(OfficeLimitOwners.EmailStore, Assert.Throws<OfficeInvalidFileException>(() => EmailStore.Open(input, "Inbox.dbx")).Owner);
 
         WithDestination(destination => {
             input.Position = 11;
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination);
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination);
             Assert.Equal(11, input.Position);
             EmailStoreSalvageEntry entry = Assert.Single(report.Entries);
             Assert.Equal(EmailStoreSalvageStatus.Recovered, entry.Status);
             Assert.Null(entry.IsInActiveIndex);
             Assert.Equal(WelcomeMimeSha256, Sha256(File.ReadAllBytes(entry.DestinationPath!)));
-            EmailStoreDiagnostic index = Assert.Single(report.NativeDiagnostics);
+            EmailDiagnostic index = Assert.Single(report.NativeDiagnostics);
             Assert.Equal("EMAIL_STORE_DBX_SALVAGE_INDEX_DAMAGED", index.Code);
             Assert.Equal(0xabcde0, index.ByteOffset);
         });
@@ -102,8 +99,7 @@ public sealed partial class DbxStoreReaderTests {
     [Fact]
     public void RebuildsAMessageFromItsFragmentsWhenTheIndexedRecordIsLost() {
         WithDestination(destination => {
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(
-                DamagedFixture("Inbox-lost-record.dbx"), destination);
+            EmailStoreSalvageReport report = EmailStore.Salvage(DamagedFixture("Inbox-lost-record.dbx"), destination);
 
             Assert.Collection(report.Entries,
                 record => {
@@ -124,9 +120,7 @@ public sealed partial class DbxStoreReaderTests {
         });
 
         WithDestination(destination => {
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(
-                DamagedFixture("Inbox-lost-record.dbx"), destination,
-                new EmailStoreSalvageOptions { IncludeUnindexedFragmentChains = false });
+            EmailStoreSalvageReport report = EmailStore.Salvage(DamagedFixture("Inbox-lost-record.dbx"), destination, new EmailStoreSalvageOptions { IncludeUnindexedFragmentChains = false });
             Assert.Equal(EmailStoreSalvageStatus.NotRecovered, Assert.Single(report.Entries).Status);
         });
     }
@@ -134,8 +128,7 @@ public sealed partial class DbxStoreReaderTests {
     [Fact]
     public void ExportsACompleteUnindexedDbxMessageAfterLosingAnIndexedBody() {
         WithDestination(destination => {
-            EmailStoreSalvageReport report = new EmailStoreReader().SaveRecoverableItemsAsDirectory(
-                DamagedFixture("Inbox-lost-body-with-unindexed.dbx"), destination);
+            EmailStoreSalvageReport report = EmailStore.Salvage(DamagedFixture("Inbox-lost-body-with-unindexed.dbx"), destination);
 
             Assert.Equal(EmailStoreFormat.Dbx, report.SourceFormat);
             Assert.Collection(report.Entries,
@@ -162,8 +155,7 @@ public sealed partial class DbxStoreReaderTests {
         UInt32(database, FirstFragment + 12, 0x4800);
         WithDestination(destination => {
             using var input = new MemoryStream(database, writable: false);
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination,
-                new EmailStoreSalvageOptions { Format = EmailFileFormat.OutlookMsg });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { Format = EmailFileFormat.OutlookMsg });
 
             Assert.Collection(report.Entries,
                 first => {
@@ -197,7 +189,7 @@ public sealed partial class DbxStoreReaderTests {
         database[SecondRecord + 16] = 0x03;
         WithDestination(destination => {
             using var input = new MemoryStream(database, writable: false);
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination);
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination);
 
             Assert.Collection(report.Entries,
                 first => Assert.Equal(EmailStoreSalvageStatus.Recovered, first.Status),
@@ -216,16 +208,14 @@ public sealed partial class DbxStoreReaderTests {
 
         WithDestination(destination => {
             using var input = new MemoryStream(CreateDatabase(), writable: false);
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination,
-                new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxItemCount = 1 } });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxItems = 1 } });
             Assert.Equal("dbx:item:00003100", Assert.Single(report.Entries).ItemId.Value);
             Assert.True(report.StoppedAtLimit);
         });
 
         WithDestination(destination => {
             using var input = new MemoryStream(CreateDatabase(), writable: false);
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination,
-                new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxNodeCount = 2 } });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxNodeCount = 2 } });
             Assert.Equal(2, report.Entries.Count);
             Assert.False(report.DiscoveryCompleted);
             Assert.False(report.IsComplete);
@@ -236,17 +226,13 @@ public sealed partial class DbxStoreReaderTests {
     public void KeepsExistingSalvageOutputAndHonoursTheItemBound() {
         WithDestination(destination => {
             string source = DamagedFixture("Inbox-lost-record.dbx");
-            EmailStoreSalvageReport bounded = EmailStoreSalvage.RecoverDbxToDirectory(source, destination,
-                new EmailStoreSalvageOptions { MaxRecoveredItems = 1 });
+            EmailStoreSalvageReport bounded = EmailStore.Salvage(source, destination, new EmailStoreSalvageOptions { MaxRecoveredItems = 1 });
             Assert.Single(bounded.Entries);
             Assert.True(bounded.StoppedAtLimit);
             Assert.False(bounded.IsComplete);
 
-            EmailStoreSalvageReport again = EmailStoreSalvage.RecoverDbxToDirectory(
-                Path.Combine(CorpusRoot, "dbx-metadata-unknown-producer", "Inbox.dbx"), destination,
-                new EmailStoreSalvageOptions { WriteManifest = false });
-            EmailStoreSalvageReport repeated = EmailStoreSalvage.RecoverDbxToDirectory(
-                Path.Combine(CorpusRoot, "dbx-metadata-unknown-producer", "Inbox.dbx"), destination);
+            EmailStoreSalvageReport again = EmailStore.Salvage(Path.Combine(CorpusRoot, "dbx-metadata-unknown-producer", "Inbox.dbx"), destination, new EmailStoreSalvageOptions { WriteManifest = false });
+            EmailStoreSalvageReport repeated = EmailStore.Salvage(Path.Combine(CorpusRoot, "dbx-metadata-unknown-producer", "Inbox.dbx"), destination);
             Assert.Equal(EmailStoreSalvageStatus.Recovered, Assert.Single(again.Entries).Status);
             EmailStoreSalvageEntry blocked = Assert.Single(repeated.Entries);
             Assert.Equal(EmailStoreSalvageStatus.NotRecovered, blocked.Status);
@@ -265,8 +251,7 @@ public sealed partial class DbxStoreReaderTests {
             File.Copy(Path.Combine(CorpusRoot, "dbx-metadata-unknown-producer", "Inbox.dbx"), source);
             byte[] original = File.ReadAllBytes(source);
 
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(source, destination,
-                new EmailStoreSalvageOptions { FileConflict = OfficeFileConflictPolicy.Replace });
+            EmailStoreSalvageReport report = EmailStore.Salvage(source, destination, new EmailStoreSalvageOptions { FileConflict = OfficeFileConflictPolicy.Replace });
 
             Assert.Equal(EmailStoreSalvageStatus.Recovered, Assert.Single(report.Entries).Status);
             Assert.Null(report.ManifestPath);
@@ -277,9 +262,10 @@ public sealed partial class DbxStoreReaderTests {
 
     [Fact]
     public void RefusesToSalvageAFolderCatalog() {
-        WithDestination(destination => Assert.Throws<InvalidDataException>(() =>
-            EmailStoreSalvage.RecoverDbxToDirectory(
-                Path.Combine(CorpusRoot, "dbx-metadata-unknown-producer", "Folders.dbx"), destination)));
+        string destination = Path.Combine(Path.GetTempPath(), "officeimo-dbx-catalog-" + Guid.NewGuid().ToString("N"));
+        Assert.Throws<NotSupportedException>(() =>
+            EmailStore.Salvage(Path.Combine(CorpusRoot, "dbx-metadata-unknown-producer", "Folders.dbx"), destination));
+        Assert.False(Directory.Exists(destination));
     }
 
     [Fact]
@@ -289,7 +275,7 @@ public sealed partial class DbxStoreReaderTests {
         UInt32(database, FirstFragment + 12, OtherMessage);
         WithDestination(destination => {
             using var input = new MemoryStream(database, writable: false);
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination);
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination);
 
             Assert.Collection(report.Entries,
                 first => {
@@ -316,8 +302,7 @@ public sealed partial class DbxStoreReaderTests {
         UInt32(database, SecondRecord + 24, OtherMessage);
         WithDestination(destination => {
             using var input = new MemoryStream(database, writable: false);
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination,
-                new EmailStoreSalvageOptions { IncludeUnindexedFragmentChains = false });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { IncludeUnindexedFragmentChains = false });
 
             EmailStoreSalvageEntry second = report.Entries[1];
             Assert.Equal("dbx:item:00003140", second.ItemId.Value);
@@ -335,7 +320,7 @@ public sealed partial class DbxStoreReaderTests {
         UInt32(database, OtherMessage + 12, OtherMessage);
         WithDestination(destination => {
             using var input = new MemoryStream(database, writable: false);
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination);
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination);
 
             EmailStoreSalvageEntry orphan = report.Entries[2];
             Assert.Equal("dbx:chain:00003720", orphan.ItemId.Value);
@@ -354,8 +339,7 @@ public sealed partial class DbxStoreReaderTests {
         WithDestination(destination => {
             using var input = new MemoryStream(database, writable: false);
             // Two records and three fragments fit; the fragment after them stops the scan.
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination,
-                new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxNodeCount = 5 } });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxNodeCount = 5 } });
 
             Assert.Equal("dbx:chain:00003720", report.Entries[2].ItemId.Value);
             Assert.Equal(EmailStoreSalvageStatus.Recovered, report.Entries[2].Status);
@@ -377,8 +361,7 @@ public sealed partial class DbxStoreReaderTests {
         WriteFragment(database, OtherMessage, damaged, 0, damaged.Length, 0);
         WithDestination(destination => {
             using var input = new MemoryStream(database, writable: false);
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination,
-                new EmailStoreSalvageOptions { Format = EmailFileFormat.OutlookMsg });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { Format = EmailFileFormat.OutlookMsg });
 
             EmailStoreSalvageEntry second = report.Entries[1];
             Assert.Equal(EmailStoreSalvageStatus.Partial, second.Status);
@@ -397,7 +380,7 @@ public sealed partial class DbxStoreReaderTests {
         WriteFragment(database, 0x3a00, third, 0, third.Length, OtherMessage);
         WithDestination(destination => {
             using var input = new MemoryStream(database, writable: false);
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination);
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination);
 
             EmailStoreSalvageEntry other = Assert.Single(report.Entries, entry => entry.ItemId.Value == "dbx:chain:00003720");
             Assert.Equal(EmailStoreSalvageStatus.Recovered, other.Status);
@@ -414,7 +397,7 @@ public sealed partial class DbxStoreReaderTests {
     public void ReportsADbxTruncatedInsideItsHeaderAsIncomplete() {
         WithDestination(destination => {
             using var input = new MemoryStream(CreateDatabase().AsSpan(0, 0x100).ToArray(), writable: false);
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination);
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination);
 
             Assert.Empty(report.Entries);
             Assert.False(report.DiscoveryCompleted);
@@ -432,7 +415,7 @@ public sealed partial class DbxStoreReaderTests {
             .ToArray();
         WithDestination(destination => {
             using var input = new MemoryStream(database, writable: false);
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination);
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination);
 
             Assert.Equal(2, report.Entries.Count);
             Assert.Equal(EmailStoreSalvageStatus.Recovered, report.Entries[0].Status);
@@ -451,7 +434,7 @@ public sealed partial class DbxStoreReaderTests {
         UInt32(database, FirstFragment + 12, 0);
         WithDestination(destination => {
             using var input = new MemoryStream(database, writable: false);
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination);
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination);
 
             EmailStoreSalvageEntry first = report.Entries[0];
             Assert.Equal(EmailStoreSalvageStatus.Partial, first.Status);
@@ -478,7 +461,7 @@ public sealed partial class DbxStoreReaderTests {
         UInt32(database, SecondFragment + 12, OtherMessage);
         WithDestination(destination => {
             using var input = new MemoryStream(database, writable: false);
-            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination);
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination);
 
             EmailStoreSalvageEntry first = report.Entries[0];
             Assert.Equal("EMAIL_STORE_DBX_SALVAGE_FRAGMENT_CONFLICT", first.DamageCode);

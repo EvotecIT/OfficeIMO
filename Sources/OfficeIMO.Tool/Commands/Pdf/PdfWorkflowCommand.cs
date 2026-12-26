@@ -25,7 +25,7 @@ Usage:
              [--target-size <bytes|100KB|1MB>] [--force]
   officeimo pdf optimize <input.pdf> --estimate [--image-quality original|high|medium|low] [--target-size <bytes|100KB|1MB>]
   officeimo pdf sanitize <input.pdf> --output <copy.pdf> [--force]
-  officeimo pdf convert-to-pdfa <input.pdf> --output <copy.pdf> [--profile 2b|2u|3b|3u|4|4f]
+  officeimo pdf convert-to-pdfa <input.pdf> --output <copy.pdf> [--profile 1b|2b|2u|3b|3u|4|4f]
              [--attachments remove|refuse] [--font <family>[:bold|italic|bold-italic]=<font.ttf>]...
              [--font-substitution installed-fonts|none]
              [--output-intent <profile.icc> --output-condition-identifier <id>] [--password-env <name>] [--force]

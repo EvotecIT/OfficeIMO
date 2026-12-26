@@ -72,8 +72,8 @@ internal static partial class IcsCalendarCodec {
             OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, appointment.Recurrence, out string? timeZoneId);
             var descriptions = new OccurrenceDescriptions(document, timeZone);
             return timeZone == null && timeZoneId != null && !dateOnly ||
-                !ExportRecurrence(appointment.Recurrence, timeZone, timeZoneId, dateOnly,
-                    exception => WritesOccurrence(document, descriptions, exception)).Report.IsLossless;
+                ExportRecurrence(appointment.Recurrence, timeZone, timeZoneId, dateOnly,
+                    exception => WritesOccurrence(document, descriptions, exception)).Report.HasLoss;
         }
         return appointment.IsRecurring == true || appointment.RecurrenceType is not (null or 0) ||
             !string.IsNullOrWhiteSpace(appointment.RecurrencePattern);
@@ -90,7 +90,7 @@ internal static partial class IcsCalendarCodec {
         if (task.RecurrenceState != null && task.Recurrence == null) return true;
         if (task.Recurrence != null) {
             OutlookRecurrenceIcsExportResult result = OutlookRecurrenceIcsConverter.Export(task.Recurrence);
-            return !result.Report.IsLossless;
+            return result.Report.HasLoss;
         }
         return task.IsRecurring == true || task.RecurrenceState != null;
     }
@@ -111,7 +111,7 @@ internal static partial class IcsCalendarCodec {
         IcsTemporalValue? startValue = null;
         IcsTemporalValue? endValue = null;
         string? length = null;
-        IReadOnlyList<OutlookRecurrenceIcsException> exceptions = Array.Empty<OutlookRecurrenceIcsException>();
+        IReadOnlyList<IcsRecurrenceOverride> exceptions = Array.Empty<IcsRecurrenceOverride>();
         if (recurrence != null) {
             OutlookTimeZoneDefinition? timeZone = ResolveSeriesTimeZone(appointment, recurrence, out string? timeZoneId);
             series = ExportRecurrence(recurrence, timeZone, timeZoneId, isAllDay);
@@ -149,7 +149,7 @@ internal static partial class IcsCalendarCodec {
             foreach (IcsTemporalValue excluded in series.ExcludedDates)
                 AppendTemporal(output, "EXDATE", excluded);
         }
-        AppendText(output, "LOCATION", appointment.Location);
+        AppendText(output, "LOCATION", GetMeetingLocation(document));
         WriteOnlineMeetingLink(output, document);
         if (appointment.Sequence.HasValue) AppendLine(output, string.Concat("SEQUENCE:",
             appointment.Sequence.Value.ToString(CultureInfo.InvariantCulture)));
@@ -283,13 +283,14 @@ internal static partial class IcsCalendarCodec {
         isDate ? IcsTemporalValue.Date(value.UtcDateTime.Date) : IcsTemporalValue.Utc(value.UtcDateTime);
 
     private static void WriteExceptionEvents(EmailContentLineOutput output, EmailDocument document,
-        OutlookAppointment appointment, IReadOnlyList<OutlookRecurrenceIcsException> exceptions, OutlookTimeZoneDefinition? timeZone) {
+        OutlookAppointment appointment, IReadOnlyList<IcsRecurrenceOverride> exceptions, OutlookTimeZoneDefinition? timeZone) {
         if (exceptions.Count == 0) return;
         string uid = GetUid(document);
+        string? location = GetMeetingLocation(document);
         var descriptions = new OccurrenceDescriptions(document, timeZone);
         // The changed occurrences of an all-day series can still have a time.
         ILookup<DateTime, OutlookRecurrenceException> changes = appointment.Recurrence!.Exceptions.ToLookup(value => GetKey(value.OriginalStart));
-        foreach (OutlookRecurrenceIcsException exception in exceptions) {
+        foreach (IcsRecurrenceOverride exception in exceptions) {
             AppendLine(output, "BEGIN:VEVENT");
             AppendText(output, "UID", uid);
             AppendLine(output, string.Concat("DTSTAMP:", FormatUtc(GetTimestamp(document))));
@@ -304,7 +305,7 @@ internal static partial class IcsCalendarCodec {
             else AppendText(output, "DESCRIPTION", description);
             WriteClassification(output, document);
             if (exception.Location is { Length: 0 }) AppendLine(output, "LOCATION:"); // This occurrence has no place.
-            else AppendText(output, "LOCATION", exception.Location ?? appointment.Location);
+            else AppendText(output, "LOCATION", exception.Location ?? location);
             if (appointment.Sequence.HasValue) AppendLine(output, string.Concat("SEQUENCE:",
                 appointment.Sequence.Value.ToString(CultureInfo.InvariantCulture)));
             int? busy = exception.BusyStatus ?? appointment.BusyStatus;

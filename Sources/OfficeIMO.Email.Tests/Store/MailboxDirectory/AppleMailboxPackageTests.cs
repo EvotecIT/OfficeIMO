@@ -9,7 +9,7 @@ public sealed class AppleMailboxPackageTests {
         tree.Write("Exported.mbox/mbox", Mbox("First") + Mbox("Second"));
         tree.Write("Exported.mbox/Empty.mbox/mbox", string.Empty);
         tree.Write("Exported.mbox/Child.mbox/mbox", Mbox("Child"));
-        using EmailStoreSession session = EmailStoreSession.Open(tree.Path);
+        using EmailStore session = EmailStore.Open(tree.Path);
 
         EmailStoreFolderInfo exported = Assert.Single(session.Folders, folder => folder.Name == "Exported");
         EmailStoreFolderInfo empty = Assert.Single(session.Folders, folder => folder.Name == "Empty");
@@ -26,10 +26,10 @@ public sealed class AppleMailboxPackageTests {
         });
 
         // Opening the package itself must expose the same messages as opening its parent tree.
-        using EmailStoreSession package = EmailStoreSession.Open(System.IO.Path.Combine(tree.Path, "Exported.mbox"));
+        using EmailStore package = EmailStore.Open(System.IO.Path.Combine(tree.Path, "Exported.mbox"));
         Assert.Equal(3, package.EnumerateItems().Count());
         EmailStoreFolderInfo packageRoot = Assert.Single(package.Folders, folder => folder.ParentId == null);
-        Assert.Equal(3, package.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = packageRoot.Id, IncludeDescendants = true }).Count());
+        Assert.Equal(3, package.EnumerateItems(new EmailStoreScope { FolderId = packageRoot.Id, IncludeDescendants = true }).Count());
         Assert.DoesNotContain(session.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.DoesNotContain(package.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
@@ -38,7 +38,7 @@ public sealed class AppleMailboxPackageTests {
     public void EmptyMailboxIsValidInStandaloneAndPackageReaders() {
         using var tree = new MailboxTree();
         tree.Write("Empty.mbox/mbox", string.Empty);
-        using EmailStoreSession package = EmailStoreSession.Open(tree.Path);
+        using EmailStore package = EmailStore.Open(tree.Path);
         Assert.Empty(package.EnumerateItems());
         Assert.Single(package.Folders);
         Assert.Empty(package.Diagnostics);
@@ -64,7 +64,7 @@ public sealed class AppleMailboxPackageTests {
         using (var output = File.Create(path)) new EmailMailboxWriter().Write(mailbox, output);
         IEmailContentSource content;
         Stream outstanding;
-        using (EmailStoreSession session = EmailStoreSession.Open(package ? System.IO.Path.GetDirectoryName(path)! : path,
+        using (EmailStore session = EmailStore.Open(package ? System.IO.Path.GetDirectoryName(path)! : path,
             new EmailStoreReaderOptions { MaxAttachmentBytes = expected.Length, MaxTotalAttachmentBytes = expected.Length })) {
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
             var options = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
@@ -91,7 +91,7 @@ public sealed class AppleMailboxPackageTests {
         string relative = package ? "Exported.mbox/mbox" : "source.mbox";
         tree.Write(relative, "From synthetic@example.test Sat Sep 26 12:00:00 2026\r\nplain body\r\n>From escaped body\r\n");
         string path = System.IO.Path.Combine(tree.Path, relative);
-        using EmailStoreSession session = EmailStoreSession.Open(package ? System.IO.Path.GetDirectoryName(path)! : path);
+        using EmailStore session = EmailStore.Open(package ? System.IO.Path.GetDirectoryName(path)! : path);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         EmailDocument normal = session.ReadItem(reference).Document;
         EmailDocument streaming = session.ReadItem(reference,
@@ -112,7 +112,7 @@ public sealed class AppleMailboxPackageTests {
         using var tree = new MailboxTree();
         string body = rd ? ">From one\r\n>>From two\r\n>>>From three\r\n>other\r\n>>>" : ">From one\r\n>other\r\n>>>";
         tree.Write("source.mbox", "From synthetic@example.test Sat Sep 26 12:00:00 2026\r\nSubject: Escapes\r\nContent-Type: text/plain\r\n\r\n" + body);
-        using EmailStoreSession session = EmailStoreSession.Open(System.IO.Path.Combine(tree.Path, "source.mbox"));
+        using EmailStore session = EmailStore.Open(System.IO.Path.Combine(tree.Path, "source.mbox"));
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         EmailDocument normal = session.ReadItem(reference).Document;
         EmailDocument streaming = session.ReadItem(reference,
@@ -129,7 +129,7 @@ public sealed class AppleMailboxPackageTests {
         using var tree = new MailboxTree();
         tree.Write("Account-A/Inbox.mbox/Messages/1.eml", "Subject: A\r\n\r\nBody A");
         tree.Write("Account-B/Inbox.mbox/Messages/2.eml", "Subject: B\r\n\r\nBody B");
-        using EmailStoreSession session = EmailStoreSession.Open(tree.Path);
+        using EmailStore session = EmailStore.Open(tree.Path);
 
         EmailStoreFolderInfo[] inboxes = session.Folders.Where(folder => folder.Name == "Inbox").ToArray();
         Assert.Equal(2, inboxes.Length);
@@ -137,7 +137,7 @@ public sealed class AppleMailboxPackageTests {
         Assert.NotEqual(inboxes[0].ParentId, inboxes[1].ParentId);
         EmailStoreFolderInfo account = Assert.Single(session.Folders, folder => folder.Name == "Account-A");
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems(
-            new EmailStoreEnumerationOptions { FolderId = account.Id, IncludeDescendants = true }));
+            new EmailStoreScope { FolderId = account.Id, IncludeDescendants = true }));
         Assert.Equal("A", session.ReadSummary(reference).Subject);
     }
 
@@ -150,8 +150,8 @@ public sealed class AppleMailboxPackageTests {
         else tree.Write("Account/Inbox.mbox/Messages/1.eml", "Subject: Limit\r\n\r\nBody");
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailStoreSession.Open(tree.Path, new EmailStoreReaderOptions { MaxFolderCount = 1 }));
-        Assert.Equal(nameof(EmailStoreReaderOptions.MaxFolderCount), error.LimitName);
+            EmailStore.Open(tree.Path, new EmailStoreReaderOptions { MaxFolders = 1 }));
+        Assert.Equal(nameof(EmailStoreReaderOptions.MaxFolders), error.LimitName);
         Assert.Equal(2, error.Actual);
     }
 
@@ -162,8 +162,8 @@ public sealed class AppleMailboxPackageTests {
         tree.Write("message.eml", "Subject: Second\r\n\r\nBody");
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailStoreSession.Open(tree.Path, new EmailStoreReaderOptions { MaxItemCount = 1 }));
-        Assert.Equal(nameof(EmailStoreReaderOptions.MaxItemCount), error.LimitName);
+            EmailStore.Open(tree.Path, new EmailStoreReaderOptions { MaxItems = 1 }));
+        Assert.Equal(nameof(EmailStoreReaderOptions.MaxItems), error.LimitName);
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public sealed class AppleMailboxPackageTests {
         tree.Write("unrelated.txt", "not a message");
         Directory.CreateDirectory(System.IO.Path.Combine(tree.Path, "Empty"));
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailStoreSession.Open(tree.Path, new EmailStoreReaderOptions { MaxDirectoryEntryCount = 1 }));
+            EmailStore.Open(tree.Path, new EmailStoreReaderOptions { MaxDirectoryEntryCount = 1 }));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxDirectoryEntryCount), error.LimitName);
         Assert.Equal(2, error.Actual);
     }
@@ -185,7 +185,7 @@ public sealed class AppleMailboxPackageTests {
         string message = "Subject: Test\r\n\r\nX\r\n";
         tree.Write("message.emlx", Encoding.UTF8.GetByteCount(message) + "\n" + message +
             "<plist><dict><key>broken</key></dict></plist>");
-        using EmailStoreSession session = EmailStoreSession.Open(tree.Path);
+        using EmailStore session = EmailStore.Open(tree.Path);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         for (int index = 0; index < 100; index++) Assert.Equal("Test", session.ReadSummary(reference).Subject);
 
@@ -201,7 +201,7 @@ public sealed class AppleMailboxPackageTests {
     public void DurableOperationsRejectChangedCatalogMembership(string change) {
         using var tree = new MailboxTree();
         tree.Write("original.eml", "Subject: Original\r\n\r\nBody");
-        using EmailStoreSession session = EmailStoreSession.Open(tree.Path);
+        using EmailStore session = EmailStore.Open(tree.Path);
         string fingerprint = session.GetDurableSourceFingerprint();
         if (change == "add") tree.Write("added.eml", "Subject: Added\r\n\r\nBody");
         else if (change == "rename") File.Move(System.IO.Path.Combine(tree.Path, "original.eml"),
@@ -211,7 +211,7 @@ public sealed class AppleMailboxPackageTests {
 
         Assert.Throws<InvalidDataException>(() => session.GetDurableSourceFingerprint());
         Assert.Throws<InvalidDataException>(() => session.GetCatalogFingerprint());
-        using EmailStoreSession fresh = EmailStoreSession.Open(tree.Path);
+        using EmailStore fresh = EmailStore.Open(tree.Path);
         Assert.NotEqual(fingerprint, fresh.GetDurableSourceFingerprint());
     }
 

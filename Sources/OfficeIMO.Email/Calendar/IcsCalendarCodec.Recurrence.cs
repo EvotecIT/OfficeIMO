@@ -45,13 +45,13 @@ internal static partial class IcsCalendarCodec {
             }
 
             OutlookRecurrenceIcsImportResult result = OutlookRecurrenceIcsConverter.Import(rule, options);
-            foreach (OutlookRecurrenceIcsIssue issue in result.Report.Issues) {
+            foreach (OfficeDiagnostic issue in result.Report.Diagnostics) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_" + issue.Code, issue.Message,
                     issue.Severity == OfficeDiagnosticSeverity.Information
                         ? OfficeDiagnosticSeverity.Information
                         : OfficeDiagnosticSeverity.Warning, location));
             }
-            if (!result.Report.IsLossless) Explain(document, "RRULE");
+            if (result.Report.HasLoss) Explain(document, "RRULE");
             if (result.Recurrence == null || !AlignWithRule(result.Recurrence, Report)) return;
             if (item.IsEvent && result.Recurrence.Start != series.Start) {
                 document.Appointment!.Start = series.ToDateTimeOffset(result.Recurrence.Start);
@@ -220,14 +220,14 @@ internal static partial class IcsCalendarCodec {
                 continue;
             }
             if (!(series.FindOccurrence(id.Value) is DateTime original)) {
-                if (!series.HasUnresolvedValue && !IsCancelled(component)) {
+                if (!series.HasUnresolvedValue && !IsCanceled(component)) {
                     report("EMAIL_ICALENDAR_EXCEPTION_NOT_IN_RULE",
                         "A changed occurrence does not belong to the series, so Outlook has no place for it.",
                         "RECURRENCE-ID outside the RRULE");
                 }
                 continue;
             }
-            if (IsCancelled(component)) {
+            if (IsCanceled(component)) {
                 options.ExcludedDates.Add(IcsTemporalValue.Floating(original));
                 continue;
             }
@@ -252,7 +252,7 @@ internal static partial class IcsCalendarCodec {
             IcsAlarm alarm = IcsAlarm.Find(component);
             bool hasReminder = alarm.IsSet == true;
             int? reminderDelta = hasReminder ? alarm.GetWholeMinutesBefore(startTicks, endTicks, (start.HasValue ? series.Zones.FindClock(start.Value) : null) ?? series.Clock) : null;
-            options.Exceptions.Add(new OutlookRecurrenceIcsException {
+            options.Exceptions.Add(new IcsRecurrenceOverride {
                 OriginalStart = IcsTemporalValue.Floating(original),
                 Start = IcsTemporalValue.Floating(localStart),
                 End = IcsTemporalValue.Floating(localEnd),

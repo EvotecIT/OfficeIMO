@@ -5281,7 +5281,7 @@
           ],
           "summary": "Write a PDF/A copy, or refuse and report every violation.",
           "usage": [
-            "officeimo pdf convert-to-pdfa <input.pdf> --output <copy.pdf> [--profile 2b|2u|3b|3u|4|4f] [--attachments remove|refuse] [--font <family>[:bold|italic|bold-italic]=<font.ttf>]... [--font-substitution installed-fonts|none] [--output-intent <profile.icc> --output-condition-identifier <id>] [--password-env <name>] [--force]"
+            "officeimo pdf convert-to-pdfa <input.pdf> --output <copy.pdf> [--profile 1b|2b|2u|3b|3u|4|4f] [--attachments remove|refuse] [--font <family>[:bold|italic|bold-italic]=<font.ttf>]... [--font-substitution installed-fonts|none] [--output-intent <profile.icc> --output-condition-identifier <id>] [--password-env <name>] [--force]"
           ],
           "options": [
             {
@@ -5290,7 +5290,7 @@
             },
             {
               "name": "--profile",
-              "value": "2b|2u|3b|3u|4|4f"
+              "value": "1b|2b|2u|3b|3u|4|4f"
             },
             {
               "name": "--attachments",

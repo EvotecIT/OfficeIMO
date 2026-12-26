@@ -57,7 +57,7 @@ internal abstract class IcsClock {
     /// <summary>Reads the rules of a VTIMEZONE component and adds what needed interpretation to the issues.</summary>
     /// <exception cref="InvalidDataException">The component does not define usable rules.</exception>
     internal static IcsClock FromComponent(ContentLineComponent timeZone, IcsExpansionBudget budget,
-        ICollection<ContentLineValidationIssue> issues) => new ComponentClock(timeZone, budget, issues);
+        ICollection<EmailDiagnostic> issues) => new ComponentClock(timeZone, budget, issues);
 
     private sealed class SystemClock : IcsClock {
         private const long ScanStep = 8 * TimeSpan.TicksPerDay;
@@ -109,7 +109,7 @@ internal abstract class IcsClock {
         private int? _lastExplicitYear;
 
         internal ComponentClock(ContentLineComponent timeZone, IcsExpansionBudget budget,
-            ICollection<ContentLineValidationIssue> issues) {
+            ICollection<EmailDiagnostic> issues) {
             _budget = budget;
             foreach (ContentLineComponent component in timeZone.Components) {
                 if (string.Equals(component.Name, "STANDARD", StringComparison.OrdinalIgnoreCase) ||
@@ -212,7 +212,7 @@ internal abstract class IcsClock {
             private readonly List<DateTime> _dates = new List<DateTime>();
 
             internal Observance(ContentLineComponent component, IcsExpansionBudget budget,
-                ICollection<ContentLineValidationIssue> issues) {
+                ICollection<EmailDiagnostic> issues) {
                 IcsTemporalValue? start = component.GetTemporalValue("DTSTART");
                 if (!start.HasValue || start.Value.Kind != IcsTemporalValueKind.FloatingDateTime)
                     throw new InvalidDataException("A VTIMEZONE observance requires a floating DTSTART.");
@@ -221,12 +221,12 @@ internal abstract class IcsClock {
                 OffsetTo = IcsCalendarCodec.ParseUtcOffset(component.GetFirstProperty("TZOFFSETTO")?.Value);
                 foreach (ContentLineProperty property in component.GetProperties("RRULE")) {
                     if (!budget.TrySpend()) return;
-                    var found = new List<ContentLineValidationIssue>();
+                    var found = new List<EmailDiagnostic>();
                     IcsRecurrenceRule? rule = IcsDocument.ReadExpandableRule(component, property, found);
                     if (rule == null)
                         throw new InvalidDataException(found.First(issue =>
                             issue.Severity == OfficeDiagnosticSeverity.Error).Message);
-                    foreach (ContentLineValidationIssue issue in found) issues.Add(issue);
+                    foreach (EmailDiagnostic issue in found) issues.Add(issue);
                     _rules.Add(rule);
                 }
                 foreach (ContentLineProperty property in component.GetProperties("RDATE")) {

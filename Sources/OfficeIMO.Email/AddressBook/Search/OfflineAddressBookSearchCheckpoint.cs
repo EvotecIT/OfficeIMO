@@ -3,7 +3,7 @@ namespace OfficeIMO.Email.AddressBook;
 /// <summary>Portable source- and query-bound exact-position checkpoint for OAB search.</summary>
 public sealed class OfflineAddressBookSearchCheckpoint {
     private const int Magic = 0x4241494F;
-    private const byte Version = 1;
+    private const byte Version = 2;
 
     private OfflineAddressBookSearchCheckpoint(string value, string addressListId, int addressListIndex,
         long entryIndex, long recordOffset, string sourceFingerprint, string querySignature) {
@@ -37,7 +37,11 @@ public sealed class OfflineAddressBookSearchCheckpoint {
             byte[] bytes = Convert.FromBase64String(normalized);
             using var stream = new MemoryStream(bytes, writable: false);
             using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
-            if (reader.ReadInt32() != Magic || reader.ReadByte() != Version) throw new InvalidDataException("The checkpoint version is unsupported.");
+            if (reader.ReadInt32() != Magic) throw new InvalidDataException("The value is not an address-book search checkpoint.");
+            byte version = reader.ReadByte();
+            if (version == 1) throw new InvalidDataException(
+                "The search checkpoint was saved by a version before 4.1, which this version cannot continue. Start the search again without it.");
+            if (version != Version) throw new InvalidDataException("The checkpoint version is unsupported.");
             string id = ReadString(reader, 1024); int index = reader.ReadInt32();
             long entry = reader.ReadInt64(); long offset = reader.ReadInt64();
             string source = ReadString(reader, 256); string query = ReadString(reader, 256);

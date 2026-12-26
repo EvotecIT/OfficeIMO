@@ -114,7 +114,7 @@ internal sealed class PstHeap {
 
     // limitName is the option that set maximumBytes, named when the value exceeds it.
     internal byte[] ResolveHnid(uint hnid, long maximumBytes,
-        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
+        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes)) {
         if (hnid == 0) return Array.Empty<byte>();
         if ((hnid & 0x1F) == 0) return GetAllocation(hnid);
         if (!_subnodes.TryGetValue(hnid, out PstSubnodeReference? subnode)) {

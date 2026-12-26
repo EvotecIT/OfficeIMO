@@ -128,7 +128,7 @@ public sealed class EmailMimeRelatedContractTests {
         read.Document.Body.Rtf = @"{\rtf1 Extra representation}";
         EmailConversionReport changed = writer.AnalyzeConversion(read.Document);
         Assert.False(changed.CanWrite);
-        Assert.Contains(changed.Diagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved &&
+        Assert.Contains(changed.Diagnostics, item => item.Code == EmailDiagnosticCodes.MimeStructureNotPreserved &&
             item.Location == "message/part[1]");
         Assert.Empty(writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailSaveReport blocked));
         Assert.Equal(EmailConversionLossDisposition.Blocked, blocked.LossDisposition);

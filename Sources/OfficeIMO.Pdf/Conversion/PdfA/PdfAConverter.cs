@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 namespace OfficeIMO.Pdf;
 
 /// <summary>
-/// Converts a parsed PDF into PDF/A-2, PDF/A-3 or PDF/A-4 by fixing what does not change the rendered page and refusing,
+/// Converts a parsed PDF into PDF/A-1b, PDF/A-2, PDF/A-3 or PDF/A-4 by fixing what does not change the rendered page and refusing,
 /// with every reason, when something cannot be fixed that way.
 /// </summary>
 internal sealed partial class PdfAConverter {
@@ -13,6 +13,7 @@ internal sealed partial class PdfAConverter {
     private readonly PdfAExportOptions _options;
     private readonly CancellationToken _cancellationToken;
     private readonly int _part;
+    private readonly string? _conformance;
     private readonly bool _unicode;
     private readonly bool _attachmentsProfile;
     private readonly List<PdfAConversionChange> _changes = new();
@@ -25,12 +26,9 @@ internal sealed partial class PdfAConverter {
         _objects = document.Objects;
         _options = options;
         _cancellationToken = cancellationToken;
-        _part = options.Profile switch {
-            PdfComplianceProfile.PdfA2B or PdfComplianceProfile.PdfA2U => 2,
-            PdfComplianceProfile.PdfA4 or PdfComplianceProfile.PdfA4F => 4,
-            _ => 3
-        };
-        _unicode = options.Profile is PdfComplianceProfile.PdfA2U or PdfComplianceProfile.PdfA3U;
+        (_part, string? conformance) = options.Profile.PdfAIdentificationTarget();
+        _conformance = string.IsNullOrEmpty(conformance) ? null : conformance;
+        _unicode = _part != 4 && _conformance is "U" or "A";
         _attachmentsProfile = options.Profile == PdfComplianceProfile.PdfA4F;
         foreach (PdfIndirectObject indirect in _objects.Values) {
             if (!_objectNumbers.ContainsKey(indirect.Value)) _objectNumbers.Add(indirect.Value, indirect.ObjectNumber);
@@ -52,8 +50,11 @@ internal sealed partial class PdfAConverter {
             if (outputIntent.Subtype != PdfOutputIntentSubtype.GtsPdfA1) {
                 throw new ArgumentException("PDF/A conversion writes a GTS_PDFA1 output intent; the supplied output intent has subtype " + outputIntent.Subtype + ".", nameof(options));
             }
-            if (!PdfAIccProfile.TryRead(outputIntent.IccProfileSnapshot, out _, out string? profileError)) {
+            if (!PdfAIccProfile.TryRead(outputIntent.IccProfileSnapshot, out PdfAIccProfile profile, out string? profileError)) {
                 throw new ArgumentException("The output intent profile is not a usable ICC profile: " + profileError, nameof(options));
+            }
+            if (options.Profile.IsPdfA1() && profile.MajorVersion > 2) {
+                throw new ArgumentException("PDF/A-1 requires an ICC version 2 output intent profile.", nameof(options));
             }
         }
 
@@ -105,7 +106,7 @@ internal sealed partial class PdfAConverter {
             (_, _) => infoObjectNumber,
             preserveSourceEncryption: false,
             cancellationToken: cancellationToken,
-            fileVersionOverride: converter._part == 4 ? PdfFileVersion.Pdf20 : PdfFileVersion.Pdf17);
+            fileVersionOverride: options.Profile.FileVersion());
         cancellationToken.ThrowIfCancellationRequested();
 
         string? verificationError = Verify(converted, options, cancellationToken);
@@ -136,7 +137,7 @@ internal sealed partial class PdfAConverter {
             return "The converted file could not be reopened: " + exception.Message;
         }
         if (output.Security.HasEncryption) return "The converted file is still encrypted.";
-        string expectedHeader = options.Profile is PdfComplianceProfile.PdfA4 or PdfComplianceProfile.PdfA4F ? "%PDF-2.0" : "%PDF-1.7";
+        string expectedHeader = "%PDF-" + PdfFileAssembler.GetHeaderVersion(options.Profile.FileVersion()!.Value);
         if (converted.Length < 8 || Encoding.ASCII.GetString(converted, 0, 8) != expectedHeader) {
             return "The converted file does not start with the " + expectedHeader + " header the PDF/A part requires.";
         }
@@ -157,6 +158,7 @@ internal sealed partial class PdfAConverter {
         PdfDictionary catalog = _document.CatalogDictionary ?? throw new InvalidDataException("The PDF has no readable catalog.");
         RepairPageTree(catalog);
         ShortenStructureTypeNames(catalog);
+        if (_part == 1 && _conformance == "A") CheckTaggedStructure(catalog);
         ProcessCatalog(catalog);
         ProcessPages();
         ScanObjects(catalog);
@@ -195,6 +197,14 @@ internal sealed partial class PdfAConverter {
         _changes.Add(new PdfAConversionChange(kind, location, message, ObjectNumberOf(owner), lossKind));
         return !_verifyOnly;
     }
+
+    /// <summary>
+    /// Records the removal of an entry that later parts forbid but PDF/A-1 has no rule about. A conversion still removes it,
+    /// while a check of a PDF/A-1 file accepts it.
+    /// </summary>
+    private bool ChangeUnknownToPart1(PdfAConversionChangeKind kind, string location, string message, PdfObject? owner,
+        OfficeConversionLossKind lossKind = OfficeConversionLossKind.None) =>
+        !(_verifyOnly && _part == 1) && Change(kind, location, message, owner, lossKind);
 
     private void AddViolation(PdfAConversionRefusalReason reason, string location, string message, PdfObject? owner) =>
         AddViolation(reason, location, message, ObjectNumberOf(owner));

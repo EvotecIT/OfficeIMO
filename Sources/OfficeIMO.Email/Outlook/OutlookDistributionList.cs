@@ -19,42 +19,6 @@ public sealed class OutlookDistributionListMember {
     public string? DecodeError { get; internal set; }
 }
 
-/// <summary>Validation issue for synchronized personal distribution-list member properties.</summary>
-public sealed class OutlookDistributionListValidationIssue {
-    internal OutlookDistributionListValidationIssue(string code, string message, int? memberIndex = null,
-        bool isError = true) {
-        Code = code;
-        Message = message;
-        MemberIndex = memberIndex;
-        IsError = isError;
-    }
-
-    /// <summary>Stable issue code.</summary>
-    public string Code { get; }
-
-    /// <summary>Human-readable explanation.</summary>
-    public string Message { get; }
-
-    /// <summary>Zero-based member index, or null for a list-level issue.</summary>
-    public int? MemberIndex { get; }
-
-    /// <summary>Whether the issue prevents standards-conforming writing.</summary>
-    public bool IsError { get; }
-}
-
-/// <summary>Validation report for an Outlook personal distribution list.</summary>
-public sealed class OutlookDistributionListValidationReport {
-    internal OutlookDistributionListValidationReport(IReadOnlyList<OutlookDistributionListValidationIssue> issues) {
-        Issues = issues;
-    }
-
-    /// <summary>Whether the list can be written as synchronized Outlook properties.</summary>
-    public bool IsValid => !Issues.Any(issue => issue.IsError);
-
-    /// <summary>Validation issues.</summary>
-    public IReadOnlyList<OutlookDistributionListValidationIssue> Issues { get; }
-}
-
 /// <summary>Typed Outlook personal distribution list with synchronized raw EntryID evidence.</summary>
 public sealed class OutlookDistributionList {
     /// <summary>Maximum byte total allowed for either multivalue member property.</summary>
@@ -85,9 +49,9 @@ public sealed class OutlookDistributionList {
         return member;
     }
 
-    /// <summary>Validates synchronization, size limits, EntryIDs, and an optional retained checksum.</summary>
-    public OutlookDistributionListValidationReport Validate() {
-        var issues = new List<OutlookDistributionListValidationIssue>();
+    /// <summary>Validates synchronization, size limits, EntryIDs, and an optional retained checksum. An error prevents writing the list.</summary>
+    public IReadOnlyList<EmailDiagnostic> Validate() {
+        var issues = new List<EmailDiagnostic>();
         var memberEntryIds = new List<byte[]>(_members.Count);
         int memberBytes = 0;
         int oneOffBytes = 0;
@@ -98,45 +62,45 @@ public sealed class OutlookDistributionList {
             if (entryId == null && member.Address != null) entryId = OutlookEntryIdCodec.EncodeOneOff(member.Address);
             if (oneOff == null && member.Address != null) oneOff = OutlookEntryIdCodec.EncodeOneOff(member.Address);
             if (entryId == null || entryId.Length == 0) {
-                issues.Add(new OutlookDistributionListValidationIssue(
+                issues.Add(new EmailDiagnostic(
                     "OUTLOOK_DISTLIST_MEMBER_ENTRYID_REQUIRED",
-                    "A distribution-list member requires an EntryID or a portable address.", index));
+                    "A distribution-list member requires an EntryID or a portable address.", OfficeDiagnosticSeverity.Error, Member(index)));
             } else {
                 memberEntryIds.Add(entryId);
                 memberBytes = AddBounded(memberBytes, entryId.Length);
             }
             if (oneOff == null || oneOff.Length == 0) {
-                issues.Add(new OutlookDistributionListValidationIssue(
+                issues.Add(new EmailDiagnostic(
                     "OUTLOOK_DISTLIST_ONEOFF_REQUIRED",
                     "A legacy distribution-list member has no synchronized One-Off EntryID or portable address.",
-                    index, isError: false));
+                    OfficeDiagnosticSeverity.Warning, Member(index)));
             } else {
                 oneOffBytes = AddBounded(oneOffBytes, oneOff.Length);
                 if (!OutlookEntryIdCodec.TryDecodeOneOff(oneOff, out _, out string? error)) {
-                    issues.Add(new OutlookDistributionListValidationIssue(
+                    issues.Add(new EmailDiagnostic(
                         "OUTLOOK_DISTLIST_ONEOFF_INVALID",
-                        error ?? "The synchronized One-Off EntryID is invalid.", index));
+                        error ?? "The synchronized One-Off EntryID is invalid.", OfficeDiagnosticSeverity.Error, Member(index)));
                 }
             }
         }
         if (memberBytes >= MaxMemberPropertyBytes) {
-            issues.Add(new OutlookDistributionListValidationIssue(
+            issues.Add(new EmailDiagnostic(
                 "OUTLOOK_DISTLIST_MEMBERS_TOO_LARGE",
-                "PidLidDistributionListMembers must be smaller than 15,000 bytes."));
+                "PidLidDistributionListMembers must be smaller than 15,000 bytes.", OfficeDiagnosticSeverity.Error));
         }
         if (oneOffBytes >= MaxMemberPropertyBytes) {
-            issues.Add(new OutlookDistributionListValidationIssue(
+            issues.Add(new EmailDiagnostic(
                 "OUTLOOK_DISTLIST_ONEOFF_MEMBERS_TOO_LARGE",
-                "PidLidDistributionListOneOffMembers must be smaller than 15,000 bytes."));
+                "PidLidDistributionListOneOffMembers must be smaller than 15,000 bytes.", OfficeDiagnosticSeverity.Error));
         }
         if (Checksum.HasValue && memberEntryIds.Count == _members.Count &&
             CalculateChecksum(memberEntryIds) != Checksum.Value) {
-            issues.Add(new OutlookDistributionListValidationIssue(
+            issues.Add(new EmailDiagnostic(
                 "OUTLOOK_DISTLIST_CHECKSUM_MISMATCH",
                 "The retained distribution-list checksum does not match the ordered member EntryIDs and will be recomputed.",
-                isError: false));
+                OfficeDiagnosticSeverity.Warning));
         }
-        return new OutlookDistributionListValidationReport(issues.AsReadOnly());
+        return issues.AsReadOnly();
     }
 
     /// <summary>Calculates the MS-OXOCNTC seed-zero IEEE CRC over ordered member EntryID bytes.</summary>
@@ -181,9 +145,9 @@ public sealed class OutlookDistributionList {
     }
 
     internal void WriteTo(MsgPropertyBuilder properties) {
-        OutlookDistributionListValidationReport validation = Validate();
-        if (!validation.IsValid) {
-            throw new InvalidOperationException(string.Join(" ", validation.Issues.Select(issue =>
+        IReadOnlyList<EmailDiagnostic> issues = Validate();
+        if (issues.Any(issue => issue.Severity == OfficeDiagnosticSeverity.Error)) {
+            throw new InvalidOperationException(string.Join(" ", issues.Select(issue =>
                 string.Concat(issue.Code, ": ", issue.Message))));
         }
         var members = new object[_members.Count];
@@ -201,6 +165,8 @@ public sealed class OutlookDistributionList {
         properties.Set(MapiKnownProperties.PidLid.DistributionListChecksum,
             CalculateChecksum(members.Cast<byte[]>()));
     }
+
+    private static string Member(int index) => "member[" + index.ToString(CultureInfo.InvariantCulture) + "]";
 
     private static int AddBounded(int current, int value) =>
         current > int.MaxValue - value ? int.MaxValue : current + value;

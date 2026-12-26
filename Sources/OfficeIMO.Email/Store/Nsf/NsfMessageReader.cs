@@ -17,14 +17,14 @@ internal sealed class NsfMessageReader {
     private readonly NsfDatabase _database;
     private readonly EmailStoreReaderOptions _options;
     private readonly string _location;
-    private readonly Action<EmailStoreDiagnostic> _report;
+    private readonly Action<EmailDiagnostic> _report;
     private readonly CancellationToken _cancellationToken;
     private int _unavailableParts;
     // True when content is missing that can include attachments the document does not list.
     private bool _attachmentsIncomplete;
 
     internal NsfMessageReader(NsfDatabase database, EmailStoreReaderOptions options, string location,
-        Action<EmailStoreDiagnostic> report, CancellationToken cancellationToken) {
+        Action<EmailDiagnostic> report, CancellationToken cancellationToken) {
         _database = database;
         _options = options;
         _location = location;
@@ -56,7 +56,7 @@ internal sealed class NsfMessageReader {
         note.Items.Any(item => item.Is(BodyField) && item.Field.Type == NsfItemType.MimePart);
 
     internal EmailStoreItemSummary ReadSummary(NsfNote note) {
-        var fields = CreateFields(note, _options.MaxDecodedPropertyBytesPerItem);
+        var fields = CreateFields(note, _options.MaxDecodedPropertyBytes);
         // A body that is damaged or over the limit does not stop a search that only needs the fields. MIME parts have a
         // limit of their own, because the first one continues the header. Another body is read after the fields.
         bool isBodyReadable = true;
@@ -132,7 +132,7 @@ internal sealed class NsfMessageReader {
             }
             if (attachments.Any(attachment => !attachment.IsMessageText)) return true;
             if (parts.Count == 0) {
-                NsfRichText? body = ReadRichTextItems(fields, _options.MaxDecodedPropertyBytesPerItem, out bool hasOtherFormats);
+                NsfRichText? body = ReadRichTextItems(fields, _options.MaxDecodedPropertyBytes, out bool hasOtherFormats);
                 if (body?.Images.Count > 0) return true;
                 isComplete &= !hasOtherFormats && (body == null || !body.IsDamaged && body.UnsupportedImageCount == 0);
             }
@@ -145,8 +145,8 @@ internal sealed class NsfMessageReader {
 
     internal EmailStoreItem ReadItem(NsfNote note, string itemId, string folderId, string[] folders, EmailStoreItemReadOptions options,
         EmailStoreReadResources resources) {
-        long maximumDecodedBytes = Math.Min(options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytesPerItem,
-            _options.MaxDecodedPropertyBytesPerItem);
+        long maximumDecodedBytes = Math.Min(options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytes,
+            _options.MaxDecodedPropertyBytes);
         bool includeAttachments = options.Includes(EmailStoreItemReadParts.AttachmentContent);
         bool includeEmbedded = options.Includes(EmailStoreItemReadParts.EmbeddedItems);
         var fields = CreateFields(note, maximumDecodedBytes);
@@ -215,8 +215,8 @@ internal sealed class NsfMessageReader {
     /// <summary>Applies the limits to MIME attachments, pictures and files together, before their content is copied.</summary>
     private void CheckAttachmentLimits(EmailDocument document, IReadOnlyList<NsfRichTextImage> pictures, List<NsfAttachment> attachments) {
         int count = document.Attachments.Count + pictures.Count + attachments.Count;
-        if (count > _options.MaxAttachmentsPerItem) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachmentsPerItem), count, _options.MaxAttachmentsPerItem);
+        if (count > _options.MaxAttachments) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxAttachments), count, _options.MaxAttachments);
         }
         long total = EmailStoreAttachmentBudget.Measure(document, _options.MaxTotalAttachmentBytes);
         foreach (long length in pictures.Select(picture => (long)picture.Content.Length).Concat(attachments.Select(file => file.Length))) {
@@ -308,11 +308,10 @@ internal sealed class NsfMessageReader {
         if (!IsBodyEncrypted(note, hasMimeParts)) return;
         _unavailableParts++;
         _attachmentsIncomplete = true;
-        _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_MESSAGE_ENCRYPTED",
+        _report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_MESSAGE_ENCRYPTED",
             "The message body is encrypted for its recipients and is not available without the Notes ID file.",
-            OfficeDiagnosticSeverity.Warning, _location, "read-item", null, null, null, null,
-            EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Confirmed,
-            "Open the message in Notes with the recipient's ID and save it without encryption."));
+            OfficeDiagnosticSeverity.Warning, _location, OfficeConversionLossKind.Omission, operation: "read-item",
+            suggestedAction: "Open the message in Notes with the recipient's ID and save it without encryption."));
     }
 
     /// <summary>True for a message without a body that shows the text of a form, of which it has a copy.</summary>
@@ -325,10 +324,10 @@ internal sealed class NsfMessageReader {
         string? name = (fields.Text("$TITLE") ?? fields.Text("$TITLE_StoredForm"))?.Split('|')[0].Trim();
         _unavailableParts++;
         _attachmentsIncomplete = true;
-        _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_STORED_FORM", "The message has no body of its own. Its text is in the form " +
+        _report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_STORED_FORM", "The message has no body of its own. Its text is in the form " +
             (string.IsNullOrEmpty(name) ? string.Empty : "\"" + name + "\" ") + "that is stored with the message, which cannot be read.",
-            OfficeDiagnosticSeverity.Warning, _location, "read-item", null, null, null, null, EmailDiagnosticDisposition.Skipped,
-            EmailDataLossRisk.Confirmed, "Open the message in Notes to see its text."));
+            OfficeDiagnosticSeverity.Warning, _location, OfficeConversionLossKind.Omission, operation: "read-item",
+            suggestedAction: "Open the message in Notes to see its text."));
     }
 
     private void ReportOtherContent() =>
@@ -348,7 +347,7 @@ internal sealed class NsfMessageReader {
         document.Body.Html = body.GetHtml();
         string left = body.HasDocumentLinks ? "Links to other Notes documents and some formatting were left out."
             : "Some formatting was left out.";
-        _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_RICH_TEXT_SIMPLIFIED",
+        _report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_RICH_TEXT_SIMPLIFIED",
             "The Notes rich text was converted to plain text and basic HTML. " + left,
             OfficeDiagnosticSeverity.Information, _location));
         if (body.HasUnknownCharacters) ReportUnknownCharacters();
@@ -359,10 +358,9 @@ internal sealed class NsfMessageReader {
         if (body.IsDamaged) {
             _unavailableParts++;
             _attachmentsIncomplete = true;
-            _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_RICH_TEXT_DAMAGED",
-                "A part of the rich text has an invalid structure and was left out.", OfficeDiagnosticSeverity.Warning,
-                _location, "read-item", null, null, null, null, EmailDiagnosticDisposition.Skipped,
-                EmailDataLossRisk.Confirmed, null));
+            _report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_RICH_TEXT_DAMAGED",
+                "A part of the rich text has an invalid structure and was left out.", OfficeDiagnosticSeverity.Warning, _location,
+                OfficeConversionLossKind.Omission, operation: "read-item"));
         }
         return body.Images;
     }
@@ -486,10 +484,9 @@ internal sealed class NsfMessageReader {
         if (fields.HasUnknownCharacters) ReportUnknownCharacters();
         if (!fields.HasDamagedValues) return;
         _unavailableParts++;
-        _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_FIELD_DAMAGED",
-            "A field of the message is damaged. A header field, recipient or other value can be missing.",
-            OfficeDiagnosticSeverity.Warning, _location, "read-item", null, null, null, null,
-            EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Confirmed, null));
+        _report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_FIELD_DAMAGED",
+            "A field of the message is damaged. A header field, recipient or other value can be missing.", OfficeDiagnosticSeverity.Warning,
+            _location, OfficeConversionLossKind.Omission, operation: "read-item"));
     }
 
     private static void AddMissingRecipients(EmailDocument document, NsfFields fields, string name, string internetName,
@@ -549,35 +546,29 @@ internal sealed class NsfMessageReader {
         if (!IsTruncated(note, fields)) return;
         _unavailableParts++;
         _attachmentsIncomplete = true;
-        _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_MESSAGE_TRUNCATED",
+        _report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_MESSAGE_TRUNCATED",
             "Notes replicated only a part of this message. Attachments or a part of the body are missing in the database.",
-            OfficeDiagnosticSeverity.Warning, _location, "read-item", null, null, null, null,
-            EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Confirmed,
-            "Replicate the complete message in Notes and read the database again."));
+            OfficeDiagnosticSeverity.Warning, _location, OfficeConversionLossKind.Omission, operation: "read-item",
+            suggestedAction: "Replicate the complete message in Notes and read the database again."));
     }
 
     private void ReportUnavailable(string reason, bool attachmentsIncomplete = false) {
         _unavailableParts++;
         _attachmentsIncomplete |= attachmentsIncomplete;
-        _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_CONTENT_UNAVAILABLE", reason, OfficeDiagnosticSeverity.Warning,
-            _location, "read-item", null, null, null, null, EmailDiagnosticDisposition.Skipped,
-            EmailDataLossRisk.Confirmed, null));
+        _report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_CONTENT_UNAVAILABLE", reason, OfficeDiagnosticSeverity.Warning, _location,
+            OfficeConversionLossKind.Omission, operation: "read-item"));
     }
 
     private void ReportUnknownCharacters() {
         _unavailableParts++;
-        _report(new EmailStoreDiagnostic("EMAIL_STORE_NSF_TEXT_UNMAPPED",
-            "Some characters have no known mapping and were replaced.", OfficeDiagnosticSeverity.Warning, _location,
-            "read-item", null, null, null, null, EmailDiagnosticDisposition.Recovered, EmailDataLossRisk.Confirmed, null));
+        _report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_TEXT_UNMAPPED", "Some characters have no known mapping and were replaced.",
+            OfficeDiagnosticSeverity.Warning, _location, OfficeConversionLossKind.Omission, operation: "read-item"));
     }
 
     private void CopyDiagnostics(IEnumerable<EmailDiagnostic> diagnostics) {
         foreach (EmailDiagnostic diagnostic in diagnostics) {
             string location = diagnostic.Location == null ? _location : _location + "/" + diagnostic.Location;
-            _report(new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity, location,
-                diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue,
-                diagnostic.MaximumValue, diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction,
-                diagnostic.IsRetryable));
+            _report(diagnostic.InStore(location));
         }
     }
 

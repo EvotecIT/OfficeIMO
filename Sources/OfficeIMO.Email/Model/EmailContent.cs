@@ -73,7 +73,7 @@ public sealed class EmailBody {
 }
 
 /// <summary>Represents a file, inline resource, or embedded item attachment.</summary>
-public sealed class EmailAttachment {
+public sealed partial class EmailAttachment {
     private readonly List<MapiProperty> _mapiProperties = new List<MapiProperty>();
     private MapiPropertyBag? _mapi;
     private readonly Dictionary<string, string> _contentTypeParameters = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

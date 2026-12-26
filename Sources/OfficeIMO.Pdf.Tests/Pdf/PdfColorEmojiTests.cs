@@ -16,6 +16,47 @@ public class PdfColorEmojiTests {
 
     public static TheoryData<string> ColorFonts => new() { "colr", "large-palette", "cbdt", "sbix", "svg" };
 
+    // Neither standard has transparency. A PNG and a layer with only the page below it can be flattened;
+    // a translucent layer over another one, or a translucent drawing, is refused.
+    [Theory]
+    [InlineData(PdfComplianceProfile.PdfA1B, "half-png", true)]
+    [InlineData(PdfComplianceProfile.PdfA1B, "half-red", true)]
+    [InlineData(PdfComplianceProfile.PdfA1B, "svg", true)]
+    [InlineData(PdfComplianceProfile.PdfA1B, "half-blue-over-red", false)]
+    [InlineData(PdfComplianceProfile.PdfA1B, "half-svg", false)]
+    [InlineData(PdfComplianceProfile.PdfX3, "half-png", true)]
+    [InlineData(PdfComplianceProfile.PdfX3, "half-red", true)]
+    [InlineData(PdfComplianceProfile.PdfX3, "svg", true)]
+    [InlineData(PdfComplianceProfile.PdfX3, "half-blue-over-red", false)]
+    [InlineData(PdfComplianceProfile.PdfX3, "half-svg", false)]
+    public void ColorGlyphIsFlattenedOrRefusedWhereTheStandardHasNoTransparency(PdfComplianceProfile profile, string kind, bool flattened) {
+        bool archive = profile == PdfComplianceProfile.PdfA1B;
+        PdfCreateOptions options = CreateOptions(kind);
+        if (archive) options.PdfA(profile, "en-US");
+        else options.ConfigurePdfX(profile, IccMabTestProfiles.CreateCmykLab8Bidirectional(), "FOGRA39", PdfTrappingStatus.False);
+        PdfDocument document = PdfDocument.Create(doc => doc.Page(page => page.Content(content =>
+            content.Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(Text) })))), options).WithInfo(title: "Emoji", author: "Records");
+
+        if (!flattened) {
+            Exception refusal = Assert.ThrowsAny<Exception>(() => document.ToBytes());
+            Assert.Contains(archive ? "opacity" : "no-transparency", refusal.Message, StringComparison.Ordinal);
+            return;
+        }
+        byte[] pdf = document.ToBytes();
+        Assert.False(PdfReadDocument.Open(pdf).InspectPrintProductionColors().HasTransparency);
+        Assert.Equal(Text, PdfReadDocument.Open(pdf).ExtractText().Trim());
+        if (!archive) return;
+        Pixels pixels = CountPixels(pdf);
+        Assert.True(kind == "svg" ? pixels.Red > 0 : pixels.HalfRed > 0, "The artwork keeps the color it shows on the page.");
+        PdfExternalValidator validator = PdfExternalValidator.VeraPdf("1b");
+        if (!validator.IsAvailable) {
+            PdfExternalValidator.SkipUnlessRequired(validator);
+            return;
+        }
+        PdfExternalProcessResult result = validator.Run(pdf, "color-glyphs-" + kind + ".pdf");
+        Assert.True(result.ExitCode == 0, result.GetDiagnosticText());
+    }
+
     [Theory]
     [MemberData(nameof(ColorFonts))]
     public void ColorGlyphIsPaintedInColorOverExactlyExtractableText(string kind) {
@@ -199,6 +240,10 @@ public class PdfColorEmojiTests {
             "large-palette" => ManagedTextShapingTestAssets.CreateColorFontWithPaletteSize(0x1F600, 5000),
             // Half-transparent red under a fully transparent blue layer.
             "half-red" => ManagedTextShapingTestAssets.CreateColorFontWithPaletteSize(0x1F600, 2, redAlpha: 128, blueAlpha: 0),
+            "half-blue-over-red" => ManagedTextShapingTestAssets.CreateColorFontWithPaletteSize(0x1F600, 2, blueAlpha: 128),
+            "half-png" => ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false, alpha: 128),
+            "half-svg" => ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600,
+                "<svg xmlns='http://www.w3.org/2000/svg'><g id='glyph1'><rect y='-800' width='800' height='800' fill='#f00' fill-opacity='.5'/></g></svg>"),
             // Both layers fully transparent over an inked base outline.
             "transparent" => ManagedTextShapingTestAssets.CreateColorFontWithPaletteSize(0x1F600, 2, redAlpha: 0, blueAlpha: 0),
             "half-foreground" => ManagedTextShapingTestAssets.CreateHalfAlphaForegroundColrFont(0x1F600),

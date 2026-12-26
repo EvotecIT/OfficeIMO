@@ -87,7 +87,7 @@ internal static class EmailOutlookComparison {
     }
 
     internal static IEnumerable<T> ReadOfficePst<T>(string path, Func<EmailDocument, T> read) {
-        using EmailStoreSession session = EmailStoreSession.Open(path);
+        using EmailStore session = EmailStore.Open(path);
         foreach (EmailStoreItemReference reference in session.EnumerateItems()) yield return read(session.ReadItem(reference).Document);
     }
 

@@ -223,7 +223,7 @@ public sealed class OlmStoreReaderTests {
 
     private static EmailStoreReadResult Read(byte[] archive, EmailStoreReaderOptions? options = null) {
         using (var stream = new MemoryStream(archive, writable: false)) {
-            return new EmailStoreReader(options).Read(stream, "archive.olm");
+            return EmailStore.ReadAll(stream, "archive.olm", options);
         }
     }
 }

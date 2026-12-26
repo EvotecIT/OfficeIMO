@@ -11,7 +11,7 @@ internal static partial class IcsCalendarCodec {
     private sealed class SeriesEnds {
         internal static SeriesEnds None { get; } = new SeriesEnds();
 
-        internal List<OutlookRecurrenceIcsException> Occurrences { get; } = new List<OutlookRecurrenceIcsException>();
+        internal List<IcsRecurrenceOverride> Occurrences { get; } = new List<IcsRecurrenceOverride>();
         /// <summary>Whether there are more than can be written.</summary>
         internal bool IsIncomplete { get; private set; }
         /// <summary>Whether the end of the first occurrence does not give the length of the others.</summary>
@@ -31,7 +31,7 @@ internal static partial class IcsCalendarCodec {
                 if (result.IsIncomplete) return result;
                 foreach (DateTime occurrence in dates.OrderBy(date => date).Select(date => date.Add(series.Start.TimeOfDay))) {
                     IcsTemporalValue original = OutlookRecurrenceIcsConverter.ToTemporal(occurrence, start.TimeZoneId, dateOnly: false);
-                    result.Occurrences.Add(new OutlookRecurrenceIcsException {
+                    result.Occurrences.Add(new IcsRecurrenceOverride {
                         OriginalStart = original, Start = original,
                         End = OutlookRecurrenceIcsConverter.ToTemporal(series.GetClockEnd(occurrence, recurrence.Duration), start.TimeZoneId, dateOnly: false)
                     });

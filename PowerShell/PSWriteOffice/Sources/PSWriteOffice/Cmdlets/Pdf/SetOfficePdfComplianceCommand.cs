@@ -67,6 +67,8 @@ public sealed class SetOfficePdfComplianceCommand : PSCmdlet
             case PdfComplianceProfile.PdfUa2:
                 options.ConfigurePdfUaGroundwork(Profile, Language);
                 break;
+            case PdfComplianceProfile.PdfA1B:
+            case PdfComplianceProfile.PdfA1A:
             case PdfComplianceProfile.PdfA2B:
             case PdfComplianceProfile.PdfA2U:
             case PdfComplianceProfile.PdfA2A:

@@ -139,7 +139,7 @@ public sealed class OutlookRecurrenceException {
 /// <summary>
 /// Format-neutral Outlook recurrence with lossless raw-state retention and local-clock semantics.
 /// </summary>
-public sealed class OutlookRecurrence {
+public sealed partial class OutlookRecurrence {
     private OutlookRecurrenceFrequency _frequency;
     private OutlookRecurrencePatternKind _patternKind;
     private int _interval = 1;

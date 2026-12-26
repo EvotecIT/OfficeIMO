@@ -21,7 +21,7 @@ internal sealed partial class PdfAConverter {
     };
 
     /// <summary>
-    /// Writes XMP that identifies the PDF/A part and mirrors the Info dictionary, which PDF/A-2 and PDF/A-3 require to agree.
+    /// Writes XMP that identifies the PDF/A part and mirrors the Info dictionary, which PDF/A-1 to PDF/A-3 require to agree.
     /// PDF/A-4 makes XMP authoritative: the Info dictionary is dropped after its entries are carried into XMP, unless the
     /// catalog has PieceInfo, in which case it keeps only ModDate (ISO 19005-4, 6.1.3).
     /// </summary>
@@ -79,7 +79,7 @@ internal sealed partial class PdfAConverter {
         dictionary.Items["Subtype"] = new PdfName("XML");
         catalog.Items["Metadata"] = AddObject(new PdfStream(dictionary, packet));
         string message = (previous is null ? "Added XMP metadata" : "Replaced the XMP metadata with a packet") +
-            " identifying " + PdfAConversionReport.ToProfileName(_options.Profile) + " and mirroring the document information.";
+            " identifying " + _options.Profile.DisplayName() + " and mirroring the document information.";
         if (dropped.Count > 0) message += " Properties not carried over: " + string.Join(", ", dropped.Take(8)) + (dropped.Count > 8 ? ", ..." : ".");
         Change(PdfAConversionChangeKind.MetadataReplaced, "catalog metadata", message, catalog,
             dropped.Count > 0 ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.None);
@@ -122,14 +122,9 @@ internal sealed partial class PdfAConverter {
             AddViolation(PdfAConversionRefusalReason.VerificationFailed, "catalog metadata", "The converted file has no uncompressed XMP metadata.", catalog);
             return;
         }
-        string xml = Encoding.UTF8.GetString(stream.Data);
-        string part = "<pdfaid:part>" + _part.ToString(CultureInfo.InvariantCulture) + "</pdfaid:part>";
-        string? conformanceValue = Conformance;
-        bool conformanceMatches = conformanceValue is null
-            ? !xml.Contains("<pdfaid:conformance>")
-            : xml.Contains("<pdfaid:conformance>" + conformanceValue + "</pdfaid:conformance>");
-        bool revisionMatches = _part != 4 || xml.Contains("<pdfaid:rev>2020</pdfaid:rev>");
-        if (xml.IndexOf(part, StringComparison.Ordinal) < 0 || !conformanceMatches || !revisionMatches) {
+        string? Identification(string name) => PdfReadDocument.ReadPdfAIdentificationText(stream.Data, name, _cancellationToken);
+        if (Identification("part") != _part.ToString(CultureInfo.InvariantCulture) || Identification("conformance") != _conformance ||
+            _part == 4 && Identification("rev") != "2020") {
             AddViolation(PdfAConversionRefusalReason.VerificationFailed, "catalog metadata", "The converted XMP metadata does not identify the requested PDF/A profile.", catalog);
         }
     }
@@ -152,16 +147,13 @@ internal sealed partial class PdfAConverter {
         if (dates.TryGetValue("ModDate", out DateTimeOffset modified)) xml.Append("<xmp:ModifyDate>").Append(FormatXmpDate(modified)).Append("</xmp:ModifyDate>\n");
         xml.Append("<pdfaid:part>").Append(_part.ToString(CultureInfo.InvariantCulture)).Append("</pdfaid:part>\n");
         if (_part == 4) xml.Append("<pdfaid:rev>2020</pdfaid:rev>\n");
-        if (Conformance is string conformance) xml.Append("<pdfaid:conformance>").Append(conformance).Append("</pdfaid:conformance>\n");
+        if (_conformance is string conformance) xml.Append("<pdfaid:conformance>").Append(conformance).Append("</pdfaid:conformance>\n");
         xml.Append("</rdf:Description>\n</rdf:RDF>\n</x:xmpmeta>\n");
         // Padding lets later metadata edits happen in place, as the XMP specification recommends.
         for (int line = 0; line < 20; line++) xml.Append(' ', 99).Append('\n');
         xml.Append("<?xpacket end=\"w\"?>");
         return new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(xml.ToString());
     }
-
-    /// <summary>The pdfaid:conformance value: B or U for parts 2 and 3; PDF/A-4 states one only for 4f (and 4e).</summary>
-    private string? Conformance => _part == 4 ? (_attachmentsProfile ? "F" : null) : _unicode ? "U" : "B";
 
     private static void AppendLanguageAlternative(StringBuilder xml, string element, string value) =>
         xml.Append('<').Append(element).Append("><rdf:Alt><rdf:li xml:lang=\"x-default\">").Append(Escape(value))

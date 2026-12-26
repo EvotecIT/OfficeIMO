@@ -8,10 +8,10 @@ internal sealed partial class ThunderbirdMailboxMigration {
     };
     private int _nextCatalogDiagnostic;
     private bool _sourceCatalogLossRecorded;
+    private long _writtenBytes;
 
-    private void WriteMailboxes(EmailStoreSession session, IReadOnlyList<ThunderbirdMailboxFolder> folders,
-        ThunderbirdMigrationCheckpoint state, IProgress<EmailStoreMailboxMigrationProgress>? progress,
-        CancellationToken cancellationToken) {
+    private void WriteMailboxes(EmailStore session, IReadOnlyList<ThunderbirdMailboxFolder> folders,
+        ThunderbirdMigrationCheckpoint state, CancellationToken cancellationToken) {
         var messageOptions = new EmailSaveOptions {
             SignatureMutationPolicy = _options.LossPolicy == OfficeLossPolicy.Fail
                 ? OfficeSignatureMutationPolicy.BlockSave
@@ -26,6 +26,9 @@ internal sealed partial class ThunderbirdMailboxMigration {
         });
         string manifest = Path.Combine(StagedBundle, ThunderbirdMigrationJournal.FileName);
         using var journal = new ThunderbirdMigrationJournal(manifest, true, state.JournalHash);
+        // A resumed migration counts what the earlier run wrote.
+        _writtenBytes = folders.Sum(folder => new FileInfo(ThunderbirdMigrationPaths.ResolveMailbox(StagedBundle, folder.RelativePath)).Length);
+        ThrowIfOverOutputLimit();
         for (int index = state.FolderIndex; index < folders.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             ThunderbirdMailboxFolder folder = folders[index];
@@ -34,25 +37,24 @@ internal sealed partial class ThunderbirdMailboxMigration {
             using var output = new FileStream(mailbox, FileMode.Open, FileAccess.Write, FileShare.Read, 64 * 1024);
             output.Position = output.Length;
             bool budgetReached = WriteFolder(session, folder, index, state, writer, output, journal,
-                progress, cancellationToken);
+                cancellationToken);
             journal.Append(budgetReached ? "budget-stop" : "folder-complete", ThunderbirdMigrationJournal.Number(index),
                 ThunderbirdMigrationJournal.Number(state.FolderItems));
             state.FolderIndex = budgetReached ? folders.Count : index + 1;
             state.FolderItems = 0;
-            SaveCheckpoint(session, journal, state, output, progress);
+            SaveCheckpoint(session, journal, state, output);
             if (budgetReached) break;
         }
         AddSourceDiagnostics(session.Diagnostics);
     }
 
-    private bool WriteFolder(EmailStoreSession session, ThunderbirdMailboxFolder folder, int folderIndex,
+    private bool WriteFolder(EmailStore session, ThunderbirdMailboxFolder folder, int folderIndex,
         ThunderbirdMigrationCheckpoint state, EmailMailboxWriter writer, FileStream output,
-        ThunderbirdMigrationJournal journal, IProgress<EmailStoreMailboxMigrationProgress>? progress,
-        CancellationToken cancellationToken) {
+        ThunderbirdMigrationJournal journal, CancellationToken cancellationToken) {
         int committed = state.FolderItems;
         int ordinal = 0;
         var seenIds = new HashSet<string>(StringComparer.Ordinal);
-        foreach (EmailStoreItemReference reference in session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(folder.Info.Id), cancellationToken)) {
+        foreach (EmailStoreItemReference reference in session.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = folder.Info.Id }, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (ordinal++ < committed) {
                 seenIds.Add(reference.Id.Value);
@@ -75,7 +77,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             state.InspectedItems = checked(state.InspectedItems + 1);
             state.FolderItems = checked(state.FolderItems + 1);
             if (state.FolderItems % _options.CheckpointInterval == 0) {
-                SaveCheckpoint(session, journal, state, output, progress);
+                SaveCheckpoint(session, journal, state, output);
             }
         }
         if (ordinal < committed) throw new InvalidDataException("A resumed folder contains fewer items than its checkpoint.");
@@ -89,7 +91,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         return false;
     }
 
-    private bool WriteItem(EmailStoreSession session, EmailStoreItemReference reference, int folderIndex,
+    private bool WriteItem(EmailStore session, EmailStoreItemReference reference, int folderIndex,
         ThunderbirdMigrationCheckpoint state, EmailMailboxWriter writer, FileStream output,
         ThunderbirdMigrationJournal journal, CancellationToken cancellationToken) {
         int previousDiagnostics = session.Diagnostics.Count;
@@ -106,7 +108,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         }
         EmailDocument document = item.Document;
         var sourceLoss = session.Diagnostics.Skip(previousDiagnostics)
-            .Where(static diagnostic => diagnostic.IndicatesIncompleteCatalog || diagnostic.DataLossRisk != EmailDataLossRisk.None)
+            .Where(static diagnostic => diagnostic.IndicatesIncompleteCatalog || diagnostic.HasEstablishedLoss)
             .Select(static diagnostic => diagnostic.Code).ToList();
         if (item.ContentAvailability.IsPotentiallyPartial) sourceLoss.Add("EMAIL_STORE_MAILBOX_MIGRATION_PARTIAL_MESSAGE");
         int flags = ThunderbirdMboxStatus.GetFlags(document, out bool deleted);
@@ -128,7 +130,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         EmailSaveReport write;
         string rawFingerprint;
         try {
-            write = writer.WriteThunderbirdEntry(EmailStoreSession.CreateMboxEntry(document), output, flags,
+            write = writer.WriteThunderbirdEntry(EmailStore.CreateMboxEntry(document), output, flags,
                 cancellationToken, out rawFingerprint);
         } catch (Exception exception) when (exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email } or OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
             return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_LIMIT",
@@ -144,7 +146,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             OfficeDiagnosticSeverity severity = IsWriteLoss(diagnostic) ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Warning;
             if (diagnostic.Severity == OfficeDiagnosticSeverity.Information) severity = OfficeDiagnosticSeverity.Information;
             string location = "item/" + reference.Id.Value;
-            if (diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml && diagnostic.Location != null)
+            if (diagnostic.Code == EmailDiagnosticCodes.NativeAddressUnresolvedForEml && diagnostic.Location != null)
                 location += "/" + diagnostic.Location;
             Add(diagnostic.Code, diagnostic.Message, severity, location);
         }
@@ -156,6 +158,8 @@ internal sealed partial class ThunderbirdMailboxMigration {
             return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_FAILED",
                 "The message writer could not create a complete EML frame.", lossCodes);
         }
+        _writtenBytes += output.Position - start;
+        ThrowIfOverOutputLimit();
         state.HasLoss |= lossCodes.Length > 0;
         journal.Append("item", ThunderbirdMigrationJournal.Number(folderIndex),
             ThunderbirdMigrationJournal.Encode(reference.Id.Value), ThunderbirdMigrationJournal.Number(write.BytesWritten),
@@ -166,7 +170,12 @@ internal sealed partial class ThunderbirdMailboxMigration {
         return true;
     }
 
-    private static bool IsWriteLoss(EmailDiagnostic diagnostic) => diagnostic.DataLossRisk != EmailDataLossRisk.None ||
+    private void ThrowIfOverOutputLimit() {
+        if (_writtenBytes > _options.MaxOutputBytes)
+            throw EmailStoreLimit.Exceeded(nameof(_options.MaxOutputBytes), _writtenBytes, _options.MaxOutputBytes);
+    }
+
+    private static bool IsWriteLoss(EmailDiagnostic diagnostic) => diagnostic.HasEstablishedLoss ||
         diagnostic.LossKind != OfficeConversionLossKind.None || diagnostic.Severity == OfficeDiagnosticSeverity.Error;
 
     private bool SkipItem(EmailStoreItemReference reference, int folderIndex, ThunderbirdMigrationCheckpoint state,
@@ -179,18 +188,20 @@ internal sealed partial class ThunderbirdMailboxMigration {
         return false;
     }
 
-    private void SaveCheckpoint(EmailStoreSession session, ThunderbirdMigrationJournal journal,
-        ThunderbirdMigrationCheckpoint state, FileStream output, IProgress<EmailStoreMailboxMigrationProgress>? progress) {
+    private void SaveCheckpoint(EmailStore session, ThunderbirdMigrationJournal journal,
+        ThunderbirdMigrationCheckpoint state, FileStream output) {
         if (!_sourceCatalogLossRecorded && HasSourceCatalogLoss(session.Diagnostics))
             RecordCatalogLoss(journal, state);
         output.Flush(flushToDisk: true);
         journal.Checkpoint(state);
         state.Save(_workspace);
-        progress?.Report(new EmailStoreMailboxMigrationProgress(state.InspectedItems,
-            state.WrittenItems, state.SkippedItems));
+        ReportProgress(OfficeProgressStage.Rendering, state);
     }
 
-    private bool HasSourceCatalogLoss(IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
+    private void ReportProgress(OfficeProgressStage stage, ThunderbirdMigrationCheckpoint state) =>
+        _options.Progress?.Report(new OfficeProgress(stage, state.InspectedItems, destinationPath: _destination, completedBytes: _writtenBytes));
+
+    private bool HasSourceCatalogLoss(IReadOnlyList<EmailDiagnostic> diagnostics) {
         for (; _nextCatalogDiagnostic < diagnostics.Count; _nextCatalogDiagnostic++) {
             // Leave the first loss available until a checkpoint journals it.
             if (diagnostics[_nextCatalogDiagnostic].IndicatesIncompleteCatalog) return true;

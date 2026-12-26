@@ -22,6 +22,27 @@ public sealed class EmailPortableContentImportTests {
     }
 
     [Fact]
+    public void ImportsAndExportsReturnTheirModelAndDeliverTheReport() {
+        VCardDocument cards = VCardDocument.Parse(
+            "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ada\r\nX-SOCIALPROFILE:https://social.example/ada\r\nEND:VCARD\r\n" +
+            "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ben\r\nEND:VCARD\r\n");
+        var reports = new List<OfficeConversionReport>();
+
+        IReadOnlyList<EmailDocument> contacts = cards.ToEmails(new EmailItemImportOptions { OnReport = reports.Add });
+        VCardDocument written = contacts.ToVCard(new EmailPortableContentOptions { OnReport = reports.Add });
+
+        Assert.Equal(new[] { "Ada", "Ben" }, contacts.Select(contact => contact.Subject));
+        Assert.Equal(2, written.Cards.Count);
+        Assert.Equal(2, reports.Count);
+        Assert.True(reports[0].HasLoss);
+        Assert.False(reports[1].HasLoss);
+        Assert.Contains(reports[1].Diagnostics, diagnostic => diagnostic.Code == "EMAIL_PORTABLE_SOURCE_KEPT");
+        Assert.Throws<OfficeConversionException>(() => cards.ToEmails(new EmailItemImportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        var limit = Assert.Throws<OfficeLimitExceededException>(() => cards.ToEmails(new EmailItemImportOptions { MaxItems = 1 }));
+        Assert.Equal(nameof(EmailItemImportOptions.MaxItems), limit.LimitName);
+    }
+
+    [Fact]
     public void An_Apple_card_becomes_an_Outlook_contact_and_reports_its_labels() {
         OfficeConversionResult<IReadOnlyList<EmailDocument>> result = Import("VERSION:3.0\r\nPRODID:-//Apple Inc.//macOS 15.0//EN\r\nN:Lovelace;Ada;;;\r\n" +
             "FN:Ada Lovelace\r\nORG:Engines;\r\nEMAIL;type=INTERNET;type=HOME;type=pref:ada@example.com\r\nitem1.EMAIL;type=INTERNET:boat@example.com\r\n" +

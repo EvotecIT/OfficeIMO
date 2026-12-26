@@ -21,6 +21,8 @@ internal static partial class PdfWriter {
         internal int LayoutPixelWidth => Orientation >= OfficeImageOrientation.Transpose ? PixelHeight : PixelWidth;
         internal int LayoutPixelHeight => Orientation >= OfficeImageOrientation.Transpose ? PixelWidth : PixelHeight;
         public PdfImageStream? SoftMask { get; set; }
+        /// <summary>True for a one-bit <c>/Mask</c> that leaves set samples unpainted, instead of a <c>/SMask</c>.</summary>
+        internal bool IsStencilMask { get; set; }
         public byte[]? IccProfile { get; set; }
         public int IccComponents { get; set; }
         public byte[]? IndexedPalette { get; set; }
@@ -37,6 +39,7 @@ internal static partial class PdfWriter {
             PixelHeight = PixelHeight,
             BitsPerComponent = BitsPerComponent,
             Orientation = Orientation,
+            IsStencilMask = IsStencilMask,
             IccProfile = IccProfile,
             IccComponents = IccComponents,
             IndexedPalette = IndexedPalette,

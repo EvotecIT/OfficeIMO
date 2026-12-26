@@ -66,15 +66,16 @@ internal sealed class MailMergeEmbedded : MailMergeNode {
 
 /// <summary>Collects the problems and names found while a template is read.</summary>
 internal sealed class MailMergeTemplateFindings {
-    internal List<EmailMailMergeTemplateIssue> Issues { get; } = new List<EmailMailMergeTemplateIssue>();
+    internal List<EmailDiagnostic> Issues { get; } = new List<EmailDiagnostic>();
     internal HashSet<string> FieldNames { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     internal HashSet<string> SectionNames { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     internal HashSet<string> EachNames { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     /// <summary>Names used outside repeated sections, which only the record itself can supply.</summary>
     internal Dictionary<string, EmailMailMergePart> RecordNames { get; } = new Dictionary<string, EmailMailMergePart>(StringComparer.OrdinalIgnoreCase);
 
-    internal void Add(EmailMailMergeTemplateIssueKind kind, EmailMailMergePart? part, string name, string message, bool preventsMerge = true) =>
-        Issues.Add(new EmailMailMergeTemplateIssue(kind, part, name, message, preventsMerge));
+    internal void Add(string code, EmailMailMergePart? part, string name, string message, bool preventsMerge = true) =>
+        Issues.Add(new EmailDiagnostic(code, message, preventsMerge ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
+            part == null ? null : name.Length == 0 ? part.ToString() : part + "/" + name, OfficeConversionLossKind.None, "mail-merge"));
 
     internal void AddNames(IEnumerable<MailMergeNode> nodes, EmailMailMergePart part, bool insideEach = false) {
         foreach (MailMergeNode node in nodes) {
@@ -92,7 +93,7 @@ internal sealed class MailMergeTemplateFindings {
                     AddNames(embedded.Children, part, insideEach);
                     break;
                 case MailMergeMalformed malformed:
-                    Add(EmailMailMergeTemplateIssueKind.MalformedField, part, malformed.Text, MalformedMessage(malformed.Text), preventsMerge: false);
+                    Add(EmailDiagnosticCodes.MergeMalformedField, part, malformed.Text, MalformedMessage(malformed.Text), preventsMerge: false);
                     break;
             }
         }

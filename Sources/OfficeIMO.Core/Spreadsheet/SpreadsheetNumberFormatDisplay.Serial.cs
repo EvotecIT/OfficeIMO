@@ -6,22 +6,25 @@ internal static partial class SpreadsheetNumberFormatDisplay {
     private static readonly DateTime Early1900Epoch = new DateTime(1899, 12, 31);
     private static readonly DateTime SerialEpoch = new DateTime(1899, 12, 30);
 
+    /// <summary>The days between the first days of the 1900 and the 1904 date system.</summary>
+    internal const double Date1904Offset = 1462D;
+
     /// <summary>What a date or time section shows for a serial outside the 1900 date system, such as a negative value.</summary>
     internal const string InvalidDateDisplay = "#####";
 
     /// <summary>
     /// Formats a 1900-date-system spreadsheet value, such as a cached chart value, as spreadsheet cells display it:
     /// numeric sections with conditions, fractions and exponents, and date, time and elapsed-time sections.
-    /// Returns null when the format cannot represent the value.
+    /// Returns null when the format cannot represent the value. With <paramref name="date1904"/> dates count from 1904.
     /// </summary>
-    internal static string? FormatSerialValue(double value, string formatCode, IFormatProvider? provider = null) {
+    internal static string? FormatSerialValue(double value, string formatCode, IFormatProvider? provider = null, bool date1904 = false) {
         if (double.IsNaN(value) || double.IsInfinity(value) || string.IsNullOrEmpty(formatCode)) return null;
         provider ??= CultureInfo.InvariantCulture;
         if (TryFormatElapsedValue(value, formatCode, out string elapsed, provider)) return elapsed;
         string section = SelectNumberFormatSection(formatCode, value < 0 ? 1 : value == 0 ? 2 : 0, value, out _);
         if (HasElapsedTimeToken(section)) return null;
         if (!IsDateTimeSection(section)) return FormatNumericValue(value, formatCode, provider);
-        return TryConvertSerial(value, HasSecondToken(section), out DateTime date) ? FormatDateTimeValue(date, formatCode, value, provider) : InvalidDateDisplay;
+        return TryConvertSerial(date1904 ? value + Date1904Offset : value, HasSecondToken(section), out DateTime date) ? FormatDateTimeValue(date, formatCode, value, provider) : InvalidDateDisplay;
     }
 
     /// <summary>Whether a format section shows a date or time rather than a number.</summary>

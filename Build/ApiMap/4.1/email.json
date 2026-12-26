@@ -1,0 +1,886 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.1",
+  "id": "email",
+  "title": "OfficeIMO.Email",
+  "packages": [
+    "OfficeIMO.Email",
+    "OfficeIMO.Email.Html"
+  ],
+  "intro": "Mail work starts from the thing you have: a message, an open store, a calendar or a contact file. Types that did the same job are one type, and the same setting has the same name everywhere.",
+  "groups": [
+    {
+      "title": "Messages"
+    },
+    {
+      "title": "Mail stores"
+    },
+    {
+      "title": "Calendars and contacts"
+    },
+    {
+      "title": "Options and reports"
+    }
+  ],
+  "entries": [
+    {
+      "id": "store-session",
+      "title": "Opening a mail store",
+      "action": "rename",
+      "group": "Mail stores",
+      "replacement": "`EmailStore` is the open store, and everything that starts from one is a method on it. The old `EmailStore` and `EmailStoreFolder` models and `ReadAll` loaded a complete mailbox into memory; go through `EnumerateItems` and `ReadItem` instead.",
+      "renames": [
+        {
+          "old": "EmailStoreSession",
+          "new": "EmailStore"
+        },
+        {
+          "old": "EmailStoreReader.DetectFormat(...)",
+          "new": "EmailStore.DetectFormat(...)"
+        },
+        {
+          "old": "new EmailStoreReader().Read(...)",
+          "new": "EmailStore.Open(...)",
+          "note": "Then `EnumerateItems` and `ReadItem`."
+        },
+        {
+          "old": "EmailStoreSession.ReadAll()",
+          "new": "EnumerateItems() and ReadItem(reference)"
+        },
+        {
+          "old": "EmailStoreSalvage.RecoverDbxToDirectory(...)",
+          "new": "EmailStore.Salvage(path, directory, options)"
+        },
+        {
+          "old": "EmailStoreSalvage.RecoverOlmToDirectory(...)",
+          "new": "EmailStore.Salvage(path, directory, options)"
+        },
+        {
+          "old": "EmailStoreEnumerationOptions",
+          "new": "EmailStoreScope",
+          "note": "`MaxItems` is gone; use `Take`."
+        },
+        {
+          "old": "EmailStoreReadResult",
+          "new": "EmailStore"
+        },
+        {
+          "old": "EmailStore.RootFolders",
+          "new": "EmailStore.Folders"
+        },
+        {
+          "old": "EmailStoreDiagnostic",
+          "new": "EmailDiagnostic"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "using EmailStoreSession session = EmailStoreSession.Open(\"archive.pst\");\nforeach (EmailStoreItemReference item in session.EnumerateItems(\n    new EmailStoreEnumerationOptions { MaxItems = 100 })) { }",
+        "after": "using EmailStore store = EmailStore.Open(\"archive.pst\");\nforeach (EmailStoreItemReference item in store.EnumerateItems().Take(100)) { }"
+      }
+    },
+    {
+      "id": "store-search",
+      "title": "Searching a mail store",
+      "action": "merge",
+      "group": "Mail stores",
+      "replacement": "One query and one report replace three pairs. `EmailStoreQuery` has settable properties: `Terms` searches the text, `Filter` and `Sort` do what the table query did, and `ContinueFrom` takes the checkpoint of the previous report. Without `Sort`, results come in store order; the table query sorted by received time. Matches always carry the whole summary, so there are no projections. `EmailStoreSort` takes the direction and null order as booleans.",
+      "renames": [
+        {
+          "old": "session.SearchContent(EmailStoreContentQuery)",
+          "new": "store.Search(EmailStoreQuery)",
+          "note": "Set `Terms`."
+        },
+        {
+          "old": "session.SearchPage(EmailStoreTableQuery)",
+          "new": "store.Search(EmailStoreQuery)",
+          "note": "Set `Filter`, `Sort` and `MaxResults`."
+        },
+        {
+          "old": "new EmailStoreQuery(subjectContains: \"x\")",
+          "new": "new EmailStoreQuery { SubjectContains = \"x\" }"
+        },
+        {
+          "old": "EmailStoreContentSearchReport, EmailStoreTablePage",
+          "new": "EmailStoreSearchReport"
+        },
+        {
+          "old": "EmailStoreContentSearchResult, EmailStoreTableRow",
+          "new": "EmailStoreSearchResult"
+        },
+        {
+          "old": "EmailStoreContentSearchCheckpoint, EmailStoreContinuationToken",
+          "new": "EmailStoreSearchCheckpoint"
+        },
+        {
+          "old": "EmailStoreContentSearchFields",
+          "new": "EmailStoreTextFields"
+        },
+        {
+          "old": "EmailStoreContentMatchMode, OfflineAddressBookSearchMatchMode",
+          "new": "EmailSearchMatchMode"
+        },
+        {
+          "old": "EmailStoreTableQuery.Select, EmailStoreProjection",
+          "new": "EmailStoreSearchResult.Summary"
+        },
+        {
+          "old": "field.Ascending()",
+          "new": "new EmailStoreSort(field)"
+        },
+        {
+          "old": "field.Descending(EmailStoreNullOrder.First)",
+          "new": "new EmailStoreSort(field, descending: true, nullsFirst: true)"
+        },
+        {
+          "old": "EmailStoreSort.Direction, .NullOrder",
+          "new": "EmailStoreSort.Descending, .NullsFirst"
+        },
+        {
+          "old": "EmailStoreFilter.Kind, .Field, .ComparisonOperator, .StringOperator, .Children, .Operands",
+          "new": "(removed)",
+          "note": "They only described the parsed filter, like `EmailStoreQueryPlan`."
+        },
+        {
+          "old": "EmailStoreTableQuery.PageSize",
+          "new": "EmailStoreQuery.MaxResults"
+        },
+        {
+          "old": "EmailStoreTablePage.NextToken",
+          "new": "EmailStoreSearchReport.NextCheckpoint"
+        },
+        {
+          "old": "EmailStoreContentQuery.ContinueOnItemError",
+          "new": "EmailStoreQuery.ContinueOnError"
+        },
+        {
+          "old": "EmailStoreContentQuery.ResumeFrom, EmailStoreTableQuery.ContinueFrom(...)",
+          "new": "EmailStoreQuery.ContinueFrom"
+        },
+        {
+          "old": "EmailStoreContentQuery.MaxDecodedPropertyBytesPerItem",
+          "new": "EmailStoreQuery.MaxDecodedPropertyBytes"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "EmailStoreContentSearchReport found = session.SearchContent(new EmailStoreContentQuery(new[] { \"invoice\" }, maxResults: 50));",
+        "after": "EmailStoreSearchReport found = store.Search(new EmailStoreQuery { Terms = { \"invoice\" }, MaxResults = 50 });"
+      }
+    },
+    {
+      "id": "store-search-unreadable-items",
+      "title": "Searches skip items they cannot read",
+      "action": "behavior",
+      "group": "Mail stores",
+      "old": [
+        "EmailStoreSession.Search",
+        "EmailStoreSession.SearchPage"
+      ],
+      "new": [
+        "EmailStoreQuery.ContinueOnError"
+      ],
+      "replacement": "Every search now leaves out an item that cannot be read, counts it in `ItemsSkipped` and lists it in `Diagnostics`. Set `EmailStoreQuery.ContinueOnError = false` to stop at it, as metadata and table searches did before. `EnumerateMatches` has no report and still throws."
+    },
+    {
+      "id": "saved-checkpoints",
+      "title": "Saved checkpoints from 4.0",
+      "action": "behavior",
+      "group": "Mail stores",
+      "old": [
+        "EmailStoreContentSearchCheckpoint.Parse",
+        "EmailStoreContinuationToken.Parse"
+      ],
+      "new": [
+        "EmailStoreSearchCheckpoint.Parse"
+      ],
+      "replacement": "Checkpoints that 4.0 saved for a store search, an address book search or a conversion to PST are refused with a message that says so. Finish such work with 4.0 or start it again. Checkpoints of `EmailStorePstWriter` and of a Thunderbird migration still work."
+    },
+    {
+      "id": "store-exports",
+      "title": "Exporting and converting a mail store",
+      "action": "rename",
+      "group": "Mail stores",
+      "replacement": "Conversions are methods of the open store named after what they write. `SaveAsMailDirectory` still writes one file at a time and keeps what it wrote; the `Tree` and `Archive` methods publish everything or nothing.",
+      "renames": [
+        {
+          "old": "EmailStoreConverter.ConvertToPst(source, pst, ...)",
+          "new": "EmailStore.Open(source).SaveAsPst(pst, options)"
+        },
+        {
+          "old": "EmailStoreConverter.ConvertMailbox(..., EmailStoreMailboxFormat.Mbox)",
+          "new": "store.SaveAsMboxTree(directory, options)"
+        },
+        {
+          "old": "EmailStoreConverter.ConvertMailbox(..., EmailStoreMailboxFormat.Maildir)",
+          "new": "store.SaveAsMaildirTree(directory, options)"
+        },
+        {
+          "old": "EmailStoreConverter.ConvertMailbox(..., EmailStoreMailboxFormat.ZimbraTgz)",
+          "new": "store.SaveAsZimbraArchive(path, options)"
+        },
+        {
+          "old": "EmailStoreConverter.MergeToPst(...)",
+          "new": "EmailStore.MergeToPst(...)"
+        },
+        {
+          "old": "EmailStoreConverter.PlanMailboxMigration(...)",
+          "new": "EmailStore.PlanThunderbirdMigration(...)"
+        },
+        {
+          "old": "EmailStoreConverter.MigrateMailbox(...)",
+          "new": "EmailStore.MigrateToThunderbird(...)"
+        },
+        {
+          "old": "EmailStoreConverter.VerifyMailboxMigration(...)",
+          "new": "EmailStore.VerifyThunderbirdMigration(...)"
+        },
+        {
+          "old": "EmailStoreConverter.DeletePstConversionCheckpoint(...)",
+          "new": "EmailStorePstWriter.DeleteCheckpoint(...)"
+        },
+        {
+          "old": "EmailStorePstConversionOptions, EmailStorePstConversionReport",
+          "new": "EmailStorePstExportOptions, EmailStorePstExportReport"
+        },
+        {
+          "old": "EmailStoreMailboxConversionOptions, EmailStoreMailboxConversionReport",
+          "new": "EmailStoreFolderExportOptions, EmailStoreFolderExportReport"
+        },
+        {
+          "old": "EmailStoreMailboxConversionFolder",
+          "new": "EmailStoreExportFolder"
+        },
+        {
+          "old": "EmailStoreMailboxConversionOptions.WriteMaildirManifest",
+          "new": "EmailStoreFolderExportOptions.WriteManifest"
+        },
+        {
+          "old": "EmailStoreNativeDirectoryExportOptions, EmailStoreNativeDirectoryFormat",
+          "new": "EmailStoreMailDirectoryExportOptions, EmailStoreMailDirectoryFormat"
+        },
+        {
+          "old": "EmailStoreMailboxMigrationOptions",
+          "new": "EmailStoreThunderbirdMigrationOptions"
+        },
+        {
+          "old": "EmailStoreMailboxMigrationPlan",
+          "new": "EmailStoreThunderbirdMigrationPlan"
+        },
+        {
+          "old": "EmailStoreMailboxMigrationReport",
+          "new": "EmailStoreThunderbirdMigrationReport"
+        },
+        {
+          "old": "EmailStoreMailboxMigrationVerification",
+          "new": "EmailStoreThunderbirdMigrationVerification"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(\"mail.ost\", \"mail.pst\");",
+        "after": "using EmailStore store = EmailStore.Open(\"mail.ost\");\nEmailStorePstExportReport report = store.SaveAsPst(\"mail.pst\");"
+      }
+    },
+    {
+      "id": "store-reports",
+      "title": "Export and verification reports",
+      "action": "merge",
+      "group": "Mail stores",
+      "replacement": "Reports that repeated each other are one type. `HasLoss` tells what `Disposition` told. To get the size a compaction saved, subtract `WriteReport.BytesWritten` from `SourceBytes`.",
+      "renames": [
+        {
+          "old": "EmailStoreMboxExportReport, EmailStoreMboxExportEntry",
+          "new": "EmailStoreExportReport, EmailStoreExportEntry"
+        },
+        {
+          "old": "EmailStoreExportReport.DestinationDirectory",
+          "new": "EmailStoreExportReport.DestinationPath"
+        },
+        {
+          "old": "EmailStorePstCompactionReport",
+          "new": "EmailStorePstExportReport"
+        },
+        {
+          "old": "EmailStorePstCompactionReport.IsVerified",
+          "new": "EmailStorePstExportReport.Verification?.IsSuccessful"
+        },
+        {
+          "old": "EmailStorePstMutationVerificationReport, EmailStorePstMutationVerificationIssue",
+          "new": "EmailStorePstVerificationReport, EmailStorePstVerificationIssue",
+          "note": "The item and folder identifiers are null when they do not apply."
+        },
+        {
+          "old": "EmailStorePstConversionReport.Disposition",
+          "new": "EmailStorePstExportReport.HasLoss"
+        },
+        {
+          "old": "EmailStoreRecoveryExportReport.RecoveredCount",
+          "new": "EmailStoreRecoveryExportReport.SucceededCount"
+        },
+        {
+          "old": "EmailStorePstSplitPlan.QueryPlan",
+          "new": "EmailStorePstSplitPlan.Options.Query"
+        }
+      ]
+    },
+    {
+      "id": "store-scope",
+      "title": "Selecting folders and item kinds",
+      "action": "merge",
+      "group": "Mail stores",
+      "replacement": "`Scope` holds the folder and the item kinds in every query and export. An operation that cannot honour a part of it throws instead of ignoring it.",
+      "renames": [
+        {
+          "old": "EmailStoreSelection, EmailStoreOutput",
+          "new": "EmailStoreScope",
+          "note": "What they held is on the options now."
+        },
+        {
+          "old": "EmailStoreExportOptions.Selection.MaxItems",
+          "new": "EmailStoreExportOptions.MaxItems",
+          "note": "The same for mbox and mail directory exports."
+        },
+        {
+          "old": "EmailStoreExportOptions.Selection.FolderId, .IncludeDescendants",
+          "new": "EmailStoreExportOptions.Scope.FolderId, .IncludeDescendants"
+        },
+        {
+          "old": "EmailStoreExportOptions.Output.ContinueOnError",
+          "new": "EmailStoreExportOptions.ContinueOnError",
+          "note": "The same for `WriteManifest` and `PreserveFolderHierarchy`."
+        },
+        {
+          "old": "EmailStorePstConversionOptions.IncludeAssociatedItems, .IncludeOrphanedItems",
+          "new": "EmailStorePstExportOptions.Scope.IncludeAssociatedItems, .IncludeOrphanedItems"
+        }
+      ]
+    },
+    {
+      "id": "store-folder-details",
+      "title": "Folder role and reminder details",
+      "action": "change",
+      "group": "Mail stores",
+      "old": [
+        "EmailStoreFolderClassificationSource",
+        "EmailStoreReminderSignalSource",
+        "EmailStoreReminderQueueItem.SignalSource"
+      ],
+      "replacement": "`IsRoleFromSource` tells whether the store itself names the role of a folder. How a reminder time was found is no longer listed.",
+      "renames": [
+        {
+          "old": "EmailStoreFolderInfo.ClassificationSource",
+          "new": "EmailStoreFolderInfo.IsRoleFromSource"
+        },
+        {
+          "old": "EmailStorePstCopyConflictPolicy.AllowDuplicateName",
+          "new": "CopyFolder(..., allowDuplicateName: true)"
+        }
+      ]
+    },
+    {
+      "id": "address-book",
+      "title": "Offline address books",
+      "action": "rename",
+      "group": "Mail stores",
+      "replacement": "`OfflineAddressBook` is the open address book. `Search` and `Validate` report `OfficeProgress`.",
+      "renames": [
+        {
+          "old": "OfflineAddressBookSession",
+          "new": "OfflineAddressBook"
+        },
+        {
+          "old": "OfflineAddressBookInspector.Inspect(path)",
+          "new": "OfflineAddressBook.Discover(path)"
+        },
+        {
+          "old": "OfflineAddressBookInspector.Inspect(stream, ...)",
+          "new": "OfflineAddressBook.InspectFile(stream, ...)"
+        },
+        {
+          "old": "OfflineAddressBookSearchProgress, OfflineAddressBookValidationProgress",
+          "new": "OfficeProgress"
+        },
+        {
+          "old": "ContinueOnEntryError",
+          "new": "ContinueOnError"
+        }
+      ]
+    },
+    {
+      "id": "message-security",
+      "title": "Signing, encryption and checks",
+      "action": "move",
+      "group": "Messages",
+      "replacement": "Everything that protects or checks a message is on `message.Security`. The argument selects S/MIME or OpenPGP. `VerifyDkimAsync` and `VerifyArcAsync` need the bytes as received: they throw `InvalidOperationException` when the message was loaded without `PreserveRawSource` or changed afterwards. The `EmailDkim` and `EmailArc` overloads that take the raw bytes stay.",
+      "renames": [
+        {
+          "old": "EmailSmime.Sign(message, ...)",
+          "new": "message.Security.Sign(...)"
+        },
+        {
+          "old": "EmailSmime.Encrypt(message, ...)",
+          "new": "message.Security.Encrypt(...)"
+        },
+        {
+          "old": "EmailSmime.SignAndEncrypt(message, ...)",
+          "new": "message.Security.SignAndEncrypt(...)"
+        },
+        {
+          "old": "EmailSmime.Verify(message, ...), EmailPgp.Verify(message, ...)",
+          "new": "message.Security.Verify(...)"
+        },
+        {
+          "old": "EmailSmime.Decrypt(message, ...), EmailPgp.Decrypt(message, ...)",
+          "new": "message.Security.Decrypt(...)"
+        },
+        {
+          "old": "EmailSmime.DecryptThenVerify(message, ...)",
+          "new": "message.Security.DecryptAndVerify(...)"
+        },
+        {
+          "old": "EmailDkim.VerifyAsync(message, ...)",
+          "new": "message.Security.VerifyDkimAsync(...)"
+        },
+        {
+          "old": "EmailArc.VerifyAsync(message, ...)",
+          "new": "message.Security.VerifyArcAsync(...)"
+        },
+        {
+          "old": "EmailSmimeVerificationResult.IsCryptographicallyValid",
+          "new": "EmailSmimeVerificationResult.IsValid"
+        },
+        {
+          "old": "EmailSmimeDecryptionResult.Decrypted",
+          "new": "EmailSmimeDecryptionResult.IsDecrypted"
+        },
+        {
+          "old": "EmailSmimeProcessingResult.ProcessingOrder",
+          "new": "(removed)",
+          "note": "It is always decryption, then verification."
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "EmailSmimeVerificationResult result = EmailSmime.Verify(message, OfficeSecurityProvider.Default);\nbool intact = result.IsCryptographicallyValid;",
+        "after": "EmailSmimeVerificationResult result = message.Security.Verify(OfficeSecurityProvider.Default);\nbool intact = result.IsValid;"
+      }
+    },
+    {
+      "id": "message-actions",
+      "title": "Actions on a message",
+      "action": "move",
+      "group": "Messages",
+      "replacement": "What you do with a message is a method on it. The HTML package adds its part as extension methods.",
+      "renames": [
+        {
+          "old": "EmailComposer.Reply(message, ...), ReplyAll, Forward",
+          "new": "message.Reply(...), ReplyAll, Forward"
+        },
+        {
+          "old": "EmailHtmlComposer.Reply(message, ...), ReplyAll, Forward",
+          "new": "message.ReplyAsHtml(...), ReplyAllAsHtml, ForwardAsHtml",
+          "note": "OfficeIMO.Email.Html"
+        },
+        {
+          "old": "EmailHtmlCompositionResult",
+          "new": "EmailCompositionResult"
+        },
+        {
+          "old": "EmailHtmlCompositionOptions.Composition.QuoteOriginal",
+          "new": "EmailHtmlCompositionOptions.QuoteOriginal",
+          "note": "The same for the other settings."
+        },
+        {
+          "old": "EmailShareCopy.Create(message, ...)",
+          "new": "message.CreateShareCopy(...)"
+        },
+        {
+          "old": "EmailAttachmentTextReader.Read(attachment, ...)",
+          "new": "attachment.ReadText(...)"
+        },
+        {
+          "old": "EmailBodyProjection.Create(message, ...)",
+          "new": "message.ProjectBody(...)",
+          "note": "OfficeIMO.Email.Html"
+        },
+        {
+          "old": "EmailIndexText.Create(message, ...)",
+          "new": "message.CreateIndexText(...)",
+          "note": "OfficeIMO.Email.Html"
+        },
+        {
+          "old": "EmailHtmlShareCopy.Create(message, ...)",
+          "new": "message.CreateHtmlShareCopy(...)",
+          "note": "OfficeIMO.Email.Html"
+        }
+      ]
+    },
+    {
+      "id": "message-loading",
+      "title": "Messages, mailboxes and unknown files",
+      "action": "merge",
+      "group": "Messages",
+      "replacement": "Loading returns the model, and the report of a load goes to `OnReport`. An mbox file can be read and written message by message with plain sequences.",
+      "renames": [
+        {
+          "old": "EmailReadResult",
+          "new": "EmailDocument"
+        },
+        {
+          "old": "new EmailMailboxReader(...).ReadEntries(path)",
+          "new": "EmailMailbox.ReadMessages(path, options)"
+        },
+        {
+          "old": "new EmailMailboxWriter(...).WriteEntries(entries, path)",
+          "new": "EmailMailbox.WriteMessages(entries, path, options)"
+        },
+        {
+          "old": "EmailMailboxLoadOptions.MessageOptions",
+          "new": "EmailMailboxLoadOptions.LoadOptions"
+        },
+        {
+          "old": "EmailMailboxLoadOptions.Variant",
+          "new": "EmailMailboxLoadOptions.MboxVariant"
+        },
+        {
+          "old": "EmailDataInspector.Open(path)",
+          "new": "EmailDataArtifact.Open(path)"
+        },
+        {
+          "old": "EmailDataOpenResult",
+          "new": "EmailDataArtifact"
+        },
+        {
+          "old": "EmailDataInspector.Inspect(path)",
+          "new": "EmailDataArtifact.Open(path).Inspect()"
+        },
+        {
+          "old": "EmailHtmlDataInspector.Inspect(path)",
+          "new": "EmailDataArtifact.Open(path).InspectHtml()"
+        },
+        {
+          "old": "EmailDataInspectionDiagnostic",
+          "new": "EmailDiagnostic"
+        }
+      ]
+    },
+    {
+      "id": "mapi-values",
+      "title": "Reading MAPI properties",
+      "action": "merge",
+      "group": "Messages",
+      "old": [
+        "OutlookRecurrenceBinary",
+        "OutlookTimeZoneBinary",
+        "EmailMapiProjection"
+      ],
+      "replacement": "The remaining extension methods take a `MapiPropertyKey`, which covers named and numbered properties. The writers of raw Outlook recurrence and time zone data are internal; set `Recurrence` and the time zone of the item instead.",
+      "renames": [
+        {
+          "old": "GetMapiProperty(id), GetMapiProperty(propertySet, name)",
+          "new": "GetMapiProperty(key)"
+        },
+        {
+          "old": "TryGetMapiValue<T>(id, ...)",
+          "new": "TryGetMapiValue<T>(key, ...)"
+        },
+        {
+          "old": "GetMapiValueOrDefault<T>(id, ...)",
+          "new": "GetMapiValueOrDefault<T>(key, ...)"
+        },
+        {
+          "old": "GetMapiValue<T>(...), GetNullableMapiValue<T>(...)",
+          "new": "TryGetMapiValue<T>(key, out value)"
+        },
+        {
+          "old": "GetRawMapiProperty(...)",
+          "new": "GetMapiProperty(key)"
+        }
+      ]
+    },
+    {
+      "id": "calendar-contact-conversion",
+      "title": "Calendars, contacts and Outlook items",
+      "action": "move",
+      "group": "Calendars and contacts",
+      "replacement": "Convert from the item or the document you have. The call returns the model; its report goes to `OnReport`. `EmailItemImportOptions` holds the item limit and the loss policy of an import.",
+      "renames": [
+        {
+          "old": "EmailPortableContentExport.ToCalendar(item).Document",
+          "new": "item.ToCalendar()"
+        },
+        {
+          "old": "EmailPortableContentExport.ToVCard(contact).Document",
+          "new": "contact.ToVCard()"
+        },
+        {
+          "old": "EmailPortableContentCollection.ToCalendars(items).Document",
+          "new": "items.ToCalendar()"
+        },
+        {
+          "old": "EmailPortableContentCollection.ToVCards(contacts).Document",
+          "new": "contacts.ToVCard()"
+        },
+        {
+          "old": "EmailPortableContentExportResult<T>.ToBytes()",
+          "new": "item.ToCalendar().ToBytes()"
+        },
+        {
+          "old": "EmailPortableContentExportResult<T>.RetainedSemanticSource",
+          "new": "EMAIL_PORTABLE_SOURCE_KEPT in the report"
+        },
+        {
+          "old": "EmailPortableContentExportOptions",
+          "new": "EmailPortableContentOptions",
+          "note": "It holds `MaxItems` too."
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "EmailPortableContentExportResult<IcsDocument> result = EmailPortableContentExport.ToCalendar(meeting);\nresult.Document.Save(\"meeting.ics\");",
+        "after": "meeting.ToCalendar().Save(\"meeting.ics\");"
+      }
+    },
+    {
+      "id": "recurrence",
+      "title": "Outlook and iCalendar recurrence",
+      "action": "move",
+      "group": "Calendars and contacts",
+      "replacement": "Expansion and conversion are methods of the recurrence and the rule. The report is an ordinary `OfficeConversionReport`; a conversion that failed has a null `Rule` or `Recurrence`.",
+      "renames": [
+        {
+          "old": "OutlookRecurrenceExpander.Expand(recurrence, options)",
+          "new": "recurrence.Expand(options)"
+        },
+        {
+          "old": "OutlookRecurrenceIcsConverter.Export(recurrence, options)",
+          "new": "recurrence.ToIcs(options)"
+        },
+        {
+          "old": "OutlookRecurrenceIcsConverter.Import(rule, options)",
+          "new": "rule.ToOutlookRecurrence(options)"
+        },
+        {
+          "old": "OutlookRecurrenceIcsException",
+          "new": "IcsRecurrenceOverride"
+        },
+        {
+          "old": "OutlookRecurrenceIcsConversionReport.Issues",
+          "new": "OfficeConversionReport.Diagnostics"
+        }
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "title": "One diagnostic and one loss kind",
+      "action": "merge",
+      "group": "Options and reports",
+      "replacement": "`EmailDiagnostic` replaces the diagnostic types of stores, inspection, validation and mail merge. `LossKind` alone says whether content was lost; what could be a loss is `Approximation` and what was not checked is `Unassessed`.",
+      "renames": [
+        {
+          "old": "EmailDataLossRisk, EmailDiagnosticDisposition",
+          "new": "OfficeConversionLossKind"
+        },
+        {
+          "old": "EmailDiagnostic.DataLossRisk, EmailStoreMaintenanceRecommendation.DataLossRisk",
+          "new": "LossKind"
+        },
+        {
+          "old": "EmailDiagnostic.IsRetryable",
+          "new": "(removed)",
+          "note": "It was never true."
+        },
+        {
+          "old": "EmailStoreDiagnostic, EmailDataInspectionDiagnostic",
+          "new": "EmailDiagnostic"
+        },
+        {
+          "old": "ContentLineValidationIssue, OutlookRecurrenceIcsIssue, OutlookTimeZoneConsistencyIssue",
+          "new": "EmailDiagnostic"
+        },
+        {
+          "old": "OutlookDistributionListValidationReport, OutlookTaskCommunicationValidationReport",
+          "new": "IReadOnlyList<EmailDiagnostic>"
+        },
+        {
+          "old": "OutlookDistributionListValidationIssue, OutlookTaskCommunicationValidationIssue",
+          "new": "EmailDiagnostic"
+        },
+        {
+          "old": "EmailSmimeDiagnosticCodes, EmailArtifactDiagnosticCodes",
+          "new": "EmailDiagnosticCodes"
+        },
+        {
+          "old": "EmailSaveReport.SourceSelection",
+          "new": "EmailSaveReport.UsedPreservedSource"
+        },
+        {
+          "old": "EmailSaveReport.LossDisposition",
+          "new": "EmailSaveReport.HasLoss"
+        },
+        {
+          "old": "EmailSaveReport.DiagnosticCodes",
+          "new": "EmailSaveReport.Diagnostics"
+        },
+        {
+          "old": "EmailSaveReport.AttachmentContentLifetime",
+          "new": "(removed)"
+        }
+      ]
+    },
+    {
+      "id": "option-names",
+      "title": "One name for each limit and setting",
+      "action": "rename",
+      "group": "Options and reports",
+      "replacement": "A limit or setting has the same name everywhere, and the defaults did not change. Exports to PST and mail folders have no default `MaxOutputBytes`. The parameters of the PSWriteOffice commands keep their names.",
+      "renames": [
+        {
+          "old": "MaxFolderCount",
+          "new": "MaxFolders"
+        },
+        {
+          "old": "MaxItemCount",
+          "new": "MaxItems"
+        },
+        {
+          "old": "MaxAttachmentCount",
+          "new": "MaxAttachments"
+        },
+        {
+          "old": "EmailMailboxLoadOptions.MaxMessageCount",
+          "new": "EmailMailboxLoadOptions.MaxItems",
+          "note": "Also in `Open-OfficeEmailMailbox -LoadOptions @{ MaxItems = 5000 }`."
+        },
+        {
+          "old": "EmailStoreReaderOptions.MaxAttachmentsPerItem",
+          "new": "EmailStoreReaderOptions.MaxAttachments"
+        },
+        {
+          "old": "MaxDecodedPropertyBytesPerItem",
+          "new": "MaxDecodedPropertyBytes"
+        },
+        {
+          "old": "MaxQuoteChars, MaxBodyChars, MaxTextChars",
+          "new": "MaxQuoteCharacters, MaxBodyCharacters, MaxTextCharacters"
+        },
+        {
+          "old": "MaxSourceChars, MaxProjectionChars",
+          "new": "MaxSourceCharacters, MaxProjectionCharacters"
+        },
+        {
+          "old": "EmailAttachmentExtractionOptions.MaxDepth",
+          "new": "EmailAttachmentExtractionOptions.MaxNestedMessageDepth"
+        },
+        {
+          "old": "EmailAttachmentExtractionOptions.MaxTotalBytes",
+          "new": "EmailAttachmentExtractionOptions.MaxOutputBytes"
+        },
+        {
+          "old": "EmailSemanticComparisonOptions.MaxEmbeddedMessageDepth",
+          "new": "EmailSemanticComparisonOptions.MaxNestedMessageDepth"
+        },
+        {
+          "old": "EmailStoreMergeSource.ReaderOptions, EmailStoreSalvageOptions.ReaderOptions",
+          "new": "LoadOptions"
+        },
+        {
+          "old": "EmailStoreSalvageOptions.WriterOptions",
+          "new": "EmailStoreSalvageOptions.MessageOptions"
+        },
+        {
+          "old": "EmailStorePstMutationOptions.OverwriteBackup",
+          "new": "EmailStorePstMutationOptions.BackupFileConflict"
+        },
+        {
+          "old": "EmailStorePstWriterOptions.RetainCheckpointOnDispose",
+          "new": "EmailStorePstWriterOptions.KeepCheckpoint"
+        },
+        {
+          "old": "MaxIndexRecordsInMemory, MaxCachedBTreePages",
+          "new": "(removed)",
+          "note": "Fixed at the old default."
+        },
+        {
+          "old": "UnknownItemEstimateBytes, PerItemOverheadBytes, FixedPstOverheadBytes",
+          "new": "(removed)",
+          "note": "Fixed at the old default."
+        },
+        {
+          "old": "CheckpointIntervalItems",
+          "new": "CheckpointInterval"
+        },
+        {
+          "old": "ContinueOnItemError, ContinueOnEntryError",
+          "new": "ContinueOnError"
+        },
+        {
+          "old": "StopOnError = true",
+          "new": "ContinueOnError = false"
+        },
+        {
+          "old": "PartialResultPolicy = EmailStorePartialResultPolicy.RetainResumableState",
+          "new": "KeepCheckpoint = true"
+        },
+        {
+          "old": "PartialResultPolicy = EmailStorePartialResultPolicy.DiscardIncompleteState",
+          "new": "KeepCheckpoint = false"
+        },
+        {
+          "old": "new FastTransferMessageReader(options).Read(stream)",
+          "new": "FastTransferMessage.Load(stream, options)"
+        },
+        {
+          "old": "new ThunderbirdSummaryReader(options).Read(path)",
+          "new": "ThunderbirdSummary.Load(path, options)"
+        },
+        {
+          "old": "ThunderbirdSummary.Tables, ThunderbirdSummaryTable, ThunderbirdSummaryRow",
+          "new": "ThunderbirdSummary.FolderInfo, .Messages",
+          "note": "The raw tables are internal."
+        },
+        {
+          "old": "FastTransferReaderOptions, ThunderbirdSummaryReaderOptions",
+          "new": "FastTransferLoadOptions, ThunderbirdSummaryLoadOptions"
+        }
+      ]
+    },
+    {
+      "id": "progress",
+      "title": "Progress of long operations",
+      "action": "merge",
+      "group": "Options and reports",
+      "replacement": "Store operations report the shared `OfficeProgress` through `Progress` of their options. `CompletedCount` counts the items; the detailed counts are in the final report.",
+      "renames": [
+        {
+          "old": "EmailStoreMergeProgress, EmailStoreMailboxMigrationProgress, EmailStoreContentSearchProgress",
+          "new": "OfficeProgress"
+        },
+        {
+          "old": "EmailStoreMergeStage",
+          "new": "OfficeProgressStage"
+        }
+      ]
+    },
+    {
+      "id": "internal-types",
+      "title": "Types that only described the implementation",
+      "action": "internalize",
+      "group": "Options and reports",
+      "old": [
+        "EmailAttachmentPatchChange",
+        "EmailAttachmentPatchOperation",
+        "MapiPropertyPatchChange",
+        "MapiPropertyPatchOperation",
+        "EmailAttachmentContentLifetime",
+        "EmailArtifactSourceSelection",
+        "EmailSmimeProcessingStage",
+        "EmailStorePstMutationVerificationEntity",
+        "EmailStoreMigrationDisposition",
+        "EmailConversionLossDisposition"
+      ],
+      "replacement": "`EmailAttachmentPatchChange`, `EmailAttachmentPatchOperation`, `MapiPropertyPatchChange` and `MapiPropertyPatchOperation` are internal; `DryRun` lists the operations of a PST change. `EmailAttachmentContentLifetime`, `EmailArtifactSourceSelection`, `EmailSmimeProcessingStage`, `EmailStorePstMutationVerificationEntity`, `EmailStoreMigrationDisposition` and `EmailConversionLossDisposition` only repeated what the reports say."
+    }
+  ]
+}

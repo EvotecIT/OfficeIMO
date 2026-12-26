@@ -1,8 +1,8 @@
 namespace OfficeIMO.Drawing;
 
 public static partial class OfficeChartDrawingRenderer {
-    // Office draws an empty cell in an area series at zero whatever the chart's blank setting,
-    // and draws it at zero in line, scatter, radar and bar series only when asked to.
+    // Office draws an empty cell in an area series at zero, except for an unstacked area of a chart that
+    // leaves gaps, which ends at the cell and starts again after it. It draws it at zero in line, scatter, radar and bar series only when asked to.
     private static OfficeChartSnapshot ApplyBlankDisplay(OfficeChartSnapshot snapshot) {
         bool zeroRequested = snapshot.Layout.BlankDisplay == OfficeChartBlankDisplay.Zero;
         OfficeSeries[]? replaced = null;
@@ -10,7 +10,7 @@ public static partial class OfficeChartDrawingRenderer {
         for (int s = 0; s < series.Count; s++) {
             OfficeSeries current = series[s];
             OfficeChartType kind = current.ChartType ?? snapshot.ChartType;
-            bool zero = IsAreaChart(kind) || zeroRequested && !IsPieChart(kind) && !IsDoughnutChart(kind) &&
+            bool zero = IsAreaChart(kind) && !LeavesAreaGap(snapshot, kind) || zeroRequested && !IsPieChart(kind) && !IsDoughnutChart(kind) &&
                 kind != OfficeChartType.Bubble && current.BubbleSizes == null;
             if (!zero || !HasMissingValue(current.Values)) continue;
             var values = new double[current.Values.Count];
@@ -31,6 +31,9 @@ public static partial class OfficeChartDrawingRenderer {
             RadialLayout = snapshot.RadialLayout
         };
     }
+
+    private static bool LeavesAreaGap(OfficeChartSnapshot snapshot, OfficeChartType kind) => kind == OfficeChartType.Area &&
+        snapshot.Layout is { BlankDisplay: OfficeChartBlankDisplay.Gap, PlotDetails.OfficeAxisSteps: true };
 
     // An empty cell in an area series is drawn at zero but has no value, so it gets no data label.
     // Under OOXML dispBlanksAs="zero" the cell is a real zero and keeps its label.

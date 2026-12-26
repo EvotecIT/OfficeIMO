@@ -3211,3 +3211,7 @@ OfficeIMO.Pdf.PdfCreateOptions.ContentDirection.get -> OfficeIMO.Drawing.OfficeT
 OfficeIMO.Pdf.PdfCreateOptions.ContentDirection.set -> void
 OfficeIMO.Pdf.PdfElementBuilder.ContentDirection(OfficeIMO.Drawing.OfficeTextDirection direction) -> OfficeIMO.Pdf.PdfElementBuilder!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.ContentDirection(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Drawing.OfficeTextDirection value) -> OfficeIMO.Pdf.PdfCreateOptions!
+OfficeIMO.Pdf.PdfComplianceProfile.PdfA1B = 16 -> OfficeIMO.Pdf.PdfComplianceProfile
+OfficeIMO.Pdf.PdfComplianceProfile.PdfA1A = 17 -> OfficeIMO.Pdf.PdfComplianceProfile
+OfficeIMO.Pdf.PdfComplianceProfile.PdfX3 = 18 -> OfficeIMO.Pdf.PdfComplianceProfile
+OfficeIMO.Pdf.PdfComplianceProfile.PdfX6 = 19 -> OfficeIMO.Pdf.PdfComplianceProfile

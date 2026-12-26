@@ -48,7 +48,7 @@ internal sealed class PstNamedPropertyMap {
     }
 
     internal static PstNamedPropertyMap Read(IEnumerable<MapiProperty> properties,
-        IList<EmailStoreDiagnostic> diagnostics, string location) {
+        IList<EmailDiagnostic> diagnostics, string location) {
         var result = new PstNamedPropertyMap();
         byte[] entries = GetBytes(properties, MapiKnownProperties.PidTag.NameidStreamEntry);
         byte[] guids = GetBytes(properties, MapiKnownProperties.PidTag.NameidStreamGuid);
@@ -56,7 +56,7 @@ internal sealed class PstNamedPropertyMap {
         if (entries.Length == 0) return result;
 
         if (entries.Length % 8 != 0 || guids.Length % 16 != 0) {
-            diagnostics.Add(new EmailStoreDiagnostic(
+            diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_NAMEID_MALFORMED",
                 "The PST named-property mapping streams have invalid lengths.",
                 OfficeDiagnosticSeverity.Error,
@@ -70,7 +70,7 @@ internal sealed class PstNamedPropertyMap {
             ushort guidAndKind = PstBinary.UInt16(entries, offset + 4);
             ushort propertyIndex = PstBinary.UInt16(entries, offset + 6);
             if (propertyIndex > 0x7FFF) {
-                diagnostics.Add(new EmailStoreDiagnostic(
+                diagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_PST_NAMEID_PROPERTY_INDEX_INVALID",
                     string.Concat("Named-property index ",
                         propertyIndex.ToString(CultureInfo.InvariantCulture),
@@ -84,7 +84,7 @@ internal sealed class PstNamedPropertyMap {
             bool stringNamed = (guidAndKind & 0x0001) != 0;
             Guid? propertySet = ResolveGuid(guidIndex, guids, stringNamed);
             if (!propertySet.HasValue) {
-                diagnostics.Add(new EmailStoreDiagnostic(
+                diagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_PST_NAMEID_GUID_INVALID",
                     string.Concat("Named property 0x",
                         (0x8000 + propertyIndex).ToString("X4", CultureInfo.InvariantCulture),
@@ -98,7 +98,7 @@ internal sealed class PstNamedPropertyMap {
             if (stringNamed) {
                 string? text = ReadName(strings, identifier);
                 if (text == null) {
-                    diagnostics.Add(new EmailStoreDiagnostic(
+                    diagnostics.Add(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_PST_NAMEID_STRING_INVALID",
                         "A string-named property references an invalid string-stream offset.",
                         OfficeDiagnosticSeverity.Warning,

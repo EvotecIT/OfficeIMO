@@ -143,7 +143,7 @@ internal sealed class EmlxBinaryPlistReader {
 
     private void ChargeDecodedBytes(long bytes) {
         if (bytes > _maxDecodedBytes - _decodedBytes) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
                 _decodedBytes > long.MaxValue - bytes ? long.MaxValue : _decodedBytes + bytes,
                 _maxDecodedBytes);
         }

@@ -276,8 +276,7 @@ public sealed class OutlookRecurrenceTests {
             FromHex(MicrosoftWeeklyWithException));
         recurrence.DeletedOccurrenceDates.Add(new DateTime(2007, 4, 19));
 
-        OutlookRecurrenceExpansionResult result = OutlookRecurrenceExpander.Expand(recurrence,
-            new OutlookRecurrenceExpansionOptions {
+        OutlookRecurrenceExpansionResult result = recurrence.Expand(new OutlookRecurrenceExpansionOptions {
                 WindowStart = new DateTime(2007, 4, 13),
                 WindowEnd = new DateTime(2007, 4, 21),
                 MaxOccurrences = 20
@@ -301,8 +300,7 @@ public sealed class OutlookRecurrenceTests {
             RangeKind = OutlookRecurrenceRangeKind.NoEnd
         };
 
-        OutlookRecurrenceExpansionResult result = OutlookRecurrenceExpander.Expand(recurrence,
-            new OutlookRecurrenceExpansionOptions {
+        OutlookRecurrenceExpansionResult result = recurrence.Expand(new OutlookRecurrenceExpansionOptions {
                 WindowEnd = new DateTime(2030, 1, 1),
                 MaxOccurrences = 3,
                 MaxCandidateDays = 100
@@ -324,9 +322,7 @@ public sealed class OutlookRecurrenceTests {
             RangeKind = OutlookRecurrenceRangeKind.NoEnd
         };
 
-        OutlookRecurrenceExpansionResult result = OutlookRecurrenceExpander.Expand(
-            recurrence,
-            new OutlookRecurrenceExpansionOptions {
+        OutlookRecurrenceExpansionResult result = recurrence.Expand(new OutlookRecurrenceExpansionOptions {
                 WindowEnd = new DateTime(2026, 8, 1),
                 MaxOccurrences = 10,
                 MaxCandidateDays = 3
@@ -350,9 +346,7 @@ public sealed class OutlookRecurrenceTests {
             OccurrenceCount = 1
         };
 
-        OutlookRecurrenceExpansionResult result = OutlookRecurrenceExpander.Expand(
-            recurrence,
-            new OutlookRecurrenceExpansionOptions {
+        OutlookRecurrenceExpansionResult result = recurrence.Expand(new OutlookRecurrenceExpansionOptions {
                 MaxOccurrences = 10,
                 MaxCandidateDays = 1
             });
@@ -363,16 +357,12 @@ public sealed class OutlookRecurrenceTests {
         Assert.Single(result.Occurrences);
 
         recurrence.DeletedOccurrenceDates.Add(recurrence.Start.Date);
-        OutlookRecurrenceExpansionResult deleted = OutlookRecurrenceExpander.Expand(
-            recurrence,
-            new OutlookRecurrenceExpansionOptions { MaxOccurrences = 10, MaxCandidateDays = 1 });
+        OutlookRecurrenceExpansionResult deleted = recurrence.Expand(new OutlookRecurrenceExpansionOptions { MaxOccurrences = 10, MaxCandidateDays = 1 });
         Assert.False(deleted.Truncated);
         Assert.Empty(deleted.Occurrences);
 
         recurrence.DeletedOccurrenceDates.Clear();
-        OutlookRecurrenceExpansionResult outsideWindow = OutlookRecurrenceExpander.Expand(
-            recurrence,
-            new OutlookRecurrenceExpansionOptions {
+        OutlookRecurrenceExpansionResult outsideWindow = recurrence.Expand(new OutlookRecurrenceExpansionOptions {
                 WindowStart = recurrence.Start.Date.AddDays(1),
                 WindowEnd = recurrence.Start.Date.AddDays(2),
                 MaxOccurrences = 10,
@@ -405,8 +395,8 @@ public sealed class OutlookRecurrenceTests {
             WindowEnd = new DateTime(2026, 7, 6, 11, 0, 0)
         };
 
-        Assert.Empty(OutlookRecurrenceExpander.Expand(endingAtWindowStart, options).Occurrences);
-        Assert.Single(OutlookRecurrenceExpander.Expand(pointAtWindowStart, options).Occurrences);
+        Assert.Empty(endingAtWindowStart.Expand(options).Occurrences);
+        Assert.Single(pointAtWindowStart.Expand(options).Occurrences);
     }
 
     [Fact]
@@ -526,8 +516,7 @@ public sealed class OutlookRecurrenceTests {
             RangeKind = OutlookRecurrenceRangeKind.NoEnd
         };
 
-        OutlookRecurrenceExpansionResult result = OutlookRecurrenceExpander.Expand(recurrence,
-            new OutlookRecurrenceExpansionOptions { MaxOccurrences = 10, MaxCandidateDays = 10 });
+        OutlookRecurrenceExpansionResult result = recurrence.Expand(new OutlookRecurrenceExpansionOptions { MaxOccurrences = 10, MaxCandidateDays = 10 });
 
         OutlookRecurrenceOccurrence occurrence = Assert.Single(result.Occurrences);
         Assert.Equal(DateTime.MaxValue, occurrence.End);
