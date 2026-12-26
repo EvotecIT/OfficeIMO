@@ -756,8 +756,8 @@ internal static class RtfToMarkdownConverter {
         if (paragraph.Direction.HasValue || paragraph.StyleId.HasValue) features.Add("direction-or-style");
         if (paragraph.RightIndentTwips.HasValue || paragraph.FirstLineIndentTwips.HasValue ||
             (paragraph.ListKind == RtfListKind.None && paragraph.LeftIndentTwips.HasValue)) features.Add("indentation");
-        // A paragraph read from RTF states no gaps and single spacing as its defaults.
-        bool singleSpaced = paragraph.LineSpacingTwips is null or 0 || paragraph.LineSpacingTwips == 240 && paragraph.LineSpacingMultiple == true;
+        // A paragraph read from RTF states no gaps and single spacing as its defaults. The sign means nothing for a multiple.
+        bool singleSpaced = paragraph.LineSpacingTwips is null or 0 || paragraph.LineSpacingTwips is 240 or -240 && paragraph.LineSpacingMultiple == true;
         if ((paragraph.SpaceBeforeTwips ?? 0) != 0 || (paragraph.SpaceAfterTwips ?? 0) != 0 || paragraph.SpacingBeforeAuto == true ||
             paragraph.SpacingAfterAuto == true || !singleSpaced) features.Add("spacing");
         if (paragraph.BackgroundColorIndex.HasValue || paragraph.ShadingForegroundColorIndex.HasValue ||

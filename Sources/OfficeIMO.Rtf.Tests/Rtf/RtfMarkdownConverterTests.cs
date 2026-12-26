@@ -1042,6 +1042,8 @@ public class RtfMarkdownConverterTests {
 
         Assert.Equal(2, saved);
         Assert.Contains("{width=100 height=50}", markdown, StringComparison.Ordinal);
+        Load(@"\sl-240\slmult1 Single spacing\par").ToMarkdown(saving);
+        AssertLoss(@"\sl-240\slmult0 Exact line height", saving);
         AssertLoss("Text " + enlarged, saving);
         AssertLoss("Text " + Picture(@"\piccropl150"), saving);
         AssertLoss(Picture(@"\picscalex0"), saving);
