@@ -104,7 +104,9 @@ internal sealed partial class OdfPackage {
                 cancellationToken.ThrowIfCancellationRequested();
                 ZipArchiveEntry archiveEntry = archive.Entries[archiveOrdinal];
                 string normalized = OfficeArchiveSafety.NormalizeEntryName(archiveEntry.FullName);
-                if (!string.Equals(normalized, archiveEntry.FullName, StringComparison.Ordinal) || OfficeArchiveSafety.IsUnsafePath(normalized)) {
+                // Some programs on Windows separate folders with a backslash. The name is checked and kept with the slash that ZIP asks for.
+                string storedName = archiveEntry.FullName;
+                if (!string.Equals(normalized, storedName.Replace('\\', '/'), StringComparison.Ordinal) || OfficeArchiveSafety.IsUnsafePath(normalized)) {
                     throw new InvalidDataException($"OpenDocument package contains unsafe or non-canonical entry path '{archiveEntry.FullName}'.");
                 }
                 bool isDirectory = normalized.EndsWith("/", StringComparison.Ordinal);
@@ -139,7 +141,7 @@ internal sealed partial class OdfPackage {
                 if (effective.DeferBinaryPayloads && !isDirectory && IsBinaryPayloadPath(normalized)) {
                     int sourceOrdinal = archiveOrdinal;
                     loaded.Add(new OdfPackageEntry(normalized, length,
-                        token => OdfDeferredEntryStream.Open(compressedSnapshot, sourceOrdinal, normalized, length, metadata, token), timestamp));
+                        token => OdfDeferredEntryStream.Open(compressedSnapshot, sourceOrdinal, storedName, length, metadata, token), timestamp));
                 } else {
                     byte[] data = ReadEntryBytes(compressedSnapshot, archiveEntry, metadata, length, readLimit);
                     totalRead = checked(totalRead + data.LongLength);
@@ -159,6 +161,7 @@ internal sealed partial class OdfPackage {
             ?? throw new InvalidDataException("OpenDocument package is missing 'META-INF/manifest.xml'.");
         XDocument manifest = manifestEntry.GetXml(effective.MaxXmlCharacters, effective.MaxXmlDepth);
         XElement manifestRoot = manifest.Root ?? throw new InvalidDataException("OpenDocument manifest has no root element.");
+        UseCurrentManifestNames(manifestRoot);
         if (manifestRoot.Name != OdfNamespaces.Manifest + "manifest") {
             throw new InvalidDataException("OpenDocument manifest root must be 'manifest:manifest'.");
         }
@@ -202,6 +205,18 @@ internal sealed partial class OdfPackage {
                 $"OpenDocument version '{versionToken ?? "<missing>"}' is not recognized; ODF 1.4 compatibility rules are used.", "META-INF/manifest.xml"));
         }
         return package;
+    }
+
+    /// <summary>The first programs that wrote OpenDocument still named the manifest the way OpenOffice.org 1 did.</summary>
+    private static void UseCurrentManifestNames(XElement root) {
+        XNamespace earlier = "http://openoffice.org/2001/manifest";
+        if (root.Name != earlier + "manifest") return;
+        foreach (XElement element in root.DescendantsAndSelf()) {
+            if (element.Name.Namespace == earlier) element.Name = OdfNamespaces.Manifest + element.Name.LocalName;
+            element.ReplaceAttributes(element.Attributes().Select(attribute =>
+                attribute.IsNamespaceDeclaration && attribute.Value == earlier.NamespaceName ? new XAttribute(attribute.Name, OdfNamespaces.Manifest.NamespaceName)
+                : attribute.Name.Namespace == earlier ? new XAttribute(OdfNamespaces.Manifest + attribute.Name.LocalName, attribute.Value) : attribute).ToArray());
+        }
     }
 
     internal static bool IsBinaryPayloadPath(string path) => path != "mimetype" &&
