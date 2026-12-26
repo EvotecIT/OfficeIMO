@@ -1,6 +1,6 @@
 # C2PA interoperability check
 
-This opt-in test project compares OfficeIMO inspection, removal and the built-in verifier with an independently installed c2patool. It is outside the shipped package graph and the regular test solution. No executable or corpus image is bundled with OfficeIMO.
+This opt-in test project compares OfficeIMO inspection, removal and the built-in verifier with an independently installed c2patool. It is outside the shipped package graph and the regular test solution. No executable or corpus file is bundled with OfficeIMO.
 
 ```sh
 python3 Build/ProvenanceInterop/fetch-corpus.py /path/to/task-corpus
@@ -9,9 +9,9 @@ dotnet run --project Build/ProvenanceInterop -- /path/to/task-corpus /path/to/tr
 
 Use c2patool 0.27.22 for the recorded baseline. Unix hosts also need `setsid` from util-linux (on macOS, `brew install util-linux`). The adapter checks containment before launching the tool. Verification is offline, without caller-supplied trust anchors; the signed case therefore expects `Untrusted`, not `Valid`.
 
-`corpus.json` pins files from the [C2PA public test corpus](https://github.com/c2pa-org/public-testfiles/tree/22beccc075707475b038d8789d0136c009e43143/legacy/1.4): JPEG files without a credential, signed, with a changed signature, claim, assertion or content, with a history of earlier credentials and from two cameras, and one PDF. A case where the two verifiers give different verdicts lists both and the reason in `difference`.
+`corpus.json` pins files from the [C2PA public test corpus](https://github.com/c2pa-org/public-testfiles/tree/22beccc075707475b038d8789d0136c009e43143/legacy/1.4): JPEG files without a credential, signed, with a changed signature, claim, assertion or content, with a history of earlier credentials and from two cameras, one PDF, and one MP4 video. A case where the two verifiers give different verdicts lists both and the reason in `difference`.
 
-The runner also generates a JPEG, PNG, WebP, TIFF, GIF and SVG file, signs each with c2patool's public test credentials, and compares both verdicts for the signed file and for a copy with changed content.
+The runner also generates a JPEG, PNG, WebP, TIFF, GIF, SVG, AVIF and MP4 file, the MP4 once with one hash and once with a hash per block, signs each with c2patool's public test credentials, and compares both verdicts for the signed file and for a copy with changed content.
 
  Source SHA-256 checks prevent silently testing replacement fixtures. The images are CC-BY-SA-4.0, with upstream attribution/license copied by the downloader; they are not relicensed as OfficeIMO MIT source. Do not redistribute modified fixtures without meeting their license terms.
 
