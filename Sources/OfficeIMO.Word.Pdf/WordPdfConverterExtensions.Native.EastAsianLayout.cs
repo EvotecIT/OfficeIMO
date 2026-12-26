@@ -181,8 +181,7 @@ namespace OfficeIMO.Word.Pdf {
 
             // Whether the character makes a space next to it wide.
             static bool IsWide(PdfCore.PdfTextRun run, int index) => run.Text[index] is ' ' or '\t' or '\n' || IsBalanced(run) &&
-                ClassifyNativeCharacter(NativeCodePoint(run.Text, index), run.LineBreakRules!.Punctuation.HasFlag(PdfCore.PdfPunctuationFit.EastAsianSymbols)
-                    ? NativeEastAsiaHint.SymbolsAndAlphabets : NativeEastAsiaHint.None) == NativeFontSlot.EastAsia;
+                ClassifyNativeCharacter(NativeCodePoint(run.Text, index), run.LineBreakRules!.Punctuation.HasFlag(PdfCore.PdfPunctuationFit.EastAsianSymbols)) == NativeFontSlot.EastAsia;
 
             bool StartsWide(int runIndex, int index) {
                 for (; runIndex < runs.Count; runIndex++, index = 0) {

@@ -59,7 +59,7 @@ namespace OfficeIMO.Word.Pdf {
             /// one that starts with a character its language keeps off the start of a line, as a dash can end the run before it.
             /// East Asian text has them for its punctuation marks, and all text where the spaces of a line give way.
             /// </summary>
-            internal PdfCore.PdfTextLineBreakRules? For(string text, string? eastAsianLanguage, string? eastAsianFont, NativeEastAsiaHint hint, NativeFontMap? fonts,
+            internal PdfCore.PdfTextLineBreakRules? For(string text, string? eastAsianLanguage, string? eastAsianFont, bool hint, NativeFontMap? fonts,
                 Func<NativeParagraphSpacing> paragraphSpacing) {
                 PdfCore.PdfTextLineBreakRules? rules = ForDashes(text, eastAsianLanguage, () => paragraphSpacing().Kinsoku != false);
                 PdfCore.PdfPunctuationFit punctuation = ContainsEastAsianText(text) ? _punctuation : 0;
@@ -76,7 +76,7 @@ namespace OfficeIMO.Word.Pdf {
                 punctuation |= _spaces;
                 if (_balancesSpaces && IsEastAsianFont(eastAsianFont, fonts)) {
                     punctuation |= PdfCore.PdfPunctuationFit.BalancedSpaces;
-                    if (hint != NativeEastAsiaHint.None && ContainsHintedCharacter(text, hint)) punctuation |= PdfCore.PdfPunctuationFit.EastAsianSymbols;
+                    if (hint && ContainsHintedCharacter(text)) punctuation |= PdfCore.PdfPunctuationFit.EastAsianSymbols;
                 }
                 return punctuation == 0 ? rules : WithPunctuation(rules, punctuation, breaksAroundMarks: !keepsMarks);
             }
@@ -85,10 +85,10 @@ namespace OfficeIMO.Word.Pdf {
             internal PdfCore.PdfTextLineBreakRules WithWideSpaces(PdfCore.PdfTextLineBreakRules rules) =>
                 WithPunctuation(rules, rules.Punctuation | PdfCore.PdfPunctuationFit.WideSpaces);
 
-            private static bool ContainsHintedCharacter(string text, NativeEastAsiaHint hint) {
+            private static bool ContainsHintedCharacter(string text) {
                 for (int index = 0; index < text.Length; index += NativeCharacterLength(text, index)) {
                     int codePoint = NativeCodePoint(text, index);
-                    if (ClassifyNativeCharacter(codePoint, hint) != ClassifyNativeCharacter(codePoint, NativeEastAsiaHint.None)) return true;
+                    if (ClassifyNativeCharacter(codePoint, true) != ClassifyNativeCharacter(codePoint, false)) return true;
                 }
                 return false;
             }

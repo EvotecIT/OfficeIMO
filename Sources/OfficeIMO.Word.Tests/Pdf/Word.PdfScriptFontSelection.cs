@@ -12,16 +12,22 @@ public sealed class WordPdfScriptFontSelectionTests {
     private const string Latin = "OfficeIMO Latin";
     private const string HighAnsi = "OfficeIMO High";
     private const string EastAsian = "OfficeIMO Asian";
+    private const string Western = "OfficeIMO Western";
 
-    // Every test font draws every character, so only the slot decides which one is used.
+    // Every test font but the western one draws every character, so only the slot decides which one is used.
     [Theory]
     [InlineData("a\u2019\u6F22b", null, "LHEL")]
     [InlineData("a\u2019\u6F22b", "eastAsia", "LEEL")]
     [InlineData("\u00A9\u304B\uFF0C", null, "HEE")]
-    public void EachCharacterTakesTheFontOfItsScript(string text, string? hint, string expected) {
+    // Word follows the hint for Cyrillic whatever the language is, and for nothing when the East Asian font is Times New Roman.
+    [InlineData("a\u0414\u6F22", "eastAsia", "LEE")]
+    [InlineData("a\u0414\u2019b", "eastAsia", "LHHL", "Times New Roman")]
+    // A font without East Asian letters gives way to Word's substitute, which is not available here.
+    [InlineData("a\u2019b", "eastAsia", "LLL", Western)]
+    public void EachCharacterTakesTheFontOfItsScript(string text, string? hint, string expected, string eastAsianFont = EastAsian) {
         using WordDocument document = WordDocument.Create();
         AddRun(document, text, new W.RunFonts {
-            Ascii = Latin, HighAnsi = HighAnsi, EastAsia = EastAsian,
+            Ascii = Latin, HighAnsi = HighAnsi, EastAsia = eastAsianFont,
             Hint = hint == null ? null : W.FontTypeHintValues.EastAsia
         });
         Assert.Equal(expected, DrawnFonts(document));
@@ -46,6 +52,30 @@ public sealed class WordPdfScriptFontSelectionTests {
             Ascii = Latin, HighAnsi = Latin, EastAsiaTheme = W.ThemeFontValues.MinorEastAsia
         });
         Assert.Equal(expected, DrawnFonts(document));
+    }
+
+    // Word reads neither the font name beside a theme font nor an inherited one, and draws with its substitute.
+    [Fact]
+    public void HintedCharacterOfAnEmptyThemeFontTakesNoOtherEastAsianFont() {
+        using WordDocument document = WordDocument.Create();
+        WordPartXml.EditTheme(document, theme => {
+            var fonts = theme.ThemeElements!.FontScheme!.MinorFont!;
+            fonts.EastAsianFont!.Typeface = string.Empty;
+            fonts.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.SupplementalFont>();
+        });
+        AddRun(document, "a\u2019b", new W.RunFonts {
+            Ascii = Latin, HighAnsi = HighAnsi, EastAsia = EastAsian, EastAsiaTheme = W.ThemeFontValues.MinorHighAnsi, Hint = W.FontTypeHintValues.EastAsia
+        });
+        Assert.Equal("LLL", DrawnFonts(document));
+    }
+
+    [Fact]
+    public void RunOfOneHintedCharacterKeepsItsFontBesideTimesNewRoman() {
+        using WordDocument document = WordDocument.Create();
+        AddRun(document, "\u2019", new W.RunFonts {
+            Ascii = Latin, HighAnsi = Latin, EastAsia = "Times New Roman", Hint = W.FontTypeHintValues.EastAsia
+        });
+        Assert.Equal("L", DrawnFonts(document));
     }
 
     [Theory]
@@ -133,10 +163,11 @@ public sealed class WordPdfScriptFontSelectionTests {
         document.AddParagraph(text).EditRun(run => run.RunProperties = new W.RunProperties(fonts));
 
     private static string DrawnFonts(WordDocument document) {
-        int[] scalars = { 'a', 'b', 0xA9, 0x2019, 0x304B, 0x6F22, 0xFF0C };
+        int[] scalars = { 'a', 'b', 0xA9, 0x0414, 0x2019, 0x304B, 0x6F22, 0xFF0C };
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        foreach (string family in new[] { Latin, HighAnsi, EastAsian })
+        foreach (string family in new[] { Latin, HighAnsi, EastAsian, "Times New Roman" })
             options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(scalars)));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Western, ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('a', 'b', 0x2019)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return string.Concat(pdf.GetPage(1).Letters.Select(letter =>

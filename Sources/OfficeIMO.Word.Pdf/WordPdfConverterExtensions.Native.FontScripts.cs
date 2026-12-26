@@ -12,10 +12,9 @@ namespace OfficeIMO.Word.Pdf {
             NativeRunScripts scripts = GetNativeRunScripts(paragraph.Text);
             bool hasComplexScriptFont = !string.IsNullOrWhiteSpace(fonts.WAttr("cs")) || !string.IsNullOrWhiteSpace(fonts.WAttr("cstheme"));
             bool complexRun = hasComplexScriptFont && IsNativeComplexScriptRun(paragraph, properties);
-            bool eastAsianOnly = !scripts.Latin && (scripts.EastAsian || fonts.WAttr("hint") == "eastAsia");
-            string? eastAsian = scripts.EastAsian || eastAsianOnly
-                ? FirstNonWhiteSpace(ResolveNativeThemeScriptFontFamily(paragraph._document, fonts.WAttr("eastAsiaTheme"), "ea"), fonts.WAttr("eastAsia"))
-                : null;
+            string? eastAsian = GetNativeRunFontFamilies(paragraph._document, fonts).EastAsia;
+            bool eastAsianOnly = !scripts.Latin && (scripts.EastAsian || HasNativeEastAsiaHint(paragraph, eastAsian));
+            if (!scripts.EastAsian && !eastAsianOnly) eastAsian = null;
             string? complexScript = complexRun
                 ? FirstNonWhiteSpace(ResolveNativeThemeScriptFontFamily(paragraph._document, fonts.WAttr("cstheme"), "cs"), fonts.WAttr("cs"))
                 : null;

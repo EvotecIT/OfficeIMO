@@ -524,7 +524,11 @@ internal static partial class PdfWriter {
             RichSeg last = line[line.Count - 1];
             if (last.EndsWithHardBreak || last.EndsWithTextSeparator || last.InlineElement != null || last.Text.Length == 0 ||
                 last.Text[last.Text.Length - 1] != PdfTextLineBreakRules.OptionalHyphen) return;
-            line[line.Count - 1] = last.WithBidiPaintSlice(last.Text + "-", first: true, last: true, options);
+            RichSeg hyphenated = last.WithBidiPaintSlice(last.Text + "-", first: true, last: true, options);
+            // A part of a word that fills the line by itself leaves no room for the hyphen, and Word shows none there.
+            if (lineWidth + hyphenated.MeasuredWidth - last.MeasuredWidth > CurrentMaxWidth() + RichTextWidthTolerance &&
+                line.All(segment => !segment.LeadingSpace && !segment.Text.Any(IsEastAsianText))) return;
+            line[line.Count - 1] = hyphenated;
             line[line.Count - 1].EndsWithAddedHyphen = true;
         }
 
@@ -1568,10 +1572,14 @@ internal static partial class PdfWriter {
                                 continuation.Width <= room) return 0;
                         }
                         for (int index = Math.Min(end, token.Length - 1); index > start; index--)
-                            if (rules.BreaksBetween(token[index - 1], token, index)) return index - start;
+                            if (rules.BreaksBetween(token[index - 1], token, index) && (token[index - 1] != PdfTextLineBreakRules.OptionalHyphen ||
+                                chunkWidthOf(start, index - start) + chunkHyphenWidth() <= CurrentMaxWidth() + RichTextWidthTolerance - lineWidth)) return index - start;
                         return 0;
                     }
 
+                    // A line that ends at an optional hyphen shows it.
+                    double chunkHyphenWidth() =>
+                        MeasureRichText("-", fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
                     double chunkWidthOf(int start, int length) =>
                         MeasureRichText(token.Substring(start, length), fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
                     if (hadNewline) {

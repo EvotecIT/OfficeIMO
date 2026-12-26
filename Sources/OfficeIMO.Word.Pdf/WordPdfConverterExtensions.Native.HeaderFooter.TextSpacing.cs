@@ -15,7 +15,7 @@ namespace OfficeIMO.Word.Pdf {
             foreach (var item in GetNativeHeaderFooterVisibleTextRuns(paragraph)) {
                 hasSpacing |= ResolveNativeTextRunStyle(item.Run, paragraph, nativeFontMap: fontMap).SmallCaps;
                 foreach (NativeHeaderFooterStyledReplacement replacement in CreateNativeHeaderFooterSpacingReplacements(
-                    paragraph, item.Run, item.Text, item.IsField, fontMap)) {
+                    paragraph, item.Run, item.Text, item.IsField, item.FieldStyle, fontMap)) {
                     hasSpacing |= replacement.StyledRun.HorizontalTextScaling != 100D || (replacement.StyledRun.CharacterSpacing.ToPoints()) != 0D ||
                         replacement.StyledRun.BaselineShift != 0D;
                     hasSpacing |= replacement.StyledRun.FeatureSettings.TryGetValue("kern", out int kerning) && kerning != 0;
@@ -33,23 +33,23 @@ namespace OfficeIMO.Word.Pdf {
             return hasSpacing || hasLiteralPageTokens ? replacements : null;
         }
 
-        private static IEnumerable<(WordParagraph Run, string Text, bool IsField)> GetNativeHeaderFooterVisibleTextRuns(WordParagraph paragraph) {
+        private static IEnumerable<(WordParagraph Run, string Text, bool IsField, OfficeIMO.Pdf.PdfPageNumberStyle? FieldStyle)> GetNativeHeaderFooterVisibleTextRuns(WordParagraph paragraph) {
             var serializedRuns = new List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, OfficeIMO.Pdf.PdfPageNumberStyle? FieldStyle)>();
             return TryBuildNativeHeaderFooterParagraphText(paragraph, out _, out _, serializedRuns)
                 ? serializedRuns.Select(item => {
                     OfficeXmlNode sourceParagraph = item.Run.Ancestor(WordXml.W, "p");
                     WordParagraph run = paragraph._document.RunView(sourceParagraph.Exists ? sourceParagraph : paragraph.Node(), ApplyNativeTrackedChangeMarkup(item.Run, item.Run, item.IsField));
-                    return (item.SourceChild.IsNone ? run : CreateNativeRunContentView(run, new[] { item.SourceChild }), item.Text, item.IsField);
+                    return (item.SourceChild.IsNone ? run : CreateNativeRunContentView(run, new[] { item.SourceChild }), item.Text, item.IsField, item.FieldStyle);
                 })
-                : GetNativeRuns(paragraph).Select(run => (run, run.Text, false));
+                : GetNativeRuns(paragraph).Select(run => (run, run.Text, false, default(OfficeIMO.Pdf.PdfPageNumberStyle?)));
         }
 
         private static IEnumerable<NativeHeaderFooterStyledReplacement> CreateNativeHeaderFooterSpacingReplacements(
-            WordParagraph paragraph, WordParagraph run, string sourceText, bool fieldToken, NativeFontMap? fontMap) {
+            WordParagraph paragraph, WordParagraph run, string sourceText, bool fieldToken, OfficeIMO.Pdf.PdfPageNumberStyle? fieldStyle, NativeFontMap? fontMap) {
             if (IsNativeHiddenTextRun(run, paragraph) || string.IsNullOrEmpty(sourceText)) yield break;
             NativeResolvedTextStyle style = ResolveNativeTextRunStyle(run, paragraph, nativeFontMap: fontMap);
             if (fieldToken) {
-                yield return new NativeHeaderFooterStyledReplacement(sourceText, CreateNativeHeaderFooterStyledTextRun(sourceText, style, 0D), true);
+                yield return new NativeHeaderFooterStyledReplacement(sourceText, CreateNativeHeaderFooterStyledTextRun(sourceText, style, 0D), true, fieldStyle);
                 yield break;
             }
             foreach (NativeCasedTextSegment segment in GetNativeCasedTextSegments(sourceText, style))

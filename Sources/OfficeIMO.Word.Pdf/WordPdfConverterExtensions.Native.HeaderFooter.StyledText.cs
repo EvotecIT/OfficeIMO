@@ -12,15 +12,17 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private sealed class NativeHeaderFooterStyledReplacement {
-            public NativeHeaderFooterStyledReplacement(string serializedText, PdfCore.PdfTextRun styledRun, bool isFieldToken = false) {
+            public NativeHeaderFooterStyledReplacement(string serializedText, PdfCore.PdfTextRun styledRun, bool isFieldToken = false, PdfCore.PdfPageNumberStyle? pageNumberStyle = null) {
                 SerializedText = serializedText;
                 StyledRun = styledRun;
                 IsFieldToken = isFieldToken;
+                PageNumberStyle = pageNumberStyle;
             }
 
             public string SerializedText { get; }
             public PdfCore.PdfTextRun StyledRun { get; }
             public bool IsFieldToken { get; }
+            public PdfCore.PdfPageNumberStyle? PageNumberStyle { get; }
         }
 
         private sealed class NativeHeaderFooterText {
@@ -47,12 +49,12 @@ namespace OfficeIMO.Word.Pdf {
 
             public Action<PdfCore.PdfHeaderTextBuilder>? CreateHeaderZone(NativeHeaderFooterZone zone) {
                 IReadOnlyList<PdfCore.PdfFooterSegment> segments = GetSegments(zone);
-                return segments.Count == 0 ? null : builder => AppendSegments(builder, segments);
+                return segments.Count == 0 ? null : builder => builder.AddRange(segments);
             }
 
             public Action<PdfCore.PdfFooterTextBuilder>? CreateFooterZone(NativeHeaderFooterZone zone) {
                 IReadOnlyList<PdfCore.PdfFooterSegment> segments = GetSegments(zone);
-                return segments.Count == 0 ? null : builder => AppendSegments(builder, segments);
+                return segments.Count == 0 ? null : builder => builder.AddRange(segments);
             }
 
             public void AppendLeft(string text) => Left = Append(Left, text, null, LeftSegments, null, null, null, ref _leftParagraphCount, ref _leftPreviousHasText);
@@ -153,7 +155,7 @@ namespace OfficeIMO.Word.Pdf {
                     segments.Add(PdfCore.PdfFooterSegment.RichText(markerRun));
                     HasStyledZones = true;
                 }
-                AppendNativeHeaderFooterSegments(segments, text, contentStyleRun, replacements);
+                AppendNativeHeaderFooterSegments(segments, text, pageNumberStyle, contentStyleRun, replacements);
                 if (contentStyleRun != null || replacements?.Count > 0) {
                     HasStyledZones = true;
                 }
@@ -163,7 +165,7 @@ namespace OfficeIMO.Word.Pdf {
                 return combined;
             }
 
-            private static void AppendNativeHeaderFooterSegments(List<PdfCore.PdfFooterSegment> segments, string text, PdfCore.PdfTextRun? styleRun, IReadOnlyList<NativeHeaderFooterStyledReplacement>? replacements) {
+            private static void AppendNativeHeaderFooterSegments(List<PdfCore.PdfFooterSegment> segments, string text, PdfCore.PdfPageNumberStyle? pageNumberStyle, PdfCore.PdfTextRun? styleRun, IReadOnlyList<NativeHeaderFooterStyledReplacement>? replacements) {
                 int index = 0;
                 if (replacements != null) {
                     foreach (NativeHeaderFooterStyledReplacement replacement in replacements) {
@@ -181,7 +183,7 @@ namespace OfficeIMO.Word.Pdf {
                             ? replacement.StyledRun
                             : replacement.StyledRun.WithHorizontalOffset(0D);
                         if (replacement.IsFieldToken && replacement.SerializedText == "{page}")
-                            segments.Add(PdfCore.PdfFooterSegment.PageNumber(CloneNativeHeaderFooterTextRun(styledRun, string.Empty)));
+                            segments.Add(PageNumber(CloneNativeHeaderFooterTextRun(styledRun, string.Empty), replacement.PageNumberStyle));
                         else if (replacement.IsFieldToken && replacement.SerializedText == "{pages}")
                             segments.Add(PdfCore.PdfFooterSegment.TotalPages(CloneNativeHeaderFooterTextRun(styledRun, string.Empty)));
                         else if (replacement.IsFieldToken && replacement.SerializedText == "{documentpages}")
@@ -191,6 +193,12 @@ namespace OfficeIMO.Word.Pdf {
                     }
                 }
                 AppendTokenizedText(text.Substring(index));
+
+                static PdfCore.PdfFooterSegment PageNumber(PdfCore.PdfTextRun style, PdfCore.PdfPageNumberStyle? numberStyle) {
+                    PdfCore.PdfFooterSegment segment = PdfCore.PdfFooterSegment.PageNumber(style);
+                    segment.PageNumberStyle = numberStyle;
+                    return segment;
+                }
 
                 void AppendTokenizedText(string value) {
                     int tokenCursor = 0;
@@ -209,9 +217,9 @@ namespace OfficeIMO.Word.Pdf {
                         bool totalPages = tokenIndex == pagesIndex;
                         if (styleRun != null) {
                             PdfCore.PdfTextRun tokenStyle = CloneNativeHeaderFooterTextRun(styleRun, string.Empty);
-                            segments.Add(documentTotal ? PdfCore.PdfFooterSegment.DocumentPages(tokenStyle) : totalPages ? PdfCore.PdfFooterSegment.TotalPages(tokenStyle) : PdfCore.PdfFooterSegment.PageNumber(tokenStyle));
+                            segments.Add(documentTotal ? PdfCore.PdfFooterSegment.DocumentPages(tokenStyle) : totalPages ? PdfCore.PdfFooterSegment.TotalPages(tokenStyle) : PageNumber(tokenStyle, pageNumberStyle));
                         } else {
-                            segments.Add(new PdfCore.PdfFooterSegment(documentTotal ? PdfCore.PdfFooterSegmentKind.DocumentPages : totalPages ? PdfCore.PdfFooterSegmentKind.TotalPages : PdfCore.PdfFooterSegmentKind.PageNumber));
+                            segments.Add(new PdfCore.PdfFooterSegment(documentTotal ? PdfCore.PdfFooterSegmentKind.DocumentPages : totalPages ? PdfCore.PdfFooterSegmentKind.TotalPages : PdfCore.PdfFooterSegmentKind.PageNumber) { PageNumberStyle = pageNumberStyle });
                         }
                         tokenCursor = tokenIndex + (documentTotal ? 15 : totalPages ? 7 : 6);
                     }
@@ -231,30 +239,6 @@ namespace OfficeIMO.Word.Pdf {
                 NativeHeaderFooterZone.Right => RightSegments,
                 _ => LeftSegments
             };
-
-            private static void AppendSegments(PdfCore.PdfHeaderTextBuilder builder, IReadOnlyList<PdfCore.PdfFooterSegment> segments) {
-                foreach (PdfCore.PdfFooterSegment segment in segments) {
-                    if (segment.Kind == PdfCore.PdfFooterSegmentKind.PageNumber) {
-                        if (segment.StyledRun != null) builder.CurrentPage(segment.StyledRun); else builder.CurrentPage();
-                    } else if (segment.Kind == PdfCore.PdfFooterSegmentKind.TotalPages) {
-                        if (segment.StyledRun != null) builder.TotalPages(segment.StyledRun); else builder.TotalPages();
-                    } else if (segment.Kind == PdfCore.PdfFooterSegmentKind.DocumentPages) {
-                        if (segment.StyledRun != null) builder.DocumentPages(segment.StyledRun); else builder.DocumentPages();
-                    } else if (segment.StyledRun != null) builder.Run(segment.StyledRun); else builder.Text(segment.Text ?? string.Empty);
-                }
-            }
-
-            private static void AppendSegments(PdfCore.PdfFooterTextBuilder builder, IReadOnlyList<PdfCore.PdfFooterSegment> segments) {
-                foreach (PdfCore.PdfFooterSegment segment in segments) {
-                    if (segment.Kind == PdfCore.PdfFooterSegmentKind.PageNumber) {
-                        if (segment.StyledRun != null) builder.CurrentPage(segment.StyledRun); else builder.CurrentPage();
-                    } else if (segment.Kind == PdfCore.PdfFooterSegmentKind.TotalPages) {
-                        if (segment.StyledRun != null) builder.TotalPages(segment.StyledRun); else builder.TotalPages();
-                    } else if (segment.Kind == PdfCore.PdfFooterSegmentKind.DocumentPages) {
-                        if (segment.StyledRun != null) builder.DocumentPages(segment.StyledRun); else builder.DocumentPages();
-                    } else if (segment.StyledRun != null) builder.Run(segment.StyledRun); else builder.Text(segment.Text ?? string.Empty);
-                }
-            }
 
             private static string NormalizeNativeHeaderFooterText(string? text) {
                 if (string.IsNullOrEmpty(text)) {

@@ -124,6 +124,10 @@ internal static partial class PdfWriter {
                 followsCharacter = true;
                 start += taken;
                 if (!last) continue;
+                // A line that ends at an optional hyphen shows it.
+                if (length < text.Length && piece.Length > 0 && piece[piece.Length - 1] == PdfTextLineBreakRules.OptionalHyphen)
+                    width += MeasureRichText("-", part.Font, part.NamedFont, part.FontSize, part.Baseline, options, part.FeatureSettings,
+                        part.HorizontalTextScaling, part.CharacterSpacing, part.TextDirection);
                 // A mark before spaces that take no room at the line end still ends the line.
                 char character = painted.Length > 0 ? painted[painted.Length - 1] : piece[piece.Length - 1];
                 bool compressedMark = fit.HasFlag(PdfPunctuationFit.Compresses) && IsCompressibleMark(character);

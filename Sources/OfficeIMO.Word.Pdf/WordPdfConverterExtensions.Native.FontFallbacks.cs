@@ -3,7 +3,8 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
-        // A declaration overrides one logical slot; the other slot still inherits.
+        // A declaration overrides one logical slot; the other slot still inherits. An East Asian font a theme
+        // leaves empty is an empty name, which Word draws with its substitute instead of an inherited font.
         // Availability is decided by the existing PDF font/resource policy.
         private readonly record struct NativeRunFontFamilies(string? Ascii, string? HighAnsi, string? EastAsia = null) {
             public string? Primary => Ascii ?? HighAnsi;
@@ -20,7 +21,8 @@ namespace OfficeIMO.Word.Pdf {
             fonts.IsNone ? default : new(
                 FirstNonWhiteSpace(ResolveNativeThemeFontFamily(document, fonts.WAttr("asciiTheme")), ReadNativeFontSlotName(fonts.WAttr("ascii"))),
                 FirstNonWhiteSpace(ResolveNativeThemeFontFamily(document, fonts.WAttr("hAnsiTheme")), ReadNativeFontSlotName(fonts.WAttr("hAnsi"))),
-                FirstNonWhiteSpace(ResolveNativeThemeScriptFontFamily(document, fonts.WAttr("eastAsiaTheme"), "ea"), fonts.WAttr("eastAsia")));
+                string.IsNullOrWhiteSpace(fonts.WAttr("eastAsiaTheme")) ? FirstNonWhiteSpace(fonts.WAttr("eastAsia"))
+                    : ResolveNativeThemeScriptFontFamily(document, fonts.WAttr("eastAsiaTheme"), "ea") ?? string.Empty);
 
         // Word substitutes this face for a font name it cannot match.
         private const string NativeUnmatchedFontSubstitute = "Cambria";

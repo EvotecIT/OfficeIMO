@@ -1,4 +1,5 @@
 using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 using Xunit;
 
@@ -113,6 +114,26 @@ namespace OfficeIMO.Tests {
             using var pdf = OpenJoinedParagraphPdf(document);
             string text = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)).Replace(" ", "");
             Assert.Contains("F:-7-F:7F:1", text);
+        }
+
+        // Character spacing and a footer font of the export take the field through other routes, where its own format counts too.
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void SaveAsPdf_SpacedPageNumberWithItsOwnFormatHasNoDashes(bool footerFont) {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("BODY");
+            WordPartXml.EditSectionProperties(document.Sections[0], section => section.AddChild(new W.PageNumberType { Start = 7, Format = W.NumberFormatValues.NumberInDash }));
+            foreach (string field in new[] { "PAGE", "PAGE \\* Arabic", "PAGE \\* ROMAN" })
+                document.PageSetup.Footer.AddParagraph("F:").Edit(paragraph =>
+                    paragraph.Append(new W.SimpleField(new W.Run(new W.RunProperties(new W.Spacing { Val = 20 }), new W.Text("0"))) { Instruction = field }));
+
+            var options = new OfficeIMO.Pdf.PdfCreateOptions();
+            if (footerFont) options.FooterFontSize = global::OfficeIMO.OfficeLength.Points(11D);
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new WordPdfExportOptions { PdfOptions = options, IncludePageNumbers = false })
+                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+            string text = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)).Replace(" ", "");
+            Assert.Contains("F:-7-F:7F:VII", text);
         }
 
         [Theory]

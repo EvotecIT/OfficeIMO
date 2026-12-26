@@ -294,7 +294,9 @@ public static partial class WordPdfConverterExtensions {
         var symbols = run.EffectiveRunContentNodes().Where(element => element.Attribute(OfficeXmlNamespaces.None, NativeProjectedSymbolAttribute) != null).ToList();
         if (symbols.Count == 0 || string.Concat(symbols.Select(symbol => symbol.InnerText)) != text) return false;
         string? font = symbols[0].Attribute(OfficeXmlNamespaces.None, NativeProjectedSymbolFontAttribute);
-        if (PdfCore.PdfSymbolicFontEncoding.ForFamily(font ?? string.Empty) == null || !fontMap.TryGetNamedFontFamily(font, out string? registered)) return false;
+        // Another font that stands in for the symbol font has its characters, not its codes.
+        if (PdfCore.PdfSymbolicFontEncoding.ForFamily(font ?? string.Empty) is not { } encoding || !fontMap.TryGetNamedFontFamily(font, out string? registered) ||
+            PdfCore.PdfSymbolicFontEncoding.ForFamily(registered!) != encoding) return false;
         text = string.Concat(symbols.Select(symbol => (char)(0xF000 | int.Parse(symbol.Attribute(OfficeXmlNamespaces.None, NativeProjectedSymbolAttribute)!,
             NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture))));
         style = style with { FontFamily = registered, ScriptFonts = null };

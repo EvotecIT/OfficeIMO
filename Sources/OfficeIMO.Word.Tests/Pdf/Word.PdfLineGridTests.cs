@@ -55,11 +55,13 @@ public partial class Word {
 
     // The paragraph mark is 48 points high, but a line with nothing except the picture takes the rows the picture needs.
     // Word measures the picture in dots of 0.12 points, so one that is 0.003 points higher than a row still fits it.
+    // A hidden picture takes no row, so the line has the rows of the paragraph mark.
     [Theory]
+    [InlineData(19D, 90D, true)]
     [InlineData(17D, 36D)]
     [InlineData(18.003D, 36D)]
     [InlineData(19D, 54D)]
-    public void SaveAsPdf_LineGridGivesAPictureTheRowsItNeeds(double height, double expected) {
+    public void SaveAsPdf_LineGridGivesAPictureTheRowsItNeeds(double height, double expected, bool hidden = false) {
         using WordDocument source = WordDocument.Create();
         WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = 360 }));
         AddText("A");
@@ -71,6 +73,7 @@ public partial class Word {
             ParagraphProperties properties = p.ParagraphProperties ??= new ParagraphProperties();
             properties.SpacingBetweenLines = new SpacingBetweenLines { Before = "0", After = "0", Line = "240", LineRule = LineSpacingRuleValues.Auto };
             properties.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = "96" });
+            if (hidden) foreach (Run run in p.Elements<Run>()) run.RunProperties = new RunProperties(new Vanish());
         });
         double[] baselines = ExportGridDocumentBaselines(source);
         Assert.Equal(expected, baselines[0] - baselines[1], 1);

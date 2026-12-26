@@ -277,6 +277,31 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(characters, line.Count);
     }
 
+    // The hyphen needs room of its own: an ideograph, the space beside Latin text and two letters are 65 points wide, 85 with it.
+    // A part of a word that fills the line by itself shows no hyphen, as in Word.
+    [Theory]
+    [InlineData("\u6F22AA\u00ADAA", 70, "\u6F22|AA-|AA")]
+    [InlineData("\u6F22AA\u00ADAA", 90, "\u6F22AA-|AA")]
+    [InlineData("AA\u00ADAA", 50, "AA|AA")]
+    [InlineData("AA\u00ADAA", 70, "AA-|AA")]
+    public void LineEndsAtAnOptionalHyphenOnlyWithRoomForIt(string text, int width, string expected) {
+        var letters = Letters(text, true, null, justified: (width, false, false), modern: true, left: true);
+        Assert.Equal(expected, string.Join("|", letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).OrderByDescending(line => line.Key)
+            .Select(line => string.Concat(line.OrderBy(letter => letter.StartBaseLine.X).Select(letter => letter.Value)).Replace('\u00AD', '-'))));
+        Assert.All(letters, letter => Assert.True(letter.StartBaseLine.X < 50D + width - 19D, $"{letter.Value} starts at {letter.StartBaseLine.X}."));
+    }
+
+    // Balanced documents space Latin words apart with wide spaces where two stand together, and a justified line shares its room among them.
+    [Theory]
+    [InlineData("A  A  A  AAAAAAA", true)]
+    [InlineData("A  A A  AAAAAAA", true)]
+    [InlineData("A  A  A  AAAAAAA", false)]
+    public void JustifiedLatinLineStretchesItsWideSpaces(string text, bool balanced) {
+        var line = FirstLine(Letters(text, true, null, balanced: balanced, justified: (170, false, false), modern: true));
+        Assert.Equal(3, line.Count);
+        Assert.Equal(150D, line[2] - line[0], 1);
+    }
+
     private static List<double> FirstLine(IEnumerable<UglyToad.PdfPig.Content.Letter> letters) {
         var all = letters.ToList();
         double first = all.Max(letter => letter.StartBaseLine.Y);
@@ -328,6 +353,15 @@ public sealed class WordPdfEastAsianLineLayoutTests {
             properties.AddChild(new W.OverflowPunctuation { Val = frame.Overflow });
             properties.AddChild(new W.Justification { Val = left ? W.JustificationValues.Left : distributed ? W.JustificationValues.Distribute : W.JustificationValues.Both });
         });
+        // An optional hyphen is an element of its own; the character is drawn like an ordinary hyphen.
+        if (text.IndexOf('\u00AD') >= 0) paragraph.EditRun(run => {
+            run.RemoveAllChildren<W.Text>();
+            string[] parts = text.Split('\u00AD');
+            for (int index = 0; index < parts.Length; index++) {
+                if (index > 0) run.Append(new W.SoftHyphen());
+                run.Append(new W.Text(parts[index]));
+            }
+        });
         if (afterEmptyRun != null) paragraph.Edit(p => {
             W.Run first = p.GetFirstChild<W.Run>()!;
             W.Run Copy(string value) => new((W.RunProperties)first.RunProperties!.CloneNode(true), new W.Text(value));
@@ -340,7 +374,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         });
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family,
-            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x0301, 0x2002, 0x2019, 0x3000, 0x3001, 0x3002, 0x300C, 0x6F22, 0xF900, 0x20000)));
+            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', '-', '1', 'A', 0x00AD, 0x0301, 0x2002, 0x2019, 0x3000, 0x3001, 0x3002, 0x300C, 0x6F22, 0xF900, 0x20000)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();

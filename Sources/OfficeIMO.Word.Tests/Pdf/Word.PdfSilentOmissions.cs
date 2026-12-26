@@ -115,6 +115,22 @@ public partial class Word {
         Assert.All(symbols, letter => Assert.Equal("\u263A", letter.Value));
     }
 
+    // A font set to stand in for Symbol has the letters, not the codes.
+    [Fact]
+    public void SaveAsPdf_DrawsASymbolAsTheLetterOfTheFontThatStandsInForTheSymbolFont() {
+        using WordDocument document = LoadSilentOmissionDocument("<w:p><w:r><w:rPr><w:rFonts w:ascii=\"Contoso Text\" w:hAnsi=\"Contoso Text\"/></w:rPr><w:sym w:font=\"Symbol\" w:char=\"F061\"/></w:r>" +
+            "<w:r><w:rPr><w:rFonts w:ascii=\"Symbol\" w:hAnsi=\"Symbol\"/></w:rPr><w:t>a</w:t></w:r></w:p>", "", null, null);
+        var options = new WordPdfExportOptions { PdfOptions = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
+        options.PdfOptions.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Contoso Text",
+            OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'a', '\u03B1')));
+        options.PdfOptions.RegisterFontFamilySubstitution("Symbol", "Contoso Text");
+
+        using var output = document.ToPdf(options, out _);
+        using PdfPigDocument pdf = PdfPigDocument.Open(output.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        Assert.Equal("\u03B1\u03B1", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)));
+        Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains("Contoso", letter.FontName!, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void SaveAsPdf_KeepsCodesTypedBesideASymbolInTheSymbolFont() {
         // Codes D2 and D3 of Symbol are the registered and copyright signs, which every text font has.
