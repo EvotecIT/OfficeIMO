@@ -7,7 +7,7 @@ meta.seo_title: "OfficeIMO privacy policy: documents, data, and downloads"
 meta.social_card_badge: "Privacy"
 ---
 
-_Last updated: 6 October 2026_
+_Last updated: 26 December 2026_
 
 OfficeIMO is built so that your documents stay with you. The browser tools run in your browser, Studio runs on your computer, and the libraries run inside your own code. None of them upload your documents to Evotec.
 
@@ -27,6 +27,7 @@ For privacy questions or requests, email [contact@evotec.pl](mailto:contact@evot
 | Browser tools | Processed in your browser, never uploaded | None beyond loading the page |
 | OfficeIMO Studio | Processed on your computer | Only what you choose to send to an assistant provider, plus optional OCR language downloads |
 | .NET libraries, CLI, and PowerShell module | Processed by your code | Nothing, unless your code calls a network feature |
+| MCP server and agent plugin | Processed on your computer, in the folders you allow | The content your AI client asks for goes to that client, which may send it to its model provider |
 | Downloads and app stores | Not involved | Download requests, handled by the store or download host |
 
 ## The website
@@ -72,6 +73,16 @@ Some features make network requests when your code uses them, for example:
 - downloading OCR language data
 
 These requests go directly from your environment to the service you chose. Evotec does not receive them.
+
+## MCP server and agent plugin
+
+The OfficeIMO MCP server, which the OfficeIMO Document Tools plugin starts, runs on your computer. It reads and writes files only in the folders you allow and refuses to start until you name at least one. It has no telemetry, and Evotec does not receive your documents.
+
+**What your AI client receives.** The server returns the document text, message content and file details that a tool call asks for. Your client, such as Claude, ChatGPT, Codex or Cursor, may send them to its model provider under that provider's terms and privacy policy. Allow only folders whose content you are willing to share with it.
+
+**Network requests.** The .NET SDK downloads the tool from NuGet.org, which receives your IP address. The server contacts a timestamp server only when you have allowed one and ask for a timestamp, and an OCR provider that you add follows its own terms.
+
+**Files it writes.** Converted documents and other results stay in the folders you allowed until you delete them.
 
 ## Downloads and app stores
 

@@ -4,10 +4,11 @@ This area covers the MCP server and agent plugin, the directories that list them
 
 ## Plugin directories
 
-- **Official MCP Registry**: Publish the document MCP server in the MCP Registry from the release workflow, verified against its NuGet package. Confirm that the GitHub MCP Registry and the `@mcp` gallery in VS Code list it.
+- **Official MCP Registry**: The registry lists version 3.5.1. Bring it to the current version with the release workflow, then confirm that the GitHub MCP Registry and the `@mcp` gallery in VS Code list it.
 - **Claude plugin directory**: Submit the document plugin for review for Claude Code and the Claude apps, with the components each of them supports.
 - **ChatGPT and Codex plugin directory**: Submit the document plugin to OpenAI for review. Local MCP servers need OpenAI's partner approval first.
 - **Cursor Marketplace**: Submit the document plugin to Cursor for review and one-click installation.
+- **Allowed folders in Codex and Claude**: Let people choose the folders during installation. Codex doesn't pass environment variables to a plugin's server, so each user has to edit `config.toml` today, and Claude could ask through the plugin's own options.
 - **Clean installation**: Check a fresh plugin installation and bounded document and mailbox tasks on each supported operating system and client, separately from directory approval.
 
 ## Agent servers
