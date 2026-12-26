@@ -614,7 +614,7 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static string FormatNativeRunningPageTokens(string text, PdfCore.PdfRunningContentContext context, PdfCore.PdfPageNumberStyle? style) =>
-        text.Replace("{page}", context.FormatPageNumber(context.PageNumber, style))
+        text.Replace("{page}", context.FormatCurrentPageNumber(style))
             .Replace("{pages}", context.FormatPageNumber(context.TotalPages, style))
             .Replace("{sectionpages}", context.FormatPageNumber(context.SectionPages, style))
             .Replace("{documentpages}", context.FormatPageNumber(context.DocumentPages, style));

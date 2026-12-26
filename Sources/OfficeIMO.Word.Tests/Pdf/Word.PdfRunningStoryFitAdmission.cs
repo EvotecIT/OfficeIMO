@@ -100,6 +100,21 @@ namespace OfficeIMO.Tests {
                 .Select(label => label.StartPageIndex + "|" + label.Style + "|" + label.Prefix + "|" + label.StartNumber));
         }
 
+        // The section's dashes belong to its page number; a field with its own format and the page count have none.
+        [Fact]
+        public void SaveAsPdf_PageNumberStandsBetweenTheDashesOfItsSection() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("BODY");
+            WordPartXml.EditSectionProperties(document.Sections[0], section => section.AddChild(new W.PageNumberType { Start = 7, Format = W.NumberFormatValues.NumberInDash }));
+            foreach (string field in new[] { "PAGE", "PAGE \\* Arabic", "NUMPAGES" })
+                document.PageSetup.Footer.AddParagraph("F:").Edit(paragraph =>
+                    paragraph.Append(new W.SimpleField(new W.Run(new W.Text("0"))) { Instruction = field }));
+
+            using var pdf = OpenJoinedParagraphPdf(document);
+            string text = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)).Replace(" ", "");
+            Assert.Contains("F:-7-F:7F:1", text);
+        }
+
         [Theory]
         [InlineData(false, 13000, 40)]
         [InlineData(true, 13000, 40)]
