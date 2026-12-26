@@ -100,7 +100,7 @@ public sealed partial class PdfReadPage {
                         contentNestingDepth: contentNestingDepth,
                         includeTilingPatterns: includeTilingPatterns,
                         retainPrimitiveData: retainPrimitiveData,
-                        requireSupportedType3Content: true,
+                        requireSupportedType3Content: true, outlineStrokes: true,
                         allowSupportedType3Patterns: !type3.IsUncolored,
                         allowSupportedType3TransparencyGroups: true,
                         requireNestedType3Uncolored: type3.IsUncolored,
