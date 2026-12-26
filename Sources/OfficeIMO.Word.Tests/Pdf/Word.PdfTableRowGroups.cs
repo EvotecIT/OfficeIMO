@@ -43,7 +43,7 @@ public partial class Word {
 
         double pitch = letters['F'].Y - letters['D'].Y;
         Assert.InRange(pitch, 8D, 30D);
-        Assert.Equal(separate ? 0D : pitch, letters['D'].Y - letters['B'].Y, 1);
+        Assert.Equal(separate ? 0D : pitch, letters['D'].Y - letters['B'].Y, 0.1D);
         Assert.Equal(separate, letters.ContainsKey('C'));
     }
 
