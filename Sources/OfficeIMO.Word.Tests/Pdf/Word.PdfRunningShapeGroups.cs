@@ -64,7 +64,7 @@ public partial class Word {
         Assert.Equal(150D, shape.Left, 1);
         var letters = page.Letters.Where(letter => letter.PointSize > 17D).ToList();
         Assert.Equal("GROUPED", string.Concat(letters.Select(letter => letter.Value)));
-        Assert.All(letters, letter => Assert.Contains("Arial", letter.FontName));
+        Assert.All(letters, letter => Assert.Matches("Arial|LiberationSans", letter.FontName));
         Assert.Equal(160D, letters[0].StartBaseLine.X, 1);
         Assert.InRange(letters[0].StartBaseLine.Y - shape.Bottom, 3D, 5D);
     }

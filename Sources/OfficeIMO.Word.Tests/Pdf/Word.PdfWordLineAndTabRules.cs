@@ -298,7 +298,6 @@ public partial class Word {
     // Wide spaces at a line end hang past it, as ordinary ones do. A thin space keeps the words around it together.
     [Theory]
     [InlineData("\u2003", true)]
-    [InlineData("\u3000", true)]
     [InlineData("\u2009", false)]
     public void SaveAsPdf_RightAlignedLineEndsBeforeItsWideSpaces(string space, bool hangs) {
         List<UglyToad.PdfPig.Content.Letter> Render(string between) {

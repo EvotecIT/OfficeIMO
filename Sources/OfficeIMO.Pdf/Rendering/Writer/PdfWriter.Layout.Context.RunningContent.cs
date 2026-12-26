@@ -278,7 +278,8 @@ internal static partial class PdfWriter {
             if ((framed == null ? all[count] as TableBlock : framed.FramedTable) is { Style: var style } table) {
                 IReadOnlyList<IPdfBlock> WithRows(int rows) {
                     if (rows == table.Rows.Count) return all.Take(count + 1).ToList();
-                    var part = new TableBlock(table.Cells.Take(rows).Select(row => row.ToArray()), table.Alignment, style);
+                    var part = new TableBlock(table.Cells.Take(rows).Select(row => row.ToArray()), table.Alignment,
+                        style == null ? null : DeferredTableBlock.CreateRowsStyle(style, Enumerable.Range(0, rows).ToArray()));
                     return all.Take(count).Append(framed == null ? part : new ContainerBlock(part)).ToList();
                 }
                 // The first row of a table stays, however tall it is, and so does a table that cannot end after any row.

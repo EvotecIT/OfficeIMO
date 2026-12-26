@@ -183,6 +183,7 @@ public sealed partial class WordPdfWordLayoutTests {
     // stand in the choice of alternate content or lack Word's name for it, and a deleted one shows while the markup does.
     [Theory]
     [InlineData(0, "<w:r>{0}</w:r>")]
+    [InlineData(0, "<w:r><w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"position:absolute;width:20pt;height:20pt\"/></w:pict>{0}</w:r>")]
     [InlineData(315, "<w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:v=\"urn:schemas-microsoft-com:vml\"><mc:Choice Requires=\"v\">{0}</mc:Choice></mc:AlternateContent></w:r>")]
     [InlineData(315, "<w:del w:id=\"7\" w:author=\"Anna Smith\" w:date=\"2026-01-02T03:04:05Z\"><w:r>{0}</w:r></w:del>")]
     public void SaveAsPdf_WatermarkTextFillsItsShape(int degrees, string content) {

@@ -181,8 +181,9 @@ namespace OfficeIMO.Word {
             // A tracked insertion or deletion holds the runs of a watermark added or removed while changes were recorded.
             foreach (OfficeXmlNode run in paragraph.WElements("r").Concat(paragraph.WElements("ins").Concat(paragraph.WElements("del"))
                 .SelectMany(change => change.WElements("r")))) {
-                OfficeXmlNode picture = FindRunPicture(run);
-                if (picture.Exists && IsWatermarkPicture(picture)) return picture;
+                // Another picture can stand before the watermark in the same run.
+                OfficeXmlNode picture = run.SelectedChildren().FirstOrDefault(child => child.IsW("pict") && IsWatermarkPicture(child));
+                if (picture.Exists) return picture;
             }
             return default;
         }

@@ -144,6 +144,22 @@ public partial class Word {
         Assert.Equal(row.Length == 0 ? 12D : 50D, TableRuleY(pdf, "UPPER") - TableRuleY(pdf, "LOWER"), 1);
     }
 
+    // The cell beside the nested table and the cell that holds it both keep their floating shapes.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_FloatingShapeInARowWithANestedTableIsDrawn(bool besideNestedTable) {
+        string shape = "<w:p><w:r>" + RunningGroupDrawing(10, 20, 80, 30, "<wp:wrapNone/>", RunningGroupBar, group: false).OuterXml
+            .Replace("positionH relativeFrom=\"page\"", "positionH relativeFrom=\"column\"").Replace("positionV relativeFrom=\"page\"", "positionV relativeFrom=\"paragraph\"") + "</w:r><w:r><w:t>ANCHOR</w:t></w:r></w:p>";
+        string nested = TableRuleTable("", new[] { 1200 }, TableRuleRow("", TableRuleCell(1200, TableRuleParagraph("INNER"))));
+        using var pdf = OpenTableRulePdf(TableRuleTable("", new[] { 2800, 2000 }, TableRuleRow("",
+            TableRuleCell(2800, besideNestedTable ? nested : shape + nested), TableRuleCell(2000, besideNestedTable ? shape : TableRuleParagraph("SECOND")))));
+
+        var bar = Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled).GetBoundingRectangle()!.Value;
+        Assert.Equal(80D, bar.Width, 1);
+        Assert.Equal(30D, bar.Height, 1);
+    }
+
     [Fact]
     public void SaveAsPdf_CellWithOnlyAHiddenTableTakesNoLine() {
         double Advance(string content) {

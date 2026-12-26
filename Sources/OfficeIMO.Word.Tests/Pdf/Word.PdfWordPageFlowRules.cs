@@ -55,6 +55,8 @@ public partial class Word {
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordTable table = story.AddTable(50, 1, WordTableStyle.TableNormal);
         for (int row = 0; row < 50; row++) table.Rows[row].Cells[0].Paragraphs[0].Text = "ROW" + row;
+        // What is set for one row must not reach a table that lost that row.
+        table.Rows[49].MinimumHeight = OfficeLength.Points(5D);
         story.AddParagraph();
         for (int line = 0; line < 3; line++) document.AddParagraph("BODY" + line);
 

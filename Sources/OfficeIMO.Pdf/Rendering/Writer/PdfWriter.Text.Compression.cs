@@ -145,7 +145,7 @@ internal static partial class PdfWriter {
             OfficeTextSpacingAllocation allocation = OfficeTextSpacingAllocator.Allocate(line.Count, resources, availableWidth - naturalWidth - punctuationAdjustment);
             for (int index = 0; index < deltas.Length; index++) deltas[index] = allocation.Deltas[index];
             // A fixed allowance can exceed what the spaces give up on their own; all characters share the rest.
-            if (fixedCompression > 0D) characterAdjustment = Math.Min(0D, availableWidth - naturalWidth - allocation.AppliedAdjustment);
+            if (fixedCompression > 0D) characterAdjustment = Math.Min(0D, availableWidth - naturalWidth - punctuationAdjustment - allocation.AppliedAdjustment);
         }
         BindPlan(new WordCompressionPlan(naturalWidth, availableWidth, deltas, characterAdjustment, punctuationAdjustment));
 

@@ -91,6 +91,26 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(end, line.Max(letter => letter.StartBaseLine.X) + 20D - line.Min(letter => letter.StartBaseLine.X), 0);
     }
 
+    // With WordPerfect justification too, the mark gives up the two points once and the line still ends at the edge.
+    [Fact]
+    public void WordPerfectJustificationSqueezesAnEastAsianMarkOnce() {
+        var letters = Letters("\u6F22\u6F22\u3001\u6F22\u6F22\u6F22\u6F22\u6F22", true, null, justified: (118, true, true), wordPerfect: true);
+        double first = letters.Max(letter => letter.StartBaseLine.Y);
+        var line = letters.Where(letter => letter.StartBaseLine.Y > first - 1D).Select(letter => letter.StartBaseLine.X).ToList();
+        Assert.Equal(6, line.Count);
+        Assert.Equal(118D, line.Max() + 20D - line.Min(), 0);
+    }
+
+    // An ideographic space at the end of a full line hangs past it, and the next line starts with the character after it.
+    [Fact]
+    public void IdeographicSpaceHangsPastTheLineEnd() {
+        var letters = Letters("AAAAA\u3000AAA", false, null, justified: (100, false, true))
+            .Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToList();
+        var lines = letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).OrderByDescending(line => line.Key).ToList();
+        Assert.Equal(new[] { 5, 3 }, lines.Select(line => line.Count()));
+        Assert.Equal(lines[0].Min(letter => letter.StartBaseLine.X), lines[1].Min(letter => letter.StartBaseLine.X), 1);
+    }
+
     // Eight points are left on the first line. The spaces beside the Latin letter grow from 5 to 9 points before any other character moves.
     [Fact]
     public void JustifiedEastAsianLineStretchesTheSpaceBesideLatinTextFirst() {
@@ -102,7 +122,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
 
     private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing,
         bool condensed = false, bool balanced = false, string? afterEmptyRun = null,
-        (int Width, bool Compress, bool Overflow)? justified = null) {
+        (int Width, bool Compress, bool Overflow)? justified = null, bool wordPerfect = false) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
@@ -114,6 +134,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
             if (eastAsian) settings.AddChild(balanced
                 ? new W.Compatibility(new W.BalanceSingleByteDoubleByteWidth(), new W.UseFarEastLayout())
                 : new W.Compatibility(new W.UseFarEastLayout()));
+            if (wordPerfect) settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.WordPerfectJustification());
         });
         WordParagraph paragraph = document.AddParagraph(text);
         paragraph.EditRun(run => run.RunProperties = new W.RunProperties(
@@ -137,7 +158,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         });
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family,
-            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x3001, 0x3002, 0x6F22, 0x20000)));
+            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x3000, 0x3001, 0x3002, 0x6F22, 0x20000)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();
