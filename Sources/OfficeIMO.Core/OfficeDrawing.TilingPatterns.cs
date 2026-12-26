@@ -40,6 +40,14 @@ public sealed partial class OfficeDrawing {
         return this;
     }
 
+    /// <summary>Adds a PDF tiling pattern, whose upper rows cover the ones below them where tiles overlap.</summary>
+    internal void AddUpwardTilingPattern(OfficeDrawing tile, OfficeImagePlacement area, double horizontalStep, double verticalStep,
+        OfficeTransform transform, int maxTileCount, double opacity) {
+        Fonts.AddRange(tile.Fonts);
+        _elements.Add(new OfficeDrawingTilingPattern(tile, area, horizontalStep, verticalStep, repeatX: true, repeatY: true, transform,
+            maxTileCount: maxTileCount, opacity: opacity) { PaintsRowsUpward = true });
+    }
+
     private void AddNestedTilingPattern(OfficeDrawingTilingPattern pattern, double offsetX, double offsetY, OfficeImageFrameTransform? frameTransform, bool allowOverflow) {
         OfficeImagePlacement area = pattern.Area;
         var translatedArea = new OfficeImagePlacement(area.X + offsetX, area.Y + offsetY, area.Width, area.Height);
@@ -60,6 +68,6 @@ public sealed partial class OfficeDrawing {
             pattern.OriginX,
             pattern.OriginY,
             pattern.MaxTileCount,
-            pattern.Opacity));
+            pattern.Opacity) { PaintsRowsUpward = pattern.PaintsRowsUpward });
     }
 }

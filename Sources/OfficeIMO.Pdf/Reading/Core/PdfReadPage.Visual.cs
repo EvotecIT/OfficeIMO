@@ -297,7 +297,15 @@ public sealed partial class PdfReadPage {
                 registered.DrawingProgram is not PdfDrawingFontProgram program) continue;
             byte[] code = glyphBytes[0];
             int glyph = program.GlyphForCodeBytes(code);
-            if (glyph == 0 && program.IsEmptyGlyph(0)) continue;
+            if (glyph == 0 && program.IsEmptyGlyph(0)) {
+                // Neither a character nor a glyph is known, and the font leaves a gap here.
+                if (span.Text == "\uFFFD") {
+                    PdfTextSpan gap = span.WithVisualText(" ");
+                    gap.SetLogicalDrawingText(span.Text);
+                    elements[index] = PdfPageDrawingElement.FromText(gap, element.Sequence).WithEffect(element.Effect);
+                }
+                continue;
+            }
             var key = PaintedFontKey(span);
             if (!maps.TryGetValue(key, out PaintedGlyphMap? map)) {
                 maps.Add(key, map = new PaintedGlyphMap(program));
@@ -399,6 +407,9 @@ public sealed partial class PdfReadPage {
                 // Producers map colour-font layers and other inked glyphs to a space.
                 return _program.IsEmptyGlyph(glyph) ? scalar : Alias(glyph);
             }
+            // A code without a decoded text can equal a format character, which text layout leaves blank.
+            if (scalar <= char.MaxValue && char.GetUnicodeCategory((char)scalar) == System.Globalization.UnicodeCategory.Format &&
+                !_program.IsEmptyGlyph(glyph)) return Alias(glyph);
             if (TryGetGlyph(scalar, out int mapped)) {
                 if (mapped == glyph) return scalar;
             } else {
@@ -509,6 +520,7 @@ public sealed partial class PdfReadPage {
         PdfTextClippingBudget patternTextClippingBudget,
         List<TextContentParser.DrawingScope> drawingScopes,
         CancellationToken cancellationToken = default) {
+        pageContentBudget.ResolvesImageMaskPatterns = true;
         var elements = new List<PdfPageDrawingElement>();
         var renderedType3PaintOrders = new RenderedType3TextTracker();
         IReadOnlyList<PdfPageVisualPrimitive> primitives = GetVisualPrimitives(
@@ -1292,7 +1304,8 @@ public sealed partial class PdfReadPage {
                 allowNestedPatternContent: allowSupportedType3Patterns || !requireSupportedType3Content,
                 invocationTextClippingBudget: invocationTextClippingBudget,
                 patternTextClippingBudget: patternTextClippingBudget,
-                invokedPatternIntents: invokedPatternIntents)
+                invokedPatternIntents: invokedPatternIntents,
+                paintTransform: baseTransform)
             : null;
         PdfContentSource transformedContent = WrapReusedContentWithTransform(content, baseTransform, out int transformedContentOffset);
         Action<PdfPageVisualPrimitive> currentPrimitiveVisitor = contentOrderPrefix == null
@@ -1347,8 +1360,11 @@ public sealed partial class PdfReadPage {
             unrenderedShadingVisitor: requireSupportedType3Content
                 ? _ => type3GlyphBudget.RecordFailure()
                 : null,
+            // A word that is no operator paints nothing; it does not make the rest of the glyph unusable.
             unsupportedOperatorVisitor: requireSupportedType3Content
-                ? _ => type3GlyphBudget.RecordFailure()
+                ? name => {
+                    if (PdfContentOperators.IsStandard(name)) type3GlyphBudget.RecordFailure();
+                }
                 : null,
             initialFillPattern: initialFillPattern,
             initialStrokePattern: initialStrokePattern,
@@ -1362,7 +1378,7 @@ public sealed partial class PdfReadPage {
             operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
             contentTransform: baseTransform,
             initialMiterLimit: initialStrokeMiterLimit,
-            outlineStrokes: outlineStrokes && !requireSupportedType3Content,
+            outlineStrokes: outlineStrokes,
             strokeOutlineBudget: pageContentBudget.StrokeOutlineBudget);
 
         // Primitive extraction already applied the graphics state and clipping.
@@ -1437,6 +1453,12 @@ public sealed partial class PdfReadPage {
                               type3PrimitiveVisitor,
                               type3GroupVisitor,
                               contentOrderPrefix?.Append(invocation.SourceOperatorIndex));
+                          if (!rendered && !requireSupportedType3Content) {
+                              rendered = TryRenderType3GlyphDrawings(
+                                  invocation, pageWidth, pageHeight, paintOrderScale, type3GlyphBudget, tilingPatternResourceCache,
+                                  textOutputBudget, pageContentBudget, contentNestingDepth, type3GroupVisitor,
+                                  contentOrderPrefix?.Append(invocation.SourceOperatorIndex));
+                          }
                           if (!rendered) type3GlyphBudget.RecordFailure();
                           return rendered;
                       },
@@ -1944,7 +1966,9 @@ public sealed partial class PdfReadPage {
         PdfObject? functionObject = dictionary.Items.TryGetValue("Function", out PdfObject? authoredFunction) ? authoredFunction : null;
         pageContentBudget ??= new PageContentBudget(this);
         if (!TryReadShadingStops(functionObject, colorSpace, shadingDomain[0], shadingDomain[1], renderingIntent, pageContentBudget, out IReadOnlyList<OfficeGradientStop> stops)) {
-            return false;
+            // The colours have too many steps for a list of stops: calculate them for each pixel instead.
+            return shadingType is 2 or 3 && TryReadShadingField(dictionary, ResolveObject(value) as PdfStream, shadingType.Value,
+                colorSpace, coords, shadingDomain, extendsStart, extendsEnd, renderingIntent, pageContentBudget, out shading);
         }
         exactColorInterpolation &= HasExactType3FunctionComponentRange(functionObject, colorSpace.ComponentCount);
 
@@ -3295,7 +3319,7 @@ public sealed partial class PdfReadPage {
             for (int textIndex = 0; textIndex < textSpans.Count; textIndex++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (renderedType3PaintOrders.Contains(textSpans[textIndex].PaintOrder, textSpans[textIndex].ContentOrderKey)) continue;
-                elements.Add(PdfPageDrawingElement.FromText(textSpans[textIndex], elements.Count));
+                elements.Add(PdfPageDrawingElement.FromText(textSpans[textIndex].ForDrawing(), elements.Count));
             }
 
             var imagePlacements = new List<PdfImagePlacement>();
@@ -3555,7 +3579,7 @@ public sealed partial class PdfReadPage {
         }
 
         for (int index = 0; index < spans.Count; index++) {
-            spans[index] = spans[index].WithPageFontSize();
+            spans[index] = spans[index].ForDrawing();
         }
         if (!useLogicalTextFilters) {
             PdfPaintedGlyphRuns.SplitComplexRuns(spans, pageContentBudget.ChargePositionedTextWorkCharacters,
@@ -3700,11 +3724,13 @@ public sealed partial class PdfReadPage {
     }
 
     private static void AddImagePlacement(OfficeDrawing drawing, double pageHeight, PdfImagePlacement placement, PdfExtractedImage image, CancellationToken cancellationToken = default) {
-        if (placement.Width <= 0D || placement.Height <= 0D || placement.AuthoredOpacity <= 0D) {
+        if (placement.Width <= 0D || placement.Height <= 0D || placement.AuthoredOpacity <= 0D ||
+            placement.ClipPath is { } activeClip && (activeClip.Width <= 0D || activeClip.Height <= 0D)) {
             return;
         }
 
-        if (TryAddShearedImagePlacement(drawing, pageHeight, placement, image, cancellationToken)) {
+        if (TryAddPatternImageMask(drawing, pageHeight, placement, image, cancellationToken) ||
+            TryAddShearedImagePlacement(drawing, pageHeight, placement, image, cancellationToken)) {
             return;
         }
 

@@ -28,7 +28,7 @@ public sealed partial class PdfReadPage {
         if (paint.Tint.HasValue) tile.ApplyColorTint(paint.Tint.Value);
         var patternDrawing = new OfficeDrawing(fitted.Width, fitted.Height);
         OfficeTransform localTransform = paint.Transform.Then(OfficeTransform.Translate(-fitted.X, -fitted.Y));
-        patternDrawing.AddTilingPattern(
+        patternDrawing.AddUpwardTilingPattern(
             tile,
             new OfficeImagePlacement(0D, 0D, fitted.Width, fitted.Height),
             paint.Resource.HorizontalStep,
@@ -68,7 +68,7 @@ public sealed partial class PdfReadPage {
         if (paint.Tint.HasValue) tile.ApplyColorTint(paint.Tint.Value);
         var patternDrawing = new OfficeDrawing(fitted.Width, fitted.Height);
         OfficeTransform localTransform = paint.Transform.Then(OfficeTransform.Translate(-fitted.X, -fitted.Y));
-        patternDrawing.AddTilingPattern(
+        patternDrawing.AddUpwardTilingPattern(
             tile,
             new OfficeImagePlacement(0D, 0D, fitted.Width, fitted.Height),
             paint.Resource.HorizontalStep,
@@ -246,9 +246,11 @@ public sealed partial class PdfReadPage {
         bool allowNestedPatternContent = false,
         PdfTextClippingBudget? invocationTextClippingBudget = null,
         PdfTextClippingBudget? patternTextClippingBudget = null,
-        HashSet<(string Name, OfficeIccRenderingIntent Intent)>? invokedPatternIntents = null) {
+        HashSet<(string Name, OfficeIccRenderingIntent Intent)>? invokedPatternIntents = null,
+        Matrix2D? paintTransform = null) {
         EnsureContentNestingBudget(contentNestingDepth);
         pageContentBudget ??= new PageContentBudget(this);
+        using IDisposable paintScale = pageContentBudget.BeginTileShadingScale(paintTransform ?? Matrix2D.Identity, isTile: false);
         type3GlyphBudget ??= new Type3GlyphBudget(_limits.MaxType3GlyphInvocationsPerPage);
         resourceCache ??= new TilingPatternResourceCache();
         var result = new Dictionary<string, PdfPageTilingPatternResource>(StringComparer.Ordinal);
@@ -272,7 +274,8 @@ public sealed partial class PdfReadPage {
                     RequireSupportedType3Content: requireSupportedType3Content,
                     AllowNestedPatternContent: allowNestedPatternContent || requireSupportedType3Content,
                     ContentNestingDepth: contentNestingDepth);
-                if (!resourceCache.Resources.TryGetValue(cacheKey, out PdfPageTilingPatternResource? pattern)) {
+                if (!resourceCache.Resources.TryGetValue(cacheKey, out PdfPageTilingPatternResource? pattern) ||
+                    pattern?.ShadingScale < pageContentBudget.CurrentShadingScale * 0.99D) {
                     if (!resourceCache.Active.Add(activeKey)) continue;
                     try {
                         int patternNestingDepth = contentNestingDepth + 1;
@@ -299,6 +302,8 @@ public sealed partial class PdfReadPage {
                     }
                 }
                 if (pattern != null) {
+                    // A cached pattern makes the content around it depend on the scale just as a new one does.
+                    if (pattern.ShadingScale.HasValue) _ = pageContentBudget.FunctionShadingScale;
                     result[PdfRenderingIntentResolver.BuildResourceKey(entry.Key, renderingIntent)] = pattern;
                     if (renderingIntent == OfficeIccRenderingIntent.RelativeColorimetric) result[entry.Key] = pattern;
                 }
@@ -346,10 +351,23 @@ public sealed partial class PdfReadPage {
         } else if (!TryResolveStrictResources(stream.Dictionary, parentResources, out resources)) {
             return false;
         }
+        Matrix2D matrix;
+        if (stream.Dictionary.Items.TryGetValue("Matrix", out PdfObject? matrixObject)) {
+            if (requireSupportedType3Content) {
+                if (!TryReadStrictPatternMatrix(matrixObject, out matrix)) return false;
+            } else {
+                matrix = ReadPatternMatrix(matrixObject);
+            }
+        } else {
+            matrix = Matrix2D.Identity;
+        }
+        if (!IsUsableTilingPatternMatrix(matrix)) return false;
         int failureVersion = type3GlyphBudget.FailureVersion;
         bool uncolored = paintType == 2;
         bool allowNestedPatterns = (allowNestedPatternContent || requireSupportedType3Content) && paintType == 1;
         bool rejectImageContent = requireSupportedType3Content && paintType == 2;
+        double shadingScale = pageContentBudget.CurrentShadingScale;
+        using PageContentBudget.TileShadingScale tileScale = pageContentBudget.BeginTileShadingScale(matrix, isTile: true);
         OfficeDrawing tile = CreatePatternTileDrawing(
             stream,
             resources,
@@ -371,19 +389,10 @@ public sealed partial class PdfReadPage {
             out bool consumesInheritedLineState,
             out bool hasMalformedStrictInvocation);
         if (type3GlyphBudget.FailureVersion != failureVersion) return false;
-        Matrix2D matrix;
-        if (stream.Dictionary.Items.TryGetValue("Matrix", out PdfObject? matrixObject)) {
-            if (requireSupportedType3Content) {
-                if (!TryReadStrictPatternMatrix(matrixObject, out matrix)) return false;
-            } else {
-                matrix = ReadPatternMatrix(matrixObject);
-            }
-        } else {
-            matrix = Matrix2D.Identity;
-        }
-        if (!IsUsableTilingPatternMatrix(matrix)) return false;
         PdfDictionary resolvedResources = resources!;
-        pattern = new PdfPageTilingPatternResource(tile, Math.Abs(xStep.Value), Math.Abs(yStep.Value), matrix, box.X1, box.Y2, uncolored, consumesInheritedLineState, hasMalformedStrictInvocation, stream, resolvedResources);
+        pattern = new PdfPageTilingPatternResource(tile, Math.Abs(xStep.Value), Math.Abs(yStep.Value), matrix, box.X1, box.Y2, uncolored, consumesInheritedLineState, hasMalformedStrictInvocation, stream, resolvedResources) {
+            ShadingScale = tileScale.WasUsed ? shadingScale : null
+        };
         return true;
     }
 
@@ -430,7 +439,9 @@ public sealed partial class PdfReadPage {
         PdfTextClippingBudget? patternTextClippingBudget,
         OfficeIccRenderingIntent renderingIntent,
         out bool consumesInheritedLineState,
-        out bool hasMalformedStrictInvocation) {
+        out bool hasMalformedStrictInvocation,
+        double contentScale = 1D,
+        PdfPageType3GlyphInvocation? inheritedPaint = null) {
         using IDisposable projectionScope = pageContentBudget.BeginTransparencyGroupProjectionScope();
         invocationTextClippingBudget ??= new PdfTextClippingBudget(_limits);
         patternTextClippingBudget ??= new PdfTextClippingBudget(_limits);
@@ -459,7 +470,7 @@ public sealed partial class PdfReadPage {
             type3GlyphBudget.RecordFailure();
             return drawing;
         }
-        Matrix2D transform = Matrix2D.Translation(-box.X1, -box.Y1);
+        var transform = new Matrix2D(contentScale, 0D, 0D, contentScale, -box.X1 * contentScale, -box.Y1 * contentScale);
         var activeForms = new HashSet<PdfStream>();
         var elements = new List<PdfPageDrawingElement>();
         var primitives = new List<PdfPageVisualPrimitive>();
@@ -541,6 +552,11 @@ public sealed partial class PdfReadPage {
             patternTextClippingBudget: patternTextClippingBudget,
             pageContentBudget: pageContentBudget,
             contentOrderPrefix: PdfContentOrderKey.Root,
+            initialFillColor: inheritedPaint?.FillColor, initialStrokeColor: inheritedPaint?.StrokeColor,
+            initialFillOpacity: inheritedPaint?.FillOpacity, initialStrokeOpacity: inheritedPaint?.StrokeOpacity,
+            initialStrokeWidth: inheritedPaint?.StrokeWidth, initialStrokeDashStyle: inheritedPaint?.StrokeDashStyle,
+            initialStrokeDashPattern: inheritedPaint?.StrokeDashPattern,
+            initialStrokeLineCap: inheritedPaint?.StrokeLineCap, initialStrokeLineJoin: inheritedPaint?.StrokeLineJoin,
             initialRenderingIntent: renderingIntent,
             scaleStrokeWidthWithTransform: true,
             outlineStrokes: true);
@@ -569,6 +585,10 @@ public sealed partial class PdfReadPage {
             pageContentBudget: pageContentBudget,
             contentOrderPrefix: PdfContentOrderKey.Root,
             contentOrderOffset: -transformedOffset,
+            initialFillColor: inheritedPaint?.FillColor, initialStrokeColor: inheritedPaint?.StrokeColor,
+            initialFillOpacity: inheritedPaint?.FillOpacity, initialStrokeOpacity: inheritedPaint?.StrokeOpacity,
+            initialStrokeWidth: inheritedPaint?.StrokeWidth ?? 1D, initialStrokeLineCap: (int)(inheritedPaint?.StrokeLineCap ?? OfficeStrokeLineCap.Butt),
+            initialStrokeLineJoin: (int)(inheritedPaint?.StrokeLineJoin ?? OfficeStrokeLineJoin.Miter),
             initialRenderingIntent: renderingIntent,
             cancellationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
             onCompletedDrawingScope: drawingScopes.Add);
@@ -577,7 +597,7 @@ public sealed partial class PdfReadPage {
         PdfArabicPaintedForms.Apply(spans, pageContentBudget.CancellationToken);
         for (int i = 0; i < spans.Count; i++) {
             if (renderedType3PaintOrders.Contains(spans[i].PaintOrder, spans[i].ContentOrderKey)) continue;
-            elements.Add(PdfPageDrawingElement.FromText(spans[i], elements.Count));
+            elements.Add(PdfPageDrawingElement.FromText(spans[i].ForDrawing(), elements.Count));
         }
 
         var placements = new List<PdfImagePlacement>();
@@ -589,6 +609,7 @@ public sealed partial class PdfReadPage {
             height,
             placements,
             activeForms,
+            initialFillColor: inheritedPaint?.FillColor, initialFillOpacity: inheritedPaint?.FillOpacity,
             contentNestingDepth: contentNestingDepth,
             textClippingBudget: invocationTextClippingBudget,
             pageContentBudget: pageContentBudget,
@@ -617,6 +638,8 @@ public sealed partial class PdfReadPage {
             enclosingEffects,
             new HashSet<PdfStream>(),
             PdfPageDrawingEffect.Default,
+            initialFillColor: inheritedPaint?.FillColor, initialStrokeColor: inheritedPaint?.StrokeColor,
+            initialFillOpacity: inheritedPaint?.FillOpacity, initialStrokeOpacity: inheritedPaint?.StrokeOpacity,
             initialRenderingIntent: renderingIntent,
             contentNestingDepth: contentNestingDepth,
             pageContentBudget: pageContentBudget,
@@ -737,7 +760,7 @@ public sealed partial class PdfReadPage {
 
         foreach (byte[] bytes in GetShownTextBytes(operation)) {
             for (int index = 0; index < bytes.Length; index++) {
-                if (!type3.TryGetGlyph(bytes[index], out PdfStream glyph)) continue;
+                PdfStream glyph = type3.GetGlyph(bytes[index]);
                 var cacheKey = (glyph, type3.Resources, authoredState.LineStateMask);
                 if (type3LineStateCache.TryGetValue(cacheKey, out bool cached)) {
                     if (cached) return true;

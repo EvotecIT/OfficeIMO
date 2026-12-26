@@ -140,10 +140,10 @@ public sealed partial class PdfColorFunctionTests {
     }
 
     [Fact]
-    public void Type4_RejectsConditionalThresholdThatCannotBeBounded() {
+    public void Type4_AcceptsConditionalWithManyThresholds() {
         PdfStream calculator = CalculatorFunction(1, 1, "{ dup 360 mul sin 0 lt { pop 0 } { pop 1 } ifelse }");
 
-        Assert.False(PdfColorSpaceFunctionResolver.TryCreateFunction(
+        Assert.True(PdfColorSpaceFunctionResolver.TryCreateFunction(
             calculator,
             1,
             1,

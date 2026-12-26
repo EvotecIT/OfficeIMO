@@ -13,7 +13,7 @@ internal static partial class PdfType1FontConverter {
             if (token.Length > 0 && char.IsLetter(token[0])) {
                 string?[] named = PdfFontEncodingNames.Get(token) ?? throw new InvalidDataException("Unsupported named Type 1 encoding.");
                 Array.Copy(named, encoding, 256);
-            } else if (token != "256") {
+            } else if (!int.TryParse(token, NumberStyles.None, CultureInfo.InvariantCulture, out int size) || size is < 1 or > 256) {
                 throw new InvalidDataException("Unsupported Type 1 encoding construction.");
             }
             int depth = 0;

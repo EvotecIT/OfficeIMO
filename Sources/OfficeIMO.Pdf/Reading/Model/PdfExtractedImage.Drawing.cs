@@ -12,6 +12,7 @@ public sealed partial class PdfExtractedImage {
         byte[]? cached = Volatile.Read(ref _drawingBytes);
         if (cached != null) return cached;
         byte[] bytes = GetPayloadBytes(cancellationToken);
+        if (IsImageFile) bytes = PdfJpegPayload.Repair(bytes, cancellationToken);
         byte[] presentation = bytes;
         if (IsImageFile && bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xD8 &&
             OfficeImageOrientationNormalizer.TryRead(bytes, cancellationToken, out OfficeImageOrientation orientation) &&

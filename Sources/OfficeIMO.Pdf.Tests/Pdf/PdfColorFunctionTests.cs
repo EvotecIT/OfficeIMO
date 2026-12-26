@@ -762,7 +762,7 @@ public sealed partial class PdfColorFunctionTests {
     }
 
     [Fact]
-    public void RenderPage_RejectsCalculatorShadingWithUnboundedRoundingDiscontinuities() {
+    public void RenderPage_CalculatesShadingWithRoundingStepsForEachPixel() {
         const string program = "{ 4 mul floor 4 div dup dup }";
         byte[] pdf = BuildSinglePagePdf(
             "/Sh1 sh",
@@ -772,8 +772,9 @@ public sealed partial class PdfColorFunctionTests {
 
         PdfReadPage page = PdfReadDocument.Open(pdf).Pages[0];
 
+        Assert.Contains(OfficeDrawingRasterRenderer.Render(page.ToDrawing()).GetPixels(), static channel => channel != 0);
         Assert.DoesNotContain(page.ToDrawing().Shapes, static item => item.Shape.FillGradient != null);
-        Assert.Contains(
+        Assert.DoesNotContain(
             page.GetRenderCapabilityDiagnostics(),
             static diagnostic => diagnostic.Code == PdfRenderCapabilities.UnsupportedShadingId);
     }

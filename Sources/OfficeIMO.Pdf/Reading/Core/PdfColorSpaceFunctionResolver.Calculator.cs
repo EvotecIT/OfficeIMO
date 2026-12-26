@@ -49,14 +49,16 @@ internal static partial class PdfColorSpaceFunctionResolver {
 
         IReadOnlyList<double>? breakpoints = null;
         IReadOnlyList<double>? discontinuities = null;
+        bool hasUnknownBoundaries = false;
         if (inputCount == 1) {
             double domainMinimum = Math.Min(domain[0], domain[1]);
             double domainMaximum = Math.Max(domain[0], domain[1]);
             double[] conditionalBoundaries = Array.Empty<double>();
-            if (program.HasConditional &&
-                (!TryConsumeCalculatorAnalysisWork(program, ref remainingCalculatorValidationWork) ||
-                 !program.TryGetOneInputConditionalBoundaries(domainMinimum, domainMaximum, out conditionalBoundaries))) {
-                return false;
+            if (program.HasConditional) {
+                if (!TryConsumeCalculatorAnalysisWork(program, ref remainingCalculatorValidationWork)) return false;
+                // Without the places where the branches change, single colours still evaluate; a gradient needs every pixel.
+                hasUnknownBoundaries = !program.TryGetOneInputConditionalBoundaries(domainMinimum, domainMaximum, out conditionalBoundaries);
+                if (hasUnknownBoundaries) conditionalBoundaries = Array.Empty<double>();
             }
             double[] authoredPoints = program.NumericConstants
                 .Where(value => value >= domainMinimum && value <= domainMaximum)
@@ -105,7 +107,7 @@ internal static partial class PdfColorSpaceFunctionResolver {
             discontinuities,
             evaluationCost: program.MaximumEvaluationWork,
             requiresAdaptiveShadingSampling: inputCount != 1 || !hasAffineOutput,
-            hasUnboundedDiscontinuities: program.HasUnboundedDiscontinuities || !hasCertifiedMonotonicOutput,
+            hasUnboundedDiscontinuities: program.HasUnboundedDiscontinuities || hasUnknownBoundaries || !hasCertifiedMonotonicOutput,
             rangeClippingProvenAbsent: affineRangeClippingAbsent);
         return true;
     }

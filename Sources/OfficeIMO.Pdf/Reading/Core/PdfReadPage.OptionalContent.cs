@@ -193,7 +193,7 @@ public sealed partial class PdfReadPage {
                         foreach (byte[] bytes in GetShownTextBytes(operation)) {
                             for (int index = 0; index < bytes.Length && !found; index++) {
                                 type3GlyphBudget.Consume(1);
-                                if (type3.TryGetGlyph(bytes[index], out PdfStream glyph)) {
+                                if (type3.GetGlyph(bytes[index]) is { } glyph) {
                                     found = Type3GlyphUsesOptionalContent(
                                         glyph,
                                         type3.Resources,

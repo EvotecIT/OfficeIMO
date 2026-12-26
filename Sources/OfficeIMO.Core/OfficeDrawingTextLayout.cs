@@ -108,6 +108,10 @@ internal static partial class OfficeDrawingTextLayout {
     internal static OfficeRasterCanvas CreateMetrics(OfficeFontFaceCollection? fonts) =>
         new OfficeRasterCanvas(new OfficeRasterImage(1, 1), fonts: fonts);
 
+    /// <summary>Measures with the drawing's own fonts and without shaping, for as long as the measurement takes.</summary>
+    internal static OfficeRasterCanvas CreateUnshapedMetrics(OfficeDrawing drawing) =>
+        new OfficeRasterCanvas(new OfficeRasterImage(1, 1), null, drawing.Fonts, shareFonts: true);
+
     /// <remarks>
     /// With <paramref name="shareFonts"/> the canvas reads the drawing's own fonts instead of a copy, so their selection
     /// caches serve every measurement of the drawing. Use it only for a canvas that does not outlive the measurement.
