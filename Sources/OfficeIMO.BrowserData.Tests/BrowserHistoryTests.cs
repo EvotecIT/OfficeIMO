@@ -157,6 +157,21 @@ public sealed class BrowserHistoryTests {
     }
 
     [Fact]
+    public void ReadingSaysWhatItLeftOut() {
+        using var folder = new TemporaryFolder();
+        using BrowserHistory history = HistoryFiles.Profile(folder, BrowserKind.Chromium).LoadHistory();
+
+        using (IEnumerator<BrowserVisit> partial = history.GetVisits().GetEnumerator()) partial.MoveNext();
+        Assert.Empty(history.Diagnostics);
+        Assert.Equal(4, history.GetVisits().Count());
+        OfficeDiagnostic omitted = Assert.Single(history.Diagnostics);
+        Assert.Equal(OfficeConversionLossKind.Omission, omitted.LossKind);
+        Assert.Contains("no longer knows", omitted.Message);
+        Assert.Equal(3, history.GetDownloads().Count());
+        Assert.Empty(history.Diagnostics);
+    }
+
+    [Fact]
     public void HtmlSaysWhichTextItCannotHold() {
         using var folder = new TemporaryFolder();
         using BrowserHistory history = HistoryFiles.Profile(folder, BrowserKind.Chromium, engine => engine.Run("DELETE FROM visits WHERE id>1").Run("UPDATE urls SET title=$1 WHERE id=1", "a\u0001b\u0002")

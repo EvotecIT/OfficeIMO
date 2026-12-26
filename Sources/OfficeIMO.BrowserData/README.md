@@ -1,6 +1,6 @@
 # OfficeIMO.BrowserData
 
-`OfficeIMO.BrowserData` reads, converts, backs up and restores the bookmarks of Chrome, Edge, Brave and other Chromium browsers, Firefox and Safari. It also reads and exports their history and download lists. It is made for moving people to a new PC or browser and for reports. It needs no browser, COM or network access.
+`OfficeIMO.BrowserData` reads, converts, backs up and restores the bookmarks of Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers, Firefox and Safari. It also reads and exports their history and download lists. It is made for moving people to a new PC or browser and for reports. It needs no browser, COM or network access.
 
 ## Install
 
@@ -38,7 +38,7 @@ The report names what the target can't hold, with the number of items and an exa
 
 A `.json` file is written in the Chromium format when the bookmarks came from one, and in the Firefox format otherwise. Set `BrowserBookmarksSaveOptions.Format` to choose.
 
-`Merge` adds what the target doesn't have yet. Folders match by name and place, bookmarks by address. Two addresses are the same when they differ only in the case of the scheme and host, a default port, or a missing `/` after the host.
+`GetBookmarks` lists every bookmark, and `FolderPath` says which folder it is in. `Merge` adds what the target doesn't have yet. Folders match by name and place, bookmarks by address. Two addresses are the same when they differ only in the case of the scheme and host, a default port, or a missing `/` after the host.
 
 ## Profiles
 
@@ -52,9 +52,9 @@ foreach (BrowserProfile profile in BrowserProfile.Find(folder))
 
 `Find` takes a browser's data folder or one profile folder. Account names and email addresses are never read into the model. A profile that is named after an email address shows its folder name instead.
 
-Opera, Vivaldi and other Chromium browsers are read when you pass their folder to `Find`. They are listed as `BrowserKind.Chromium`, and `GetDefaultFolder` doesn't know where they keep their data. None of them has been started for a check.
+Opera GX and other Chromium browsers are read when you pass their folder to `Find`. They are listed as `BrowserKind.Chromium`, and `GetDefaultFolder` doesn't know where they keep their data. A copied folder is also listed as `BrowserKind.Chromium` when its path no longer has the browser's own folder names.
 
-- **Chrome, Edge, Brave, Chromium:** the profile's `Bookmarks` file, and the signed-in account's `AccountBookmarks` where the browser has one. Reading works while the browser runs. Bookmarks that exist only in the browser's encrypted file can't be read; export them to HTML in the browser.
+- **Chrome, Edge, Brave, Opera, Vivaldi, Chromium:** the profile's `Bookmarks` file, and the signed-in account's `AccountBookmarks` where the browser has one. Reading works while the browser runs. Bookmarks that exist only in the browser's encrypted file can't be read; export them to HTML in the browser.
 - **Firefox:** the current bookmarks in `places.sqlite`, with tags, keywords and separators. Firefox on Windows locks this file while it runs. When it can't be read, you get the newest of the backups Firefox makes in `bookmarkbackups`, which can be some days old. The report gives its date and the reason.
 - **Safari:** macOS lets an app read Safari's folder only with Full Disk Access.
 
@@ -79,9 +79,9 @@ Visits and downloads export to CSV, JSON or HTML. The file extension picks the f
 
 **History is private.** Get the consent of the person it belongs to. Addresses can hold search terms and links that sign their owner in. `RemoveQueryStrings` takes the query string, the fragment, and a user name and password out of every address. A token inside the path stays. Exports aren't encrypted.
 
-`GetVisits` and `GetDownloads` read one entry at a time in the order the browser stored them, so a long history needs little memory. The library works on a temporary copy that only the current user can read, and deletes it on `Dispose`. The profile isn't changed, and a running browser can go on writing. When the copy might mix two moments, the library tries again a few times and then asks for the browser to be closed.
+`GetVisits` and `GetDownloads` read one entry at a time in the order the browser stored them, so a long history needs little memory. `history.Diagnostics` then says what the reading left out, such as visits whose page the browser no longer knows. The library works on a temporary copy that only the current user can read, and deletes it on `Dispose`. The profile isn't changed, and a running browser can go on writing. When the copy might mix two moments, the library tries again a few times and then asks for the browser to be closed.
 
-| | Chrome, Edge, Brave, Chromium | Firefox | Safari |
+| | Chromium browsers | Firefox | Safari |
 | --- | --- | --- | --- |
 | File | `History` | `places.sqlite` | `History.db`, `Downloads.plist` |
 | Time, address, title, visit count | Yes | Yes | Yes |
@@ -163,7 +163,7 @@ Console.WriteLine(result.NextStep);
 
 `Apply` refuses a plan when any file it was made from has changed since, also when there was nothing to do. Plan the restore again then.
 
-**Chrome, Edge, Brave and Chromium** profiles are written directly:
+**Chromium browsers'** profiles are written directly:
 
 - The browser must be closed. A profile in use is refused.
 - The previous file stays in the profile as `Bookmarks.officeimo-<time>`, without its sync data. The new one is written beside it and swapped in, and a failure puts the previous state back. If the browser saves its bookmarks at that moment, its file stays and the restore is refused.
@@ -174,6 +174,20 @@ Console.WriteLine(result.NextStep);
 **Firefox and Safari** profiles are never changed, because Firefox keeps live bookmarks in a database and macOS protects Safari's. The restore writes `ImportFilePath` and `NextStep` says how to import it. `Merge` makes an HTML file with the bookmarks that are missing. When Firefox's current bookmarks can't be read, the file has all given bookmarks, because an older backup can still list one that was deleted since. Those Firefox already has can then end up twice, and the plan says so. `Replace` makes a Firefox backup (`.jsonlz4` or `.json`) whose restore deletes the bookmarks Firefox has. HTML import only ever adds.
 
 **Sync** can bring removed bookmarks back, remove restored ones, or copy the result to all other devices of the account. Pause it in the browser before a `Replace`. The plan always mentions this, and says so when the profile shows signs of sync.
+
+## PowerShell
+
+[PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.md) has the same features as commands:
+
+```powershell
+# On the old PC
+Get-OfficeBrowserProfile -Browser Edge | Backup-OfficeBrowserProfile -Path .\old-pc.zip
+
+# On the new PC, with Edge closed
+$target = Get-OfficeBrowserProfile -Browser Edge | Where-Object IsDefault
+Get-OfficeBrowserProfile -Path .\old-pc.zip | Get-OfficeBrowserBookmark | Merge-OfficeBrowserBookmark |
+    Restore-OfficeBrowserBookmark -Profile $target
+```
 
 ## What isn't supported
 
@@ -189,7 +203,7 @@ Chrome's own reading list and Edge workspaces aren't part of the bookmarks and a
 | --- | --- |
 | Chrome 159.0.8154.113 on Windows | Bookmarks merged and replaced in new, empty profiles, also with its encrypted bookmark storage turned on. The browser showed them, kept them after a change and a restart, and its own file was read back. Typed, linked, redirected and reloaded visits and two downloads read while it ran and after it closed. |
 | Edge 159.0.4402.78 on Windows | Bookmarks merged and replaced in new, empty profiles with an earlier version of the restore, before it checked again that the profile is unchanged. The encrypted storage options weren't tried. History wasn't checked. |
-| Brave and other Chromium browsers | Not started. They use the same file format. |
+| Brave, Opera, Vivaldi and other Chromium browsers | Not started. They use the same file format. |
 | Firefox | Not started. Tested with files made from its documented backup and HTML formats, and with databases that have its tables. |
 | Safari | Not started. Tested with property lists and HTML made from the documented format, and with a database that has its tables. |
 

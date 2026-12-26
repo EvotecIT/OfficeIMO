@@ -16,20 +16,32 @@ public sealed partial class BrowserHistory : IDisposable {
     /// <summary>The browser the history is from.</summary>
     public BrowserKind Browser { get; }
 
+    /// <summary>
+    /// What the last finished <see cref="GetVisits"/> or <see cref="GetDownloads"/> left out besides the filters, such as visits
+    /// whose page the browser no longer knows. Empty before the first one ends. An export has this in its own report.
+    /// </summary>
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; private set; } = Array.Empty<OfficeDiagnostic>();
+
     /// <summary>Reads the visits one after another, in the order the browser stored them. Synced ones can be out of order.</summary>
     /// <remarks>
     /// Only the filters of <see cref="BrowserHistoryLoadOptions"/> leave visits out, and the rare entry whose page the browser no
-    /// longer knows. A save reports how many of those there are.
+    /// longer knows. <see cref="Diagnostics"/> says how many of those there were.
     /// </remarks>
     /// <param name="cancellationToken">Cancels the reading.</param>
     /// <exception cref="OfficeInvalidFileException">The database is damaged. It is thrown while the visits are read.</exception>
-    public IEnumerable<BrowserVisit> GetVisits(CancellationToken cancellationToken = default) => Visits(null, cancellationToken);
+    public IEnumerable<BrowserVisit> GetVisits(CancellationToken cancellationToken = default) {
+        var findings = new HistoryFindings();
+        return Reported(Visits(findings, cancellationToken), findings);
+    }
 
     /// <summary>Reads the download list, in the order the browser stored it.</summary>
     /// <remarks>Firefox keeps only the last download of each address.</remarks>
     /// <param name="cancellationToken">Cancels the reading.</param>
     /// <exception cref="OfficeInvalidFileException">The database is damaged. It is thrown while the downloads are read.</exception>
-    public IEnumerable<BrowserDownload> GetDownloads(CancellationToken cancellationToken = default) => Downloads(null, cancellationToken);
+    public IEnumerable<BrowserDownload> GetDownloads(CancellationToken cancellationToken = default) {
+        var findings = new HistoryFindings();
+        return Reported(Downloads(findings, cancellationToken), findings);
+    }
 
     /// <summary>Counts visits per site, the most visited first.</summary>
     /// <remarks>Visits with <see cref="BrowserVisit.IsHidden"/> and addresses without a host don't count.</remarks>
@@ -58,11 +70,16 @@ public sealed partial class BrowserHistory : IDisposable {
         _source.Dispose();
     }
 
-    internal IEnumerable<BrowserVisit> Visits(HistoryFindings? findings, CancellationToken cancellationToken) =>
-        Guarded(_source.Visits(new HistoryFilter(_options), findings ?? new HistoryFindings(), cancellationToken));
+    internal IEnumerable<BrowserVisit> Visits(HistoryFindings findings, CancellationToken cancellationToken) =>
+        Guarded(_source.Visits(new HistoryFilter(_options), findings, cancellationToken));
 
-    internal IEnumerable<BrowserDownload> Downloads(HistoryFindings? findings, CancellationToken cancellationToken) =>
-        Guarded(_source.Downloads(new HistoryFilter(_options), findings ?? new HistoryFindings(), cancellationToken));
+    internal IEnumerable<BrowserDownload> Downloads(HistoryFindings findings, CancellationToken cancellationToken) =>
+        Guarded(_source.Downloads(new HistoryFilter(_options), findings, cancellationToken));
+
+    private IEnumerable<T> Reported<T>(IEnumerable<T> items, HistoryFindings findings) {
+        foreach (T item in items) yield return item;
+        Diagnostics = findings.Diagnostics.ToArray();
+    }
 
     // Damage shows up while rows are read, long after the profile was opened.
     private IEnumerable<T> Guarded<T>(IEnumerable<T> items) {

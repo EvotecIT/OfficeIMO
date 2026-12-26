@@ -16,6 +16,9 @@ internal static class BrowserProfileFolders {
             BrowserKind.Edge => InSystem("Microsoft/Edge/User Data", "Microsoft Edge", ".config/microsoft-edge"),
             BrowserKind.Brave => InSystem("BraveSoftware/Brave-Browser/User Data", "BraveSoftware/Brave-Browser", ".config/BraveSoftware/Brave-Browser"),
             BrowserKind.Chromium => InSystem("Chromium/User Data", "Chromium", ".config/chromium"),
+            BrowserKind.Vivaldi => InSystem("Vivaldi/User Data", "Vivaldi", ".config/vivaldi"),
+            BrowserKind.Opera when windows => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Parts("Opera Software/Opera Stable")),
+            BrowserKind.Opera => InSystem(string.Empty, "com.operasoftware.Opera", ".config/opera"),
             BrowserKind.Firefox when windows => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Parts("Mozilla/Firefox")),
             BrowserKind.Firefox => InSystem(string.Empty, "Firefox", ".mozilla/firefox"),
             BrowserKind.Safari => mac ? Path.Combine(home, "Library", "Safari") : null,
@@ -58,11 +61,13 @@ internal static class BrowserProfileFolders {
         || Directory.Exists(Path.Combine(folder, FirefoxStore.Backups));
 
     private static BrowserKind ChromiumKind(string folder) {
-        string path = folder.Replace('\\', '/');
+        string path = folder.Replace('\\', '/') + "/";
         bool Contains(string part) => path.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0;
         return Contains("/Google/Chrome") || Contains("/google-chrome") ? BrowserKind.Chrome
             : Contains("/Microsoft/Edge") || Contains("/Microsoft Edge") || Contains("/microsoft-edge") ? BrowserKind.Edge
-            : Contains("/BraveSoftware/") ? BrowserKind.Brave : BrowserKind.Chromium;
+            : Contains("/BraveSoftware/") ? BrowserKind.Brave
+            : Contains("/Opera Software/Opera Stable/") || Contains("/com.operasoftware.Opera/") || Contains("/.config/opera/") ? BrowserKind.Opera
+            : Contains("/Vivaldi/") ? BrowserKind.Vivaldi : BrowserKind.Chromium;
     }
 
     private static IReadOnlyList<BrowserProfile> Chromium(string data, CancellationToken cancellationToken) {

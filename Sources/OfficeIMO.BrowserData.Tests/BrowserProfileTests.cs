@@ -31,6 +31,8 @@ public sealed class BrowserProfileTests {
     [InlineData(BrowserKind.Edge, "AppData/Local/Microsoft/Edge/User Data", "Library/Application Support/Microsoft Edge", ".config/microsoft-edge")]
     [InlineData(BrowserKind.Firefox, "AppData/Roaming/Mozilla/Firefox", "Library/Application Support/Firefox", ".mozilla/firefox")]
     [InlineData(BrowserKind.Safari, null, "Library/Safari", null)]
+    [InlineData(BrowserKind.Opera, "AppData/Roaming/Opera Software/Opera Stable", "Library/Application Support/com.operasoftware.Opera", ".config/opera")]
+    [InlineData(BrowserKind.Vivaldi, "AppData/Local/Vivaldi/User Data", "Library/Application Support/Vivaldi", ".config/vivaldi")]
     public void DefaultFoldersAreTheDocumentedOnes(BrowserKind browser, string? windows, string mac, string? linux) {
         string? expected = OperatingSystemIsWindows ? windows : System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX) ? mac : linux;
         string? actual = BrowserProfile.GetDefaultFolder(browser)?.Replace('\\', '/');
@@ -53,6 +55,28 @@ public sealed class BrowserProfileTests {
         Assert.Throws<FileNotFoundException>(() => profiles[1].LoadBookmarks());
         Assert.Empty(BrowserProfile.Find(folder.Root));
         Assert.Throws<DirectoryNotFoundException>(() => BrowserProfile.Find(folder.At("missing")));
+    }
+
+    [Theory]
+    [InlineData("Roaming/Opera Software/Opera Stable", BrowserKind.Opera)]
+    [InlineData("Application Support/com.operasoftware.Opera", BrowserKind.Opera)]
+    [InlineData(".config/opera", BrowserKind.Opera)]
+    [InlineData("Local/Vivaldi/User Data", BrowserKind.Vivaldi)]
+    [InlineData(".config/vivaldi", BrowserKind.Vivaldi)]
+    [InlineData("Roaming/Opera Software/Opera GX Stable", BrowserKind.Chromium)]
+    [InlineData("Copied/operations", BrowserKind.Chromium)]
+    public void OperaAndVivaldiAreNamedByTheirFolder(string name, BrowserKind expected) {
+        using var folder = new TemporaryFolder();
+        Assert.All(BrowserProfile.Find(DataFolder(folder, name)), profile => Assert.Equal(expected, profile.Browser));
+
+        // Opera can also keep its only profile in the data folder itself.
+        folder.Write("single/" + name + "/Local State", "{}");
+        folder.Write("single/" + name + "/Bookmarks", Chrome);
+        BrowserProfile single = Assert.Single(BrowserProfile.Find(folder.At("single/" + name)));
+        Assert.Equal((expected, true, 4), (single.Browser, single.IsDefault, single.LoadBookmarks().GetBookmarks().Count));
+
+        // A backup stores the browser by name.
+        Assert.Equal(expected, Assert.Single(BrowserBackup.Create(new[] { single }, folder.At("backup.zip")).Profiles).Browser);
     }
 
     [Fact]

@@ -6,7 +6,7 @@ internal sealed class ChromiumStore : BookmarkStore {
     // Newer versions keep these next to the plain files or instead of them. They are renamed during a restore and never opened.
     internal const string EncryptedBookmarks = "EncryptedBookmarks2", EncryptedAccountBookmarks = "EncryptedAccountBookmarks2";
 
-    private const string ImportStep = "Open the browser's import settings (chrome://settings/importData, or edge://settings/profiles/importBrowsingData in Edge), choose the bookmarks HTML file, and pick this file.";
+    private const string ImportStep = "Open the browser's import settings (chrome://settings/importData, or edge://settings/profiles/importBrowsingData in Edge, or File > Import in Vivaldi), choose the bookmarks HTML file, and pick this file.";
 
     /// <summary>Runs after the last look at the profile and before the file is replaced; tests use it to write to the profile there.</summary>
     internal static readonly AsyncLocal<Action?> ReplaceStartingForTests = new();
