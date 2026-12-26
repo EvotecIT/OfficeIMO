@@ -4,8 +4,13 @@ Open work for ODT, ODS, ODP and Draw files. The [OpenDocument guide](../officeim
 
 ## Text, spreadsheets and presentations
 
-- **More real-world files**: Check ODT, ODS and ODP conversion with files from several producers that use nested styled tables and lists, multilingual text, charts, page and slide layout, and annotations. Compare content and rendered pages; strict conversion must report every unsupported structure.
-- **PDF export**: Improve inherited styles, page and master layout, advanced drawings, charts, media poster frames, nested inline content and page breaks, compared with pages produced by office suites.
+- **Text boxes and drawings in ODT**: Convert text boxes to Word text boxes at their own place instead of text and pictures in the line, and carry over shapes and charts.
+- **ODT pages**: Give the pages after the first one their own paper size when a page style hands over to another, start endnotes on a page of their own, and move a picture that does not fit to the next page.
+- **ODT lists and tables**: Match list numbering with very high start values, item overrides and levels that restart under a parent list, and the width of nested and narrow tables.
+- **ODS charts**: Convert stock, bubble and add-in charts, charts that mix series kinds, and charts whose value cells are empty.
+- **ODS cell and header text**: Write dates in the language of the cell, percentages without their sign, the file name in headers, and the text of custom shapes.
+- **Presentations to PDF**: Close the remaining text differences of ODP files, and draw media poster frames and advanced drawings.
+- **Damaged and unusual files**: Open packages with duplicate parts, a missing media type or template types under a document name when their content is safe to read, and print sheets above the cell limit of the PDF export in parts.
 - **Speed and memory**: Measure style-heavy documents, wide and repeated tables, formula chains and bounded Reader extraction on Windows, Linux and macOS, including memory outside .NET. Assess streaming package output before adopting a new writer.
 
 ## Draw diagrams and shapes
