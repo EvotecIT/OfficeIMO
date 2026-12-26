@@ -64,28 +64,38 @@ namespace OfficeIMO.Excel.Pdf {
                 return width;
             }
 
-            private double Measure(IReadOnlyList<CellTextPart> parts, int start, int end) {
+            /// <summary>The position in the whole text at which each part starts.</summary>
+            private static int[] GetPartStarts(IReadOnlyList<CellTextPart> parts) {
+                var starts = new int[parts.Count];
+                for (int index = 1; index < starts.Length; index++) starts[index] = starts[index - 1] + parts[index - 1].Text.Length;
+                return starts;
+            }
+
+            /// <summary>The part that holds a position, so that a cell of many small parts isn't read from its start each time.</summary>
+            private static int FindPart(int[] starts, int position) {
+                int index = Array.BinarySearch(starts, position);
+                return index >= 0 ? index : Math.Max(0, ~index - 1);
+            }
+
+            private double Measure(IReadOnlyList<CellTextPart> parts, int[] starts, int start, int end) {
                 double width = 0D;
-                int position = 0;
-                foreach (CellTextPart part in parts) {
-                    int from = Math.Max(start, position), to = Math.Min(end, position + part.Text.Length);
-                    if (to > from) width += Measure(part.Text.Substring(from - position, to - from), part.Style);
-                    position += part.Text.Length;
+                for (int index = FindPart(starts, start); index < starts.Length && starts[index] < end; index++) {
+                    CellTextPart part = parts[index];
+                    int from = Math.Max(start, starts[index]), to = Math.Min(end, starts[index] + part.Text.Length);
+                    if (to > from) width += Measure(part.Text.Substring(from - starts[index], to - from), part.Style);
                 }
                 return width;
             }
 
             /// <summary>The line height for the largest font in the text.</summary>
-            public double GetLineHeight(IReadOnlyList<CellTextPart> parts) => GetLineHeight(parts, 0, int.MaxValue);
+            public double GetLineHeight(IReadOnlyList<CellTextPart> parts) => GetLineHeight(parts, GetPartStarts(parts), 0, int.MaxValue);
 
-            private double GetLineHeight(IReadOnlyList<CellTextPart> parts, int start, int end) {
+            private double GetLineHeight(IReadOnlyList<CellTextPart> parts, int[] starts, int start, int end) {
                 double size = 0D;
-                int position = 0;
-                foreach (CellTextPart part in parts) {
-                    // An empty line has the font of the text it is in.
-                    if (Math.Max(end, start + 1L) > position && position + part.Text.Length > start) size = Math.Max(size, GetFontSize(part.Style));
-                    position += part.Text.Length;
-                }
+                // An empty line has the font of the text it is in.
+                long last = Math.Max(end, start + 1L);
+                for (int index = FindPart(starts, start); index < starts.Length && starts[index] < last; index++)
+                    if (starts[index] + parts[index].Text.Length > start) size = Math.Max(size, GetFontSize(parts[index].Style));
                 if (size == 0D) size = parts.Count == 0 ? DefaultFontSize : GetFontSize(parts[parts.Count - 1].Style);
                 // The table the text is painted with keeps every line at least as high as its own font.
                 return Math.Max(GetLineHeight(size), DefaultFontSize);
@@ -94,10 +104,11 @@ namespace OfficeIMO.Excel.Pdf {
             /// <summary>The width of the widest line and the height of all lines, which break only where the text does.</summary>
             public (double Width, double Height) MeasureLines(IReadOnlyList<CellTextPart> source) {
                 CellTextPart[] parts = NormalizeLineBreaks(source);
+                int[] starts = GetPartStarts(parts);
                 double width = 0D;
                 int start = 0;
                 foreach (string line in string.Concat(parts.Select(part => part.Text)).Split('\n')) {
-                    width = Math.Max(width, Measure(parts, start, start + line.Length));
+                    width = Math.Max(width, Measure(parts, starts, start, start + line.Length));
                     start += line.Length + 1;
                 }
                 return (width, GetWrappedHeight(parts, double.MaxValue));
@@ -107,12 +118,12 @@ namespace OfficeIMO.Excel.Pdf {
                 source.Select(part => new CellTextPart(part.Text.Replace("\r\n", "\n").Replace('\r', '\n'), part.Style)).ToArray();
 
             /// <summary>Where a line of a long word ends: after as many characters as fit, and at least one.</summary>
-            private int GetBrokenLineEnd(IReadOnlyList<CellTextPart> parts, string text, int start, int wordEnd, double width, out double used) {
+            private int GetBrokenLineEnd(IReadOnlyList<CellTextPart> parts, int[] starts, string text, int start, int wordEnd, double width, out double used) {
                 used = 0D;
                 int end = start;
                 while (end < wordEnd) {
                     int next = end + (char.IsHighSurrogate(text[end]) && end + 1 < wordEnd ? 2 : 1);
-                    double character = Measure(parts, end, next);
+                    double character = Measure(parts, starts, end, next);
                     if (used + character > width && end > start) break;
                     used += character;
                     end = next;
@@ -123,6 +134,7 @@ namespace OfficeIMO.Excel.Pdf {
             /// <summary>The height of the lines Excel's word wrap produces for a width in points.</summary>
             public double GetWrappedHeight(IReadOnlyList<CellTextPart> source, double width) {
                 CellTextPart[] parts = NormalizeLineBreaks(source);
+                int[] starts = GetPartStarts(parts);
                 string text = parts.Length == 1 ? parts[0].Text : string.Concat(parts.Select(part => part.Text));
                 double height = 0D;
                 int paragraph = 0;
@@ -135,15 +147,15 @@ namespace OfficeIMO.Excel.Pdf {
                     while (true) {
                         int wordEnd = text.IndexOf(' ', word, paragraphEnd - word);
                         if (wordEnd < 0) wordEnd = paragraphEnd;
-                        double wordWidth = Measure(parts, word, wordEnd);
+                        double wordWidth = Measure(parts, starts, word, wordEnd);
                         if (word == lineStart) {
                             lineWidth = wordWidth;
                         } else {
-                            double space = Measure(parts, word - 1, word);
+                            double space = Measure(parts, starts, word - 1, word);
                             if (lineWidth + space + wordWidth <= width) {
                                 lineWidth += space + wordWidth;
                             } else {
-                                height += GetLineHeight(parts, lineStart, word - 1);
+                                height += GetLineHeight(parts, starts, lineStart, word - 1);
                                 lineStart = word;
                                 lineWidth = wordWidth;
                             }
@@ -152,8 +164,8 @@ namespace OfficeIMO.Excel.Pdf {
                         // A word longer than the cell starts its own line and breaks between characters.
                         if (lineWidth > width && width > 0D && lineStart >= word) {
                             int lineEnd;
-                            while ((lineEnd = GetBrokenLineEnd(parts, text, lineStart, wordEnd, width, out lineWidth)) < wordEnd) {
-                                height += GetLineHeight(parts, lineStart, lineEnd);
+                            while ((lineEnd = GetBrokenLineEnd(parts, starts, text, lineStart, wordEnd, width, out lineWidth)) < wordEnd) {
+                                height += GetLineHeight(parts, starts, lineStart, lineEnd);
                                 lineStart = lineEnd;
                             }
                         }
@@ -162,7 +174,7 @@ namespace OfficeIMO.Excel.Pdf {
                         word = wordEnd + 1;
                     }
 
-                    height += GetLineHeight(parts, lineStart, paragraphEnd);
+                    height += GetLineHeight(parts, starts, lineStart, paragraphEnd);
                     if (paragraphEnd == text.Length) return height;
                     paragraph = paragraphEnd + 1;
                 }
