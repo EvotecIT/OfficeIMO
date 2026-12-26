@@ -127,8 +127,7 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
             ListItemRareState rare = _rare!;
             List<ParagraphBlock>? blocks = rare.AdditionalParagraphBlocks;
             if (blocks == null || blocks.Count != additionalParagraphCount || !ReferenceEquals(blocks[index].Inlines, rare.AdditionalParagraphs![index])) {
-                SyncAdditionalParagraphBlocks();
-                blocks = rare.AdditionalParagraphBlocks!;
+                blocks = SyncAdditionalParagraphBlocks();
             }
 
             return blocks[index];
@@ -523,8 +522,7 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
     // returned while it still matches the item, and otherwise a finished one takes its place.
     private List<ParagraphBlock> ReadParagraphBlocks() {
         ListItemRareState rare = Rare;
-        SyncAdditionalParagraphBlocks();
-        List<ParagraphBlock> additional = rare.AdditionalParagraphBlocks!;
+        List<ParagraphBlock> additional = SyncAdditionalParagraphBlocks();
         int lead = IncludesLeadParagraphBlock ? 1 : 0;
         List<ParagraphBlock>? current = rare.ParagraphBlocks;
         if (current != null && current.Count == lead + additional.Count && (lead == 0 || ReferenceEquals(current[0], _leadParagraphBlock))) {
@@ -556,26 +554,24 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
         return blocks;
     }
 
-    private void SyncAdditionalParagraphBlocks() {
+    // The lock gives readers on several threads the same block for a paragraph. A list in use is replaced, not changed.
+    private List<ParagraphBlock> SyncAdditionalParagraphBlocks() {
         ListItemRareState rare = Rare;
-        rare.AdditionalParagraphBlocks ??= new List<ParagraphBlock>();
-        int additionalParagraphCount = rare.AdditionalParagraphs?.Count ?? 0;
-        while (rare.AdditionalParagraphBlocks.Count > additionalParagraphCount) {
-            rare.AdditionalParagraphBlocks.RemoveAt(rare.AdditionalParagraphBlocks.Count - 1);
-        }
+        lock (rare) {
+            int count = rare.AdditionalParagraphs?.Count ?? 0;
+            List<ParagraphBlock>? current = rare.AdditionalParagraphBlocks;
+            int same = 0;
+            while (current != null && same < count && same < current.Count && ReferenceEquals(current[same].Inlines, rare.AdditionalParagraphs![same])) same++;
+            if (current != null && same == count && current.Count == count) return current;
 
-        for (int i = 0; i < additionalParagraphCount; i++) {
-            var paragraph = rare.AdditionalParagraphs![i] ?? new InlineSequence();
-            if (i < rare.AdditionalParagraphBlocks.Count && ReferenceEquals(rare.AdditionalParagraphBlocks[i].Inlines, paragraph)) {
-                continue;
+            var blocks = new List<ParagraphBlock>(count);
+            for (int i = 0; i < count; i++) {
+                InlineSequence paragraph = rare.AdditionalParagraphs![i] ?? new InlineSequence();
+                blocks.Add(current != null && i < current.Count && ReferenceEquals(current[i].Inlines, paragraph) ? current[i] : new ParagraphBlock(paragraph));
             }
 
-            var block = new ParagraphBlock(paragraph);
-            if (i < rare.AdditionalParagraphBlocks.Count) {
-                rare.AdditionalParagraphBlocks[i] = block;
-            } else {
-                rare.AdditionalParagraphBlocks.Add(block);
-            }
+            rare.AdditionalParagraphBlocks = blocks;
+            return blocks;
         }
     }
 

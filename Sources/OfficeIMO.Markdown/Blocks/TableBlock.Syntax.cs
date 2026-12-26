@@ -73,48 +73,37 @@ public sealed partial class TableBlock {
         return rows;
     }
 
-    internal int ComputeContentSignature() {
-        unchecked {
-            int hash = 17;
-            hash = (hash * 31) + Headers.Count;
-            for (int i = 0; i < Headers.Count; i++) {
-                hash = (hash * 31) + HashText(Headers[i]);
-            }
+    /// <summary>Tells whether the text of a cell was changed since its content was parsed or built.</summary>
+    internal ulong ComputeContentSignature() {
+        ulong hash = MixSignature(17, (ulong)Headers.Count);
+        for (int i = 0; i < Headers.Count; i++) hash = MixSignature(hash, Headers[i]);
 
-            hash = (hash * 31) + Rows.Count;
-            for (int rowIndex = 0; rowIndex < Rows.Count; rowIndex++) {
-                var row = Rows[rowIndex];
-                hash = (hash * 31) + (row?.Count ?? -1);
-                if (row == null) {
-                    continue;
-                }
-
-                for (int cellIndex = 0; cellIndex < row.Count; cellIndex++) {
-                    hash = (hash * 31) + HashText(row[cellIndex]);
-                }
-            }
-
-            return hash;
+        hash = MixSignature(hash, (ulong)Rows.Count);
+        for (int rowIndex = 0; rowIndex < Rows.Count; rowIndex++) {
+            var row = Rows[rowIndex];
+            hash = MixSignature(hash, row == null ? ulong.MaxValue : (ulong)row.Count);
+            for (int cellIndex = 0; row != null && cellIndex < row.Count; cellIndex++) hash = MixSignature(hash, row[cellIndex]);
         }
+
+        return hash;
     }
 
-    // Only tells whether the text of a cell was changed, so it needs no protection against chosen collisions.
-    private static int HashText(string? text) {
-        if (string.IsNullOrEmpty(text)) return 0;
+    private static ulong MixSignature(ulong hash, string? text) {
+        ReadOnlySpan<char> rest = text.AsSpan();
+        hash = MixSignature(hash, (ulong)rest.Length);
+        ReadOnlySpan<ulong> blocks = System.Runtime.InteropServices.MemoryMarshal.Cast<char, ulong>(rest);
+        for (int i = 0; i < blocks.Length; i++) hash = MixSignature(hash, blocks[i]);
+        if ((rest.Length & 3) == 0) return hash;
 
-        unchecked {
-            ulong hash = (ulong)text!.Length;
-            ReadOnlySpan<char> rest = text.AsSpan();
-            ReadOnlySpan<ulong> blocks = System.Runtime.InteropServices.MemoryMarshal.Cast<char, ulong>(rest);
-            for (int i = 0; i < blocks.Length; i++) {
-                hash = (hash ^ blocks[i]) * 0x9E3779B97F4A7C15UL;
-                hash ^= hash >> 32;
-            }
+        ulong last = 0;
+        for (int i = blocks.Length * 4; i < rest.Length; i++) last = (last << 16) | rest[i];
+        return MixSignature(hash, last);
+    }
 
-            for (int i = blocks.Length * 4; i < rest.Length; i++) hash = (hash ^ rest[i]) * 0x100000001B3UL;
-            // The upper half of a product depends on every bit of the hash; folding again would undo the last fold.
-            return (int)((hash * 0x9E3779B97F4A7C15UL) >> 32);
-        }
+    // Each step can be reversed, so a change in one value always changes the result.
+    private static ulong MixSignature(ulong hash, ulong value) {
+        hash = unchecked((hash ^ value) * 0x9E3779B97F4A7C15UL);
+        return hash ^ (hash >> 32);
     }
 
     internal static bool TryConsumeBreakTag(string value, int index, out int consumed) {

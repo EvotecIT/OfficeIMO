@@ -241,6 +241,7 @@ public sealed class Markdown_Reader_Deferred_Source_Tests {
     [InlineData("abcdefgh", "abcdefxy")]
     [InlineData("abcde", "abcdf")]
     [InlineData("abcd", "xycd")]
+    [InlineData("111684", "164500")]
     public void Table_Cell_Edited_After_It_Was_Read_Shows_The_New_Text(string before, string after) {
         var document = MarkdownDocument.Parse($"| h |\n| --- |\n| {before} |\n");
         var table = Assert.IsType<TableBlock>(Assert.Single(document.Blocks));
