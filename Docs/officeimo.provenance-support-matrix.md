@@ -48,7 +48,7 @@ Structural inspection reports whether the carrier shape is safe to interpret or 
 | Status | Meaning |
 | --- | --- |
 | `Valid` | Everything matches and the signer leads to a supplied trust anchor or is on the allowed list |
-| `Untrusted` | Everything matches, but the supplied trust material does not cover the signer, or the timestamp that an expired certificate depends on. This is the best possible result without trust anchors |
+| `Untrusted` | Everything matches, but the supplied trust material does not cover the signer, or the timestamp that an expired certificate depends on. This is the best possible result without trust anchors or an allowed list |
 | `Invalid` | The content, an assertion or the signature was changed, the certificate breaks the C2PA rules or was revoked, or it had expired and no usable timestamp proves an earlier signing time |
 | `Indeterminate` | Something is not supported, damaged or over a limit, so there is no verdict |
 | `NotPresent` | The file has no Content Credentials |

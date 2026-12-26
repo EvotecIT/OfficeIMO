@@ -5079,7 +5079,7 @@ Behobene Defekte: {7:N0} · Nur erkannt: {8:N0}</value>
     <value>Überprüfung von Content Credentials</value>
   </data>
   <data name="Provenance.ProviderHint" xml:space="preserve">
-    <value>Studio überprüft Content Credentials (C2PA) selbst, offline und mit einem Zeitlimit von 30 Sekunden. Ohne Vertrauensanker wird auch ein echter Nachweis als nicht vertrauenswürdig gemeldet, weil sich der Unterzeichner nicht bestätigen lässt. Um stattdessen c2patool zu verwenden, geben Sie den Pfad zu einem Programm ein, dem Sie vertrauen. Einstellungen gelten für diese Sitzung.</value>
+    <value>Studio überprüft Content Credentials (C2PA) selbst, offline und mit einem Zeitlimit von 30 Sekunden. Ohne Vertrauensanker oder Liste zugelassener Zertifikate wird auch ein echter Nachweis als nicht vertrauenswürdig gemeldet, weil sich der Unterzeichner nicht bestätigen lässt. Um stattdessen c2patool zu verwenden, geben Sie den Pfad zu einem Programm ein, dem Sie vertrauen. Einstellungen gelten für diese Sitzung.</value>
   </data>
   <data name="Provenance.ToolPath" xml:space="preserve">
     <value>Pfad zur c2patool-Programmdatei (optional)</value>

@@ -62,6 +62,9 @@ public sealed class OfficeC2paVerifierTests : IDisposable {
         AssertResult(OfficeProvenanceVerificationStatus.Invalid, "assertion.hashedURI.mismatch", Verify(Change(file, "digitalCapture"), Authority));
         // A type that no hash covers, changed so that other readers no longer find the assertions.
         AssertResult(OfficeProvenanceVerificationStatus.Invalid, "claim.malformed", Verify(Change(file, "c2as"), Authority));
+        // A second reference to an assertion, with another hash.
+        AssertResult(OfficeProvenanceVerificationStatus.Invalid, "assertion.hashedURI.mismatch", Verify(
+            new C2paTestCredential(signer) { ExtraReferences = new object[] { Reference("c2pa.assertions/c2pa.hash.data", new byte[9]) } }.SignPng(), Authority));
         // Data in the unsigned padding, and an assertion the claim does not list.
         AssertResult(OfficeProvenanceVerificationStatus.Invalid, "claimSignature.mismatch", Verify(new C2paTestCredential(signer) { FillPadding = true }.SignPng(), Authority));
         AssertResult(OfficeProvenanceVerificationStatus.Invalid, "assertion.undeclared", Verify(new C2paTestCredential(signer).SignPng(
@@ -179,17 +182,20 @@ public sealed class OfficeC2paVerifierTests : IDisposable {
 
         AssertResult(OfficeProvenanceVerificationStatus.Valid, "assertion.dataHash.match", Verify(intact, Authority));
         AssertResult(OfficeProvenanceVerificationStatus.Invalid, "ingredient.manifest.mismatch", Verify(changed, Authority));
+        // What cannot be checked in an earlier credential, and was not recorded, still counts.
+        AssertResult(OfficeProvenanceVerificationStatus.Indeterminate, "assertion.unsupported",
+            Verify(SignWithHistory(credential, 1, ("c2pa.session-keys", Map(("keys", Array.Empty<object>())))), Authority));
         OfficeProvenanceVerificationResult deep = Verify(SignWithHistory(credential, 40), Authority);
         Assert.True(deep.Status == OfficeProvenanceVerificationStatus.Indeterminate, string.Join(Environment.NewLine, deep.Findings));
     }
 
     /// <summary>Signs a PNG whose credential builds on a chain of earlier ones, oldest first in the store.</summary>
-    private static byte[] SignWithHistory(C2paTestCredential credential, int count) {
+    private static byte[] SignWithHistory(C2paTestCredential credential, int count, params (string, object)[] first) {
         int carrier = 20_000 + count * 7_000;
         byte[] store = Array.Empty<byte>();
         for (int pass = 0; pass < 2; pass++) {
             var manifests = new List<byte[]>();
-            (string, object)[] ingredient = Array.Empty<(string, object)>();
+            (string, object)[] ingredient = first;
             for (int index = 0; index <= count; index++) {
                 string label = "urn:c2pa:history-" + index;
                 byte[] manifest = credential.CreateManifest(label, ("c2pa.hash.data", Map(("alg", "sha256"), ("pad", new byte[8]),
@@ -233,6 +239,17 @@ public sealed class OfficeC2paVerifierTests : IDisposable {
 
         AssertResult(OfficeProvenanceVerificationStatus.Indeterminate, "manifest.unsupported", Verify(Pdf("/AFRelationship /C2PA_Manifest"), Authority, ".pdf"));
         Assert.Equal(OfficeProvenanceVerificationStatus.NotPresent, Verify(Pdf("/AFRelationship /Data"), Authority, ".pdf").Status);
+    }
+
+    [Fact]
+    public void Assess_LinkToCredentialOutsideTheFolder_KeepsTheRestOfTheReport() {
+        string path = Path.Combine(_directory, "page.html");
+        File.WriteAllText(path, "<html><head><link rel=\"c2pa-manifest\" href=\"../claim.c2pa\"></head><body>Text</body></html>");
+
+        OfficeProvenanceAssessmentReport report = OfficeProvenanceAssessment.InspectFile(path, verifier: new OfficeC2paVerifier());
+
+        AssertResult(OfficeProvenanceVerificationStatus.Indeterminate, "manifest.inaccessible", report.Verification!);
+        Assert.NotNull(report.TextIntegrity);
     }
 
     [Fact]

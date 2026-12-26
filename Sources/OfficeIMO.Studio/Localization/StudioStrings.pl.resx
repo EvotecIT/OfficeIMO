@@ -5079,7 +5079,7 @@ Naprawione defekty: {7:N0} · Tylko wykryte: {8:N0}</value>
     <value>Weryfikacja Content Credentials</value>
   </data>
   <data name="Provenance.ProviderHint" xml:space="preserve">
-    <value>Studio samo weryfikuje Content Credentials (C2PA), offline i z limitem 30 sekund. Bez kotwic zaufania nawet autentyczne poświadczenie jest oznaczane jako niezaufane, bo nie można potwierdzić, kto je podpisał. Aby zamiast tego użyć c2patool, podaj ścieżkę do kopii, której ufasz. Ustawienia obowiązują w tej sesji.</value>
+    <value>Studio samo weryfikuje Content Credentials (C2PA), offline i z limitem 30 sekund. Bez kotwic zaufania lub listy dozwolonych certyfikatów nawet autentyczne poświadczenie jest oznaczane jako niezaufane, bo nie można potwierdzić, kto je podpisał. Aby zamiast tego użyć c2patool, podaj ścieżkę do kopii, której ufasz. Ustawienia obowiązują w tej sesji.</value>
   </data>
   <data name="Provenance.ToolPath" xml:space="preserve">
     <value>Ścieżka pliku wykonywalnego c2patool (opcjonalnie)</value>

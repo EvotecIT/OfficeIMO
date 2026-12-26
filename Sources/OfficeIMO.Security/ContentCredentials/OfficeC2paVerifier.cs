@@ -16,7 +16,7 @@ namespace OfficeIMO.Security;
 /// <para>Anything the verifier does not support or that exceeds its limits is
 /// <see cref="OfficeProvenanceVerificationStatus.Indeterminate"/>, never valid. It never uses the network.</para>
 /// </remarks>
-public sealed class OfficeC2paVerifier : IOfficeProvenanceVerifier {
+public sealed class OfficeC2paVerifier : IOfficeProvenanceVerifier, IOfficeSelfContainedProvenanceVerifier {
     /// <inheritdoc />
     public string Name => "OfficeIMO";
 
@@ -73,7 +73,7 @@ public sealed class OfficeC2paVerifier : IOfficeProvenanceVerifier {
         var budget = new C2paWorkBudget(cancellationToken);
         C2paStore? store = C2paStore.TryRead(carrier.Store, budget);
         if (store == null) {
-            findings.Failure("manifest.malformed", "The Content Credentials in this file cannot be read.");
+            findings.Unverified("manifest.malformed", "The Content Credentials in this file cannot be read.");
             return Conclude(findings);
         }
         for (int index = store.Root.End; index < carrier.Store.Length; index++) {

@@ -49,7 +49,7 @@ internal sealed class C2paClaimSignature {
         if (signatureBox is not OfficeCborTag { Tag: CoseSign1Tag, Value: List<object?> { Count: 4 } parts } ||
             parts[0] is not byte[] protectedBytes || parts[1] is not Dictionary<object, object?> unprotected ||
             parts[2] != null || parts[3] is not byte[] signature ||
-            !OfficeCborReader.TryDecode(protectedBytes, 0, protectedBytes.Length, out object? decoded) ||
+            !C2paCbor.TryDecode(protectedBytes, 0, protectedBytes.Length, out object? decoded) ||
             decoded is not Dictionary<object, object?> protectedHeader) {
             _findings.Failure("claimSignature.mismatch", "The claim signature is not a readable detached COSE signature.");
             return;

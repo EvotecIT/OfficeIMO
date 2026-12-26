@@ -5079,7 +5079,7 @@ Défauts récupérés : {7:N0} · Seulement détectés : {8:N0}</value>
     <value>Vérification des Content Credentials</value>
   </data>
   <data name="Provenance.ProviderHint" xml:space="preserve">
-    <value>Studio vérifie lui-même les Content Credentials (C2PA), hors ligne et en 30 secondes au maximum. Sans ancres de confiance, un certificat d’authenticité véritable est signalé comme non approuvé, car son signataire ne peut pas être confirmé. Pour utiliser c2patool à la place, saisissez le chemin d’une copie de confiance. Les paramètres s’appliquent à cette session.</value>
+    <value>Studio vérifie lui-même les Content Credentials (C2PA), hors ligne et en 30 secondes au maximum. Sans ancres de confiance ni liste de certificats autorisés, un certificat d’authenticité véritable est signalé comme non approuvé, car son signataire ne peut pas être confirmé. Pour utiliser c2patool à la place, saisissez le chemin d’une copie de confiance. Les paramètres s’appliquent à cette session.</value>
   </data>
   <data name="Provenance.ToolPath" xml:space="preserve">
     <value>Chemin de l’exécutable c2patool (facultatif)</value>

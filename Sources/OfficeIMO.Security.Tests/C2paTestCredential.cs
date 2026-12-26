@@ -165,6 +165,9 @@ internal sealed class C2paTestCredential {
         return InsertPng(store);
     }
 
+    /// <summary>References the claim lists in addition to those of its assertions.</summary>
+    internal object[] ExtraReferences { get; set; } = Array.Empty<object>();
+
     internal string NextLabel() => "urn:c2pa:test-" + ++_labels;
 
     internal static byte[] InsertPng(byte[] store) =>
@@ -178,7 +181,7 @@ internal sealed class C2paTestCredential {
         assertions.AddRange(more);
         List<(string Label, byte[] Box)> boxes = assertions.Select(item => (item.Label, Box: Box("cbor", item.Label, Content(item.Value)))).ToList();
         byte[] claim = Cbor(Map(("instanceID", "xmp:iid:test"), ("alg", "sha256"), ("claim_generator_info", Map(("name", "Test"))),
-            ("signature", "self#jumbf=c2pa.signature"), ("created_assertions", boxes.Select(item => (object)Reference("c2pa.assertions/" + item.Label, item.Box)).ToArray())));
+            ("signature", "self#jumbf=c2pa.signature"), ("created_assertions", boxes.Select(item => (object)Reference("c2pa.assertions/" + item.Label, item.Box)).Concat(ExtraReferences).ToArray())));
         return Box("c2ma", label, Box("c2as", "c2pa.assertions", boxes.Select(item => item.Box).ToArray()),
             Box("c2cl", "c2pa.claim.v2", ContentBytes(claim)), Box("c2cs", "c2pa.signature", ContentBytes(SignClaim(claim))));
     }

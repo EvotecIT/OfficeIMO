@@ -61,7 +61,7 @@ internal static partial class OfficeProvenanceTiff {
                 string location = $"TIFF/IFD[{ifdIndex}]/0xCD41@{entry.Offset}";
                 context.Add(new OfficeProvenanceEvidence(OfficeProvenanceCarrierKind.C2paManifest, location, valid, entry.Count > long.MaxValue ? long.MaxValue : (long)entry.Count)
                     .WithManifest(valid ? OfficeC2paManifestStore.TryDescribe(data, payloadOffset, payloadLength) : null)
-                    .WithStore(options.CaptureC2paStores && entry.Type == UndefinedType &&
+                    .WithStore(options.CaptureC2paStores && reachableC2paCount == 1 && entry.Type == UndefinedType &&
                         TryGetPayload(data, entry, options.MaxManifestBytes, out int storeOffset, out int storeLength)
                         ? OfficeC2paStoreLocation.Create(options, data, storeOffset, storeLength, storeOffset, storeLength) : null));
                 if (ifdIndex != 0) context.Diagnostics.Add($"The C2PA TIFF tag at IFD {ifdIndex} is not in the primary IFD.");

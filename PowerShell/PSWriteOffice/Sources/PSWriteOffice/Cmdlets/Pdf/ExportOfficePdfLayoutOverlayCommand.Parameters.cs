@@ -22,7 +22,7 @@ public sealed partial class ExportOfficePdfLayoutOverlayCommand {
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "LiteralPathDirectory")]
     public int Page { get; set; } = 1;
-    /// <summary>Format setting.</summary>
+    /// <summary>Image format of the overlay: Png or Svg. Other formats are not supported.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "LiteralPath")]

@@ -13,6 +13,7 @@ internal sealed class C2paCarrier {
     // The box that carries Content Credentials in HEIC, AVIF and MP4 files.
     private static readonly byte[] IsoMediaUuid = { 0xD8, 0xFE, 0xC3, 0xD6, 0x1B, 0x0E, 0x48, 0x3C, 0x92, 0x97, 0x58, 0x28, 0x87, 0x7E, 0xC4, 0x81 };
     private const int MaximumCandidates = 4096;
+    private const int MaximumPrefixLength = 256;
     private const int MaximumExpandedBytes = 256 * 1024 * 1024;
 
     private C2paCarrier(byte[] store, int offset, int length) {
@@ -74,7 +75,7 @@ internal sealed class C2paCarrier {
         }
         OfficeProvenanceEvidence evidence = own[0];
         if (evidence.Store == null) {
-            findings.Failure("manifest.malformed", "The Content Credentials in this file cannot be read.");
+            findings.Unverified("manifest.malformed", "The Content Credentials in this file cannot be read.");
             return null;
         }
         return report.Format == OfficeProvenanceAssetFormat.ZipPackage
@@ -105,6 +106,7 @@ internal sealed class C2paCarrier {
     private static List<(int Offset, int Length, byte[] Store)> FindPdfStores(byte[] data) {
         byte[] type = Encoding.ASCII.GetBytes("jumb"), keyword = Encoding.ASCII.GetBytes("stream"), end = Encoding.ASCII.GetBytes("endstream");
         var stores = new List<(int, int, byte[])>();
+        int zeroStart = 0, zeroEnd = 0; // The last run of padding, so stores that end in the same one do not read it again.
         for (int found = IndexOf(data, type, 4); found >= 0; found = IndexOf(data, type, found + 1)) {
             int offset = found - 4, before = offset;
             if (before > 0 && data[before - 1] == '\n') before--;
@@ -112,8 +114,11 @@ internal sealed class C2paCarrier {
             if (before == offset || before < keyword.Length || !Matches(data, keyword, before - keyword.Length) ||
                 !OfficeC2paManifestStore.TryOpenSuperbox(data, offset, data.Length - offset, out _, out string label, out _, out int storeEnd) ||
                 label != "c2pa" || OfficeProvenanceBinary.ReadUInt32(data, offset, littleEndian: false) == 0) continue;
-            int regionEnd = storeEnd;
-            while (regionEnd < data.Length && data[regionEnd] == 0) regionEnd++;
+            if (storeEnd < zeroStart || storeEnd > zeroEnd) {
+                zeroStart = zeroEnd = storeEnd;
+                while (zeroEnd < data.Length && data[zeroEnd] == 0) zeroEnd++;
+            }
+            int regionEnd = zeroEnd;
             int after = regionEnd;
             if (after < data.Length && data[after] == '\r') after++;
             if (after < data.Length && data[after] == '\n') after++;
@@ -181,16 +186,17 @@ internal sealed class C2paCarrier {
     private static List<(int Offset, int Length, byte[] Store)> FindSvgStores(byte[] data) {
         byte[] name = Encoding.ASCII.GetBytes("manifest");
         var stores = new List<(int, int, byte[])>();
-        int candidates = 0;
-        for (int found = IndexOf(data, name, 1); found >= 0; found = IndexOf(data, name, found + name.Length)) {
+        int candidates = 0, next;
+        for (int found = IndexOf(data, name, 1); found >= 0; found = IndexOf(data, name, next)) {
+            next = found + name.Length;
             if (++candidates > MaximumCandidates) throw new C2paLimitException("The SVG file contains too many elements that could hold a credential.");
             // Only the name of an opening tag counts, not the same word in a namespace or another attribute.
             int open = found - 1;
-            if (data[open] == ':') while (open > 0 && data[open] is not ((byte)'<' or (byte)'>' or (byte)'"' or (byte)'\'' or (byte)'=' or <= (byte)' ')) open--;
-            int start = Array.IndexOf(data, (byte)'>', found);
-            if (data[open] != '<' || data[open + 1] == '/' || start < 0 || data[found + name.Length] is not ((byte)'>' or <= (byte)' ')) continue;
-            int end = Array.IndexOf(data, (byte)'<', ++start);
-            if (end < 0) continue;
+            if (data[open] == ':') while (open > 0 && found - open < MaximumPrefixLength && data[open] is not ((byte)'<' or (byte)'>' or (byte)'"' or (byte)'\'' or (byte)'=' or <= (byte)' ')) open--;
+            if (data[open] != '<' || next >= data.Length || data[next] is not ((byte)'>' or <= (byte)' ')) continue;
+            int start = Array.IndexOf(data, (byte)'>', next) + 1, end = start == 0 ? -1 : Array.IndexOf(data, (byte)'<', start);
+            if (end < 0) break;
+            next = end;
             byte[] store;
             try {
                 store = Convert.FromBase64String(Encoding.ASCII.GetString(data, start, end - start));

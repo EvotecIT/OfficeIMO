@@ -20,6 +20,7 @@ internal sealed class C2paManifestValidator {
     private readonly HashSet<string> _redactedManifests = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<byte[]>> _timestamps = new(StringComparer.Ordinal);
     private readonly List<byte[]> _ocspResponses = new();
+    private readonly Dictionary<string, HashSet<string>> _ingredients = new(StringComparer.Ordinal);
     private readonly Dictionary<string, C2paManifest?> _lineage = new(StringComparer.Ordinal);
     private readonly Dictionary<string, C2paFindings> _validated = new(StringComparer.Ordinal);
     private readonly HashSet<string> _open = new(StringComparer.Ordinal);
@@ -45,7 +46,8 @@ internal sealed class C2paManifestValidator {
         }
         C2paManifest? active = C2paManifest.TryRead(_store, manifests[manifests.Count - 1], findings);
         if (active == null) return;
-        CollectLineage(active, new HashSet<string>(StringComparer.Ordinal), new List<string[]>(), 0);
+        CollectLineage(active, 0);
+        CollectRedactions();
         _open.Add(active.Label);
         List<C2paAssertion> assertions = ValidateManifest(active, findings, 0);
         ValidateBinding(active, assertions, findings);
@@ -55,17 +57,12 @@ internal sealed class C2paManifestValidator {
     /// Gathers what later manifests say about earlier ones: redactions, timestamps and certificate status. Nothing here is
     /// trusted yet. Timestamps and OCSP responses carry their own signatures, and redactions only ever add requirements.
     /// </summary>
-    private void CollectLineage(C2paManifest manifest, HashSet<string> visited, IReadOnlyList<string[]> laterRedactions, int depth) {
+    private void CollectLineage(C2paManifest manifest, int depth) {
         if (depth > MaximumDepth) throw new C2paLimitException("The credential's history is nested too deeply.");
-        // A claim can remove assertions only from the manifests it builds on, never from itself, a later one or a sibling.
-        foreach (string[] path in laterRedactions.Where(path => path[0] == manifest.Label)) {
-            _redacted.Add(string.Join("/", path));
-            _redactedManifests.Add(path[0]);
-        }
-        if (!visited.Add(manifest.Label)) return;
-        if (visited.Count > MaximumManifests) throw new C2paLimitException("The credential's history contains too many manifests.");
-        List<string[]> redactions = laterRedactions.Concat(manifest.Redactions().Where(path => path?.Length >= 2).Select(path => path!)).ToList();
-        if (redactions.Count > MaximumReferences) throw new C2paLimitException("The credential contains too many references.");
+        if (_ingredients.ContainsKey(manifest.Label)) return;
+        if (_ingredients.Count >= MaximumManifests) throw new C2paLimitException("The credential's history contains too many manifests.");
+        HashSet<string> ingredients = _ingredients[manifest.Label] = new HashSet<string>(StringComparer.Ordinal);
+        _lineage[manifest.Label] = manifest;
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach ((_, string[]? path) in manifest.References) {
             if (++_references > MaximumReferences) throw new C2paLimitException("The credential contains too many references.");
@@ -84,7 +81,29 @@ internal sealed class C2paManifestValidator {
                 if (_ocspResponses.Count > C2paClaimSignature.MaximumOcspResponses) throw new C2paLimitException("The credential carries too many OCSP responses.");
             } else if (kind == "c2pa.ingredient" && ResolveIngredient(manifest, new C2paAssertion(path[2], box, value, false).IngredientManifest) is C2paBox next &&
                 ReadForLineage(next) is C2paManifest ingredient) {
-                CollectLineage(ingredient, visited, redactions, depth + 1);
+                ingredients.Add(ingredient.Label);
+                CollectLineage(ingredient, depth + 1);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A claim can remove assertions only from the manifests it builds on, directly or through others, and never from
+    /// itself, a later one or a sibling.
+    /// </summary>
+    private void CollectRedactions() {
+        foreach (string label in _ingredients.Keys) {
+            List<string[]> redactions = _lineage[label]!.Redactions().Where(path => path?.Length >= 2).Select(path => path!).ToList();
+            if ((_references += redactions.Count) > MaximumReferences) throw new C2paLimitException("The credential contains too many references.");
+            if (redactions.Count == 0) continue;
+            var reachable = new HashSet<string>(_ingredients[label], StringComparer.Ordinal);
+            var pending = new Queue<string>(reachable);
+            while (pending.Count > 0) {
+                foreach (string next in _ingredients[pending.Dequeue()]) if (reachable.Add(next)) pending.Enqueue(next);
+            }
+            foreach (string[] path in redactions.Where(path => reachable.Contains(path[0]))) {
+                _redacted.Add(string.Join("/", path));
+                _redactedManifests.Add(path[0]);
             }
         }
     }
@@ -133,9 +152,10 @@ internal sealed class C2paManifestValidator {
                 continue;
             }
             string label = path[2];
-            if (!declared.Add(label)) continue;
+            bool repeated = !declared.Add(label); // Every reference has to match, but the assertion counts once.
             C2paBox? box = _store.Resolve(path);
             if (_redacted.Contains(string.Join("/", path))) {
+                if (repeated) continue;
                 if (OfficeC2paManifestStore.BaseLabel(label) == "c2pa.actions") {
                     findings.Failure("assertion.action.redacted", "A later edit removed the record of actions, which is not allowed.");
                 } else if (box != null && !_store.IsZeroed(box)) {
@@ -158,11 +178,12 @@ internal sealed class C2paManifestValidator {
                 findings.Failure("assertion.hashedURI.mismatch", "'" + label + "' was changed after signing.");
                 continue;
             }
+            if (repeated) continue;
             object? value = null;
             if (box.Contents.Count > 0) {
                 (string type, int offset, int length) = box.Contents[0];
                 bool standard = label.StartsWith("c2pa.", StringComparison.Ordinal);
-                if (type == "cbor" && !OfficeCborReader.TryDecode(_store.Data, offset, length, out value, MaximumCborItems) && standard) {
+                if (type == "cbor" && standard && !C2paCbor.TryDecode(_store.Data, offset, length, out value, MaximumCborItems)) {
                     findings.Failure("assertion.cbor.invalid", "'" + label + "' cannot be read.");
                 } else if (type == "json" && standard && !C2paJson.IsWellFormed(_store.Data, offset, length)) {
                     findings.Failure("assertion.json.invalid", "'" + label + "' cannot be read.");
@@ -248,7 +269,7 @@ internal sealed class C2paManifestValidator {
             if (finding.Kind is C2paFindingKind.Success or C2paFindingKind.Information) continue;
             bool aboutSigner = finding.Kind == C2paFindingKind.Trust || finding.Code is "claimSignature.outsideValidity" or "signingCredential.ocsp.revoked";
             bool accepted = aboutSigner || unchanged && finding.Code == "signingCredential.invalid" ||
-                (unchanged || sameClaim) && (recorded.Contains(finding.Code) || finding.Kind != C2paFindingKind.Failure);
+                (unchanged || sameClaim) && recorded.Contains(finding.Code);
             // If only the claim is protected, someone else could have signed it again, so the signer has to be trusted.
             C2paFindingKind kind = !accepted ? finding.Kind : aboutSigner && sameClaim ? C2paFindingKind.Trust : C2paFindingKind.Information;
             findings.Add(new C2paFinding(kind, finding.Code, explanation));

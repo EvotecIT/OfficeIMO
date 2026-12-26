@@ -118,7 +118,7 @@ AnonymousAuthor : Author
 
 ## Content Credentials and AI labels
 
-`Get-OfficeDocumentProvenance` reports provenance in more detail than the hidden-data list, and verifies Content Credentials offline. `Verification.Status` is `Untrusted` until you name the certificate authorities you trust with `-Options @{ Verification = @{ TrustAnchorsPath = (Convert-Path .\anchors.pem) } }`:
+`Get-OfficeDocumentProvenance` reports provenance in more detail than the hidden-data list, and verifies Content Credentials offline. For an intact credential, `Verification.Status` is `Untrusted` unless its signer is covered by the certificate authorities you name with `-Options @{ Verification = @{ TrustAnchorsPath = (Convert-Path .\anchors.pem) } }`:
 
 ```powershell
 PS> (Get-OfficeDocumentProvenance -Path .\Proposal.docx).Structural | Select-Object Format, HasC2paManifest, HasGenerativeAiDeclaration

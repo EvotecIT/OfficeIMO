@@ -46,7 +46,7 @@ officeimo provenance remove report.docx --output report.cleaned.docx
 officeimo provenance remove poster.png --output poster.shared.png --keep-c2pa
 ```
 
-`inspect` reports carriers. `assess` also checks text integrity (turn it off with `--no-text-integrity`) and verifies Content Credentials offline. Name the certificate authorities you trust with `--trust-anchors anchors.pem`; without it, a genuine credential is reported as `Untrusted`. `--c2patool` verifies with that program instead. `remove` keeps the input format and malformed carriers, and routes package changes through the owning OfficeIMO library. Keep carrier classes with `--keep-c2pa`, `--keep-external-c2pa` and `--keep-ai-source`, and skip embedded assets with `--no-embedded`. Findings are data: a successful inspection that finds credentials still returns exit code `0`.
+`inspect` reports carriers. `assess` also checks text integrity (turn it off with `--no-text-integrity`) and verifies Content Credentials offline. Name the certificate authorities you trust with `--trust-anchors anchors.pem`; without it or `--allowed-list`, an intact credential is reported as `Untrusted`. `--c2patool` verifies with that program instead. `remove` keeps the input format and malformed carriers, and routes package changes through the owning OfficeIMO library. Keep carrier classes with `--keep-c2pa`, `--keep-external-c2pa` and `--keep-ai-source`, and skip embedded assets with `--no-embedded`. Findings are data: a successful inspection that finds credentials still returns exit code `0`.
 
 Batch commands are sequential and bounded:
 

@@ -62,7 +62,8 @@ foreach (string finding in result.Findings) {
 ```
 
 It compares the content with what was signed, and checks the signature, the certificate, the timestamp and the
-credentials of earlier versions. `Invalid` means something was changed; `Untrusted` means everything matches but no
+credentials of earlier versions. `Invalid` means something was changed, or the certificate was not usable for signing,
+for example because it was revoked or had expired; the findings name the reason. `Untrusted` means everything matches but no
 trust anchor you supplied covers the signer, which is the best result without `TrustAnchorsPath` or `AllowedListPath`.
 Anything the verifier does not support is `Indeterminate`, never `Valid`. The
 [provenance support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.provenance-support-matrix.md#what-the-built-in-verifier-checks)

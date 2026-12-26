@@ -136,7 +136,7 @@ internal sealed class C2paStore {
     internal object? DecodeCbor(C2paBox box) {
         if (box.Children.Count != 0 || box.Contents.Count != 1 || box.Contents[0].Type != "cbor") return null;
         _budget.Hash(box.Contents[0].Length); // Decoding counts as work too, and stops when the time is up.
-        return OfficeCborReader.TryDecode(Data, box.Contents[0].Offset, box.Contents[0].Length, out object? value) ? value : null;
+        return C2paCbor.TryDecode(Data, box.Contents[0].Offset, box.Contents[0].Length, out object? value) ? value : null;
     }
 
     internal byte[] CopyContent(C2paBox box) =>
@@ -152,6 +152,18 @@ internal sealed class C2paStore {
 
 /// <summary>Reads fields of decoded CBOR maps without trusting their types.</summary>
 internal static class C2paCbor {
+    private const int DefaultItems = 50_000;
+
+    /// <summary>Decodes CBOR. Malformed data returns false, while data over a limit ends the check without a verdict.</summary>
+    internal static bool TryDecode(byte[] data, int offset, int length, out object? value, int maximumItems = DefaultItems) {
+        try {
+            return OfficeCborReader.TryDecode(data, offset, length, out value,
+                new OfficeCborMapComparisonBudget((int)Math.Min(OfficeCborMapComparisonBudget.DefaultLimit, maximumItems * 8L)), maximumItems, throwOnLimit: true);
+        } catch (OfficeCborLimitException) {
+            throw new C2paLimitException("A part of the credential holds more data than the verifier reads.");
+        }
+    }
+
     internal static object? Get(object? map, object key) =>
         map is Dictionary<object, object?> values && values.TryGetValue(key, out object? value) ? value : null;
 

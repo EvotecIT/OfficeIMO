@@ -8,7 +8,7 @@ using OfficeIMO.Security;
 namespace PSWriteOffice.Cmdlets.Security;
 
 /// <summary>Reports a file's origin records, verifies its Content Credentials, and lists hidden Unicode characters.</summary>
-/// <para>Verification runs offline and needs no other program. Supply trust anchors through the Verification options; without them a genuine credential is reported as Untrusted, because its signer cannot be confirmed.</para>
+/// <para>Verification runs offline and needs no other program. Supply trust anchors through the Verification options; without them or an allowed list a genuine credential is reported as Untrusted, because its signer cannot be confirmed.</para>
 /// <para>The result keeps carrier discovery, cryptographic verification, and provider signals separate; it does not infer authorship from their presence or absence.</para>
 /// <example>
 ///   <summary>Verify Content Credentials against the certificate authorities you trust.</summary>

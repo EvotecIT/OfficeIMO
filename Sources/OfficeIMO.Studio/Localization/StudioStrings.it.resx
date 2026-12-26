@@ -5079,7 +5079,7 @@ Difetti recuperati: {7:N0} · Solo rilevati: {8:N0}</value>
     <value>Verifica delle Content Credentials</value>
   </data>
   <data name="Provenance.ProviderHint" xml:space="preserve">
-    <value>Studio verifica direttamente le Content Credentials (C2PA), offline e con un limite di 30 secondi. Senza trust anchor, una credenziale autentica risulta non attendibile, perché il firmatario non può essere confermato. Per usare invece c2patool, inserisci il percorso di una copia attendibile. Le impostazioni valgono per questa sessione.</value>
+    <value>Studio verifica direttamente le Content Credentials (C2PA), offline e con un limite di 30 secondi. Senza trust anchor o un elenco di certificati consentiti, una credenziale autentica risulta non attendibile, perché il firmatario non può essere confermato. Per usare invece c2patool, inserisci il percorso di una copia attendibile. Le impostazioni valgono per questa sessione.</value>
   </data>
   <data name="Provenance.ToolPath" xml:space="preserve">
     <value>Percorso eseguibile c2patool (facoltativo)</value>

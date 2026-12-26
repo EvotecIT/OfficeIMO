@@ -31,7 +31,7 @@ internal sealed class C2paJson {
     }
 
     private bool Value(int depth) {
-        if (depth > MaximumDepth) return false;
+        if (depth > MaximumDepth) throw new C2paLimitException("A JSON assertion is nested too deeply.");
         switch (Peek()) {
             case '{':
                 _position++;

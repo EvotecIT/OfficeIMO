@@ -626,8 +626,8 @@
           "detail": "Show and verify Content Credentials, find hidden Unicode characters, and remove origin records into a copy",
           "support": { "windows": "available", "linux": "available", "mac": "not-applicable", "ipad": "not-applicable", "iphone": "not-applicable" },
           "notes": {
-            "windows": "Credentials are verified offline. A signer counts as trusted only with your own trust anchors.",
-            "linux": "Credentials are verified offline. A signer counts as trusted only with your own trust anchors."
+            "windows": "Credentials are verified offline. A signer counts as trusted only with your own trust anchors or allowed list.",
+            "linux": "Credentials are verified offline. A signer counts as trusted only with your own trust anchors or allowed list."
           }
         }
       ]

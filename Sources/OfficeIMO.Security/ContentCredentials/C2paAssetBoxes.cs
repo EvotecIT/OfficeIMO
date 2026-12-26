@@ -180,12 +180,14 @@ internal sealed class C2paZipPackage {
     internal int StoreCrcOffset { get; }
 
     internal static C2paZipPackage? TryRead(byte[] data) {
-        // The first end record must be the only one that fits the file exactly; anything else could be read in two ways.
+        // Readers search from the end, so the last end record has to be the real one. An earlier one that also fits the file
+        // could be read in its place; one that does not, for example in an embedded ZIP file, is content.
         int end = -1;
         for (int offset = data.Length - 22; offset >= 0 && offset >= data.Length - 22 - ushort.MaxValue; offset--) {
             if (OfficeProvenanceBinary.ReadUInt32(data, offset, true) != 0x06054B50) continue;
-            if (end >= 0 || offset + 22 + OfficeProvenanceBinary.ReadUInt16(data, offset + 20, true) != data.Length) return null;
-            end = offset;
+            bool fits = offset + 22 + OfficeProvenanceBinary.ReadUInt16(data, offset + 20, true) == data.Length;
+            if (end < 0 ? !fits : fits) return null;
+            if (end < 0) end = offset;
         }
         if (end < 0 || OfficeProvenanceBinary.ReadUInt32(data, end + 4, true) != 0) return null; // One disk only.
         int count = OfficeProvenanceBinary.ReadUInt16(data, end + 10, true);

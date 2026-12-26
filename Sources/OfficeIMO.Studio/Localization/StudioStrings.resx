@@ -2496,7 +2496,7 @@ Recovered defects: {7:N0} · Detected only: {8:N0}</value></data>
   </data>
   <data name="Provenance.ImportFile" xml:space="preserve"><value>Import from Files</value></data>
   <data name="Provenance.ProviderTitle" xml:space="preserve"><value>Content Credentials verification</value></data>
-  <data name="Provenance.ProviderHint" xml:space="preserve"><value>Studio verifies Content Credentials (C2PA) itself, offline and with a 30-second limit. Without trust anchors, a genuine credential is reported as untrusted, because its signer cannot be confirmed. To use c2patool instead, enter the path of a copy you trust. Settings apply to this session.</value></data>
+  <data name="Provenance.ProviderHint" xml:space="preserve"><value>Studio verifies Content Credentials (C2PA) itself, offline and with a 30-second limit. Without trust anchors or an allowed list, a genuine credential is reported as untrusted, because its signer cannot be confirmed. To use c2patool instead, enter the path of a copy you trust. Settings apply to this session.</value></data>
   <data name="Provenance.ToolPath" xml:space="preserve"><value>c2patool executable path (optional)</value></data>
   <data name="Provenance.TrustAnchors" xml:space="preserve"><value>Trust anchors PEM path (optional)</value></data>
   <data name="Provenance.AllowedList" xml:space="preserve"><value>Allowed certificates PEM path (optional)</value></data>

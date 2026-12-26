@@ -50,7 +50,7 @@ Renders reading-order diagnostics for a statement page at double scale as PNG to
 ## PARAMETERS
 
 ### -Format
-Format setting.
+Image format of the overlay: Png or Svg. Other formats are not supported.
 
 ```yaml
 Type: OfficeImageExportFormat

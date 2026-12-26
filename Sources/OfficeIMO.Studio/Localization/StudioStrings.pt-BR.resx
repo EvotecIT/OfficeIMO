@@ -5079,7 +5079,7 @@ Defeitos recuperados: {7:N0} · Apenas detectados: {8:N0}</value>
     <value>Verificação de Content Credentials</value>
   </data>
   <data name="Provenance.ProviderHint" xml:space="preserve">
-    <value>O Studio verifica Content Credentials (C2PA) por conta própria, offline e com limite de 30 segundos. Sem âncoras de confiança, uma credencial autêntica aparece como não confiável, porque não é possível confirmar quem a assinou. Para usar o c2patool, informe o caminho de uma cópia em que você confia. As configurações valem nesta sessão.</value>
+    <value>O Studio verifica Content Credentials (C2PA) por conta própria, offline e com limite de 30 segundos. Sem âncoras de confiança nem uma lista de certificados permitidos, uma credencial autêntica aparece como não confiável, porque não é possível confirmar quem a assinou. Para usar o c2patool, informe o caminho de uma cópia em que você confia. As configurações valem nesta sessão.</value>
   </data>
   <data name="Provenance.ToolPath" xml:space="preserve">
     <value>Caminho do executável c2patool (opcional)</value>

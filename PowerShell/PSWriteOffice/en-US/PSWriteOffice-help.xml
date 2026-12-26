@@ -97078,7 +97078,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Format</maml:name>
           <maml:description>
-            <maml:para>Format setting.</maml:para>
+            <maml:para>Image format of the overlay: Png or Svg. Other formats are not supported.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeImageExportFormat</command:parameterValue>
           <command:parameterValueGroup>
@@ -97260,7 +97260,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Format</maml:name>
           <maml:description>
-            <maml:para>Format setting.</maml:para>
+            <maml:para>Image format of the overlay: Png or Svg. Other formats are not supported.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeImageExportFormat</command:parameterValue>
           <command:parameterValueGroup>
@@ -97442,7 +97442,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Format</maml:name>
           <maml:description>
-            <maml:para>Format setting.</maml:para>
+            <maml:para>Image format of the overlay: Png or Svg. Other formats are not supported.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeImageExportFormat</command:parameterValue>
           <command:parameterValueGroup>
@@ -97624,7 +97624,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Format</maml:name>
           <maml:description>
-            <maml:para>Format setting.</maml:para>
+            <maml:para>Image format of the overlay: Png or Svg. Other formats are not supported.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeImageExportFormat</command:parameterValue>
           <command:parameterValueGroup>
@@ -97806,7 +97806,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Format</maml:name>
         <maml:description>
-          <maml:para>Format setting.</maml:para>
+          <maml:para>Image format of the overlay: Png or Svg. Other formats are not supported.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeImageExportFormat</command:parameterValue>
         <command:parameterValueGroup>
@@ -107533,7 +107533,7 @@ Visio, OpenDocument, EPUB, PDF and image files.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Verification runs offline and needs no other program. Supply trust anchors through the Verification options; without them a genuine credential is reported as Untrusted, because its signer cannot be confirmed.</maml:para>
+      <maml:para>Verification runs offline and needs no other program. Supply trust anchors through the Verification options; without them or an allowed list a genuine credential is reported as Untrusted, because its signer cannot be confirmed.</maml:para>
       <maml:para>The result keeps carrier discovery, cryptographic verification, and provider signals separate; it does not infer authorship from their presence or absence.</maml:para>
     </maml:description>
     <command:syntax>
