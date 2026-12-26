@@ -144,8 +144,7 @@ public sealed partial class EmailStore {
                 try {
                     item = ReadStreamedItem(reference, readOptions, cancellationToken);
                 } catch (Exception exception) when (effective.ContinueOnError &&
-                    (exception is InvalidDataException || exception is NotSupportedException ||
-                     exception is IOException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
+                    IsUnreadableItem(exception)) {
                     state.SkippedItems++;
                     diagnostics.Add(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_PST_CONVERT_ITEM_SKIPPED",

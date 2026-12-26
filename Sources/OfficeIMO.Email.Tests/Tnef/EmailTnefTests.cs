@@ -413,6 +413,18 @@ public sealed class EmailTnefTests {
         Assert.Contains("?", Assert.IsType<string>(property.Value), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(EmailFileFormat.OutlookMsg)]
+    [InlineData(EmailFileFormat.Tnef)]
+    public void ADateThatOutlookCannotStoreStopsTheSaveWithItsReason(EmailFileFormat format) {
+        EmailDocument source = EmailDocument.Create().Subject("Old");
+        source.Date = new DateTimeOffset(20, 7, 25, 21, 0, 0, TimeSpan.Zero);
+
+        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ToBytes(new EmailSaveOptions { Format = format }));
+
+        Assert.Contains("could not be serialized", exception.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void FallsBackFromUnsupportedPreservedCodePagesWhenWriting() {
         var source = EmailDocument.Create()

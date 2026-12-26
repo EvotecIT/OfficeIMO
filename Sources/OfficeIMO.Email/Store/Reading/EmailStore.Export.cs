@@ -318,10 +318,7 @@ public sealed partial class EmailStore {
                 OfficeDiagnosticSeverity.Error,
                 string.Concat("item/", reference.Id.Value)));
         } catch (Exception exception) when (
-            exception is InvalidDataException ||
-            exception is NotSupportedException ||
-            exception is IOException ||
-            exception is UnauthorizedAccessException) {
+            IsUnreadableItem(exception) || exception is UnauthorizedAccessException) {
             diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_EXPORT_ITEM_FAILED",
                 exception.Message,
@@ -368,10 +365,7 @@ public sealed partial class EmailStore {
                 OfficeDiagnosticSeverity.Error,
                 string.Concat("item/", reference.Id.Value)));
         } catch (Exception exception) when (
-            exception is InvalidDataException ||
-            exception is NotSupportedException ||
-            exception is IOException ||
-            exception is UnauthorizedAccessException) {
+            IsUnreadableItem(exception) || exception is UnauthorizedAccessException) {
             RollBackMboxEntry(output, initialLength);
             diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_EXPORT_ITEM_FAILED",

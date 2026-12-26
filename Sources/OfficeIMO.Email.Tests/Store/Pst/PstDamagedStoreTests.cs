@@ -39,6 +39,28 @@ public sealed class PstDamagedStoreTests {
         Assert.Equal(session.Folders.Count, session.Folders.Select(folder => folder.Id.Value).Distinct(StringComparer.Ordinal).Count());
     }
 
+    [Theory]
+    [InlineData("contents-item-missing.pst.gz")]
+    [InlineData("contents-item-listed-twice.pst.gz")]
+    public void ADamagedListOfItemsDoesNotStopTheReadersOfAWholeStore(string fixture) {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-damaged-pst-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try {
+            using EmailStore session = EmailStore.Open(new MemoryStream(Fixture(fixture)), "mailbox.pst");
+
+            Assert.NotEmpty(session.EnumerateItems());
+            _ = session.GetReminders();
+            EmailConversationGraph graph = session.BuildConversationGraph();
+            Assert.Equal(graph.Nodes.Count, graph.Nodes.Select(node => node.Reference.Id).Distinct().Count());
+            // An export in which no message can be read says so.
+            Assert.True(Record.Exception(() => session.SaveAsMbox(Path.Combine(root, "out.mbox"))) is null or OfficeConversionException);
+            Assert.True(Record.Exception(() => session.SaveAsMessages(Path.Combine(root, "out"))) is null or OfficeConversionException);
+            _ = session.SaveAsPst(Path.Combine(root, "out.pst"), new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report });
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     [Fact]
     public void AContentsRowWhoseItemBelongsToAnotherFolderIsSkippedAndReported() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-damaged-pst-" + Guid.NewGuid().ToString("N"));

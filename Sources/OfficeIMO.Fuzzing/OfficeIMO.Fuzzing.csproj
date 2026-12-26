@@ -9,12 +9,22 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>false</IsTestProject>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The linked test builders have fields that only their tests assign. -->
+    <NoWarn>$(NoWarn);CS0649</NoWarn>
     <InvariantGlobalization>false</InvariantGlobalization>
     <TieredPGO>true</TieredPGO>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="SharpFuzz" Version="[2.3.0]" />
+    <!-- Writes the browser databases that serve as seeds. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="[10.0.16]" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The linked test builders rely on these. -->
+    <Using Include="System.Text" />
+    <Using Include="OfficeIMO.Archives" />
   </ItemGroup>
 
   <ItemGroup>
@@ -24,6 +34,8 @@
     <ProjectReference Include="..\OfficeIMO.Pdf\OfficeIMO.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Rtf\OfficeIMO.Rtf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Email\OfficeIMO.Email.csproj" />
+    <!-- Signatures and encryption of mail. Its BouncyCastle also makes the throwaway key of the S/MIME seeds. -->
+    <ProjectReference Include="..\OfficeIMO.Security\OfficeIMO.Security.csproj" />
     <ProjectReference Include="..\OfficeIMO.Archives\OfficeIMO.Archives.csproj" />
     <ProjectReference Include="..\OfficeIMO.BrowserData\OfficeIMO.BrowserData.csproj" />
     <ProjectReference Include="..\OfficeIMO.Html\OfficeIMO.Html.csproj" />
@@ -46,6 +58,19 @@
     <Compile Include="..\OfficeIMO.Email.Tests\Store\Nsf\NsfSampleDatabases.cs" Link="Seeds\NsfSampleDatabases.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\HeicTestFixture.cs" Link="Seeds\HeicTestFixture.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\Jbig2EmbeddedStream.cs" Link="Seeds\Jbig2EmbeddedStream.cs" />
+    <Compile Include="..\OfficeIMO.Email.Tests\AddressBook\OabV4Fixture.cs" Link="Seeds\OabV4Fixture.cs" />
+    <Compile Include="..\OfficeIMO.Email.Tests\AddressBook\OabPropertyTags.cs" Link="Seeds\OabPropertyTags.cs" />
+    <Compile Include="..\OfficeIMO.Email.Tests\Store\Pst\FastTransferFixture.cs" Link="Seeds\FastTransferFixture.cs" />
+    <Compile Include="..\OfficeIMO.Archives.Tests\RpmFixture.cs" Link="Seeds\RpmFixture.cs" />
+    <Compile Include="..\OfficeIMO.Archives.Tests\XarBuilder.cs" Link="Seeds\XarBuilder.cs" />
+    <Compile Include="..\OfficeIMO.Archives.Tests\ArchiveFixtures*.cs" Link="Seeds\%(Filename)%(Extension)" />
+    <Compile Include="..\OfficeIMO.BrowserData.Tests\HistoryFiles.cs" Link="Seeds\HistoryFiles.cs" />
+    <Compile Include="..\OfficeIMO.BrowserData.Tests\BrowserTestFiles.cs" Link="Seeds\BrowserTestFiles.cs" />
+    <Compile Include="..\OfficeIMO.BrowserData.Tests\SqliteEngine.cs" Link="Seeds\SqliteEngine.cs" />
+    <!-- Signed and encrypted messages with their public test keys. -->
+    <EmbeddedResource Include="..\OfficeIMO.Email.Tests\Fixtures\Authentication\dkimpy-signed.json" LogicalName="dkimpy-signed.json" />
+    <EmbeddedResource Include="..\OfficeIMO.Email.Tests\Fixtures\Authentication\arc-test-suite-validation.json" LogicalName="arc-test-suite-validation.json" />
+    <EmbeddedResource Include="..\OfficeIMO.Email.Tests\Fixtures\Pgp\pgpy-messages.json" LogicalName="pgpy-messages.json" />
   </ItemGroup>
 
 </Project>

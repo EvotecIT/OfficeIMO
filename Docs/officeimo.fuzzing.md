@@ -30,6 +30,7 @@ out of the memory cap, or a process crash such as a stack overflow. `ContractExc
 | `rtf` | `RtfDocument.Load` |
 | `eml`, `msg` | `EmailDocument.Load` |
 | `pst` | `EmailStore.Open`, then the first 32 items; an item whose reference no longer resolves (`KeyNotFoundException` from `ReadItem`) is skipped, as mailbox migration and search do |
+| `zimbra` | `EmailStore.Open` on generated Zimbra exports, then the first 32 items |
 | `nsf` | `EmailStore.Open` on generated Notes databases with a repeating meeting, contacts and a group, then the first 32 items |
 | `mbox` | `EmailMailbox.Load` |
 | `dbx-olm` | `EmailStore.Open`, then the first 32 items |
@@ -46,10 +47,28 @@ out of the memory cap, or a process crash such as a stack overflow. `ContractExc
 | `xlsb`, `lotus-123`, `quattro-pro`, `works-sheet`, `sylk`, `dif`, `dbf` | The same reader on spreadsheets and tables |
 | `wordperfect`, `old-word-processors` | The same reader on WordPerfect, Works, Write, Ami Pro, WordStar and Word Pro |
 | `vcard`, `icalendar`, `tnef` | The same reader on contacts and calendars, `EmailDocument.Load` on `winmail.dat` |
-
+| `address-book` | `OfflineAddressBook.Open` on version 4 details files, then entries, search, validation and the identity index |
+| `emlx`, `mail-folder` | `EmailStore.Open` on Apple Mail messages with XML and binary metadata, and on Apple Mail, Maildir, Thunderbird and plain message folders |
+| `mail-authentication`, `dkim-key` | `EmailDkim.VerifyAsync` and `EmailArc.VerifyAsync` on messages, and on DNS key records |
+| `mail-pgp`, `mail-smime` | `EmailDocument.Security.Verify` and `Decrypt` with test keys and a certificate that exists only in memory |
+| `mail-explain` | `EmailDocument.ExplainAsync` and `EmailReport.TryRead` on messages, delivery, read and abuse reports |
+| `mail-salvage` | `EmailStore.Salvage` on DBX and OLM stores |
+| `pst-recovery` | `EmailStore` validation, recoverable items, associated data, reminders, archive analysis and conversations on PST stores |
+| `fast-transfer`, `outlook-values`, `store-settings` | `FastTransferMessage.Load`; recurrences, time zones, votes, user fields, address identifiers and compressed RTF; `EmailStoreConfigurationDictionary.Parse` |
+| `mail-writers`, `mailbox-writers`, `calendar-contact-writers` | Mail, mbox, iCalendar and vCard files that are saved again; the copy has to say the same |
+| `msi`, `rpm`, `deb`, `xar` | `ArchiveReader.ReadMsiPackageInfo` and `ReadLinuxPackageInfo`, then every member, for Linux and macOS packages also as the installed files |
+| `compressed-tar`, `archive-stream`, `archive-volumes` | `ArchiveReader.Open` on compressed tar files, `Enumerate` on a stream that cannot seek, and RAR, ZIP, 7z and CAB sets of several volumes |
+| `archive-recovery`, `archive-extract` | `ArchiveRecovery.Recover`, whose result has to be readable, and `ArchiveReader.Extract`, which must not write outside its folder |
+| `lzma`, `brotli`, `unix-compress`, `zstd-dictionary` | `ArchiveCodec.Decompress`, and Zstandard with a dictionary from the input |
+| `archive-writers`, `codec-writers` | `ArchiveWriter` and `ArchiveCodec.Compress` for every format and level; the content has to read back the same |
+| `browser-profile`, `browser-backup` | `BrowserProfile` and `BrowserBackup` on Chromium, Firefox and Safari profiles: SQLite with its write-ahead log, JSON, mozLz4, preference and property list files |
 | `convert-<format>` | Every file that can be read is converted to PDF, HTML, Markdown and images where the format has a route: Office formats, PDF, RTF, HTML, Markdown, OpenDocument, EPUB, EML, MSG, OneNote, Visio, Jupyter, AsciiDoc, LaTeX, XPS, DjVu, MOBI, FB2, MHTML and CHM |
 
 `dotnet OfficeIMO.Fuzzing.dll list` prints the same list.
+
+Readers that take several files (profiles, mail folders, archive volumes) get them as one ZIP, which the harness unpacks into
+a temporary folder. Some formats protect their headers with checksums, so a changed file would always stop at the checksum.
+For 7z, RAR, tar, xz, LZ4, UDF and address books the harness corrects the checksums of two in three inputs.
 
 A conversion that fails while it writes its output raises `OfficeConversionException`, which holds the cause. A cause that
 OfficeIMO raised on purpose, such as a font without the needed glyph or a line taller than the page, is a refusal. A

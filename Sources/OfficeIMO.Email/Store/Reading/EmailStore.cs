@@ -32,6 +32,11 @@ public sealed partial class EmailStore : IDisposable {
         _folderCatalog = new EmailStoreFolderCatalog(backend.Folders);
     }
 
+    /// <summary>Whether a listed item cannot be read while the rest of the store can. A damaged contents table can name an item that the store does not hold.</summary>
+    internal static bool IsUnreadableItem(Exception exception) =>
+        exception is InvalidDataException or NotSupportedException or IOException or KeyNotFoundException or
+            OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore };
+
     /// <summary>Detected store format.</summary>
     public EmailStoreFormat Format { get { ThrowIfDisposed(); return _backend.Format; } }
 
