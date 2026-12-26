@@ -31,6 +31,19 @@ internal static class PdfCharacterFallback {
         return string.CompareOrdinal(source, offset, part.Text, 0, part.Text.Length) == 0 ? part.Text.Length : part.Text.Length * 2;
     }
 
+    /// <summary>Returns where in the source run the character at <paramref name="index"/> of a part starts.</summary>
+    internal static int GetSourceIndex(string source, int offset, PdfTextRun part, int index) {
+        int length = GetSourceLength(source, offset, part);
+        if (part.SourceText != null || length == part.Text.Length) return offset + index;
+        // A mathematical letter is shorter in the part than in the source.
+        if (length > part.Text.Length) return offset + index * 2;
+        // One symbol code can stand for a surrogate pair.
+        int position = offset;
+        for (int current = 0; current < index; current += char.IsSurrogatePair(part.Text, current) ? 2 : 1)
+            position += char.IsSurrogatePair(source, position) ? 2 : 1;
+        return position;
+    }
+
     internal static bool IsCovered(PdfTextRun run, string text, PdfCreateOptions options, PdfStandardFont font) {
         bool previous = t_probing;
         t_probing = true;

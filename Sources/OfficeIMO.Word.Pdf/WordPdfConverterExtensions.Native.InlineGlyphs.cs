@@ -170,23 +170,37 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>
     /// Replaces each <c>w:sym</c> of the run with the Unicode character it stands for. A symbol
-    /// without a known character is left out here and reported by the content diagnostics.
+    /// without a known character is left out here and reported by the content diagnostics. Mapped
+    /// symbols get a run of their own, because text typed beside them can be codes of the run's font.
     /// </summary>
-    private static WordParagraph ProjectNativeSymbolRun(WordParagraph source) {
-        if (!source.RunNode().HasDescendant(WordXml.W, "sym")) return source;
+    private static IReadOnlyList<WordParagraph> ProjectNativeSymbolRun(WordParagraph source) {
+        if (!source.RunNode().HasDescendant(WordXml.W, "sym")) return new[] { source };
         List<OfficeXmlNode> content = source.EffectiveRunContentNodes().Where(child => !child.IsW("rPr")).ToList();
-        if (!content.Any(child => child.IsW("sym"))) return source;
-        var projected = new List<OfficeXmlNode>(content.Count);
+        if (!content.Any(child => child.IsW("sym"))) return new[] { source };
+        var runs = new List<WordParagraph>();
+        var pending = new List<OfficeXmlNode>(content.Count);
+        bool pendingSymbols = false;
+        void Add(OfficeXmlNode element, bool symbol) {
+            if (symbol != pendingSymbols) Flush();
+            pendingSymbols = symbol;
+            pending.Add(element);
+        }
+        void Flush() {
+            if (pending.Count > 0) runs.Add(CreateNativeRunContentView(source, pending.ToArray()));
+            pending.Clear();
+        }
         foreach (OfficeXmlNode child in content) {
             if (!child.IsW("sym")) {
-                projected.Add(child);
+                Add(child, symbol: false);
             } else if (TryMapNativeSymbol(child, out string text)) {
                 OfficeXmlNode element = CreateNativeTextElement(source.Node(), text);
                 element.SetAttribute(OfficeXmlNamespaces.None, NativeProjectedSymbolAttribute, "1");
-                projected.Add(element);
+                Add(element, symbol: true);
             }
         }
-        return CreateNativeRunContentView(source, projected);
+        Flush();
+        // A run whose symbols are all left out stays, without content, as its paragraph's formatting.
+        return runs.Count > 0 ? runs : new[] { CreateNativeRunContentView(source, pending) };
     }
 
     /// <summary>

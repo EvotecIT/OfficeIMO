@@ -675,7 +675,7 @@ Each embedded font follows the licence in its OS/2 `fsType` field. When a font s
 
 #### Symbol, Wingdings and Webdings
 
-Office documents store text in these fonts as character codes: a check mark in Wingdings is the letter `ü`, or the private-use character U+F0FC. A run with `FontFamily = "Wingdings"` accepts both. With the font registered, the PDF paints its glyph and copies and searches as `✔`. Without it, the run is written as `✔` in a font that has the character. Text in Wingdings 2 and Wingdings 3 is painted when the font is available and keeps the codes as its text.
+Office documents store text in these fonts as character codes: a check mark in Wingdings is the letter `ü`, or the private-use character U+F0FC. A run with `FontFamily = "Wingdings"` accepts both. With the font registered, the PDF paints its glyph and copies and searches as `✔`. Without it, the run is written as `✔` when an available font has the character. If none does, ordinary codes stay as they were typed, and private-use codes still become the character, which has no glyph to draw. Text in Wingdings 2 and Wingdings 3 is painted when the font is available and keeps the codes as its text.
 
 Reading a PDF gives the same characters for text in Symbol, ZapfDingbats, Wingdings and Webdings when the file doesn't map it to Unicode itself.
 

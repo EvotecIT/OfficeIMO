@@ -95,6 +95,14 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_KeepsCodesTypedBesideASymbolInTheSymbolFont() {
+        string body = "<w:p><w:r><w:rPr><w:rFonts w:ascii=\"Symbol\" w:hAnsi=\"Symbol\"/></w:rPr>" +
+            "<w:t>a</w:t><w:sym w:font=\"Symbol\" w:char=\"F0B4\"/><w:t>b</w:t></w:r></w:p>";
+
+        Assert.Equal("\u03B1\u00D7\u03B2", ConvertSilentOmissionDocument(body, out _).Trim());
+    }
+
+    [Fact]
     public void SaveAsPdf_ReportsSymbolsWithoutUnicodeEquivalent() {
         string body = "<w:p><w:r><w:t xml:space=\"preserve\">Tick </w:t></w:r>" +
             "<w:r><w:sym w:font=\"Wingdings 2\" w:char=\"F050\"/></w:r></w:p>";

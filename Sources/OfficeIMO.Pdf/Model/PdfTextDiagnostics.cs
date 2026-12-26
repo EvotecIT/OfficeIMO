@@ -239,12 +239,10 @@ internal static partial class PdfTextDiagnostics {
                 foreach (PdfTextRun part in parts) {
                     int first = diagnostics?.Count ?? 0;
                     AnalyzeResolvedRuns(part);
-                    int length = PdfCharacterFallback.GetSourceLength(sourceRun.Text, offset, part);
-                    // Findings give the position in the run as written, not in its part, where a mathematical letter is shorter.
-                    int unit = part.SourceText == null && length > part.Text.Length ? 2 : 1;
+                    // Findings give the position in the run as written, not in its part.
                     for (int index = first; index < (diagnostics?.Count ?? 0); index++)
-                        diagnostics![index] = diagnostics[index].WithIndex(offset + diagnostics[index].Index * unit);
-                    offset += length;
+                        diagnostics![index] = diagnostics[index].WithIndex(PdfCharacterFallback.GetSourceIndex(sourceRun.Text, offset, part, diagnostics[index].Index));
+                    offset += PdfCharacterFallback.GetSourceLength(sourceRun.Text, offset, part);
                 }
             } else {
                 AnalyzeResolvedRuns(sourceRun);

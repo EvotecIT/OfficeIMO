@@ -44,6 +44,34 @@ public sealed class PdfSymbolFontTests {
     }
 
     [Fact]
+    public void SymbolFontIgnoresALatinBaseEncodingButKeepsItsDifferences() {
+        var differences = new PdfArray();
+        differences.Items.Add(new PdfNumber(65));
+        differences.Items.Add(new PdfName("alpha"));
+        var encoding = new PdfDictionary();
+        encoding.Items["BaseEncoding"] = new PdfName("WinAnsiEncoding");
+        encoding.Items["Differences"] = differences;
+        var font = new PdfDictionary();
+        font.Items["Type"] = new PdfName("Font");
+        font.Items["Subtype"] = new PdfName("TrueType");
+        font.Items["BaseFont"] = new PdfName("Wingdings-Regular");
+        font.Items["Encoding"] = encoding;
+        Func<byte, string> decode = ResourceResolver.CreateSimpleEncodingDecoder(
+            ResourceResolver.CreateFontResource("F1", font, new Dictionary<int, PdfIndirectObject>()));
+
+        Assert.Equal("\u2714", decode(0xFC));
+        Assert.Equal("\u03B1", decode(65));
+    }
+
+    [Fact]
+    public void WarningsGiveThePositionOfTheSymbolCode() {
+        var options = new PdfCreateOptions { EmbedDefaultFonts = false };
+        PdfTextRun run = new PdfTextRun("\uF021\uF021\uF0FC").SetFontFamily("Wingdings");
+
+        Assert.Equal(new[] { 0, 1, 2 }, PdfTextDiagnostics.AnalyzeGeneratedTextRuns(new[] { run }, options, PdfStandardFont.Helvetica).Select(item => item.Index));
+    }
+
+    [Fact]
     public void SymbolFontCodeCanStandForACharacterOutsideTheBasicPlane() {
         var font = new PdfDictionary();
         font.Items["Type"] = new PdfName("Font");
