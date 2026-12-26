@@ -108,6 +108,7 @@ internal static partial class PdfWriter {
         int runStartLine = 0, runStartSegment = 0;
         PdfTextLineBreakRules? currentRunBreakRules = null;
         PdfTextEmbedding? currentRunEmbedding = null;
+        bool currentRunIsLabel = false;
         string? currentRunAnchor = null;
         // How many characters of the current word, counted from the next run, the line still takes before it ends at a dash.
         int? charactersToLineEnd = null;
@@ -492,11 +493,12 @@ internal static partial class PdfWriter {
                 for (int index = line == runStartLine ? runStartSegment : 0; index < lines[line].Count; index++) {
                     RichSeg segment = lines[line][index];
                     if (!started) segment.StartsRun = started = true;
-                    if (currentRunHyphenation == null && currentRunBreakRules == null && currentRunEffects == null && currentRunEmbedding == null) return;
+                    if (currentRunHyphenation == null && currentRunBreakRules == null && currentRunEffects == null && currentRunEmbedding == null && !currentRunIsLabel) return;
                     // White space carries its own run's effects, which can be those of the run before.
                     if (segment.Text.Length > 0) segment.Effects = currentRunEffects;
                     segment.Hyphenation ??= currentRunHyphenation;
                     segment.Embedding ??= currentRunEmbedding;
+                    segment.IsLabel |= currentRunIsLabel;
                     segment.LineBreakRules ??= currentRunBreakRules;
                 }
             }
@@ -977,6 +979,7 @@ internal static partial class PdfWriter {
             runStartSegment = lines[runStartLine].Count;
             currentRunBreakRules = run.LineBreakRules;
             currentRunEmbedding = run.Embedding;
+            currentRunIsLabel = run.IsLabel;
             currentRunAnchor = run.LayoutAnchor;
             double runLineBoxSize = CurrentRunLineBoxSize(runFontSize);
             bool whitespaceFootnote = run.InlineElement == null && run.FootnoteReference != null && text.All(character => character is ' ' or '\t' or '\n');

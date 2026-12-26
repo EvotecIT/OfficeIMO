@@ -17,6 +17,18 @@ public static partial class WordPdfConverterExtensions {
             : OfficeTransform.RotateDegrees(rotation, width / 2D, height / 2D).Then(OfficeTransform.Translate(x, y));
 
     /// <summary>
+    /// Turns the drawing of a shape in the line of text about its center. Like Word, the line makes room for the stored frame,
+    /// which lies across instead when the shape is nearer to lying on its side.
+    /// </summary>
+    private static OfficeDrawing TurnNativeInlineShape(OfficeDrawing scene, WordShape shape) {
+        double rotation = GetNativeDrawingRotation(GetNativeWpsShapeProperties(shape.WpsShapeNode()));
+        if (rotation == 0D) return scene;
+        (double width, double height) = rotation % 180D is >= 45D and < 135D ? (scene.Height, scene.Width) : (scene.Width, scene.Height);
+        return new OfficeDrawing(width, height).AddEffectDrawing(scene,
+            CreateNativeDrawingPlacement((width - scene.Width) / 2D, (height - scene.Height) / 2D, scene.Width, scene.Height, rotation));
+    }
+
+    /// <summary>
     /// Places a wrapped drawing that is turned about its center, with paint already turned in the stored frame. Like Word,
     /// text keeps clear of the stored frame, which lies across instead when the drawing is nearer to lying on its side,
     /// and of a wrap polygon turned with the drawing.

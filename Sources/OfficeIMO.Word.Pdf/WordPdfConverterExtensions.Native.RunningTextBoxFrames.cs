@@ -437,7 +437,7 @@ public static partial class WordPdfConverterExtensions {
                 }
                 // Other drawables keep their established routes.
                 if (view.GetGroupTextBoxes().Any() || view.IsImage || view.Shape != null || view.Chart != null ||
-                    HasNativeParagraphShapeGroups(new[] { view })) return false;
+                    HasNativeParagraphShapeGroups(new[] { view }) || HasNativeSmartArtGroup(paragraph, view, options)) return false;
                 own.Add(view);
             }
         }
@@ -639,12 +639,17 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>Leaves paint that the fixed canvas cannot reproduce on the explicitly approximated route.</summary>
     private static bool HasNativeUnsupportedRunningTextBoxPaint(OfficeXmlNode properties) {
         if (properties.IsNone) return false;
-        if (properties.Child(WordXml.A, "effectLst").HasChildren() ||
-            properties.Child(WordXml.A, "effectDag").HasChildren() ||
+        if (properties.Child(WordXml.A, "effectDag").HasChildren() ||
             properties.Child(WordXml.A, "scene3d").Exists || properties.Child(WordXml.A, "sp3d").Exists) return true;
         OfficeXmlNode parent = properties.Parent;
         OfficeXmlNode reference = parent.IsNone ? default : parent.Child(WordXml.Wps, "style");
-        if (StyleReferenceIndex(reference, "effectRef") is > 0U) return true;
+        // The frame casts an outer shadow, its own or the one of its theme, and no other effect.
+        OfficeXmlNode effects = properties.Child(WordXml.A, "effectLst");
+        if (effects.IsNone && StyleReferenceIndex(reference, "effectRef") is > 0U and var effectStyle) {
+            effects = GetNativeThemeEffects(properties, effectStyle);
+            if (effects.IsNone || effects.Parent.Child(WordXml.A, "scene3d").Exists || effects.Parent.Child(WordXml.A, "sp3d").Exists) return true;
+        }
+        if (effects.Exists && effects.Elements().Any(effect => !effect.Is(WordXml.A, "outerShdw"))) return true;
         // Direct fills override the theme fill. The style mapper resolves direct scheme colors,
         // but does not resolve the theme's fill/line style matrix.
         if (properties.Child(WordXml.A, "noFill").IsNone && properties.Child(WordXml.A, "solidFill").IsNone &&

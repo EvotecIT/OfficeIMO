@@ -72,6 +72,8 @@ public static partial class WordPdfConverterExtensions {
                 element.IsW("tab") && element.Parent.IsW("r") || element.IsW("ptab") || element.IsW("sym") ||
                 element.IsW("noBreakHyphen") || element.IsW("object") || element.Is(WordXml.Wp, "inline")) &&
                 element.Ancestor(WordXml.W, "p") == paragraph &&
+                // Text that a tracked change removed or moved away is not there without its markup.
+                (deletedTextShown || element.Ancestor(WordXml.W, "del").IsNone && element.Ancestor(WordXml.W, "moveFrom").IsNone) &&
                 !IsNativeHiddenRunContent(document, element)) yield return (element, after);
         }
     }

@@ -14,12 +14,10 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Theory]
-    [InlineData("shadow")]
     [InlineData("glow")]
     [InlineData("softEdge")]
     [InlineData("effectDag")]
     [InlineData("bevel3d")]
-    [InlineData("themeEffect")]
     [InlineData("themeFill")]
     [InlineData("themeLine")]
     [InlineData("gradientOutline")]
@@ -61,6 +59,8 @@ public partial class Word {
 
     [Theory]
     [InlineData("emptyEffects")]
+    [InlineData("shadow")]
+    [InlineData("themeEffect")]
     [InlineData("plainOutline")]
     [InlineData("noFillOutline")]
     public void SaveAsPdf_PlainRunningTextBoxPaintKeepsPreciseAdmission(string paint) {

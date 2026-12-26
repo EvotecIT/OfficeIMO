@@ -410,6 +410,20 @@ namespace OfficeIMO.Word.Pdf {
             return alignment is "left" or "right" or "top" or "bottom" or "center";
         }
 
+        /// <summary>
+        /// Whether <see cref="ProjectNativeParagraphShapeGroups"/> finds the place of a floating body drawing, which it then
+        /// paints there.
+        /// </summary>
+        private static bool CanPlaceNativeBodyDrawing(WordParagraph paragraph, WordSection section, OfficeXmlNode drawing,
+            WordDrawingLayoutInfo layout, WordPdfExportOptions? options) {
+            global::OfficeIMO.OfficePageSize pageSize = GetNativePageSize(section, options);
+            if (layout.BehindDocument && layout.WrapKind == WordDrawingWrapKind.None)
+                return TryGetNativeGroupPosition(pageSize, paragraph, layout, options, out _, out _, out _, out _, drawing.Child(Wp, "anchor"));
+            return TryResolveNativeAnchoredImageGeometry(paragraph._document, drawing, layout, section, pageSize,
+                    GetNativeMargins(section, options, (0D, 0D)), layout.WidthPoints, layout.HeightPoints, out _) &&
+                TryReadNativeAnchoredImageExclusion(drawing.Child(Wp, "anchor"), out _, out _);
+        }
+
         /// <summary>Places a body group in front of the text, or keeps the text out of it as its wrapping asks.</summary>
         private static bool TryAddNativeBodyShapeGroup(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph, OfficeXmlNode drawing,
             WordDrawingLayoutInfo layout, NativeGroupScene? scene, WordPdfExportOptions? options, PdfCore.PdfParagraphStyle style, ref int imageCount) {
@@ -518,6 +532,12 @@ namespace OfficeIMO.Word.Pdf {
             if (width <= 0D || height <= 0D) return null;
             OfficeXmlNode transform = properties.Child(A, "xfrm");
             var scene = new OfficeDrawing(outline.Width, outline.Height);
+            // The shadow lies behind the picture. A shape with neither fill nor outline paints only its shadow.
+            OfficeShape shadow = outline.Clone();
+            shadow.FillColor = shadow.StrokeColor = null;
+            ApplyNativeDrawingShadow(shadow, properties, GetNativeDrawingThemeColors(GetNativeShapeSourcePart(shape)));
+            outline.Shadow = null;
+            if (shadow.Shadow != null) scene.AddShape(shadow, 0D, 0D);
             scene.AddImage(bytes, null, new OfficeImageProjection(new OfficeImagePlacement(left, top, width, height), crop,
                     flipHorizontal: ParseBoolean(transform.Attr("flipH")) == true, flipVertical: ParseBoolean(transform.Attr("flipV")) == true),
                 new OfficeDrawingImageOptions { ClipPath = clip });

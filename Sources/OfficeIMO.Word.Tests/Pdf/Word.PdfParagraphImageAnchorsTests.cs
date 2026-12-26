@@ -41,6 +41,42 @@ public sealed class PdfParagraphImageAnchorsTests {
         Assert.InRange(anchorLine.Bottom - after.Top, 0D, 20D);
     }
 
+    // The label of a list item and the number of a note are not text of the paragraph, so they do not take the place of
+    // the text before the anchor. A drawn shape follows its line like a picture.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void LineRelativeDrawingFollowsItsLineBehindALabel(bool numbered, bool shape) {
+        using WordDocument word = WordDocument.Create();
+        WordParagraph paragraph = numbered ? word.AddList(WordListStyle.Numbered).AddItem("First") : word.AddParagraph("First");
+        if (!numbered) paragraph.AddFootnote("Note");
+        WordParagraph last = paragraph.AddText("\nA");
+        OfficeXmlNode drawing;
+        if (shape) {
+            drawing = last.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(24D), OfficeIMO.OfficeLength.Points(24D),
+                new WordShapeOptions { FillColor = OfficeColor.Red, Left = OfficeIMO.OfficeLength.Points(30D), Top = OfficeIMO.OfficeLength.Points(0D) }).ShapeDrawingNode;
+        } else {
+            using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
+                new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
+            drawing = last.AddImage(source, OfficeIMO.OfficeLength.Points(24D), OfficeIMO.OfficeLength.Points(24D),
+                new OfficeIMO.Word.WordImageOptions { FileName = "line-anchor.png", Wrapping = WordTextWrapping.InFrontOfText }).DrawingNode();
+        }
+        OfficeXmlNode vertical = drawing.Descendants(WordXml.Wp, "positionV").Single();
+        vertical.SetAttribute("relativeFrom", "line");
+        vertical.Elements().Single().SetInnerText("0");
+        foreach (OfficeXmlNode wrap in drawing.Descendants(WordXml.Wp, "wrapSquare").ToArray()) {
+            wrap.Parent.InsertBefore(wrap.CreateElement(WordXml.Wp, "wrapNone"), wrap);
+            wrap.Remove();
+        }
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(word.ConvertToPdfWithEvidence().ToBytes());
+        var page = pdf.GetPage(1);
+        double top = shape
+            ? Assert.Single(page.Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (1D, 0D, 0D)).GetBoundingRectangle()!.Value.Top
+            : Assert.Single(page.GetImages()).BoundingBox.Top;
+        Assert.InRange(top - Assert.Single(page.GetWords(), candidate => candidate.Text == "A").BoundingBox.Top, 0D, 8D);
+    }
+
     [Theory]
     [InlineData(false)]
     // Hidden text is not rendered, so it does not move the anchor off the first line.

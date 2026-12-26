@@ -23,14 +23,18 @@ internal static partial class PdfWriter {
             finally { paragraphCanvasLines = previous; }
         }
 
-        /// <summary>How far the line that holds this character lies below the paragraph's first line; a line on a later page counts as the last one here.</summary>
+        /// <summary>
+        /// How far the line that holds this character lies below the paragraph's first line; a line on a later page counts as the
+        /// last one here. Only what the paragraph itself holds counts, not its list marker, note numbers or added hyphens.
+        /// </summary>
         private double GetParagraphCanvasLineDepth(int character) {
             if (character <= 0 || paragraphCanvasLines is not { } text) return 0D;
             double depth = 0D;
             for (int line = 0; line < text.Lines.Count - 1; line++) {
                 foreach (RichSeg segment in text.Lines[line]) {
+                    if (segment.IsLabel) continue;
                     if (segment.InlineElement != null) character--;
-                    else foreach (char value in segment.Text) if (!char.IsWhiteSpace(value)) character--;
+                    else foreach (char value in segment.AuthoredText) if (!char.IsWhiteSpace(value)) character--;
                     if (segment.EndsWithHardBreak) character--;
                 }
                 if (character <= 0) break;

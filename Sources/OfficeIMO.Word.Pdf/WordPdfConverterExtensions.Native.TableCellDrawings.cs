@@ -52,18 +52,25 @@ public static partial class WordPdfConverterExtensions {
     private static bool TryReadNativeDrawingLayout(WordDocument document, OfficeXmlNode drawing, out WordDrawingLayoutInfo layout) {
         if (!WordConverterNodes.TryReadDrawingLayout(drawing, out layout)) return false;
         OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
+        // A content control or custom XML around the paragraph changes nothing.
         OfficeXmlNode cell = paragraph.IsNone ? paragraph : paragraph.Parent;
+        while (IsNativeBlockWrapper(cell)) cell = cell.Parent;
         if (!cell.IsW("tc") || layout.Placement != WordDrawingPlacementKind.Anchored || layout.UsesSimplePosition ||
             !layout.LayoutInCell && !UsesModernNativeWordLayout(document) ||
             layout.HorizontalRelativeFrom is not ("column" or "page" or "margin") || layout.VerticalRelativeFrom is not ("paragraph" or "line" or "page" or "margin") ||
             layout.HorizontalOffset is not { } x || !layout.VerticalOffset.HasValue) return true;
         bool fromCell = layout.VerticalRelativeFrom is "page" or "margin";
         // The top of the content is the top of the first paragraph; the height of what is above a later one is not known here.
-        if (fromCell && cell.Elements().FirstOrDefault(element => !element.IsW("tcPr")) != paragraph) return true;
+        OfficeXmlNode first = cell;
+        do first = first.Elements().FirstOrDefault(element => element.IsW("p") || element.IsW("tbl") || IsNativeBlockWrapper(element));
+        while (IsNativeBlockWrapper(first));
+        if (fromCell && first != paragraph) return true;
         if (layout.HorizontalRelativeFrom == "page") x = OfficeLength.Points(x.ToPoints() - GetNativeCellLeftMargin(document, cell));
         layout = layout.PlacedInCell(x, fromCell ? "paragraph" : layout.VerticalRelativeFrom);
         return true;
     }
+
+    private static bool IsNativeBlockWrapper(OfficeXmlNode node) => node.IsW("sdt") || node.IsW("sdtContent") || node.IsW("customXml");
 
     private static double GetNativeCellLeftMargin(WordDocument document, OfficeXmlNode cell) {
         OfficeXmlNode properties = cell.Ancestor(WordXml.W, "tbl").WChild("tblPr");
