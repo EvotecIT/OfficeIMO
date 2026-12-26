@@ -73,7 +73,8 @@ internal static class PdfInlineImageDataScanner {
             // An operand such as the /ActualText of marked content can be long, and its text can hold any word.
             int stringEnd = FindStringEnd(content, scan, window);
             if (stringEnd > scan) {
-                if (stringEnd == window) return true;
+                // The search stops inside a string only when content follows it. At the end of the content no operator can follow.
+                if (stringEnd == window && window < content.Length) return true;
                 limit = Math.Min(window, limit + stringEnd - scan);
                 scan = stringEnd;
                 continue;
