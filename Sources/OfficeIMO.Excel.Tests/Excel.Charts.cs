@@ -1779,6 +1779,25 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
+        public void Test_ExcelCharts_StoredAxisLinesAreDrawnAndEditedInPlace() {
+            using var created = ExcelDocument.Create();
+            var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) });
+            created.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 })
+                .SetCategoryAxisLine(lineColor: OfficeColor.Parse("C00000"), lineWidth: OfficeLength.Points(2));
+
+            using var loaded = ExcelDocument.Load(new MemoryStream(created.ToBytes()));
+            ExcelChart chart = Assert.Single(loaded.Sheets.SelectMany(sheet => sheet.Charts));
+            Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+            Assert.Equal(OfficeColor.Parse("C00000"), snapshot.Style!.CategoryAxisColor);
+            Assert.Equal(OfficeLength.Points(2), snapshot.Style.CategoryAxisLineWidth);
+
+            chart.SetCategoryAxisLine(lineColor: OfficeColor.Parse("00B050"));
+            using SpreadsheetDocument saved = SpreadsheetDocument.Open(new MemoryStream(loaded.ToBytes()), false);
+            C.CategoryAxis axis = GetWorksheetPartWithCharts(saved).DrawingsPart!.ChartParts.Single().ChartSpace.Descendants<C.CategoryAxis>().Single();
+            Assert.Equal("00B050", Assert.Single(axis.Elements<C.ChartShapeProperties>()).Descendants<A.RgbColorModelHex>().Single().Val!.Value);
+        }
+
+        [Fact]
         public void Test_ExcelCharts_DataLabelTextStyle() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelCharts.LabelStyle.xlsx");
 

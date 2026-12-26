@@ -206,8 +206,6 @@ namespace OfficeIMO.Excel {
             bool showValueAxisLine = IsImageExportAxisLineVisible(valueAxis);
             bool showCategoryAxisLabels = IsImageExportAxisLabelsVisible(categoryAxis);
             bool showValueAxisLabels = IsImageExportAxisLabelsVisible(valueAxis);
-            string? scatterStyle = GetImageExportScatterStyle(plotArea);
-            bool connectScatterPoints = GetImageExportConnectScatterPoints(scatterStyle);
             bool hasAxisVisibility = !showCategoryAxis || !showValueAxis;
             bool hasAxisLineVisibility = !showCategoryAxisLine || !showValueAxisLine;
             bool hasAxisNumberFormat = horizontalAxisNumberFormat != null || verticalAxisNumberFormat != null || categoryAxisNumberFormat != null;
@@ -227,7 +225,6 @@ namespace OfficeIMO.Excel {
             bool hasCategoryAxisOrientation = categoryAxisOrientationSpecified;
             bool fillRadarSeries = GetImageExportFillRadarSeries(plotArea);
             bool hasRadarFillLayout = !fillRadarSeries;
-            bool hasScatterStyleLayout = !connectScatterPoints;
             bool hasLegendLayout = legend.IsNone ||
                 legend.Child(C, "legendPos").Exists ||
                 legend.Child(C, "overlay").Exists;
@@ -271,7 +268,6 @@ namespace OfficeIMO.Excel {
                 hasAxisLabelPosition ||
                 hasCategoryAxisOrientation ||
                 hasRadarFillLayout ||
-                hasScatterStyleLayout ||
                 hasTextFont;
             if (!hasLayout) {
                 // Blank cells, axis crossings and plot details still apply to an otherwise default layout.
@@ -311,7 +307,6 @@ namespace OfficeIMO.Excel {
                 ValueAxisTitle = valueAxisTitle,
                 HorizontalAxisNumberFormat = horizontalAxisNumberFormat,
                 VerticalAxisNumberFormat = verticalAxisNumberFormat,
-                ConnectScatterPoints = connectScatterPoints,
                 FillRadarSeries = fillRadarSeries,
                 ShowCategoryAxis = showCategoryAxis,
                 ShowValueAxis = showValueAxis,
@@ -429,19 +424,22 @@ namespace OfficeIMO.Excel {
                 int valueCount = data.Series[index].Values.Count;
                 OfficeXmlNode marker = ImageExportSeriesChild(series, "marker");
                 OfficeXmlNode seriesParent = series.Parent;
-                string? scatterStyle = seriesParent.Is(C, "scatterChart") ? seriesParent.Child(C, "scatterStyle").Val() : null;
-                style.ShowMarkers = seriesParent.Is(C, "bubbleChart") || GetImageExportShowMarkers(marker, scatterStyle);
+                // Office gives scatter series markers and lines whatever the scatter style says.
+                style.ShowMarkers = seriesParent.Is(C, "bubbleChart") || (marker.IsNone ? seriesParent.Is(C, "scatterChart") : marker.Child(C, "symbol").Val() != "none");
                 style.MarkerSize = GetImageExportMarkerSize(marker);
                 style.MarkerShape = GetImageExportMarkerShape(marker);
                 style.MarkerOutlineColorArgb = GetImageExportMarkerOutlineColor(marker, workbookPart);
                 style.MarkerOutlineWidth = ReadImageExportMarkerOutlineWidth(marker);
-                ApplyImageExportAutomaticAppearance(series, marker, scatterStyle, style,
+                ApplyImageExportAutomaticAppearance(series, marker, style,
                     scheme, automaticColors);
                 string? markerFill = GetImageExportMarkerFillColor(marker, workbookPart);
                 style.PointColorArgb = GetImageExportPointColors(series, valueCount, markerFill, workbookPart);
                 IReadOnlyList<OfficeXmlNode> pointOverrides = ImageExportBoundedPoints(series);
                 style.PointStyles = ImageExportApplyNegativeFill(series, data.Series[index],
                     ImageExportReadPointStyles(pointOverrides, valueCount, scheme), scheme);
+                style.PointStyles = OfficeOpenXmlChartPlotDetails.ApplySliceOutlines(series, valueCount, style.PointStyles, scheme, useSpreadsheetDefaultTheme: true);
+                style.SeriesStyle = OfficeChartPointStyle.Inherit(style.SeriesStyle, OfficeOpenXmlChartPlotDetails.ReadAutomaticOutline(series, scheme,
+                    OfficeColor.TryParse(style.SeriesColorArgb ?? string.Empty, out OfficeColor seriesColor) ? seriesColor : null));
                 if (IsImageExportPieSeries(series)) {
                     if (!ImageExportTryReadExplosions(series, pointOverrides, valueCount,
                         out int[]? explosions)) {
@@ -472,7 +470,7 @@ namespace OfficeIMO.Excel {
         // Excel colours series without a stored colour from the chart style and theme, and gives
         // line, scatter and marked radar series without a stored symbol its automatic markers.
         private static void ApplyImageExportAutomaticAppearance(OfficeXmlNode series, OfficeXmlNode marker,
-            string? scatterStyle, ImageExportSeriesStyle style, OfficeXmlNode scheme,
+            ImageExportSeriesStyle style, OfficeXmlNode scheme,
             OfficeOpenXmlChartAutomaticColors.SeriesResolutionContext automaticColors) {
             if (style.SeriesColorArgb == null && !IsImageExportPieSeries(series) &&
                 ImageExportResolveAutomaticSeriesColor(series, scheme, automaticColors) is OfficeColor automatic) {
@@ -482,14 +480,13 @@ namespace OfficeIMO.Excel {
             // Office draws automatic markers on line series without a stored marker even when the
             // group's c:marker is 0.
             OfficeXmlNode group = series.Parent;
-            bool groupMarkers = group.Is(C, "lineChart") ? true
-                : group.Is(C, "scatterChart") ? GetImageExportScatterStyleShowMarkers(scatterStyle)
-                : group.Is(C, "radarChart") && group.Child(C, "radarStyle").Val() == "marker";
+            bool groupMarkers = group.Is(C, "lineChart") || group.Is(C, "scatterChart") || group.Is(C, "radarChart") && group.Child(C, "radarStyle").Val() == "marker";
             string? symbol = marker.Child(C, "symbol").Val();
             if (groupMarkers && (symbol == null || symbol == "auto")) {
                 style.ShowMarkers = true;
                 style.MarkerShape = OfficeOpenXmlChartAutomaticColors.ResolveMarker(series.Child(C, "idx").UInt32Val() ?? 0U);
-                style.MarkerSize ??= OfficeOpenXmlChartAutomaticColors.AutomaticMarkerSize;
+                style.MarkerSize ??= OfficeOpenXmlChartAutomaticColors.ResolveMarkerSize(
+                    OfficeOpenXmlChartAutomaticColors.ReadStyle(series.Ancestor(C, "chartSpace")));
             }
         }
 
@@ -497,12 +494,6 @@ namespace OfficeIMO.Excel {
             string? radarStyle = plotArea.Child(C, "radarChart").Child(C, "radarStyle").Val();
             return radarStyle == null || radarStyle != "standard";
         }
-
-        private static string? GetImageExportScatterStyle(OfficeXmlNode plotArea) =>
-            plotArea.Child(C, "scatterChart").Child(C, "scatterStyle").Val();
-
-        private static bool GetImageExportConnectScatterPoints(string? style) =>
-            style == null || style != "marker";
 
         // The first trendline of a series; the renderer draws one fitted line per series.
         private static OfficeChartTrendline? ReadImageExportTrendline(OfficeXmlNode series, ExcelPartRef workbookPart, string seriesName) {
@@ -533,14 +524,15 @@ namespace OfficeIMO.Excel {
             }
             OfficeXmlNode properties = trendline.Child(C, "spPr");
             OfficeXmlNode outline = properties.Child(A, "ln");
-            OfficeColor? color = TryGetSolidLine(properties, workbookPart, out OfficeColor line) ? line : null;
-            double? width = TryGetImageExportLineWidth(properties, out double lineWidth) && lineWidth > 0D ? lineWidth : null;
+            OfficeColor color = TryGetSolidLine(properties, workbookPart, out OfficeColor line) ? line
+                : OfficeOpenXmlChartTrendlines.ReadAutomaticColor(series, ImageExportColorScheme(workbookPart));
+            double width = TryGetImageExportLineWidth(properties, out double lineWidth) && lineWidth > 0D ? lineWidth : OfficeOpenXmlChartAutomaticFrame.LineWidth;
             double? intercept = trendline.Child(C, "intercept").DoubleVal() is double fixedIntercept && !double.IsNaN(fixedIntercept) && !double.IsInfinity(fixedIntercept)
                 ? fixedIntercept : null;
             var result = new OfficeChartTrendline(type.Value, order, period,
                 displayEquation: trendline.Child(C, "dispEq").BoolVal() == true,
                 displayRSquared: trendline.Child(C, "dispRSqr").BoolVal() == true,
-                color: color, width: width.HasValue ? OfficeLength.Points(width.Value) : null, intercept: intercept)
+                color: color, width: OfficeLength.Points(width), intercept: intercept)
                 .WithNativeDetails(trendline.Child(C, "forward").DoubleVal() ?? 0D, trendline.Child(C, "backward").DoubleVal() ?? 0D,
                     ImageExportReadTrendlineLegendName(series, trendline, type.Value, order, period, seriesName));
             // Same test as OfficeOpenXmlChartTrendlines.HidesLine.
@@ -572,7 +564,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            OfficeXmlNode properties = ImageExportAxisShapeProperties(axis);
+            OfficeXmlNode properties = axis.Child(C, "spPr");
             return TryGetSolidLine(properties, workbookPart, out color);
         }
 
@@ -582,7 +574,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            OfficeXmlNode properties = ImageExportAxisShapeProperties(axis);
+            OfficeXmlNode properties = axis.Child(C, "spPr");
             return TryGetImageExportLineWidth(properties, out width);
         }
 
@@ -592,7 +584,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            OfficeXmlNode properties = ImageExportAxisShapeProperties(axis);
+            OfficeXmlNode properties = axis.Child(C, "spPr");
             return TryGetLineDashStyle(properties, out dashStyle);
         }
 
@@ -677,7 +669,7 @@ namespace OfficeIMO.Excel {
             axis.IsNone || !IsEnabled(axis.Child(C, "delete"));
 
         private static bool IsImageExportAxisLineVisible(OfficeXmlNode axis) =>
-            axis.IsNone || (IsImageExportAxisVisible(axis) && !HasNoLine(ImageExportAxisShapeProperties(axis)));
+            axis.IsNone || (IsImageExportAxisVisible(axis) && !HasNoLine(axis.Child(C, "spPr")));
 
         private static bool IsImageExportAxisLabelsVisible(OfficeXmlNode axis) =>
             axis.IsNone || (IsImageExportAxisVisible(axis) && axis.Child(C, "tickLblPos").Val() != "none");
@@ -718,25 +710,6 @@ namespace OfficeIMO.Excel {
             }
 
             return any ? colors : null;
-        }
-
-        private static bool GetImageExportShowMarkers(OfficeXmlNode marker, string? scatterStyle) {
-            if (marker.IsNone) {
-                return scatterStyle != null && GetImageExportScatterStyleShowMarkers(scatterStyle);
-            }
-
-            string? symbol = marker.Child(C, "symbol").Val();
-            return symbol == null || symbol != "none";
-        }
-
-        private static bool GetImageExportScatterStyleShowMarkers(string? style) {
-            if (style == null) {
-                return true;
-            }
-
-            return style == "marker" ||
-                style == "lineMarker" ||
-                style == "smoothMarker";
         }
 
         private static int? GetImageExportMarkerSize(OfficeXmlNode marker) {
@@ -1119,7 +1092,7 @@ namespace OfficeIMO.Excel {
         private static bool HasUnsupportedImageExportAxisStyle(OfficeXmlNode chartSpace, ExcelPartRef workbookPart) {
             foreach (OfficeXmlNode plotArea in chartSpace.Descendants(C, "plotArea")) {
                 foreach (OfficeXmlNode axis in GetImageExportAxes(plotArea)) {
-                    OfficeXmlNode properties = ImageExportAxisShapeProperties(axis);
+                    OfficeXmlNode properties = axis.Child(C, "spPr");
                     if (properties.Exists && !IsSimpleSupportedAxisShapeProperties(properties, workbookPart)) {
                         return true;
                     }

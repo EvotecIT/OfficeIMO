@@ -67,12 +67,17 @@ public static partial class OfficeChartDrawingRenderer {
         double widest = 0D;
         for (int i = 0; i < legendIndexes.Count; i++) {
             int categoryIndex = legendIndexes[i];
-            string name = string.IsNullOrWhiteSpace(categories[categoryIndex]) ? "Category " + (categoryIndex + 1).ToString(CultureInfo.InvariantCulture) : categories[categoryIndex];
+            string name = GetCategoryLegendName(categories, categoryIndex, layout);
             widest = Math.Max(widest, Math.Min(78D, name.Length * 6D));
         }
 
         return BoundLegendWidth(Math.Max(62D, widest + 34D), chartWidth, layout.CategoryLegendWidthRatio);
     }
+
+    // Office lists a category without a name with its key alone.
+    private static string GetCategoryLegendName(IReadOnlyList<string> categories, int index, OfficeChartLayout layout) =>
+        !string.IsNullOrWhiteSpace(categories[index]) ? categories[index] :
+        IsOfficeChart(layout) ? string.Empty : "Category " + (index + 1).ToString(CultureInfo.InvariantCulture);
 
     private static double GetOverlayCategoryLegendWidth(IReadOnlyList<string> categories, double chartWidth, OfficeChartLayout layout) {
         List<int> legendIndexes = GetCategoryLegendIndexes(categories, layout);
@@ -83,7 +88,7 @@ public static partial class OfficeChartDrawingRenderer {
         double widest = 0D;
         for (int i = 0; i < legendIndexes.Count; i++) {
             int categoryIndex = legendIndexes[i];
-            string name = string.IsNullOrWhiteSpace(categories[categoryIndex]) ? "Category " + (categoryIndex + 1).ToString(CultureInfo.InvariantCulture) : categories[categoryIndex];
+            string name = GetCategoryLegendName(categories, categoryIndex, layout);
             widest = Math.Max(widest, Math.Min(78D, name.Length * 6D));
         }
 
@@ -156,7 +161,7 @@ public static partial class OfficeChartDrawingRenderer {
             double rowY = startY + i * rowHeight;
             double swatchOffset = Math.Max(0D, (rowHeight - layout.LegendSwatchSize.ToPoints()) / 2D);
             AddPointSwatch(drawing, x, rowY + swatchOffset, layout.LegendSwatchSize.ToPoints(), GetPointColor(style, pointColors, categoryIndex), GetPointStyle(pointStyles, categoryIndex));
-            string name = string.IsNullOrWhiteSpace(categories[categoryIndex]) ? "Category " + (categoryIndex + 1).ToString(CultureInfo.InvariantCulture) : categories[categoryIndex];
+            string name = GetCategoryLegendName(categories, categoryIndex, layout);
             double textOffset = layout.LegendSwatchSize.ToPoints() + layout.LegendTextGap.ToPoints();
             AddChartText(drawing, name, x + textOffset, rowY, width - textOffset, rowHeight, layout.LegendFontSize.ToPoints(), legendTextColor, OfficeAlignment.Left, style, layout.LegendFontFamily, layout.LegendFontStyle);
         }
@@ -499,7 +504,7 @@ public static partial class OfficeChartDrawingRenderer {
             double tick = ticks[i];
             double labelHeight = GetAxisLabelBoxHeight(layout);
             double y = ToPlotY(tick, range.Min, range.Max, plotTop, plotHeight) - labelHeight / 2D;
-            AddChartText(drawing, FormatAxisValue(GetAxisSourceValue(tick, layout, horizontal: false), layout, percentDefault, layout.VerticalAxisNumberFormat, layout.VerticalAxisDisplayUnitDivisor), labelLeft, y, labelWidth, labelHeight, layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
+            AddChartText(drawing, FormatAxisLabel(GetAxisSourceValue(tick, layout, horizontal: false), layout, percentDefault, layout.VerticalAxisNumberFormat, layout.VerticalAxisDisplayUnitDivisor), labelLeft, y, labelWidth, labelHeight, layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
 
         // The units label sits just clear of the top tick label.
@@ -521,7 +526,7 @@ public static partial class OfficeChartDrawingRenderer {
                 : tick >= range.Max
                     ? Math.Max(0D, x - labelWidth + 2D)
                     : Math.Max(0D, x - labelWidth / 2D);
-            AddChartText(drawing, FormatAxisValue(GetAxisSourceValue(tick, layout, horizontal: true), layout, percentDefault, layout.HorizontalAxisNumberFormat, layout.HorizontalAxisDisplayUnitDivisor), textLeft, labelY, labelWidth, GetAxisLabelBoxHeight(layout), layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
+            AddChartText(drawing, FormatAxisLabel(GetAxisSourceValue(tick, layout, horizontal: true), layout, percentDefault, layout.HorizontalAxisNumberFormat, layout.HorizontalAxisDisplayUnitDivisor), textLeft, labelY, labelWidth, GetAxisLabelBoxHeight(layout), layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
 
         AddAxisDisplayUnitLabel(drawing, layout.HorizontalAxisDisplayUnitLabel, plotLeft + plotWidth - 58D, labelsAbovePlot ? labelY - 11D : labelY + 11D, 58D, style, layout, OfficeAlignment.Right);
@@ -684,11 +689,10 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         if (IsStackedLineChart(snapshot.ChartType) || IsStackedAreaChart(snapshot.ChartType) || IsStackedBarOrColumnChart(snapshot.ChartType)) {
-            return GetStackedSeriesRange(snapshot.Data.Series, snapshot.Data.Categories.Count);
+            return GetStackedSeriesRange(snapshot.Data.Series, snapshot.Data.Categories.Count, IsOfficeChart(snapshot.Layout));
         }
 
-        ValueRange range = GetFiniteSeriesRange(snapshot.Data.Series);
-        return ExpandFlatRange(Math.Min(0D, range.Min), Math.Max(0D, range.Max));
+        return GetBaselineRange(GetFiniteSeriesRange(snapshot.Data.Series), IsOfficeChart(snapshot.Layout));
     }
 
     private static ValueRange GetCartesianValueRange(OfficeChartSnapshot snapshot, OfficeChartLayout layout, bool horizontalValueAxis) =>
@@ -753,15 +757,19 @@ public static partial class OfficeChartDrawingRenderer {
             if (isPercentStacked(group.Key)) {
                 ranges.Add(GetPercentStackedSeriesRange(groupedSeries, categoryCount));
             } else if (isStacked(group.Key)) {
-                ranges.Add(GetStackedSeriesRange(groupedSeries, categoryCount));
+                ranges.Add(GetStackedSeriesRange(groupedSeries, categoryCount, IsOfficeChart(snapshot.Layout)));
             } else {
-                ValueRange finiteRange = GetFiniteSeriesRange(groupedSeries);
-                ranges.Add(ExpandFlatRange(Math.Min(0D, finiteRange.Min), Math.Max(0D, finiteRange.Max)));
+                ranges.Add(GetBaselineRange(GetFiniteSeriesRange(groupedSeries), IsOfficeChart(snapshot.Layout)));
             }
         }
     }
 
-    private static string FormatAxisValue(double value, OfficeChartLayout layout, bool percentDefault, string? numberFormat = null, double? displayUnitDivisor = null) {
+    // The axis of a chart read from a file turns to scientific notation sooner than its data labels do.
+    private static string FormatAxisLabel(double value, OfficeChartLayout layout, bool percentDefault, string? numberFormat, double? displayUnitDivisor) =>
+        FormatAxisValue(value, layout, percentDefault, numberFormat, displayUnitDivisor, scientificFrom: 1E9D);
+
+    private static string FormatAxisValue(double value, OfficeChartLayout layout, bool percentDefault, string? numberFormat = null, double? displayUnitDivisor = null,
+        double scientificFrom = 1E11D) {
         double displayValue = displayUnitDivisor.HasValue ? value / displayUnitDivisor.Value : value;
         if (TryFormatDataLabelValue(displayValue, numberFormat ?? layout.AxisNumberFormat, out string? formatted, layout.PlotDetails?.Date1904 == true)) {
             return formatted!;
@@ -776,7 +784,7 @@ public static partial class OfficeChartDrawingRenderer {
         // A chart read from a file shows General numbers with up to ten digits and nine decimals, or eleven digits without decimals, as Office does.
         if (layout.PlotDetails?.OfficeAxisSteps == true) {
             // Longer values, and those too small for nine decimals, keep their digits in scientific notation.
-            bool fits = abs < 1E11 && (abs >= 1E-4 || Math.Abs(Math.Round(abs, 9) - abs) <= abs * 1E-6);
+            bool fits = abs < scientificFrom && (abs >= 1E-4 || Math.Abs(Math.Round(abs, 9) - abs) <= abs * 1E-6);
             if (fits && abs >= 10D) displayValue = Math.Round(displayValue, Math.Max(0, 9 - (int)Math.Floor(Math.Log10(abs))));
             return displayValue.ToString(fits ? "0.#########" : "0.#####E+00", LabelCulture);
         }

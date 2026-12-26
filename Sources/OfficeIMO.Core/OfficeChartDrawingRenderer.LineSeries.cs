@@ -72,7 +72,7 @@ public static partial class OfficeChartDrawingRenderer {
 
                 double rawValue = currentPercentStacked ? NormalizePercentStackedValue(percentStackedTotalsByKind[kind], i, value) : value;
                 double baseline = currentStacked
-                    ? (rawValue >= 0D ? positiveCumulative[i] : negativeCumulative[i])
+                    ? currentSeries.StackBases?[i] ?? (rawValue >= 0D ? positiveCumulative[i] : negativeCumulative[i])
                     : 0D;
                 double plottedValue = currentStacked ? baseline + rawValue : value;
 

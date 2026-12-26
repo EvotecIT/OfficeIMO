@@ -1180,7 +1180,7 @@ namespace OfficeIMO.Tests {
             WordChart chart = Assert.Single(doc.Charts);
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
-            Assert.Equal(new[] { "Category 1", "Category 2", "Category 3" }, snapshot.Data.Categories);
+            Assert.Equal(new[] { "1", "2", "3" }, snapshot.Data.Categories);
             Assert.Equal(new[] { 10D, 20D, 0D }, snapshot.Data.Series[0].Values);
             Assert.Equal(new[] { 11D, 21D, 31D }, snapshot.Data.Series[1].Values);
         }

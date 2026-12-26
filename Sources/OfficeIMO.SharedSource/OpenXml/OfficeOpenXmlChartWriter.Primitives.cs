@@ -35,6 +35,8 @@ namespace OfficeIMO.OpenXml.Internal {
             AppendStringReference(seriesElement.AppendNew(NsC, "tx"), seriesNameRef, new[] { series.Name });
             AppendStringReference(seriesElement.AppendNew(NsC, "cat"), categoriesRef, categories);
             AppendNumberReference(seriesElement.AppendNew(NsC, "val"), valuesRef, series.Values);
+            // Without this element Office draws curves.
+            seriesElement.AppendVal(NsC, "smooth", Text(false));
             return seriesElement;
         }
 
@@ -67,6 +69,7 @@ namespace OfficeIMO.OpenXml.Internal {
             AppendStringReference(seriesElement.AppendNew(NsC, "tx"), seriesNameRef, new[] { series.Name });
             AppendNumberReference(seriesElement.AppendNew(NsC, "xVal"), xValuesRef, series.XValues!);
             AppendNumberReference(seriesElement.AppendNew(NsC, "yVal"), yValuesRef, series.Values);
+            seriesElement.AppendVal(NsC, "smooth", Text(false));
             return seriesElement;
         }
 

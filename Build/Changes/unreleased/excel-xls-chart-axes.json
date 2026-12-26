@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4945,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Reading a chart from `.xls` keeps the lines, gridlines, tick marks, label positions and crossings of its axes, and charts whose categories Excel numbers itself stay charts."
+}
