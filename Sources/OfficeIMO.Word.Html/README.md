@@ -223,7 +223,7 @@ budget can be rejected before their bodies are read.
 ## Deeper docs
 
 - [Word/HTML support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.word-html-support-matrix.md)
-- [Repository roadmap](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Roadmap/word.md)
+- [Repository roadmap](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/ROADMAP.md)
 - [OfficeIMO.Word](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word/README.md)
 
 ## Targets and license

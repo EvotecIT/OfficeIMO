@@ -231,4 +231,4 @@ Still and animated WebP, lossless VP8L or lossy VP8 with optional raw or lossles
 | `limited-word-floating-image-wrap` | Tight/through wrapped image rendered with a rectangular exclusion instead of true polygon or transparent-region wrapping | Add Word-owned polygon/transparent-region wrapping and remove this fallback warning when fidelity is real |
 | `unsupported-word-pagination` | A content family cannot yet advance through the renderer's estimated pagination model | Fix that Word-owned layout path without claiming Word-exact pagination |
 
-Open rendering work is tracked in [the repository roadmap](Roadmap/images.md). This matrix records the implemented surface, evidence, current limitations, and diagnostic response only.
+Open rendering work is tracked in [the repository roadmap](ROADMAP.md), mainly under images, charts, PDF, Word, Excel and PowerPoint. This matrix records the implemented surface, evidence, current limitations, and diagnostic response only.
