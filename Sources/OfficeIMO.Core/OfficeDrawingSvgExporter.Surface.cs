@@ -175,7 +175,7 @@ internal static partial class OfficeDrawingSvgExporter {
     private static bool TryEncodeUtf8(StringBuilder builder, OfficeFontFaceCollection fonts, long maximumUtf8Bytes,
         CancellationToken cancellationToken, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out byte[]? encoded) {
         encoded = null;
-        if (fonts.Faces.Count > 0 && Contains(builder, "font-family")) return false;
+        if (Contains(builder, fonts.Faces.Count > 0 ? "font-family" : OfficeFontFaceCollection.GeneratedNameMarker)) return false;
         long byteCount = 0L;
         foreach (ReadOnlyMemory<char> chunk in builder.GetChunks()) {
             cancellationToken.ThrowIfCancellationRequested();

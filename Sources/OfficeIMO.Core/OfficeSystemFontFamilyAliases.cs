@@ -12,6 +12,9 @@ internal static class OfficeSystemFontFamilyAliases {
 
     internal static bool IsMath(string family) => family.Equals("math", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Whether a request for the generic <c>math</c> family can select this family.</summary>
+    internal static bool IsMathCandidate(string family) => MathFamilyRank(family) != int.MaxValue;
+
     internal static int MathFamilyRank(string family) {
         int rank = 0;
         foreach (string candidate in Expand("math")) {

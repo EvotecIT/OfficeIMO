@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "Pages and their iframes keep their own `@font-face` fonts in image, SVG and PDF output, even when they give different fonts the same name. Fonts used only in an iframe inside another iframe are no longer lost.",
+  "pr": 4876
+}

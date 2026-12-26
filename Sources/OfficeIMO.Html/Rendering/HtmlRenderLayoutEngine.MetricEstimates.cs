@@ -36,12 +36,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// completed scene supplies final source attribution, rather than promoting a child's
     /// provisional warning snapshot into shared diagnostics during pagination or print fitting.
     /// </summary>
-    private void AcceptEstimatedTextMetrics(HtmlRenderLayoutEngine child) {
+    private void AcceptEstimatedTextMetrics(HtmlRenderLayoutEngine child, HtmlRenderFrameFonts fonts) {
         _estimatedMetricRequestsSaturated |= child._estimatedMetricRequestsSaturated;
         foreach (var request in child._estimatedMetricRequests) {
             CheckCancellation();
             ChargeLayoutOperations(1L, "frame font metric attribution");
-            RecordEstimatedTextMetricRequest(request.Family, request.Descriptor);
+            RecordEstimatedTextMetricRequest(fonts.RenameRequest(request.Family), request.Descriptor);
         }
     }
 
