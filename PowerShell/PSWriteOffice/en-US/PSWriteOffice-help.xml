@@ -55410,7 +55410,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
       <command:example>
         <maml:title>Link a summary to bookmarked sections.</maml:title>
         <dev:code>$services = 'Email', 'VPN', 'File shares'
-
+            
              New-OfficeWord -Path .\Reports\Service-Review.docx {
                  WordHeading 'Service review'
                  WordList {
@@ -57208,7 +57208,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
                  [pscustomobject]@{ Tag = 'CertsRenewed'; Task = 'Certificates renewed'; Done = $true }
                  [pscustomobject]@{ Tag = 'MonitoringOn'; Task = 'Monitoring enabled'; Done = $false }
              )
-
+            
              New-OfficeWord -Path .\Projects\Go-Live-Checklist.docx {
                  WordHeading 'Go-live checklist'
                  foreach ($task in $tasks) {
@@ -60874,7 +60874,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
       <command:example>
         <maml:title>Write numbered steps from data.</maml:title>
         <dev:code>$steps = Import-Csv -Path .\Data\Failover-Steps.csv
-
+            
              New-OfficeWord -Path .\Runbooks\SQL-Failover.docx {
                  WordHeading 'SQL failover runbook'
                  WordList -Numbered {
@@ -64685,7 +64685,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
                  [pscustomobject]@{ Region = 'East'; Target = 110000; Actual = 82300 }
                  [pscustomobject]@{ Region = 'West'; Target = 105000; Actual = 106200 }
              )
-
+            
              New-OfficeWord -Path .\Reports\Q3-Sales.docx {
                  WordHeading 'Q3 sales by region'
                  WordTable -InputObject $sales {
@@ -64837,7 +64837,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
       <command:example>
         <maml:title>Open a handbook with a cover page and contents.</maml:title>
         <dev:code>$chapters = 'Accounts and access', 'Devices', 'Working remotely', 'Getting help'
-
+            
              New-OfficeWord -Path .\Guides\IT-Handbook.docx {
                  WordCoverPage -Template Element -Abstract 'Everything a new starter needs from IT.'
                  WordTableOfContents
@@ -65233,7 +65233,7 @@ cells. This keeps existing-document editing simple without forcing callers back 
                  [pscustomobject]@{ Session = 'Platform roadmap'; Time = '09:30' }
                  [pscustomobject]@{ Session = 'Security review'; Time = '11:00' }
              )
-
+            
              New-OfficeWord -Path .\Events\Planning-Day.docx {
                  WordHeading 'Planning day agenda'
                  foreach ($item in $agenda) {
@@ -66878,6 +66878,342 @@ cells. This keeps existing-document editing simple without forcing callers back 
             }</dev:code>
         <dev:remarks>
           <maml:para>Uses the image watermark path and placement parameters exposed by OfficeIMO.Word.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Backup-OfficeBrowserProfile</command:name>
+      <command:verb>Backup</command:verb>
+      <command:noun>OfficeBrowserProfile</command:noun>
+      <maml:description>
+        <maml:para>Backs up the bookmarks, and on request the history, of browser profiles to one ZIP file.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The browsers may be running. The finished file is opened and checked before the command returns. A profile that can't be read
+is left out and named in a warning. The backup isn't encrypted and shows which sites its owner uses, so keep it where only they can
+read it. It never holds passwords, cookies, form data, payment cards, sessions, keys, settings or extensions.</maml:para>
+      <maml:para>Read the backup with Get-OfficeBrowserProfile -Path, and put its bookmarks into a browser with Restore-OfficeBrowserBookmark.
+History can be read and exported from a backup, but not put back.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Bookmarks">
+        <maml:name>Backup-OfficeBrowserProfile</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FailOnLoss</maml:name>
+          <maml:description>
+            <maml:para>Refuse the backup when a profile can't be read or saved complete.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>Refuse to replace an existing file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoOriginalFiles</maml:name>
+          <maml:description>
+            <maml:para>Leave out the browsers' own bookmark files. The backup then lacks the fields only that browser knows.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>The ZIP file to write.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Profile</maml:name>
+          <maml:description>
+            <maml:para>Profiles from Get-OfficeBrowserProfile. All of them go into the same file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserProfile[]</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserProfile[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="History">
+        <maml:name>Backup-OfficeBrowserProfile</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FailOnLoss</maml:name>
+          <maml:description>
+            <maml:para>Refuse the backup when a profile can't be read or saved complete.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>IncludeHistory</maml:name>
+          <maml:description>
+            <maml:para>Also back up visited pages and the download list.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>Refuse to replace an existing file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoOriginalFiles</maml:name>
+          <maml:description>
+            <maml:para>Leave out the browsers' own bookmark files. The backup then lacks the fields only that browser knows.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>The ZIP file to write.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Profile</maml:name>
+          <maml:description>
+            <maml:para>Profiles from Get-OfficeBrowserProfile. All of them go into the same file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserProfile[]</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserProfile[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoveQueryStrings</maml:name>
+          <maml:description>
+            <maml:para>Remove the query string, the fragment, and a user name and password from every address in the history.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FailOnLoss</maml:name>
+        <maml:description>
+          <maml:para>Refuse the backup when a profile can't be read or saved complete.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>IncludeHistory</maml:name>
+        <maml:description>
+          <maml:para>Also back up visited pages and the download list.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoClobber</maml:name>
+        <maml:description>
+          <maml:para>Refuse to replace an existing file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoOriginalFiles</maml:name>
+        <maml:description>
+          <maml:para>Leave out the browsers' own bookmark files. The backup then lacks the fields only that browser knows.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>The ZIP file to write.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Profile</maml:name>
+        <maml:description>
+          <maml:para>Profiles from Get-OfficeBrowserProfile. All of them go into the same file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">BrowserProfile[]</command:parameterValue>
+        <dev:type>
+          <maml:name>BrowserProfile[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RemoveQueryStrings</maml:name>
+        <maml:description>
+          <maml:para>Remove the query string, the fragment, and a user name and password from every address in the history.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserProfile[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserBackup</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Back up all your Edge and Chrome profiles.</maml:title>
+        <dev:code>Get-OfficeBrowserProfile -Browser Edge, Chrome | Backup-OfficeBrowserProfile -Path ./old-pc.zip</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Include the history without search terms and sign-in links.</maml:title>
+        <dev:code>$backup = Get-OfficeBrowserProfile -Browser Edge | Backup-OfficeBrowserProfile -Path ./old-pc.zip -IncludeHistory -RemoveQueryStrings
+            $backup.Diagnostics</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -74331,7 +74667,7 @@ and item limit match the original migration.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Email.Store.EmailStoreMailboxMigrationReport</maml:name>
+          <maml:name>OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -78222,6 +78558,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -78344,6 +78681,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -78466,6 +78804,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -78612,6 +78951,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -78734,6 +79074,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -78856,6 +79197,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -78978,6 +79320,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79124,6 +79467,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79258,6 +79602,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79368,6 +79713,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79478,6 +79824,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79612,6 +79959,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79710,6 +80058,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -79856,6 +80205,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
           <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeImageExportFormat</maml:name>
@@ -83664,6 +84014,804 @@ device records: Fail (the default), Skip or Rename. The result's AdjustedMembers
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Export-OfficeBrowserBookmark</command:name>
+      <command:verb>Export</command:verb>
+      <command:noun>OfficeBrowserBookmark</command:noun>
+      <maml:description>
+        <maml:para>Writes bookmarks to an HTML, JSON, Firefox backup, CSV, Markdown or OPML file.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The file extension picks the format: .html, .json, .jsonlz4, .csv, .md or .opml. Every browser can import the HTML file. What
+the format can't hold is named in a warning and in the report of -ReportVariable. To write into a browser's profile, use
+Restore-OfficeBrowserBookmark.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Export-OfficeBrowserBookmark</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Document</maml:name>
+          <maml:description>
+            <maml:para>Bookmarks from Get-OfficeBrowserBookmark. One file takes one set. Combine several with Merge-OfficeBrowserBookmark.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserBookmarks</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserBookmarks</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FailOnLoss</maml:name>
+          <maml:description>
+            <maml:para>Refuse the export when the format can't hold everything, before a file is written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Format</maml:name>
+          <maml:description>
+            <maml:para>The format to write. Needed only to choose between ChromiumJson and FirefoxJson for a .json file. Without it, bookmarks read from a Chromium browser stay in its format.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">BrowserBookmarkFormat</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">NetscapeHtml</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ChromiumJson</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FirefoxJson</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FirefoxJsonLz4</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SafariPropertyList</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Csv</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Markdown</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Opml</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>BrowserBookmarkFormat</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>Refuse to replace an existing file. Without it the save replaces the file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>The file to write.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReportVariable</maml:name>
+          <maml:description>
+            <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Document</maml:name>
+        <maml:description>
+          <maml:para>Bookmarks from Get-OfficeBrowserBookmark. One file takes one set. Combine several with Merge-OfficeBrowserBookmark.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">BrowserBookmarks</command:parameterValue>
+        <dev:type>
+          <maml:name>BrowserBookmarks</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FailOnLoss</maml:name>
+        <maml:description>
+          <maml:para>Refuse the export when the format can't hold everything, before a file is written.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Format</maml:name>
+        <maml:description>
+          <maml:para>The format to write. Needed only to choose between ChromiumJson and FirefoxJson for a .json file. Without it, bookmarks read from a Chromium browser stay in its format.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">BrowserBookmarkFormat</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">NetscapeHtml</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ChromiumJson</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FirefoxJson</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FirefoxJsonLz4</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SafariPropertyList</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Csv</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Markdown</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Opml</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>BrowserBookmarkFormat</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoClobber</maml:name>
+        <maml:description>
+          <maml:para>Refuse to replace an existing file. Without it the save replaces the file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>The file to write.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ReportVariable</maml:name>
+        <maml:description>
+          <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserBookmarks</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.IO.FileInfo</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Convert a browser's own Bookmarks file to HTML.</maml:title>
+        <dev:code>Get-OfficeBrowserBookmark -Path ./Bookmarks | Export-OfficeBrowserBookmark -Path ./bookmarks.html</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Write a list for Excel and keep the report.</maml:title>
+        <dev:code>Get-OfficeBrowserBookmark -Path ./bookmarks.html | Export-OfficeBrowserBookmark -Path ./bookmarks.csv -NoClobber -ReportVariable report
+            $report.Diagnostics</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Export-OfficeBrowserHistory</command:name>
+      <command:verb>Export</command:verb>
+      <command:noun>OfficeBrowserHistory</command:noun>
+      <maml:description>
+        <maml:para>Writes the visited pages or the download list of a browser profile or a backup to a CSV, JSON or HTML file.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The file extension picks the format. An HTML file starts with the most visited sites and the visits per day. The file isn't
+encrypted and shows what its owner looked at, so get their consent and use -RemoveQueryStrings to keep search terms and sign-in
+links out of it.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Profile">
+        <maml:name>Export-OfficeBrowserHistory</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Before</maml:name>
+          <maml:description>
+            <maml:para>Leave out entries at or after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">DateTimeOffset</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTimeOffset</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Downloads</maml:name>
+          <maml:description>
+            <maml:para>Write the download list instead of the visits.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FailOnLoss</maml:name>
+          <maml:description>
+            <maml:para>Refuse the export when an entry can't be written complete, before a file is written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>HostName</maml:name>
+          <maml:description>
+            <maml:para>Keep only these sites. example.com also stands for www.example.com and everything else below it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>Refuse to replace an existing file. Without it the save replaces the file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>The file to write: .csv, .json or .html.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Profile</maml:name>
+          <maml:description>
+            <maml:para>Profile from Get-OfficeBrowserProfile. One file takes the history of one profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserProfile</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserProfile</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoveQueryStrings</maml:name>
+          <maml:description>
+            <maml:para>Remove the query string, the fragment, and a user name and password from every address.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReportVariable</maml:name>
+          <maml:description>
+            <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Since</maml:name>
+          <maml:description>
+            <maml:para>Leave out entries before this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">DateTimeOffset</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTimeOffset</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="BackupProfile">
+        <maml:name>Export-OfficeBrowserHistory</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>BackupProfile</maml:name>
+          <maml:description>
+            <maml:para>Profile in a backup file that was made with -IncludeHistory.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserBackupProfile</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserBackupProfile</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Before</maml:name>
+          <maml:description>
+            <maml:para>Leave out entries at or after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">DateTimeOffset</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTimeOffset</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Downloads</maml:name>
+          <maml:description>
+            <maml:para>Write the download list instead of the visits.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FailOnLoss</maml:name>
+          <maml:description>
+            <maml:para>Refuse the export when an entry can't be written complete, before a file is written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>HostName</maml:name>
+          <maml:description>
+            <maml:para>Keep only these sites. example.com also stands for www.example.com and everything else below it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>Refuse to replace an existing file. Without it the save replaces the file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>The file to write: .csv, .json or .html.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoveQueryStrings</maml:name>
+          <maml:description>
+            <maml:para>Remove the query string, the fragment, and a user name and password from every address.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReportVariable</maml:name>
+          <maml:description>
+            <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Since</maml:name>
+          <maml:description>
+            <maml:para>Leave out entries before this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">DateTimeOffset</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTimeOffset</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>BackupProfile</maml:name>
+        <maml:description>
+          <maml:para>Profile in a backup file that was made with -IncludeHistory.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">BrowserBackupProfile</command:parameterValue>
+        <dev:type>
+          <maml:name>BrowserBackupProfile</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Before</maml:name>
+        <maml:description>
+          <maml:para>Leave out entries at or after this time.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">DateTimeOffset</command:parameterValue>
+        <dev:type>
+          <maml:name>DateTimeOffset</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Downloads</maml:name>
+        <maml:description>
+          <maml:para>Write the download list instead of the visits.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FailOnLoss</maml:name>
+        <maml:description>
+          <maml:para>Refuse the export when an entry can't be written complete, before a file is written.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>HostName</maml:name>
+        <maml:description>
+          <maml:para>Keep only these sites. example.com also stands for www.example.com and everything else below it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoClobber</maml:name>
+        <maml:description>
+          <maml:para>Refuse to replace an existing file. Without it the save replaces the file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>The file to write: .csv, .json or .html.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Profile</maml:name>
+        <maml:description>
+          <maml:para>Profile from Get-OfficeBrowserProfile. One file takes the history of one profile.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">BrowserProfile</command:parameterValue>
+        <dev:type>
+          <maml:name>BrowserProfile</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RemoveQueryStrings</maml:name>
+        <maml:description>
+          <maml:para>Remove the query string, the fragment, and a user name and password from every address.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ReportVariable</maml:name>
+        <maml:description>
+          <maml:para>Name of a variable that receives the save report, without the dollar sign. It is set in the scope that calls the command and
+holds the report itself for one document, or an array in pipeline order for several. A save refused because it would lose
+content also stores its report, and a save that fails for another reason sets it to $null. Nothing is stored with -WhatIf.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Since</maml:name>
+        <maml:description>
+          <maml:para>Leave out entries before this time.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">DateTimeOffset</command:parameterValue>
+        <dev:type>
+          <maml:name>DateTimeOffset</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserProfile</maml:name>
+        </dev:type>
+      </command:inputType>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserBackupProfile</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.IO.FileInfo</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Write the history of the default Edge profile to HTML.</maml:title>
+        <dev:code>Get-OfficeBrowserProfile -Browser Edge | Where-Object IsDefault | Export-OfficeBrowserHistory -Path ./history.html -RemoveQueryStrings</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Write the downloads of one week from a backup to CSV.</maml:title>
+        <dev:code>Get-OfficeBrowserProfile -Path ./old-pc.zip | Where-Object Name -eq 'Work' |
+                Export-OfficeBrowserHistory -Path ./downloads.csv -Downloads -Since 2026-12-01 -Before 2026-12-08</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Export-OfficeConfluenceAttachment</command:name>
       <command:verb>Export</command:verb>
       <command:noun>OfficeConfluenceAttachment</command:noun>
@@ -86535,6 +87683,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -86727,6 +87876,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -86919,6 +88069,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -87135,6 +88286,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -87327,6 +88479,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -87507,6 +88660,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -87687,6 +88841,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -87891,6 +89046,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -88071,6 +89227,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -88263,6 +89420,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -88455,6 +89613,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -88671,6 +89830,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -88863,6 +90023,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -89043,6 +90204,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -89223,6 +90385,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -89427,6 +90590,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -89619,6 +90783,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -89799,6 +90964,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -89979,6 +91145,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -90183,6 +91350,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -90363,6 +91531,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -90543,6 +91712,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -90723,6 +91893,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -90927,6 +92098,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -91095,6 +92267,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -91287,6 +92460,7 @@ is written unless AutoRename numbers them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -91503,6 +92677,7 @@ is written unless AutoRename numbers them.</maml:para>
           <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeImageExportFormat</maml:name>
@@ -95871,6 +97046,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -96051,6 +97227,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -96231,6 +97408,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -96411,6 +97589,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
             <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeImageExportFormat</maml:name>
@@ -96591,6 +97770,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
           <command:parameterValue required="false" variableLength="false">Pbm</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Tga</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Icon</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Gif</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeImageExportFormat</maml:name>
@@ -103966,6 +105146,751 @@ another encoding. To write members to files, use Expand-OfficeArchive -Entry.</m
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Get-OfficeBrowserBookmark</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>OfficeBrowserBookmark</command:noun>
+      <maml:description>
+        <maml:para>Reads bookmarks from a bookmark file, a browser profile or a backup.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Reads the HTML file every browser exports, the Bookmarks file of Chromium browsers, Firefox backups and Safari property lists.
+The result is one set of bookmarks per source, with the top folders Toolbar, Menu, Other, Mobile and ReadingList. GetBookmarks()
+lists all bookmarks with their folder. Edit the set with AddBookmark, AddFolder and Remove of a folder and with the properties of
+a bookmark, then pass it to Export-OfficeBrowserBookmark or Restore-OfficeBrowserBookmark. The source isn't changed. What couldn't
+be read is written as warnings.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Path">
+        <maml:name>Get-OfficeBrowserBookmark</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LoadOptions</maml:name>
+          <maml:description>
+            <maml:para>Limits, and the encoding or format of a file, as BrowserBookmarksLoadOptions or a hashtable of its properties.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">BrowserBookmarksLoadOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserBookmarksLoadOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue)" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>Bookmark file, with FileSystem wildcard expansion.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="LiteralPath">
+        <maml:name>Get-OfficeBrowserBookmark</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="FullName,PSPath">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Literal path of a bookmark file. Binds from FullName and PSPath on pipeline input.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LoadOptions</maml:name>
+          <maml:description>
+            <maml:para>Limits, and the encoding or format of a file, as BrowserBookmarksLoadOptions or a hashtable of its properties.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">BrowserBookmarksLoadOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserBookmarksLoadOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Profile">
+        <maml:name>Get-OfficeBrowserBookmark</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LoadOptions</maml:name>
+          <maml:description>
+            <maml:para>Limits, and the encoding or format of a file, as BrowserBookmarksLoadOptions or a hashtable of its properties.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">BrowserBookmarksLoadOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserBookmarksLoadOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Profile</maml:name>
+          <maml:description>
+            <maml:para>Profile from Get-OfficeBrowserProfile. The browser may be running. While Firefox runs on Windows, its newest automatic backup is read and a warning gives its date.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserProfile</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserProfile</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="BackupProfile">
+        <maml:name>Get-OfficeBrowserBookmark</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>BackupProfile</maml:name>
+          <maml:description>
+            <maml:para>Profile in a backup file, from Get-OfficeBrowserProfile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserBackupProfile</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserBackupProfile</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LoadOptions</maml:name>
+          <maml:description>
+            <maml:para>Limits, and the encoding or format of a file, as BrowserBookmarksLoadOptions or a hashtable of its properties.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">BrowserBookmarksLoadOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserBookmarksLoadOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>BackupProfile</maml:name>
+        <maml:description>
+          <maml:para>Profile in a backup file, from Get-OfficeBrowserProfile.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">BrowserBackupProfile</command:parameterValue>
+        <dev:type>
+          <maml:name>BrowserBackupProfile</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="FullName,PSPath">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Literal path of a bookmark file. Binds from FullName and PSPath on pipeline input.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LoadOptions</maml:name>
+        <maml:description>
+          <maml:para>Limits, and the encoding or format of a file, as BrowserBookmarksLoadOptions or a hashtable of its properties.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">BrowserBookmarksLoadOptions</command:parameterValue>
+        <dev:type>
+          <maml:name>BrowserBookmarksLoadOptions</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>Bookmark file, with FileSystem wildcard expansion.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Profile</maml:name>
+        <maml:description>
+          <maml:para>Profile from Get-OfficeBrowserProfile. The browser may be running. While Firefox runs on Windows, its newest automatic backup is read and a warning gives its date.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">BrowserProfile</command:parameterValue>
+        <dev:type>
+          <maml:name>BrowserProfile</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserProfile</maml:name>
+        </dev:type>
+      </command:inputType>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserBackupProfile</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserBookmarks</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>List the bookmarks of a file with their folders.</maml:title>
+        <dev:code>(Get-OfficeBrowserBookmark -Path ./bookmarks.html).GetBookmarks() | Select-Object FolderPath, Title, Url</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Export the bookmarks of your Edge profile to HTML.</maml:title>
+        <dev:code>Get-OfficeBrowserProfile -Browser Edge | Where-Object IsDefault | Get-OfficeBrowserBookmark |
+                Export-OfficeBrowserBookmark -Path ./bookmarks.html</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Add a bookmark, change an address and remove a bookmark.</maml:title>
+        <dev:code>$bookmarks = Get-OfficeBrowserBookmark -Path ./bookmarks.html
+            $null = $bookmarks.Toolbar.AddFolder('Work').AddBookmark('Intranet', 'https://intranet.example.com/')
+            $bookmarks.GetBookmarks() | Where-Object Url -eq 'http://wiki.example.com/' | ForEach-Object { $_.Url = 'https://wiki.example.com/' }
+            $bookmarks.GetBookmarks() | Where-Object Url -like '*old.example.com*' | ForEach-Object { $null = $_.Parent.Remove($_) }
+            $bookmarks | Export-OfficeBrowserBookmark -Path ./bookmarks.html</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Get-OfficeBrowserHistory</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>OfficeBrowserHistory</command:noun>
+      <maml:description>
+        <maml:para>Reads visited pages, downloads, or visits per site or day from a browser profile or a backup.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>History is private. Get the consent of the person it belongs to. Addresses can hold search terms and links that sign their
+owner in; -RemoveQueryStrings takes those parts out. The profile isn't changed and Chromium browsers may keep running. Firefox on
+Windows must be closed. The command works on a temporary copy that only you can read, and deletes it. History can't be put back
+into a browser.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Profile">
+        <maml:name>Get-OfficeBrowserHistory</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Before</maml:name>
+          <maml:description>
+            <maml:para>Leave out entries at or after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">DateTimeOffset</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTimeOffset</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>HostName</maml:name>
+          <maml:description>
+            <maml:para>Keep only these sites. example.com also stands for www.example.com and everything else below it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Profile</maml:name>
+          <maml:description>
+            <maml:para>Profile from Get-OfficeBrowserProfile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserProfile</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserProfile</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoveQueryStrings</maml:name>
+          <maml:description>
+            <maml:para>Remove the query string, the fragment, and a user name and password from every address.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Since</maml:name>
+          <maml:description>
+            <maml:para>Leave out entries before this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">DateTimeOffset</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTimeOffset</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>View</maml:name>
+          <maml:description>
+            <maml:para>Visits (the default), Downloads, Sites or Days. Sites and Days leave out redirects and frames, and Days uses the time zone of this computer.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeBrowserHistoryView</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Visits</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Downloads</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Sites</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Days</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeBrowserHistoryView</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="BackupProfile">
+        <maml:name>Get-OfficeBrowserHistory</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>BackupProfile</maml:name>
+          <maml:description>
+            <maml:para>Profile in a backup file that was made with -IncludeHistory.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserBackupProfile</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserBackupProfile</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Before</maml:name>
+          <maml:description>
+            <maml:para>Leave out entries at or after this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">DateTimeOffset</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTimeOffset</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>HostName</maml:name>
+          <maml:description>
+            <maml:para>Keep only these sites. example.com also stands for www.example.com and everything else below it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RemoveQueryStrings</maml:name>
+          <maml:description>
+            <maml:para>Remove the query string, the fragment, and a user name and password from every address.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Since</maml:name>
+          <maml:description>
+            <maml:para>Leave out entries before this time.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">DateTimeOffset</command:parameterValue>
+          <dev:type>
+            <maml:name>DateTimeOffset</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>View</maml:name>
+          <maml:description>
+            <maml:para>Visits (the default), Downloads, Sites or Days. Sites and Days leave out redirects and frames, and Days uses the time zone of this computer.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeBrowserHistoryView</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Visits</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Downloads</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Sites</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Days</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeBrowserHistoryView</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>BackupProfile</maml:name>
+        <maml:description>
+          <maml:para>Profile in a backup file that was made with -IncludeHistory.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">BrowserBackupProfile</command:parameterValue>
+        <dev:type>
+          <maml:name>BrowserBackupProfile</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Before</maml:name>
+        <maml:description>
+          <maml:para>Leave out entries at or after this time.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">DateTimeOffset</command:parameterValue>
+        <dev:type>
+          <maml:name>DateTimeOffset</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>HostName</maml:name>
+        <maml:description>
+          <maml:para>Keep only these sites. example.com also stands for www.example.com and everything else below it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Profile</maml:name>
+        <maml:description>
+          <maml:para>Profile from Get-OfficeBrowserProfile.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">BrowserProfile</command:parameterValue>
+        <dev:type>
+          <maml:name>BrowserProfile</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RemoveQueryStrings</maml:name>
+        <maml:description>
+          <maml:para>Remove the query string, the fragment, and a user name and password from every address.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Since</maml:name>
+        <maml:description>
+          <maml:para>Leave out entries before this time.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">DateTimeOffset</command:parameterValue>
+        <dev:type>
+          <maml:name>DateTimeOffset</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>View</maml:name>
+        <maml:description>
+          <maml:para>Visits (the default), Downloads, Sites or Days. Sites and Days leave out redirects and frames, and Days uses the time zone of this computer.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeBrowserHistoryView</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Visits</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Downloads</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Sites</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Days</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeBrowserHistoryView</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserProfile</maml:name>
+        </dev:type>
+      </command:inputType>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserBackupProfile</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserVisit</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserDownload</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserSiteVisits</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserDailyVisits</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>List the downloads of a profile.</maml:title>
+        <dev:code>Get-OfficeBrowserProfile -Browser Edge | Where-Object IsDefault | Get-OfficeBrowserHistory -View Downloads</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Count last month's visits to one company's sites.</maml:title>
+        <dev:code>Get-OfficeBrowserProfile -Path ./old-pc.zip |
+                Get-OfficeBrowserHistory -View Sites -Since (Get-Date).AddDays(-30) -HostName example.com -RemoveQueryStrings</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Get-OfficeBrowserProfile</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>OfficeBrowserProfile</command:noun>
+      <maml:description>
+        <maml:para>Lists the browser profiles in a folder you name, or in a backup file.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Name the browser's data folder, one profile folder, or a ZIP file from Backup-OfficeBrowserProfile. With -Browser the
+command looks in the folder that browser documents for the current user. Nothing else is searched. Only profile names and browser
+versions are read. Account names and email addresses are left out, and passwords, cookies, form data, payment cards, sessions and
+keys are never opened.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Path">
+        <maml:name>Get-OfficeBrowserProfile</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue)" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>Browser data folder, profile folder or backup file, with FileSystem wildcard expansion.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="LiteralPath">
+        <maml:name>Get-OfficeBrowserProfile</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="FullName,PSPath">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Literal path of a browser data folder, profile folder or backup file. Binds from FullName and PSPath on pipeline input.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Browser">
+        <maml:name>Get-OfficeBrowserProfile</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Browser</maml:name>
+          <maml:description>
+            <maml:para>Browsers whose documented folder of the current user is listed. Safari has one only on macOS.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserKind[]</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Chromium</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Chrome</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Edge</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Brave</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Firefox</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Safari</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Opera</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Vivaldi</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>BrowserKind[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Browser</maml:name>
+        <maml:description>
+          <maml:para>Browsers whose documented folder of the current user is listed. Safari has one only on macOS.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">BrowserKind[]</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Chromium</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Chrome</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Edge</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Brave</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Firefox</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Safari</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Opera</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Vivaldi</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>BrowserKind[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="FullName,PSPath">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Literal path of a browser data folder, profile folder or backup file. Binds from FullName and PSPath on pipeline input.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>Browser data folder, profile folder or backup file, with FileSystem wildcard expansion.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserProfile</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserBackupProfile</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>List your own Edge profiles.</maml:title>
+        <dev:code>Get-OfficeBrowserProfile -Browser Edge</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>List the Chrome profiles of every user on an old PC's disk.</maml:title>
+        <dev:code>Get-OfficeBrowserProfile -Path 'E:\Users\*\AppData\Local\Google\Chrome\User Data'</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>See what a backup holds.</maml:title>
+        <dev:code>Get-OfficeBrowserProfile -Path ./old-pc.zip | Select-Object Browser, Name, BookmarkCount, HasHistory</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Get-OfficeConfluenceAttachment</command:name>
       <command:verb>Get</command:verb>
       <command:noun>OfficeConfluenceAttachment</command:noun>
@@ -106040,7 +107965,7 @@ and item limit match the original migration.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Email.Store.EmailStoreMailboxMigrationPlan</maml:name>
+          <maml:name>OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationPlan</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -135161,6 +137086,89 @@ if ($null -ne $report) {
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
+      <command:name>Merge-OfficeBrowserBookmark</command:name>
+      <command:verb>Merge</command:verb>
+      <command:noun>OfficeBrowserBookmark</command:noun>
+      <maml:description>
+        <maml:para>Merges several sets of bookmarks into the first one.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>The first set gets what it doesn't have yet from each of the others, and is returned. Folders match by name and place. A
+bookmark whose address is already anywhere in the first set is left out. Nothing is written to a file or a browser. Use -Verbose
+to see how many bookmarks each set added.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Merge-OfficeBrowserBookmark</maml:name>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+          <maml:name>Document</maml:name>
+          <maml:description>
+            <maml:para>Bookmarks from Get-OfficeBrowserBookmark. The first set is changed and returned, the others stay as they are.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserBookmarks[]</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserBookmarks[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
+        <maml:name>Document</maml:name>
+        <maml:description>
+          <maml:para>Bookmarks from Get-OfficeBrowserBookmark. The first set is changed and returned, the others stay as they are.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">BrowserBookmarks[]</command:parameterValue>
+        <dev:type>
+          <maml:name>BrowserBookmarks[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserBookmarks[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserBookmarks</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Merge two exported files.</maml:title>
+        <dev:code>Get-OfficeBrowserBookmark -Path ./edge.html, ./chrome.html | Merge-OfficeBrowserBookmark | Export-OfficeBrowserBookmark -Path ./all.html</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Merge all profiles of a backup and list the result.</maml:title>
+        <dev:code>$all = Get-OfficeBrowserProfile -Path ./old-pc.zip | Get-OfficeBrowserBookmark | Merge-OfficeBrowserBookmark
+            $all.GetBookmarks() | Sort-Object Title | Select-Object Title, Url</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
       <command:name>Merge-OfficeDocument</command:name>
       <command:verb>Merge</command:verb>
       <command:noun>OfficeDocument</command:noun>
@@ -141552,6 +143560,8 @@ and require an explicit save. The result reports the actual copied rows and colu
             <command:parameterValue required="false" variableLength="false">Auto</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Mboxo</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Mboxrd</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Mboxcl</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Mboxcl2</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>MboxVariant</maml:name>
@@ -141608,6 +143618,8 @@ and require an explicit save. The result reports the actual copied rows and colu
           <command:parameterValue required="false" variableLength="false">Auto</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Mboxo</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Mboxrd</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Mboxcl</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Mboxcl2</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>MboxVariant</maml:name>
@@ -141694,6 +143706,8 @@ and require an explicit save. The result reports the actual copied rows and colu
             <command:parameterValue required="false" variableLength="false">Auto</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Mboxo</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Mboxrd</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Mboxcl</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Mboxcl2</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>MboxVariant</maml:name>
@@ -141726,6 +143740,8 @@ and require an explicit save. The result reports the actual copied rows and colu
           <command:parameterValue required="false" variableLength="false">Auto</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Mboxo</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Mboxrd</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Mboxcl</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Mboxcl2</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>MboxVariant</maml:name>
@@ -143070,7 +145086,7 @@ and require an explicit save. The result reports the actual copied rows and colu
                      Revenue = ($_.Group | Measure-Object Amount -Sum).Sum
                  }
              }
-
+            
              $properties = @{ Title = 'Q3 sales'; Company = 'Northwind Traders' }
              New-OfficeExcel -Path .\Reports\Q3-Sales.xlsx -Theme Boardroom -DocumentProperty $properties -Force -Show {
                  ExcelSheet 'Summary' {
@@ -176175,7 +178191,7 @@ path in place of the dictionary.</maml:para>
     <command:examples>
       <command:example>
         <maml:title>Read a bounded mailbox and keep the per-message diagnostics.</maml:title>
-        <dev:code>$mailbox = Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions @{ MaxMessageCount = 5000 } -ReportVariable report
+        <dev:code>$mailbox = Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions @{ MaxItems = 5000 } -ReportVariable report
             $mailbox.Messages.Count</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -198556,6 +200572,386 @@ and after.</maml:para>
             $report</dev:code>
         <dev:remarks>
           <maml:para>Accepts run formatting revisions and leaves text changes for the author to review.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Restore-OfficeBrowserBookmark</command:name>
+      <command:verb>Restore</command:verb>
+      <command:noun>OfficeBrowserBookmark</command:noun>
+      <maml:description>
+        <maml:para>Puts bookmarks into a browser profile, or makes a file the browser imports.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Chrome, Edge, Brave, Opera, Vivaldi and other Chromium profiles are written directly. The browser must be closed, and its
+previous file stays in the profile under a new name. Firefox and Safari profiles are never changed: the command writes
+-ImportFilePath and NextStep in the result says how to import it. The same happens when a Chromium browser keeps its bookmarks only
+encrypted.</maml:para>
+      <maml:para>The command asks for confirmation. -WhatIf shows how many items would be added and removed, and -PlanOnly returns them.
+Browser sync can undo a restore or copy it to other devices, so pause sync before -Mode Replace. Only bookmarks are restored.
+History, passwords, cookies and other data are not.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Restore">
+        <maml:name>Restore-OfficeBrowserBookmark</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Document</maml:name>
+          <maml:description>
+            <maml:para>Bookmarks from Get-OfficeBrowserBookmark, from any browser, file or backup. Combine several sets with Merge-OfficeBrowserBookmark.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserBookmarks</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserBookmarks</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FailOnLoss</maml:name>
+          <maml:description>
+            <maml:para>Refuse the restore when the browser can't hold everything, before anything is written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ImportFilePath</maml:name>
+          <maml:description>
+            <maml:para>Where to write the file for the browser's own import, when the profile isn't written directly: .html, or .jsonlz4 or .json to replace Firefox bookmarks.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Mode</maml:name>
+          <maml:description>
+            <maml:para>Merge adds what the profile doesn't have. Replace leaves only the given bookmarks.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">BrowserRestoreMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Merge</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Replace</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>BrowserRestoreMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>Refuse to replace an existing import file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Profile</maml:name>
+          <maml:description>
+            <maml:para>The profile the bookmarks go to, from Get-OfficeBrowserProfile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserProfile</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserProfile</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="Plan">
+        <maml:name>Restore-OfficeBrowserBookmark</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+          <maml:name>Document</maml:name>
+          <maml:description>
+            <maml:para>Bookmarks from Get-OfficeBrowserBookmark, from any browser, file or backup. Combine several sets with Merge-OfficeBrowserBookmark.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserBookmarks</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserBookmarks</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FailOnLoss</maml:name>
+          <maml:description>
+            <maml:para>Refuse the restore when the browser can't hold everything, before anything is written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ImportFilePath</maml:name>
+          <maml:description>
+            <maml:para>Where to write the file for the browser's own import, when the profile isn't written directly: .html, or .jsonlz4 or .json to replace Firefox bookmarks.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Mode</maml:name>
+          <maml:description>
+            <maml:para>Merge adds what the profile doesn't have. Replace leaves only the given bookmarks.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">BrowserRestoreMode</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Merge</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Replace</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>BrowserRestoreMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoClobber</maml:name>
+          <maml:description>
+            <maml:para>Refuse to replace an existing import file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PlanOnly</maml:name>
+          <maml:description>
+            <maml:para>Return the plan and write nothing. Its Changes list what would be added and removed.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Profile</maml:name>
+          <maml:description>
+            <maml:para>The profile the bookmarks go to, from Get-OfficeBrowserProfile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">BrowserProfile</command:parameterValue>
+          <dev:type>
+            <maml:name>BrowserProfile</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <maml:name>Document</maml:name>
+        <maml:description>
+          <maml:para>Bookmarks from Get-OfficeBrowserBookmark, from any browser, file or backup. Combine several sets with Merge-OfficeBrowserBookmark.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">BrowserBookmarks</command:parameterValue>
+        <dev:type>
+          <maml:name>BrowserBookmarks</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FailOnLoss</maml:name>
+        <maml:description>
+          <maml:para>Refuse the restore when the browser can't hold everything, before anything is written.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ImportFilePath</maml:name>
+        <maml:description>
+          <maml:para>Where to write the file for the browser's own import, when the profile isn't written directly: .html, or .jsonlz4 or .json to replace Firefox bookmarks.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Mode</maml:name>
+        <maml:description>
+          <maml:para>Merge adds what the profile doesn't have. Replace leaves only the given bookmarks.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">BrowserRestoreMode</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Merge</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Replace</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>BrowserRestoreMode</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoClobber</maml:name>
+        <maml:description>
+          <maml:para>Refuse to replace an existing import file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PlanOnly</maml:name>
+        <maml:description>
+          <maml:para>Return the plan and write nothing. Its Changes list what would be added and removed.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Profile</maml:name>
+        <maml:description>
+          <maml:para>The profile the bookmarks go to, from Get-OfficeBrowserProfile.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">BrowserProfile</command:parameterValue>
+        <dev:type>
+          <maml:name>BrowserProfile</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserBookmarks</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserRestoreReport</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.BrowserData.BrowserRestorePlan</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Merge an HTML file into the default Edge profile.</maml:title>
+        <dev:code>$target = Get-OfficeBrowserProfile -Browser Edge | Where-Object IsDefault
+            Get-OfficeBrowserBookmark -Path ./bookmarks.html | Restore-OfficeBrowserBookmark -Profile $target</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Preview a replacement from a backup, then run it without a question.</maml:title>
+        <dev:code>$saved = Get-OfficeBrowserProfile -Path ./old-pc.zip | Where-Object Name -eq 'Work' | Get-OfficeBrowserBookmark
+            $target = Get-OfficeBrowserProfile -Browser Chrome | Where-Object IsDefault
+            ($saved | Restore-OfficeBrowserBookmark -Profile $target -Mode Replace -PlanOnly).Changes.Removed
+            $saved | Restore-OfficeBrowserBookmark -Profile $target -Mode Replace -Confirm:$false</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Make the file Firefox imports.</maml:title>
+        <dev:code>$target = Get-OfficeBrowserProfile -Browser Firefox | Where-Object IsDefault
+            $result = Get-OfficeBrowserBookmark -Path ./bookmarks.html |
+                Restore-OfficeBrowserBookmark -Profile $target -ImportFilePath ./firefox-import.html
+            $result.NextStep</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -243174,7 +245570,7 @@ before anything is written unless AutoRename numbers them.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Email.Store.EmailStoreMailboxMigrationVerification</maml:name>
+          <maml:name>OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationVerification</maml:name>
         </dev:type>
       </command:returnValue>
       <command:returnValue>

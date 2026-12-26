@@ -177,7 +177,7 @@ Console.WriteLine(result.NextStep);
 
 ## PowerShell
 
-[PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.md) has the same features as commands:
+[PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) has the same features as commands:
 
 ```powershell
 # On the old PC
