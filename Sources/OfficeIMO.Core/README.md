@@ -38,7 +38,7 @@ OfficeColor rgb = accent.Resolve(theme);
 - **Data**: per-column row mapping, `RowsAs<T>`, JSON data and JSON Schema, and sequence and text comparison.
 - **Text**: TrueType, OpenType and variable font measurement, managed multilingual shaping, vertical text and hyphenation. Reads single-face WOFF 2 with managed Brotli on every target.
 - **Drawing and charts**: vector shapes, gradients, transforms and chart snapshots that the format packages and PDF render.
-- **Images**: PNG, JPEG, TIFF, WebP, AVIF, GIF and SVG encoding and decoding, animated GIF and WebP, metadata reading and editing, frame selection, placement optimization and scanned-image preparation. `OfficeRemoteImageLoadOptions` limits hosts, size, redirects and time when a workbook loads a picture from a web address.
+- **Images**: PNG, JPEG, TIFF, WebP, AVIF, GIF and SVG encoding and decoding, animated GIF and WebP, metadata reading and editing, frame selection, placement optimization and scanned-image preparation. `OfficeRemoteLoadOptions` limits hosts, size, redirects and time when a document or workbook loads a picture from a web address.
 - **Ink and math**: reusable ink strokes and structured equations with MathML and LaTeX conversion.
 - **Safety and provenance**: SVG safety checks, concealed-content inspection before AI ingestion, and C2PA and IPTC provenance inspection and removal.
 - **Entity recognition**: `OfficeIMO.Entities` validates identifiers and finds and masks identifiers, email addresses and URLs in text. See the [entity recognition guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.entities.md).

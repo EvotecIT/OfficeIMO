@@ -16,7 +16,7 @@ $repositoryRootPath = (Resolve-Path -LiteralPath $RepositoryRoot).Path
 $catalogPath = Join-Path $siteRootPath 'data\office_capabilities.json'
 
 if (-not (Test-Path -LiteralPath $catalogPath -PathType Leaf)) {
-    throw "Generated capability catalog is missing: $catalogPath"
+    throw "Generated capability catalog is missing: $catalogPath. In the Website folder run ./scripts/Build-DocumentationCatalog.ps1, then ./scripts/Build-CapabilityCatalog.ps1, and run this check again."
 }
 
 $catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json
