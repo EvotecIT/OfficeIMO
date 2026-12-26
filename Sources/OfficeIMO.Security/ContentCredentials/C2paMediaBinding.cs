@@ -42,6 +42,14 @@ internal sealed class C2paMediaBinding {
         }
     }
 
+    /// <summary>Computes the hash of the whole file for a binding that is being written.</summary>
+    internal byte[] Hash(object binding, string algorithm) {
+        byte[] encoded = C2paCborWriter.Encode(binding);
+        C2paCbor.TryDecode(encoded, 0, encoded.Length, out object? value);
+        List<OfficeIsoMediaBox> root = ReadBoxes(0, _stream.Length);
+        return HashBoxes(root, FindHoles(root, ReadExclusions(value)!), root.Count, algorithm, new C2paFindings())!;
+    }
+
     private void Compare(object? value, string? claimAlgorithm, C2paFindings findings) {
         List<Exclusion>? exclusions = ReadExclusions(value);
         List<object?>? trees = C2paCbor.List(value, "merkle");
@@ -312,11 +320,7 @@ internal sealed class C2paMediaBinding {
 
     private List<OfficeIsoMediaBox> Children(OfficeIsoMediaBox box) {
         if (_children.TryGetValue(box.Offset, out List<OfficeIsoMediaBox>? children)) return children;
-        long start = box.DataOffset;
-        // The metadata box starts with a version field, except in QuickTime files.
-        if (box.Type == "meta" && box.EndOffset - start >= 8 &&
-            !OfficeProvenanceBinary.MatchesAscii(OfficeProvenanceIsoMedia.Read(_stream, start, 8, _budget.CancellationToken), 4, "hdlr")) start += 4;
-        return _children[box.Offset] = ReadBoxes(start, box.EndOffset);
+        return _children[box.Offset] = ReadBoxes(OfficeProvenanceIsoMedia.GetChildOffset(_stream, box, _budget.CancellationToken), box.EndOffset);
     }
 
     private List<List<Hole>> FindHoles(List<OfficeIsoMediaBox> root, List<Exclusion> exclusions) {

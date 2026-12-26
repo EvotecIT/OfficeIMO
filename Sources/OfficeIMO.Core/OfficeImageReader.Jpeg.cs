@@ -136,6 +136,13 @@ public static partial class OfficeImageReader {
             requireManagedFrame: false, validateMetadata: true, allowMultiPicture: true, decodeImages: true, ref remainingPixels);
     }
 
+    /// <summary>Checks one picture of a file. An index of further pictures is not followed, because those lie outside the range.</summary>
+    internal static bool IsCompleteJpegPicture(byte[] data, int start, int end) {
+        long remainingPixels = OfficeRasterGuards.MaxPixels;
+        return OfficeRasterGuards.IsEncodedPayloadWithinLimits(end - start) && HasCompleteJpegPayload(data, start, end, CancellationToken.None,
+            requireManagedFrame: false, validateMetadata: true, allowMultiPicture: false, decodeImages: true, ref remainingPixels);
+    }
+
     private static bool HasCompleteJpegPayload(
         byte[] data, int imageStart, int imageEnd, CancellationToken cancellationToken,
         bool requireManagedFrame, bool validateMetadata, bool allowMultiPicture, bool decodeImages, ref long remainingPixels) {

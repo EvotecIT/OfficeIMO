@@ -70,6 +70,36 @@ Anything the verifier does not support is `Indeterminate`, never `Valid`. The
 [provenance support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.provenance-support-matrix.md#what-the-built-in-verifier-checks)
 lists every check.
 
+## Sign with Content Credentials
+
+`OfficeC2paSigner` adds a C2PA Content Credential to pictures (including TIFF, HEIC and AVIF), MP4, MOV and M4A files,
+and packages such as DOCX, XLSX and EPUB:
+
+```csharp
+using System.Security.Cryptography.X509Certificates;
+using OfficeIMO.Provenance;
+using OfficeIMO.Security;
+
+X509Certificate2 certificate = LoadSigningCertificate(); // From a certificate store, a smart card or a file.
+var claim = new OfficeProvenanceClaim("Contoso Editor/2.0", new[] {
+    new OfficeProvenanceAction(OfficeProvenanceActionKind.Opened),
+    new OfficeProvenanceAction(OfficeProvenanceActionKind.Resized)
+});
+
+OfficeProvenanceSigningResult signed = new OfficeC2paSigner(certificate).Sign(
+    new OfficeProvenanceSigningRequest("resized.jpg", "signed.jpg", claim, parentPath: "original.jpg"));
+
+Console.WriteLine(signed.Status);
+```
+
+The credential of the parent file stays in the new one, with the result of checking it. For a file without a parent, leave
+`parentPath` out and begin with `OfficeProvenanceActionKind.Created` and a source type. The key only signs a hash, so it can
+stay in a smart card or hardware module; pass `privateKey` when the certificate itself gives no access to it. Pass an
+`Rfc3161TimestampClient` to add a timestamp, which keeps the credential valid after the certificate expires. Without one,
+nothing uses the network. The certificate must be allowed for digital signatures
+and needs a key purpose that C2PA accepts, such as document signing or email protection. Programs that check the file trust
+it only if their trust list covers the authority that issued it.
+
 ## CMS signing and verification
 
 The provider is also usable directly when no format adapter is involved:

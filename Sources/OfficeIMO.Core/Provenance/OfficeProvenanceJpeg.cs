@@ -15,7 +15,43 @@ internal static class OfficeProvenanceJpeg {
         }
         using var output = new OfficeProvenanceBoundedMemoryStream(options.EffectiveMaxOutputBytes, data.Length);
         reserialized = Walk(data, options.Limits, context: null, output, options, changes);
-        return output.ToArray();
+        byte[] result = output.ToArray();
+        if (changes.Count > 0) UpdatePictureIndex(result, options.Limits.MaxContainerEntries);
+        return result;
+    }
+
+    /// <summary>
+    /// A file with several pictures, such as an HDR photo with its gain map, records the length of the first one in an index
+    /// (CIPA DC-007). The other positions count from the index itself, so a change in front of it leaves them right.
+    /// </summary>
+    internal static void UpdatePictureIndex(byte[] data, int maximumMarkers) {
+        int index = -1;
+        int markers = 0;
+        int offset = 2;
+        int end = 0;
+        while (end == 0 && offset < data.Length) {
+            if (!TryReadMarker(data, offset, out byte marker, out int payload, out int length, out int next)) return;
+            ReserveMarker(ref markers, maximumMarkers);
+            if (index < 0 && marker == 0xE2 && length >= 14 && data[payload] == 'M' && data[payload + 1] == 'P' &&
+                data[payload + 2] == 'F' && data[payload + 3] == 0) index = payload + 4;
+            if (marker == 0xDA) {
+                if (index < 0) return;
+                end = FindEnd(data, offset, ref markers, maximumMarkers);
+            }
+            offset = next;
+        }
+        if (index < 0 || end == 0) return;
+        bool littleEndian = data[index] == 'I';
+        long directory = index + (long)OfficeProvenanceBinary.ReadUInt32(data, index + 4, littleEndian);
+        if (directory + 2 > data.Length) return;
+        int count = OfficeProvenanceBinary.ReadUInt16(data, (int)directory, littleEndian);
+        for (int entry = 0; entry < count && directory + 14 + entry * 12L <= data.Length; entry++) {
+            int position = (int)directory + 2 + entry * 12;
+            if (OfficeProvenanceBinary.ReadUInt16(data, position, littleEndian) != 0xB002) continue;
+            long pictures = index + (long)OfficeProvenanceBinary.ReadUInt32(data, position + 8, littleEndian);
+            if (pictures + 16 <= data.Length) OfficeProvenanceBinary.WriteUInt32(data, (int)pictures + 4, (uint)end, littleEndian);
+            return;
+        }
     }
 
     private static bool Walk(
@@ -205,10 +241,7 @@ internal static class OfficeProvenanceJpeg {
 
     private static bool IsCompleteJpegPayload(byte[] data, int imageStart, int imageEnd) {
         if (imageStart < 0 || imageEnd <= imageStart || imageEnd > data.Length) return false;
-        byte[] image = new byte[imageEnd - imageStart];
-        Buffer.BlockCopy(data, imageStart, image, 0, image.Length);
-        return OfficeImageReader.TryValidateContent(image, ".jpg", out OfficeImageInfo info) &&
-               info.Format == OfficeImageFormat.Jpeg;
+        return OfficeImageReader.IsCompleteJpegPicture(data, imageStart, imageEnd);
     }
 
     private static bool IsStartOfFrame(byte marker) => marker is

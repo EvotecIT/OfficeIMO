@@ -137,9 +137,11 @@ internal sealed class C2paManifestValidator {
             findings.Failure("claimSignature.missing", "The claim is not signed.");
             return;
         }
+        findings.Location = C2paStore.CreateUri(path!);
         IReadOnlyList<byte[]> timestamps = _timestamps.TryGetValue(manifest.Label, out List<byte[]>? list) ? list : Array.Empty<byte[]>();
         new C2paClaimSignature(_store.CopyContent(manifest.ClaimBox), _trust, findings, _budget, _now)
             .Validate(_store.DecodeCbor(box), timestamps, _ocspResponses);
+        findings.Location = null;
     }
 
     /// <summary>Resolves the claim's assertions and compares each one with the hash the signed claim holds for it.</summary>
@@ -152,6 +154,7 @@ internal sealed class C2paManifestValidator {
                 continue;
             }
             string label = path[2];
+            findings.Location = C2paStore.CreateUri(path);
             bool repeated = !declared.Add(label); // Every reference has to match, but the assertion counts once.
             C2paBox? box = _store.Resolve(path);
             if (_redacted.Contains(string.Join("/", path))) {
@@ -191,6 +194,7 @@ internal sealed class C2paManifestValidator {
             }
             assertions.Add(new C2paAssertion(label, box, value, false));
         }
+        findings.Location = null;
 
         foreach (C2paBox assertionStore in manifest.Box.Children.Where(child => child.Uuid == "c2as")) {
             foreach (C2paBox box in assertionStore.Children) {
@@ -272,7 +276,8 @@ internal sealed class C2paManifestValidator {
                 (unchanged || sameClaim) && recorded.Contains(finding.Code);
             // If only the claim is protected, someone else could have signed it again, so the signer has to be trusted.
             C2paFindingKind kind = !accepted ? finding.Kind : aboutSigner && sameClaim ? C2paFindingKind.Trust : C2paFindingKind.Information;
-            findings.Add(new C2paFinding(kind, finding.Code, explanation));
+            findings.Add(new C2paFinding(kind, finding.Code, explanation, finding.Location,
+                finding.Ingredient ?? C2paStore.CreateUri(manifest.Label, "c2pa.assertions", assertion.Label)));
         }
     }
 
