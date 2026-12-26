@@ -272,6 +272,14 @@ public static partial class WordPdfConverterExtensions {
         bool projected = run != null && run.EffectiveRunContentNodes().Any(element => element.Attribute(OfficeXmlNamespaces.None, NativeProjectedSymbolAttribute) != null);
         // The PDF text draws the codes of these fonts itself, with the font or as the characters they stand for.
         if (!projected && PdfCore.PdfSymbolicFontEncoding.ForFamily(NormalizeNativeFontName(font)) != null) return;
+        // A font that isn't available is no longer in the style, so it is named again when it is the font of all the run's letters.
+        if (!projected && run != null && !IsNativeSymbolFont(NormalizeNativeFontName(font)) &&
+            run.RunNode().WChild("rPr").WChild("rFonts") is { Exists: true } fonts && fonts.WAttr("ascii") is string ascii &&
+            string.Equals(ascii, fonts.WAttr("hAnsi"), StringComparison.OrdinalIgnoreCase) && fonts.WAttr("asciiTheme") == null && fonts.WAttr("hAnsiTheme") == null &&
+            PdfCore.PdfSymbolicFontEncoding.ForFamily(NormalizeNativeFontName(ascii)) != null) {
+            style = style with { FontFamily = ascii };
+            return;
+        }
         if (!IsNativeSymbolFont(NormalizeNativeFontName(font)) && run != null && GetNativeRunSymbolFont(run) is string slot) font = slot;
         if (!TryMapNativeSymbolFontText(text, font, out string mapped) &&
             !(projected && IsNativeSymbolFont(NormalizeNativeFontName(font)))) return;

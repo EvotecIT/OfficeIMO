@@ -96,10 +96,11 @@ public partial class Word {
 
     [Fact]
     public void SaveAsPdf_KeepsCodesTypedBesideASymbolInTheSymbolFont() {
+        // Codes D2 and D3 of Symbol are the registered and copyright signs, which every text font has.
         string body = "<w:p><w:r><w:rPr><w:rFonts w:ascii=\"Symbol\" w:hAnsi=\"Symbol\"/></w:rPr>" +
-            "<w:t>a</w:t><w:sym w:font=\"Symbol\" w:char=\"F0B4\"/><w:t>b</w:t></w:r></w:p>";
+            "<w:t>\u00D2</w:t><w:sym w:font=\"Symbol\" w:char=\"F0B4\"/><w:t>\u00D3</w:t></w:r></w:p>";
 
-        Assert.Equal("\u03B1\u00D7\u03B2", ConvertSilentOmissionDocument(body, out _).Trim());
+        Assert.Equal("\u00AE\u00D7\u00A9", ConvertSilentOmissionDocument(body, out _).Trim());
     }
 
     [Fact]
