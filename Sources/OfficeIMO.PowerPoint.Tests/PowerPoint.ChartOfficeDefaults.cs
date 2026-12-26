@@ -136,7 +136,8 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         AssertDrawn(diagnostics);
         Assert.Contains(">4.3<", svg, StringComparison.Ordinal);
         Assert.Contains(">4.5<", svg, StringComparison.Ordinal);
-        Assert.DoesNotContain(">3.5<", svg, StringComparison.Ordinal);
+        // The value axis has its own 3.5; the deleted label of the 3.5 column would be a second one.
+        Assert.Equal(2, svg.Split(new[] { ">3.5<" }, StringSplitOptions.None).Length);
     }
 
     [Fact]

@@ -36,11 +36,12 @@ internal static class RtfTableTraversalGuard {
 
     /// <summary>
     /// Rejects a table whose rows are so uneven that filling them to one width would take far more room than the table
-    /// itself. The cells a table really has do not count.
+    /// itself. The cells a table really has do not count. <paramref name="gridColumns"/> gives the columns of a grid made
+    /// from the cell edges, which can have many more columns than any row has cells.
     /// </summary>
-    internal static void EnsureGridSize(RtfTable table) {
+    internal static void EnsureGridSize(RtfTable table, int gridColumns = 0) {
         long cells = 0;
-        long columns = 0;
+        long columns = gridColumns;
         foreach (RtfTableRow row in table.Rows) {
             cells += row.Cells.Count;
             columns = Math.Max(columns, row.Cells.Count);

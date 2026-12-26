@@ -1,0 +1,12 @@
+{
+  "kind": "fixed",
+  "pr": 4861,
+  "packages": [
+    "OfficeIMO.Rtf",
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Rtf",
+    "OfficeIMO.Rtf.Pdf",
+    "OfficeIMO.Html.Rtf"
+  ],
+  "description": "RTF conversions keep more formatting. Word to RTF writes the look of table styles, document defaults, list markers, cleared tabs, style names and character shading. Bullets coded for Symbol or Wingdings show the right character in PDF and HTML, and list markers keep their colour, size, emphasis and number format. PDF from RTF draws paragraph borders and shading, capitals, character spacing and scaling, columns of different widths, and tables at their source cell widths. The space between paragraphs follows the RTF setting that Word writes, RTF text without a colour becomes black in Word, HTML list markers no longer cover the item text, and the created Word sections keep their settings in the order Word expects. Paragraph styles read from DOC files keep valid element order. `RtfListLevel.MarkerFormat` and `RtfParagraphBorder.Space` expose the marker formatting and the border distance."
+}

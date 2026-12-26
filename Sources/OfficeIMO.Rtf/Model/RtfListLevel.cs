@@ -65,4 +65,7 @@ public sealed partial class RtfListLevel {
 
     /// <summary>First-line indentation.</summary>
     public OfficeLength? FirstLineIndent { get; set; }
+
+    /// <summary>Character formatting of the marker itself, such as the symbol font of a bullet. Unset values follow the paragraph's text.</summary>
+    public RtfRun MarkerFormat { get; internal set; } = new RtfRun(string.Empty);
 }

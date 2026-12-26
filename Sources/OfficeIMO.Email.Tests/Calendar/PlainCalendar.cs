@@ -36,7 +36,7 @@ internal sealed class PlainCalendar {
     }
 
     /// <summary>What people can read in the item, with the markup a service writes into it taken out.</summary>
-    internal string[] Texts => _changes.Concat(new[] { _item }).SelectMany(value => value.Properties).Where(value => value.Name == "DESCRIPTION")
+    internal string[] Texts => _changes.Concat(new[] { _item }).SelectMany(value => value.Properties).Where(value => value.Name is "DESCRIPTION" or "X-ALT-DESC")
         .Select(value => ReadMarkup(Unescape(value.Value))).Where(value => value.Length > 0).ToArray();
 
     /// <summary>Every link of the item, in a text or as a property of its own.</summary>
@@ -46,7 +46,8 @@ internal sealed class PlainCalendar {
     internal static string ReadMarkup(string text) => string.Join(" ", WebUtility.HtmlDecode(Regex.Replace(text, "</?(?:a|b|br|p)(?: [^>]*)?>", " ", RegexOptions.IgnoreCase))
         .Split(new[] { ' ', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
 
-    internal static IEnumerable<string> FindLinks(string text) => Regex.Matches(WebUtility.HtmlDecode(text), "https?://[^\\s\"'<>]+").Cast<Match>().Select(value => value.Value.TrimEnd('.', ',', '/'));
+    internal static IEnumerable<string> FindLinks(string text) => Regex.Matches(WebUtility.HtmlDecode(text), "https?://[^\\s\"'<>]+").Cast<Match>().Select(value => value.Value.TrimEnd('.', ','))
+        .Select(value => Regex.Replace(value, "^(https?://[^/?#]+)/$", "$1"));
 
     /// <summary>Lists the times of a series that Outlook repeats at a clock time, or the ones this calendar has.</summary>
     internal string[] ListTimes(IEnumerable<DateTime>? starts = null, TimeSpan length = default) => (starts == null

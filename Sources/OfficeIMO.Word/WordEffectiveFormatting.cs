@@ -145,7 +145,7 @@ namespace OfficeIMO.Word {
         internal static string? ResolveFontFamily(WordParagraph paragraph) =>
             ResolveFontFamily(WordRunFormatting.EnumerateEffectiveRunPropertySources(paragraph), paragraph._document);
 
-        private static string? ResolveFontFamily(IEnumerable<OfficeXmlNode> sources, WordDocument document) {
+        internal static string? ResolveFontFamily(IEnumerable<OfficeXmlNode> sources, WordDocument document) {
             foreach (OfficeXmlNode properties in sources) {
                 OfficeXmlNode fonts = properties.WChild("rFonts");
                 if (!fonts.Exists) continue;

@@ -80,7 +80,7 @@ public sealed partial class OfficeFontFaceCollection {
             // Another variable weight creates its own CFF reader and shaping snapshots.
             // Reusing source bytes must not exempt those new buffers from accounting.
             if (!TryAddCore("math", data, descriptor.ToStyle(), descriptor, OfficeFontUnicodeRangeSet.All,
-                    resource, maximumDecodedBytes, out decodedBytes, out error, applyDescriptorWeight: variable)) return false;
+                    resource, maximumDecodedBytes, out decodedBytes, out error, applyDescriptorAxes: variable)) return false;
             cancellationToken.ThrowIfCancellationRequested();
             if (nativeSelection) {
                 if (retained == null) _installedMathCffSources[path] = retained = new List<OfficeFontFace>();

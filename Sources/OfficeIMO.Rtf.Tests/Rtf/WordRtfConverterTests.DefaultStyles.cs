@@ -71,9 +71,9 @@ public partial class WordRtfConverterTests {
             Assert.Null(implicitRun.ForegroundColorIndex);
         }
 
-        RtfStyle body = Assert.Single(parsed.Styles, style => style.Name == "AuthoredBody");
-        RtfStyle explicitStyle = Assert.Single(parsed.Styles, style => style.Name == "ExplicitBody");
-        RtfStyle character = Assert.Single(parsed.Styles, style => style.Name == "AuthoredCharacter");
+        RtfStyle body = Assert.Single(parsed.Styles, style => style.Name == "Authored body");
+        RtfStyle explicitStyle = Assert.Single(parsed.Styles, style => style.Name == "Explicit body");
+        RtfStyle character = Assert.Single(parsed.Styles, style => style.Name == "Authored character");
         Assert.Equal(explicitStyle.Id, parsed.Paragraphs[1].StyleId);
         Assert.Equal(body.Id, explicitStyle.BasedOnStyleId);
         Assert.Equal(explicitStyle.Id, body.NextStyleId);
@@ -122,10 +122,10 @@ public partial class WordRtfConverterTests {
 
         Assert.Equal(sourceStyles, WordPartXml.Styles(source).OuterXml);
         Assert.Equal(new[] { "Upper", "Lower" }, parsed.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
-        RtfStyle upperBody = Assert.Single(parsed.Styles, style => style.Name == "CaseBody");
-        RtfStyle lowerBody = Assert.Single(parsed.Styles, style => style.Name == "casebody");
-        RtfStyle upperCharacter = Assert.Single(parsed.Styles, style => style.Name == "CaseCharacter");
-        RtfStyle lowerCharacter = Assert.Single(parsed.Styles, style => style.Name == "casecharacter");
+        RtfStyle upperBody = Assert.Single(parsed.Styles, style => style.Name == "Red body");
+        RtfStyle lowerBody = Assert.Single(parsed.Styles, style => style.Name == "Blue body");
+        RtfStyle upperCharacter = Assert.Single(parsed.Styles, style => style.Name == "Bold character");
+        RtfStyle lowerCharacter = Assert.Single(parsed.Styles, style => style.Name == "Italic character");
         Assert.NotEqual(upperBody.Id, lowerBody.Id);
         Assert.NotEqual(upperCharacter.Id, lowerCharacter.Id);
         Assert.Equal(upperBody.Id, parsed.Paragraphs[0].StyleId);

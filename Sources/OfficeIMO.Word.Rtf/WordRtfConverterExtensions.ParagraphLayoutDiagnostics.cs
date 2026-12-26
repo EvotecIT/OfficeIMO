@@ -38,15 +38,16 @@ public static partial class WordRtfConverterExtensions {
         if (frames > 0) report.Add(OfficeDiagnosticSeverity.Warning, "WordRtfParagraphFramesFlattened",
             "Word paragraph frame formatting is not represented by the RTF bridge; paragraph text remains in ordinary flow.",
             RtfConversionAction.Flattened, feature: "paragraph-frame", count: frames);
-        int clearTabs = elements.Sum(properties => properties.ModelChild("tabs")
-            .ModelChildren("tab").Count(tab => tab.WVal() == "clear"));
-        if (clearTabs > 0) report.Add(OfficeDiagnosticSeverity.Warning, "WordRtfTabClearsOmitted",
-            "Word tab-stop clearing instructions have no representation in the RTF bridge and are omitted; active tab stops are converted separately.",
-            RtfConversionAction.Omitted, feature: "tab-clear", count: clearTabs);
         int negativeTabs = elements.Sum(properties => properties.ModelChild("tabs")
             .ModelChildren("tab").Count(tab => tab.WVal() != "clear" && WordXml.ParseInt32(tab.WAttr("pos")) < 0));
         if (negativeTabs > 0) report.Add(OfficeDiagnosticSeverity.Warning, "WordRtfNegativeTabsOmitted",
             "Word tab stops to the left of the paragraph margin have no representation in the RTF bridge and are omitted.",
             RtfConversionAction.Omitted, feature: "tab-negative", count: negativeTabs);
+        OfficeXmlNode numbering = document.NumberingNode();
+        int pictureBullets = numbering.IsNone ? 0 : numbering.ModelChildren("abstractNum")
+            .Sum(list => list.ModelChildren("lvl").Count(level => level.ModelChild("lvlPicBulletId").Exists));
+        if (pictureBullets > 0) report.Add(OfficeDiagnosticSeverity.Warning, "WordRtfPictureBulletsFlattened",
+            "Word picture bullets are written to RTF as their text character.",
+            RtfConversionAction.Flattened, feature: "list-picture", count: pictureBullets);
     }
 }

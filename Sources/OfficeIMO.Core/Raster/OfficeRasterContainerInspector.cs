@@ -259,7 +259,7 @@ internal static class OfficeRasterContainerInspector {
                 if (cursor > bytes.Length - localTableBytes) return false;
                 cursor += localTableBytes;
             }
-            if (activeColorCount == 0 || transparentIndex >= activeColorCount) return false;
+            if (activeColorCount == 0) return false;
             if (cursor >= bytes.Length) return false;
             int minimumCodeSize = bytes[cursor++];
             if (!OfficeRasterGuards.TryEnsurePixelCount(width, height, out int framePixels) ||
@@ -271,6 +271,7 @@ internal static class OfficeRasterContainerInspector {
                     minimumCodeSize,
                     framePixels,
                     activeColorCount,
+                    transparentIndex,
                     rejectTrailingLzwBytes: false,
                     options.CancellationToken,
                     checked(options.RetainedManagedBytes + frames.Count * 128L))) return false;
@@ -600,12 +601,14 @@ internal static class OfficeRasterContainerInspector {
                         out int width, out int height, out _) ||
                     width != expectedWidth || height != expectedHeight) return false;
                 if (type == "VP8 " && !HasCompleteVp8ControlPartition(source, payloadOffset, payloadLength)) return false;
-                if ((type == "VP8L" || type == "VP8 " && validateDecodedPayload) && !TryDecodeWebpAnimationFrame(
-                        source, cursor, (int)paddedEnd - cursor,
-                        expectedWidth, expectedHeight, retainedFrameInventoryBytes,
-                        cancellationToken)) return false;
+                // Decode requests validate the payload when they compose the frame.
+                if (validateDecodedPayload && !OfficeWebpCodec.TryDecodeAnimationFrame(
+                        source, offset, length, expectedWidth, expectedHeight,
+                        checked(source.LongLength + 24L + retainedFrameInventoryBytes + 64L * 1024L),
+                        cancellationToken, out _)) return false;
                 seenImage = true;
-            } else {
+            } else if (!seenImage) {
+                // Readers skip unknown chunks, which the format allows only after the image.
                 return false;
             }
             cursor = (int)paddedEnd;
@@ -625,38 +628,6 @@ internal static class OfficeRasterContainerInspector {
         } catch (OverflowException) {
             return false;
         }
-    }
-
-    private static bool TryDecodeWebpAnimationFrame(
-        byte[] source,
-        int chunkOffset,
-        int chunkLength,
-        int expectedWidth,
-        int expectedHeight,
-        long retainedFrameInventoryBytes,
-        System.Threading.CancellationToken cancellationToken) {
-        int wrappedLength = checked(12 + chunkLength);
-        long retainedManagedBytes = checked(
-            source.LongLength + 24L + retainedFrameInventoryBytes + 64L * 1024L);
-        if (retainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes - wrappedLength - 24L) return false;
-        var wrapped = new byte[wrappedLength];
-        wrapped[0] = (byte)'R';
-        wrapped[1] = (byte)'I';
-        wrapped[2] = (byte)'F';
-        wrapped[3] = (byte)'F';
-        int riffLength = wrappedLength - 8;
-        wrapped[4] = (byte)riffLength;
-        wrapped[5] = (byte)(riffLength >> 8);
-        wrapped[6] = (byte)(riffLength >> 16);
-        wrapped[7] = (byte)(riffLength >> 24);
-        wrapped[8] = (byte)'W';
-        wrapped[9] = (byte)'E';
-        wrapped[10] = (byte)'B';
-        wrapped[11] = (byte)'P';
-        Buffer.BlockCopy(source, chunkOffset, wrapped, 12, chunkLength);
-        return OfficeWebpCodec.TryDecode(
-                   wrapped, cancellationToken, retainedManagedBytes, out OfficeRasterImage? decoded) &&
-               decoded != null && decoded.Width == expectedWidth && decoded.Height == expectedHeight;
     }
 
     private static OfficeRasterContainerInfo CreateStatic(OfficeImageInfo info) =>

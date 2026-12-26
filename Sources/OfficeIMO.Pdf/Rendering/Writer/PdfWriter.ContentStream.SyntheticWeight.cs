@@ -3,6 +3,9 @@ namespace OfficeIMO.Pdf;
 internal sealed partial class ContentStreamBuilder {
     private OfficeColor _paintFillColor = OfficeColor.Black;
 
+    /// <summary>Scales the synthetic-bold stroke, also of the ordinary glyphs painted beside color artwork.</summary>
+    internal double SyntheticBoldScale { get; set; } = 1D;
+
     internal static double SyntheticBoldStrokeWidth(double size) => size / 24D;
 
     private void ApplySyntheticWeight(double size, bool bold) {
@@ -24,7 +27,7 @@ internal sealed partial class ContentStreamBuilder {
                 T._syntheticWeightScope = true;
             }
             TextRenderingMode(2);
-            LineWidth(SyntheticBoldStrokeWidth(size));
+            LineWidth(SyntheticBoldStrokeWidth(size) * SyntheticBoldScale);
             LineJoin(1);
             StrokeDash();
             StrokeColor(_paintFillColor);

@@ -41,10 +41,15 @@ internal static partial class HtmlPdfRenderedConverter {
         int loadedFamilies = 0;
         return ReuseTextMeasurement<double>(options, measurementOptions, (text, font, descriptor) => {
             string measuredFamily = font.FamilyName;
+            bool familyResolved = false;
             if (useInstalledFonts && font.FamilyName.Length > 0
                 && HtmlRenderCssValues.TrySplitTopLevelCommas(
                     font.FamilyName, MaximumCssFontFamilyCandidates, out _)) {
-                IReadOnlyList<string> families = EnumerateBoundedSystemFamilies(font.FamilyName).ToList();
+                IReadOnlyList<string> families = EnumerateBoundedSystemFamilies(font.FamilyName);
+                int previouslyLoadedFamilies = loadedFamilies;
+                // Without a match the search below would only repeat these answers, unless a face was
+                // registered on the way or a name reads differently once it is quoted.
+                familyResolved = true;
                 foreach (string familyName in families) {
                     if (NeedsNumericSystemFace(descriptor)
                         && TryRegisterSystemFace(measurementOptions, familyName, text, descriptor,
@@ -52,8 +57,11 @@ internal static partial class HtmlPdfRenderedConverter {
                         && NamedFontCoversText(measurementOptions, selectedFamily!, text,
                             font.IsBold, font.IsItalic)) {
                         measuredFamily = selectedFamily!;
+                        familyResolved = false;
                         break;
                     }
+                    bool literalName = IsLiteralFamilyName(familyName);
+                    familyResolved &= literalName;
                     if (!measurementOptions.HasNamedFontFamily(familyName)
                         && loadedFamilies < MaximumLoadedSystemFontFamilies
                         && attemptedFamilies.Count < MaximumSystemFontFamilyCandidates
@@ -67,13 +75,18 @@ internal static partial class HtmlPdfRenderedConverter {
                     }
                     if (NamedFontCoversTextWithStyleFallback(measurementOptions, familyName, text,
                             font.IsBold, font.IsItalic)) {
-                        measuredFamily = familyName;
+                        measuredFamily = literalName ? OfficeFontFamilyParser.Quote(familyName) : familyName;
+                        familyResolved = literalName;
+                        previouslyLoadedFamilies = loadedFamilies;
                         break;
                     }
                 }
+                familyResolved &= loadedFamilies == previouslyLoadedFamilies;
             }
-            measuredFamily = ResolvePdfFontFamilyForText(measuredFamily, text, font.IsBold,
-                font.IsItalic, descriptor, allowInstalledFaces: false, measurementOptions);
+            if (!familyResolved) {
+                measuredFamily = ResolvePdfFontFamilyForText(measuredFamily, text, font.IsBold,
+                    font.IsItalic, descriptor, allowInstalledFaces: false, measurementOptions);
+            }
             double? styledWidth = MeasureNamedFaceStyledText(measurementOptions,
                 measuredFamily, text, font.Size, font.IsBold, font.IsItalic);
             if (styledWidth.HasValue) return styledWidth.Value;
@@ -82,6 +95,14 @@ internal static partial class HtmlPdfRenderedConverter {
                     fontSize: global::OfficeIMO.OfficeLength.Points(font.Size), standardFont: MapStandardFont(measuredFamily), fontFamily: measuredFamily),
                 measurementOptions);
         });
+    }
+
+    /// <summary>Whether a parsed family name reads as the same single name when it is used as a list again.</summary>
+    private static bool IsLiteralFamilyName(string familyName) {
+        // The font lookup also reads a semicolon as a separator, which the CSS list does not.
+        if (familyName.IndexOf(';') >= 0) return false;
+        IReadOnlyList<string> parsed = EnumerateBoundedSystemFamilies(familyName);
+        return parsed.Count > 0 && string.Equals(parsed[0], familyName, StringComparison.Ordinal);
     }
 
     private static bool NeedsNumericSystemFace(OfficeFontFaceDescriptor descriptor) =>
@@ -142,20 +163,24 @@ internal static partial class HtmlPdfRenderedConverter {
         string familyName,
         string text,
         bool bold,
-        bool italic) {
-        if (!options.TryResolveNamedFontFace(familyName, bold, italic, out PdfCore.PdfNamedFontFace face)) {
-            return false;
-        }
-        if (options.TryGetNamedFontProgram(face, out PdfCore.PdfTrueTypeFontProgram? trueType)
-            && trueType != null
-            && CoverageMemo.Covers(trueType, text, static (program, value) =>
-                PdfCore.PdfTextDiagnostics.AnalyzeEmbeddedFontText(value, (PdfCore.PdfTrueTypeFontProgram)program).Count == 0)) {
-            return true;
-        }
-        return options.TryGetNamedOpenTypeCffFontProgram(face, out PdfCore.PdfOpenTypeCffFontProgram? cff)
-            && cff != null
-            && CoverageMemo.Covers(cff, text, static (program, value) =>
-                PdfCore.PdfTextDiagnostics.AnalyzeEmbeddedFontText(value, (PdfCore.PdfOpenTypeCffFontProgram)program).Count == 0);
+        bool italic) =>
+        ResolveNamedFontProgram(options, familyName, bold, italic) is object program && FontProgramCoversText(program, text);
+
+    private static object? ResolveNamedFontProgram(PdfCore.PdfCreateOptions options, string familyName, bool bold, bool italic) {
+        if (!options.TryResolveNamedFontFace(familyName, bold, italic, out PdfCore.PdfNamedFontFace face)) return null;
+        if (options.TryGetNamedFontProgram(face, out PdfCore.PdfTrueTypeFontProgram? trueType) && trueType != null) return trueType;
+        return options.TryGetNamedOpenTypeCffFontProgram(face, out PdfCore.PdfOpenTypeCffFontProgram? cff) ? cff : null;
+    }
+
+    private static bool FontProgramCoversText(object program, string text) {
+        // One character is answered from the font's character map faster than from the memo.
+        // Faces with bitmap color glyphs need the full analysis, which the memo is worth keeping for.
+        if (text.Length <= 2 && program is not PdfCore.PdfTrueTypeFontProgram { HasBitmapColorGlyphs: true }) return Analyze(program, text);
+        return CoverageMemo.Covers(program, text, Analyze);
+
+        static bool Analyze(object program, string text) => program is PdfCore.PdfTrueTypeFontProgram trueType
+            ? PdfCore.PdfTextDiagnostics.CoversEmbeddedFontText(text, trueType)
+            : PdfCore.PdfTextDiagnostics.CoversEmbeddedFontText(text, (PdfCore.PdfOpenTypeCffFontProgram)program);
     }
 
     /// <summary>
@@ -188,9 +213,9 @@ internal static partial class HtmlPdfRenderedConverter {
     private static PdfCore.PdfStandardFont MapFont(
         string familyName,
         string text,
-        OfficeFontStyle style,
+        OfficeFontFaceDescriptor descriptor,
         RegisteredWebFonts webFonts) {
-        IReadOnlyList<OfficeFontFallbackRun> planned = webFonts.Faces.PlanFallbackRuns(text, familyName, style);
+        IReadOnlyList<OfficeFontFallbackRun> planned = webFonts.Faces.PlanFallbackRuns(text, familyName, descriptor);
         if (planned.Count == 1
             && string.Equals(planned[0].Text, text, StringComparison.Ordinal)
             && webFonts.Slots.TryGetValue(planned[0].FamilyName, out PdfCore.PdfStandardFont embedded)) {
@@ -293,19 +318,7 @@ internal static partial class HtmlPdfRenderedConverter {
         int loadedFamilyCount = 0;
         var attemptedFaces = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (HtmlRenderText run in EnumerateVisuals(rendered.Pages.SelectMany(page => page.Visuals)).OfType<HtmlRenderText>()) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!NeedsNumericSystemFace(run.FontDescriptor)) continue;
-            foreach (string familyName in EnumerateBoundedSystemFamilies(run.Font.FamilyName)) {
-                if (activeWebFontFamilies.Contains(familyName)) continue;
-                if (!TryRegisterSystemFace(pdf.Options, familyName, run.Text, run.FontDescriptor,
-                        ref loadedFamilyCount, attemptedFaces, out string? selectedFamily)) continue;
-                reservedFontSlots.Add(PdfCore.PdfStandardFontMapper.GetFontFamily(MapStandardFont(familyName)));
-                if (NamedFontCoversText(pdf.Options, selectedFamily!, run.Text,
-                        run.Font.IsBold, run.Font.IsItalic)) break;
-            }
-            if (loadedFamilyCount >= MaximumLoadedSystemFontFamilies) break;
-        }
+        RegisterNumericFaces(inDrawing: false);
 
         var attemptedFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string familyNames in familyOrder) {
@@ -324,6 +337,25 @@ internal static partial class HtmlPdfRenderedConverter {
                 // Stop after a face covers this stack's runs rather than loading every installed substitute.
                 if (familyTexts[familyNames].All(run => NamedFontCoversTextWithStyleFallback(pdf.Options, familyName,
                         run.Text, run.Bold, run.Italic))) break;
+            }
+        }
+
+        // Registrations are capped, so numeric faces in drawings only take what the other text leaves.
+        RegisterNumericFaces(inDrawing: true);
+
+        void RegisterNumericFaces(bool inDrawing) {
+            foreach (var usage in EnumerateUsedFaces(rendered.Pages.SelectMany(page => page.Visuals))) {
+                if (loadedFamilyCount >= MaximumLoadedSystemFontFamilies) break;
+                cancellationToken.ThrowIfCancellationRequested();
+                if (usage.InDrawing != inDrawing || !NeedsNumericSystemFace(usage.Descriptor)) continue;
+                foreach (string familyName in EnumerateBoundedSystemFamilies(usage.Font.FamilyName)) {
+                    if (activeWebFontFamilies.Contains(familyName)) continue;
+                    if (!TryRegisterSystemFace(pdf.Options, familyName, usage.Text, usage.Descriptor,
+                            ref loadedFamilyCount, attemptedFaces, out string? selectedFamily)) continue;
+                    reservedFontSlots.Add(PdfCore.PdfStandardFontMapper.GetFontFamily(MapStandardFont(familyName)));
+                    if (NamedFontCoversText(pdf.Options, selectedFamily!, usage.Text,
+                            usage.Font.IsBold, usage.Font.IsItalic)) break;
+                }
             }
         }
     }
@@ -414,13 +446,17 @@ internal static partial class HtmlPdfRenderedConverter {
         foreach (var usage in EnumerateUsedText(visuals)) yield return usage.Font.FamilyName;
     }
 
-    private static IEnumerable<(string Text, OfficeFontInfo Font)> EnumerateUsedText(IEnumerable<HtmlRenderVisual> visuals) {
+    private static IEnumerable<(string Text, OfficeFontInfo Font)> EnumerateUsedText(IEnumerable<HtmlRenderVisual> visuals) =>
+        EnumerateUsedFaces(visuals).Select(static usage => (usage.Text, usage.Font));
+
+    private static IEnumerable<(string Text, OfficeFontInfo Font, OfficeFontFaceDescriptor Descriptor, bool InDrawing)> EnumerateUsedFaces(
+        IEnumerable<HtmlRenderVisual> visuals) {
         foreach (HtmlRenderVisual visual in EnumerateVisuals(visuals)) {
             if (visual is HtmlRenderText text) {
-                yield return (text.Text, text.Font);
+                yield return (text.Text, text.Font, text.FontDescriptor, false);
             } else if (visual is HtmlRenderDrawing drawing) {
                 foreach (OfficeDrawingText drawingText in EnumerateDrawingText(drawing.Drawing.Elements)) {
-                    yield return (drawingText.Text, drawingText.Font);
+                    yield return (drawingText.Text, drawingText.Font, drawingText.Font.Face, true);
                 }
             }
         }
@@ -435,7 +471,7 @@ internal static partial class HtmlPdfRenderedConverter {
             } else if (visual is HtmlRenderDrawing drawing) {
                 foreach (OfficeDrawingText drawingText in EnumerateDrawingText(drawing.Drawing.Elements)) {
                     foreach (OfficeFontFallbackRun run in faces.PlanFallbackRuns(
-                                 drawingText.Text, drawingText.Font.FamilyName, drawingText.Font.Style)) {
+                                 drawingText.Text, drawingText.Font.FamilyName, drawingText.Font.Face)) {
                         yield return run.FamilyRequest;
                     }
                 }
@@ -448,11 +484,11 @@ internal static partial class HtmlPdfRenderedConverter {
             if (element is OfficeDrawingText text) {
                 yield return text;
             } else if (element is OfficeDrawingGroup group) {
-                foreach (OfficeDrawingText child in EnumerateDrawingText(group.Drawing.Elements)) yield return child;
+                foreach (OfficeDrawingText child in EnumerateDrawingText(group.InnerDrawing.Elements)) yield return child;
             } else if (element is OfficeDrawingEffectGroup effectGroup) {
-                foreach (OfficeDrawingText child in EnumerateDrawingText(effectGroup.Drawing.Elements)) yield return child;
+                foreach (OfficeDrawingText child in EnumerateDrawingText(effectGroup.InnerDrawing.Elements)) yield return child;
             } else if (element is OfficeDrawingTilingPattern tilingPattern) {
-                foreach (OfficeDrawingText child in EnumerateDrawingText(tilingPattern.Tile.Elements)) yield return child;
+                foreach (OfficeDrawingText child in EnumerateDrawingText(tilingPattern.InnerTile.Elements)) yield return child;
             }
         }
     }
@@ -501,14 +537,14 @@ internal static partial class HtmlPdfRenderedConverter {
     /// can neither select nor use a fallback face.
     /// </summary>
     private static string CollectRenderedTextForFontFallbackSelection(HtmlRenderDocument rendered, RegisteredWebFonts webFonts,
-        out bool runFallbackReachable) {
+        CancellationToken cancellationToken, out bool runFallbackReachable) {
         var text = new System.Text.StringBuilder();
         runFallbackReachable = false;
         foreach (HtmlRenderVisual visual in EnumerateVisuals(rendered.Pages.SelectMany(page => page.Visuals))) {
             if (visual is HtmlRenderText renderedText) {
                 text.Append(renderedText.Text);
                 // Coverage checks may resolve faces and report their failures, so every run keeps its check.
-                if (!IsCoveredByOwnFamily(renderedText, webFonts) && renderedText.Text.Length > 0) runFallbackReachable = true;
+                if (!IsCoveredByOwnFamily(renderedText, webFonts, cancellationToken) && renderedText.Text.Length > 0) runFallbackReachable = true;
             }
             if (visual is HtmlRenderDrawing drawing) {
                 int length = text.Length;
@@ -521,22 +557,20 @@ internal static partial class HtmlPdfRenderedConverter {
 
     // Mirrors the family resolution in AddText: web-font planning first, then the first named
     // family that covers each planned run.
-    private static bool IsCoveredByOwnFamily(HtmlRenderText run, RegisteredWebFonts webFonts) {
+    private static bool IsCoveredByOwnFamily(HtmlRenderText run, RegisteredWebFonts webFonts, CancellationToken cancellationToken) {
         // Emoji sequences, private-use glyphs and colour glyphs take replacement and omission
         // routes that paint substitutes through run fallbacks; keep their selection.
         foreach (char character in run.Text) {
             if (char.IsSurrogate(character) || character is '‍' or '︎' or '️'
                 || System.Globalization.CharUnicodeInfo.GetUnicodeCategory(character) == System.Globalization.UnicodeCategory.PrivateUse) return false;
         }
-        OfficeFontStyle style = (run.Font.IsBold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
-            | (run.Font.IsItalic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-        IReadOnlyList<OfficeFontFallbackRun> plannedRuns = webFonts.Faces.PlanFallbackRuns(run.Text, run.Font.FamilyName, style);
+        IReadOnlyList<OfficeFontFallbackRun> plannedRuns = webFonts.Faces.PlanFallbackRuns(run.Text, run.Font.FamilyName, run.FontDescriptor);
         for (int plannedIndex = 0; plannedIndex < plannedRuns.Count; plannedIndex++) {
             OfficeFontFallbackRun planned = plannedRuns[plannedIndex];
             if (webFonts.AllowInstalledFontFaces && !webFonts.Slots.ContainsKey(planned.FamilyName)
                 && NeedsNumericSystemFace(run.FontDescriptor)) return false;
-            if (webFonts.Faces.TryResolveFaceForText(planned.Text, planned.FamilyRequest, style, out OfficeFontFace? face)
-                && face?.Program is OfficeTrueTypeFont program && program.ContainsUnpaintableColorGlyph(planned.Text)) return false;
+            if (webFonts.Faces.TryResolveFaceForText(planned.Text, planned.FamilyRequest, out OfficeFontFace? face, run.FontDescriptor)
+                && face?.Program is OfficeTrueTypeFont program && program.ContainsUnpaintableColorGlyph(planned.Text, cancellationToken)) return false;
             bool covered = false;
             foreach (string familyName in EnumerateBoundedSystemFamilies(planned.FamilyRequest)) {
                 string request = OfficeFontFamilyParser.Quote(familyName);
@@ -577,9 +611,9 @@ internal static partial class HtmlPdfRenderedConverter {
             if (element is OfficeDrawingText drawingText) {
                 text.Append(drawingText.Text);
             } else if (element is OfficeDrawingEffectGroup effectGroup) {
-                AppendDrawingText(effectGroup.Drawing.Elements, text);
+                AppendDrawingText(effectGroup.InnerDrawing.Elements, text);
             } else if (element is OfficeDrawingTilingPattern tilingPattern) {
-                AppendDrawingText(tilingPattern.Tile.Elements, text);
+                AppendDrawingText(tilingPattern.InnerTile.Elements, text);
             }
         }
     }
@@ -611,7 +645,7 @@ internal static partial class HtmlPdfRenderedConverter {
 
     private static PdfCore.PdfEmbeddedFontFamily? TryCompleteInstalledFamily(string family, byte[] regular) =>
         PdfCore.PdfEmbeddedFontFamily.TryFromSystem(family, out PdfCore.PdfEmbeddedFontFamily? installed)
-            && installed != null && installed.Regular.AsSpan().SequenceEqual(regular) ? installed : null;
+            && installed != null && installed.RegularSnapshot.AsSpan().SequenceEqual(regular) ? installed : null;
 
     private static OfficeFontFace? FindFace(IReadOnlyList<OfficeFontFace> faces, OfficeFontStyle style) {
         OfficeFontStyle normalized = style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic);
@@ -709,6 +743,9 @@ internal static partial class HtmlPdfRenderedConverter {
 
         internal OfficeCffOperationBudget CffOperationBudget { get; }
 
+        /// <summary>Reading a glyph to embed it happens once, so a document may use far more of them than it may outline.</summary>
+        internal OfficeCffOperationBudget EmbeddedCffOperationBudget { get; } = new(OfficeOpenTypeCffFont.MaximumDocumentOperations);
+
         internal int RemainingPointAllowance {
             get {
                 if (_remainingPathCommands <= 0) {
@@ -729,6 +766,11 @@ internal static partial class HtmlPdfRenderedConverter {
             if (characterCount > MaximumCharactersPerRun) {
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxOutlinedTextCharactersPerRun", MaximumCharactersPerRun, message: "HTML-to-PDF outlined text exceeded the configured per-run character budget.");
             }
+        }
+
+        internal void ConsumePathCommands(long count) {
+            if (count > _remainingPathCommands) throw PathLimitExceeded();
+            _remainingPathCommands -= (int)count;
         }
 
         internal void ConsumePathCommand() {

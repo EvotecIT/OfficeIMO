@@ -311,8 +311,8 @@ public static partial class HtmlComputedStyleEngine {
         // the authored shorthand for custom-property resolution.
         if (ownedDeclarations == null) {
             ProviderDeclarationQuery providerQueries = budget.ProviderDeclarationQueries.For(styleRule.Style);
-            foreach (string propertyName in SupportedProperties) {
-                if (declarations.ContainsKey(propertyName) || !providerQueries.CanHaveValue(propertyName)) continue;
+            foreach (string propertyName in providerQueries.PossibleNames()) {
+                if (declarations.ContainsKey(propertyName)) continue;
                 // AngleSharp can synthesize shorthands from longhands (for
                 // example border-top from border-color). Such projections
                 // must not reset an earlier authored border width or style.

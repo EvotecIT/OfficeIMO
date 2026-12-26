@@ -208,7 +208,9 @@ public sealed partial class PdfCreateOptions {
             return true;
         }
 
-        if (_namedFontProgramFailures?.Contains(face) == true ||
+        // A face already parsed as TrueType holds no CFF outlines.
+        if (_namedFontPrograms?.ContainsKey(face) == true ||
+            _namedFontProgramFailures?.Contains(face) == true ||
             !TryGetNamedFontData(face, out byte[]? data, out string? fontName) ||
             data == null ||
             !IsOpenTypeCffFontData(data)) {
@@ -276,6 +278,8 @@ public sealed partial class PdfCreateOptions {
             return false;
         }
 
+        // Most documents configure no substitutions, so the name needs no quoting to look one up.
+        allowSubstitution &= _fontFamilySubstitutions is { Count: > 0 };
         foreach (string candidate in EnumerateOfficeFontFamilyCandidates(familyName!)) {
             if (_renderingProfileOwnedNamedFamilyNames?.Contains(candidate) == true
                 && TryGetNamedFontFamilyDirect(candidate, out family)) {

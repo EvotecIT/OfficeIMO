@@ -58,6 +58,13 @@ jobs:
         '{"include":[{"name":"Windows x64 / net472","runner":"windows-latest","framework":"net472","architecture":"x64"},{"name":"Windows x64 / net10","runner":"windows-latest","framework":"net10.0","architecture":"x64"},{"name":"Windows x86 / net10","runner":"windows-latest","framework":"net10.0","architecture":"x86","runtime":"win-x86"},{"name":"Windows ARM64 / net10","runner":"windows-11-arm","framework":"net10.0","architecture":"arm64"},{"name":"Linux x64 / net10","runner":"ubuntu-24.04","framework":"net10.0","architecture":"x64"},{"name":"Linux ARM64 / net10","runner":"ubuntu-24.04-arm","framework":"net10.0","architecture":"arm64"},{"name":"macOS Intel / net10","runner":"macos-15-intel","framework":"net10.0","architecture":"x64"},{"name":"macOS ARM64 / net10","runner":"macos-15","framework":"net10.0","architecture":"arm64"},{"name":"macOS Rosetta x64 / net10","runner":"macos-15","framework":"net10.0","architecture":"x64","runtime":"osx-x64"}]}') }}
     steps:
       - name: Checkout code
+        id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+      # The fetch can hang without an error until the job limit. Stop it and check out again.
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
         uses: actions/checkout@v7
 
       - uses: ./.github/actions/windows-nuget-folders

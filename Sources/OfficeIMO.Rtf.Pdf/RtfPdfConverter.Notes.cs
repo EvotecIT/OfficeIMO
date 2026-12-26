@@ -41,11 +41,7 @@ internal static partial class RtfPdfConverter {
                 int bodyStartIndex = runs.Count;
                 AppendParagraphRuns(document, source, runs, options, state, collectNotes: false);
                 EnsureParagraphLineBoxStrut(document, source, runs, state, bodyStartIndex);
-                RtfParagraph formatting = document.GetParagraphFormatting(source);
-                pdf.Paragraph(
-                    paragraph => paragraph.AddRuns(runs),
-                    RtfPdfMapping.ToPdfAlign(formatting.Alignment),
-                    style: RtfPdfMapping.ToPdfParagraphStyle(document, source, runs, state.FontOptions));
+                AddParagraph(document, source, pdf, runs, state.FontOptions, options);
             }
         }
     }

@@ -226,6 +226,8 @@ public sealed partial class RtfCharacterBorder {
 
 public sealed partial class RtfParagraphBorder {
     internal int? WidthTwips { get => RtfNativeUnits.Twips(Width); set => Width = RtfNativeUnits.FromTwips(value); }
+
+    internal int? SpaceTwips { get => RtfNativeUnits.Twips(Space); set => Space = RtfNativeUnits.FromTwips(value); }
 }
 
 public sealed partial class RtfPageBorder {

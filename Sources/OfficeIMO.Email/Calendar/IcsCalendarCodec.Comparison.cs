@@ -434,6 +434,7 @@ internal static partial class IcsCalendarCodec {
                     if (IsBookkeepingParameter(parameter, value)) continue;
                     string factName = kind + ";" + parameter;
                     if (parameter == "CN") {
+                        value = MsgAddressProjection.Unquote(value);
                         // An address in place of a name is no name.
                         if (string.Equals(value, StripMailTo(property.Value), StringComparison.OrdinalIgnoreCase)) continue;
                         value = NormalizeText(value);
@@ -491,7 +492,7 @@ internal static partial class IcsCalendarCodec {
             static string RemoveWhitespace(string value) => new string(value.Where(character => !char.IsWhiteSpace(character)).ToArray());
         }
 
-        private static string NormalizeText(string value) => value.Replace("\r\n", "\n").Replace('\r', '\n').Trim();
+        internal static string NormalizeText(string value) => value.Replace("\r\n", "\n").Replace('\r', '\n').Trim();
 
         private static string? GetMailbox(string? value) {
             if (string.IsNullOrWhiteSpace(value)) return null;

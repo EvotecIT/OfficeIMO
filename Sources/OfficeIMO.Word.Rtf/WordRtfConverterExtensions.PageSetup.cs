@@ -201,7 +201,7 @@ public static partial class WordRtfConverterExtensions {
         ApplyPageBorder(source.Right, pageBorders, "right", document);
 
         sectionProperties.ModelChild("pgBorders").Remove();
-        sectionProperties.Append(pageBorders);
+        sectionProperties.InsertOrdered(pageBorders, WSectPrView.Order);
     }
 
     private static void ApplyPageBorder(RtfPageBorder source, OfficeXmlNode pageBorders, string side, RtfDocument document) {
@@ -418,7 +418,7 @@ public static partial class WordRtfConverterExtensions {
         }
 
         sectionProperties.RemoveChildren(WordXml.W, "lnNumType");
-        sectionProperties.Append(lineNumberType);
+        sectionProperties.InsertOrdered(lineNumberType, WSectPrView.Order);
     }
 
     // Restarts are w:restart tokens.
@@ -455,7 +455,7 @@ public static partial class WordRtfConverterExtensions {
         sectionProperties.RemoveChildren(WordXml.W, "vAlign");
         OfficeXmlNode verticalAlignment = sectionProperties.CreateElement(WordXml.W, "vAlign");
         verticalAlignment.SetAttribute(WordXml.W, "val", wordAlignment);
-        sectionProperties.Append(verticalAlignment);
+        sectionProperties.InsertOrdered(verticalAlignment, WSectPrView.Order);
     }
 
     private static string? ToWordSectionVerticalAlignment(OfficeSectionVerticalAlignment? alignment) {

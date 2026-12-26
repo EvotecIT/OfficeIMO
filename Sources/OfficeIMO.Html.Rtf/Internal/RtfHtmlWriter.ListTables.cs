@@ -51,6 +51,16 @@ internal static partial class RtfHtmlWriter {
         AddString(values, prefix + ".numbers", level.Numbers);
         AddNullableInt(values, prefix + ".leftIndentTwips", level.LeftIndentTwips);
         AddNullableInt(values, prefix + ".firstLineIndentTwips", level.FirstLineIndentTwips);
+        RtfRun marker = level.MarkerFormat;
+        AddNullableInt(values, prefix + ".marker.font", marker.FontId);
+        AddNullableDouble(values, prefix + ".marker.size", marker.FontSizePoints);
+        AddNullableInt(values, prefix + ".marker.color", marker.ForegroundColorIndex);
+        AddNullableInt(values, prefix + ".marker.highlight", marker.HighlightColorIndex);
+        AddNullableBool(values, prefix + ".marker.bold", marker.DirectBold);
+        AddNullableBool(values, prefix + ".marker.italic", marker.DirectItalic);
+        AddEnum(values, prefix + ".marker.underline", marker.DirectUnderlineStyle);
+        AddBool(values, prefix + ".marker.strike", marker.Strikethrough);
+        AddEnum(values, prefix + ".marker.caps", marker.CapsStyle == RtfCapsStyle.None ? (RtfCapsStyle?)null : marker.CapsStyle);
     }
 
     private static void AddListOverride(Dictionary<string, string> values, string prefix, RtfListOverride listOverride) {

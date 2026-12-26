@@ -202,7 +202,7 @@ public sealed partial class OfficeFontFaceCollection {
         int maximumDecodedBytes,
         out int decodedBytes,
         out string? error,
-        bool applyDescriptorWeight = false) {
+        bool applyDescriptorAxes = false) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumDecodedBytes);
         OfficeFontUnicodeRangeSet normalizedRanges = unicodeRanges ?? OfficeFontUnicodeRangeSet.All;
         string? resourceFamilyName = string.IsNullOrWhiteSpace(familyName)
@@ -220,7 +220,7 @@ public sealed partial class OfficeFontFaceCollection {
             maximumDecodedBytes,
             out decodedBytes,
             out error,
-            applyDescriptorWeight);
+            applyDescriptorAxes);
     }
 
     /// <summary>Adds independent copies of all faces and fallback families from another collection.</summary>
@@ -268,6 +268,14 @@ public sealed partial class OfficeFontFaceCollection {
                 FacesToChange.Add(copy);
             }
         }
+    }
+
+    /// <summary>Registers a face at a position; faces at later positions win when two match equally well.</summary>
+    internal OfficeFontFace InsertFace(int index, OfficeFontFace face, bool replace) {
+        OfficeFontFace registered = face.Clone();
+        if (replace) FacesToChange[index] = registered;
+        else FacesToChange.Insert(index, registered);
+        return registered;
     }
 
     private OfficeFontFaceCollection AddRangeKeepingExisting(OfficeFontFaceCollection fonts) {
