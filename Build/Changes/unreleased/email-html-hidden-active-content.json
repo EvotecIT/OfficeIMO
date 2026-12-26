@@ -4,5 +4,6 @@
     "OfficeIMO.Email.Html",
     "OfficeIMO.Html"
   ],
-  "description": "The safe HTML of a message (`ProjectBody`, `ToHtml`, `SaveAsHtml`) no longer lets through scripts hidden in `noscript` or SVG animations, or addresses that load remote content despite `EmailRemoteResourcePolicy.Block`: in unusual or unfinished CSS, SVG attributes, conditional comments, `ping` and old plugin elements. Resource policies of HTML conversions apply to the same CSS and SVG addresses, and large stylesheets with many addresses are processed faster."
+  "description": "The safe HTML of a message (`ProjectBody`, `ToHtml`, `SaveAsHtml`) no longer lets through scripts hidden in `noscript` or SVG animations, or remote addresses in unusual CSS, SVG attributes, conditional comments and old plugin elements despite `EmailRemoteResourcePolicy.Block`. The URL policies of all HTML conversions now judge and write the address a browser would use, also in CSS and SVG attributes, so backslashes, extra slashes and line breaks no longer make a remote address look relative.",
+  "pr": 4900
 }
