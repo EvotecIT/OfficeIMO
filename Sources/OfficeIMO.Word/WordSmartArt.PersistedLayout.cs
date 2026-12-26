@@ -12,18 +12,57 @@ namespace OfficeIMO.Word {
         internal OfficeXmlNode GetPersistedLayoutDrawing() {
             try {
                 return GetPersistedLayoutDrawing(LoadDiagramXDocument(GetDiagramDataPart()));
-            } catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or
-                ArgumentOutOfRangeException or XmlException) {
+            } catch (Exception exception) when (IsUnreadableDiagramPart(exception)) {
                 return default;
             }
         }
 
-        /// <summary>The text colours that the diagram's colour set gives its nodes, or <see cref="OfficeXmlNode.None"/> when it leaves them to the style.</summary>
-        internal OfficeXmlNode GetTextColors() =>
-            RelationshipIdsNode() is { Exists: true } ids && ids.Attribute(R, "cs") is { Length: > 0 } id &&
-            GetDiagramOwner()?.GetDiagramPart(id, WordDiagramPartKind.Colors)?.Root is { } colors
-                ? colors.Elements(Dgm, "styleLbl").FirstOrDefault(label => label.Attr("name") == "node1").Child(Dgm, "txFillClrLst")
-                : default;
+        /// <summary>
+        /// Reads the text colours that the diagram's colour set gives its nodes: <see cref="OfficeXmlNode.None"/> when it has
+        /// no colour set or the set leaves them to the style. Returns false when the colour set cannot be read.
+        /// </summary>
+        internal bool TryGetTextColors(out OfficeXmlNode textColors) {
+            textColors = default;
+            try {
+                if (RelationshipIdsNode() is { Exists: true } ids && ids.Attribute(R, "cs") is { Length: > 0 } id &&
+                    GetDiagramOwner()?.GetDiagramPart(id, WordDiagramPartKind.Colors)?.Root is { } colors)
+                    textColors = colors.Elements(Dgm, "styleLbl").FirstOrDefault(label => label.Attr("name") == "node1").Child(Dgm, "txFillClrLst");
+                return true;
+            } catch (Exception exception) when (IsUnreadableDiagramPart(exception)) {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Whether every shape of the stored drawing says what the nodes it presents say now, and every node with text is in
+        /// one. A diagram edited since it was drawn differs, as does one whose shapes cannot be told apart.
+        /// </summary>
+        internal bool HasCurrentPersistedLayoutText(OfficeXmlNode drawing) {
+            try {
+                XDocument data = LoadDiagramXDocument(GetDiagramDataPart());
+                Dictionary<string, string> nodeTextById = GetNodeTextByModelId(data);
+                // One shape can present several nodes, one below the other.
+                ILookup<string, string> sourcesByPresentationId = GetPresentationConnections(data).OrderBy(connection => connection.Order)
+                    .ToLookup(connection => connection.DestinationId, connection => connection.SourceId, StringComparer.OrdinalIgnoreCase);
+                var missing = new HashSet<string>(nodeTextById.Where(node => Compact(node.Value).Length > 0).Select(node => node.Key), StringComparer.OrdinalIgnoreCase);
+                foreach (OfficeXmlNode shape in PersistedShapes(drawing)) {
+                    string stored = Compact(string.Concat(shape.Child(PersistedDrawingNamespace, "txBody").Descendants(OfficeXmlNamespaces.DrawingML, "t").Select(text => text.InnerText)));
+                    if (stored.Length == 0) continue;
+                    string id = shape.Attribute("modelId") ?? string.Empty;
+                    string[] nodes = (nodeTextById.ContainsKey(id) ? new[] { id } : sourcesByPresentationId[id]).Where(nodeTextById.ContainsKey).ToArray();
+                    if (stored != Compact(string.Concat(nodes.Select(node => nodeTextById[node])))) return false;
+                    missing.ExceptWith(nodes);
+                }
+                return missing.Count == 0;
+            } catch (Exception exception) when (IsUnreadableDiagramPart(exception)) {
+                return false;
+            }
+
+            static string Compact(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
+        }
+
+        private static bool IsUnreadableDiagramPart(Exception exception) =>
+            exception is InvalidOperationException or KeyNotFoundException or ArgumentOutOfRangeException or XmlException or InvalidDataException;
 
         private OfficeXmlNode GetPersistedLayoutDrawing(XDocument data) =>
             GetPersistedLayoutRelationshipId(data) is { } id && !string.IsNullOrWhiteSpace(id)
@@ -159,8 +198,14 @@ namespace OfficeIMO.Word {
         }
 
         private static Dictionary<string, string> GetPresentationSourceByDestinationId(XDocument data) {
-            XNamespace dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
             var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (sourceId, destinationId, _) in GetPresentationConnections(data)) result[destinationId] = sourceId;
+            return result;
+        }
+
+        /// <summary>The connections from the nodes to the points that present them, with the place of the node among those of its point.</summary>
+        private static IEnumerable<(string SourceId, string DestinationId, int Order)> GetPresentationConnections(XDocument data) {
+            XNamespace dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
             foreach (XElement connection in data.Descendants(dgm + "cxn")) {
                 string? type = (string?)connection.Attribute("type");
                 if (!string.Equals(type, "presOf", StringComparison.OrdinalIgnoreCase)) {
@@ -170,11 +215,9 @@ namespace OfficeIMO.Word {
                 string? sourceId = (string?)connection.Attribute("srcId");
                 string? destinationId = (string?)connection.Attribute("destId");
                 if (!string.IsNullOrWhiteSpace(sourceId) && !string.IsNullOrWhiteSpace(destinationId)) {
-                    result[destinationId!] = sourceId!;
+                    yield return (sourceId!, destinationId!, WordXml.ParseInt32((string?)connection.Attribute("destOrd")) ?? 0);
                 }
             }
-
-            return result;
         }
     }
 

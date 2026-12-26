@@ -75,6 +75,7 @@ public sealed class WordSmartArtSharedPageTests {
 
     private const string DiagramLayoutRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramLayout";
     private const string DiagramDrawingRelationshipType = "http://schemas.microsoft.com/office/2007/relationships/diagramDrawing";
+    private const string DiagramDataRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramData";
     private const string DiagramColorsRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramColors";
 
     [Fact]
@@ -107,19 +108,23 @@ public sealed class WordSmartArtSharedPageTests {
 
     // The drawing that Word stores with a diagram has its shapes, colors and text at their places. A shape can be turned while its
     // text stays upright. The space after the last paragraph is not used, the end of an empty paragraph sets its height, a bullet hangs
-    // before its text, text takes the color set's color, and the diagram stands inside its effect extent. A diagram whose text was changed after that keeps the approximate layout.
+    // before its text, text takes the color set's color, and the diagram stands inside its effect extent. A diagram whose text was changed after that, or changed places, keeps the approximate layout.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void StoredDiagramDrawingIsDrawnAsItIs(bool changed) {
+    [InlineData(null)]
+    [InlineData("Other", "Node1")]
+    [InlineData("Node1", "Node0")]
+    public void StoredDiagramDrawingIsDrawnAsItIs(params string[]? changes) {
+        bool changed = changes != null;
         const string Namespaces = "xmlns:dsp=\"http://schemas.microsoft.com/office/drawing/2008/diagram\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
-        static string Shape(string name, string color, string turn, int x, int y, int width, int height, string textTurn, int textX, int textY, int textWidth, int textHeight, string paragraph = "") =>
-            $"<dsp:sp modelId=\"{{{Guid.NewGuid()}}}\"><dsp:nvSpPr><dsp:cNvPr id=\"0\" name=\"\"/><dsp:cNvSpPr/></dsp:nvSpPr><dsp:spPr><a:xfrm{turn}><a:off x=\"{x * 12700}\" y=\"{y * 12700}\"/><a:ext cx=\"{width * 12700}\" cy=\"{height * 12700}\"/></a:xfrm>" +
+        var models = new Dictionary<string, string>();
+        string Shape(string name, string color, string turn, int x, int y, int width, int height, string textTurn, int textX, int textY, int textWidth, int textHeight, string paragraph = "") =>
+            $"<dsp:sp modelId=\"{models[name]}\"><dsp:nvSpPr><dsp:cNvPr id=\"0\" name=\"\"/><dsp:cNvSpPr/></dsp:nvSpPr><dsp:spPr><a:xfrm{turn}><a:off x=\"{x * 12700}\" y=\"{y * 12700}\"/><a:ext cx=\"{width * 12700}\" cy=\"{height * 12700}\"/></a:xfrm>" +
             $"<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"{color}\"/></a:solidFill></dsp:spPr><dsp:txBody><a:bodyPr lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"ctr\"/><a:lstStyle/><a:p><a:endParaRPr sz=\"100\"/></a:p><a:p>{(paragraph.Length > 0 ? paragraph : "<a:pPr algn=\"ctr\"><a:spcAft><a:spcPct val=\"200000\"/></a:spcAft></a:pPr>")}<a:r><a:rPr sz=\"1200\"/><a:t>{name}</a:t></a:r></a:p></dsp:txBody>" +
             $"<dsp:txXfrm{textTurn}><a:off x=\"{textX * 12700}\" y=\"{textY * 12700}\"/><a:ext cx=\"{textWidth * 12700}\" cy=\"{textHeight * 12700}\"/></dsp:txXfrm></dsp:sp>";
         using WordDocument document = WordDocument.Create();
         WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.CustomSmartArt1);
         for (int index = 0; index < smartArt.NodeCount; index++) smartArt.SetNodeText(index, index switch { 0 => "Node0", 1 => "Node1", 2 => "Alpha Gamma", _ => string.Empty });
+        foreach (var shape in smartArt.GetPersistedLayoutShapes().Where(shape => shape.Text.Length > 0)) models[shape.Text] = shape.ModelId;
         WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, smartArt.DrawingNode, drawing => {
             drawing.Inline!.Extent!.Cx = 300L * 12700L;
             drawing.Inline.Extent.Cy = 200L * 12700L;
@@ -134,12 +139,12 @@ public sealed class WordSmartArtSharedPageTests {
         WordPackageXml.Replace(Assert.Single(WordPackageXml.Parts(document, DiagramColorsRelationshipType)), Encoding.UTF8.GetBytes(
             "<dgm:colorsDef xmlns:dgm=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
             "<dgm:styleLbl name=\"node1\"><dgm:txFillClrLst><a:srgbClr val=\"00FF00\"/></dgm:txFillClrLst></dgm:styleLbl></dgm:colorsDef>"));
-        if (changed) smartArt.SetNodeText(1, "Other");
+        for (int index = 0; index < changes?.Length; index++) smartArt.SetNodeText(index, changes[index]);
         var conversion = document.ConvertToPdfWithEvidence();
         Assert.Equal(changed, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
         var page = pdf.GetPage(1);
-        Assert.Contains(changed ? "Other" : "Node1", page.GetWords().Select(word => word.Text));
+        Assert.All(changes ?? new[] { "Node1" }, text => Assert.Contains(text, page.GetWords().Select(word => word.Text)));
         if (changed) return;
         UglyToad.PdfPig.Core.PdfRectangle Box(double red, double blue) => Assert.Single(page.Paths,
             path => path.IsFilled && path.FillColor?.ToRGBValues() == (red, 0D, blue)).GetBoundingRectangle()!.Value;
@@ -163,20 +168,62 @@ public sealed class WordSmartArtSharedPageTests {
     private const string DiagramNamespaces = "xmlns:dsp=\"http://schemas.microsoft.com/office/drawing/2008/diagram\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
 
     /// <summary>Adds a diagram of 200 by 100 points whose stored drawing is one red box around the only text.</summary>
-    private static WordSmartArt AddStoredDiagram(WordDocument document, WordParagraph paragraph, string paragraphProperties = "") {
+    private static WordSmartArt AddStoredDiagram(WordDocument document, WordParagraph paragraph, string paragraphProperties = "", string more = "") {
         WordSmartArt smartArt = paragraph.AddSmartArt(WordSmartArtType.CustomSmartArt1);
         for (int index = 0; index < smartArt.NodeCount; index++) smartArt.SetNodeText(index, index == 0 ? "Node0" : string.Empty);
         WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, smartArt.DrawingNode, drawing => {
             drawing.Inline!.Extent!.Cx = 200L * 12700L;
             drawing.Inline.Extent.Cy = 100L * 12700L;
         });
+        string model = smartArt.GetPersistedLayoutShapes().Single(shape => shape.Text == "Node0").ModelId;
         string extent = $"cx=\"{200 * 12700}\" cy=\"{100 * 12700}\"";
         WordPackageXml.Replace(Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType)), Encoding.UTF8.GetBytes(
-            $"<dsp:drawing {DiagramNamespaces}><dsp:spTree><dsp:nvGrpSpPr/><dsp:grpSpPr/><dsp:sp modelId=\"{{{Guid.NewGuid()}}}\"><dsp:nvSpPr><dsp:cNvPr id=\"0\" name=\"\"/><dsp:cNvSpPr/></dsp:nvSpPr>" +
+            $"<dsp:drawing {DiagramNamespaces}><dsp:spTree><dsp:nvGrpSpPr/><dsp:grpSpPr/><dsp:sp modelId=\"{model}\"><dsp:nvSpPr><dsp:cNvPr id=\"0\" name=\"\"/><dsp:cNvSpPr/></dsp:nvSpPr>" +
             $"<dsp:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext {extent}/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></dsp:spPr>" +
-            $"<dsp:txBody><a:bodyPr/><a:lstStyle/><a:p>{paragraphProperties}<a:r><a:rPr sz=\"1200\"/><a:t>Node0</a:t></a:r></a:p></dsp:txBody>" +
+            $"<dsp:txBody><a:bodyPr/><a:lstStyle/><a:p>{paragraphProperties}<a:r><a:rPr sz=\"1200\"/><a:t>Node0</a:t></a:r></a:p>{more}</dsp:txBody>" +
             $"<dsp:txXfrm><a:off x=\"0\" y=\"0\"/><a:ext {extent}/></dsp:txXfrm></dsp:sp></dsp:spTree></dsp:drawing>"));
         return smartArt;
+    }
+
+    // One shape can show several nodes, in the order in which the diagram connects them to it.
+    [Theory]
+    [InlineData("Node0", "Node1", false)]
+    [InlineData("Node1", "Node0", true)]
+    public void StoredDiagramShapeShowsItsNodesInTheirOrder(string first, string second, bool approximated) {
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"), more: "<a:p><a:r><a:rPr sz=\"1200\"/><a:t>Node1</a:t></a:r></a:p>");
+        var part = Assert.Single(WordPackageXml.Parts(document, DiagramDataRelationshipType));
+        System.Xml.Linq.XDocument data = WordPackageXml.XDocument(part);
+        var connections = data.Descendants().Where(element => element.Name.LocalName == "cxn").ToList();
+        // The nodes in their order, with the connection of each to the shape that shows it.
+        var shown = connections.Where(connection => connection.Attribute("type") == null)
+            .Select(node => connections.Single(connection => (string?)connection.Attribute("type") == "presOf" && (string?)connection.Attribute("srcId") == (string?)node.Attribute("destId"))).ToList();
+        shown[1].SetAttributeValue("destId", (string?)shown[0].Attribute("destId"));
+        shown[1].SetAttributeValue("destOrd", 1);
+        shown[1].Remove();
+        shown[0].AddBeforeSelf(shown[1]);
+        WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(data.ToString(System.Xml.Linq.SaveOptions.DisableFormatting)));
+        smartArt.SetNodeText(0, first);
+        smartArt.SetNodeText(1, second);
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+    }
+
+    // A diagram does without a color set. One that cannot be read leaves the colors of the text unknown, and the diagram its approximate layout.
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("<dgm:colorsDef", true)]
+    [InlineData("", true)]
+    public void StoredDiagramColorsAreOptional(string? colors, bool approximated) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        var part = Assert.Single(WordPackageXml.Parts(document, DiagramColorsRelationshipType));
+        if (colors == null) WordPackageXml.DeletePart(document, part);
+        else WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(colors));
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        Assert.Contains("Node0", pdf.GetPage(1).Text, StringComparison.Ordinal);
     }
 
     // A diagram whose paragraph also holds a text box is drawn from its stored drawing, once.
