@@ -1,13 +1,45 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>A bitmap color glyph and its placement in font units, y up, relative to the glyph origin.</summary>
+/// <summary>
+/// The picture of a color glyph and its placement in font units, y up, relative to the glyph origin: a PNG strike, or a
+/// vector drawing of an SVG glyph or a COLR v1 paint graph.
+/// </summary>
 internal sealed class OfficeBitmapGlyphImage {
-    internal OfficeBitmapGlyphImage(byte[] png, double left, double bottom, double width, double height) {
-        Png = png; Left = left; Bottom = bottom; Width = width; Height = height;
+    private const double DrawingPngPixels = 512D;
+    private byte[]? _png;
+
+    internal OfficeBitmapGlyphImage(OfficeDrawing drawing, double left, double bottom, double width, double height) {
+        Drawing = drawing; Left = left; Bottom = bottom; Width = width; Height = height;
     }
 
-    /// <summary>The PNG image data.</summary>
-    internal byte[] Png { get; }
+    internal OfficeBitmapGlyphImage(byte[] png, double left, double bottom, double width, double height) {
+        _png = png; Left = left; Bottom = bottom; Width = width; Height = height;
+    }
+
+    /// <summary>The picture of a glyph whose artwork paints nothing, so its outline is not painted instead.</summary>
+    internal static OfficeBitmapGlyphImage CreateBlank() => new(new OfficeDrawing(1D, 1D), 0D, 0D, 1D, 1D);
+
+    /// <summary>The vector drawing that fills the box, or null for a PNG strike.</summary>
+    internal OfficeDrawing? Drawing { get; }
+    /// <summary>The PNG image data. A drawing is rendered on first use, for painters that only place images.</summary>
+    internal byte[] Png => _png ??= OfficeDrawingRasterRenderer.ToPng(Drawing!,
+        DrawingPngPixels / Math.Max(Drawing!.Width, Drawing.Height), OfficeColor.Transparent);
+    /// <summary>The size of a drawing in path commands. An image inside it counts by its data.</summary>
+    internal static long CountPathCommands(OfficeDrawing drawing) {
+        long count = 0;
+        foreach (OfficeDrawingElement element in drawing.Elements) {
+            count += element switch {
+                OfficeDrawingShape shape => Math.Max(1, shape.Shape.PathCommands.Count),
+                OfficeDrawingGroup group => CountPathCommands(group.InnerDrawing) + (group.ClipPath?.Commands.Count ?? 0),
+                OfficeDrawingEffectGroup effect => CountPathCommands(effect.InnerDrawing)
+                    + (effect.SoftMask == null ? 0 : CountPathCommands(effect.SoftMask.InnerDrawing)),
+                OfficeDrawingImage image => 1 + image.EncodedBytes.Length / 64,
+                _ => 1
+            };
+        }
+        return count;
+    }
+
     internal double Left { get; }
     internal double Bottom { get; }
     internal double Width { get; }

@@ -1,6 +1,7 @@
 using System.Text;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
+using OfficeIMO.TestAssets;
 using Xunit;
 
 namespace OfficeIMO.Tests.Pdf;
@@ -53,6 +54,22 @@ public sealed class PdfFreeTextFallbackFontTests {
         Assert.Contains("plain", text, StringComparison.Ordinal);
         Assert.Contains(Drawable, text, StringComparison.Ordinal);
         Assert.Contains(Undrawable, Assert.Single(report.Warnings).Message, StringComparison.Ordinal);
+    }
+
+    // An appearance has no page for the drawing of a gradient glyph, so it shows the filled outlines.
+    [Fact]
+    public void AGradientColorGlyphIsDrawnInAnAppearance() {
+        PdfDocument document = PdfDocument.Load(BuildRichTextFieldPdf("<body><p>&#x1F600;</p></body>"));
+        var options = new PdfFormFillerOptions().AppearanceFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] {
+            new PdfEmbeddedFontFallbackCandidate("Gradient emoji", ManagedTextShapingTestAssets.CreateColrV1Font(0x1F600)) }));
+        var report = new PdfConversionReport();
+
+        document.Forms.Flatten(options.ReportDiagnosticsTo(report));
+
+        OfficeRasterImage image = OfficeRasterImageDecoder.Decode(PdfPageImageRenderer.RenderPageAsPng(document.ToBytes(), 1, 1D));
+        Assert.Empty(report.Warnings);
+        Assert.True(CountRed(image) > 10, "The red layer was not drawn.");
+        Assert.True(CountMixed(image) > 10, "The gradient layer was not drawn in the mean of red and blue.");
     }
 
     [Fact]
@@ -134,6 +151,18 @@ public sealed class PdfFreeTextFallbackFontTests {
         for (int y = 0; y < image.Height; y++)
             for (int x = 0; x < image.Width; x++)
                 if (image.GetPixel(x, y) is { A: > 0, R: < 128 }) count++;
+        return count;
+    }
+
+    private static int CountRed(OfficeRasterImage image) => Count(image, color => color is { A: 255, R: > 200, G: < 60, B: < 60 });
+
+    private static int CountMixed(OfficeRasterImage image) => Count(image, color => color is { A: 255, R: > 90 and < 165, G: < 60, B: > 90 and < 165 });
+
+    private static int Count(OfficeRasterImage image, Func<OfficeColor, bool> matches) {
+        int count = 0;
+        for (int y = 0; y < image.Height; y++)
+            for (int x = 0; x < image.Width; x++)
+                if (matches(image.GetPixel(x, y))) count++;
         return count;
     }
 

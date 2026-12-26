@@ -7,6 +7,8 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
     private const uint OpenTypeCffScalerType = 0x4F54544F;
 
     private readonly byte[] _data;
+    // Supplies the outlines of a CFF2 instance, whose data has only metrics and character mappings.
+    private OfficeOpenTypeCffFont? _instanceSource;
     private readonly PdfFontUnitLayoutMetrics _fontUnitLayoutMetrics;
     // Immutable PDF-unit widths are shared by document forks.
     private readonly int[] _advanceWidths1000;
@@ -68,6 +70,7 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
 
     private PdfOpenTypeCffFontProgram(PdfOpenTypeCffFontProgram source) {
         _data = source._data;
+        _instanceSource = source._instanceSource;
         _fontUnitLayoutMetrics = source._fontUnitLayoutMetrics;
         LineMetrics = source.LineMetrics;
         DecorationMetrics = source.DecorationMetrics;
@@ -134,6 +137,9 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
         }
 
         Dictionary<string, TableRecord> tables = ReadTableDirectory(data);
+        OfficeOpenTypeCffFont? instanceSource = null;
+        if (tables.ContainsKey(OfficeTrueTypeFont.InstanceIdentityTable) && !OfficeOpenTypeCffFont.TryGetStaticFontSource(data, out instanceSource))
+            throw new NotSupportedException("This copy of a CFF2 font instance does not contain its glyph outlines.");
         TableRecord head = GetTable(tables, "head");
         TableRecord hhea = GetTable(tables, "hhea");
         TableRecord hmtx = GetTable(tables, "hmtx");
@@ -205,7 +211,8 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
             CopyUnicodeCMap(info.UnicodeCMap),
             tables,
             cff.Length) {
-            SubsettingForbidden = permissions.NoSubsetting
+            SubsettingForbidden = permissions.NoSubsetting,
+            _instanceSource = instanceSource
         };
     }
 
