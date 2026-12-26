@@ -9,17 +9,18 @@ using W = DocumentFormat.OpenXml.Wordprocessing;
 namespace OfficeIMO.Tests;
 
 public partial class Word {
-    [Fact]
-    public void SaveAsPdf_MissingParagraphDefaultsUseWord2007LineAndAfterSpacing() {
-        double missing = MeasureParagraphDefaultsAdvance(null, "12");
+    [Theory]
+    [InlineData("12")]
+    [InlineData("14")]
+    [InlineData("15")]
+    public void SaveAsPdf_MissingParagraphDefaultsUseWordsOwnLineAndAfterSpacing(string mode) {
+        double missing = MeasureParagraphDefaultsAdvance(null, mode);
         double declared = MeasureParagraphDefaultsAdvance(new W.ParagraphPropertiesDefault(new W.ParagraphPropertiesBaseStyle(
-            new W.SpacingBetweenLines { After = "160", Line = "278", LineRule = W.LineSpacingRuleValues.Auto })), "12");
-        double empty = MeasureParagraphDefaultsAdvance(new W.ParagraphPropertiesDefault(), "12");
+            new W.SpacingBetweenLines { After = "160", Line = "278", LineRule = W.LineSpacingRuleValues.Auto })), mode);
+        double empty = MeasureParagraphDefaultsAdvance(new W.ParagraphPropertiesDefault(), mode);
 
         Assert.Equal(declared, missing, 2);
         Assert.True(missing - empty > 8D, $"Missing defaults advanced {missing}, empty defaults {empty}.");
-        // A later layout mode keeps single spacing with no gap.
-        Assert.Equal(empty, MeasureParagraphDefaultsAdvance(null, "14"), 2);
     }
 
     [Fact]

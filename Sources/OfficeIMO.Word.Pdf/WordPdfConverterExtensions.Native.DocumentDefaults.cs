@@ -96,9 +96,9 @@ namespace OfficeIMO.Word.Pdf {
             double fontSize = GetNativeDefaultFontSize(defaults) ?? 10D;
             OfficeXmlNode spacing = defaults.WChild("pPrDefault").WChild("pPr").WChild("spacing");
 
-            // Without any paragraph defaults, Word 2007 layout uses its own application defaults
+            // Without any paragraph defaults, Word uses its own application defaults
             // (1.16 lines, 8 pt after) rather than single spacing with no gap.
-            bool missingParagraphDefaults = defaults.WChild("pPrDefault").IsNone && document != null && UsesNativeWord2007Layout(document);
+            bool missingParagraphDefaults = defaults.WChild("pPrDefault").IsNone && document != null && document.SourceFormat != WordFileFormat.Doc;
             double lineHeight = missingParagraphDefaults
                 ? Math.Max(0.01D, ResolveNativeWordSingleLineHeight(nativeFontMap, fontFamily) * NativeMissingParagraphDefaultLine / 240D)
                 : GetNativeDefaultParagraphLineHeight(spacing, fontFamily, nativeFontMap) ?? NativeDocumentDefaults.WordDefault.ParagraphLineHeight;
