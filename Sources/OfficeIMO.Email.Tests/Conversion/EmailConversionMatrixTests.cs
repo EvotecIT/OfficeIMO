@@ -116,26 +116,10 @@ public sealed class EmailConversionMatrixTests {
             OfficeDiagnosticSeverity.Error,
             "message/body",
             specifiedLoss);
-        var actionable = new EmailDiagnostic(
-            "EMAIL_TEST_ACTIONABLE_ERROR",
-            "The source could not be converted.",
-            OfficeDiagnosticSeverity.Error,
-            "message/body",
-            "Convert",
-            null,
-            null,
-            null,
-            null,
-            EmailDiagnosticDisposition.Stopped,
-            EmailDataLossRisk.None,
-            "Inspect the source.",
-            false,
-            specifiedLoss);
 
         Assert.Equal(OfficeConversionLossKind.Failure, simple.LossKind);
-        Assert.Equal(OfficeConversionLossKind.Failure, actionable.LossKind);
         var report = new EmailConversionReport(EmailFileFormat.Eml, EmailFileFormat.OutlookMsg,
-            new[] { simple, actionable });
+            new[] { simple });
         Assert.False(report.CanWrite);
         Assert.True(report.HasLoss);
         Assert.All(report.Diagnostics, diagnostic =>
@@ -143,14 +127,10 @@ public sealed class EmailConversionMatrixTests {
         Assert.ThrowsAny<OfficeConversionException>(report.ThrowIfLoss);
     }
 
-    [Theory]
-    [InlineData(OfficeConversionLossKind.None)]
-    [InlineData(OfficeConversionLossKind.Approximation)]
-    [InlineData(OfficeConversionLossKind.Omission)]
-    public void StoppedDiagnosticCannotSuppressFailureOrAllowPublication(OfficeConversionLossKind specifiedLoss) {
+    [Fact]
+    public void FailureReportedAsAWarningStillBlocksPublication() {
         var stopped = new EmailDiagnostic("EMAIL_TEST_STOPPED", "Processing stopped.",
-            OfficeDiagnosticSeverity.Warning, "message/body", "Convert", null, null, null, null,
-            EmailDiagnosticDisposition.Stopped, EmailDataLossRisk.None, "Inspect source.", false, specifiedLoss);
+            OfficeDiagnosticSeverity.Warning, "message/body", OfficeConversionLossKind.Failure);
         var report = new EmailConversionReport(EmailFileFormat.Eml, EmailFileFormat.OutlookMsg,
             new[] { stopped });
 

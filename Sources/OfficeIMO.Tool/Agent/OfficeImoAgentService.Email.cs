@@ -10,7 +10,7 @@ internal sealed partial class OfficeImoAgentService {
         AgentSourceRegistration source,
         int maxCharacters,
         CancellationToken cancellationToken) {
-        using EmailStoreSession session = EmailStoreSession.Open(
+        using EmailStore session = EmailStore.Open(
             source.Path,
             CreateEmailStoreOptions(),
             cancellationToken);
@@ -69,24 +69,19 @@ internal sealed partial class OfficeImoAgentService {
         int cursor,
         CancellationToken cancellationToken) {
         string? subjectFilter = string.IsNullOrWhiteSpace(subject) ? query : subject;
-        using EmailStoreSession session = EmailStoreSession.Open(
+        using EmailStore session = EmailStore.Open(
             source.Path,
             CreateEmailStoreOptions(),
             cancellationToken);
         ValidateReadStateFilter(session, isRead);
         int requested = checked(cursor + take + 1);
-        var emailQuery = new EmailStoreQuery(
-            folderId: FolderScope(folderId),
-            includeDescendants: includeDescendants,
-            subjectContains: subjectFilter,
-            senderContains: sender,
-            since: since,
-            before: before,
-            hasAttachments: hasAttachments,
-            isRead: isRead,
-            maxItemsScanned: 10_000,
-            maxResults: requested);
-        EmailStoreSearchReport report = session.Search(emailQuery, cancellationToken);
+        var emailQuery = new EmailStoreQuery {
+            Scope = { FolderId = FolderScope(folderId), IncludeDescendants = includeDescendants },
+            SubjectContains = subjectFilter, SenderContains = sender, Since = since, Before = before,
+            HasAttachments = hasAttachments, IsRead = isRead, MaxItemsScanned = 10_000, MaxResults = requested,
+            Resumable = false, ContinueOnError = false
+        };
+        EmailStoreSearchReport report = session.Search(emailQuery, cancellationToken: cancellationToken);
         EmailStoreSearchResult[] page = report.Results
             .Skip(cursor)
             .Take(take + 1)
@@ -116,7 +111,7 @@ internal sealed partial class OfficeImoAgentService {
     }
 
     // Without this, a filter that no message can match would look like an empty mailbox.
-    private static void ValidateReadStateFilter(EmailStoreSession session, bool? isRead) {
+    private static void ValidateReadStateFilter(EmailStore session, bool? isRead) {
         if (isRead.HasValue && session.Format == EmailStoreFormat.Nsf)
             throw new AgentUsageException("The read-state filter is not available for NSF databases, because their read state is not read.");
     }
@@ -184,8 +179,8 @@ internal sealed partial class OfficeImoAgentService {
     internal static EmailStoreReaderOptions CreateEmailStoreOptions(long maxDecodedPropertyBytes = 128L * 1024 * 1024) =>
         new() {
             RetainAttachmentContent = false,
-            MaxDecodedPropertyBytesPerItem = maxDecodedPropertyBytes,
-            MaxItemCount = 1_000_000,
+            MaxDecodedPropertyBytes = maxDecodedPropertyBytes,
+            MaxItems = 1_000_000,
             MaxTotalAttachmentBytes = 64L * 1024 * 1024
         };
 

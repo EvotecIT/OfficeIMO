@@ -7,7 +7,7 @@ namespace OfficeIMO.Email;
 /// Explains a loaded message offline: how it travelled, what authenticates it, and what stands out about its sender, links,
 /// hidden text and attachments.
 /// </summary>
-public static class EmailExplainer {
+internal static class EmailExplainer {
     /// <summary>
     /// Explains an EML or MSG message or a store item. The document is not changed and nothing is opened, run or downloaded.
     /// Attached messages are not explained; pass their <see cref="EmailAttachment.EmbeddedDocument"/> to explain them.
@@ -51,7 +51,7 @@ public static class EmailExplainer {
         }
         string? reason = options.HtmlInspector == null ? "The HTML body was not checked because no HtmlInspector was supplied."
             : document.Body.UndecodedHtml != null ? "The HTML body could not be decoded and was not checked."
-            : body!.Length > options.MaxBodyChars ? "The HTML body is longer than the configured limit and was not checked." : null;
+            : body!.Length > options.MaxBodyCharacters ? "The HTML body is longer than the configured limit and was not checked." : null;
         if (reason != null) {
             findings.NotChecked(EmailExplanationArea.HiddenText, reason);
             findings.Gap(EmailExplanationArea.Links, reason);

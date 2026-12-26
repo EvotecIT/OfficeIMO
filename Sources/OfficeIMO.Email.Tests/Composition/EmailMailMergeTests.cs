@@ -161,7 +161,7 @@ public sealed class EmailMailMergeTests {
     public void FieldWhereAValueCouldRunCodeIsRefusedBeforeAnyRecordIsRead(string html) {
         EmailDocument template = Compose(null, null, html);
 
-        Assert.Equal(EmailMailMergeTemplateIssueKind.UnsupportedLocation, Assert.Single(EmailMailMerge.InspectTemplate(template).Issues).Kind);
+        Assert.Equal(EmailDiagnosticCodes.MergeUnsupportedLocation, Assert.Single(EmailMailMerge.InspectTemplate(template).Issues).Code);
         Assert.Throws<InvalidOperationException>(() => { EmailMailMerge.Execute(template, NeverRead()); });
     }
 
@@ -409,11 +409,11 @@ public sealed class EmailMailMergeTests {
     public void BracesThatCannotBeAFieldAreKeptAndReported() {
         EmailDocument template = Compose(null, null, "<p>{{Na</p><p>me}}</p><p>{{Name}}</p>");
 
-        EmailMailMergeTemplateIssue issue = Assert.Single(EmailMailMerge.InspectTemplate(template).Issues);
+        EmailDiagnostic issue = Assert.Single(EmailMailMerge.InspectTemplate(template).Issues);
         EmailMailMergeResult result = Single(template, Record(("Name", "Ann")));
 
-        Assert.Equal(EmailMailMergeTemplateIssueKind.MalformedField, issue.Kind);
-        Assert.False(issue.PreventsMerge);
+        Assert.Equal(EmailDiagnosticCodes.MergeMalformedField, issue.Code);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, issue.Severity);
         Assert.Equal("<p>{{Na</p><p>me}}</p><p>Ann</p>", result.Document!.Body.Html);
         Assert.False(result.IsComplete);
         Assert.Equal(new[] { EmailMailMergeFieldStatus.MalformedField, EmailMailMergeFieldStatus.Merged }, result.Fields.Select(field => field.Status));
@@ -446,8 +446,8 @@ public sealed class EmailMailMergeTests {
         Assert.Equal(new[] { "Customer.City", "Name", "Sku", "Total" }, inspection.FieldNames);
         Assert.Equal(new[] { "Vip" }, inspection.ConditionalSectionNames);
         Assert.Equal(new[] { "Items" }, inspection.RepeatingSectionNames);
-        EmailMailMergeTemplateIssue issue = Assert.Single(inspection.Issues);
-        Assert.Equal((EmailMailMergeTemplateIssueKind.MissingValue, "Total", false), (issue.Kind, issue.Name, issue.PreventsMerge));
+        EmailDiagnostic issue = Assert.Single(inspection.Issues);
+        Assert.Equal((EmailDiagnosticCodes.MergeMissingValue, "TextBody/Total", OfficeDiagnosticSeverity.Warning), (issue.Code, issue.Location, issue.Severity));
     }
 
     [Fact]
@@ -465,9 +465,9 @@ public sealed class EmailMailMergeTests {
     public void MalformedFieldInATitleIsReported() {
         EmailDocument template = Compose("{{Name}}", null, "<title>{{bad!}}</title>");
 
-        EmailMailMergeTemplateIssue issue = Assert.Single(EmailMailMerge.InspectTemplate(template).Issues);
+        EmailDiagnostic issue = Assert.Single(EmailMailMerge.InspectTemplate(template).Issues);
 
-        Assert.Equal((EmailMailMergeTemplateIssueKind.MalformedField, false), (issue.Kind, issue.PreventsMerge));
+        Assert.Equal((EmailDiagnosticCodes.MergeMalformedField, OfficeDiagnosticSeverity.Warning), (issue.Code, issue.Severity));
         Assert.Equal("<title>{{bad!}}</title>", Single(template, Record(("Name", "Ann"))).Document!.Body.Html);
     }
 
@@ -509,14 +509,14 @@ public sealed class EmailMailMergeTests {
     }
 
     [Theory]
-    [InlineData("<p>{{#A}}x</p>", EmailMailMergeTemplateIssueKind.UnmatchedSectionStart)]
-    [InlineData("<p>x{{/A}}</p>", EmailMailMergeTemplateIssueKind.UnmatchedSectionEnd)]
-    [InlineData("<p>{{#A}}x{{/B}}</p>", EmailMailMergeTemplateIssueKind.MismatchedSectionEnd)]
-    [InlineData("<p>x {{#A}}y</p><p>z{{/A}} w</p>", EmailMailMergeTemplateIssueKind.SectionCrossesElements)]
-    public void BrokenSectionIsRefusedBeforeAnyRecordIsRead(string html, EmailMailMergeTemplateIssueKind expected) {
+    [InlineData("<p>{{#A}}x</p>", EmailDiagnosticCodes.MergeUnmatchedSectionStart)]
+    [InlineData("<p>x{{/A}}</p>", EmailDiagnosticCodes.MergeUnmatchedSectionEnd)]
+    [InlineData("<p>{{#A}}x{{/B}}</p>", EmailDiagnosticCodes.MergeMismatchedSectionEnd)]
+    [InlineData("<p>x {{#A}}y</p><p>z{{/A}} w</p>", EmailDiagnosticCodes.MergeSectionCrossesElements)]
+    public void BrokenSectionIsRefusedBeforeAnyRecordIsRead(string html, string expected) {
         EmailDocument template = Compose(null, null, html);
 
-        Assert.Equal(expected, Assert.Single(EmailMailMerge.InspectTemplate(template).Issues).Kind);
+        Assert.Equal(expected, Assert.Single(EmailMailMerge.InspectTemplate(template).Issues).Code);
         Assert.Throws<InvalidOperationException>(() => { EmailMailMerge.Execute(template, NeverRead()); });
     }
 
@@ -549,7 +549,7 @@ public sealed class EmailMailMergeTests {
             Record(("Name", "D"), ("Email", "d@example.test"))
         };
 
-        EmailMailMergeResult[] results = EmailMailMerge.Execute(template, records, new EmailMailMergeOptions { StopOnError = stopOnError }).ToArray();
+        EmailMailMergeResult[] results = EmailMailMerge.Execute(template, records, new EmailMailMergeOptions { ContinueOnError = !stopOnError }).ToArray();
 
         Assert.Equal(expectedResults, results.Length);
         Assert.Equal(Enumerable.Range(0, expectedResults), results.Select(result => result.RecordIndex));
@@ -600,7 +600,7 @@ public sealed class EmailMailMergeTests {
 
     [Fact]
     public void RepeatedSectionCannotGrowPastTheBodyLimit() {
-        var options = new EmailMailMergeOptions { MaxBodyChars = 1000 };
+        var options = new EmailMailMergeOptions { MaxBodyCharacters = 1000 };
         static IEnumerable<int> Endless() {
             for (int row = 0; ; row++) yield return row < 100_000 ? row : throw new InvalidOperationException("The list was read past the limit.");
         }
@@ -622,7 +622,7 @@ public sealed class EmailMailMergeTests {
         Assert.Null(result.Document!.Body.Rtf);
         Assert.Equal("Hi Ann", result.Document.Body.Text);
         Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_MAIL_MERGE_RICH_TEXT_REMOVED");
-        Assert.True(Assert.Single(EmailMailMerge.InspectTemplate(template).Issues).PreventsMerge);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, Assert.Single(EmailMailMerge.InspectTemplate(template).Issues).Severity);
     }
 
     [Theory]

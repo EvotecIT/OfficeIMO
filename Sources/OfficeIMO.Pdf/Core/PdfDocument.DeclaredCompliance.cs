@@ -35,7 +35,7 @@ public sealed partial class PdfDocument {
             ? string.Empty
             : xmp.PdfAConformance!.Trim().ToUpperInvariant();
         string declaration = "PDF/A-" + part.ToString(System.Globalization.CultureInfo.InvariantCulture) + conformance.ToLowerInvariant();
-        PdfComplianceProfile? profile = MapPdfAProfile(part, conformance);
+        PdfComplianceProfile? profile = PdfComplianceProfileFacts.FindPdfA(part, conformance);
         return BuildDeclaredClaim(
             PdfDeclaredComplianceStandard.PdfA,
             declaration,
@@ -88,31 +88,4 @@ public sealed partial class PdfDocument {
         return new PdfDeclaredComplianceClaim(standard, declaration, profile, proof, diagnostic);
     }
 
-    internal static PdfComplianceProfile? MapPdfAProfile(int part, string conformance) {
-        if (part == 2) {
-            return conformance switch {
-                "A" => PdfComplianceProfile.PdfA2A,
-                "U" => PdfComplianceProfile.PdfA2U,
-                "B" => PdfComplianceProfile.PdfA2B,
-                _ => null
-            };
-        }
-        if (part == 3) {
-            return conformance switch {
-                "A" => PdfComplianceProfile.PdfA3A,
-                "U" => PdfComplianceProfile.PdfA3U,
-                "B" => PdfComplianceProfile.PdfA3B,
-                _ => null
-            };
-        }
-        if (part == 4) {
-            return conformance switch {
-                "E" => PdfComplianceProfile.PdfA4E,
-                "F" => PdfComplianceProfile.PdfA4F,
-                "" => PdfComplianceProfile.PdfA4,
-                _ => null
-            };
-        }
-        return null;
-    }
 }

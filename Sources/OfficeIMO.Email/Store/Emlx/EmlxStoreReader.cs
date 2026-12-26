@@ -13,7 +13,7 @@ internal sealed class EmlxStoreReader {
     private readonly EmailStoreReadResources? _resources;
     private readonly bool _preferStreaming;
     private readonly Func<string, Stream?>? _partialPartOpener;
-    private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
 
     internal EmlxStoreReader(EmailStoreReaderOptions options, bool? includeAttachmentContent = null, long? maxDecodedPropertyBytes = null,
         bool includeEmbeddedMessages = true, EmailStoreReadResources? resources = null,
@@ -24,7 +24,7 @@ internal sealed class EmlxStoreReader {
         _resources = resources;
         _preferStreaming = preferStreamingAttachmentContent;
         _partialPartOpener = partialPartOpener;
-        _propertyLimit = Math.Min(options.MaxDecodedPropertyBytesPerItem, maxDecodedPropertyBytes ?? options.MaxDecodedPropertyBytesPerItem);
+        _propertyLimit = Math.Min(options.MaxDecodedPropertyBytes, maxDecodedPropertyBytes ?? options.MaxDecodedPropertyBytes);
     }
 
     internal static bool HasEnvelopePrefix(Stream stream) {
@@ -67,7 +67,7 @@ internal sealed class EmlxStoreReader {
         CopyDiagnostics(emailResult.Diagnostics);
 
         string itemId = string.Concat("emlx:item:", itemName);
-        var store = new EmailStore {
+        var store = new EmailStoreContents {
             Format = EmailStoreFormat.Emlx,
             DisplayName = GetDisplayName(itemName)
         };
@@ -89,7 +89,7 @@ internal sealed class EmlxStoreReader {
         long decodedPropertyBytes = emailResult.ProcessingBudget.DecodedPropertyBytes;
         decodedPropertyBytes = checked(decodedPropertyBytes + ReadMetadata(stream, document, itemName, decodedPropertyBytes, cancellationToken));
         if (isPartial) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_EMLX_PARTIAL_MESSAGE",
                 "This partial EMLX includes locally identified content and any supported recovered siblings. Offline completeness cannot establish whether Apple Mail has further remote content.",
                 OfficeDiagnosticSeverity.Warning,
@@ -111,11 +111,11 @@ internal sealed class EmlxStoreReader {
         long metadataLength = stream.Length - stream.Position;
         if (metadataLength == 0) return 0;
         if (metadataLength > _propertyLimit - previousDecodedBytes) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
                 checked(metadataLength + previousDecodedBytes), _propertyLimit);
         }
         if (metadataLength > int.MaxValue) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
                 metadataLength, Math.Min(_propertyLimit, int.MaxValue));
         }
 
@@ -132,14 +132,14 @@ internal sealed class EmlxStoreReader {
             return checked(metadataLength + decodedBytes);
         } catch (NotSupportedException exception) {
             document.Properties["Emlx:MetadataOpaque"] = true;
-            _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EMLX_METADATA_UNSUPPORTED",
+            _diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EMLX_METADATA_UNSUPPORTED",
                 exception.Message, OfficeDiagnosticSeverity.Warning, itemName));
         } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
             throw;
         } catch (Exception exception) when (exception is InvalidDataException || exception is FormatException ||
                                              exception is System.Xml.XmlException) {
             document.Properties["Emlx:MetadataOpaque"] = true;
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_EMLX_METADATA_INVALID",
                 exception.Message,
                 OfficeDiagnosticSeverity.Warning,
@@ -193,7 +193,7 @@ internal sealed class EmlxStoreReader {
 
     private void CopyDiagnostics(IEnumerable<EmailDiagnostic> diagnostics) {
         foreach (EmailDiagnostic diagnostic in diagnostics) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 diagnostic.Code,
                 diagnostic.Message,
                 diagnostic.Severity == OfficeDiagnosticSeverity.Error

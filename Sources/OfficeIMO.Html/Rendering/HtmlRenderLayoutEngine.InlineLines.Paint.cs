@@ -83,6 +83,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         double flowY = 0D;
+        double emphasisSpace = 0D;
         int logicalCharacters = 0;
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             InlineLine current = lines[lineIndex];
@@ -106,7 +107,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 textLineMetrics = false;
                 ordinaryLineCarrier = false;
             }
-            double lineY = current.HasExplicitPlacement ? current.Y : flowY;
+            double lineY = current.HasExplicitPlacement ? current.Y + emphasisSpace : flowY;
+            if (textLineMetrics || aligned != null || alignTextBaseline || current.SharesAtomicBaseline) {
+                (double above, double below) = ResolveEmphasisSpace(current, paragraphStyle, lineHeight, baseline);
+                lineY += above;
+                lineHeight += below;
+                emphasisSpace += above + below;
+            }
             double availableWidth = current.ResolveAvailableWidth(width);
             double lineX = (current.HasExplicitPlacement ? current.X : 0D) + current.IndentOffset;
             double lineExtent = current.Width + lineJustification[lineIndex];
@@ -300,7 +307,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                                 ? new OfficeFontInfo(segment.Run.Style.Font.FamilyName, segment.Run.Style.Font.Size,
                                     segment.Run.Style.FontDescriptor, segment.Run.Style.Font.Style & ~(OfficeFontStyle.Underline | OfficeFontStyle.Strikethrough))
                                 : segment.Run.Style.Font,
-                            segment.Run.Style.Color,
+                            segment.Run.Style.TextFillColor,
                             OfficeAlignment.Left,
                             textLineHeight,
                             textVisuals.Count,
@@ -332,6 +339,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                                 && segment.Run.Style.Baseline == OfficeTextBaseline.Normal
                                 && segment.Run.Style.BaselineScale == 1D && segment.Run.Style.BaselineOffset == 0D)
                             { SemanticSourceOrder = segment.Run.SemanticSourceOrder }
+                            .SetOutline(segment.Run.Style.TextOutline)
                             .WithPreparedShaping(paintSegment.PreparedShaping));
                     }
                     HtmlRenderVisual textVisual = paintSegments.Count > 1 || segment.BidiResolved ||
@@ -372,6 +380,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         segment.Run.OwnerElement,
                         formattingContainer);
                     AddInlineTextDecorations(visuals, ownedVisuals, segment.Run, formattingContainer, textVisuals, aboveText: true);
+                    AddTextEmphasis(visuals, ownedVisuals, segment.Run, formattingContainer, textVisuals, paragraphStyle.WritingMode);
                 }
                 cursor += rightToLeftLine ? -segment.Advance : segment.Advance;
             }

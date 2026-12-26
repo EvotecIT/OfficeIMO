@@ -4,12 +4,12 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>
 /// Reads Thunderbird summary (<c>.msf</c>) files, the Mork databases Thunderbird keeps next to each mbox folder.
-/// The reader is read-only and bounded by <see cref="ThunderbirdSummaryReaderOptions"/>; malformed data raises
+/// The reader is read-only and bounded by <see cref="ThunderbirdSummaryLoadOptions"/>; malformed data raises
 /// <see cref="OfficeInvalidFileException"/> with the byte offset and line.
 /// </summary>
-public static class ThunderbirdSummaryReader {
+internal static class ThunderbirdSummaryReader {
     /// <summary>Reads a summary file.</summary>
-    public static ThunderbirdSummary Read(string path, ThunderbirdSummaryReaderOptions? options = null,
+    internal static ThunderbirdSummary Read(string path, ThunderbirdSummaryLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -17,19 +17,19 @@ public static class ThunderbirdSummaryReader {
     }
 
     /// <summary>Reads a summary from a stream. The stream is read to its end and not disposed.</summary>
-    public static ThunderbirdSummary Read(Stream stream, ThunderbirdSummaryReaderOptions? options = null,
+    internal static ThunderbirdSummary Read(Stream stream, ThunderbirdSummaryLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        ThunderbirdSummaryReaderOptions effective = (options ?? ThunderbirdSummaryReaderOptions.Defaults).Validated();
+        ThunderbirdSummaryLoadOptions effective = (options ?? ThunderbirdSummaryLoadOptions.Defaults).Validated();
         byte[] data = ReadBounded(stream, effective.MaxInputBytes, cancellationToken);
-        var diagnostics = new List<EmailStoreDiagnostic>();
+        var diagnostics = new List<EmailDiagnostic>();
         var parser = new MorkParser(data, effective, diagnostics);
         parser.Parse(cancellationToken);
         return Project(parser, diagnostics, effective, cancellationToken);
     }
 
-    internal static ThunderbirdSummary Project(MorkParser parser, List<EmailStoreDiagnostic> diagnostics,
-        ThunderbirdSummaryReaderOptions options, CancellationToken cancellationToken) {
+    internal static ThunderbirdSummary Project(MorkParser parser, List<EmailDiagnostic> diagnostics,
+        ThunderbirdSummaryLoadOptions options, CancellationToken cancellationToken) {
         var tables = new List<ThunderbirdSummaryTable>(parser.Tables.Count);
         ThunderbirdSummaryTable? messageTable = null;
         ThunderbirdSummaryTable? folderTable = null;
@@ -56,7 +56,7 @@ public static class ThunderbirdSummaryReader {
         foreach (ThunderbirdSummaryRow row in messageRows) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!uint.TryParse(row.Id, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint key)) {
-                AddDiagnostic(diagnostics, options, new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_MESSAGE_KEY_INVALID",
+                AddDiagnostic(diagnostics, options, EmailDiagnostic.ForStore("THUNDERBIRD_SUMMARY_MESSAGE_KEY_INVALID",
                     "A message row identifier is not a 32-bit message key; the row was skipped.",
                     OfficeDiagnosticSeverity.Warning, "row/" + row.Id));
                 continue;
@@ -64,7 +64,7 @@ public static class ThunderbirdSummaryReader {
             messages.Add(new ThunderbirdSummaryMessage(key, row.Cells, decodeDiagnostics));
             // Flush per message so header warnings never grow past the diagnostic bound on a large summary.
             foreach (EmailDiagnostic diagnostic in decodeDiagnostics) {
-                AddDiagnostic(diagnostics, options, new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message,
+                AddDiagnostic(diagnostics, options, EmailDiagnostic.ForStore(diagnostic.Code, diagnostic.Message,
                     OfficeDiagnosticSeverity.Warning, diagnostic.Location));
             }
             decodeDiagnostics.Clear();
@@ -74,15 +74,15 @@ public static class ThunderbirdSummaryReader {
             ? new ThunderbirdSummaryFolderInfo(folderTable.Rows[0].Cells)
             : null;
         if (messageTable == null && messages.Count == 0 && folderInfo == null) {
-            AddDiagnostic(diagnostics, options, new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_NO_MESSAGE_TABLE",
+            AddDiagnostic(diagnostics, options, EmailDiagnostic.ForStore("THUNDERBIRD_SUMMARY_NO_MESSAGE_TABLE",
                 "The Mork data has no Thunderbird message or folder-info table.",
                 OfficeDiagnosticSeverity.Information, null));
         }
         return new ThunderbirdSummary(folderInfo, messages, tables, diagnostics);
     }
 
-    private static void AddDiagnostic(List<EmailStoreDiagnostic> diagnostics, ThunderbirdSummaryReaderOptions options,
-        EmailStoreDiagnostic diagnostic) {
+    private static void AddDiagnostic(List<EmailDiagnostic> diagnostics, ThunderbirdSummaryLoadOptions options,
+        EmailDiagnostic diagnostic) {
         if (diagnostics.Count < options.MaxDiagnostics) diagnostics.Add(diagnostic);
     }
 
@@ -90,7 +90,7 @@ public static class ThunderbirdSummaryReader {
         if (stream.CanSeek) {
             long remaining = stream.Length - stream.Position;
             if (remaining > maxBytes) {
-                throw EmailStoreLimit.Exceeded(nameof(ThunderbirdSummaryReaderOptions.MaxInputBytes),
+                throw EmailStoreLimit.Exceeded(nameof(ThunderbirdSummaryLoadOptions.MaxInputBytes),
                     remaining, maxBytes);
             }
         }
@@ -101,7 +101,7 @@ public static class ThunderbirdSummaryReader {
             int read = stream.Read(chunk, 0, chunk.Length);
             if (read == 0) break;
             if (buffer.Length + read > maxBytes) {
-                throw EmailStoreLimit.Exceeded(nameof(ThunderbirdSummaryReaderOptions.MaxInputBytes),
+                throw EmailStoreLimit.Exceeded(nameof(ThunderbirdSummaryLoadOptions.MaxInputBytes),
                     buffer.Length + read, maxBytes);
             }
             buffer.Write(chunk, 0, read);

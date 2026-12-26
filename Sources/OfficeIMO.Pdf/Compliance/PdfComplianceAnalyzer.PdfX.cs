@@ -9,19 +9,15 @@ internal static partial class PdfComplianceAnalyzer {
         PdfGeneratedFontComplianceEvidence[]? generatedFontUsages,
         PdfGeneratedDocumentComplianceEvidence? generatedEvidence) {
         PdfXIdentification? identification = options.PdfXIdentification;
-        string expectedVersion = profile == PdfComplianceProfile.PdfX1A2003
-            ? "PDF/X-1a:2003"
-            : "PDF/X-4";
-        string? expectedConformance = profile == PdfComplianceProfile.PdfX1A2003
-            ? "PDF/X-1a:2003"
-            : null;
+        string expectedVersion = profile.PdfXVersion()!;
+        string? expectedConformance = profile.PdfXConformance();
 
         Add(requirements, "pdfx-xmp-identification", "PDF/X identification XMP",
             identification != null &&
             string.Equals(identification.Version, expectedVersion, StringComparison.Ordinal) &&
             (expectedConformance == null || string.Equals(identification.Conformance, expectedConformance, StringComparison.Ordinal)),
-            "PDF/X identification metadata matches " + GetDisplayName(profile) + ".",
-            "Set PdfOptions.PdfXIdentification to matching " + GetDisplayName(profile) + " identification metadata.");
+            "PDF/X identification metadata matches " + profile.DisplayName() + ".",
+            "Set PdfOptions.PdfXIdentification to matching " + profile.DisplayName() + " identification metadata.");
 
         PdfXProductionMetadata? productionMetadata = options.PdfXProductionMetadata;
         Add(requirements, "pdfx-production-metadata", "PDF/X production metadata",
@@ -58,7 +54,7 @@ internal static partial class PdfComplianceAnalyzer {
 
         Add(requirements, "pdfx-trapping-status", "PDF/X trapping status",
             options.TrappingStatus == PdfTrappingStatus.False || options.TrappingStatus == PdfTrappingStatus.True,
-            "A boolean PDF/X trapping status will be written to the Info dictionary.",
+            "A boolean PDF/X trapping status will be written.",
             "Set PdfOptions.TrappingStatus to False or True; Unknown is not a formal PDF/X trapping value.");
 
         Add(requirements, "pdfx-vector-color-conversion", "PDF/X vector and text color conversion",
@@ -72,26 +68,28 @@ internal static partial class PdfComplianceAnalyzer {
             "Select PureBlack or NeutralAxis black preservation for generated vector and text color conversion.");
 
         Add(requirements, "pdfx-raster-color-conversion", "PDF/X raster color conversion",
-            options.ConvertRasterImagesToPdfXPrintCondition,
-            "Supported generated raster images will be converted through the CMYK output profile.",
+            options.ConvertRasterImagesToPdfXPrintCondition || profile == PdfComplianceProfile.PdfX3,
+            options.ConvertRasterImagesToPdfXPrintCondition
+                ? "Supported generated raster images will be converted through the CMYK output profile."
+                : "Generated RGB raster images will carry an ICC profile, which PDF/X-3 allows.",
             "Enable PdfOptions.ConvertRasterImagesToPdfXPrintCondition to convert supported generated raster images through the CMYK output profile.");
 
         bool hasCompatibleRasterTransparencyPolicy =
-            profile != PdfComplianceProfile.PdfX1A2003 || options.FlattenRasterTransparencyForPdfX;
+            !profile.ForbidsTransparency() || options.FlattenRasterTransparencyForPdfX;
         Add(requirements, "pdfx-raster-transparency", "PDF/X raster transparency policy",
             hasCompatibleRasterTransparencyPolicy,
-            profile == PdfComplianceProfile.PdfX1A2003
+            profile.ForbidsTransparency()
                 ? "Raster alpha will be flattened against the configured PDF/X background."
-                : "Raster alpha is allowed for PDF/X-4 and may be preserved or flattened.",
-            "PDF/X-1a raster alpha must be flattened against an explicit background.");
+                : "Raster alpha is allowed for " + profile.DisplayName() + " and may be preserved or flattened.",
+            profile.DisplayName() + " raster alpha must be flattened against an explicit background.");
 
         AddEmbeddedFontCoverageRequirement(requirements, options, generatedStandardFonts, generatedFontUsages);
 
         bool hasGeneratedColorPolicy = generatedEvidence != null &&
             options.ConvertVectorColorsToPdfXPrintCondition &&
-            options.ConvertRasterImagesToPdfXPrintCondition &&
+            (options.ConvertRasterImagesToPdfXPrintCondition || profile == PdfComplianceProfile.PdfX3) &&
             options.BlackPreservationMode != PdfBlackPreservationMode.None &&
-            (profile != PdfComplianceProfile.PdfX1A2003 || options.FlattenRasterTransparencyForPdfX);
+            hasCompatibleRasterTransparencyPolicy;
         if (generatedEvidence == null) {
             requirements.Add(new PdfComplianceRequirement(
                 "pdfx-source-color-management",
@@ -102,7 +100,7 @@ internal static partial class PdfComplianceAnalyzer {
             Add(requirements, "pdfx-source-color-management", "PDF/X source color management",
                 hasGeneratedColorPolicy,
                 "Generated colors use the configured CMYK transform and the saved artifact will be inspected before it is returned.",
-                "Enable vector and raster CMYK conversion, black preservation, and PDF/X-1a transparency flattening before generation.");
+                "Enable vector and raster CMYK conversion, black preservation, and, for PDF/X-1a and PDF/X-3, transparency flattening before generation.");
         }
 
         AddGeneratedProductionContentRequirements(requirements, options, generatedEvidence);

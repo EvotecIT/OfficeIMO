@@ -29,5 +29,7 @@ public enum OfficeImageExportFormat {
     /// <summary>Windows icon with a PNG-compressed entry.</summary>
     Icon = 8,
     /// <summary>GIF with a palette of up to 256 colors per frame and full transparency only.</summary>
-    Gif = 9
+    Gif = 9,
+    /// <summary>AVIF still image with lossy 8-bit 4:2:0 color and optional alpha.</summary>
+    Avif = 10
 }

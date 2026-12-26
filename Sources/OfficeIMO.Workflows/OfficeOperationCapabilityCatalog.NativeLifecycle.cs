@@ -227,7 +227,7 @@ public static partial class OfficeOperationCapabilityCatalog {
 
     private static void AddEmailStoreLifecycleRows(ICollection<OfficeOperationCapability> rows) {
         AddNativeLifecycle(rows, "email-store-pst", "OfficeIMO.Email", "Email.Store.Pst",
-            "EmailStoreSession / EmailStorePstWriter / EmailStoreConverter.ConvertToPst / EmailStoreConverter.MergeToPst / EmailStorePstMutationTransaction",
+            "EmailStore / EmailStorePstWriter / EmailStore.SaveAsPst / EmailStore.MergeToPst / EmailStorePstMutationTransaction",
             "OfficeIMO.Email.Tests PST read, inspection, validation, export, conversion, merge, and verified rewrite contracts",
             new[] { ".pst" },
             Array.Empty<OfficeOperationKind>(),
@@ -235,7 +235,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             partial: new[] { OfficeOperationKind.Preserve },
             limitation: "PST creation writes a distinct destination. Mutation is a verified atomic rewrite of an existing Unicode PST; ANSI mutation, append, in-place NDB editing or repair, and password or encryption authoring are not supported. Opaque or unsupported semantics require explicit loss policy.");
         AddNativeLifecycle(rows, "email-store-ost", "OfficeIMO.Email", "Email.Store.Ost",
-            "EmailStoreSession",
+            "EmailStore",
             "OfficeIMO.Email.Tests OST traversal, inspection, validation, and export contracts",
             new[] { ".ost" },
             Array.Empty<OfficeOperationKind>(),
@@ -243,7 +243,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             unsupported: new[] { OfficeOperationKind.Create, OfficeOperationKind.Edit, OfficeOperationKind.Preserve },
             limitation: "OST is a bounded read, inspect, validate, and export source. OfficeIMO does not create, rewrite, append to, or preserve an OST as a newly serialized OST artifact.");
         AddNativeLifecycle(rows, "email-store-olm", "OfficeIMO.Email", "Email.Store.Olm",
-            "EmailStoreSession",
+            "EmailStore",
             "OfficeIMO.Email.Tests OLM traversal, inspection, validation, and export contracts",
             new[] { ".olm" },
             Array.Empty<OfficeOperationKind>(),
@@ -251,7 +251,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             unsupported: new[] { OfficeOperationKind.Create, OfficeOperationKind.Edit, OfficeOperationKind.Preserve },
             limitation: "OLM is a bounded read, inspect, validate, and export source. OfficeIMO does not create or rewrite OLM archives, and unsupported OLM entries remain diagnostic evidence rather than a round-trip promise.");
         AddNativeLifecycle(rows, "email-store-mbox", "OfficeIMO.Email", "Email.Store.Mbox",
-            "EmailMailboxReader / EmailMailboxWriter / EmailStoreSession",
+            "EmailMailbox / EmailStore",
             "OfficeIMO.Email.Tests mboxo and mboxrd streaming read, edit, write, inspection, validation, and interoperability contracts",
             new[] { ".mbox", ".mbx" },
             Array.Empty<OfficeOperationKind>(),
@@ -259,7 +259,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             partial: new[] { OfficeOperationKind.Preserve },
             limitation: "Writing emits deterministic mboxo or mboxrd from the typed messages. Envelope and escaping semantics are retained, but edited output is normalized and byte-identical aggregate preservation is not promised.");
         AddNativeLifecycle(rows, "email-store-emlx", "OfficeIMO.Email", "Email.Store.Emlx",
-            "EmailStoreSession / EmailStoreEmlxWriter / SaveAsMailDirectory",
+            "EmailStore / EmailStoreEmlxWriter / SaveAsMailDirectory",
             "OfficeIMO.Email.Tests EMLX bounded read, edit, write, native export, metadata, inspection, and validation contracts",
             new[] { ".emlx" },
             Array.Empty<OfficeOperationKind>(),
@@ -267,7 +267,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             partial: new[] { OfficeOperationKind.Preserve },
             limitation: "EMLX reads XML and binary property-list metadata. Writes regenerate the RFC message and supported metadata while retaining unknown values and flag bits. Opaque trailers require accepted loss. Directory sessions recover identified empty MIME parts from bounded Apple Mail sibling storage as normalized Base64; unsupported or ambiguous parts and remote completeness remain explicit gaps.");
         AddNativeLifecycle(rows, "email-store-dbx", "OfficeIMO.Email", "Email.Store.Dbx",
-            "EmailStoreSession.Open / Inspect / Validate / SaveAsMessages",
+            "EmailStore.Open / Inspect / Validate / SaveAsMessages",
             "OfficeIMO.Email.Tests DBX folder, MIME, bounds, and EML export contracts",
             new[] { ".dbx" },
             Array.Empty<OfficeOperationKind>(),
@@ -275,7 +275,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             unsupported: new[] { OfficeOperationKind.Create, OfficeOperationKind.Edit, OfficeOperationKind.Preserve },
             limitation: "Indexed local mail. Folders.dbx requires its path and sibling mailboxes. Validation checks indexed items. Export writes EML. DBX creation, editing, and round-trip output are unsupported.");
         AddNativeLifecycle(rows, "email-store-nsf", "OfficeIMO.Email", "Email.Store.Nsf",
-            "EmailStoreSession.Open / Inspect / Validate / SaveAsMessages",
+            "EmailStore.Open / Inspect / Validate / SaveAsMessages",
             "OfficeIMO.Email.Tests NSF index, MIME, rich text, attachment, damage, and opt-in independent database contracts",
             new[] { ".nsf" },
             Array.Empty<OfficeOperationKind>(),
@@ -283,7 +283,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             unsupported: new[] { OfficeOperationKind.Create, OfficeOperationKind.Edit, OfficeOperationKind.Preserve },
             limitation: "Messages of unencrypted Notes and Domino databases with on-disk structure 43 or 52. All messages are in one folder. Notes rich text becomes text and basic HTML. Encrypted content, LZ1 attachments, external attachment stores, and NSF creation, editing, and round-trip output are unsupported.");
         AddNativeLifecycle(rows, "email-address-book-oab", "OfficeIMO.Email", "Email.AddressBook.Oab",
-            "OfflineAddressBookSession.Open / Search / Validate / OfflineAddressBookInspector.Inspect",
+            "OfflineAddressBook.Open / Search / Validate / Discover",
             "OfficeIMO.Email.Tests bounded OAB session, search, inspection, validation, identity-index, and malformed-input contracts",
             new[] { ".oab" },
             Array.Empty<OfficeOperationKind>(),

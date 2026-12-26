@@ -22,7 +22,7 @@ public sealed class EmailHtmlShareCopyResult {
 }
 
 /// <summary>Projects HTML/RTF mail to bounded text before creating a field-selected independent artifact.</summary>
-public static class EmailHtmlShareCopy {
+internal static class EmailHtmlShareCopy {
     /// <summary>Creates a plain share copy without retaining original HTML/RTF markup or resource references. Text still requires caller review.</summary>
     public static EmailHtmlShareCopyResult Create(EmailDocument source, EmailShareCopyOptions? options = null,
         EmailIndexTextOptions? bodyOptions = null, OfficeContentCleanupSelection? cleanupSelection = null,
@@ -36,7 +36,7 @@ public static class EmailHtmlShareCopy {
         if (cleanupSelection != null) {
             if (effective.ReplacementBodyText != null || string.IsNullOrWhiteSpace(source.Body.Html))
                 throw new ArgumentException("Selected HTML cleanup requires an original HTML body and no explicit replacement body.", nameof(cleanupSelection));
-            int maximum = bodyOptions?.MaxSourceChars ?? effective.MaxTextChars;
+            int maximum = bodyOptions?.MaxSourceCharacters ?? effective.MaxTextCharacters;
             var inspection = new OfficeContentSafetyOptions { MaxCharacters = maximum,
                 MaxInputBytes = Math.Min(int.MaxValue, maximum * 4L), MaxPreviewCharacters = 1 };
             var cleaned = HtmlContentSafety.RemoveSelected(source.Body.Html!, cleanupSelection, inspection);
@@ -48,10 +48,10 @@ public static class EmailHtmlShareCopy {
         }
         if (effective.ReplacementBodyText == null) {
             body = EmailIndexText.Create(bodySource, bodyOptions ?? new EmailIndexTextOptions {
-                MaxSourceChars = effective.MaxTextChars, MaxTextChars = effective.MaxTextChars });
+                MaxSourceCharacters = effective.MaxTextCharacters, MaxTextCharacters = effective.MaxTextCharacters });
             effective.ReplacementBodyText = body.SelectedText;
         }
         cancellationToken.ThrowIfCancellationRequested();
-        return new EmailHtmlShareCopyResult(EmailShareCopy.Create(source, effective, cancellationToken), body, removed);
+        return new EmailHtmlShareCopyResult(source.CreateShareCopy(effective, cancellationToken), body, removed);
     }
 }

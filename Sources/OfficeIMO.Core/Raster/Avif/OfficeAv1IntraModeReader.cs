@@ -10,6 +10,11 @@ internal sealed partial class OfficeAv1IntraModeReader {
     private readonly byte[] _aboveModes, _leftModes;
     private readonly CancellationToken _cancellation;
     private readonly int[][] _lumaCdfs=CreateLumaCdfs(), _uvWithoutCfl=CreateUvWithoutCflCdfs(), _uvWithCfl=CreateUvWithCflCdfs();
+    internal int[] LumaCdf(int above,int left)=>_lumaCdfs[ModeContext(above)*5+ModeContext(left)];
+    internal int[][] ChromaCdfs(bool cfl)=>cfl?_uvWithCfl:_uvWithoutCfl;
+    internal int[][] AngleCdfs=>_angleCdfs;
+    internal int[] CflSignCdf=>_signCdf;
+    internal int[][] CflAlphaCdfs=>_alphaCdfs;
     private readonly int[][] _angleCdfs=CreateAngleCdfs(), _alphaCdfs=CreateAlphaCdfs();
     private readonly int[] _signCdf={1418,2123,13340,18405,26972,28343,32294,32768,0}, _copyCdf={30531,32768,0};
     private bool _pending, _failed;

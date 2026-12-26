@@ -85,6 +85,18 @@ internal sealed partial class PdfReadDocument {
             document is null ? null : ReadElementTextByNamespace(document, "ConformanceLevel", PdfElectronicInvoiceMetadata.FacturXNamespaceUri, cancellationToken));
     }
 
+    /// <summary>Reads a PDF/A identification property of an XMP packet, whichever prefix or RDF form it is written with.</summary>
+    internal static string? ReadPdfAIdentificationText(byte[] packet, string name, CancellationToken cancellationToken) {
+        string? xml = DecodeMetadataText(packet, cancellationToken);
+        XDocument? document = xml is null ? null : TryParseXml(xml, cancellationToken);
+        return document is null ? null : ReadElementTextByNamespace(document, name, PdfAIdentificationNamespaceUri, cancellationToken);
+    }
+
+    /// <summary>Whether a metadata stream holds an XMP packet: well-formed XML with one RDF element.</summary>
+    internal static bool IsReadableXmp(byte[] packet, CancellationToken cancellationToken) =>
+        DecodeMetadataText(packet, cancellationToken) is string xml && TryParseXml(xml, cancellationToken) is XDocument document &&
+        document.Descendants(XName.Get("RDF", RdfNamespaceUri)).Take(2).Count() == 1;
+
     private static string? DecodeMetadataText(byte[] data, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (data.Length == 0) {

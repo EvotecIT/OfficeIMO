@@ -32,7 +32,7 @@ public sealed class EmailPgpTests {
     public void PgpMimeSignaturesVerifyOverTheExactSignedPart(string name, string key, string hash, string userId) {
         EmailDocument document = Message(name);
 
-        EmailPgpVerificationResult result = EmailPgp.Verify(document, Provider, PublicKeys(key));
+        EmailPgpVerificationResult result = document.Security.Verify(Provider, PublicKeys(key));
 
         Assert.Equal(EmailProtectionKind.PgpMimeClearSigned, document.Protection.Kind);
         Assert.True(result.IsValid, string.Join("; ", result.Cryptography?.Signatures.Select(s => s.Status + ": " + s.Message) ?? new[] { result.Cryptography?.Message ?? "none" }) + string.Join("|", result.Diagnostics.Select(d => d.Code + d.Message)));
@@ -46,12 +46,12 @@ public sealed class EmailPgpTests {
 
     [Fact]
     public void PgpMimeSignatureFailuresAreTyped() {
-        EmailPgpVerificationResult tampered = EmailPgp.Verify(Message("signed_ed25519_tampered"), Provider, PublicKeys("bobPublic"));
-        EmailPgpVerificationResult unknownKey = EmailPgp.Verify(Message("signed_ed25519_sha512"), Provider, PublicKeys("alicePublic"));
-        EmailPgpVerificationResult weak = EmailPgp.Verify(Message("signed_sha1"), Provider, PublicKeys("bobPublic"));
-        EmailPgpVerificationResult weakAllowed = EmailPgp.Verify(Message("signed_sha1"), Provider, PublicKeys("bobPublic"),
+        EmailPgpVerificationResult tampered = Message("signed_ed25519_tampered").Security.Verify(Provider, PublicKeys("bobPublic"));
+        EmailPgpVerificationResult unknownKey = Message("signed_ed25519_sha512").Security.Verify(Provider, PublicKeys("alicePublic"));
+        EmailPgpVerificationResult weak = Message("signed_sha1").Security.Verify(Provider, PublicKeys("bobPublic"));
+        EmailPgpVerificationResult weakAllowed = Message("signed_sha1").Security.Verify(Provider, PublicKeys("bobPublic"),
             new OfficeOpenPgpOptions { AllowWeakHashAlgorithms = true });
-        EmailPgpVerificationResult micalg = EmailPgp.Verify(Message("signed_micalg_mismatch"), Provider, PublicKeys("bobPublic"));
+        EmailPgpVerificationResult micalg = Message("signed_micalg_mismatch").Security.Verify(Provider, PublicKeys("bobPublic"));
 
         Assert.Equal(OfficeOpenPgpSignatureStatus.Invalid, tampered.Cryptography!.Signatures[0].Status);
         Assert.Equal(OfficeOpenPgpSignatureStatus.MissingPublicKey, unknownKey.Cryptography!.Signatures[0].Status);
@@ -66,7 +66,7 @@ public sealed class EmailPgpTests {
     public void PgpMimeEncryptedMessagesDecryptWithSuppliedSecretKey() {
         EmailDocument document = Message("encrypted_to_bob");
 
-        EmailPgpDecryptionResult result = EmailPgp.Decrypt(document, Provider, BobSecret());
+        EmailPgpDecryptionResult result = document.Security.Decrypt(Provider, BobSecret());
 
         Assert.Equal(EmailProtectionKind.PgpMimeEncrypted, document.Protection.Kind);
         Assert.True(result.IsDecrypted);
@@ -78,9 +78,9 @@ public sealed class EmailPgpTests {
 
     [Fact]
     public void SignaturesInsideOrAroundEncryptionAreVerified() {
-        EmailPgpDecryptionResult combined = EmailPgp.Decrypt(Message("encrypted_signed_to_bob"), Provider, BobSecret("alicePublic"));
-        EmailPgpDecryptionResult combinedUnknownSigner = EmailPgp.Decrypt(Message("encrypted_signed_to_bob"), Provider, BobSecret());
-        EmailPgpDecryptionResult nested = EmailPgp.Decrypt(Message("encrypted_nested_signed_to_bob"), Provider, BobSecret("alicePublic"));
+        EmailPgpDecryptionResult combined = Message("encrypted_signed_to_bob").Security.Decrypt(Provider, BobSecret("alicePublic"));
+        EmailPgpDecryptionResult combinedUnknownSigner = Message("encrypted_signed_to_bob").Security.Decrypt(Provider, BobSecret());
+        EmailPgpDecryptionResult nested = Message("encrypted_nested_signed_to_bob").Security.Decrypt(Provider, BobSecret("alicePublic"));
 
         Assert.True(combined.IsSignatureValid);
         Assert.Contains("Alice Example <alice@example.com>", combined.Cryptography!.Signatures[0].UserIds);
@@ -98,12 +98,12 @@ public sealed class EmailPgpTests {
         EmailDocument document = Message("encrypted_to_alice");
         byte[][] secret = { Key("aliceSecret") };
 
-        EmailPgpDecryptionResult missing = EmailPgp.Decrypt(document, Provider, new OfficeOpenPgpKeySet(secretKeys: secret));
-        EmailPgpDecryptionResult wrong = EmailPgp.Decrypt(document, Provider,
+        EmailPgpDecryptionResult missing = document.Security.Decrypt(Provider, new OfficeOpenPgpKeySet(secretKeys: secret));
+        EmailPgpDecryptionResult wrong = document.Security.Decrypt(Provider,
             new OfficeOpenPgpKeySet(secretKeys: secret, passphraseProvider: _ => "wrong".ToCharArray()));
-        EmailPgpDecryptionResult right = EmailPgp.Decrypt(document, Provider,
+        EmailPgpDecryptionResult right = document.Security.Decrypt(Provider,
             new OfficeOpenPgpKeySet(secretKeys: secret, passphraseProvider: _ => passphrase.ToCharArray()));
-        EmailPgpDecryptionResult otherKey = EmailPgp.Decrypt(document, Provider, BobSecret());
+        EmailPgpDecryptionResult otherKey = document.Security.Decrypt(Provider, BobSecret());
 
         Assert.Equal(OfficeOpenPgpMessageStatus.PassphraseRequired, missing.Cryptography!.Status);
         Assert.Equal(OfficeOpenPgpMessageStatus.WrongPassphrase, wrong.Cryptography!.Status);
@@ -143,11 +143,11 @@ public sealed class EmailPgpTests {
     public void InlineCleartextSignaturesAreDetectedAndVerified() {
         EmailDocument document = Message("inline_cleartext_bob");
 
-        EmailPgpVerificationResult result = EmailPgp.Verify(document, Provider, PublicKeys("bobPublic"));
-        EmailPgpVerificationResult tampered = EmailPgp.Verify(Message("inline_cleartext_tampered"), Provider, PublicKeys("bobPublic"));
+        EmailPgpVerificationResult result = document.Security.Verify(Provider, PublicKeys("bobPublic"));
+        EmailPgpVerificationResult tampered = Message("inline_cleartext_tampered").Security.Verify(Provider, PublicKeys("bobPublic"));
         // RFC 4880 section 7.1: trailing whitespace is not signed, so mail transports may add or strip it.
         byte[] padded = Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(MessageBytes("inline_cleartext_bob")).Replace("Thanks,\r\n", "Thanks, \t \r\n"));
-        EmailPgpVerificationResult whitespace = EmailPgp.Verify(EmailDocument.Load(padded), Provider, PublicKeys("bobPublic"));
+        EmailPgpVerificationResult whitespace = EmailDocument.Load(padded).Security.Verify(Provider, PublicKeys("bobPublic"));
 
         Assert.Equal(EmailInlinePgpKind.CleartextSigned, document.Protection.InlinePgp);
         Assert.False(document.Protection.IsProtected);
@@ -164,7 +164,7 @@ public sealed class EmailPgpTests {
     public void InlineArmoredMessagesAreDecryptedAndTheirSignaturesChecked() {
         EmailDocument document = Message("inline_encrypted_bob");
 
-        EmailPgpDecryptionResult result = EmailPgp.Decrypt(document, Provider, BobSecret("bobPublic"));
+        EmailPgpDecryptionResult result = document.Security.Decrypt(Provider, BobSecret("bobPublic"));
 
         Assert.Equal(EmailInlinePgpKind.Message, document.Protection.InlinePgp);
         Assert.True(result.IsDecrypted);
@@ -241,8 +241,8 @@ public sealed class EmailPgpTests {
             for (int change = 0; change < 1 + iteration % 6; change++) mutated[random.Next(mutated.Length)] = (byte)random.Next(256);
             EmailDocument? document = TryLoad(mutated);
             if (document != null) {
-                _ = EmailPgp.Verify(document, Provider, keys);
-                _ = EmailPgp.Decrypt(document, Provider, keys);
+                _ = document.Security.Verify(Provider, keys);
+                _ = document.Security.Decrypt(Provider, keys);
             }
 
             _ = Provider.OpenMessage(mutated, keys);

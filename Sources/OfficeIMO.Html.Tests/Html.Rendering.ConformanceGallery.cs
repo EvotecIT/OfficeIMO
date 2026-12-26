@@ -51,7 +51,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlRenderCapabilityGallery_RecordsAllPagesFormatsAndFailedExecutedProof() {
         const string html = "<style>@page { size: 200px 150px; margin: 10px; } body { margin: 0; }</style>" +
-            "<p>First page</p><p style='break-before:page;transform:rotateX(30deg)'>Second page</p>";
+            "<p>First page</p><p style='break-before:page;transform:warp(2)'>Second page</p>";
         string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO.Html.AllPageGallery." + Guid.NewGuid().ToString("N"));
         try {
             var options = new HtmlRenderCapabilityGalleryOptions(new HtmlCapabilityGalleryScenario(

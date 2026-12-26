@@ -10,16 +10,15 @@ public sealed class EmailExplainerTests {
     private static readonly EmailExplanationOptions WithHtml = new() { HtmlInspector = new EmailHtmlInspector() };
 
     private static Task<EmailExplanation> Explain(string headers, string body = "Hello\n") =>
-        EmailExplainer.ExplainAsync(EmailDocument.Load(Ascii(headers + "\n" + body)));
+        EmailDocument.Load(Ascii(headers + "\n" + body)).ExplainAsync();
 
-    private static Task<EmailExplanation> ExplainHtml(string html) => EmailExplainer.ExplainAsync(
-        EmailDocument.Load(Encoding.UTF8.GetBytes("From: a@example.com\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" + html)), WithHtml);
+    private static Task<EmailExplanation> ExplainHtml(string html) => EmailDocument.Load(Encoding.UTF8.GetBytes("From: a@example.com\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" + html)).ExplainAsync(WithHtml);
 
     private static Task<EmailExplanation> ExplainAttachment(string fileName, string contentType, byte[] content) {
         EmailDocument document = EmailDocument.Create();
         document.From = new EmailAddress("a@example.com");
         document.AddAttachment(new EmailAttachment { FileName = fileName, ContentType = contentType, Content = content });
-        return EmailExplainer.ExplainAsync(document);
+        return document.ExplainAsync();
     }
 
     private static string[] Codes(EmailExplanation explanation, EmailExplanationArea area) =>
@@ -79,7 +78,7 @@ public sealed class EmailExplainerTests {
         };
         EmailDocument document = EmailDocument.Load(message, new EmailLoadOptions { PreserveRawSource = true });
 
-        EmailExplanation genuine = await EmailExplainer.ExplainAsync(document, options);
+        EmailExplanation genuine = await document.ExplainAsync(options);
         Assert.Equal(EmailSignatureVerificationStatus.Performed, genuine.Authentication.Verification);
         Assert.True(Assert.Single(genuine.Authentication.Dkim!.Signatures).IsPass);
         EmailAuthenticationClaim claim = Assert.Single(genuine.Authentication.HeaderClaims);
@@ -93,8 +92,7 @@ public sealed class EmailExplainerTests {
         // The body changes after signing, while the header still claims a pass.
         byte[] changed = message.ToArray();
         changed[changed.Length - 4] ^= 1;
-        EmailExplanation tampered = await EmailExplainer.ExplainAsync(
-            EmailDocument.Load(changed, new EmailLoadOptions { PreserveRawSource = true }), options);
+        EmailExplanation tampered = await EmailDocument.Load(changed, new EmailLoadOptions { PreserveRawSource = true }).ExplainAsync(options);
         string[] codes = Codes(tampered, EmailExplanationArea.Authentication);
         Assert.Contains("EMAIL_AUTH_DKIM_FAILED", codes);
         Assert.Contains("EMAIL_AUTH_CLAIM_CONFLICT", codes);
@@ -102,7 +100,7 @@ public sealed class EmailExplainerTests {
 
         // An edited model no longer matches the signed bytes, so a pass would describe another message.
         document.Subject = "Edited";
-        EmailExplanation edited = await EmailExplainer.ExplainAsync(document, options);
+        EmailExplanation edited = await document.ExplainAsync(options);
         Assert.Equal(EmailSignatureVerificationStatus.SourceUnavailable, edited.Authentication.Verification);
         Assert.Equal(EmailExplanationStatus.Partial, Coverage(edited, EmailExplanationArea.Authentication).Status);
     }
@@ -116,8 +114,7 @@ public sealed class EmailExplainerTests {
         var signer = TestDkimSigner.Ed25519();
         byte[] signed = signer.Sign(Ascii("From: Alice <alice@example.com>\nSubject: Status\n\nBody\n"), "v=1; a=ed25519-sha256; d=news.example.com; s=mail; h=from:subject");
         signed[signed.Length - 4] ^= 1;
-        EmailExplanation explanation = await EmailExplainer.ExplainAsync(
-            EmailDocument.Load(Ascii(field + "\n").Concat(signed).ToArray(), new EmailLoadOptions { PreserveRawSource = true }),
+        EmailExplanation explanation = await EmailDocument.Load(Ascii(field + "\n").Concat(signed).ToArray(), new EmailLoadOptions { PreserveRawSource = true }).ExplainAsync(
             new EmailExplanationOptions {
                 KeyResolver = new EmailDkimStaticKeyResolver().Add("mail", "news.example.com", signer.KeyRecord),
                 SignatureVerifier = Verifier
@@ -136,7 +133,7 @@ public sealed class EmailExplainerTests {
         document.Sender = new EmailAddress(ascii);
         document.AddRecipient(EmailRecipientKind.ReplyTo, new EmailAddress(ascii));
 
-        EmailExplanation explanation = await EmailExplainer.ExplainAsync(document);
+        EmailExplanation explanation = await document.ExplainAsync();
 
         Assert.Equal("EMAIL_SENDER_HOST_INTERNATIONAL", Assert.Single(Codes(explanation, EmailExplanationArea.Sender).Distinct()));
     }
@@ -315,8 +312,8 @@ public sealed class EmailExplainerTests {
     [InlineData("text/html", true)]
     [InlineData("text/plain", false)]
     public async Task BodyThatCouldNotBeDecodedIsAGap(string contentType, bool hiddenText) {
-        EmailExplanation explanation = await EmailExplainer.ExplainAsync(EmailDocument.Load(Ascii(
-            "From: a@example.com\nMIME-Version: 1.0\nContent-Type: " + contentType + "\nContent-Transfer-Encoding: base64\n\nS*GVsbG8*gd2*9ybG*Q=\n")), WithHtml);
+        EmailExplanation explanation = await EmailDocument.Load(Ascii(
+            "From: a@example.com\nMIME-Version: 1.0\nContent-Type: " + contentType + "\nContent-Transfer-Encoding: base64\n\nS*GVsbG8*gd2*9ybG*Q=\n")).ExplainAsync(WithHtml);
 
         Assert.Equal(EmailExplanationStatus.Partial, Coverage(explanation, EmailExplanationArea.Links).Status);
         Assert.Equal(hiddenText ? EmailExplanationStatus.NotChecked : EmailExplanationStatus.Completed,
@@ -328,10 +325,10 @@ public sealed class EmailExplainerTests {
     [InlineData("text/plain", EmailExplanationStatus.Partial, EmailExplanationStatus.Completed)]
     [InlineData("image/png", EmailExplanationStatus.Completed, EmailExplanationStatus.Completed)]
     public async Task FurtherBodyOfTheSameTypeIsAGap(string contentType, EmailExplanationStatus links, EmailExplanationStatus hiddenText) {
-        EmailExplanation explanation = await EmailExplainer.ExplainAsync(EmailDocument.Load(Ascii(
+        EmailExplanation explanation = await EmailDocument.Load(Ascii(
             "From: a@example.com\nMIME-Version: 1.0\nContent-Type: multipart/alternative; boundary=b\n\n" +
             "--b\nContent-Type: text/plain\n\nHello\n--b\nContent-Type: text/html\n\n<p>Hello</p>\n" +
-            "--b\nContent-Type: " + contentType + "\n\n<a href='http://192.0.2.1/'>Open</a>\n--b--\n")), WithHtml);
+            "--b\nContent-Type: " + contentType + "\n\n<a href='http://192.0.2.1/'>Open</a>\n--b--\n")).ExplainAsync(WithHtml);
 
         Assert.Equal(links, Coverage(explanation, EmailExplanationArea.Links).Status);
         Assert.Equal(hiddenText, Coverage(explanation, EmailExplanationArea.HiddenText).Status);
@@ -349,7 +346,7 @@ public sealed class EmailExplainerTests {
         // The same part after an ordinary body, as a mailing list sends it.
         if (everyArea) messages.Add(sender + "multipart/mixed; boundary=b\n\n--b\nContent-Type: text/plain\n\nHello\n--b\nContent-Type: " + contentType + "\n\n" + content + "\n--b--\n");
         foreach (string message in messages) {
-            EmailExplanation explanation = await EmailExplainer.ExplainAsync(EmailDocument.Load(Ascii(message)), WithHtml);
+            EmailExplanation explanation = await EmailDocument.Load(Ascii(message)).ExplainAsync(WithHtml);
 
             Assert.Contains("not opened", Coverage(explanation, EmailExplanationArea.Links).Message);
             foreach (EmailExplanationArea area in new[] { EmailExplanationArea.HiddenText, EmailExplanationArea.Attachments }) {
@@ -364,8 +361,7 @@ public sealed class EmailExplainerTests {
     public async Task OutlookMessageWithUnopenedContentIsAGap(string messageClass, string contentType) {
         EmailDocument document = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).MessageClass(messageClass);
         document.AddAttachment(new EmailAttachment { FileName = "content.p7m", ContentType = contentType, Content = new byte[] { 0x30, 0x80 }, Length = 2 });
-        EmailExplanation explanation = await EmailExplainer.ExplainAsync(
-            EmailDocument.Load(new EmailDocumentWriter().ToBytes(document, EmailFileFormat.OutlookMsg)), WithHtml);
+        EmailExplanation explanation = await EmailDocument.Load(new EmailDocumentWriter().ToBytes(document, EmailFileFormat.OutlookMsg)).ExplainAsync(WithHtml);
 
         Assert.Contains("not opened", Coverage(explanation, EmailExplanationArea.Links).Message);
     }
@@ -405,7 +401,7 @@ public sealed class EmailExplainerTests {
         document.From = new EmailAddress("alice@example.com") { AddressType = "EX" };
         document.AddRecipient(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("help@example.org") { AddressType = "EX" }));
 
-        EmailExplanation explanation = await EmailExplainer.ExplainAsync(document);
+        EmailExplanation explanation = await document.ExplainAsync();
 
         Assert.Equal("alice@example.com", explanation.Sender.From);
         Assert.Equal("EMAIL_SENDER_REPLY_TO_DIFFERS", Assert.Single(Codes(explanation, EmailExplanationArea.Sender)));
@@ -545,7 +541,7 @@ public sealed class EmailExplainerTests {
         document.AddAttachment(new EmailAttachment { FileName = "setup.exe", ContentSource = new TestContentSource(null) });
         document.AddAttachment(new EmailAttachment { FileName = "photo.jpg", ContentSource = new TestContentSource(Program()) });
 
-        EmailExplanation explanation = await EmailExplainer.ExplainAsync(document);
+        EmailExplanation explanation = await document.ExplainAsync();
 
         Assert.Equal(new[] { "EMAIL_ATTACHMENT_EXECUTABLE", "EMAIL_ATTACHMENT_EXECUTABLE", "EMAIL_ATTACHMENT_EXTENSION_MISMATCH" },
             Codes(explanation, EmailExplanationArea.Attachments));
@@ -569,10 +565,10 @@ public sealed class EmailExplainerTests {
                 writer.AddItem(writer.AddFolder("Inbox"), source);
                 writer.Complete();
             }
-            using EmailStoreSession session = EmailStoreSession.Open(path, new EmailStoreReaderOptions { RetainAttachmentContent = retainContent });
+            using EmailStore session = EmailStore.Open(path, new EmailStoreReaderOptions { RetainAttachmentContent = retainContent });
             EmailDocument item = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
 
-            EmailExplanation explanation = await EmailExplainer.ExplainAsync(item, WithHtml);
+            EmailExplanation explanation = await item.ExplainAsync(WithHtml);
 
             Assert.Equal("mx.example.org", Assert.Single(explanation.Delivery.Hops).By);
             Assert.Equal("alice@example.com", explanation.Sender.From);
@@ -596,7 +592,7 @@ public sealed class EmailExplainerTests {
             Convert.ToBase64String(Program()) + "\n--b--\n"));
         EmailDocument message = EmailDocument.Load(new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg));
 
-        EmailExplanation explanation = await EmailExplainer.ExplainAsync(message, WithHtml);
+        EmailExplanation explanation = await message.ExplainAsync(WithHtml);
 
         Assert.Equal("mx.example.org", Assert.Single(explanation.Delivery.Hops).By);
         string[] codes = explanation.Findings.Select(finding => finding.Code).ToArray();
@@ -624,7 +620,7 @@ public sealed class EmailExplainerTests {
         for (int index = 0; index < 40; index++) headers.Append("Received: by h").Append(index).Append(".example.net\n");
         headers.Append("From: a@example.com\n");
         string links = string.Concat(Enumerable.Range(1, 40).Select(index => "http://192.0.2." + index + "/ "));
-        EmailExplanation explanation = await EmailExplainer.ExplainAsync(EmailDocument.Load(Ascii(headers + "\n" + links + "\n")),
+        EmailExplanation explanation = await EmailDocument.Load(Ascii(headers + "\n" + links + "\n")).ExplainAsync(
             new EmailExplanationOptions { MaxDeliveryHops = 10, MaxLinks = 20, MaxFindingsPerArea = 5 });
 
         Assert.Equal(10, explanation.Delivery.Hops.Count);

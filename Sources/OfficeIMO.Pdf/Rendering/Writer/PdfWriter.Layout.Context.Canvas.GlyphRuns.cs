@@ -13,7 +13,7 @@ internal static partial class PdfWriter {
             OfficeColor color = PdfThemeColors.Literal(item.Color);
             // A stroked and filled glyph paints twice, and color artwork has opacities of its own, so the opacity of the
             // text must apply to the finished line.
-            bool group = color.A < 255 && item.Runs.Any(run => run.SyntheticBold
+            bool group = color.A < 255 && !item.StrokeColor.HasValue && item.Runs.Any(run => run.SyntheticBold
                 || currentOpts.TryGetNamedFontProgram(run.Face, out PdfTrueTypeFontProgram? program) && program?.HasPaintedColorArt == true);
             string? structureType = _suppressCanvasAccessibilityWrappers ? null : MapCanvasTextStructureType(item.StructureRole);
             int? markedContentId = structureType == null ? null
@@ -21,7 +21,7 @@ internal static partial class PdfWriter {
             if (markedContentId.HasValue && structureType == "Span") currentPage!.StructElements[currentPage.StructElements.Count - 1].IsPlainCanvasTextSpan = true;
             AppendMarkedContentBegin(sb, structureType, markedContentId);
             if (group) RenderEffectGroup(OfficeTransform.Identity, color.A / 255D, () => WriteCanvasGlyphRuns(item, color, opacityState: null));
-            else WriteCanvasGlyphRuns(item, color, EnsureGraphicsState(color.A / 255D, 1D));
+            else WriteCanvasGlyphRuns(item, color, EnsureGraphicsState(color.A / 255D, (item.StrokeColor?.A ?? 255) / 255D));
             AppendMarkedContentEnd(sb, markedContentId);
             pageDirty = true;
         }
@@ -31,7 +31,12 @@ internal static partial class PdfWriter {
             var content = new ContentStreamBuilder(sb) { SyntheticBoldScale = HorizontalBoldInkRatio }.SaveState();
             if (opacityState != null) content.GraphicsState(opacityState);
             // The graphics state or the group applies the alpha, so color artwork must not find it in the fill too.
-            content.FillColor(color.A == 0 ? OfficeColor.Black : OfficeColor.FromRgb(color.R, color.G, color.B)).BeginText();
+            content.FillColor(color.A == 0 ? OfficeColor.Black : OfficeColor.FromRgb(color.R, color.G, color.B));
+            OfficeColor? stroke = item.StrokeColor.HasValue ? PdfThemeColors.Literal(item.StrokeColor.Value) : null;
+            if (stroke.HasValue) content.StrokeColor(ToPdfColor(stroke.Value) ?? OfficeColor.Black).LineWidth(item.StrokeWidth);
+            content.BeginText();
+            // 1 strokes the glyphs, 2 fills and then strokes them.
+            if (stroke.HasValue) content.TextRenderingMode(color.A == 0 ? 1 : 2);
             bool scaled = Math.Abs(item.HorizontalScale - 1D) > 0.00001D;
             if (scaled) content.HorizontalTextScaling(item.HorizontalScale * 100D);
             foreach (PdfCanvasGlyphRun run in item.Runs) {

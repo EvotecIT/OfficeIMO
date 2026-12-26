@@ -507,13 +507,13 @@ internal sealed partial class EmailDocumentReader {
                 return "This is a vCard file, not an email message. Read it with VCardDocument.Load and turn its cards into contacts with EmailPortableContentImport.FromVCards.";
         }
         using var stream = new MemoryStream(data, writable: false);
-        Store.EmailStoreFormat store = Store.EmailStoreReader.DetectFormat(stream, null, out bool isDbxCatalog);
+        Store.EmailStoreFormat store = Store.EmailStore.DetectFormat(stream, null, out bool isDbxCatalog);
         if (store != Store.EmailStoreFormat.Unknown || isDbxCatalog) {
             return string.Concat("This is a mail store (", isDbxCatalog ? nameof(Store.EmailStoreFormat.Dbx) : store.ToString(),
-                "), not an email message. Open it with EmailStoreSession.Open.");
+                "), not an email message. Open it with EmailStore.Open.");
         }
         return data.Length >= 4 && data[0] == 'P' && data[1] == 'K' && data[2] == 3 && data[3] == 4
-            ? "This is a ZIP archive, not an email message. Open an Outlook for Mac archive (.olm) with EmailStoreSession.Open."
+            ? "This is a ZIP archive, not an email message. Open an Outlook for Mac archive (.olm) with EmailStore.Open."
             : null;
     }
 

@@ -206,6 +206,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             resolvedDirectionalRun: resolvedDirectionalRun);
         if (shaped == null || face.Program is IOfficeColorFontProgram color
             && shaped.Glyphs.Any(glyph => color.HasColorGlyph(glyph.GlyphId))) return false;
+        // Stroked text beside color artwork is drawn as paths, and retained glyphs have only plain outlines there.
+        if (style.TextOutline != null && face.Program is OfficeTrueTypeFont artwork
+            && shaped.Glyphs.Any(glyph => artwork.IsPaintedColorGlyph(glyph.GlyphId, _cancellationToken))) return false;
         ChargeLayoutOperations(1L + (shaped.Glyphs.Count + 31L) / 32L, "directional glyph retention");
         var candidate = new OfficePreparedTextShaping(face.Program, logical, shaped, _cancellationToken)
             .WithSynthesizedStyle(fontInfo.Style, face.Style);

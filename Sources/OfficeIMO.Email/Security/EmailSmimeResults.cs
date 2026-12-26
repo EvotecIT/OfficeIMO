@@ -34,8 +34,8 @@ public sealed class EmailSmimeVerificationResult {
     public EmailDocument? SignedContent { get; }
     /// <summary>Email-layer extraction and content-projection diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
-    /// <summary>True when the CMS signature and content digest both validated.</summary>
-    public bool IsCryptographicallyValid => Cryptography?.IsCryptographicallyValid == true;
+    /// <summary>True when the CMS signature and content digest both validated. It does not say that the signer is trusted: see the certificate results in <see cref="Cryptography"/>.</summary>
+    public bool IsValid => Cryptography?.IsCryptographicallyValid == true;
 }
 
 /// <summary>Result of decrypting opaque S/MIME EnvelopedData.</summary>
@@ -68,28 +68,19 @@ public sealed class EmailSmimeDecryptionResult {
     /// <summary>Email-layer extraction and content-projection diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>True when CMS decryption succeeded.</summary>
-    public bool Decrypted => Cryptography?.Decrypted == true;
-}
-
-/// <summary>Ordered stage in an S/MIME protected-entity workflow.</summary>
-public enum EmailSmimeProcessingStage {
-    /// <summary>CMS EnvelopedData was decrypted first.</summary>
-    Decrypt = 0,
-    /// <summary>The protected entity exposed by decryption was then signature-verified.</summary>
-    Verify = 1
+    public bool IsDecrypted => Cryptography?.Decrypted == true;
 }
 
 /// <summary>Result of decrypting an S/MIME envelope and then verifying protected signed content.</summary>
 public sealed class EmailSmimeProcessingResult {
     internal EmailSmimeProcessingResult(string providerName,
         EmailSmimeDecryptionResult decryption, EmailSmimeVerificationResult? verification,
-        EmailDocument? content, IReadOnlyList<EmailSmimeProcessingStage> processingOrder,
+        EmailDocument? content,
         IReadOnlyList<EmailDiagnostic> diagnostics) {
         ProviderName = providerName;
         Decryption = decryption;
         Verification = verification;
         Content = content;
-        ProcessingOrder = processingOrder;
         Diagnostics = diagnostics;
     }
 
@@ -101,29 +92,9 @@ public sealed class EmailSmimeProcessingResult {
     public EmailSmimeVerificationResult? Verification { get; }
     /// <summary>Verified signed content when available; otherwise the decrypted MIME content.</summary>
     public EmailDocument? Content { get; }
-    /// <summary>Stages actually performed in strict order.</summary>
-    public IReadOnlyList<EmailSmimeProcessingStage> ProcessingOrder { get; }
     /// <summary>Combined extraction, trust-policy, and processing diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>True when decryption succeeded and any discovered inner signature validated.</summary>
-    public bool IsSuccessful => Decryption.Decrypted &&
-        (Verification == null || Verification.IsCryptographicallyValid);
-}
-
-/// <summary>Stable S/MIME trust-policy diagnostic identifiers.</summary>
-public static class EmailSmimeDiagnosticCodes {
-    /// <summary>Signer identity evidence was projected.</summary>
-    public const string SignerIdentity = "EMAIL_SMIME_SIGNER_IDENTITY";
-    /// <summary>Signer certificate-chain outcome.</summary>
-    public const string ChainStatus = "EMAIL_SMIME_CHAIN_STATUS";
-    /// <summary>Signer revocation outcome.</summary>
-    public const string RevocationStatus = "EMAIL_SMIME_REVOCATION_STATUS";
-    /// <summary>Signer timestamp outcome.</summary>
-    public const string TimestampStatus = "EMAIL_SMIME_TIMESTAMP_STATUS";
-    /// <summary>Verification used an offline/no-download trust policy.</summary>
-    public const string OfflinePolicy = "EMAIL_SMIME_OFFLINE_POLICY";
-    /// <summary>Decryption completed before signature verification.</summary>
-    public const string DecryptThenVerify = "EMAIL_SMIME_DECRYPT_THEN_VERIFY";
-    /// <summary>The decrypted opaque entity was retained because it was not classified as signed-data.</summary>
-    public const string InnerOpaqueNotSigned = "EMAIL_SMIME_INNER_OPAQUE_NOT_SIGNED";
+    public bool IsSuccessful => Decryption.IsDecrypted &&
+        (Verification == null || Verification.IsValid);
 }

@@ -104,22 +104,25 @@ internal sealed partial class PdfAConverter {
             Change(PdfAConversionChangeKind.FontDescriptorUpdated, location, "Wrote the implied /Identity CIDToGIDMap, which PDF/A requires to be explicit.", descendant)) {
             descendant!.Items["CIDToGIDMap"] = new PdfName("Identity");
         }
-        if (descriptor.Items.ContainsKey("CIDSet") &&
+        if (_part != 1 && descriptor.Items.ContainsKey("CIDSet") &&
             Change(PdfAConversionChangeKind.FontDescriptorUpdated, location, "Removed the optional CIDSet, which PDF/A requires to list every glyph exactly.", descriptor)) {
             descriptor.Items.Remove("CIDSet");
         }
         AlignCharacterCollection(use, descendant!, location);
-        if (NormalizeFontProgram(use, descendant!, descriptor, location)) CheckEmbeddedProgram(use, location, composite: true);
+        if (!NormalizeFontProgram(use, descendant!, descriptor, location)) return;
+        if (_part == 1) WriteSubsetContents(descendant!, descriptor, location, composite: true);
+        CheckEmbeddedProgram(use, location, composite: true);
     }
 
     private void ProcessSimpleFont(FontUse use, string location, string baseFont) {
         PdfDictionary? descriptor = ResolveDictionary(use.Font.Items.TryGetValue("FontDescriptor", out PdfObject? fd) ? fd : null);
         if (descriptor is not null && HasFontProgram(descriptor)) {
-            if (descriptor.Items.ContainsKey("CharSet") &&
+            if (_part != 1 && descriptor.Items.ContainsKey("CharSet") &&
                 Change(PdfAConversionChangeKind.FontDescriptorUpdated, location, "Removed the optional CharSet, which PDF/A requires to list every glyph exactly.", descriptor)) {
                 descriptor.Items.Remove("CharSet");
             }
             if (!NormalizeFontProgram(use, use.Font, descriptor, location)) return;
+            if (_part == 1) WriteSubsetContents(use.Font, descriptor, location, composite: false);
             AddWindowsUnicodeCmapRecord(use, descriptor, location);
             FixTrueTypeEncoding(use, descriptor, location);
             CheckEmbeddedProgram(use, location, composite: false);
@@ -269,7 +272,12 @@ internal sealed partial class PdfAConverter {
             if (Change(PdfAConversionChangeKind.FontEmbedded, location,
                     "Embedded the " + origin + " " + family + " face (" + program.FontName + ") for the non-embedded font " + plainName +
                     "; every drawn glyph has the advance width the page already positions it by.", font, OfficeConversionLossKind.Approximation)) {
-                WriteSubstitute(font, descriptor, plainName, program, glyphNames, glyphs, standard ? standardFont : null);
+                // PDF/A-1 allows no Differences on TrueType fonts, so such a font selects its glyphs by code instead.
+                if (_part == 1 && glyphs.Keys.Any(code => !string.Equals(glyphNames[code], winAnsiNames[code], StringComparison.Ordinal))) {
+                    WriteSymbolicSubstitute(font, descriptor, plainName, program, glyphNames, new SortedDictionary<int, int>(glyphs), dingbats: null, standard ? standardFont : null);
+                } else {
+                    WriteSubstitute(font, descriptor, plainName, program, glyphNames, glyphs, standard ? standardFont : null);
+                }
             }
             return;
         }
@@ -346,17 +354,18 @@ internal sealed partial class PdfAConverter {
             int last = glyphs.Keys.Max();
             var widths = new PdfArray();
             for (int code = first; code <= last; code++) {
-                double width = 0D;
-                if (glyphs.TryGetValue(code, out int glyph)) {
-                    int unicode = ResourceResolver.TryDecodeStandardGlyphName(glyphNames[code]!, out string? text) && text is { Length: > 0 } ? char.ConvertToUtf32(text, 0) : 0;
-                    width = ExpectedWidth(font, null, code, unicode, standardFont) ?? program.GetExactGlyphWidth1000(glyph);
-                }
+                double width = glyphs.TryGetValue(code, out int glyph) ? SubstituteWidth(font, code, glyphNames[code]!, standardFont, program, glyph) : 0D;
                 widths.Items.Add(new PdfNumber(OfficeRounding.Round(width, 3)));
             }
             font.Items["FirstChar"] = new PdfNumber(first);
             font.Items["LastChar"] = new PdfNumber(last);
             font.Items["Widths"] = widths;
         }
+    }
+
+    private double SubstituteWidth(PdfDictionary font, int code, string glyphName, PdfStandardFont? standardFont, PdfTrueTypeFontProgram program, int glyph) {
+        int unicode = ResourceResolver.TryDecodeStandardGlyphName(glyphName, out string? text) && text is { Length: > 0 } ? char.ConvertToUtf32(text, 0) : 0;
+        return ExpectedWidth(font, null, code, unicode, standardFont) ?? program.GetExactGlyphWidth1000(glyph);
     }
 
     /// <summary>Returns the width a viewer positions the glyph by: the Widths entry, or the standard font metrics.</summary>

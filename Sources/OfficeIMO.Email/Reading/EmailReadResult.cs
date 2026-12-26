@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Result of a bounded email artifact read.</summary>
-public sealed class EmailReadResult : IDisposable {
+internal sealed class EmailReadResult : IDisposable {
     private IDisposable? _resources;
     private bool _disposed;
 

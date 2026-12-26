@@ -148,9 +148,9 @@ public static partial class OfficeSvgDrawingReader {
             return true;
         }
 
-        /// <summary>Charges further copies of content that was charged since <paramref name="chargedBefore"/>.</summary>
-        internal bool TryChargeNestedPatternTileCopies(long chargedBefore, int copies) {
-            long tiles = (_nestedPatternTiles - chargedBefore) * copies;
+        /// <summary>Charges further copies of content that was charged with <paramref name="contentTiles"/> tiles.</summary>
+        internal bool TryChargeNestedPatternTileCopies(long contentTiles, int copies) {
+            long tiles = contentTiles * copies;
             if (tiles > MaximumNestedPatternTiles - _nestedPatternTiles) return false;
             _nestedPatternTiles += tiles;
             return true;
@@ -206,6 +206,17 @@ public static partial class OfficeSvgDrawingReader {
                 || pixels > MaximumIntermediateSurfacePixels - _intermediateSurfacePixels) return false;
             _intermediateSurfacePixels += pixels;
             return true;
+        }
+
+        private readonly Dictionary<XElement, XElement> _objectUnitContents = new Dictionary<XElement, XElement>();
+
+        /// <summary>Gets one copy of a mask with content in object units, because the definition can also be drawn in other units.</summary>
+        internal XElement GetObjectUnitContent(XElement mask) {
+            if (_objectUnitContents.TryGetValue(mask, out XElement? content)) return content;
+            content = new XElement(mask);
+            NormalizeObjectPercentages(content, 0);
+            _objectUnitContents.Add(mask, content);
+            return content;
         }
 
         internal bool TryGetEmbeddedRaster(XAttribute source, out byte[] bytes, out string contentType, out OfficeImageInfo info) {

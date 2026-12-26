@@ -11,7 +11,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // A positioned or effected child keeps its existing whole-layer order.
         private bool PaintsWithParentChunk => _paintChunks != null
             && _style.Position == "static" && _style.UsedTransform == "none"
-            && _style.UsedIndividualScale == "none" && _style.ClipPath == "none"
+            && _style.UsedIndividualScale == "none" && _style.ClipPath == "none" && !_style.HasGroupEffects
             && _style.UnsupportedOpacity.Length == 0 && _style.Opacity >= 1D;
 
         internal void SetPaintChunks(IReadOnlyList<InlinePaintCapture> chunks) {

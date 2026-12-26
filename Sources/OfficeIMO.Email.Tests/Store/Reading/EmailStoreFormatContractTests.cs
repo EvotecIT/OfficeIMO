@@ -19,7 +19,7 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
     [Theory]
     [MemberData(nameof(Formats))]
     public void AnItemReadByAProgressCallbackKeepsItsAttachments(string format) {
-        using EmailStoreSession session = EmailStoreSession.Open(CreateStore(format));
+        using EmailStore session = EmailStore.Open(CreateStore(format));
         EmailStoreItemReference first = session.EnumerateItems().First();
         var streaming = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
         var read = new List<EmailStoreItem>();
@@ -28,7 +28,7 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
         });
 
         session.SaveAsPst(Path.Combine(_root, "out.pst"),
-            new EmailStorePstConversionOptions { LossPolicy = OfficeLossPolicy.Report, Progress = progress });
+            new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report, Progress = progress });
 
         Assert.Equal(2, read.Count);
         Assert.All(read, item => {
@@ -42,29 +42,29 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
         string path = CreateStore("mbox");
         var streaming = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
         // The size of the source is the larger limit, so this many reads leave no room for one more attachment.
-        using EmailStoreSession session = EmailStoreSession.Open(path,
+        using EmailStore session = EmailStore.Open(path,
             new EmailStoreReaderOptions { MaxAttachmentBytes = 8, MaxTotalAttachmentBytes = 8 });
         EmailStoreItemReference first = session.EnumerateItems().First();
         for (long left = new FileInfo(path).Length; left >= Payload.Length; left -= Payload.Length) session.ReadItem(first, streaming);
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes),
             Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(first, streaming)).LimitName);
 
-        EmailStorePstConversionReport report = session.SaveAsPst(Path.Combine(_root, "out.pst"),
-            new EmailStorePstConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+        EmailStorePstExportReport report = session.SaveAsPst(Path.Combine(_root, "out.pst"),
+            new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Equal((0, 2), (report.ConvertedItems, report.SkippedItems));
     }
 
     [Theory]
     [MemberData(nameof(Formats))]
     public void IdentifiersOfAnotherStoreAreNotFound(string format) {
-        using EmailStoreSession session = EmailStoreSession.Open(CreateStore(format));
+        using EmailStore session = EmailStore.Open(CreateStore(format));
         EmailStoreItemReference known = session.EnumerateItems().First();
 
         foreach (string id in new[] { "elsewhere", "pst:0000FFE2" }) {
             var folder = new EmailStoreFolderId(id);
             var item = new EmailStoreItemReference(id, known.FolderId.Value, isAssociated: false, isOrphaned: false);
-            Assert.Throws<KeyNotFoundException>(() => session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(folder)).Any());
-            Assert.Throws<KeyNotFoundException>(() => session.SearchPage(new EmailStoreTableQuery(folderId: folder)));
+            Assert.Throws<KeyNotFoundException>(() => session.EnumerateItems(new EmailStoreScope { FolderId = folder }).Any());
+            Assert.Throws<KeyNotFoundException>(() => session.Search(new EmailStoreQuery { Scope = { FolderId = folder } }));
             Assert.Throws<KeyNotFoundException>(() => session.ReadSummary(item));
             Assert.Throws<KeyNotFoundException>(() => session.ReadItem(item));
         }
@@ -74,22 +74,22 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
     [MemberData(nameof(Formats))]
     public void NoFormatKeepsMoreItemsInMemoryThanTheLimit(string format) {
         string path = CreateStore(format);
-        var options = new EmailStoreReaderOptions { MaxItemCount = 1, RetainAttachmentContent = false };
+        var options = new EmailStoreReaderOptions { MaxItems = 1, RetainAttachmentContent = false };
         if (format == "emlx") {
-            using EmailStoreSession single = EmailStoreSession.Open(path, options);
+            using EmailStore single = EmailStore.Open(path, options);
             Assert.Single(single.ReadAll().Store.Folders.SelectMany(folder => folder.Items));
             return;
         }
         OfficeLimitExceededException error;
         if (format == "pst") {
             // Only this format has an index in the file, so its items can be read one by one without a list of all of them.
-            using EmailStoreSession session = EmailStoreSession.Open(path, options);
+            using EmailStore session = EmailStore.Open(path, options);
             Assert.Equal(2, session.EnumerateItems().Count());
             error = Assert.Throws<OfficeLimitExceededException>(() => session.ReadAll());
         } else {
-            error = Assert.Throws<OfficeLimitExceededException>(() => EmailStoreSession.Open(path, options));
+            error = Assert.Throws<OfficeLimitExceededException>(() => EmailStore.Open(path, options));
         }
-        Assert.Equal((OfficeLimitOwners.EmailStore, nameof(EmailStoreReaderOptions.MaxItemCount), 2L, 1L),
+        Assert.Equal((OfficeLimitOwners.EmailStore, nameof(EmailStoreReaderOptions.MaxItems), 2L, 1L),
             (error.Owner, error.LimitName, error.Actual, error.Limit));
     }
 

@@ -21,7 +21,8 @@ public static partial class HtmlComputedStyleEngine {
         StylesheetSyntaxCache? syntaxCache) {
         var rules = new List<StyleRule>();
         if (environment.IncludesLegacyMarkup && document.QuerySelector("q") != null) rules.AddRange(CreateQuotationRules());
-        var layers = new CascadeLayerRegistry();
+        // Layer names of a shadow tree are its own and must not order the layers of the page.
+        var layersByTree = new Dictionary<string, CascadeLayerRegistry>(StringComparer.Ordinal);
         // Raw recovery supplements declarations AngleSharp cannot retain. Match each
         // parsed author rule once so recovery neither duplicates it nor charges it twice.
         var parsedRuleMatches = new ParsedSelectorRegistry();
@@ -39,6 +40,10 @@ public static partial class HtmlComputedStyleEngine {
                 continue;
             }
 
+            int firstRule = rules.Count;
+            string? tree = styleElement.GetAttribute(HtmlShadowScope.TreeAttribute);
+            if (!layersByTree.TryGetValue(tree ?? string.Empty, out CascadeLayerRegistry? layers))
+                layersByTree.Add(tree ?? string.Empty, layers = new CascadeLayerRegistry());
             StylesheetSyntax sheet = syntaxCache != null && styleElement.HasAttribute("data-officeimo-source")
                 ? syntaxCache.Get(css, budget) : ParseStylesheetSyntax(css, budget);
             Dictionary<string, Queue<HtmlCssQualifiedRule>> ownedRules =
@@ -47,6 +52,7 @@ public static partial class HtmlComputedStyleEngine {
                 AddStyleRules(rule, rules, parsedRuleMatches, environment, budget, layers, ownedRules, sheet.NamespaceContext, 1, null, null, null);
             }
             AddRawRetainedStyleRules(css, 0, css.Length, sheet.RawRuleClosures, rules, parsedRuleMatches, environment, budget, sheet.NamespaceContext);
+            if (tree != null) for (int index = firstRule; index < rules.Count; index++) rules[index].SetTree(tree);
         }
 
         return rules;
@@ -331,14 +337,16 @@ public static partial class HtmlComputedStyleEngine {
             AddRetainedUnknownDeclarations(providerCssText, declarations);
         }
 
+        IReadOnlyList<IgnoredDeclaration>? ignored = ownedDeclarations == null && ownedRule != null
+            ? FindIgnoredDeclarations(ownedRule.Declarations) : null;
         int declarationOrder = 0;
         foreach (StyleDeclaration declaration in declarations.Values.OrderBy(item => item.DeclarationOrder)) declaration.DeclarationOrder = declarationOrder++;
 
         for (int selectorIndex = 0; selectorIndex < selectors.Length; selectorIndex++) {
             string selector = selectors[selectorIndex];
-            if (retainedSelectors[selectorIndex] && declarations.Count > 0) {
+            if (retainedSelectors[selectorIndex] && (declarations.Count > 0 || ignored != null)) {
                 rules.Add(new StyleRule(selector, CalculateSpecificity(selector), rules.Count, declarations, layerOrder,
-                    layerName, containerConditions, namespaceContext, providerSelectorObjects[selectorIndex]));
+                    layerName, containerConditions, namespaceContext, providerSelectorObjects[selectorIndex]) { IgnoredDeclarations = ignored });
                 if (declarations.ContainsKey("string-set")) {
                     RecordParsedRule(parsedRuleMatches, ParsedRetainedRuleKey(selector), providerSelectorObjects[selectorIndex]);
                 }
@@ -986,6 +994,7 @@ public static partial class HtmlComputedStyleEngine {
             if (!ShouldRetainRawDeclaration(propertyName, declaration.Substring(separator + 1))) continue;
             string value = declaration.Substring(separator + 1).Trim();
             value = StripTrailingImportant(value, out bool important);
+            if (!propertyName.StartsWith("--", StringComparison.Ordinal)) value = HtmlCssValueFunctions.FoldNumericMath(value);
             if (value.Length > 0 && IsSupportedDeclarationValue(propertyName, value)) {
                 SetDeclarationInSourceOrder(declarations, propertyName, value, important);
             }

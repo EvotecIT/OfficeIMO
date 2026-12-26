@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Reads mboxo, mboxrd, mboxcl and mboxcl2 mailboxes one message at a time. Use <see cref="EmailMailbox.Load(string, EmailMailboxLoadOptions?, CancellationToken)"/> to load a whole mailbox.</summary>
-public sealed class EmailMailboxReader {
+internal sealed class EmailMailboxReader {
     private readonly EmailMailboxLoadOptions _options;
 
     /// <summary>Creates a reader with the default limits.</summary>
@@ -105,7 +105,7 @@ public sealed class EmailMailboxReader {
                 "The mailbox does not begin with an mbox From separator.", OfficeDiagnosticSeverity.Error));
             return new EmailMailboxReadResult(mailbox, diagnostics.AsReadOnly(), data.LongLength);
         }
-        var reader = new EmailDocumentReader(_options.MessageOptions);
+        var reader = new EmailDocumentReader(_options.LoadOptions);
         for (int index = 0; index < envelopes.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             Envelope envelope = envelopes[index];
@@ -113,28 +113,23 @@ public sealed class EmailMailboxReader {
                 : MboxFraming.TrimSeparatingLine(data, envelope.MessageStart,
                     index + 1 < envelopes.Count ? envelopes[index + 1].LineStart : data.Length);
             byte[] messageBytes = MsgBinary.Slice(data, envelope.MessageStart, end - envelope.MessageStart);
-            MboxVariant variant = MboxFraming.ResolveVariant(_options.Variant, messageBytes,
+            MboxVariant variant = MboxFraming.ResolveVariant(_options.MboxVariant, messageBytes,
                 envelope.BodyEnd >= 0 && envelope.HasUnescapedSeparator, cancellationToken);
             messageBytes = UnescapeOwnedMessage(messageBytes, variant, cancellationToken);
-            EmailReadResult message = ReadEntryMessage(reader, messageBytes, _options.MessageOptions, cancellationToken);
+            EmailReadResult message = ReadEntryMessage(reader, messageBytes, _options.LoadOptions, cancellationToken);
             var entry = new EmailMailboxEntry(message.Document) {
                 EnvelopeSender = envelope.Sender,
                 EnvelopeDate = envelope.Date,
                 RawFromLine = envelope.RawLine
             };
             mailbox.AddMessage(entry);
-            if (envelope.BodyEnd < 0 && MboxFraming.RequiresLength(_options.Variant)) {
+            if (envelope.BodyEnd < 0 && MboxFraming.RequiresLength(_options.MboxVariant)) {
                 diagnostics.Add(MboxFraming.CreateLengthDiagnostic(
                     string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]")));
             }
             foreach (EmailDiagnostic diagnostic in message.Diagnostics) {
-                diagnostics.Add(new EmailDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
-                    string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]",
-                        diagnostic.Location == null ? string.Empty : string.Concat("/", diagnostic.Location)),
-                    diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName,
-                    diagnostic.ActualValue, diagnostic.MaximumValue, diagnostic.Disposition,
-                    diagnostic.DataLossRisk, diagnostic.SuggestedAction, diagnostic.IsRetryable,
-                    diagnostic.LossKind));
+                diagnostics.Add(diagnostic.At(string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]",
+                    diagnostic.Location == null ? string.Empty : string.Concat("/", diagnostic.Location))));
             }
         }
         return new EmailMailboxReadResult(mailbox, diagnostics.AsReadOnly(), data.LongLength);
@@ -142,7 +137,7 @@ public sealed class EmailMailboxReader {
 
     private static List<Envelope> FindEnvelopes(byte[] data, EmailMailboxLoadOptions options,
         CancellationToken cancellationToken) {
-        int maximumMessages = options.MaxMessageCount;
+        int maximumMessages = options.MaxItems;
         var result = new List<Envelope>();
         Envelope? current = null;
         bool inHeaders = false;
@@ -155,16 +150,16 @@ public sealed class EmailMailboxReader {
             int nextLine = SkipLineEnding(data, lineEnd);
             bool insideBody = current != null && lineStart < current.BodyEnd;
             bool fromLine = MboxFraming.IsFromLine(data, lineStart, lineEnd);
-            if (fromLine && (current == null || MboxFraming.StartsNextMessage(data, lineStart, lineEnd, options.Variant,
+            if (fromLine && (current == null || MboxFraming.StartsNextMessage(data, lineStart, lineEnd, options.MboxVariant,
                     insideBody, current.BodyEnd >= 0 && !insideBody))) {
                 if (insideBody) current!.BodyEnd = -1;
                 string raw = Encoding.ASCII.GetString(data, lineStart, lineEnd - lineStart);
                 ParseEnvelope(raw, out string? sender, out DateTimeOffset? date);
                 current = new Envelope(firstLine && lineStart == 3 ? 0 : lineStart, nextLine, raw, sender, date);
                 result.Add(current);
-                inHeaders = MboxFraming.UsesLength(options.Variant);
+                inHeaders = MboxFraming.UsesLength(options.MboxVariant);
                 if (result.Count > maximumMessages) {
-                    throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMessageCount),
+                    throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxItems),
                         result.Count, maximumMessages);
                 }
             } else if (fromLine) {

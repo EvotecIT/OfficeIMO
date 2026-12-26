@@ -20,8 +20,8 @@ public sealed class ReaderEmailStoreOptions {
     public EmailStoreReaderOptions? StoreOptions { get; set; }
 
     /// <summary>
-    /// Optional selective summary query applied before full item projection. This is the preferred way to ingest
-    /// a narrow slice of a very large PST or OST.
+    /// Optional query that selects the items to project. This is the preferred way to ingest
+    /// a narrow slice of a very large PST or OST. Items are read in store order, so its Sort must be empty.
     /// </summary>
     public EmailStoreQuery? Query { get; set; }
 

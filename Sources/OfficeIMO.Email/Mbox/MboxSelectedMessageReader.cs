@@ -10,26 +10,26 @@ internal static class MboxSelectedMessageReader {
             throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxInputBytes), input.Length, options.MaxInputBytes);
         using var buffered = new BufferedStream(input, 64 * 1024);
         buffered.Position = 0;
-        string envelope = ReadEnvelope(buffered, options.MessageOptions.MaxHeaderBytes, cancellationToken);
+        string envelope = ReadEnvelope(buffered, options.LoadOptions.MaxHeaderBytes, cancellationToken);
         long start = buffered.Position;
         long length = buffered.Length - start;
-        if (length > options.MessageOptions.MaxInputBytes)
-            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), length, options.MessageOptions.MaxInputBytes);
-        long bodyEnd = MboxFraming.UsesLength(options.Variant)
-            ? FindBodyEnd(buffered, options.MessageOptions.MaxHeaderBytes, cancellationToken) : -1;
+        if (length > options.LoadOptions.MaxInputBytes)
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), length, options.LoadOptions.MaxInputBytes);
+        long bodyEnd = MboxFraming.UsesLength(options.MboxVariant)
+            ? FindBodyEnd(buffered, options.LoadOptions.MaxHeaderBytes, cancellationToken) : -1;
         // Indexing already reported an unusable Content-Length for this entry.
         long end = bodyEnd >= 0 ? bodyEnd : FindEntryEnd(buffered, start);
         buffered.Position = start;
-        MboxVariant variant = options.Variant == MboxVariant.Auto
-            ? DetectVariant(buffered, end - start, framed: bodyEnd >= 0, cancellationToken) : options.Variant;
+        MboxVariant variant = options.MboxVariant == MboxVariant.Auto
+            ? DetectVariant(buffered, end - start, framed: bodyEnd >= 0, cancellationToken) : options.MboxVariant;
         buffered.Position = start;
         using FileStream spool = OfficeTemporaryFile.Create("OfficeIMO.Email.Mbox.", ".eml", FileOptions.SequentialScan, out _);
         using (var output = new BufferedStream(spool, 64 * 1024)) {
             Unescape(buffered, end - start, output, variant, cancellationToken);
             output.Flush();
             output.Position = 0;
-            EmailReadResult result = EmailMailboxReader.ReadEntryMessage(new EmailDocumentReader(options.MessageOptions),
-                output, options.MessageOptions, cancellationToken);
+            EmailReadResult result = EmailMailboxReader.ReadEntryMessage(new EmailDocumentReader(options.LoadOptions),
+                output, options.LoadOptions, cancellationToken);
             EmailMailboxReader.ParseEnvelope(envelope, out string? sender, out DateTimeOffset? date);
             entry = new EmailMailboxEntry(result.Document) { EnvelopeSender = sender, EnvelopeDate = date, RawFromLine = envelope };
             return result;

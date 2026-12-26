@@ -160,7 +160,7 @@ public sealed class CalendarOutlookConversionTests {
         }
 
         Export(message);
-        using (EmailStoreSession store = EmailStoreSession.Open(Path.Combine(OutlookCorpus, "Workshop.pst"))) {
+        using (EmailStore store = EmailStore.Open(Path.Combine(OutlookCorpus, "Workshop.pst"))) {
             foreach (EmailStoreItemReference item in store.EnumerateItems()) {
                 EmailDocument document = store.ReadItem(item).Document;
                 if (document.Appointment?.Start != null) Export(document);
@@ -306,7 +306,7 @@ public sealed class CalendarOutlookConversionTests {
             new ContentLineLoadOptions { MaxInputBytes = 32 * 1024 * 1024, MaxUnfoldedLineBytes = 32 * 1024 * 1024 });
 
         EmailDocument document = Assert.Single(EmailPortableContentImport.FromCalendar(source).Value);
-        IcsDocument exported = EmailPortableContentExport.ToCalendar(document, new EmailPortableContentExportOptions { MaxSourceBytes = 64 * 1024 * 1024, MaxOutputBytes = 64 * 1024 * 1024 }).Document;
+        IcsDocument exported = EmailPortableContentExport.ToCalendar(document, new EmailPortableContentOptions { MaxInputBytes = 64 * 1024 * 1024, MaxOutputBytes = 64 * 1024 * 1024 }).Document;
 
         Assert.Equal("Plans", document.Subject);
         Assert.Equal(content.Length, Assert.Single(exported.GetComponents("VEVENT")).GetFirstProperty("ATTACH")!.Value.Length);
@@ -677,7 +677,7 @@ public sealed class CalendarOutlookConversionTests {
 
         if (range == OutlookRecurrenceRangeKind.NoEnd) {
             Assert.Contains("EMAIL_ICALENDAR_SERIES_END_FOLLOWS_CLOCK", Assert.Throws<OfficeConversionException>(() => EmailPortableContentExport.ToCalendar(stored)).Message);
-            Assert.NotEmpty(EmailPortableContentExport.ToCalendar(stored, new EmailPortableContentExportOptions { LossPolicy = OfficeLossPolicy.Report }).Document.GetComponents("VEVENT"));
+            Assert.NotEmpty(EmailPortableContentExport.ToCalendar(stored, new EmailPortableContentOptions { LossPolicy = OfficeLossPolicy.Report }).Document.GetComponents("VEVENT"));
             return;
         }
         IcsDocument calendar = EmailPortableContentExport.ToCalendar(stored).Document;
@@ -818,7 +818,7 @@ public sealed class CalendarOutlookConversionTests {
                 foreach (EmailDocument document in result.Value) writer.AddItem(folder, document);
                 writer.Complete();
             }
-            using EmailStoreSession store = EmailStoreSession.Open(path);
+            using EmailStore store = EmailStore.Open(path);
             EmailDocument[] stored = store.EnumerateItems().Select(item => store.ReadItem(item).Document).ToArray();
 
             Assert.Equal(new[] { OutlookItemKind.Appointment, OutlookItemKind.Task, OutlookItemKind.Appointment },

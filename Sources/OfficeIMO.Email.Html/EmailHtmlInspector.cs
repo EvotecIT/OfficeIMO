@@ -5,7 +5,7 @@ using OfficeIMO.ContentSafety;
 namespace OfficeIMO.Email;
 
 /// <summary>
-/// Reads links and hidden text from an email HTML body for <see cref="EmailExplainer"/>. Set it as
+/// Reads links and hidden text from an email HTML body for <see cref="EmailDocument.ExplainAsync"/>. Set it as
 /// <see cref="EmailExplanationOptions.HtmlInspector"/>. It never loads a resource and does not change the body.
 /// </summary>
 public sealed class EmailHtmlInspector : IEmailHtmlInspector {

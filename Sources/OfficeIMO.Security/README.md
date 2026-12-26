@@ -39,8 +39,8 @@ OfficePackageSignatureValidationReport validation = WordDocument.ValidateSignatu
 ```
 
 `OfficeIMO.Pdf` accepts it through `PdfCmsExternalSigner` and
-`PdfCmsSignatureCryptographyProvider`. `OfficeIMO.Email` accepts it through `EmailSmime.Verify` and
-`EmailSmime.Decrypt`. Structural signature inspection and fail-safe mutation policies do not require this package.
+`PdfCmsSignatureCryptographyProvider`. `OfficeIMO.Email` accepts it through `EmailDocument.Security.Verify` and
+`EmailDocument.Security.Decrypt`. Structural signature inspection and fail-safe mutation policies do not require this package.
 
 ## CMS signing and verification
 

@@ -64,5 +64,8 @@ public sealed class OfficeDrawingImagePattern : OfficeDrawingElement {
     internal OfficeDrawingImagePattern WithOpacity(double opacity) =>
         new OfficeDrawingImagePattern(_bytes, ContentType, Layout, MaxTileCount, opacity, useSnapshot: true);
 
+    internal OfficeDrawingImagePattern WithImage(byte[] bytes, string contentType) =>
+        new OfficeDrawingImagePattern(bytes, contentType, Layout, MaxTileCount, Opacity, useSnapshot: true);
+
     internal override OfficeDrawingElement CloneElement() => WithOpacity(Opacity);
 }

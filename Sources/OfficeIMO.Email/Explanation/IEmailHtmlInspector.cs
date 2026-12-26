@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>
-/// Reads links and hidden text from an HTML body for <see cref="EmailExplainer"/>, without a dependency of this package on
+/// Reads links and hidden text from an HTML body for <see cref="EmailDocument.ExplainAsync"/>, without a dependency of this package on
 /// an HTML engine. OfficeIMO.Email.Html provides an implementation.
 /// </summary>
 public interface IEmailHtmlInspector {
@@ -10,7 +10,7 @@ public interface IEmailHtmlInspector {
     /// inspect through <see cref="EmailHtmlInspection.LinksIncompleteReason"/> and
     /// <see cref="EmailHtmlInspection.HiddenTextIncompleteReason"/>.
     /// </summary>
-    /// <param name="html">HTML body, already limited to <see cref="EmailExplanationOptions.MaxBodyChars"/>.</param>
+    /// <param name="html">HTML body, already limited to <see cref="EmailExplanationOptions.MaxBodyCharacters"/>.</param>
     /// <param name="maxLinks">Number of links after which to stop. The caller reports that there are more.</param>
     /// <param name="cancellationToken">Cancels the inspection.</param>
     EmailHtmlInspection Inspect(string html, int maxLinks, CancellationToken cancellationToken);

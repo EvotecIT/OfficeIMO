@@ -636,6 +636,8 @@ internal static partial class PdfWriter {
         public bool IsInlineDecoration { get; set; }
         public bool IsDecorativeArtifact => IsBackgroundDecoration || IsInlineDecoration;
         public double Opacity { get; set; } = 1D;
+        /// <summary>Opacity mixed into the pixels because the output standard has no transparency.</summary>
+        public double FlattenedOpacity { get; set; } = 1D;
         public double RotationAngle { get; set; }
         public double? RotationCenterX { get; set; }
         public double? RotationCenterY { get; set; }

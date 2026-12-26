@@ -137,7 +137,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             text.Width,
             text.Height,
             text.Font,
-            color,
+            // Glyphs without a fill cast the shadow of their stroke only.
+            text.Outline != null && text.Color.A == 0 ? text.Color : color,
             text.Alignment,
             text.LineHeight,
             paintOrder,
@@ -163,7 +164,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             layoutHeight: text.LayoutHeight,
             fontDescriptor: text.FontDescriptor,
             paintTopOverflow: text.PaintTopOverflow,
-            paintOnly: true, estimatedFontMetrics: text.EstimatedFontMetrics).WithPreparedShaping(text.PreparedShaping);
+            paintOnly: true, estimatedFontMetrics: text.EstimatedFontMetrics)
+            .SetOutline(text.Outline == null ? null : text.Outline with { Color = color }).WithPreparedShaping(text.PreparedShaping);
 
     private static string TextShadowSource(string source, int index, int count) =>
         count == 1

@@ -114,7 +114,9 @@ public static partial class OfficeSvgDrawingReader {
                 ref unsupportedFeatureCount,
                 out OfficeBlendMode rootBlendMode,
                 out OfficeDrawingSoftMask? rootSoftMask,
+                out bool rootObjectMask,
                 out SvgFilterEffect? rootFilterEffect);
+            if (rootObjectMask) unsupportedFeatureCount++;
             rootHasEffects |= rootOpacity < 1D;
             if (rootHasEffects && !references.TryChargeEffectSurfaces(viewWidth, viewHeight, rootSoftMask != null)) {
                 return false;
@@ -126,7 +128,7 @@ public static partial class OfficeSvgDrawingReader {
                 maximumElements, maximumViewportDimension, maximumViewportPixels, 0,
                 ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupportedFeatureCount);
             if (rootHasEffects) {
-                TryApplySvgFilter(rootContent, rootFilterEffect, references, chargedTiles, rootTransform, maximumElements, ref visited, ref unsupportedFeatureCount, out rootContent);
+                TryApplySvgFilter(rootContent, rootFilterEffect, references, references.NestedPatternTiles - chargedTiles, rootTransform, maximumElements, ref visited, ref unsupportedFeatureCount, out rootContent);
                 scene.AddEffectDrawing(rootContent, OfficeTransform.Identity, rootBlendMode, rootSoftMask, rootOpacity);
             }
             string? rootClip = ReadPresentationProperty(root, "clip-path");

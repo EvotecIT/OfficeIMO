@@ -66,7 +66,7 @@ public sealed partial class PdfDocument {
                 Password = encryption.UserPassword,
                 AesCryptographyProvider = encryption.AesCryptographyProvider
             };
-        bool isPdfX = profile == PdfComplianceProfile.PdfX1A2003 || profile == PdfComplianceProfile.PdfX4;
+        bool isPdfX = profile.IsPdfX();
         PdfComplianceReadinessReport artifactReadiness = isPdfX
             ? PdfComplianceAnalyzer.AssessReadback(profile, bytes, readOptions)
             : PdfComplianceAnalyzer.AssessDocument(profile, _options, evidence, _title);

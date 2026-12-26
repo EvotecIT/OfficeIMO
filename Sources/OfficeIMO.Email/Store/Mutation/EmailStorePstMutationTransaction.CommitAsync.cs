@@ -30,10 +30,11 @@ public sealed partial class EmailStorePstMutationTransaction {
                 DisplayName = _source!.DisplayName,
                 FileConflict = OfficeFileConflictPolicy.Fail,
                 LossPolicy = OfficeLossPolicy.Report,
-                MaxFolders = _options.MaxFolderCount,
-                MaxItems = _options.MaxItemCount,
+                MaxOutputBytes = _options.MaxOutputBytes,
+                MaxFolders = _options.MaxFolders,
+                MaxItems = _options.MaxItems,
                 MaxNestedMessageDepth = _options.MaxNestedMessageDepth,
-                RetainCheckpointOnDispose = false
+                KeepCheckpoint = false
             };
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(stagingPath, writerOptions)) {
                 if (!_folders.Values.Any(folder => !folder.Deleted && folder.IsMappedSystemFolder)) {
@@ -45,7 +46,8 @@ public sealed partial class EmailStorePstMutationTransaction {
                     Parts = EmailStoreItemReadParts.All,
                     PreferStreamingAttachmentContent = true
                 };
-                foreach (ItemState item in _items!.Values.OrderBy(value => value.Id, StringComparer.Ordinal)) {
+                int activeItems = _items!.Values.Count(static item => !item.Deleted);
+                foreach (ItemState item in _items.Values.OrderBy(value => value.Id, StringComparer.Ordinal)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (item.Deleted) continue;
                     if (!folderMap.TryGetValue(item.FolderId, out string? destinationFolder)) {
@@ -56,10 +58,11 @@ public sealed partial class EmailStorePstMutationTransaction {
                     EmailStoreItemId destinationItem = writer.AddItem(new EmailStoreFolderId(destinationFolder), document,
                         item.IsAssociated, cancellationToken);
                     itemMap.Add(item.Id, destinationItem.Value);
+                    ReportProgress(OfficeProgressStage.Rendering, itemMap.Count, activeItems);
                     verificationMappings.Add(new VerificationMapping(item,
                         destinationFolder, destinationItem.Value));
                     if (item.Source?.IsOrphaned == true) {
-                        _diagnostics.Add(new EmailStoreDiagnostic(
+                        _diagnostics.Add(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_PST_MUTATE_ORPHAN_RECOVERED",
                             "An item absent from its source contents table was recovered from the source index and retained.",
                             OfficeDiagnosticSeverity.Information, item.Id));
@@ -71,7 +74,7 @@ public sealed partial class EmailStorePstMutationTransaction {
 
             await FlushFileAsync(stagingPath, cancellationToken).ConfigureAwait(false);
             FailOnFidelityDiagnostics();
-            EmailStorePstMutationVerificationReport? verification = _options.VerifyAfterWrite
+            EmailStorePstVerificationReport? verification = _options.VerifyAfterWrite
                 ? VerifyStagedPst(stagingPath, folderMap, folderParentMap,
                     verificationMappings, cancellationToken)
                 : null;
@@ -82,6 +85,7 @@ public sealed partial class EmailStorePstMutationTransaction {
             FailOnFidelityDiagnostics();
             cancellationToken.ThrowIfCancellationRequested();
 
+            ReportProgress(OfficeProgressStage.Saving, itemMap.Count, itemMap.Count);
             string? committedBackupPath = null;
             cancellationToken.ThrowIfCancellationRequested();
             _source.Dispose();
@@ -94,9 +98,7 @@ public sealed partial class EmailStorePstMutationTransaction {
                 cancellationToken.ThrowIfCancellationRequested();
                 EnsureSourceUnchanged();
                 OfficeFileCommit.CommitTemporaryFileAtomically(backupStagingPath, _options.BackupPath,
-                    _options.OverwriteBackup
-                        ? OfficeFileCommit.ConflictPolicy.Replace
-                        : OfficeFileCommit.ConflictPolicy.FailIfExists);
+                    OfficeFileCommit.ForSave(_options.BackupFileConflict, nameof(_options.BackupFileConflict)));
                 backupStagingPath = null;
                 committedBackupPath = _options.BackupPath;
             }
@@ -107,6 +109,7 @@ public sealed partial class EmailStorePstMutationTransaction {
             writeReport = new EmailStorePstWriteReport(_sourcePath, writeReport.FolderCount,
                 writeReport.ItemCount, new FileInfo(_sourcePath).Length,
                 writeReport.NativeDiagnostics, writeReport.DiagnosticsTruncated);
+            ReportProgress(OfficeProgressStage.Completed, itemMap.Count, itemMap.Count, writeReport.BytesWritten);
             return CreateCommittedReport(committedBackupPath, plan, writeReport, verification,
                 folderMap, itemMap);
         } catch {

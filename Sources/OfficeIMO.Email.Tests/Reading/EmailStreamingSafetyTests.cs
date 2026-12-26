@@ -92,13 +92,13 @@ public sealed class EmailStreamingSafetyTests {
             "--officeimo--\r\n");
         var reader = new EmailDocumentReader(new EmailLoadOptions {
             MaxAttachmentBytes = 8,
-            MaxAttachmentCount = 1
+            MaxAttachments = 1
         });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             reader.ReadDocument(new MemoryStream(artifact, writable: false), OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "semantic.eml"));
 
-        Assert.Equal(nameof(EmailLoadOptions.MaxAttachmentCount), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxAttachments), exception.LimitName);
     }
 
     [Fact]
@@ -115,13 +115,13 @@ public sealed class EmailStreamingSafetyTests {
             "--outer--\r\n");
         var reader = new EmailDocumentReader(new EmailLoadOptions {
             MaxAttachmentBytes = 8,
-            MaxAttachmentCount = 1
+            MaxAttachments = 1
         });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             reader.ReadDocument(new MemoryStream(artifact, writable: false), OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "nested.eml"));
 
-        Assert.Equal(nameof(EmailLoadOptions.MaxAttachmentCount), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxAttachments), exception.LimitName);
     }
 
     [Fact]

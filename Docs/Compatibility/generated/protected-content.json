@@ -133,7 +133,7 @@
       "validate":"Supported",
       "mutate":"Preserved",
       "remove":"NotApplicable",
-      "api":"EmailSmime.Sign / Verify",
+      "api":"EmailDocument.Security.Sign / Verify",
       "limitation":"Email owns MIME serialization; an explicit IOfficeSecurityProvider owns CMS and certificate policy.",
       "unsupportedOperations":[]
     },
@@ -148,7 +148,7 @@
       "validate":"Supported",
       "mutate":"Preserved",
       "remove":"NotApplicable",
-      "api":"EmailSmime.Verify",
+      "api":"EmailDocument.Security.Verify",
       "limitation":"Protected MSG/TNEF content can be inspected and verified after parsing; outbound signing creates RFC 5322/MIME bytes, not MSG or TNEF containers.",
       "unsupportedOperations":[{"operation":"Create","disposition":"IntentionalBoundary","rationale":"Outbound signing intentionally creates RFC 5322/MIME rather than MSG or TNEF containers."}]
     },
@@ -163,7 +163,7 @@
       "validate":"NotApplicable",
       "mutate":"Preserved",
       "remove":"NotApplicable",
-      "api":"EmailSmime.Encrypt / Decrypt / SignAndEncrypt",
+      "api":"EmailDocument.Security.Encrypt / Decrypt / SignAndEncrypt",
       "limitation":"Certificate-recipient CMS encryption is provider-backed; protected source pass-through remains available without the provider.",
       "unsupportedOperations":[]
     },
@@ -178,7 +178,7 @@
       "validate":"NotApplicable",
       "mutate":"Preserved",
       "remove":"NotApplicable",
-      "api":"EmailSmime.Decrypt",
+      "api":"EmailDocument.Security.Decrypt",
       "limitation":"Protected MSG/TNEF content can be inspected and decrypted after parsing; outbound encryption creates RFC 5322/MIME bytes, not MSG or TNEF containers.",
       "unsupportedOperations":[{"operation":"Create","disposition":"IntentionalBoundary","rationale":"Outbound encryption intentionally creates RFC 5322/MIME rather than MSG or TNEF containers."}]
     },
@@ -268,7 +268,7 @@
       "validate":"NotApplicable",
       "mutate":"Blocked",
       "remove":"NotSupported",
-      "api":"EmailStoreSession.IsPstPasswordProtected",
+      "api":"EmailStore.IsPstPasswordProtected",
       "limitation":"PST password protection is a checksum-based access deterrent, not cryptographic encryption.",
       "unsupportedOperations":[{"operation":"Create","disposition":"IntentionalBoundary","rationale":"PST access-deterrence authoring is outside the protected-content writer contract."},{"operation":"Remove","disposition":"IntentionalBoundary","rationale":"PST access-deterrence removal is outside the protected-content writer contract."}]
     },

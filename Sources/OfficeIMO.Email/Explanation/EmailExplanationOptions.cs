@@ -2,7 +2,7 @@ using OfficeIMO.Security;
 
 namespace OfficeIMO.Email;
 
-/// <summary>Optional inputs and limits of <see cref="EmailExplainer"/>.</summary>
+/// <summary>Optional inputs and limits of <see cref="EmailDocument.ExplainAsync"/>.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class EmailExplanationOptions {
     /// <summary>
@@ -33,7 +33,7 @@ public sealed class EmailExplanationOptions {
     public int MaxAuthenticationHeaders { get; set; } = 50;
 
     /// <summary>Maximum characters of an HTML or plain-text body checked. A longer body is not checked.</summary>
-    public int MaxBodyChars { get; set; } = 1000000;
+    public int MaxBodyCharacters { get; set; } = 1000000;
 
     /// <summary>Maximum links checked in each body.</summary>
     public int MaxLinks { get; set; } = 1000;
@@ -56,7 +56,7 @@ public sealed class EmailExplanationOptions {
         if (SlowHopThreshold <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(SlowHopThreshold));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDeliveryHops);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAuthenticationHeaders);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxBodyChars);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxBodyCharacters);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxLinks);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAttachments);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAttachmentBytes);

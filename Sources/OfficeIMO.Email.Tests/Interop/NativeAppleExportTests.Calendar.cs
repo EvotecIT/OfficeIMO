@@ -112,7 +112,7 @@ public sealed partial class NativeAppleExportTests {
         Assert.Equal(10, appointment.ReminderDeltaMinutes);
         Assert.True(appointment.ReminderIsSet);
         OutlookTimeZoneDefinition zone = Assert.IsType<OutlookTimeZoneDefinition>(appointment.RecurrenceTimeZone);
-        OutlookRecurrenceExpansionResult expanded = OutlookRecurrenceExpander.Expand(recurrence);
+        OutlookRecurrenceExpansionResult expanded = recurrence.Expand();
         Assert.False(expanded.Truncated);
         Assert.Equal(new[] { 18, 25, 1, 8 }, expanded.Occurrences.Select(value => value.Start.Day));
         Assert.All(expanded.Occurrences, value => Assert.Equal(9, value.Start.Hour));

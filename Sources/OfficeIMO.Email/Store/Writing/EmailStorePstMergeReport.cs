@@ -2,12 +2,13 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Outcome of merging multiple stores into a new Unicode PST.</summary>
 public sealed class EmailStorePstMergeReport : OfficeConversionReport {
+    internal const string DuplicatesOmitted = "EMAIL_STORE_MERGE_DUPLICATES_OMITTED";
     private readonly IReadOnlyList<OfficeDiagnostic> _fidelityDiagnostics;
 
     internal EmailStorePstMergeReport(EmailStorePstWriteReport writeReport,
         IReadOnlyList<EmailStoreMergeSourceReport> sources, int inspectedItems,
         int writtenItems, int duplicateItems, int skippedItems, int retryCount,
-        IReadOnlyList<EmailStoreDiagnostic> diagnostics, bool diagnosticsTruncated,
+        IReadOnlyList<EmailDiagnostic> diagnostics, bool diagnosticsTruncated,
         EmailStorePstVerificationReport? verification = null) {
         WriteReport = writeReport;
         Sources = sources;
@@ -22,7 +23,7 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
         var aggregate = new List<OfficeDiagnostic>();
         if (duplicateItems > 0) {
             aggregate.Add(EmailStoreFidelityProjection.Create(
-                "EMAIL_STORE_MERGE_DUPLICATES_OMITTED",
+                DuplicatesOmitted,
                 duplicateItems + " semantically duplicate source item(s) were omitted by the selected merge policy.",
                 OfficeConversionLossKind.Omission,
                 writeReport.DestinationPath));
@@ -84,7 +85,7 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
     /// <summary>Total transient source I/O retries consumed.</summary>
     public int RetryCount { get; }
     /// <summary>Bounded merge and writer diagnostics.</summary>
-    public IReadOnlyList<EmailStoreDiagnostic> NativeDiagnostics { get; }
+    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
     /// <summary>Whether additional detailed diagnostics were omitted.</summary>
     public bool DiagnosticsTruncated { get; }
     /// <summary>Whether any warning or error was reported.</summary>

@@ -6,10 +6,10 @@ internal sealed class EmailConversationGraphBuilder {
     private static readonly ISet<string> SubjectPrefixes = new HashSet<string>(
         new[] { "RE", "FW", "FWD", "AW", "SV", "VS", "WG", "TR" },
         StringComparer.OrdinalIgnoreCase);
-    private readonly EmailStoreSession _session;
+    private readonly EmailStore _session;
     private readonly EmailConversationGraphOptions _options;
     private readonly CancellationToken _cancellationToken;
-    private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
+    private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
     private readonly List<EmailConversationOrphanReply> _orphans = new List<EmailConversationOrphanReply>();
     private readonly Dictionary<string, MutableEdge> _edges =
         new Dictionary<string, MutableEdge>(StringComparer.Ordinal);
@@ -17,7 +17,7 @@ internal sealed class EmailConversationGraphBuilder {
     private bool _readIncomplete;
     private int _metadataReads;
 
-    internal EmailConversationGraphBuilder(EmailStoreSession session,
+    internal EmailConversationGraphBuilder(EmailStore session,
         EmailConversationGraphOptions options, CancellationToken cancellationToken) {
         _session = session;
         _options = options;
@@ -56,14 +56,14 @@ internal sealed class EmailConversationGraphBuilder {
         EmailConversation[] conversations = BuildConversations(states, edges);
 
         if (itemLimitReached) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_CONVERSATION_ITEM_LIMIT",
                 string.Concat("At least one item was omitted after MaxItems=",
                     _options.MaxItems.ToString(CultureInfo.InvariantCulture), "."),
                 OfficeDiagnosticSeverity.Warning));
         }
         if (_edgeLimitReached) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_CONVERSATION_EDGE_LIMIT",
                 string.Concat("Additional links were omitted after MaxEdges=",
                     _options.MaxEdges.ToString(CultureInfo.InvariantCulture), "."),
@@ -78,13 +78,7 @@ internal sealed class EmailConversationGraphBuilder {
 
     private List<EmailStoreItemReference> EnumerateReferences(out bool itemLimitReached) {
         int probeLimit = _options.MaxItems == int.MaxValue ? int.MaxValue : _options.MaxItems + 1;
-        var enumeration = new EmailStoreEnumerationOptions {
-            FolderId = _options.FolderId,
-            IncludeDescendants = _options.IncludeDescendants,
-            IncludeAssociatedItems = _options.IncludeAssociatedItems,
-            IncludeOrphanedItems = _options.IncludeOrphanedItems,
-            MaxItems = probeLimit
-        };
+        var enumeration = _options.Scope.ToEnumeration(probeLimit);
         List<EmailStoreItemReference> references = _session
             .EnumerateItems(enumeration, _cancellationToken)
             .Take(probeLimit)
@@ -99,7 +93,7 @@ internal sealed class EmailConversationGraphBuilder {
         try {
             fallback = _session.ReadSummary(reference, _cancellationToken);
         } catch (Exception exception) when (CanContinue(exception)) {
-            if (!_options.ContinueOnItemError) throw;
+            if (!_options.ContinueOnError) throw;
             _readIncomplete = true;
             _diagnostics.Add(ReadDiagnostic(reference, exception, "summary"));
             fallback = new EmailStoreItemSummary(new EmailDocument(), null, null);
@@ -109,14 +103,14 @@ internal sealed class EmailConversationGraphBuilder {
         try {
             var readOptions = new EmailStoreItemReadOptions {
                 Parts = EmailStoreItemReadParts.Metadata,
-                MaxDecodedPropertyBytes = _options.MaxDecodedPropertyBytesPerItem,
-                DecodedPropertyLimitName = nameof(_options.MaxDecodedPropertyBytesPerItem)
+                MaxDecodedPropertyBytes = _options.MaxDecodedPropertyBytes,
+                DecodedPropertyLimitName = nameof(_options.MaxDecodedPropertyBytes)
             };
             EmailStoreItem item = _session.ReadItem(reference, readOptions, _cancellationToken);
             _metadataReads++;
             summary = EmailStoreItemSummary.FromMetadata(item.Document, fallback);
         } catch (Exception exception) when (CanContinue(exception)) {
-            if (!_options.ContinueOnItemError) throw;
+            if (!_options.ContinueOnError) throw;
             _readIncomplete = true;
             _diagnostics.Add(ReadDiagnostic(reference, exception, "metadata"));
         }
@@ -126,7 +120,7 @@ internal sealed class EmailConversationGraphBuilder {
             summary.InternetReferences, _options.MaxReferencesPerItem, out referencesTruncated);
         if (referencesTruncated) {
             _readIncomplete = true;
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_CONVERSATION_REFERENCE_LIMIT",
                 string.Concat("References exceeded MaxReferencesPerItem=",
                     _options.MaxReferencesPerItem.ToString(CultureInfo.InvariantCulture), "."),
@@ -218,7 +212,7 @@ internal sealed class EmailConversationGraphBuilder {
                 distinct[0].HasStrongEvidence = true;
                 child.HasStrongEvidence = true;
             } else if (distinct.Count > 1) {
-                _diagnostics.Add(new EmailStoreDiagnostic(
+                _diagnostics.Add(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_CONVERSATION_INDEX_PARENT_AMBIGUOUS",
                     "Multiple items published the exact parent conversation index; no parent was guessed.",
                     OfficeDiagnosticSeverity.Warning,
@@ -312,7 +306,7 @@ internal sealed class EmailConversationGraphBuilder {
     private string? ValidConversationIndex(byte[]? value, string location) {
         if (value == null || value.Length == 0) return null;
         if (value.Length < 22 || (value.Length - 22) % 5 != 0) {
-            _diagnostics.Add(new EmailStoreDiagnostic(
+            _diagnostics.Add(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_CONVERSATION_INDEX_INVALID",
                 "ConversationIndex must contain a 22-byte root followed by zero or more 5-byte child blocks.",
                 OfficeDiagnosticSeverity.Warning,
@@ -408,11 +402,11 @@ internal sealed class EmailConversationGraphBuilder {
         : BitConverter.ToString(value).Replace("-", string.Empty);
 
     private bool CanContinue(Exception exception) =>
-        _options.ContinueOnItemError && (exception is InvalidDataException ||
+        _options.ContinueOnError && (exception is InvalidDataException ||
             exception is NotSupportedException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore });
 
-    private static EmailStoreDiagnostic ReadDiagnostic(EmailStoreItemReference reference,
-        Exception exception, string part) => new EmailStoreDiagnostic(
+    private static EmailDiagnostic ReadDiagnostic(EmailStoreItemReference reference,
+        Exception exception, string part) => EmailDiagnostic.ForStore(
         "EMAIL_STORE_CONVERSATION_ITEM_READ",
         string.Concat("Conversation graph could not read item ", part, ": ", exception.Message),
         OfficeDiagnosticSeverity.Error,

@@ -732,7 +732,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ApplyFixedAncestorLegacyClips(visuals);
         ApplyViewportOverflow(visuals, width, height);
         var page = new HtmlRenderPage(1, width, height, OrderPageFloatPaint(visuals), fonts: _fonts);
-        return new HtmlRenderDocument(HtmlRenderMode.Continuous, new[] { page }, _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
+        return new HtmlRenderDocument(HtmlRenderMode.Continuous, ProjectPaintEffects(new[] { page }), _diagnostics, _fonts, _metadata, _bookmarkDefinitions);
     }
 
     private void ExpandContinuousSurfaceForRootPositionedContent(

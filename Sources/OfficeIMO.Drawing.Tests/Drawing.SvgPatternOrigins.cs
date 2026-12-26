@@ -91,6 +91,10 @@ public sealed class DrawingSvgPatternOriginsTests {
     [InlineData("<rect width='20' height='20' fill='url(#outer)' filter='url(#blur)'/>", 0)]
     // One copy of the fill fits the budget and the nine of a blur do not.
     [InlineData("<rect width='80' height='80' fill='url(#outer)' filter='url(#blur)'/>", 1)]
+    // A mask is painted once, whatever the filter does.
+    [InlineData("<rect width='80' height='80' fill='red' mask='url(#tiled)' filter='url(#blur)'/>", 0)]
+    [InlineData("<rect width='80' height='80' fill='red' mask='url(#tiledPage)' filter='url(#blur)'/>", 0)]
+    [InlineData("<g mask='url(#tiledPage)' filter='url(#blur)'><rect width='80' height='80' fill='red'/></g>", 0)]
     public void BlurChargesEveryCopyOfNestedPatternTiles(string shape, int expectedUnsupported) {
         Assert.True(OfficeSvgDrawingReader.TryRead(NestedPatternSvg(shape, height: 100), null, out var drawing, out int unsupported));
         Assert.Equal(expectedUnsupported, unsupported);
@@ -106,5 +110,7 @@ public sealed class DrawingSvgPatternOriginsTests {
         + "<pattern id='middle' patternUnits='userSpaceOnUse' width='10' height='10'><rect width='10' height='10' fill='url(#inner)'/></pattern>"
         + "<pattern id='deep' patternUnits='userSpaceOnUse' width='100' height='100'><rect width='100' height='100' fill='url(#middle)'/></pattern>"
         + "<filter id='blur' filterUnits='userSpaceOnUse' width='100' height='100'><feGaussianBlur stdDeviation='1'/></filter>"
+        + "<mask id='tiled' mask-type='alpha'><rect width='80' height='80' fill='url(#outer)'/></mask>"
+        + "<mask id='tiledPage' mask-type='alpha' maskUnits='userSpaceOnUse' x='0' y='0' width='80' height='80'><rect width='80' height='80' fill='url(#outer)'/></mask>"
         + "</defs>" + shapes + "</svg>");
 }

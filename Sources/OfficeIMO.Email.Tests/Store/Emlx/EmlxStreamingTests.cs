@@ -14,8 +14,8 @@ public sealed class EmlxStreamingTests {
         input.Write(prefix, 0, prefix.Length);
         input.Write(bytes, 0, bytes.Length);
         input.Position = 2;
-        using (EmailStoreSession session = snapshot ? EmailStoreSession.OpenSnapshot(input, "mutable.emlx") :
-            EmailStoreSession.Open(input, "mutable.emlx")) {
+        using (EmailStore session = snapshot ? EmailStore.OpenSnapshot(input, "mutable.emlx") :
+            EmailStore.Open(input, "mutable.emlx")) {
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
             Assert.Equal("Original", session.ReadSummary(reference).Subject);
             Assert.Equal("Original", session.ReadItem(reference).Document.Subject);
@@ -55,7 +55,7 @@ public sealed class EmlxStreamingTests {
             new EmailStoreEmlxWriter().Write(Document(expected), path).ThrowIfLoss();
             IEmailContentSource source;
             Stream outstanding;
-            using (EmailStoreSession session = EmailStoreSession.Open(directory ? root : path)) {
+            using (EmailStore session = EmailStore.Open(directory ? root : path)) {
                 EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()),
                     new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
                 EmailAttachment attachment = Assert.Single(item.Document.Attachments);
@@ -68,7 +68,7 @@ public sealed class EmlxStreamingTests {
                 Assert.Equal(expected, content.ToArray());
                 using var rewritten = new MemoryStream();
                 new EmailStoreEmlxWriter().Write(item.Document, rewritten).ThrowIfLoss();
-                Assert.Equal(expected, new EmailStoreReader().Read(rewritten, "rewritten.emlx")
+                Assert.Equal(expected, EmailStore.ReadAll(rewritten, "rewritten.emlx")
                     .Store.Folders.Single().Items.Single().Document.Attachments.Single().Content);
             }
             Assert.Throws<ObjectDisposedException>(() => source.OpenRead());
@@ -81,7 +81,7 @@ public sealed class EmlxStreamingTests {
     public void RepeatedStreamingReadsCannotAccumulateUnboundedTemporaryAttachments() {
         byte[] bytes = new EmailStoreEmlxWriter().ToBytes(Document(new byte[16]));
         using var input = new MemoryStream(bytes);
-        using EmailStoreSession session = EmailStoreSession.Open(input, "bounded.emlx",
+        using EmailStore session = EmailStore.Open(input, "bounded.emlx",
             new EmailStoreReaderOptions { MaxAttachmentBytes = 16, MaxTotalAttachmentBytes = 16 });
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         var options = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
@@ -114,7 +114,7 @@ public sealed class EmlxStreamingTests {
             } else {
                 EmailSaveReport result = await new EmailStoreEmlxWriter().WriteAsync(document, path, cancellation.Token);
                 result.ThrowIfLoss();
-                Assert.Equal(new byte[] { 1, 2, 3, 4 }, new EmailStoreReader().Read(path)
+                Assert.Equal(new byte[] { 1, 2, 3, 4 }, EmailStore.ReadAll(path)
                     .Store.Folders.Single().Items.Single().Document.Attachments.Single().Content);
             }
             Assert.Equal(1, source.OpenCount);

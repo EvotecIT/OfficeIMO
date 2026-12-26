@@ -64,10 +64,12 @@ internal sealed partial class StudioNativeDocument {
     }
 
     private static PdfComplianceProfile ProfileOf(string standard) => standard switch {
+        "pdfa1b" => PdfComplianceProfile.PdfA1B, "pdfa1a" => PdfComplianceProfile.PdfA1A,
         "pdfa2b" => PdfComplianceProfile.PdfA2B, "pdfa2u" => PdfComplianceProfile.PdfA2U, "pdfa2a" => PdfComplianceProfile.PdfA2A,
         "pdfa3b" => PdfComplianceProfile.PdfA3B, "pdfa3u" => PdfComplianceProfile.PdfA3U, "pdfa3a" => PdfComplianceProfile.PdfA3A,
         "pdfa4" => PdfComplianceProfile.PdfA4, "pdfua1" => PdfComplianceProfile.PdfUa1, "pdfua2" => PdfComplianceProfile.PdfUa2,
-        "pdfx1a" => PdfComplianceProfile.PdfX1A2003, "pdfx4" => PdfComplianceProfile.PdfX4,
+        "pdfx1a" => PdfComplianceProfile.PdfX1A2003, "pdfx3" => PdfComplianceProfile.PdfX3,
+        "pdfx4" => PdfComplianceProfile.PdfX4, "pdfx6" => PdfComplianceProfile.PdfX6,
         _ => throw new ArgumentException($"“{standard}” isn't a standard OfficeIMO checks.", nameof(standard))
     };
 

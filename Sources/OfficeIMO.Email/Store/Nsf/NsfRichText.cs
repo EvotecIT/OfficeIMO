@@ -333,7 +333,7 @@ internal sealed class NsfRichText {
     private void CheckLength() {
         long length = 2L * (_text.Length + (long)_html.Length) + _imageBytes + (_image?.Length ?? 0);
         if (length > _maximumLength)
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), length, _maximumLength);
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes), length, _maximumLength);
     }
 
     private static string EscapeAttribute(string value) =>

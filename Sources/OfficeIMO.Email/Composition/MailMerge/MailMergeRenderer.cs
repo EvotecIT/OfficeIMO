@@ -77,8 +77,8 @@ internal sealed class MailMergeRenderer : IDisposable {
                     AddResult(malformed.Text, EmailMailMergeFieldStatus.MalformedField, null, MailMergeTemplateFindings.MalformedMessage(malformed.Text));
                     break;
             }
-            if (output.Length > _options.MaxBodyChars)
-                throw EmailLimit.Exceeded(nameof(EmailMailMergeOptions.MaxBodyChars), output.Length, _options.MaxBodyChars);
+            if (output.Length > _options.MaxBodyCharacters)
+                throw EmailLimit.Exceeded(nameof(EmailMailMergeOptions.MaxBodyCharacters), output.Length, _options.MaxBodyCharacters);
         }
     }
 
@@ -132,11 +132,11 @@ internal sealed class MailMergeRenderer : IDisposable {
     private RowSource GetRows(string name, object value) {
         if (_rows.TryGetValue(value, out RowSource? rows)) return rows;
         if (value is EmailMailMergeRecord || value is IDictionary || value is IEnumerable<KeyValuePair<string, object?>>) {
-            rows = new RowSource(new[] { value }, _options.MaxBodyChars);
+            rows = new RowSource(new[] { value }, _options.MaxBodyCharacters);
         } else {
             if (!OfficeTemplateScope.TryGetEnumerable(value, out IEnumerable? items))
                 throw new InvalidDataException("Repeated section '" + name + "' requires a list value.");
-            rows = new RowSource(items!, _options.MaxBodyChars);
+            rows = new RowSource(items!, _options.MaxBodyCharacters);
         }
         _rows.Add(value, rows);
         return rows;
@@ -352,7 +352,7 @@ internal sealed class MailMergeRenderer : IDisposable {
                     Dispose();
                     break;
                 }
-                if (_read.Count >= _limit) throw EmailLimit.Exceeded(nameof(EmailMailMergeOptions.MaxBodyChars), _read.Count + 1L, _limit);
+                if (_read.Count >= _limit) throw EmailLimit.Exceeded(nameof(EmailMailMergeOptions.MaxBodyCharacters), _read.Count + 1L, _limit);
                 _read.Add(_source.Current);
             }
             row = index < _read.Count ? _read[index] : null;

@@ -2,6 +2,7 @@ namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeImageMetadata {
     private static byte[] RemoveTiffProfiles(byte[] input, OfficeImageMetadataProfileKinds kinds, CancellationToken token, out OfficeImageMetadataProfileKinds present, long additionallyRetainedBytes = 0L) {
+        ThrowIfBigTiff(input);
         // Work from the last page to the first so every rewritten next-IFD link points at its final page.
         if (!OfficeTiffStructureValidator.TryValidate(input, 0, input.Length, token)) throw new FormatException("TIFF metadata is structurally invalid.");
         bool little = input[0] == 73; var pages = new List<int>(); var seen = new HashSet<int>(); int at = checked((int)OfficeExifProfileCodec.Read(input, 4, 4, little));

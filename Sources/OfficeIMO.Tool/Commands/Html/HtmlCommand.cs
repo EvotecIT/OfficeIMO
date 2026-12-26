@@ -285,11 +285,7 @@ claim conformance without passing external validator evidence.
     }
 
     private static HtmlDiagnostic MapMhtmlDiagnostic(EmailDiagnostic diagnostic) {
-        var details = new List<string> {
-            "disposition=" + diagnostic.Disposition,
-            "dataLossRisk=" + diagnostic.DataLossRisk,
-            "retryable=" + diagnostic.IsRetryable.ToString().ToLowerInvariant()
-        };
+        var details = new List<string>();
         if (!string.IsNullOrWhiteSpace(diagnostic.Operation)) details.Add("operation=" + diagnostic.Operation);
         if (diagnostic.ByteOffset.HasValue) details.Add("byteOffset=" + diagnostic.ByteOffset.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (!string.IsNullOrWhiteSpace(diagnostic.LimitName)) details.Add("limit=" + diagnostic.LimitName);
@@ -297,25 +293,16 @@ claim conformance without passing external validator evidence.
         if (diagnostic.MaximumValue.HasValue) details.Add("maximum=" + diagnostic.MaximumValue.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (!string.IsNullOrWhiteSpace(diagnostic.SuggestedAction)) details.Add("suggestedAction=" + diagnostic.SuggestedAction);
 
-        OfficeDiagnosticSeverity severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
-            ? OfficeDiagnosticSeverity.Error
-            : diagnostic.Severity == OfficeDiagnosticSeverity.Warning
-                ? OfficeDiagnosticSeverity.Warning
-                : OfficeDiagnosticSeverity.Information;
-        OfficeConversionLossKind lossKind = severity == OfficeDiagnosticSeverity.Error
-            ? OfficeConversionLossKind.Failure
-            : diagnostic.DataLossRisk == EmailDataLossRisk.Confirmed
-                ? OfficeConversionLossKind.Omission
-                : severity == OfficeDiagnosticSeverity.Warning || diagnostic.DataLossRisk != EmailDataLossRisk.None
-                    ? OfficeConversionLossKind.Approximation
-                    : OfficeConversionLossKind.None;
+        // A warning about the archive can always mean that a part of the page is not shown as it was saved.
+        OfficeConversionLossKind lossKind = diagnostic.LossKind == OfficeConversionLossKind.None &&
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning ? OfficeConversionLossKind.Approximation : diagnostic.LossKind;
         return new HtmlDiagnostic(
             "OfficeIMO.Mhtml",
             diagnostic.Code,
             diagnostic.Message,
-            severity,
+            diagnostic.Severity,
             diagnostic.Location ?? "mhtml:document",
-            string.Join("; ", details),
+            details.Count == 0 ? null : string.Join("; ", details),
             lossKind,
             sourceLocation: null,
             targetAddress: "html:input");

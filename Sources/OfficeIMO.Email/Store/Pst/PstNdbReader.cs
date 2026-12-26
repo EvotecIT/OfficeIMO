@@ -60,7 +60,7 @@ internal sealed partial class PstNdbReader {
     // limitName is the option that set maximumBytes, named when the tree exceeds it.
     internal PstDataTree ReadDataTree(ulong bid, long maximumBytes,
         CancellationToken cancellationToken = default,
-        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
+        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes)) {
         if ((bid & 0x02) == 0) {
             byte[] single = ReadSingleBlock(bid, maximumBytes, cancellationToken, limitName);
             return new PstDataTree(new[] { single }, single.Length);
@@ -77,7 +77,7 @@ internal sealed partial class PstNdbReader {
     /// <summary>Opens a bounded, block-on-demand view of a data tree for Heap-on-Node parsing.</summary>
     internal PstDataTree OpenDataTree(ulong bid, long maximumBytes,
         CancellationToken cancellationToken = default,
-        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
+        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes)) {
         if ((bid & 0x02) == 0) return ReadDataTree(bid, maximumBytes, cancellationToken, limitName);
         int cacheCapacity = Math.Max(4, Math.Min(64, _options.MaxCachedBTreePages));
         return new PstDataTree(
@@ -87,7 +87,7 @@ internal sealed partial class PstNdbReader {
     /// <summary>Streams decoded leaf blocks from a data tree without retaining the complete payload.</summary>
     internal IEnumerable<byte[]> EnumerateDataBlocks(ulong bid, long maximumBytes,
         CancellationToken cancellationToken = default,
-        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
+        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes)) {
         if ((bid & 0x02) == 0) {
             yield return ReadSingleBlock(bid, maximumBytes, cancellationToken, limitName);
             yield break;

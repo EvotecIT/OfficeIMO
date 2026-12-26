@@ -19,9 +19,9 @@ public enum EmailStoreMaintenanceAction {
 /// <summary>One explainable recommendation in a read-only maintenance plan.</summary>
 public sealed class EmailStoreMaintenanceRecommendation {
     internal EmailStoreMaintenanceRecommendation(EmailStoreMaintenanceAction action, string reason,
-        bool executableByOfficeImo, EmailDataLossRisk dataLossRisk) {
+        bool executableByOfficeImo, OfficeConversionLossKind lossKind) {
         Action = action; Reason = reason; ExecutableByOfficeImo = executableByOfficeImo;
-        DataLossRisk = dataLossRisk;
+        LossKind = lossKind;
     }
     /// <summary>Proposed action.</summary>
     public EmailStoreMaintenanceAction Action { get; }
@@ -29,8 +29,8 @@ public sealed class EmailStoreMaintenanceRecommendation {
     public string Reason { get; }
     /// <summary>Whether OfficeIMO has a plan-and-verify execution path for this action.</summary>
     public bool ExecutableByOfficeImo { get; }
-    /// <summary>Potential data-loss classification if the recommendation is followed.</summary>
-    public EmailDataLossRisk DataLossRisk { get; }
+    /// <summary>What following the recommendation can do to the content.</summary>
+    public OfficeConversionLossKind LossKind { get; }
 }
 
 /// <summary>Read-only maintenance decision bound to one complete source fingerprint.</summary>

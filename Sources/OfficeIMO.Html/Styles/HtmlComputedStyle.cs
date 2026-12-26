@@ -14,6 +14,8 @@ public sealed class HtmlComputedStyle {
     private readonly HashSet<string> _originRevertedProperties;
     private readonly HashSet<string> _specifiedProperties;
     // The bolder or lighter keyword behind an absolute font-weight, which depends on the parent.
+    /// <summary>Authored declarations the style engine dropped, for the conversion report.</summary>
+    internal IReadOnlyList<KeyValuePair<string, string>>? IgnoredDeclarations { get; set; }
     private HtmlRelativeFontKeywords _relativeFont;
     private readonly Dictionary<string, HtmlCssCascadePriority> _cascadePriorities;
     private readonly IReadOnlyDictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace> _cascadeTraces;
@@ -276,7 +278,10 @@ public sealed class HtmlComputedStyle {
             properties["font-stretch"] = HtmlComputedStyleEngine.ResolveRelativeFontStretch(_relativeFont.Stretch, parent._properties);
         }
         return new HtmlComputedStyle(properties, inherited, _resetProperties, _originRevertedProperties,
-            _specifiedProperties, priorities, cascadeTraces: null) { _relativeFont = _relativeFont };
+            _specifiedProperties, priorities, cascadeTraces: null) {
+            _relativeFont = _relativeFont,
+            IgnoredDeclarations = IgnoredDeclarations
+        };
     }
 
     internal HtmlComputedStyle WithMappedProperties(
@@ -309,6 +314,7 @@ public sealed class HtmlComputedStyle {
         style.ResolvedFontSizePoints = ResolvedFontSizePoints;
         style.FontSizeContext = FontSizeContext;
         style._relativeFont = _relativeFont;
+        style.IgnoredDeclarations = IgnoredDeclarations;
         return style;
     }
 
@@ -399,6 +405,7 @@ internal readonly struct HtmlCssCascadePriority : IEquatable<HtmlCssCascadePrior
     // Compares two of an element's own declarations, an explicit inherit among them, by cascade order.
     internal bool OutranksOrEqualsAsDeclaration(HtmlCssCascadePriority existing) {
         if (Important != existing.Important) return Important;
+        if (Important && CascadeLayerOrder.IsShadowTree(LayerOrder) != CascadeLayerOrder.IsShadowTree(existing.LayerOrder)) return CascadeLayerOrder.IsShadowTree(LayerOrder);
         if (Important && Inline != existing.Inline) return Inline;
         if ((LayerOrder != null) != (existing.LayerOrder != null)) {
             return Important ? LayerOrder != null : LayerOrder == null;

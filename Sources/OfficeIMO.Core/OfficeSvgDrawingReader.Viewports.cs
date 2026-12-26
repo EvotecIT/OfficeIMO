@@ -161,7 +161,9 @@ public static partial class OfficeSvgDrawingReader {
             ref unsupported,
             out OfficeBlendMode blendMode,
             out OfficeDrawingSoftMask? softMask,
+            out bool objectMask,
             out SvgFilterEffect? filterEffect);
+        if (objectMask) unsupported++;
         if (softMask != null && !references.TryChargeIntermediateSurface(width, height, 3)) {
             references.RestoreSurfaceBudget(viewportBudget);
             return false;
@@ -202,7 +204,7 @@ public static partial class OfficeSvgDrawingReader {
         clipped.AddClippedDrawing(viewport, 0D, 0D, OfficeClipPath.Rectangle(width, height));
         OfficeDrawing content = clipped;
         if (hasEffects) {
-            TryApplySvgFilter(content, filterEffect, references, chargedTiles, OfficeTransform.Identity, maximumElements,
+            TryApplySvgFilter(content, filterEffect, references, references.NestedPatternTiles - chargedTiles, OfficeTransform.Identity, maximumElements,
                 ref visited, ref unsupported, out content);
         }
         drawing.AddEffectDrawing(

@@ -5,7 +5,7 @@ internal static partial class PdfStructTreeRootDictionaryBuilder {
         return "<< /Type /StructTreeRoot /K [] /RoleMap << >> >>\n";
     }
 
-    internal static string BuildStructTreeRootDictionary(IReadOnlyList<int> childElementIds, int parentTreeId, int parentTreeNextKey, IEnumerable<string>? structureTypes = null, int? idTreeId = null, int? namespaceId = null) {
+    internal static string BuildStructTreeRootDictionary(IReadOnlyList<int> childElementIds, int parentTreeId, int parentTreeNextKey, IEnumerable<string>? structureTypes = null, int? idTreeId = null, int? namespaceId = null, bool pdf14Types = false) {
         Guard.NotNull(childElementIds, nameof(childElementIds));
         if (parentTreeNextKey < 0) {
             throw new ArgumentOutOfRangeException(nameof(parentTreeNextKey), parentTreeNextKey, "PDF parent-tree next key must be non-negative.");
@@ -31,14 +31,21 @@ internal static partial class PdfStructTreeRootDictionaryBuilder {
             sb.Append(']');
         }
         sb.Append(" /RoleMap <<");
-        foreach (string role in (structureTypes ?? Enumerable.Empty<string>())
-            .Where(role => role == "H7" || role == "H8" || role == "H9")
-            .Distinct(StringComparer.Ordinal).OrderBy(role => role, StringComparer.Ordinal)) {
-            sb.Append(" /").Append(role).Append(" /H6");
+        foreach (string type in (structureTypes ?? Enumerable.Empty<string>()).Distinct(StringComparer.Ordinal).OrderBy(type => type, StringComparer.Ordinal)) {
+            if (StandardRole(type, pdf14Types) is string role) sb.Append(" /").Append(type).Append(" /").Append(role);
         }
         sb.Append(" >> >>\n");
         return sb.ToString();
     }
+
+    /// <summary>The standard type that a structure type maps to, or null when the type is itself a standard one.</summary>
+    private static string? StandardRole(string type, bool pdf14Types) => type switch {
+        "H7" or "H8" or "H9" => "H6",
+        // PDF 1.5 added these types, so files of an earlier version map them to those PDF 1.4 defines.
+        "THead" or "TBody" or "TFoot" when pdf14Types => "NonStruct",
+        "Annot" or "Ruby" or "RB" or "RT" or "RP" or "Warichu" or "WT" or "WP" when pdf14Types => "Span",
+        _ => null
+    };
 
     internal static string BuildDocumentStructElement(int structTreeRootId, IReadOnlyList<int> childElementIds, string? language = null) {
         Guard.NotNull(childElementIds, nameof(childElementIds));

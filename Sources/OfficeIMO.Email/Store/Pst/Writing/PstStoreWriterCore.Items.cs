@@ -165,11 +165,9 @@ internal sealed partial class PstStoreWriterCore {
             }
         }
         if (omitted) {
-            Report(new EmailStoreDiagnostic("EMAIL_STORE_PST_RECIPIENT_COLUMNS_OMITTED",
-                "Some recipient properties exceeded the PST recipient table's 255-column limit.",
-                OfficeDiagnosticSeverity.Warning, location, operation: "write",
-                byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
-                EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Confirmed, suggestedAction: null));
+            Report(EmailDiagnostic.ForStore("EMAIL_STORE_PST_RECIPIENT_COLUMNS_OMITTED",
+                "Some recipient properties exceeded the PST recipient table's 255-column limit.", OfficeDiagnosticSeverity.Warning, location,
+                OfficeConversionLossKind.Omission, operation: "write"));
         }
         // Messages of one source add the same properties, so the last layout usually fits the next message.
         if (_recipientLayout == null || !_recipientLayoutTags.SetEquals(tags)) {
@@ -199,7 +197,7 @@ internal sealed partial class PstStoreWriterCore {
 
         if (method == 5 && attachment.EmbeddedDocument != null) {
             if (parentDepth >= _options.MaxNestedMessageDepth) {
-                Report(new EmailStoreDiagnostic(
+                Report(EmailDiagnostic.ForStore(
                     "EMAIL_STORE_PST_WRITE_EMBEDDED_DEPTH_LIMIT",
                     "An embedded item could not be written because the configured nesting limit was reached.",
                     OfficeDiagnosticSeverity.Error,
@@ -215,7 +213,7 @@ internal sealed partial class PstStoreWriterCore {
                 builder.Set(MapiKnownProperties.PidTag.AttachData, MapiPropertyType.Object, null);
             }
         } else if (method == 5) {
-            Report(new EmailStoreDiagnostic(
+            Report(EmailDiagnostic.ForStore(
                 "EMAIL_STORE_PST_WRITE_EMBEDDED_CONTENT_UNAVAILABLE",
                 "An embedded attachment has no projected embedded item and was retained as metadata only.",
                 OfficeDiagnosticSeverity.Error,
@@ -229,19 +227,10 @@ internal sealed partial class PstStoreWriterCore {
                     new PstWriterObjectReference(contentNid, contentLength);
                 builder.Set(MapiKnownProperties.PidTag.AttachData, MapiPropertyType.Object, null);
             } else if (attachment.StructuredStorageStreams.Count > 0) {
-                Report(new EmailStoreDiagnostic(
-                    "EMAIL_STORE_PST_WRITE_STRUCTURED_STORAGE_OMITTED",
+                Report(EmailDiagnostic.ForStore("EMAIL_STORE_PST_WRITE_STRUCTURED_STORAGE_OMITTED",
                     "Structured-storage attachment streams require an original compound payload and were retained as metadata only.",
-                    OfficeDiagnosticSeverity.Error,
-                    string.Concat("attachment/0x", attachmentNid.ToString("X8", CultureInfo.InvariantCulture)),
-                    operation: "write",
-                    byteOffset: null,
-                    limitName: null,
-                    actualValue: null,
-                    maximumValue: null,
-                    disposition: EmailDiagnosticDisposition.Skipped,
-                    dataLossRisk: EmailDataLossRisk.Confirmed,
-                    suggestedAction: null));
+                    OfficeDiagnosticSeverity.Error, string.Concat("attachment/0x", attachmentNid.ToString("X8", CultureInfo.InvariantCulture)),
+                    OfficeConversionLossKind.Omission, operation: "write"));
             }
         } else if (TryWriteAttachmentPayload(attachment, out ulong contentBid,
             out contentLength, cancellationToken)) {
@@ -250,19 +239,10 @@ internal sealed partial class PstStoreWriterCore {
                 new PstWriterValueReference(contentNid, contentBid, contentLength);
             builder.Set(MapiKnownProperties.PidTag.AttachData, Array.Empty<byte>());
         } else if (attachment.Length > 0) {
-            Report(new EmailStoreDiagnostic(
-                "EMAIL_STORE_PST_WRITE_ATTACHMENT_CONTENT_UNAVAILABLE",
-                "Attachment content was unavailable and only its metadata could be written.",
-                OfficeDiagnosticSeverity.Error,
-                string.Concat("attachment/0x", attachmentNid.ToString("X8", CultureInfo.InvariantCulture)),
-                operation: "write",
-                byteOffset: null,
-                limitName: null,
-                actualValue: null,
-                maximumValue: null,
-                disposition: EmailDiagnosticDisposition.Skipped,
-                dataLossRisk: EmailDataLossRisk.Confirmed,
-                suggestedAction: null));
+            Report(EmailDiagnostic.ForStore("EMAIL_STORE_PST_WRITE_ATTACHMENT_CONTENT_UNAVAILABLE",
+                "Attachment content was unavailable and only its metadata could be written.", OfficeDiagnosticSeverity.Error,
+                string.Concat("attachment/0x", attachmentNid.ToString("X8", CultureInfo.InvariantCulture)), OfficeConversionLossKind.Omission,
+                operation: "write"));
         }
         builder.Set(MapiKnownProperties.PidTag.AttachSize, 0);
         TranslateDiagnostics(diagnostics);
@@ -332,16 +312,7 @@ internal sealed partial class PstStoreWriterCore {
 
     private void TranslateDiagnostics(IEnumerable<EmailDiagnostic> diagnostics) {
         foreach (EmailDiagnostic diagnostic in diagnostics) {
-            Report(new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message,
-                diagnostic.Severity == OfficeDiagnosticSeverity.Error
-                    ? OfficeDiagnosticSeverity.Error
-                    : diagnostic.Severity == OfficeDiagnosticSeverity.Information
-                        ? OfficeDiagnosticSeverity.Information
-                        : OfficeDiagnosticSeverity.Warning,
-                diagnostic.Location, diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue,
-                diagnostic.MaximumValue, diagnostic.Disposition,
-                diagnostic.LossKind == OfficeConversionLossKind.Omission ? EmailDataLossRisk.Confirmed : diagnostic.DataLossRisk,
-                diagnostic.SuggestedAction, diagnostic.IsRetryable));
+            Report(diagnostic.InStore(diagnostic.Location));
         }
     }
 

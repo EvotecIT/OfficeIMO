@@ -80,7 +80,7 @@ public sealed class EmlxStoreWriterTests {
 
         byte[] bytes = new EmailStoreEmlxWriter().ToBytes(document);
         using var stream = new MemoryStream(bytes);
-        EmailStoreReadResult result = new EmailStoreReader().Read(stream, "written.emlx");
+        EmailStoreReadResult result = EmailStore.ReadAll(stream, "written.emlx");
         EmailDocument loaded = result.Store.Folders.Single().Items.Single().Document;
 
         Assert.Equal(EmailStoreFormat.Emlx, result.Store.Format);
@@ -114,7 +114,7 @@ public sealed class EmlxStoreWriterTests {
             LossPolicy = OfficeLossPolicy.Report
         }).ToBytes(document);
         using var stream = new MemoryStream(bytes);
-        EmailDocument loaded = new EmailStoreReader().Read(stream, "partial.emlx")
+        EmailDocument loaded = EmailStore.ReadAll(stream, "partial.emlx")
             .Store.Folders.Single().Items.Single().Document;
 
         Assert.Empty(loaded.Attachments);
@@ -134,7 +134,7 @@ public sealed class EmlxStoreWriterTests {
 
         byte[] bytes = new EmailStoreEmlxWriter().ToBytes(document);
         using var stream = new MemoryStream(bytes);
-        EmailDocument loaded = new EmailStoreReader().Read(stream, "edited.emlx")
+        EmailDocument loaded = EmailStore.ReadAll(stream, "edited.emlx")
             .Store.Folders.Single().Items.Single().Document;
 
         Assert.Single(loaded.Attachments);
@@ -182,7 +182,7 @@ public sealed class EmlxStoreWriterTests {
 
         byte[] bytes = new EmailStoreEmlxWriter().ToBytes(document);
         using var stream = new MemoryStream(bytes);
-        EmailDocument reopened = new EmailStoreReader().Read(stream, "bounded.emlx")
+        EmailDocument reopened = EmailStore.ReadAll(stream, "bounded.emlx")
             .Store.Folders.Single().Items.Single().Document;
 
         Assert.True(reopened.Properties.ContainsKey("Emlx:Metadata:nested"));
@@ -213,9 +213,9 @@ public sealed class EmlxStoreWriterTests {
 
         byte[] bytes = boundaryWriter.ToBytes(document);
         using (var stream = new MemoryStream(bytes)) {
-            EmailStoreReadResult result = new EmailStoreReader(new EmailStoreReaderOptions {
+            EmailStoreReadResult result = EmailStore.ReadAll(stream, "bounded-properties.emlx", new EmailStoreReaderOptions {
                 MaxPropertiesPerItem = 5
-            }).Read(stream, "bounded-properties.emlx");
+            });
             Assert.Single(result.Store.Folders.Single().Items);
         }
 
