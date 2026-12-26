@@ -113,11 +113,9 @@ public static partial class WordPdfConverterExtensions {
 
     private static bool CanJoinNativeParagraphBorderGroup(WordParagraph paragraph) =>
         paragraph.Node() is { Exists: true } source && (HasNativeBorderGroupText(source) || HasNativeBorderGroupPicture(source) || DrawsNativeEmptyParagraphPanel(paragraph)) &&
-        GetHeadingLevel(paragraph) == 0 &&
-        // Mixed text boxes emit separate flow segments. Numbering can use a list
-        // block or change the frame indents after paragraph style resolution.
-        // Neither route currently owns a compatible shared paragraph frame.
-        !source.HasDescendant(WordXml.W, "txbxContent") && (WordDocumentTraversal.GetListInfo(paragraph) == null || HasNativeRemovedNumber(paragraph));
+        (GetHeadingLevel(paragraph) == 0 || WordDocumentTraversal.GetListInfo(paragraph) != null) &&
+        // Mixed text boxes emit separate flow segments, which own no compatible shared paragraph frame.
+        !source.HasDescendant(WordXml.W, "txbxContent");
 
     // A number that a tracked change removed is text at the paragraph's own indents, inside its own borders.
     private static bool HasNativeRemovedNumber(WordParagraph paragraph) =>
@@ -135,6 +133,10 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static double ResolveNativeParagraphBorderGroupLeft(WordParagraph paragraph, NativeParagraphStyleDefaults defaults) {
+        if (WordDocumentTraversal.GetListInfo(paragraph) is { } list) {
+            (double left, double first) = ResolveNativeListIndentation(paragraph, defaults, list);
+            return left + Math.Min(first, 0D);
+        }
         double firstLine = paragraph.HangingIndent?.ToPoints() is { } hanging ? -hanging :
             paragraph.FirstLineIndent?.ToPoints() ?? defaults.FirstLineIndent ?? 0D;
         return (paragraph.IndentStart?.ToPoints() ?? defaults.LeftIndent ?? 0D) + Math.Min(firstLine, 0D);

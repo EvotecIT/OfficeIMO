@@ -330,7 +330,7 @@ namespace OfficeIMO.Word.Pdf {
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
             }
             global::OfficeIMO.OfficeColor? headingColor = GetNativeHeadingColor(headingLevel, defaultColor);
-            PdfCore.PdfHorizontalRuleStyle? topBorderRuleStyle = marker == null || HasNativeRemovedNumber(paragraph) ? CreateNativeTopBorderRuleStyle(paragraph, style) : null;
+            PdfCore.PdfHorizontalRuleStyle? topBorderRuleStyle = CreateNativeTopBorderRuleStyle(paragraph, style);
             PdfCore.PdfParagraphStyle paragraphStyle = topBorderRuleStyle == null ? style : style.Clone();
             if (topBorderRuleStyle != null) {
                 paragraphStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);
@@ -338,7 +338,7 @@ namespace OfficeIMO.Word.Pdf {
                     topBorderRuleStyle.SpacingBefore = OfficeLength.Points(topCollapse.ResolveSpacingBefore(topBorderRuleStyle.SpacingBefore.ToPoints()));
                 RenderNativeBorderRule(pdf, topBorderRuleStyle, GetNativeEffectiveParagraphBorders(paragraph).Top);
             }
-            PdfCore.PdfHorizontalRuleStyle? bottomBorderRuleStyle = marker == null || HasNativeRemovedNumber(paragraph) ? CreateNativeBottomBorderRuleStyle(paragraph, paragraphStyle) : null;
+            PdfCore.PdfHorizontalRuleStyle? bottomBorderRuleStyle = CreateNativeBottomBorderRuleStyle(paragraph, paragraphStyle);
             if (bottomBorderRuleStyle != null) {
                 if (ReferenceEquals(paragraphStyle, style)) paragraphStyle = style.Clone();
                 paragraphStyle.SpacingAfter = OfficeLength.Zero;

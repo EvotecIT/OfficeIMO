@@ -12,7 +12,8 @@ namespace OfficeIMO.Word.Pdf {
         /// paragraphs draw the rule as a panel border instead, so it is painted once, inside the indent.
         /// </summary>
         private static bool HasNativePanelOwnedRule(WordParagraph paragraph, PdfCore.PdfParagraphStyle paragraphStyle) {
-            if (GetHeadingLevel(paragraph) > 0) {
+            // A numbered heading is laid out as a paragraph, so its borders belong to a panel too.
+            if (GetHeadingLevel(paragraph) > 0 && WordDocumentTraversal.GetListInfo(paragraph) == null) {
                 return false;
             }
             double left = paragraphStyle.IndentStart.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D);
