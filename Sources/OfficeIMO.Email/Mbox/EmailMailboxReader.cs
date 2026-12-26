@@ -181,12 +181,19 @@ internal sealed class EmailMailboxReader {
 
     internal static void ParseEnvelope(string raw, out string? sender, out DateTimeOffset? date) {
         string remainder = raw.Substring(5).Trim();
+        // Mail that came over UUCP names the host after the date.
+        int host = remainder.IndexOf(" remote from ", StringComparison.Ordinal);
+        if (host >= 0) remainder = remainder.Substring(0, host).TrimEnd();
+        // Without a sender, two spaces are left before the date.
+        if (raw.Length > 5 && raw[5] == ' ' && MimeDateParser.TryParseComplete(remainder, out DateTimeOffset only)) {
+            sender = null;
+            date = only;
+            return;
+        }
         int separator = remainder.IndexOf(' ');
         sender = separator < 0 ? remainder : remainder.Substring(0, separator);
         string dateText = separator < 0 ? string.Empty : remainder.Substring(separator + 1).Trim();
-        date = MimeDateParser.TryParse(dateText, out DateTimeOffset parsed, out _) ||
-            DateTimeOffset.TryParse(dateText, CultureInfo.InvariantCulture,
-                DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out parsed) ? parsed : null;
+        date = MimeDateParser.TryParseComplete(dateText, out DateTimeOffset parsed) ? parsed : null;
     }
 
     internal static MboxVariant DetectVariant(byte[] message, CancellationToken cancellationToken) {
@@ -296,6 +303,20 @@ internal sealed class EmailMailboxReader {
         EmailDocument document = MimeParser.Parse(mimeBody, options, diagnostics, cancellationToken, budget);
         return new EmailReadResult(document, diagnostics.AsReadOnly(), messageBytes.LongLength,
             processingBudget: budget.Snapshot());
+    }
+
+    /// <summary>
+    /// Start of the message in an entry whose separator is already gone. Forwarding tools leave earlier separators above
+    /// the headers. Without headers after it, a leading "From " line is the first line of the body.
+    /// </summary>
+    internal static int FindMessageStart(byte[] message, int length) {
+        int start = 0;
+        while (start + 5 <= length && StartsWith(message, start, "From ")) {
+            while (start < length && message[start] != '\r' && message[start] != '\n') start++;
+            if (start < length && message[start] == '\r') start++;
+            if (start < length && message[start] == '\n') start++;
+        }
+        return start == 0 || MboxFraming.IsHeaderField(message, start, length) ? start : 0;
     }
 
     private static bool HasUtf8Bom(byte[] data) => data.Length >= 3 &&

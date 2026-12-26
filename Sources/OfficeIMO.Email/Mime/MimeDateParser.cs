@@ -23,6 +23,33 @@ internal static class MimeDateParser {
             DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out result);
     }
 
+    /// <summary>
+    /// Reads a date that names its day, month, year and time. The general parser takes the parts that are missing from
+    /// today, or reads "02/03/2026" as one of two days, so it is asked only when nothing is left to guess.
+    /// </summary>
+    internal static bool TryParseComplete(string text, out DateTimeOffset result) {
+        text = RemoveComments(text, out _).Trim();
+        if (TryParseDateTime(text, out result, out _)) return true;
+        return IsComplete(text) && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture,
+            DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out result);
+    }
+
+    private static bool IsComplete(string text) {
+        int time = text.IndexOf(':');
+        if (time < 0) return false;
+        // ISO 8601 and its variant with slashes.
+        if (text.Length > 10 && TryParseDigits(text.Substring(0, 4), 4, 4, out _) && text[4] is '-' or '/' && text[7] == text[4] &&
+            TryParseDigits(text.Substring(5, 2), 2, 2, out _) && TryParseDigits(text.Substring(8, 2), 2, 2, out _)) return true;
+        bool hasDay = false, hasMonth = false, hasYear = false;
+        foreach (string part in text.Split(new[] { ' ', '\t', ',', '-' }, StringSplitOptions.RemoveEmptyEntries)) {
+            if (TryParseDigits(part, 1, 2, out _)) hasDay = true;
+            // An offset such as "+0100" keeps its sign; the digits after a minus could be one, so they must look like a year.
+            else if (TryParseDigits(part, 4, 4, out int year)) hasYear |= year > 1400;
+            else if (GetMonth(part) > 0) hasMonth = true;
+        }
+        return hasDay && hasMonth && hasYear;
+    }
+
     private static bool TryParseDateTime(string text, out DateTimeOffset result, out bool unknownZone) {
         result = default;
         unknownZone = false;

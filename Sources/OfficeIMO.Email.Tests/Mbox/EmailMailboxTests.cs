@@ -210,12 +210,42 @@ public sealed class EmailMailboxTests {
     [InlineData("Thu Mar 12 10:00:00 +0100 2026", "2026-03-12T09:00:00Z")]
     [InlineData("Thu Mar 12 10:00:00 EST 2026", "2026-03-12T15:00:00Z")]
     [InlineData("Thu Mar 12 10:00:00 2026 +0100", "2026-03-12T09:00:00Z")]
+    [InlineData("Mon Mar  2 10:00:00 +0100 2026 remote from host", "2026-03-02T09:00:00Z")]
+    [InlineData("2026-03-02T10:00:00+01:00", "2026-03-02T09:00:00Z")]
     public void EnvelopeDatesOfOtherMailProgramsAreRead(string date, string expected) {
         byte[] source = Encoding.ASCII.GetBytes("From a@example.com " + date + "\nSubject: A\n\nA\n");
 
         EmailMailboxEntry entry = Assert.Single(new EmailMailboxReader().Read(source).Mailbox.Messages);
 
         Assert.Equal(DateTimeOffset.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), entry.EnvelopeDate);
+    }
+
+    [Theory]
+    [InlineData("10:00")]
+    [InlineData("Mar 2 10:00:00")]
+    [InlineData("Mon Mar  2 10:00:00 +0100")]
+    [InlineData("Mar 2026 10:00")]
+    [InlineData("Mon Mar  2 2026")]
+    // Either the second of March or the third of February.
+    [InlineData("02/03/2026 10:00")]
+    public void AnEnvelopeDateWithMissingPartsStaysUnknown(string date) {
+        byte[] source = Encoding.ASCII.GetBytes("From a@example.com " + date + "\nSubject: A\n\nA\n");
+
+        EmailMailboxEntry entry = Assert.Single(new EmailMailboxReader().Read(source).Mailbox.Messages);
+
+        Assert.Null(entry.EnvelopeDate);
+        Assert.Equal("a@example.com", entry.EnvelopeSender);
+        Assert.Equal("From a@example.com " + date, entry.RawFromLine);
+    }
+
+    [Fact]
+    public void AnEnvelopeWithoutASenderKeepsItsDate() {
+        byte[] source = Encoding.ASCII.GetBytes("From  Mon Mar  2 10:00:00 2026\nSubject: A\n\nA\n");
+
+        EmailMailboxEntry entry = Assert.Single(new EmailMailboxReader().Read(source).Mailbox.Messages);
+
+        Assert.Null(entry.EnvelopeSender);
+        Assert.Equal(new DateTimeOffset(2026, 3, 2, 10, 0, 0, TimeSpan.Zero), entry.EnvelopeDate);
     }
 
     [Theory]
