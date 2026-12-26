@@ -29,6 +29,17 @@ public sealed class HtmlRenderLogicalTextGroup : HtmlRenderVisual {
             .AsReadOnly();
     }
 
+    // Children keep their order, so a moved copy does not sort them again.
+    private HtmlRenderLogicalTextGroup(HtmlRenderLogicalTextGroup source, double x, double y, double layoutY,
+        List<HtmlRenderVisual> orderedVisuals, int paintOrder)
+        : base(HtmlRenderVisualKind.LogicalTextGroup, x, y, source.Width, source.Height, paintOrder, null, source.Source, layoutY, source.LayoutHeight) {
+        LogicalScope = source.LogicalScope;
+        IsFlowAnchor = source.IsFlowAnchor;
+        Text = source.Text;
+        ExtractsAtPaintBounds = source.ExtractsAtPaintBounds;
+        _visuals = orderedVisuals.AsReadOnly();
+    }
+
     /// <summary>Logical source-order text represented by the positioned child fragments.</summary>
     public string Text { get; }
 
@@ -48,6 +59,18 @@ public sealed class HtmlRenderLogicalTextGroup : HtmlRenderVisual {
 
     internal override HtmlRenderVisual TranslateCore(double offsetX, double offsetY, int paintOrder) =>
         new HtmlRenderLogicalTextGroup(Text, X + offsetX, Y + offsetY, Width, Height, _visuals.Select((visual, index) => visual.Translate(offsetX, offsetY, index)), paintOrder, Source, LayoutY + offsetY, LayoutHeight, LogicalScope, IsFlowAnchor) { ExtractsAtPaintBounds = ExtractsAtPaintBounds };
+
+    internal override HtmlRenderVisual TranslateThrough(HtmlRenderOffset[] offsets, int paintOrder) {
+        double x = X, y = Y, layoutY = LayoutY;
+        foreach (HtmlRenderOffset offset in offsets) {
+            x += offset.X;
+            y += offset.Y;
+            if (!offset.PaintOnly) layoutY += offset.Y;
+        }
+        var visuals = new List<HtmlRenderVisual>(_visuals.Count);
+        for (int index = 0; index < _visuals.Count; index++) visuals.Add(_visuals[index].TranslateThrough(offsets, index));
+        return CopyStackingContextTo(new HtmlRenderLogicalTextGroup(this, x, y, layoutY, visuals, paintOrder));
+    }
 
     internal override HtmlRenderVisual TranslatePaintCore(double offsetX, double offsetY, int paintOrder) =>
         new HtmlRenderLogicalTextGroup(Text, X + offsetX, Y + offsetY, Width, Height, _visuals.Select((visual, index) => visual.TranslatePaint(offsetX, offsetY, index)), paintOrder, Source, LayoutY, LayoutHeight, LogicalScope, IsFlowAnchor) { ExtractsAtPaintBounds = ExtractsAtPaintBounds };

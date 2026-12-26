@@ -32,6 +32,15 @@ public sealed class HtmlRenderEffectGroup : HtmlRenderVisual {
             .AsReadOnly();
     }
 
+    // Children keep their order, so a moved copy does not sort them again.
+    private HtmlRenderEffectGroup(HtmlRenderEffectGroup source, double x, double y, double layoutY, OfficeTransform transform,
+        List<HtmlRenderVisual> orderedVisuals, int paintOrder)
+        : base(HtmlRenderVisualKind.EffectGroup, x, y, source.Width, source.Height, paintOrder, null, source.Source, layoutY) {
+        Transform = transform;
+        Opacity = source.Opacity;
+        _visuals = orderedVisuals.AsReadOnly();
+    }
+
     /// <summary>Destination-space affine transform applied to the group.</summary>
     public OfficeTransform Transform { get; }
 
@@ -54,6 +63,20 @@ public sealed class HtmlRenderEffectGroup : HtmlRenderVisual {
             paintOrder,
             Source,
             LayoutY + offsetY);
+    }
+
+    internal override HtmlRenderVisual TranslateThrough(HtmlRenderOffset[] offsets, int paintOrder) {
+        double x = X, y = Y, layoutY = LayoutY;
+        OfficeTransform transform = Transform;
+        foreach (HtmlRenderOffset offset in offsets) {
+            x += offset.X;
+            y += offset.Y;
+            if (!offset.PaintOnly) layoutY += offset.Y;
+            transform = RebaseTransform(transform, offset.X, offset.Y);
+        }
+        var visuals = new List<HtmlRenderVisual>(_visuals.Count);
+        for (int index = 0; index < _visuals.Count; index++) visuals.Add(_visuals[index].TranslateThrough(offsets, index));
+        return CopyStackingContextTo(new HtmlRenderEffectGroup(this, x, y, layoutY, transform, visuals, paintOrder));
     }
 
     internal override HtmlRenderVisual TranslatePaintCore(double offsetX, double offsetY, int paintOrder) {
