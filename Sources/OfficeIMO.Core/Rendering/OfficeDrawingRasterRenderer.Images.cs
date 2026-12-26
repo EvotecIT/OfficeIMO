@@ -318,7 +318,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (reduction == 0) return false;
         if (!OfficeRasterReducedDecoder.TryDecode(bytes, format, reduction, cancellationToken, out image) || image == null) return false;
         transformedTextBudget.ChargeIntermediateSurfacePixels((long)image.Width * image.Height, maximumRasterPixels);
-        if (reduction > 1 && (width / (double)reduction < targetWidth || height / (double)reduction < targetHeight)) {
+        if (reduction > 1 && (image.Width < targetWidth || image.Height < targetHeight)) {
             diagnosticSink?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                 OfficeImageExportDiagnosticCodes.RasterScaleReduced,
                 "The embedded image was drawn with less detail than the output to stay within the raster limit.",

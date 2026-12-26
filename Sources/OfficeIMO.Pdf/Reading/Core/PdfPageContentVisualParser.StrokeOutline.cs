@@ -114,6 +114,7 @@ internal static partial class PdfPageContentVisualParser {
             OfficeStrokeLineCap cap = _state.StrokeLineCap ?? OfficeStrokeLineCap.Butt;
             OfficeStrokeLineJoin join = _state.StrokeLineJoin ?? OfficeStrokeLineJoin.Miter;
             var outline = new List<List<OfficePoint>>();
+            if (dash.HasValue) ChargeStrokeDashProjection(dash.Value.Array.Count);
             if (hasSegments) {
                 var userCommands = new List<OfficePathCommand>(_pathCommands.Count);
                 foreach (OfficePathCommand command in _pathCommands) userCommands.Add(TransformCommand(command, pageToUser));
@@ -122,7 +123,6 @@ internal static partial class PdfPageContentVisualParser {
                     if (HasExtent(contour.Points)) contours.Add(contour);
                 }
                 (double left, double top, double right, double bottom) = GetUserPageBounds(pageToUser);
-                if (dash.HasValue) ChargeStrokeDashProjection(dash.Value.Array.Count);
                 outline = OfficeStrokeGeometry.Create(contours, width, cap, join, _state.MiterLimit,
                     dash?.Array, dash?.Phase ?? 0D, density, left, top, right, bottom);
             }

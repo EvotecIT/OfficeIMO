@@ -82,6 +82,19 @@ public sealed class DrawingRasterReducedDecodingTests {
     }
 
     [Fact]
+    public void RepeatedImageOverThePixelLimit_IsDrawnInEveryTile() {
+        const int side = 7200;
+        byte[] png = OfficePngWriter.EncodeStoredScanlines(side, side, 1, 3, new byte[] { 255, 0, 0 }, static (_, _) => { });
+        var drawing = new OfficeDrawing(4400, 2200);
+        drawing.AddImagePattern(png, "image/png", new OfficeImagePatternLayout(
+            new OfficeImagePlacement(0, 0, 4400, 2200), new OfficeImagePlacement(0, 0, 2200, 2200)));
+
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions { Background = OfficeColor.White });
+        Assert.Equal(OfficeColor.Red, raster.GetPixel(1100, 1100));
+        Assert.Equal(OfficeColor.Red, raster.GetPixel(3300, 1100));
+    }
+
+    [Fact]
     public void ImageOverALimitSetByTheCaller_IsLeftOutAndReported() {
         var drawing = new OfficeDrawing(16, 16);
         drawing.AddImage(OfficePngWriter.Encode(new OfficeRasterImage(64, 64, OfficeColor.Red)), "image/png",

@@ -469,6 +469,12 @@ internal static partial class PdfColorSpaceFunctionResolver {
             previous = bounds[index];
         }
 
+        // Shared arrays make a small file describe many large functions: count the bounds, encoding and children of each.
+        long totalRetainedBytes = retainedFunctionBytes + functions.Items.Count * 4L * sizeof(double);
+        if (totalRetainedBytes > maxDecodedStreamBytes) {
+            throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedStreamBytes), maxDecodedStreamBytes, totalRetainedBytes);
+        }
+        retainedFunctionBytes = totalRetainedBytes;
         var children = new PdfColorFunction[functions.Items.Count];
         for (int index = 0; index < children.Length; index++) {
             if (!TryCreateFunction(
