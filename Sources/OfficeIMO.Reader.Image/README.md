@@ -40,3 +40,8 @@ The `image.exif`, `image.exif.timestamp`, `image.exif.gps`, `image.xmp`, `image.
 
 `ReaderOptions.Projection = ReaderProjection.TextAndMetadata` returns image identification as plain text chunks and metadata without constructing an asset, visual, Markdown or OCR candidate. Enable `Inspection` for the detailed metadata above. The default `Full` projection retains the asset and optional OCR-readiness behavior.
 
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.Reader.Core` and `OfficeIMO.Core`. The package decodes no pixels and runs no OCR.
+- External dependencies: none.
+- License: MIT.

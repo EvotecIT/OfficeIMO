@@ -20,6 +20,8 @@ namespace OfficeIMO.Word.Pdf {
             public NativeTextSpacing TextSpacing { get; init; }
             /// <summary>Fonts for the run's non-ASCII characters, or null when its own font draws them all.</summary>
             public NativeScriptFonts? ScriptFonts { get; init; }
+            /// <summary>The Latin fonts of a run whose text can be codes of a symbol font, also when that font isn't available.</summary>
+            public NativeRunFontFamilies SymbolFonts { get; init; }
             public NativeTextSpacing ListMarkerTextSpacing { get; init; }
             /// <summary>The marker's inherited color, resolved without the run background it is not painted on.</summary>
             public global::OfficeIMO.OfficeColor? MarkerColor { get; init; }
@@ -176,6 +178,7 @@ namespace OfficeIMO.Word.Pdf {
                 textSpacing = textSpacing with { LineBreakRules = lineBreakRules };
             return new NativeResolvedTextStyle(bold, underlineStyle, italic, strikeStyle, allCaps, baseline, fontSize, font, fontFamily, color, background) {
                 SmallCaps = smallCaps,
+                SymbolFonts = GetNativeSymbolFontFamilies(paragraph, fontFamilies),
                 ScriptFonts = ResolveNativeScriptFonts(paragraph, fontFamilies, fontFamily, font, bold, italic, nativeFontMap),
                 MarkerColor = markerColor,
                 EffectiveFontSize = fontSize ?? nativeFontMap?.DefaultFontSize ?? resolvedNativeDefaults.FontSize,

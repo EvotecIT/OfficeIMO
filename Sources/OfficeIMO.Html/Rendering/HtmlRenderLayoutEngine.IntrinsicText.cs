@@ -345,6 +345,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             result.Add(IntrinsicTextRun.Replaced(Math.Max(0D, minimum - insets), Math.Max(0D, maximum - insets), parentStyle));
             return;
         }
+        // Columns are laid out by their own container, which does not measure vertical lines.
+        if (_verticalLineMeasurements == 0 && sourceNodes == null && IsVerticalWritingMode(parentStyle.WritingMode) && !HasMultiColumnLayout(parentStyle)) {
+            result.Add(IntrinsicTextRun.Replaced(MeasureVerticalContentWidth(parent, parentStyle, availableSize, depth), parentStyle));
+            return;
+        }
         // Inline descendants retain the surrounding paragraph owner even when
         // they override text-indent. Blocks and atomic boxes measure their own
         // first formatted line; flex/grid containers contribute their items above.
@@ -377,6 +382,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (childStyle.Display == "none" || childStyle.Position == "absolute" || childStyle.Position == "fixed") continue;
             if (includeDescendantInsets && !IsReplacedImageElement(child) && !IsFormControlElement(child.LocalName)) {
                 childStyle = _styleResolver.ResolveIntrinsicMeasurementStyle(child, childStyle);
+            }
+            if (_verticalLineMeasurements > 0 && childStyle.FloatSide == "none") {
+                bool block = HtmlRenderStyleResolver.IsBlockElement(child, childStyle);
+                if (block || childStyle.Display is "inline-block" or "inline-flex" or "inline-grid" || IsReplacedImageElement(child)) {
+                    if (block) result.Add(IntrinsicTextRun.ForcedBreak(childStyle));
+                    result.Add(IntrinsicTextRun.Replaced(
+                        MeasureVerticalLineContribution(child, childStyle, parentStyle, availableSize, depth + 1, atomic: !block), childStyle));
+                    if (block) result.Add(IntrinsicTextRun.ForcedBreak(childStyle));
+                    continue;
+                }
             }
             if (childStyle.FloatSide is "left" or "right") {
                 HtmlRenderBoxStyle floatStyle = _styleResolver.ResolveIntrinsicMeasurementStyle(child, childStyle);

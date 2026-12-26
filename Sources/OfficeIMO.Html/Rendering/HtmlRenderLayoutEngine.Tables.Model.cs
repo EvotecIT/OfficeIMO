@@ -39,9 +39,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         internal IElement Element { get; }
-        internal HtmlRenderBoxStyle Style { get; }
+        internal HtmlRenderBoxStyle Style { get; set; }
         internal IElement? GroupElement { get; }
-        internal HtmlRenderBoxStyle? GroupStyle { get; }
+        internal HtmlRenderBoxStyle? GroupStyle { get; set; }
         internal IReadOnlyList<TableCellLayout> Cells { get; }
         internal double Height { get; set; }
         internal double Baseline { get; set; }
@@ -68,7 +68,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         internal IElement Element { get; }
-        internal HtmlRenderBoxStyle Style { get; }
+        internal HtmlRenderBoxStyle Style { get; set; }
         internal HtmlInlineLayout Inline { get; set; }
         internal TableCellPercentageContent? PercentageContent { get; }
         internal int Column { get; }

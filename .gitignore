@@ -399,6 +399,13 @@ Website/Build/
 Website/projects/
 Website/data/releases.json
 Website/data/roadmap.json
+Website/data/documentation_catalog.json
+Website/data/office_capabilities.json
+Website/data/office_conversion_routes.json
+Website/data/capability_overview.json
+Website/data/stats.json
+Website/data/cli/commands.json
+Website/content/docs/capabilities/index.md
 Website/data/api_links.json
 Website/data/apidocs/related/
 Website/static/data/

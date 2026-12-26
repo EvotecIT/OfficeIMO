@@ -212,6 +212,8 @@ namespace OfficeIMO.Excel {
             aggregation = null;
             string name = token.Trim();
             if (name.StartsWith("_xleta.", StringComparison.OrdinalIgnoreCase)) name = name.Substring(7);
+            else if (TryGetDefinedNameReference(GetFormulaDefinedNameCatalog(), name, out _, out string definition, out _)
+                && IsLambdaText(definition)) return false;
             name = GetArrayFunctionName(name);
             foreach (string candidate in GroupAggregationEtaFunctions) {
                 if (!candidate.Equals(name, StringComparison.Ordinal)) continue;

@@ -255,7 +255,7 @@ namespace OfficeIMO.Excel.Pdf {
             return 0;
         }
 
-        private static IEnumerable<PdfCore.PdfTableCell[]> CreatePdfRows(object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, string?[,]? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, MergeLayoutData? mergedCells, IReadOnlyDictionary<string, IReadOnlyList<WorksheetImageExportData>>? imagesByCellReference, IReadOnlyList<int> rowIndexes, int startColumn, int columnCount, string emptyCellText, IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations, string sheetName, PdfCore.PdfStandardFont defaultFontFamily, double fontScale = 1D, bool preserveWorksheetNoWrap = false, ExcelDateSystem dateSystem = ExcelDateSystem.NineteenHundred, IReadOnlyDictionary<(int Row, int Column), string>? textOverrides = null, string?[,]? formattedTexts = null, System.Globalization.CultureInfo? culture = null) {
+        private static IEnumerable<PdfCore.PdfTableCell[]> CreatePdfRows(object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, string?[,]? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, MergeLayoutData? mergedCells, IReadOnlyDictionary<string, IReadOnlyList<WorksheetImageExportData>>? imagesByCellReference, IReadOnlyList<int> rowIndexes, int startColumn, int columnCount, string emptyCellText, IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations, string sheetName, PdfCore.PdfStandardFont defaultFontFamily, double fontScale = 1D, bool preserveWorksheetNoWrap = false, ExcelDateSystem dateSystem = ExcelDateSystem.NineteenHundred, IReadOnlyDictionary<(int Row, int Column), string>? textOverrides = null, string?[,]? formattedTexts = null, System.Globalization.CultureInfo? culture = null, IReadOnlyDictionary<string, IReadOnlyList<ExcelRichTextRun>>? richText = null) {
             int endColumn = Math.Min(values.GetLength(1), startColumn + columnCount);
             for (int localRow = 0; localRow < rowIndexes.Count; localRow++) {
                 int row = rowIndexes[localRow];
@@ -285,10 +285,9 @@ namespace OfficeIMO.Excel.Pdf {
                         ? destinationName
                         : null;
                     IReadOnlyList<WorksheetImageExportData>? cellImages = GetCellImages(imagesByCellReference, cellReferences, row, column, span?.ImageAnchorReference);
-                    string? formatColor = style != null && values[row, column] is { } value && TryGetDouble(value, out double number)
-                        ? ExcelNumberFormatDisplay.GetNumericFormatColor(number, style.NumberFormatId, style.NumberFormatCode)
-                        : null;
-                    cells.Add(CreatePdfCell(text, style, tableVisual, hyperlink, span, sheetDestinations, cellDestinations, sheetName, cellDestinationName, cellImages, defaultFontFamily, fontScale, preserveWorksheetNoWrap, formatColor));
+                    string? formatColor = GetNumericFormatColor(values[row, column], style);
+                    IReadOnlyList<CellTextPart>? parts = GetCellTextParts(richText, span?.ImageAnchorReference ?? cellReferences?[row, column], text, style);
+                    cells.Add(CreatePdfCell(text, style, tableVisual, hyperlink, span, sheetDestinations, cellDestinations, sheetName, cellDestinationName, cellImages, defaultFontFamily, fontScale, preserveWorksheetNoWrap, formatColor, parts));
                 }
 
                 yield return cells.ToArray();
@@ -310,39 +309,18 @@ namespace OfficeIMO.Excel.Pdf {
                 : null;
         }
 
-        private static PdfCore.PdfTableCell CreatePdfCell(string text, ExcelCellStyleInfo? style, ExcelTableCellVisual? tableVisual, ExcelHyperlinkInfo? hyperlink, MergeSpan? span, IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations, string sheetName, string? cellDestinationName, IReadOnlyList<WorksheetImageExportData>? cellImages, PdfCore.PdfStandardFont defaultFontFamily, double fontScale, bool preserveWorksheetNoWrap, string? formatColor) {
+        private static PdfCore.PdfTableCell CreatePdfCell(string text, ExcelCellStyleInfo? style, ExcelTableCellVisual? tableVisual, ExcelHyperlinkInfo? hyperlink, MergeSpan? span, IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations, string sheetName, string? cellDestinationName, IReadOnlyList<WorksheetImageExportData>? cellImages, PdfCore.PdfStandardFont defaultFontFamily, double fontScale, bool preserveWorksheetNoWrap, string? formatColor, IReadOnlyList<CellTextPart>? parts = null) {
             int rowSpan = span?.RowSpan ?? 1;
             int columnSpan = span?.ColumnSpan ?? 1;
-            global::OfficeIMO.OfficeColor? textColor = ToPdfColor(formatColor)
-                ?? (style?.OverridesTableFontColor == true ? null : ToPdfColor(tableVisual?.Text))
-                ?? ToPdfColor(style?.FontColorHex);
-            bool bold = style?.Bold == true || tableVisual?.Bold == true && style?.IsExplicitlyNotBold != true;
             string? linkUri = hyperlink?.IsExternal == true ? hyperlink.Target : null;
             string? linkDestinationName = TryGetInternalHyperlinkDestinationName(hyperlink, sheetName, sheetDestinations, cellDestinations, out string? destinationName)
                 ? destinationName
                 : null;
             string? linkContents = linkUri == null && linkDestinationName == null || string.IsNullOrWhiteSpace(text) ? null : text;
             IReadOnlyList<PdfCore.PdfTableCellImage>? pdfImages = ToPdfTableCellImages(cellImages);
-            PdfCore.PdfStandardFont? font = MapFont(style?.FontFamily, defaultFontFamily);
-            double? fontSize = style?.FontSize is global::OfficeIMO.OfficeLength authoredFontSize && authoredFontSize > global::OfficeIMO.OfficeLength.Zero
-                ? authoredFontSize.ToPoints() * fontScale
-                : null;
-            string? fontFamily = string.IsNullOrWhiteSpace(style?.FontFamily) ? null : style!.FontFamily;
-            IReadOnlyList<PdfCore.PdfTextRun> runs = (style != null && (style.Bold || style.Italic || style.Underline || style.Strikethrough || style.Baseline.HasValue || fontSize.HasValue || font.HasValue || fontFamily != null)) || bold || textColor.HasValue
-                ? new[] { new PdfCore.PdfTextRun(
-                    text,
-                    bold: bold,
-                    underline: style?.Underline == true,
-                    color: textColor,
-                    italic: style?.Italic == true,
-                    strikethrough: style?.Strikethrough == true,
-                    fontSize: ((double?)(fontSize) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null),
-                    standardFont: font,
-                    baseline: MapExcelPdfBaseline(style?.Baseline),
-                    fontFamily: fontFamily,
-                    underlineStyle: MapExcelPdfUnderline(style?.UnderlineStyle),
-                    strikethroughStyle: style?.Strikethrough == true ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None) }
-                : new[] { PdfCore.PdfTextRun.Create(text) };
+            IReadOnlyList<PdfCore.PdfTextRun> runs = parts == null
+                ? new[] { CreatePdfRun(text, style, tableVisual, defaultFontFamily, fontScale, formatColor) }
+                : parts.Select(part => CreatePdfRun(part.Text, part.Style, tableVisual, defaultFontFamily, fontScale, formatColor)).ToArray();
 
             bool wraps = style?.WrapText == true;
             return new PdfCore.PdfTableCell(
@@ -358,6 +336,40 @@ namespace OfficeIMO.Excel.Pdf {
                 noWrap: preserveWorksheetNoWrap && !wraps,
                 viewport: span?.Viewport,
                 shrinkTextToFit: style?.ShrinkToFit == true && !wraps);
+        }
+
+        private static string? GetNumericFormatColor(object? value, ExcelCellStyleInfo? style) =>
+            style != null && value != null && TryGetDouble(value, out double number)
+                ? ExcelNumberFormatDisplay.GetNumericFormatColor(number, style.NumberFormatId, style.NumberFormatCode)
+                : null;
+
+        private static PdfCore.PdfTextRun CreatePdfRun(string text, ExcelCellStyleInfo? style, ExcelTableCellVisual? tableVisual, PdfCore.PdfStandardFont defaultFontFamily, double fontScale, string? formatColor) {
+            global::OfficeIMO.OfficeColor? textColor = ToPdfColor(formatColor)
+                ?? (style?.OverridesTableFontColor == true ? null : ToPdfColor(tableVisual?.Text))
+                ?? ToPdfColor(style?.FontColorHex);
+            bool bold = style?.Bold == true || tableVisual?.Bold == true && style?.IsExplicitlyNotBold != true;
+            PdfCore.PdfStandardFont? font = MapFont(style?.FontFamily, defaultFontFamily);
+            double? fontSize = style?.FontSize is global::OfficeIMO.OfficeLength authoredFontSize && authoredFontSize > global::OfficeIMO.OfficeLength.Zero
+                ? authoredFontSize.ToPoints() * fontScale
+                : null;
+            string? fontFamily = string.IsNullOrWhiteSpace(style?.FontFamily) ? null : style!.FontFamily;
+            if (!textColor.HasValue && !bold && !(style != null && (style.Italic || style.Underline || style.Strikethrough || style.Baseline.HasValue || fontSize.HasValue || font.HasValue || fontFamily != null))) {
+                return PdfCore.PdfTextRun.Create(text);
+            }
+
+            return new PdfCore.PdfTextRun(
+                text,
+                bold: bold,
+                underline: style?.Underline == true,
+                color: textColor,
+                italic: style?.Italic == true,
+                strikethrough: style?.Strikethrough == true,
+                fontSize: fontSize is double points ? global::OfficeIMO.OfficeLength.Points(points) : null,
+                standardFont: font,
+                baseline: MapExcelPdfBaseline(style?.Baseline),
+                fontFamily: fontFamily,
+                underlineStyle: MapExcelPdfUnderline(style?.UnderlineStyle),
+                strikethroughStyle: style?.Strikethrough == true ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None);
         }
 
         private static OfficeTextDecorationStyle MapExcelPdfUnderline(OfficeTextDecorationStyle? style) => style switch {

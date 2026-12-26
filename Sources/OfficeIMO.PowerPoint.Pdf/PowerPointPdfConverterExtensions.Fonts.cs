@@ -132,6 +132,9 @@ public static partial class PowerPointPdfConverterExtensions {
                 foreach (OfficeXmlNode bullet in shape.XmlElement.ContentDescendants(DrawingNamespace, "buChar")) {
                     yield return bullet.Attribute("char");
                 }
+                foreach (string symbols in EnumerateSymbolText(shape.XmlElement)) {
+                    yield return symbols;
+                }
             }
 
             foreach (PptCore.PowerPointShape shape in slide.ShapesForExport) {
@@ -139,10 +142,25 @@ public static partial class PowerPointPdfConverterExtensions {
                 foreach (OfficeXmlNode bullet in shape.XmlElement.ContentDescendants(DrawingNamespace, "buChar")) {
                     yield return bullet.Attribute("char");
                 }
+                foreach (string symbols in EnumerateSymbolText(shape.XmlElement)) {
+                    yield return symbols;
+                }
             }
 
             if (options.Includes(PowerPointPdfContent.SpeakerNotes) && slide.Notes.TryGetText(out string notes)) {
                 yield return notes;
+            }
+        }
+    }
+
+    // Without the Symbol or Wingdings font, the characters its codes stand for need a font.
+    private static IEnumerable<string> EnumerateSymbolText(OfficeXmlNode shape) {
+        foreach (OfficeXmlNode run in shape.ContentDescendants(DrawingNamespace, "r")) {
+            OfficeXmlNode properties = run.Child(DrawingNamespace, "rPr");
+            string? family = properties.Child(DrawingNamespace, "latin").Attribute("typeface") ??
+                properties.Child(DrawingNamespace, "sym").Attribute("typeface");
+            if (PdfCore.PdfCharacterFallback.TryMapSymbolCodes(family, run.Child(DrawingNamespace, "t").InnerText, out string? symbols)) {
+                yield return symbols!;
             }
         }
     }

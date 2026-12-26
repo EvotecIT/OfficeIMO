@@ -73,6 +73,24 @@ public sealed class ReaderEmailAddressBookTests {
     }
 
     [Fact]
+    public void StreamSourceHashAndLengthCoverTheWholeFileFromAnyCallerPosition() {
+        byte[] oab = new OabV4Fixture().Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
+            .AddEmailAddressBookHandler(new ReaderEmailAddressBookOptions { ComputeSourceHash = true })
+            .Build();
+        using var stream = new MemoryStream(oab, writable: false);
+        stream.Position = 17;
+
+        OfficeDocumentReadResult result = reader.ReadDocument(stream, "positioned.oab");
+
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        string expected = BitConverter.ToString(sha256.ComputeHash(oab)).Replace("-", string.Empty).ToLowerInvariant();
+        Assert.Equal(expected, result.Source.SourceHash);
+        Assert.Equal(oab.Length, result.Source.Length);
+        Assert.Equal(17, stream.Position);
+    }
+
+    [Fact]
     public void MembershipValuesAreExplicitlyOptIn() {
         byte[] oab = new OabV4Fixture().Build();
         var query = new OfflineAddressBookSearchQuery { Terms = { "All Example" }, Fields = OfflineAddressBookSearchFields.Names, ObjectType = OfflineAddressBookObjectType.DistributionList };

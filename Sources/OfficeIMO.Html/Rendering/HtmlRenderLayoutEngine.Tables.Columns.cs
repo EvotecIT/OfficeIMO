@@ -202,19 +202,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private void ResolveTableCellIntrinsicWidths(TableFormattingCell cell, HtmlRenderBoxStyle style, double containingWidth,
         int depth, out double minimum, out double preferred, out double contentMinimum, out double contentPreferred) {
-        IReadOnlyList<IntrinsicTextRun> runs;
-        if (cell.Nodes == null) {
-            runs = ResolveInFlowIntrinsicTextRuns(new FlexItem(cell.Element, style, 0), containingWidth, depth,
-                includeDescendantInsets: true);
-        } else {
-            var rawRuns = new List<IntrinsicTextRun>();
-            if (cell.HasGeneratedContent) rawRuns.Add(IntrinsicTextRun.ParagraphStart(style, cell.Element, containingWidth));
-            if (cell.GeneratedBefore) AppendGeneratedIntrinsicText(cell.Element, HtmlPseudoElementKind.Before, style, containingWidth, rawRuns);
-            AppendInFlowIntrinsicTextRuns(cell.Element, style, containingWidth, depth, rawRuns,
-                includeDescendantInsets: true, startsParagraph: !cell.HasGeneratedContent, sourceNodes: cell.Nodes);
-            if (cell.GeneratedAfter) AppendGeneratedIntrinsicText(cell.Element, HtmlPseudoElementKind.After, style, containingWidth, rawRuns);
-            runs = NormalizeIntrinsicTextRuns(rawRuns);
-        }
+        IReadOnlyList<IntrinsicTextRun> runs = IsVerticalWritingMode(style.WritingMode)
+            ? new[] { IntrinsicTextRun.Replaced(MeasureVerticalCellWidth(cell, containingWidth, style, depth), style) }
+            : ResolveTableContentRuns(cell.Element, cell.Nodes, cell.GeneratedBefore, cell.GeneratedAfter, style, containingWidth, depth);
         double insets = style.HorizontalInsets;
         // Empty content contributes only its authored edges, not a synthetic pixel.
         minimum = Math.Max(0D, (runs.Count == 0 ? 0D : MeasureMinContentRuns(runs)) + insets);
@@ -234,6 +224,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
             contentMinimum = Math.Max(contentMinimum, authoredMinimum);
             contentPreferred = Math.Max(contentPreferred, authoredMinimum);
         }
+    }
+
+    private IReadOnlyList<IntrinsicTextRun> ResolveTableContentRuns(IElement element, IReadOnlyList<INode>? nodes,
+        bool generatedBefore, bool generatedAfter, HtmlRenderBoxStyle style, double containingWidth, int depth) {
+        if (nodes == null) {
+            return ResolveInFlowIntrinsicTextRuns(new FlexItem(element, style, 0), containingWidth, depth, includeDescendantInsets: true);
+        }
+        var rawRuns = new List<IntrinsicTextRun>();
+        bool generated = generatedBefore || generatedAfter;
+        if (generated) rawRuns.Add(IntrinsicTextRun.ParagraphStart(style, element, containingWidth));
+        if (generatedBefore) AppendGeneratedIntrinsicText(element, HtmlPseudoElementKind.Before, style, containingWidth, rawRuns);
+        AppendInFlowIntrinsicTextRuns(element, style, containingWidth, depth, rawRuns,
+            includeDescendantInsets: true, startsParagraph: !generated, sourceNodes: nodes);
+        if (generatedAfter) AppendGeneratedIntrinsicText(element, HtmlPseudoElementKind.After, style, containingWidth, rawRuns);
+        return NormalizeIntrinsicTextRuns(rawRuns);
     }
 
     /// <summary>Applies spans after single-column contributions without source-row-order dependence.</summary>

@@ -35,7 +35,7 @@ out of the memory cap, or a process crash such as a stack overflow. `ContractExc
 | `msf` | `ThunderbirdSummary.Load` |
 | `recurrence` | `IcsDocument.Load`, then `ExpandOccurrences` for one year |
 | `bookmarks` | `BrowserBookmarks.Load` on HTML, JSON and property list files, then a save that has to read back the same |
-| `zip`, `7z`, `rar`, `tar`, `cab-cpio-ar`, `iso-wim` | `ArchiveReader.Open`, then up to 64 members |
+| `zip`, `7z`, `rar`, `tar`, `cab-cpio-ar`, `iso-wim` | `ArchiveReader.Open`, then up to 64 members; `zip` and `rar` pass the password of the encrypted fixtures |
 | `gzip`, `zstd`, `xz`, `bzip2`, `lz4` | `ArchiveCodec.Decompress` (`xz` also covers lzip) |
 | `html`, `markdown` | `HtmlConversionDocument.Parse`, `MarkdownDocument.Parse` with HTML rendering |
 | `epub`, `odf`, `onenote`, `visio` | `EpubDocument.Load`, `OdfDocument.Load`, `OneNoteSection.Load`, `VisioDocument.Load` |

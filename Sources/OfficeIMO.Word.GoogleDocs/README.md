@@ -58,6 +58,7 @@ Console.WriteLine(result.WebViewLink);
 - Builds a translation plan before network export.
 - Exports to a new Google Docs document or replaces an existing document through `Location.ExistingFileId`.
 - Imports through native Docs resources or Drive-exported DOCX.
+- `GoogleDocsDiffPlanner` compares a document with its Google copy, optionally against a checkpoint from an earlier sync.
 - Handles document tabs explicitly and requires observed revision evidence before replacing an existing document.
 - Replaces selected/all tab bodies and stale headers, footers, named ranges, and related segments according to the chosen reset policy.
 - Executes comments through Drive, and flatten or rasterize fallbacks where configured.

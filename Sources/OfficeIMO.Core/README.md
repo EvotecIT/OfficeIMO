@@ -38,7 +38,7 @@ OfficeColor rgb = accent.Resolve(theme);
 - **Data**: per-column row mapping, `RowsAs<T>`, JSON data and JSON Schema, and sequence and text comparison.
 - **Text**: TrueType, OpenType and variable font measurement, managed multilingual shaping, vertical text and hyphenation. Reads single-face WOFF 2 with managed Brotli on every target.
 - **Drawing and charts**: vector shapes, gradients, transforms and chart snapshots that the format packages and PDF render.
-- **Images**: PNG, JPEG, TIFF, WebP, AVIF, GIF and SVG encoding and decoding, animated GIF and WebP, metadata reading and editing, frame selection, placement optimization and scanned-image preparation.
+- **Images**: PNG, JPEG, TIFF, WebP, AVIF, GIF and SVG encoding and decoding, animated GIF and WebP, metadata reading and editing, frame selection, placement optimization and scanned-image preparation. `OfficeRemoteLoadOptions` limits hosts, size, redirects and time when a document or workbook loads a picture from a web address.
 - **Ink and math**: reusable ink strokes and structured equations with MathML and LaTeX conversion.
 - **Safety and provenance**: SVG safety checks, concealed-content inspection before AI ingestion, and C2PA and IPTC provenance inspection and removal.
 - **Entity recognition**: `OfficeIMO.Entities` validates identifiers and finds and masks identifiers, email addresses and URLs in text. See the [entity recognition guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.entities.md).
@@ -58,7 +58,7 @@ Core describes conversion routes but doesn't run them; the format packages own d
 ## Targets and dependencies
 
 - Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
-- Dependencies: none. The package embeds reference data, such as Unicode tables, font metrics and codec tables, under their own notices; see the [third-party notices](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Core/THIRD-PARTY-NOTICES.md).
+- Dependencies: none, except `System.Text.Encoding.CodePages` on `netstandard2.0` and .NET Framework 4.7.2 for old double-byte code pages. The package embeds reference data, such as Unicode tables, font metrics and codec tables, under their own notices; see the [third-party notices](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Core/THIRD-PARTY-NOTICES.md).
 - License: MIT.
 
 <!-- officeimo-operation-catalog:start -->

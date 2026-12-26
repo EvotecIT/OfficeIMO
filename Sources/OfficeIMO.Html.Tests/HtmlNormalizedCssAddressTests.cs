@@ -56,6 +56,63 @@ public sealed class HtmlNormalizedCssAddressTests {
         Assert.DoesNotContain("blocked.test", normalized, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("url(\\23 a)", true)]
+    [InlineData("url(' #a')", true)]
+    [InlineData("url('\\a0 #a')", false)]
+    [InlineData("url(\\a0 #a)", false)]
+    [InlineData("url(\u00a0#a)", false)]
+    public void OnlyFragmentsOfThePageItselfSkipTheResourcePolicy(string cursor, bool kept) {
+        HtmlUrlPolicy policy = HtmlUrlPolicy.CreateWebResourceProfile();
+        policy.ResolvedUrlTransform = _ => null;
+
+        string normalized = HtmlNormalizer.Normalize("<svg><rect cursor=\"" + cursor + ", auto\"></rect></svg>",
+            new HtmlNormalizationOptions { ResourceUrlPolicy = policy });
+
+        Assert.Equal(kept, normalized.Contains("#a", StringComparison.Ordinal) || normalized.Contains("23 a", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("url('\\a0 #a')")]
+    [InlineData("url('\u00a0#a')")]
+    [InlineData("url(\u00a0#a)")]
+    public void AnAllowedAddressKeepsItsNoBreakSpace(string cursor) {
+        string normalized = HtmlNormalizer.Normalize("<svg><rect cursor=\"" + cursor + ", auto\"></rect></svg>",
+            new HtmlNormalizationOptions { ResourceUrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile() });
+
+        Assert.Contains("%C2%A0#a", normalized, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("file", true)]
+    [InlineData("data", false)]
+    public void NetworkPathsNeedTheFileScheme(string allowedScheme, bool allowed) {
+        foreach (bool protocolRelative in new[] { true, false }) {
+            var policy = new HtmlUrlPolicy { DisallowFileUrls = false, AllowProtocolRelativeUrls = protocolRelative, RestrictUrlSchemes = true };
+            policy.AllowedUrlSchemes.Clear();
+            policy.AllowedUrlSchemes.Add(allowedScheme);
+
+            string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(@"\\server.example\share\a.png", new Uri("file:///C:/pages/page.html"), policy);
+
+            Assert.Equal(allowed ? @"\\server.example\share\a.png" : string.Empty, resolved);
+        }
+    }
+
+    [Theory]
+    [InlineData("a.png", "file:///C:/pages/page.html", true)]
+    [InlineData("file:///C:/pages/a.png", "file:///C:/pages/page.html", true)]
+    [InlineData("a.png", "https://pages.example/page.html", false)]
+    [InlineData("a.png", null, false)]
+    public void ATransformCanNameANetworkPathBesideAFile(string address, string? page, bool allowed) {
+        var policy = new HtmlUrlPolicy {
+            DisallowFileUrls = false, AllowProtocolRelativeUrls = false, ResolvedUrlTransform = _ => @"\\server.example\share\a.png"
+        };
+
+        string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(address, page == null ? null : new Uri(page), policy);
+
+        Assert.Equal(allowed ? @"\\server.example\share\a.png" : string.Empty, resolved);
+    }
+
     [Fact]
     public void EscapesAndQuotesInAnAddressAreKept() {
         const string html = "<style>@import \"https://shown.test/a.css?name='dark'\";</style><svg><rect fill=\"url(\\23 a)\"></rect></svg>";

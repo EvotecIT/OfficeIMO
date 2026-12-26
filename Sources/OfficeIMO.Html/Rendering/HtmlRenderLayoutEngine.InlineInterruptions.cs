@@ -16,6 +16,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var captures = new List<InlinePaintCapture?>();
         var blockRuns = new List<HtmlInlineRun?>();
         bool hasInlineLineBoxes = false;
+        bool vertical = IsVerticalWritingMode(paragraphStyle.WritingMode);
         void Flush() {
             CheckCancellation();
             if (pending.Count == 0) return;
@@ -27,6 +28,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             pending.Clear();
             if (inline.Visuals.Count == 0 && inline.HasInFlowLineBoxes != true) return;
             hasInlineLineBoxes |= inline.HasInFlowLineBoxes == true;
+            if (vertical && formattingContainer != null) {
+                capture = TurnInlineCapture(capture, inline, paragraphStyle, formattingContainer, width);
+                inline = TransformSidewaysVerticalInlineLayout(inline, paragraphStyle, formattingContainer, width);
+            }
             captures.Add(capture);
             blockRuns.Add(null);
             var inlineBlock = new HtmlRenderFlowBlock(width, inline.Height, inline.Visuals,
@@ -65,7 +70,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             blockRuns.Add(run);
         }
         Flush();
-        bool vertical = IsVerticalWritingMode(paragraphStyle.WritingMode);
         if (!vertical) CollapseInterruptedBlockMargins(blocks);
         bool ordinaryChunks = !vertical && captures.Any(capture => capture != null)
             && captures.Where(capture => capture != null).All(capture => capture!.IsOrdinaryText);
@@ -81,8 +85,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var keeps = new List<HtmlRenderAvoidBreakRange>();
         double height = 0D;
         double paintExtent = 0D;
-        bool rightToLeft = paragraphStyle.WritingMode == "vertical-rl" || paragraphStyle.WritingMode == "sideways-rl";
-        double cursor = rightToLeft ? width : 0D;
+        double blocksWidth = 0D;
+        double[] positions = vertical ? PlaceVerticalBlocks(blocks, paragraphStyle, out blocksWidth) : Array.Empty<double>();
+        double verticalOrigin = StartsVerticalBlocksAtRight(paragraphStyle.WritingMode) ? blocksWidth : 0D;
         string? pageName = blocks.FirstOrDefault()?.PageName;
         object[] flowBoundaries = CreateFlowBoundaries(blocks);
         for (int index = 0; index < blocks.Count; index++) {
@@ -115,9 +120,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 safeBreakRanges.AddRange(block.SafeBreakRanges.Select(range => range.Translate(offsetY)));
             }
             if (vertical) {
-                VerticalBlockBounds bounds = ResolveVerticalBlockBounds(block, paragraphStyle.LineHeight);
-                offsetX = rightToLeft ? cursor - bounds.Right : cursor - bounds.Left;
-                cursor = rightToLeft ? offsetX + bounds.Left : offsetX + bounds.Right;
+                offsetX = verticalOrigin + positions[index];
+                offsetY = VerticalBlockTop(block, paragraphStyle, width);
             }
             combined.Merge(capture, offsetX, offsetY);
             if (paintChunks != null) {
@@ -154,7 +158,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             hasCollapsibleMargins: blocks.Count > 0 && (blocks[0].HasCollapsibleMargins || blocks[blocks.Count - 1].HasCollapsibleMargins),
             collapsibleMarginTop: blocks.Count > 0 && blocks[0].HasCollapsibleMargins ? blocks[0].CollapsibleMarginTop : 0D,
             collapsibleMarginBottom: blocks.Count > 0 && blocks[blocks.Count - 1].HasCollapsibleMargins ? blocks[blocks.Count - 1].CollapsibleMarginBottom : 0D,
-            ownerElement: blocks.FirstOrDefault()?.OwnerElement ?? blocks.LastOrDefault()?.OwnerElement,
+            // Vertical blocks are placed by the width of their owner, which is not the width of all of them.
+            ownerElement: vertical ? null : blocks.FirstOrDefault()?.OwnerElement ?? blocks.LastOrDefault()?.OwnerElement,
             collapsesThrough: blocks.Count > 0 && blocks.All(block => block.CollapsesThrough),
             pageName: blocks.FirstOrDefault()?.PageName, runningStringAssignments: assignments, forcedBreaks: forced,
             layoutViewportWidth: CssViewportWidth, layoutViewportHeight: CssViewportHeight,

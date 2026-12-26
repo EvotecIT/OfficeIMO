@@ -71,8 +71,8 @@ namespace OfficeIMO.Tests {
             string address = cell.CellReference!.Value!;
             if (sheet == "Information") {
                 int row = ExcelA1.ParseCellRef(address).Row;
-                // These operands rely on unsupported VSTACK error, spill, intersection, or name resolution behavior.
-                if (row is 128 or 152 or 158 or 164 or 242 or 266) return false;
+                // This row refers to a name the workbook lacks, which stays uncalculated.
+                if (row is 266) return false;
             }
             if (sheet == "Errors" && address is "C2" or "D2" or "C14" or "D14") return false;
             if (sheet == "XOR") {

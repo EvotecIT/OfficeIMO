@@ -24,9 +24,11 @@ public sealed class InvoiceRow {
 }
 ```
 
-The generated mapper is shared by Excel, CSV, and any other `DbDataReader`. No runtime
-reflection or expression compilation is required. The annotated model must be a concrete,
+The first `DataColumn` name is the primary column name and the others are aliases. The generated mapper is shared by Excel, CSV, and any other `DbDataReader`. No runtime
+reflection or expression compilation is required, so the mapping works with NativeAOT. The annotated model must be a concrete,
 top-level, non-generic class or struct with at least one writable public property; classes also
 need a public parameterless constructor. Writable inherited properties are included, and the
 most-derived declaration wins when a property is hidden. Ref-like, abstract, nested, generic,
 and file-local shapes produce build diagnostics instead of a runtime fallback.
+
+The package is a build-time Roslyn source generator. It adds no assembly to the published application.

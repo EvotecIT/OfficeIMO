@@ -15,17 +15,13 @@ internal static class UrlOriginPolicy {
         if (o.BlockExternalHttpImages) {
             // Treat "external" relative to BaseUri when available; otherwise, any absolute HTTP(S) image is external.
             // Relative images (including "/path") are not blocked by this option.
-            if (TryGetAbsoluteHttpUri(u, o.BaseUri, out var abs) && abs != null && IsHttpScheme(abs.Scheme)) {
+            if (NamesHttpHost(HtmlAttributeUrlEncoder.ReadAsBrowser(url!, o), o.BaseUri, out Uri? abs)) {
                 var baseUri = o.BaseUri;
-                if (baseUri != null && baseUri.IsAbsoluteUri && IsHttpScheme(baseUri.Scheme)) {
-                    if (!IsSameOrigin(baseUri, abs)) return false;
-                } else {
-                    return false;
-                }
+                if (abs == null || baseUri == null || !baseUri.IsAbsoluteUri || !IsHttpScheme(baseUri.Scheme) || !IsSameOrigin(baseUri, abs)) return false;
             }
         }
 
-        return IsAllowedHttpUrl(o, u, forImages: true);
+        return IsAllowedHttpUrl(o, url, forImages: true);
     }
 
     internal static string FilterAllowedImageSrcSet(MarkdownHtmlExportOptions? options, string? srcSet) {
@@ -54,29 +50,24 @@ internal static class UrlOriginPolicy {
         // Host allowlist (absolute HTTP(S) only).
         var allowHosts = forImages ? o.AllowedHttpImageHostsIfAny : o.AllowedHttpLinkHostsIfAny;
         bool restrict = forImages ? o.RestrictHttpImagesToBaseOrigin : o.RestrictHttpLinksToBaseOrigin;
-        if ((restrict || allowHosts != null && allowHosts.Count > 0)
-            && TryGetScheme(u, out string? explicitScheme)
+        bool checkHosts = allowHosts != null && allowHosts.Count > 0;
+        if (!restrict && !checkHosts) return true;
+
+        u = HtmlAttributeUrlEncoder.ReadAsBrowser(url!, o);
+        if (TryGetScheme(u, out string? explicitScheme)
             && (explicitScheme == "http" || explicitScheme == "https")
             && !IsWellFormedAbsoluteHttpUrl(u, explicitScheme)) {
             return false;
         }
 
-        if (allowHosts != null && allowHosts.Count > 0) {
-            if (TryGetAbsoluteHttpUri(u, o.BaseUri, out var absForHost) && absForHost != null && IsHttpScheme(absForHost.Scheme)) {
-                if (!HostAllowList.IsAllowed(absForHost.Host, allowHosts)) return false;
-            }
-        }
-
+        // Relative URLs are considered within base origin, and mailto and the like have no host.
+        if (!NamesHttpHost(u, o.BaseUri, out Uri? abs)) return true;
+        if (abs == null || checkHosts && !HostAllowList.IsAllowed(abs.Host, allowHosts!)) return false;
         if (!restrict) return true;
 
         var baseUri = o.BaseUri;
         if (baseUri == null || !baseUri.IsAbsoluteUri) return true;
         if (!IsHttpScheme(baseUri.Scheme)) return true; // don't attempt "origin" semantics for non-http(s) bases
-
-        // Relative URLs are considered within base origin.
-        if (!TryGetAbsoluteHttpUri(u, baseUri, out var abs) || abs == null) return true;
-
-        if (!IsHttpScheme(abs.Scheme)) return true; // mailto, etc.
 
         return IsSameOrigin(baseUri, abs);
     }
@@ -264,24 +255,23 @@ internal static class UrlOriginPolicy {
             && !double.IsNaN(density);
     }
 
-    private static bool TryGetAbsoluteHttpUri(string u, Uri? baseUri, out Uri? abs) {
-        abs = null;
-        if (u == null) return false;
-        if (u.Trim().Length == 0) return false;
-
+    /// <summary>
+    /// Whether an address names a host to reach over HTTP. The URI is null when .NET can't read that host, which
+    /// a browser may still do.
+    /// </summary>
+    private static bool NamesHttpHost(string address, Uri? baseUri, out Uri? uri) {
         // Protocol-relative URLs. Assume base scheme when known; fall back to https.
-        if (u.StartsWith("//", StringComparison.Ordinal)) {
-            var scheme = (baseUri != null && baseUri.IsAbsoluteUri) ? baseUri.Scheme : "https";
-            return Uri.TryCreate(scheme + ":" + u, UriKind.Absolute, out abs) && abs != null;
+        if (address.StartsWith("//", StringComparison.Ordinal)) {
+            address = (baseUri != null && baseUri.IsAbsoluteUri ? baseUri.Scheme : "https") + ":" + address;
         }
 
-        return Uri.TryCreate(u, UriKind.Absolute, out abs) && abs != null;
+        uri = null;
+        if (!address.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            && !address.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return false;
+        if (Uri.TryCreate(address, UriKind.Absolute, out Uri? parsed) && IsHttpScheme(parsed.Scheme) && parsed.Host.Length > 0
+            && !parsed.Host.Any(char.IsWhiteSpace)) uri = parsed;
+        return true;
     }
-
-    private static bool IsAbsoluteExternalHttp(string u)
-        => u.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-           || u.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-           || u.StartsWith("//", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsHttpScheme(string? scheme)
         => "http".Equals(scheme, StringComparison.OrdinalIgnoreCase)
@@ -289,7 +279,9 @@ internal static class UrlOriginPolicy {
 
     private static bool IsSameOrigin(Uri a, Uri b) {
         if (!string.Equals(a.Scheme, b.Scheme, StringComparison.OrdinalIgnoreCase)) return false;
-        if (!string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase)) return false;
+        // The base can hold an international host as text, while the export writes its ASCII form. A trailing dot
+        // makes another origin.
+        if (!string.Equals(HostAllowList.ToAscii(a.Host), HostAllowList.ToAscii(b.Host), StringComparison.OrdinalIgnoreCase)) return false;
         return GetEffectivePort(a) == GetEffectivePort(b);
     }
 

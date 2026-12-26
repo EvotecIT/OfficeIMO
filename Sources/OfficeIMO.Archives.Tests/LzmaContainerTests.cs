@@ -109,9 +109,9 @@ public sealed class LzmaContainerTests {
     }
 
     [Theory]
-    [InlineData(0x01, "ZIP_COMPRESSION")]
-    [InlineData(0x04, "ZIP_FLAGS")]
-    public void ZipLzmaRejectsEncryptionAndReservedFlags(byte flag, string code) {
+    [InlineData(0x04)]
+    [InlineData(0x05)]
+    public void ZipLzmaRejectsReservedFlags(byte flag) {
         byte[] zip = Fixture("7zip-eos.zip");
         int central = BitConverter.ToInt32(zip, zip.Length - 6);
         zip[6] |= flag;
@@ -119,7 +119,7 @@ public sealed class LzmaContainerTests {
         using var inspection = ArchiveReader.Open(new MemoryStream(zip));
         var member = Assert.Single(inspection.Entries);
         Assert.False(member.CanRead);
-        Assert.Equal(code, member.Diagnostic?.Code);
+        Assert.Equal("ZIP_FLAGS", member.Diagnostic?.Code);
         Assert.Equal(ArchiveVerificationStatus.Unsupported, Assert.Single(inspection.Verify().Members).Status);
     }
 

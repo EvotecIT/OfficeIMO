@@ -60,7 +60,7 @@ internal sealed partial class Rar29Decoder {
         }
     }
 
-    /// <summary>Applies filters between the raw LZ bytes and the member's output. Only the range being filtered is buffered.
+    /// <summary>Applies filters between the raw decoded bytes and the member's output. Only the range being filtered is buffered.
     /// The ranges have to be in order and apart, as RAR writes them.</summary>
     internal sealed class FilterStage {
         private const uint MaximumStart = 4 * 1024 * 1024;
@@ -88,14 +88,14 @@ internal sealed partial class Rar29Decoder {
         internal string? Refusal { get; private set; }
 
         /// <summary>Reads one command. Every raw byte decoded before it must have been appended.</summary>
-        internal void ReadCommand(PackedBits bits, FilterPrograms programs) {
+        internal void ReadCommand(Func<int> nextByte, FilterPrograms programs) {
             _token.ThrowIfCancellationRequested();
-            int flags = bits.Read(8), size = (flags & 7) + 1;
-            if (size == 7) size = bits.Read(8) + 7;
-            else if (size == 8) size = bits.Read(16);
+            int flags = nextByte(), size = (flags & 7) + 1;
+            if (size == 7) size = nextByte() + 7;
+            else if (size == 8) size = nextByte() << 8 | nextByte();
             _budget.Charge(0, CommandWork + size);
             var bytes = new byte[size];
-            for (int i = 0; i < bytes.Length; i++) bytes[i] = (byte)bits.Read(8);
+            for (int i = 0; i < bytes.Length; i++) bytes[i] = (byte)nextByte();
             using var source = new MemoryStream(bytes, writable: false);
             // The command has its own bit sequence. Bits left at its end mean nothing.
             var block = new PackedBits(source, _token);

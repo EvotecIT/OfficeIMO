@@ -33,10 +33,12 @@ internal sealed class XlsbProjectionPreservationGuard {
         var chartNames = new Dictionary<string, string>(_originalSheetNames, StringComparer.OrdinalIgnoreCase);
         foreach (var rename in renames) chartNames[rename.Key] = rename.Value;
         var actual = CaptureParts(document, worksheets: false, renames, chartNames);
+        string[] added = actual.Keys.Where(name => !_preservedParts.ContainsKey(name)).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+        if (added.Length > 0)
+            throw new NotSupportedException($"Native XLSB rewriting does not yet support adding workbook part '{string.Join("', '", added)}'.");
         bool valid = _bindings.Originals.Where(item => !item.Value.Worksheet).All(item => currentUris.Contains(item.Key))
             && _preservedParts.All(item => actual.TryGetValue(item.Key, out string? value) ? value == item.Value
-                : _owners.TryGetValue(item.Key, out var owners) && owners.All(owner => !currentUris.Contains(owner)))
-            && actual.Keys.All(_preservedParts.ContainsKey);
+                : _owners.TryGetValue(item.Key, out var owners) && owners.All(owner => !currentUris.Contains(owner)));
         if (!valid) throw new NotSupportedException("Native XLSB rewriting cannot modify retained VBA, chart sheet, custom XML or theme parts.");
     }
 

@@ -6,7 +6,8 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Splits a run whose characters no available font covers as written, but which can be written another way without
 /// changing what the text says: mathematical letters as styled letters, and a character whose variation selector the
-/// fonts do not know as the character alone.
+/// fonts do not know as the character alone. Text in Symbol, Wingdings or Webdings, which documents store as character
+/// codes, is written as the characters the codes stand for when the font itself is not available.
 /// </summary>
 internal static class PdfCharacterFallback {
     [ThreadStatic] private static bool t_probing;
@@ -14,6 +15,7 @@ internal static class PdfCharacterFallback {
     /// <summary>Returns the runs that replace <paramref name="run"/>, or null when it can stay as it is.</summary>
     internal static IReadOnlyList<PdfTextRun>? TrySplit(PdfTextRun run, PdfCreateOptions options, PdfStandardFont font) {
         if (t_probing || run.InlineElement != null || run.PlannedFontFallback != null || run.PreservesPaintedGlyphs) return null;
+        if (TrySplitSymbolCodes(run, options, font) is { } symbols) return symbols;
         IReadOnlyList<PdfTextRun>? parts = PdfMathAlphanumericFallback.TrySplit(run, options, font);
         if (parts == null) return TrySplitVariationSequences(run, options, font);
         if (!HasVariationSelector(run.Text)) return parts;
@@ -23,8 +25,23 @@ internal static class PdfCharacterFallback {
     /// <summary>Returns how much of the source run's text, from <paramref name="offset"/>, a part of it stands for.</summary>
     internal static int GetSourceLength(string source, int offset, PdfTextRun part) {
         if (part.SourceText != null) return part.SourceText.Length;
+        // Symbol codes keep their number of characters, or gain one for a surrogate pair.
+        if (part.Text.Length >= source.Length - offset) return source.Length - offset;
         // A mathematical letter is a surrogate pair, written as one base character.
         return string.CompareOrdinal(source, offset, part.Text, 0, part.Text.Length) == 0 ? part.Text.Length : part.Text.Length * 2;
+    }
+
+    /// <summary>Returns where in the source run the character at <paramref name="index"/> of a part starts.</summary>
+    internal static int GetSourceIndex(string source, int offset, PdfTextRun part, int index) {
+        int length = GetSourceLength(source, offset, part);
+        if (part.SourceText != null || length == part.Text.Length) return offset + index;
+        // A mathematical letter is shorter in the part than in the source.
+        if (length > part.Text.Length) return offset + index * 2;
+        // One symbol code can stand for a surrogate pair.
+        int position = offset;
+        for (int current = 0; current < index; current += char.IsSurrogatePair(part.Text, current) ? 2 : 1)
+            position += char.IsSurrogatePair(source, position) ? 2 : 1;
+        return position;
     }
 
     internal static bool IsCovered(PdfTextRun run, string text, PdfCreateOptions options, PdfStandardFont font) {
@@ -53,6 +70,40 @@ internal static class PdfCharacterFallback {
         }
         foreach (string character in characters) result.Append('\n').Append(character);
         return result.ToString();
+    }
+
+    private static List<PdfTextRun>? TrySplitSymbolCodes(PdfTextRun run, PdfCreateOptions options, PdfStandardFont font) {
+        if (!TryMapSymbolCodes(run.FontFamily, run.Text, out string? mapped) || run.SourceText != null || UsesSymbolCodes(run, options, font)) return null;
+        PdfTextRun plain = run.WithoutFontFamily();
+        // All or nothing: a run that is half letters and half symbols would say something else.
+        if (IsCovered(plain, mapped!, options, font)) return new List<PdfTextRun> { plain.WithText(mapped!) };
+        // An installed Symbol font keyed by Unicode has the characters text fonts lack.
+        if (!TryMapSymbolCodes(run.FontFamily, mapped!, out _) && IsCovered(run, mapped!, options, font)) return new List<PdfTextRun> { run.WithText(mapped!) };
+        // Letters say something without the font, but private-use codes mean nothing, so those become characters even when some have no glyph.
+        return run.Text.Any(character => character is >= '\uF020' and <= '\uF0FF') ? new List<PdfTextRun> { plain.WithText(mapped!) } : null;
+    }
+
+    /// <summary>Gives the characters that text in Symbol, Wingdings or Webdings stands for, when it holds any of their codes.</summary>
+    internal static bool TryMapSymbolCodes(string? fontFamily, string? text, out string? mapped) {
+        mapped = null;
+        if (string.IsNullOrEmpty(text) || fontFamily == null ||
+            PdfSymbolicFontEncoding.ForFamily(fontFamily) is not string encoding) return false;
+        StringBuilder? result = null;
+        for (int index = 0; index < text!.Length; index++) {
+            int code = text[index] is >= '\uF020' and <= '\uF0FF' ? text[index] - 0xF000 : text[index];
+            // Documents put ordinary non-breaking spaces between symbols.
+            string symbol = code >= 0x20 && code <= 0xFF && text[index] != '\u00A0' ? PdfSymbolicFontEncoding.GetCharacter(encoding, code) : string.Empty;
+            if (symbol.Length > 0) (result ??= new StringBuilder(text, 0, index, text.Length + 8)).Append(symbol);
+            else result?.Append(text[index]);
+        }
+        mapped = result?.ToString();
+        return mapped != null && !string.Equals(mapped, text, StringComparison.Ordinal);
+    }
+
+    private static bool UsesSymbolCodes(PdfTextRun run, PdfCreateOptions options, PdfStandardFont font) {
+        if (options.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace face))
+            return options.TryGetNamedFontProgram(face, out PdfTrueTypeFontProgram? named) && named?.UsesSymbolCodes == true;
+        return options.TryGetEmbeddedStandardFontProgram(run.StandardFont ?? font, out PdfTrueTypeFontProgram? embedded) && embedded?.UsesSymbolCodes == true;
     }
 
     private static List<PdfTextRun>? TrySplitVariationSequences(PdfTextRun run, PdfCreateOptions options, PdfStandardFont font) {

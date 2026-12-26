@@ -128,17 +128,18 @@ public sealed class EpubReference {
         if (path.StartsWith("file:", StringComparison.OrdinalIgnoreCase) || LooksLikeWindowsDrivePath(path)) {
             return Invalid(original, EpubReferenceError.FileUrl);
         }
-        if (path.StartsWith("//", StringComparison.Ordinal)) {
+        // Reading systems read a backslash as a slash, so "/\host" names a host as well.
+        if (path.Length > 1 && path[0] is '/' or '\\' && path[1] is '/' or '\\') {
             return Valid(
                 original,
                 EpubReferenceKind.External,
                 null,
-                completeValue,
+                "//" + completeValue.Substring(2),
                 query,
                 fragment,
                 encodedFragment,
                 false,
-                true);
+                path.StartsWith("//", StringComparison.Ordinal));
         }
         if (!path.StartsWith("/", StringComparison.Ordinal) &&
             Uri.TryCreate(pathAndQuery, UriKind.Absolute, out Uri? absoluteUri)) {

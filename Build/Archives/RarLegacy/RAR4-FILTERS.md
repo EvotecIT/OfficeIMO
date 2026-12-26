@@ -172,9 +172,9 @@ continuation it goes on with the next free number or reuses old ones. **[native]
 - RAR can write its commands in an LZ block, then switch to a PPMd block with a
   new table. The ranges then cover PPMd output. This happened with forced text
   compression (`-mct+`). **[native, framing only; PPMd output was not decoded]**
-- How a command is coded inside a PPMd block was not examined. **[open]**
-
-A reader without PPMd refuses at the block type, before either case matters.
+- Inside a PPMd block, escape code 3 introduces a command. The flag byte, optional
+  length bytes and body are the same as in an LZ block, each read as one PPMd
+  symbol. See the [PPMd block notes](RAR4-PPMD.md).
 
 ## 3. Recognising the programs
 

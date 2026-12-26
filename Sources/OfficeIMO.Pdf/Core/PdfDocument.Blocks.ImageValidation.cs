@@ -305,8 +305,9 @@ public sealed partial class PdfDocument {
         if (sourceInfo.Format == OfficeImageFormat.Heic) {
             // HEIF composition owns orientation and source color together. Normalize once before
             // the PDF metadata path, which otherwise handles orientation on retained JPEG/PNG samples.
-            byte[] png = OfficeImageReader.NormalizeForEmbedding(data, null, out _, cancellationToken);
+            byte[] png = OfficeImageReader.NormalizeForEmbedding(data, null, out _, out bool heicToneMapped, cancellationToken);
             PreparedImage prepared = PrepareImageBytesCore(png, cancellationToken);
+            if (prepared.PreparedStream != null) prepared.PreparedStream.HdrToneMapped = heicToneMapped;
             return new PreparedImage(prepared.Data, prepared.Info, OfficeImageFormat.Heic,
                 wasTranscoded: true, prepared.PreparedStream);
         }
@@ -393,6 +394,7 @@ public sealed partial class PdfDocument {
         }
 
         byte[] normalizedPng;
+        bool hdrToneMapped = false;
         if (sourceInfo.Format == OfficeImageFormat.Svg) {
             OfficeDrawing vector = PdfSvgImageReader.Read(data, cancellationToken: cancellationToken);
             normalizedPng = OfficeDrawingRasterRenderer.ToPng(vector, new OfficeDrawingRasterRenderOptions {
@@ -404,9 +406,11 @@ public sealed partial class PdfDocument {
             });
         } else if (!OfficeImagePngConverter.TryConvertToPng(data,
                 new OfficeRasterDecodeOptions { ApplyExifOrientation = false },
-                out normalizedPng, out _, cancellationToken)) {
+                out normalizedPng, out OfficeRasterDecodeInfo decodeInfo, cancellationToken)) {
             throw new NotSupportedException(
                 $"{SupportedImageMessage} Detected {sourceInfo.Format} ({sourceInfo.ContentType}), but it could not be normalized.");
+        } else {
+            hdrToneMapped = decodeInfo.HdrToneMapped;
         }
 
         if (!PdfWriter.TryGetPngImageData(normalizedPng, cancellationToken, out PdfWriter.PdfImageStream normalizedImage, out string? normalizedReason)) {
@@ -415,6 +419,7 @@ public sealed partial class PdfDocument {
                 $"{SupportedImageMessage} Detected {sourceInfo.Format} ({sourceInfo.ContentType}), but it could not be normalized.{suffix}");
         }
 
+        normalizedImage.HdrToneMapped = hdrToneMapped;
         OfficeImageInfo normalizedInfo = OfficeImageReader.TryIdentify(
             normalizedPng,
             null,

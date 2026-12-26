@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4902,
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "Glyphs that a TrueType font builds from rotated or skewed parts, such as several Wingdings symbols, are drawn with those parts in the right place in images and PDF page renderings."
+}

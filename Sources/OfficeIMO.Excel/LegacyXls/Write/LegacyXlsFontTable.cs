@@ -23,6 +23,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private List<string>? _paletteColors;
         private bool _ownsPalette;
         private string?[] _indexedColors = [];
+        private OfficeXmlNode _stylesheet;
+        private readonly Dictionary<uint, ushort> _cellFontIndexes = new();
 
         private LegacyXlsFontTable() => AddRequiredDefaultFonts();
 
@@ -42,21 +44,41 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document));
             return new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document)) {
                 _ownsPalette = true,
+                _stylesheet = stylesheet,
                 _indexedColors = ExcelStylesheet.StyleChildren(ExcelStylesheet.IndexedPalette(stylesheet), "rgbColor")
                     .Select(color => NormalizeArgb(color.Attribute("rgb") ?? string.Empty)).ToArray(),
                 DifferentialFormats = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "dxfs"), "dxf").ToArray()
             };
         }
 
-        internal bool TryGetRichTextFontIndex(OfficeXmlNode properties, out ushort fontIndex, out string? reason) =>
-            TryGetFontIndex(properties, richText: true, out fontIndex, out reason);
+        /// <summary>
+        /// The font of a run. A run without properties has the font of its cell, and one without a typeface or size takes
+        /// those from it.
+        /// </summary>
+        internal bool TryGetRichTextFontIndex(OfficeXmlNode properties, out ushort fontIndex, out string? reason, ushort? cellFont = null) =>
+            TryGetFontIndex(properties, richText: true, out fontIndex, out reason, cellFont);
+
+        /// <summary>The font of a cell style, which text without its own run formatting is shown in.</summary>
+        internal ushort GetCellFontIndex(uint? styleIndex) {
+            uint style = styleIndex ?? 0U;
+            if (_cellFontIndexes.TryGetValue(style, out ushort known)) return known;
+            OfficeXmlNode Item(string collection, string element, uint? index) => index is uint position && position < int.MaxValue
+                ? ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(_stylesheet, collection), element).Skip((int)position).FirstOrDefault()
+                : default;
+            OfficeXmlNode format = Item("cellXfs", "xf", style);
+            uint? font = format.UInt32Attribute("fontId")
+                ?? Item("cellStyleXfs", "xf", format.UInt32Attribute("xfId")).UInt32Attribute("fontId");
+            if (!TryGetFontIndex(Item("fonts", "font", font), out ushort index, out _)) index = 0;
+            _cellFontIndexes.Add(style, index);
+            return index;
+        }
 
         internal bool TryGetFontIndex(OfficeXmlNode font, out ushort fontIndex, out string? reason) =>
             TryGetFontIndex(font, richText: false, out fontIndex, out reason);
 
-        private bool TryGetFontIndex(OfficeXmlNode font, bool richText, out ushort fontIndex, out string? reason) {
+        private bool TryGetFontIndex(OfficeXmlNode font, bool richText, out ushort fontIndex, out string? reason, ushort? cellFont = null) {
             reason = null;
-            fontIndex = 0;
+            fontIndex = cellFont ?? 0;
             if (font.IsNone) {
                 return true;
             }
@@ -70,7 +92,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            string fontName = ExcelStylesheet.StyleCollection(font, richText ? "rFont" : "name").Attribute("val") ?? DefaultFontName;
+            // External font indexes skip number 4.
+            FontKey? inherited = richText && cellFont is ushort index ? _entries[index < 4 ? index : index - 1] : null;
+            string? ownName = ExcelStylesheet.StyleCollection(font, richText ? "rFont" : "name").Attribute("val");
+            string fontName = ownName ?? inherited?.Name ?? DefaultFontName;
             if (string.IsNullOrWhiteSpace(fontName)) {
                 fontName = DefaultFontName;
             }
@@ -88,7 +113,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            double fontSize = parsedSize ?? DefaultFontSize;
+            double fontSize = parsedSize ?? inherited?.SizeTwips / 20D ?? DefaultFontSize;
             if (fontSize <= 0 || fontSize * 20d > ushort.MaxValue) {
                 reason = richText ? "rich-text comment font sizes outside BIFF8 limits" : "cell font sizes outside BIFF8 limits";
                 return false;
@@ -98,8 +123,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (!TryGetFontByteProperty(font, context, "family", "font family", 0, out byte family, out reason)
-                || !TryGetFontByteProperty(font, context, "charset", "font character set", 1, out byte characterSet, out reason)
+            if (!TryGetFontByteProperty(font, context, "family", "font family", ownName == null ? inherited?.Family ?? 0 : (byte)0, out byte family, out reason)
+                || !TryGetFontByteProperty(font, context, "charset", "font character set", ownName == null ? inherited?.CharacterSet ?? 1 : (byte)1, out byte characterSet, out reason)
                 || !TryGetUnderlineStyle(ExcelStylesheet.StyleCollection(font, "u"), context, out byte underlineStyle, out reason)
                 || !TryGetFontEscapement(ExcelStylesheet.StyleCollection(font, "vertAlign"), context, out LegacyXlsFontEscapement escapement, out reason)) {
                 return false;

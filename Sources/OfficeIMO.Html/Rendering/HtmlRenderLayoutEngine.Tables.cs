@@ -217,6 +217,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool collectingLeadingHeaders = true;
         double freshRowCapacity = Math.Max(0D, _activePageGeometry.ContentHeight - style.VerticalInsets
             - rowLayouts.Where(row => row.IsHeader || row.IsFooter).Sum(row => row.Height + verticalSpacing));
+        if (_options.Mode == HtmlRenderMode.Paged) LeaveOutTransformsOfTallTableBoxes(rowLayouts, verticalSpacing, freshRowCapacity);
         IReadOnlyList<bool> canBreakAfterRows = ResolveRowBreakAvailability(rowLayouts, verticalSpacing,
             tableY + style.BorderTopWidth + style.PaddingTop + verticalSpacing,
             freshRowCapacity,
@@ -387,6 +388,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (rowIndependent
                 && !row.Style.AvoidBreakInside
                 && row.GroupStyle?.AvoidBreakInside != true
+                && !HasTransformedPaint(row)
                 && IsTallTableRow(row, freshRowCapacity)) {
                 AddTableRowInternalBreakOffsets(breakOffsets, row, rowY);
             }

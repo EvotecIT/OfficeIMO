@@ -4,6 +4,8 @@
 
 OfficeIMO.Tool is the installable command-line interface for OfficeIMO document conversion, extraction, inspection, markup, output, intake, and MCP workflows.
 
+Document work runs in the OfficeIMO packages, mainly HTML and PDF, Reader.All, Workflows and Markup. The tool has no conversion engine of its own, and it needs no browser or hosted service.
+
 ## Install
 
 The tool needs the .NET 10 SDK or later to install and the .NET 10 runtime to run. The .NET 10 SDK includes that runtime; with a later SDK, install the .NET 10 runtime as well. NuGet delivers a ReadyToRun-compiled build for Windows, Linux (glibc and musl) and macOS on x64 and Arm64, so the first command spends much less time in the JIT compiler; a platform with no compatible build gets a portable one. The .NET 8 and 9 SDKs can't install it; version 3.6.2 was the last one they install.

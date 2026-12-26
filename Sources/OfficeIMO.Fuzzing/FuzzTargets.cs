@@ -46,9 +46,9 @@ internal static class FuzzTargets {
         new("msf", "ThunderbirdSummary.Load on Thunderbird folder summaries", [".msf"], bytes => _ = ThunderbirdSummary.Load(new MemoryStream(bytes)).Messages.Count),
         new("recurrence", "IcsDocument.Load, then the occurrences of one year", [".ics"], ExpandOccurrences, MaxSeedBytes: 64 * 1024),
         new("bookmarks", "BrowserBookmarks.Load on bookmark files, then saving them and reading the copy", [], LoadBookmarks, SeedGenerator.Bookmarks),
-        new("zip", "ArchiveReader.Open on ZIP archives, then every member", [".zip"], InspectArchive),
+        new("zip", "ArchiveReader.Open on ZIP archives, then every member", [".zip"], bytes => InspectArchive(bytes, "correct horse")),
         new("7z", "ArchiveReader.Open on 7z archives, then every member", [".7z"], InspectArchive),
-        new("rar", "ArchiveReader.Open on RAR 5 and RAR 1.5-4.x archives, then every member", [".rar"], InspectArchive),
+        new("rar", "ArchiveReader.Open on RAR 5 and RAR 1.5-4.x archives, then every member", [".rar"], bytes => InspectArchive(bytes, "secret")),
         new("tar", "ArchiveReader.Open on tar archives, then every member", [".tar"], InspectArchive),
         new("cab-cpio-ar", "ArchiveReader.Open on CAB, cpio, ar and XAR archives, then every member", [".cab", ".cpio", ".ar", ".a", ".deb", ".xar", ".pkg"], InspectArchive),
         new("iso-wim", "ArchiveReader.Open on ISO 9660, UDF and WIM images, then every member", [".iso", ".wim"], InspectArchive),
@@ -223,8 +223,11 @@ internal static class FuzzTargets {
         }
     }
 
-    private static void InspectArchive(byte[] bytes) {
-        using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(bytes));
+    private static void InspectArchive(byte[] bytes) => InspectArchive(bytes, password: null);
+
+    // The passwords are those of the encrypted fixtures, so the seeds reach the decoders behind the ciphers.
+    private static void InspectArchive(byte[] bytes, string? password) {
+        using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(bytes), new ArchiveReaderOptions { Password = password });
         for (int ordinal = 0; ordinal < inspection.Entries.Count && ordinal < 64; ordinal++) {
             if (inspection.Entries[ordinal] is { IsDirectory: true } or { Diagnostic: not null }) continue;
             using Stream member = inspection.OpenRead(ordinal);

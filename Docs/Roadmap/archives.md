@@ -4,7 +4,6 @@
 
 ## Reading more archives
 
-- **PPMd in RAR 4 archives**: List, verify and extract RAR 4 archives with PPMd-compressed members within the default limits, checked with files from the original RAR program.
 - **Older RAR codec versions**: Read RAR members compressed with codec versions other than the one RAR 4 writes, when a written description and independent test files support each version.
 - **More encrypted RAR5 archives**: Open encrypted RAR5 archives with more kinds of service records and layouts, and check them with the format's own integrity data.
 - **RAR5 algorithm version 1**: Read RAR5 members compressed with the newer algorithm version within the caller's memory limits.

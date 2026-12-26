@@ -96,6 +96,12 @@ AdfDocument tasks = MarkdownDocument.Parse("- [ ] Review").ToAdf(options);
 
 `AdfMarkdownExportOptions.ExtensionResolver` accepts a caller-owned projection for `extension`, `bodiedExtension`, and `inlineExtension` nodes. Returning null uses the ordinary fallback. Inline extension output must be empty or a single paragraph. The resolver's projection is reported separately, and the original native extension payload remains available for JSON writing.
 
+## Targets and dependencies
+
+- OfficeIMO dependencies: `OfficeIMO.Core`, `OfficeIMO.Markdown`, `OfficeIMO.Markdown.Html` and `OfficeIMO.Html`.
+- External dependencies: `System.Text.Json` on `netstandard2.0` and .NET Framework 4.7.2; no Atlassian SDK.
+- License: MIT.
+
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary
 

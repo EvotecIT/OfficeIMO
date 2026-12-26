@@ -31,13 +31,10 @@ namespace OfficeIMO.Excel {
             internal int ScopeEnd { get; }
 
             internal bool Shadows(string alias, int index, int length) {
-                if (!string.Equals(FormulaParameterName(Name), FormulaParameterName(alias), StringComparison.OrdinalIgnoreCase)) {
-                    return false;
-                }
-
                 int end = index + length;
-                return index >= DeclarationStart && end <= DeclarationEnd
-                    || index >= ScopeStart && end <= ScopeEnd;
+                bool declaration = index >= DeclarationStart && end <= DeclarationEnd;
+                return (declaration || index >= ScopeStart && end <= ScopeEnd)
+                    && string.Equals(Name, declaration ? FormulaDeclarationName(alias) : FormulaParameterName(alias), StringComparison.OrdinalIgnoreCase);
             }
         }
 
@@ -175,7 +172,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            string name = formula.Substring(declarationStart, declarationEnd - declarationStart);
+            string name = FormulaDeclarationName(formula.Substring(declarationStart, declarationEnd - declarationStart));
             if (!IsFormulaDefinedNameToken(name)) {
                 return;
             }

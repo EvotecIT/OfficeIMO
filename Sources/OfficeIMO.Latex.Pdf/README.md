@@ -18,7 +18,7 @@ The report combines native parser, bounded-profile projection, PDF layout/resour
 
 The zero-options resource policy is inherited from `MarkdownPdfExportOptions`: system fonts and bounded in-source resources are allowed, while arbitrary local and remote reads require explicit trust configuration.
 
-Display metadata, figure and table captions, and theorem titles retain their decoded visible text. Table captions remain visible even when the table has no cell content. TeX numbering, placement, and nested formatting that a scalar caption cannot express remain diagnosed projection limits.
+Display metadata, figure and table captions, and theorem titles retain their decoded visible text. Table captions remain visible even when the table has no cell content. TeX numbering, placement, and nested formatting that a scalar caption cannot express remain diagnosed projection limits. The [LaTeX support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.latex-support-matrix.md) lists the limits for mathematics, citations, packages and content kept as source.
 
 References to heading, theorem, table, figure and paragraph labels use PDF destinations registered by the shared Markdown renderer. A missing destination retains the visible reference text and produces an `UnresolvedInternalLink` warning.
 

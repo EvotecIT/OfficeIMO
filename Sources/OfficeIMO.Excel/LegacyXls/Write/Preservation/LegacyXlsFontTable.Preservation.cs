@@ -1,6 +1,7 @@
 using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.Text;
 
@@ -8,7 +9,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
     internal sealed partial class LegacyXlsFontTable {
         // Existing records are retained verbatim; this table reserves their indices for newly encoded cells.
         internal static LegacyXlsFontTable CreatePreserving(ExcelDocument document, LegacyXlsWorkbook source) {
-            var table = new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document), false);
+            var table = new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document), false) {
+                _stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document))
+            };
             foreach (var font in source.Fonts) {
                 var key = new FontKey(font.Name ?? "Calibri", ToTwips(font.Size ?? 11), font.ColorIndex,
                     font.Bold, font.Italic, font.UnderlineStyle, font.Strikeout, font.Outline, font.Shadow,

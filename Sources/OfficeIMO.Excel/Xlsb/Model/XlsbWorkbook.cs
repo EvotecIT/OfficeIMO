@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         internal long MaxPackageBytes { get; }
 
-        internal int MaxRecordCount { get; }
+        internal int MaxRecordCount { get; set; }
 
         internal IReadOnlyList<XlsbSheet> Sheets => _worksheets;
 

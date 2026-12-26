@@ -42,7 +42,7 @@ The chaining methods are shortcuts for model methods such as `AddHeading`, `AddP
 - **Build** documents with headings, paragraphs, lists, task lists, tables, code blocks, callouts, details, front matter, footnotes, tables of contents and semantic fenced blocks.
 - **Parse** Markdown into a typed `MarkdownDocument` with blocks, inlines, anchors, source spans, YAML or TOML front matter and transform diagnostics, following CommonMark and GitHub Flavored Markdown.
 - **Typed tables** from objects with `TableAuto`, with column selection, renaming and alignment.
-- **Render HTML** fragments or full documents with profiles, CSS delivery, syntax highlighting, Mermaid, chart and math assets, and safe defaults.
+- **Render HTML** fragments or full documents with profiles, CSS delivery, Prism syntax highlighting, Mermaid, chart and math assets, and safe defaults.
 - **AST snapshots** with stable block ids for editors, chat transcripts and document hosts.
 - **Provenance**: `MarkdownProvenance.Inspect` and `Remove` find and remove C2PA carriers.
 - **AOT-friendly** typed selectors and explicit overloads, with reflection helpers kept for convenience.

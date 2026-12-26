@@ -299,6 +299,7 @@ public static partial class WordRtfConverterExtensions {
         int omittedImageCount = 0;
         int normalizedImageCount = 0;
         int flattenedAnimationCount = 0;
+        int toneMappedImageCount = 0;
         foreach ((WordImage? Image, bool OmittedByConverter) candidate in EnumerateWordImageCandidates(document, storyRoots)) {
             if (candidate.OmittedByConverter || candidate.Image == null) {
                 omittedImageCount++;
@@ -308,7 +309,8 @@ public static partial class WordRtfConverterExtensions {
             RtfImage? converted = CreateRtfImage(
                 image,
                 out OfficeImageFormat sourceFormat,
-                out bool animationDiscarded);
+                out bool animationDiscarded,
+                out bool hdrToneMapped);
             if (converted == null) {
                 omittedImageCount++;
             } else if (converted.Format == OfficeImageFormat.Png &&
@@ -316,6 +318,7 @@ public static partial class WordRtfConverterExtensions {
                 normalizedImageCount++;
             }
             if (animationDiscarded) flattenedAnimationCount++;
+            if (hdrToneMapped) toneMappedImageCount++;
         }
 
         if (normalizedImageCount > 0) {
@@ -335,6 +338,15 @@ public static partial class WordRtfConverterExtensions {
                 RtfConversionAction.Flattened,
                 feature: "image",
                 count: flattenedAnimationCount);
+        }
+        if (toneMappedImageCount > 0) {
+            report.Add(
+                OfficeDiagnosticSeverity.Warning,
+                global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated,
+                "HDR Word images were tone-mapped to sRGB; highlights and colors outside the sRGB range are approximated.",
+                RtfConversionAction.Flattened,
+                feature: "image",
+                count: toneMappedImageCount);
         }
         if (omittedImageCount > 0) {
             report.Add(
