@@ -122,6 +122,13 @@ public sealed class CalendarOutlookLossTests {
     [InlineData("PUBLISH", Owner, "BODY:Join us\nDESCRIPTION:Join us: https://example.com/meet\nURL:https://example.com/meet\n", "lost URL")]
     [InlineData("PUBLISH", Owner, "X-MICROSOFT-ONLINEMEETINGCONFLINK:conf:sip:ann@example.com\\;gruu\nX-MICROSOFT-SKYPETEAMSMEETINGURL:\n", "lost X-MICROSOFT-ONLINEMEETINGCONFLINK")]
     [InlineData("PUBLISH", Owner, "X-MICROSOFT-ONLINEMEETINGINFORMATION:{\"JoinUrl\":\"https://example.com/meet\"}\n", "lost X-MICROSOFT-ONLINEMEETINGINFORMATION")]
+    [InlineData("PUBLISH", Owner, "X-MICROSOFT-ONLINEMEETINGINFORMATION:{\"JoinUrl\":\"https:\\/\\/example.com\\/meet\"}\n", "lost X-MICROSOFT-ONLINEMEETINGINFORMATION")]
+    [InlineData("PUBLISH", Owner, "X-MICROSOFT-ONLINEMEETINGINFORMATION:{\"JoinUrl\":\"https:\\\\/\\\\/example.com\\\\/meet\"}\n", "lost X-MICROSOFT-ONLINEMEETINGINFORMATION")]
+    [InlineData("PUBLISH", Owner, "BODY:Join https://example.com/meet?a=1&b=2\nX-MICROSOFT-ONLINEMEETINGINFORMATION:{\"JoinUrl\":\"https:\\/\\/example.com\\/meet?a=1\\u0026b=2\"}\n", "=DESCRIPTION:Join~https://example.com/meet?a=1&b=2" + FromMessage)]
+    [InlineData("PUBLISH", Owner, "X-MICROSOFT-ONLINEMEETINGINFORMATION:Call 1234\n", "lost X-MICROSOFT-ONLINEMEETINGINFORMATION")]
+    [InlineData("PUBLISH", Owner, "BODY:Join https://example.com/join?id=0\nURL:https://example.com/join?id=0/\n", "lost URL")]
+    [InlineData("PUBLISH", Owner, "BODY:Join https://example.com/join/\nURL:https://example.com/join\n", "lost URL")]
+    [InlineData("PUBLISH", Owner, "BODY:See https://example.com.\nURL:https://example.com/\n", "=DESCRIPTION:See~https://example.com." + FromMessage)]
     [InlineData("PUBLISH", Owner, "X-MICROSOFT-ONLINEMEETINGINFORMATION:{\"OnlineMeetingChannelId\":null\\,\"OnlineMeetingProvider\":3}\nX-MICROSOFT-ONLINEMEETINGCONFLINK:\n", "")]
     [InlineData("PUBLISH", Owner, "LOCATION:Office\nX-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-TITLE=Office:geo:52.2,21.0\n", "=LOCATION:Office ?EMAIL_CALENDAR_PLACE_COORDINATES_OMITTED")]
     [InlineData("PUBLISH", Owner, "X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-TITLE=Office:geo:52.2,21.0\n", "lost X-APPLE-STRUCTURED-LOCATION")]
@@ -211,6 +218,9 @@ public sealed class CalendarOutlookLossTests {
     [InlineData(null, "", "DUE:20260801T000000Z\n", "=DUE;VALUE=DATE:20260801 ?EMAIL_CALENDAR_TASK_TIME_BECOMES_DATE", "", "")]
     [InlineData(null, "", "DUE:20260801T100000Z\n", "=DUE:20260801T100000Z", "", "")]
     [InlineData(null, "", "DTSTART:20260730T080000Z\nDUE;VALUE=DATE:20260801\n", "lost DUE;VALUE=DATE", "", "")]
+    // The end of a period is longer than the whole days of the event.
+    [InlineData("PUBLISH", Owner, "X-MICROSOFT-CDO-ALLDAYEVENT:TRUE\nRDATE;VALUE=PERIOD:20261224T000000Z/20261226T000000Z\n", "lost RDATE", "", "DTSTART:20261224T000000Z\nDTEND:20261225T000000Z\n")]
+    [InlineData("PUBLISH", Owner, "X-MICROSOFT-CDO-ALLDAYEVENT:TRUE\nRDATE;VALUE=PERIOD:20261224T000000Z/20261225T120000Z\n", "lost RDATE", "", "DTSTART:20261224T000000Z\nDTEND:20261225T000000Z\n")]
     public void CalendarValueIsKeptInMsgOrNamed(string? method, string headers, string lines, string expected, string zone = "",
         string start = "DTSTART:20260801T100000Z\nDTEND:20260801T110000Z\n") {
         string component = start.Length == 0 ? "VTODO" : "VEVENT";

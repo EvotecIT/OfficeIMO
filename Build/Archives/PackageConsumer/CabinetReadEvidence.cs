@@ -33,7 +33,7 @@ namespace OfficeIMO.Archives.Qualification {
                 if (singleHashes != null && !singleHashes.SequenceEqual(hashes)) throw new InvalidDataException("Read routes disagree.");
                 singleHashes = hashes.ToArray();
                 results.Add(new { operation = grouped ? "ReadMembers" : "OpenRead", ordinals, hashes,
-                    allocatedBytes = allocated, decodedBytes = inspection.ReadBytes, workBytes = inspection.DecompressionWorkBytes });
+                    allocatedBytes = allocated, decodedBytes = inspection.ResourceUsage.ExpandedBytes, workBytes = inspection.ResourceUsage.DecompressionWorkBytes });
             }
             using var input = File.OpenRead(args[0]);
             File.WriteAllText(args[1], JsonSerializer.Serialize(new {

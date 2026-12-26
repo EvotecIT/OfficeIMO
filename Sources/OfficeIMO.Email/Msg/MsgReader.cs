@@ -65,6 +65,7 @@ internal static class MsgReader {
         }
         MsgProjection.ApplyTransportHeaderRecipients(document, state,
             string.IsNullOrEmpty(prefix) ? "msg" : prefix);
+        IcsCalendarCodec.ResolveSenders(document);
         foreach (string attachmentPath in GetDirectChildStorages(compound, state, prefix, "__attach_version1.0_#")) {
             state.ThrowIfCancellationRequested();
             ReadAttachment(compound, attachmentPath, names, state, document, nestedDepth, encoding,

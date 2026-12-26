@@ -77,8 +77,8 @@ internal sealed partial class UdfArchiveDirectory {
     private (ArchiveEntry, IReadOnlyList<(long, long)>) CreateMember(int ordinal, string path, ArchiveEntryKind kind,
         FileEntry entry, string? link) {
         long length = kind == ArchiveEntryKind.File ? entry.Length : 0;
-        ArchiveInspectionDiagnostic? diagnostic = kind is ArchiveEntryKind.File or ArchiveEntryKind.Directory ? null
-            : new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
+        ArchiveDiagnostic? diagnostic = kind is ArchiveEntryKind.File or ArchiveEntryKind.Directory ? null
+            : new ArchiveDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
         int mode = (int)(((entry.Permissions >> 10) & 7) << 6 | ((entry.Permissions >> 5) & 7) << 3 | (entry.Permissions & 7));
         if ((entry.Flags & 0x40) != 0) mode |= 0x800;
         if ((entry.Flags & 0x80) != 0) mode |= 0x400;

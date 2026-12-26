@@ -927,7 +927,7 @@ internal static partial class PdfTextDiagnostics {
     }
 
     // Callers check HasBitmapColorGlyphs first, so ordinary fonts skip the shaping below.
-    // A bitmap or SVG emoji glyph has no outline to embed. Check the glyphs the shaped run
+    // A color glyph whose artwork cannot be painted often has no outline either. Check the glyphs the shaped run
     // paints, so a ligature decides for its whole sequence, and report each at the source
     // position it covers unless that position already has a diagnostic. Rendering removes
     // U+200B before shaping, which can join a sequence it split, so the check shapes that text.
@@ -1327,7 +1327,7 @@ internal static partial class PdfTextDiagnostics {
             display,
             isControlCharacter: false,
             code: "missing-embedded-font-glyph",
-            messageFactory: diagnosticIndex => "Text contains character " + codePoint + rendered + " at index " + diagnosticIndex.ToString(CultureInfo.InvariantCulture) + " whose glyph in embedded TrueType font '" + fontName + "' is a bitmap or SVG color image without an outline. PDF text paints glyph outlines only; use a font with outline or COLR glyphs, such as Segoe UI Emoji or Noto Emoji.").AsUnpaintableColorGlyph();
+            messageFactory: diagnosticIndex => "Text contains character " + codePoint + rendered + " at index " + diagnosticIndex.ToString(CultureInfo.InvariantCulture) + " whose glyph in embedded TrueType font '" + fontName + "' has color artwork that cannot be painted and no outline. Use another font for it, such as Segoe UI Emoji or Noto Emoji.").AsUnpaintableColorGlyph();
     }
 
     private static PdfTextEncodingDiagnostic CreateEmbeddedCffFontDiagnostic(int index, int scalar, string source, string fontName) {

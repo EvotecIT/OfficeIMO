@@ -346,7 +346,7 @@ public static class OutlookRecurrenceBinary {
         out IReadOnlyList<OutlookRecurrenceException> removed) {
         var result = new List<OutlookRecurrenceException>();
         removed = result;
-        OutlookRecurrence candidate = CloneWithoutExceptions(source);
+        OutlookRecurrence candidate = source.CloneWithoutExceptions();
         foreach (DateTime date in source.DeletedOccurrenceDates) candidate.DeletedOccurrenceDates.Add(date);
         // The copy owns its exceptions, so the source keeps noticing changes to its own.
         var sources = new Dictionary<OutlookRecurrenceException, OutlookRecurrenceException>();
@@ -427,7 +427,7 @@ public static class OutlookRecurrenceBinary {
         if (recurrence.RangeKind == OutlookRecurrenceRangeKind.NoEnd) return NoEndDate;
         if (recurrence.EndDate.HasValue) return ToMinutes(recurrence.EndDate.Value.Date);
         if (recurrence.RangeKind == OutlookRecurrenceRangeKind.OccurrenceCount) {
-            var clone = CloneWithoutExceptions(recurrence);
+            OutlookRecurrence clone = recurrence.CloneWithoutExceptions();
             OutlookRecurrenceExpansionResult expansion = OutlookRecurrenceExpander.Expand(clone,
                 new OutlookRecurrenceExpansionOptions { MaxOccurrences = recurrence.OccurrenceCount!.Value,
                     MaxCandidateDays = 1000000 });
@@ -436,17 +436,6 @@ public static class OutlookRecurrenceBinary {
             return ToMinutes(expansion.Occurrences[expansion.Occurrences.Count - 1].OriginalStart.Date);
         }
         return ToMinutes(recurrence.Start.Date);
-    }
-
-    private static OutlookRecurrence CloneWithoutExceptions(OutlookRecurrence source) {
-        return new OutlookRecurrence {
-            Frequency = source.Frequency, PatternKind = source.PatternKind, Interval = source.Interval,
-            Start = source.Start, Duration = source.Duration, DaysOfWeek = source.DaysOfWeek,
-            DayOfMonth = source.DayOfMonth, WeekOrdinal = source.WeekOrdinal,
-            FirstDayOfWeek = source.FirstDayOfWeek, RangeKind = source.RangeKind,
-            OccurrenceCount = source.OccurrenceCount, EndDate = source.EndDate,
-            CalendarType = source.CalendarType, Sliding = source.Sliding, TimeZoneId = source.TimeZoneId
-        };
     }
 
     private static uint ComputeFirstDateTime(OutlookRecurrence recurrence, uint period) {

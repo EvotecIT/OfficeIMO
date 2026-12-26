@@ -7,8 +7,8 @@ namespace OfficeIMO.Drawing;
 /// Lossless encoding deterministically chooses predictor, subtract-green and cross-color transforms, a cost-based
 /// LZ77 parse, a color cache and clustered Huffman groups, and falls back to a literal VP8L stream when that is
 /// smaller or the working memory does not fit. Explicit lossy encoding uses VP8 YUV 4:2:0 and exact alpha.
-/// Decoding supports bounded VP8 keyframes with optional raw or lossless-compressed alpha and lossless VP8L;
-/// animation remains a caller-codec responsibility.
+/// Decoding supports bounded VP8 keyframes with optional raw or lossless-compressed alpha and lossless VP8L.
+/// Animations are composed frame by frame and written as changed rectangles.
 /// </remarks>
 internal static partial class OfficeWebpCodec {
     private const int LiteralHeaderBitCount = 1239;
@@ -197,7 +197,7 @@ internal static partial class OfficeWebpCodec {
     /// <summary>
     /// Attempts to decode bounded ordinary lossless VP8L, including prediction, color,
     /// subtract-green, palette, LZ77, color-cache, and Huffman features.
-    /// VP8 keyframes with raw or lossless-compressed alpha are also decoded; animation remains an optional caller-codec responsibility.
+    /// VP8 keyframes with raw or lossless-compressed alpha are also decoded; animations have their own entry point.
     /// </summary>
     public static bool TryDecode(byte[]? encodedBytes, out OfficeRasterImage? image) =>
         TryDecode(encodedBytes, CancellationToken.None, out image);

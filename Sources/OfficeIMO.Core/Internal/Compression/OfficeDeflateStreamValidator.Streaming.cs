@@ -10,7 +10,8 @@ internal static partial class OfficeDeflateStreamValidator {
             cancellationToken.ThrowIfCancellationRequested();
             long count = source.Length - position;
             if (count < 0) return false;
-            return TryValidateExact(new DeflateBitReader(source, count), count, maximumOutputBytes, out _, cancellationToken);
+            using var reader = new DeflateBitReader(source, count);
+            return TryValidateExact(reader, count, maximumOutputBytes, out _, cancellationToken);
         } finally {
             source.Position = position;
         }
@@ -29,7 +30,7 @@ internal static partial class OfficeDeflateStreamValidator {
         try {
             cancellationToken.ThrowIfCancellationRequested();
             count = Math.Min(count, source.Length - position);
-            var reader = new DeflateBitReader(source, count);
+            using var reader = new DeflateBitReader(source, count);
             bool valid = TryValidateStream(reader, maximumOutputBytes, out outputLimitExceeded, out outputBytes, cancellationToken);
             consumedBytes = reader.ConsumedBytes;
             return valid;

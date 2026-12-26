@@ -63,7 +63,7 @@ public sealed class ArchiveStagedSelectionTests {
         }, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Stored });
         var limits = new ArchiveReaderOptions { MaxEntryBytes = 3, MaxExpandedBytes = 4 };
         Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(source, limits));
-        limits.DeferZipExpansionLimitsUntilRead = true;
+        limits.DeferSizeLimitsUntilRead = true;
         using var inspection = ArchiveReader.Open(source, limits);
         Assert.Equal(2, inspection.Entries.Count);
         int[] oversized = { 1 };
@@ -88,7 +88,7 @@ public sealed class ArchiveStagedSelectionTests {
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes),
             Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(path, limits)).LimitName);
 
-        limits.DeferSevenZipEntrySizeLimitUntilRead = true;
+        limits.DeferSizeLimitsUntilRead = true;
         using var inspection = ArchiveReader.Open(path, limits);
         int small = inspection.Entries.Single(entry => entry.RawName == "a-small.bin").Ordinal;
         int large = inspection.Entries.Single(entry => entry.RawName == "z-large.bin").Ordinal;

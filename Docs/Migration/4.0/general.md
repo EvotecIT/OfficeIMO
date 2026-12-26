@@ -427,10 +427,6 @@ try {
 }
 ```
 
-## Saving a Word or PowerPoint file with a damaged part
-
-Parts that a load leaves alone are read when the document saves. When such a part is not valid XML, saving a Word or PowerPoint document now throws `OfficeInvalidFileException`, and `OfficeLimitExceededException` when the part is over `MaxCharactersInPart`. Both were `XmlException`, which is still the `InnerException` of the first. If you catch `XmlException` around `Save`, `SaveCopy` or `ToBytes`, catch these types there instead; both derive from `IOException`. Reading a property that needs a damaged part, such as `Notes.Text`, still throws `XmlException`, so keep that handler where the same block also reads properties.
-
 ## `FailOnLoss` is `LossPolicy` everywhere
 
 The last Boolean `FailOnLoss` settings take an `OfficeLossPolicy`, and each keeps its earlier default: `Report` for Word loads and Visio drawings, `Fail` for PST changes. Saved conversion jobs use the schema `officeimo.conversion.job.v3`, where `failOnLoss` is `lossPolicy` and `wordFailOnLoss` is `wordLossPolicy`, written as `"Report"` or `"Fail"`. Update the schema name and those keys in a saved v2 job, or save the job again.

@@ -40,6 +40,17 @@ internal static class OfficeGifReader {
         return success;
     }
 
+    /// <summary>Composes every frame in one pass, keeping one canvas per frame in <paramref name="sequence"/>.</summary>
+    internal static bool TryDecodeAllFrames(
+        byte[] bytes,
+        OfficeRasterImage[] sequence,
+        CancellationToken cancellationToken,
+        long retainedManagedBytes) =>
+        TryDecodeFrameCore(
+            bytes, sequence.Length - 1, validateAllFrames: false, cancellationToken,
+            retainedManagedBytes, out _, out int frameCount, sequence) &&
+        frameCount == sequence.Length;
+
     /// <summary>Validates every GIF frame payload while avoiding persistent frame output.</summary>
     internal static bool TryValidateAllFrames(byte[]? bytes) =>
         TryValidateAllFrames(bytes, CancellationToken.None);
@@ -57,7 +68,8 @@ internal static class OfficeGifReader {
         CancellationToken cancellationToken,
         long retainedManagedBytes,
         out OfficeRasterImage? image,
-        out int frameCount) {
+        out int frameCount,
+        OfficeRasterImage[]? sequence = null) {
         image = null;
         frameCount = 0;
         try {
@@ -209,6 +221,12 @@ internal static class OfficeGifReader {
                     if (frameCount == frameIndex) {
                         cancellationToken.ThrowIfCancellationRequested();
                         image = canvas;
+                        if (sequence != null) sequence[frameCount] = canvas;
+                    } else if (sequence != null) {
+                        retainedManagedBytes = checked(retainedManagedBytes + canvas.PixelBuffer.LongLength + 64L);
+                        if (bytes.LongLength + retainedCanvasBytes + retainedManagedBytes + 64L * 1024L >
+                            OfficeRasterGuards.MaxDecodedBytes) return false;
+                        sequence[frameCount] = canvas.Clone();
                     }
                     previousFrame = frame;
                     previousDisposalMethod = disposalMethod;
@@ -316,7 +334,7 @@ internal static class OfficeGifReader {
 
         if (!TryReadSubBlockBytes(bytes, ref offset, cancellationToken, out byte[] lzwBytes) ||
             !TryDecodeLzw(lzwBytes, minimumCodeSize, framePixels, requireCompleteStream: false,
-                rejectTrailingBytes: false, colorTable.Length, cancellationToken, out byte[] indices)) {
+                rejectTrailingBytes: false, colorTable.Length, transparentIndex, cancellationToken, out byte[] indices)) {
             return false;
         }
 
@@ -330,16 +348,14 @@ internal static class OfficeGifReader {
                 }
 
                 int colorIndex = indices[sourceIndex++];
+                if (colorIndex == transparentIndex) {
+                    continue;
+                }
                 if (colorIndex >= colorTable.Length) {
                     return false;
                 }
 
-                OfficeColor color = colorTable[colorIndex];
-                if (colorIndex == transparentIndex) {
-                    continue;
-                }
-
-                canvas.SetPixel(left + x, top + row, color);
+                canvas.SetPixel(left + x, top + row, colorTable[colorIndex]);
             }
         }
 
@@ -379,7 +395,7 @@ internal static class OfficeGifReader {
             if (offset > bytes.Length - colorBytes) return false;
             offset += colorBytes;
         }
-        if (colorCount == 0 || transparentIndex >= colorCount || offset >= bytes.Length) return false;
+        if (colorCount == 0 || offset >= bytes.Length) return false;
 
         int minimumCodeSize = bytes[offset++];
         return TryValidateImageData(
@@ -388,17 +404,20 @@ internal static class OfficeGifReader {
             minimumCodeSize,
             framePixels,
             colorCount,
+            transparentIndex,
             rejectTrailingLzwBytes: true,
             cancellationToken);
     }
 
     /// <summary>Validates one GIF image-data payload and advances past its sub-block terminator.</summary>
+    /// <remarks>Common encoders trim the color table and use an index beyond it for transparent pixels, so that index needs no color.</remarks>
     internal static bool TryValidateImageData(
         byte[] bytes,
         ref int offset,
         int minimumCodeSize,
         int framePixels,
         int colorCount,
+        int transparentIndex,
         bool rejectTrailingLzwBytes,
         CancellationToken cancellationToken,
         long retainedManagedBytes = 0L) {
@@ -412,7 +431,7 @@ internal static class OfficeGifReader {
 
         return TryReadSubBlockBytes(bytes, ref offset, cancellationToken, out byte[] lzwBytes) &&
                TryDecodeLzw(lzwBytes, minimumCodeSize, framePixels, requireCompleteStream: true,
-                   rejectTrailingLzwBytes, colorCount, cancellationToken, out _);
+                   rejectTrailingLzwBytes, colorCount, transparentIndex, cancellationToken, out _);
     }
 
     private static bool TrySkipImageFrame(
@@ -488,6 +507,7 @@ internal static class OfficeGifReader {
         bool requireCompleteStream,
         bool rejectTrailingBytes,
         int colorCount,
+        int transparentIndex,
         CancellationToken cancellationToken,
         out byte[] indices) {
         indices = Array.Empty<byte>();
@@ -559,12 +579,12 @@ internal static class OfficeGifReader {
             if (outputCount > expectedPixelCount - entryLength) return false;
             for (int index = stackCount - 1; index >= 0; index--) {
                 byte value = stack[index];
-                if (value >= colorCount) return false;
+                if (value >= colorCount && value != transparentIndex) return false;
                 if (output != null) output[outputCount] = value;
                 outputCount++;
             }
             if (appendFirstCharacter) {
-                if (firstCharacter >= colorCount) return false;
+                if (firstCharacter >= colorCount && firstCharacter != transparentIndex) return false;
                 if (output != null) output[outputCount] = firstCharacter;
                 outputCount++;
             }

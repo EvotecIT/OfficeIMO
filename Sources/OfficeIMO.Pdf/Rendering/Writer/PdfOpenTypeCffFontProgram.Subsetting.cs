@@ -35,6 +35,12 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
     /// falling back to the OpenType wrapper when the charstrings cannot be proven complete.
     /// </param>
     internal PdfOpenTypeCffCompactFontFile BuildCompactOpenTypeFontFilePlan(bool allowCidKeyedCff = false) {
+        if (_instanceSource != null) {
+            IReadOnlyList<int> instanceGlyphs = GetUsedGlyphIds();
+            PdfOpenTypeCffFontProgram instance = Parse(_instanceSource.BuildInstanceWithGlyphs(instanceGlyphs), FontName);
+            foreach (int glyph in instanceGlyphs) instance.RecordGlyphUsage(glyph, string.Empty);
+            return instance.BuildCompactOpenTypeFontFilePlan(allowCidKeyedCff);
+        }
         if (SubsettingForbidden) return BuildWholeOpenTypeFontFilePlan();
         var tables = new List<SubsetTable>();
         IReadOnlyList<int> usedGlyphIds = GetUsedGlyphIds();

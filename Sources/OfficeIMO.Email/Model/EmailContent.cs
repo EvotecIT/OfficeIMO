@@ -151,12 +151,19 @@ public sealed class EmailAttachment {
     /// <summary>
     /// Lets MIME output write <see cref="Content"/> as the attached message, when <see cref="HoldsOriginalMessage"/> is true.
     /// Content that a message part cannot carry unchanged is kept only for a signed message, which cannot be written again.
+    /// Either way a later replacement of the content is noticed.
     /// </summary>
-    internal void KeepOriginalMessage() {
+    /// <param name="source">The attachment this one shares its content with. What is known about its content also holds here.</param>
+    internal void KeepOriginalMessage(EmailAttachment? source = null) {
+        if (EmbeddedDocument == null || Content == null) return;
+        if (source?._originalContentHash != null) {
+            _originalMessageState = source._originalMessageState;
+            _originalContentHash = source._originalContentHash;
+            return;
+        }
+        _originalContentHash = ComputeHash(Content);
         byte[]? state = GetOriginalMessageState(out bool isSigned);
-        if (state == null || !isSigned && !MimeWriter.CarriesMessageUnchanged(Content!)) return;
-        _originalMessageState = state;
-        _originalContentHash = ComputeHash(Content!);
+        if (state != null && (isSigned || MimeWriter.CarriesMessageUnchanged(Content))) _originalMessageState = state;
     }
 
     /// <summary>

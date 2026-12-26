@@ -2767,6 +2767,7 @@ OfficeIMO.OfficeHtmlStyleDelivery.None = 1 -> OfficeIMO.OfficeHtmlStyleDelivery
 OfficeIMO.OfficeImageExportFormat
 OfficeIMO.OfficeImageExportFormat.Bmp = 5 -> OfficeIMO.OfficeImageExportFormat
 OfficeIMO.OfficeImageExportFormat.Icon = 8 -> OfficeIMO.OfficeImageExportFormat
+OfficeIMO.OfficeImageExportFormat.Gif = 9 -> OfficeIMO.OfficeImageExportFormat
 OfficeIMO.OfficeImageExportFormat.Jpeg = 2 -> OfficeIMO.OfficeImageExportFormat
 OfficeIMO.OfficeImageExportFormat.Pbm = 6 -> OfficeIMO.OfficeImageExportFormat
 OfficeIMO.OfficeImageExportFormat.Png = 0 -> OfficeIMO.OfficeImageExportFormat
@@ -3692,6 +3693,15 @@ OfficeIMO.Drawing.OfficeScanPerspectiveOptionsFluent
 OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent
 OfficeIMO.Drawing.OfficeSvgDrawingReaderOptionsFluent
 OfficeIMO.Drawing.OfficeTiffEncodeOptionsFluent
+OfficeIMO.Drawing.OfficeGifEncodeOptions
+OfficeIMO.Drawing.OfficeGifEncodeOptions.Dither.get -> bool
+OfficeIMO.Drawing.OfficeGifEncodeOptions.Dither.set -> void
+OfficeIMO.Drawing.OfficeGifEncodeOptions.MaxColors.get -> int
+OfficeIMO.Drawing.OfficeGifEncodeOptions.MaxColors.set -> void
+OfficeIMO.Drawing.OfficeGifEncodeOptions.OfficeGifEncodeOptions() -> void
+OfficeIMO.Drawing.OfficeGifEncodeOptionsFluent
+OfficeIMO.Drawing.OfficeRasterEncodingOptions.Gif.get -> OfficeIMO.Drawing.OfficeGifEncodeOptions!
+OfficeIMO.Drawing.OfficeRasterEncodingOptions.Gif.set -> void
 OfficeIMO.Drawing.OfficeWebpEncodeOptionsFluent
 OfficeIMO.Entities.EntityFinderOptionsFluent
 OfficeIMO.Entities.EntityMaskOptionsFluent
@@ -3923,6 +3933,11 @@ static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.RequireMetadataPreser
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Resolution(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeImageResolution? value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Tiff(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeTiffEncodeOptions! value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Tiff(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficeTiffEncodeOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeGifEncodeOptionsFluent.Dither(this OfficeIMO.Drawing.OfficeGifEncodeOptions! officeGifEncodeOptions, bool value = true) -> OfficeIMO.Drawing.OfficeGifEncodeOptions!
+static OfficeIMO.Drawing.OfficeGifEncodeOptionsFluent.MaxColors(this OfficeIMO.Drawing.OfficeGifEncodeOptions! officeGifEncodeOptions, int value) -> OfficeIMO.Drawing.OfficeGifEncodeOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Gif(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeGifEncodeOptions! value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Gif(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficeGifEncodeOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+override OfficeIMO.Drawing.OfficeGifEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Webp(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeWebpEncodeOptions! value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Webp(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficeWebpEncodeOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
 static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.WriteResolutionMetadata(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, bool value = true) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
