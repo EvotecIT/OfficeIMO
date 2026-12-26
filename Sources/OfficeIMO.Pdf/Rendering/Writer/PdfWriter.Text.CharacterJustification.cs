@@ -157,7 +157,7 @@ internal static partial class PdfWriter {
                 if (EndsWithAutomaticGap(segment, character, next)) resources.Add(new OfficeTextSpacingResource(boundary, 1, AutomaticGap(segment) / 2D, 0D));
                 if (PauseAndClosingMarks.Contains(character)) resources.Add(new OfficeTextSpacingResource(boundary, 0, MarkCompression(segment), 0D));
                 if (OpeningMarks.Contains(next))
-                    resources.Add(new OfficeTextSpacingResource(boundary, 0, MarkCompression(segment), 0D));
+                    resources.Add(new OfficeTextSpacingResource(boundary, 0, MarkCompression(segments[owners[boundary + 1].Segment]), 0D));
                 continue;
             }
             if (glyph == -1) {
@@ -168,6 +168,9 @@ internal static partial class PdfWriter {
                 resources.Add(new OfficeTextSpacingResource(boundary, 1, 0D, AutomaticGap(segment)));
             } else if (glyph >= 0 && IsEastAsianText(character)) characters.Add(boundary);
         }
+        // Without a character left to stretch, the spaces share the rest, however wide they get.
+        if (adjustment > 0D && characters.Count == 0) characters.AddRange(Enumerable.Range(0, boundaries.Length)
+            .Where(boundary => boundaries[boundary] && owners[boundary].Glyph == -1 && IsWordExpansionSpace(segments[owners[boundary].Segment])));
         foreach (int boundary in characters) resources.Add(new OfficeTextSpacingResource(boundary, 4, 0D, adjustment / characters.Count));
         return ApplyCharacterAllocation(segments, naturalWidth, resources, adjustment, owners, commands);
     }

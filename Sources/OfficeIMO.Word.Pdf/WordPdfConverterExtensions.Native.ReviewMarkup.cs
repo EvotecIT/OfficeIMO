@@ -719,8 +719,8 @@ namespace OfficeIMO.Word.Pdf {
 
             private static bool HasFormattingRevision(OfficeXmlNode table) =>
                 table.WChild("tblPr").WChild("tblPrChange").Exists || table.WChild("tblGrid").WChild("tblGridChange").Exists ||
-                table.WElements("tr").Any(row => row.WChild("trPr").WChild("trPrChange").Exists || row.WChild("tblPrEx").WChild("tblPrExChange").Exists ||
-                    row.WElements("tc").Any(cell => cell.WChild("tcPr").WChild("tcPrChange").Exists));
+                table.LogicalTableRows().Any(row => row.WChild("trPr").WChild("trPrChange").Exists || row.WChild("tblPrEx").WChild("tblPrExChange").Exists ||
+                    row.LogicalTableCells().Any(cell => cell.WChild("tcPr").WChild("tcPrChange").Exists));
 
             private OfficeColor AuthorColorOf(NativeComment comment) => OfficeColor.Parse(GetAuthorColor(comment.Author), OfficeColorSyntax.Hex);
 

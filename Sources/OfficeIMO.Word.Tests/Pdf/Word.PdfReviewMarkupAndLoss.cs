@@ -269,14 +269,16 @@ public partial class Word {
         Assert.Equal(shown, text.Contains("GoneEquation"));
     }
 
-    // Word sets a changed equation in the revision colour: a deleted one struck through and an inserted one without the
+    // Word sets a changed equation in the revision colour: a deleted one struck through, one that moved away struck twice, and an inserted one without the
     // underline of inserted text. The change stands around the equation or inside its runs.
     [Theory]
-    [InlineData("del", true, false)]
-    [InlineData("ins", false, false)]
-    [InlineData("del", true, true)]
-    [InlineData("ins", false, true)]
-    public void SaveAsPdf_MarkupColorsRevisedEquationsAndStrikesDeletedOnes(string revision, bool struck, bool inRun) {
+    [InlineData("del", 1, false)]
+    [InlineData("ins", 0, false)]
+    [InlineData("moveFrom", 2, false)]
+    [InlineData("moveTo", 0, false)]
+    [InlineData("del", 1, true)]
+    [InlineData("ins", 0, true)]
+    public void SaveAsPdf_MarkupColorsRevisedEquationsAndStrikesDeletedOnes(string revision, int strikes, bool inRun) {
         string start = "<w:" + revision + " w:id=\"1\" " + ReviewMarkupRevision + ">", end = "</w:" + revision + ">";
         string body = "<w:p><m:oMath><m:r><m:t>KeptEquation</m:t></m:r></m:oMath>" + (inRun
             ? "<m:oMath><m:r>" + start + "<m:t>RevisedEquation</m:t>" + end + "</m:r></m:oMath>"
@@ -293,9 +295,11 @@ public partial class Word {
             Assert.True(start >= 0, pageText);
             return letters.Skip(start).Take(text.Length).ToList();
         }
-        static bool Marked(UglyToad.PdfPig.Content.Letter letter) {
+        bool moved = revision.StartsWith("move", StringComparison.Ordinal);
+        bool Marked(UglyToad.PdfPig.Content.Letter letter) {
             var (r, g, b) = letter.Color.ToRGBValues();
-            return r > 0.6 && g < 0.3 && b < 0.3;
+            // A move has its own green.
+            return moved ? g > 0.3 && r < 0.3 : r > 0.6 && g < 0.3 && b < 0.3;
         }
         Assert.DoesNotContain(Letters("KeptEquation"), Marked);
         var revisedLetters = Letters("RevisedEquation");
@@ -306,7 +310,7 @@ public partial class Word {
         double bottom = revisedLetters.Min(letter => letter.StartBaseLine.Y), top = revisedLetters.Max(letter => letter.GlyphRectangle.Top);
         var lines = page.Paths.Select(path => path.GetBoundingRectangle()).Where(bounds => bounds.HasValue).Select(bounds => bounds!.Value)
             .Where(bounds => bounds.Height < 3D && bounds.Width > 10D && bounds.Left < right && bounds.Right > left).ToList();
-        Assert.Equal(struck, lines.Any(line => line.Centroid.Y > bottom + 1D && line.Centroid.Y < top));
+        Assert.Equal(strikes, lines.Count(line => line.Centroid.Y > bottom + 1D && line.Centroid.Y < top));
         Assert.DoesNotContain(lines, line => line.Centroid.Y < bottom + 1D && line.Centroid.Y > bottom - 4D);
         Assert.Single(ChangeBars(page));
     }

@@ -394,7 +394,7 @@ public static partial class WordPdfConverterExtensions {
         defaults = defaults with { RunningStoryHasDisallowedTextBoxPeers = HasNativeRunningStoryPeerConstraint(story, defaults) };
         // A control around the paragraphs of a page-number gallery doesn't take part in the layout, so a frame in it is placed like any other.
         IReadOnlyList<WordElement> elements = story == null ? Array.Empty<WordElement>()
-            : CollapseNativeParagraphElements(ExpandNativeHeaderFooterStructuredBlocks(story, keepBound: true));
+            : CollapseNativeParagraphElements(ExpandNativeHeaderFooterStructuredBlocks(story));
         if (story != null && !isFooter && AddsNativePageBackgroundParagraph(section._document, options))
             elements = elements.Append(WordConverterNodes.ParagraphView(section._document, CreateNativeDetachedBodyElement(section._document, "p"))).ToArray();
         RecordNativeRunningStoryJoinDiagnostics(elements, listMarkers, defaults, fontMap, options);

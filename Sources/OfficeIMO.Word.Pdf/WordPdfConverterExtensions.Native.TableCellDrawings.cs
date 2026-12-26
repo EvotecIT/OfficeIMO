@@ -12,7 +12,7 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static Dictionary<OfficeXmlNode, NativeCellDrawings> CreateNativeCellDrawings(INativePdfFlow pdf, WordTableCell cell,
         Func<WordParagraph, (int Level, string Marker)?>? getMarker, NativeNoteNumbering? notes, WordPdfExportOptions? options,
-        NativeDocumentDefaults defaults, NativeFontMap fontMap, bool placesTextBoxes = true) {
+        NativeDocumentDefaults defaults, NativeFontMap fontMap) {
         var result = new Dictionary<OfficeXmlNode, NativeCellDrawings>();
         if (defaults.RunningContentContext != null || GetNativeCellTextRotation(cell.TextDirection) != 0 ||
             !cell.Node().HasDescendant(WordXml.Wp, "anchor")) return result;
@@ -28,7 +28,6 @@ public static partial class WordPdfConverterExtensions {
                 if (IsNativeHiddenTextRun(run, paragraph)) continue;
                 foreach (OfficeXmlNode child in run.EffectiveRunContentNodes())
                     if (child.IsW("drawing") && IsNativeCellFloatingDrawing(child) &&
-                        (placesTextBoxes || !child.HasDescendant(WordXml.W, "txbxContent")) &&
                         TryAddNativeCellDrawing(pdf, cell, paragraph, CreateNativeRunContentView(run, new[] { child }), child, section,
                             style, getMarker, notes, options, defaults, fontMap, ref imageCount)) drawings.Add(child);
             }

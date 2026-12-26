@@ -38,6 +38,7 @@ public partial class Word {
     [InlineData("run", "Two")]
     [InlineData("spaces", "Three")]
     [InlineData("row", "One Two Three")]
+    [InlineData("cell", "One Two Three")]
     public void SaveAsPdf_ChangeBarStandsBesideTheLinesThatChanged(string scenario, string changed) {
         const string breakLine = "<w:r><w:br/></w:r>";
         string properties = scenario switch {
@@ -50,6 +51,10 @@ public partial class Word {
             scenario == "spaces" ? "<w:ins w:id=\"5\" " + ReviewMarkupRevision + ">" + BalloonRun("  ") + "</w:ins>" : "");
         if (scenario == "row")
             body = "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:trPr><w:ins w:id=\"5\" " + ReviewMarkupRevision + "/></w:trPr><w:tc>" + body + "</w:tc></w:tr></w:tbl>" + BalloonParagraph();
+        // A row and a cell in content controls belong to the table like any other.
+        if (scenario == "cell")
+            body = "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:sdt><w:sdtContent><w:tr><w:sdt><w:sdtContent><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/><w:tcPrChange w:id=\"5\" " + ReviewMarkupRevision +
+                "><w:tcPr/></w:tcPrChange></w:tcPr>" + body + "</w:tc></w:sdtContent></w:sdt></w:tr></w:sdtContent></w:sdt></w:tbl>" + BalloonParagraph();
         using WordDocument document = LoadReviewMarkupDocument(body);
         using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
 

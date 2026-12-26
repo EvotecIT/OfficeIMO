@@ -587,8 +587,14 @@ namespace OfficeIMO.Word.Pdf {
                     if (preset == null && (OmitsNativeCustomPathPaint(properties, fill: true) == null || OmitsNativeCustomPathPaint(properties, fill: false) == null)) return false;
                     WordShape wordShape = WordConverterNodes.CreateGroupChildShape(run, drawing, child);
                     ApplyNativeShapeStyle(shape, wordShape, theme);
-                    if (rotation != 0D) shape.Transform = OfficeTransform.RotateDegrees(rotation, w / 2D, h / 2D);
-                    scene.Drawing.AddShape(shape, x, y);
+                    OfficeTransform turn = OfficeTransform.RotateDegrees(rotation, w / 2D, h / 2D);
+                    if (properties.Exists && properties.Child(A, "blipFill").Exists) {
+                        if (CreateNativePictureFilledShape(wordShape, shape, options, ref imageCount) is not { } filled) return false;
+                        scene.Drawing.AddEffectDrawing(filled, turn.Then(OfficeTransform.Translate(x, y)));
+                    } else {
+                        if (rotation != 0D) shape.Transform = turn;
+                        scene.Drawing.AddShape(shape, x, y);
+                    }
                     shapes.Add(wordShape);
                     if (child.FirstDescendantSkippingExtLst(Wps, "txbx") is { Exists: true } text && HasNativeGroupText(text) &&
                         (rotation != 0D || flipH || flipV || !scene.TryAddText(run._document, child, text.WChild("txbxContent"), x, y, w, h,

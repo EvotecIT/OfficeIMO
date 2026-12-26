@@ -81,8 +81,7 @@ namespace OfficeIMO.Word.Pdf {
                     // The nested tables of an ordered cell bring their own pictures and drawings.
                     bool ordersBlocks = preservesNestedTables && IsNativeContainedFlowCell(cell);
                     Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = flow == null || nativeDefaults.NoteContentSection != null ? null
-                        : CreateNativeCellDrawings(flow, cell, getMarker, footnoteNumbersById, options, nativeDefaults, nativeFontMap,
-                            placesTextBoxes: tableNestingDepth == 0 && !preservesNestedTables);
+                        : CreateNativeCellDrawings(flow, cell, getMarker, footnoteNumbersById, options, nativeDefaults, nativeFontMap);
                     NativeTableCellEmbeddedContent embeddedContent = CreateNativeTableCellEmbeddedContent(cell, options,
                         // As in the body, a line of pictures alone stands on the leading that its text would carry.
                         paragraph => getMarker?.Invoke(paragraph) != null ? null

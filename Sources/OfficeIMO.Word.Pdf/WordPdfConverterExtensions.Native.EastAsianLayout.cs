@@ -35,14 +35,16 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Arabic letters connect across runs of the same format, so a word that editing split is set as one.</summary>
         private static List<PdfCore.PdfTextRun> JoinNativeArabicLetters(List<PdfCore.PdfTextRun> runs) {
             static bool IsArabic(char character) => character is >= '\u0600' and <= '\u08FF';
+            static bool Connects(PdfCore.PdfTextRun previous, PdfCore.PdfTextRun run) =>
+                previous.InlineElement == null && run.InlineElement == null && previous.Text.Length > 0 && run.Text.Length > 0 &&
+                IsArabic(previous.Text[previous.Text.Length - 1]) && IsArabic(run.Text[0]) && CanMergeNativeCellTextRuns(previous, run);
             List<PdfCore.PdfTextRun>? joined = null;
-            for (int index = 1; index < runs.Count; index++) {
-                PdfCore.PdfTextRun previous = joined == null ? runs[index - 1] : joined[joined.Count - 1], run = runs[index];
-                if (previous.InlineElement == null && run.InlineElement == null && previous.Text.Length > 0 && run.Text.Length > 0 &&
-                    IsArabic(previous.Text[previous.Text.Length - 1]) && IsArabic(run.Text[0]) && CanMergeNativeCellTextRuns(previous, run)) {
-                    joined ??= runs.GetRange(0, index);
-                    AddOrMergeNativeCellTextRun(joined, run);
-                } else joined?.Add(run);
+            for (int start = 0, end; start < runs.Count; start = end) {
+                for (end = start + 1; end < runs.Count && Connects(runs[end - 1], runs[end]); end++) { }
+                if (end - start > 1) {
+                    joined ??= runs.GetRange(0, start);
+                    joined.Add(WithNativeCellText(runs[start], string.Concat(runs.Skip(start).Take(end - start).Select(run => run.Text))));
+                } else joined?.Add(runs[start]);
             }
             return joined ?? runs;
         }

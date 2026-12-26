@@ -164,9 +164,11 @@ namespace OfficeIMO.Word {
             return picture.Exists || paragraph.IsNone ? picture : FindParagraphWatermarkPicture(paragraph);
         }
 
-        // Word keeps a VML watermark beside a drawing in the choice for readers that show it.
-        private static OfficeXmlNode FindRunPicture(OfficeXmlNode run) =>
-            run.Exists ? run.SelectedChildren().FirstOrDefault(child => child.IsW("pict")) : default;
+        // Word keeps a VML watermark beside a drawing in the choice for readers that show it. Another picture there is no watermark.
+        private static OfficeXmlNode FindRunPicture(OfficeXmlNode run) {
+            OfficeXmlNode picture = run.WChild("pict");
+            return picture.Exists || run.IsNone ? picture : run.SelectedChildren().FirstOrDefault(child => child.IsW("pict") && IsWatermarkPicture(child));
+        }
 
         /// <summary>
         /// A watermark Word wrote straight into a header paragraph, without the building-block

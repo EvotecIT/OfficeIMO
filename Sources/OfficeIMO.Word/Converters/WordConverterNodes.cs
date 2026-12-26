@@ -142,6 +142,12 @@ internal static partial class WordConverterNodes {
     /// <summary>The row's <c>w:tr</c>.</summary>
     internal static OfficeXmlNode Node(this WordTableRow row) => row.RowNode;
 
+    /// <summary>The rows of a <c>w:tbl</c>, also those inside content controls.</summary>
+    internal static IEnumerable<OfficeXmlNode> LogicalTableRows(this OfficeXmlNode table) => WordTableXml.Rows(table);
+
+    /// <summary>The cells of a <c>w:tr</c>, also those inside content controls.</summary>
+    internal static IEnumerable<OfficeXmlNode> LogicalTableCells(this OfficeXmlNode row) => WordTableXml.Cells(row);
+
     /// <summary>The cell's <c>w:tc</c>.</summary>
     internal static OfficeXmlNode Node(this WordTableCell cell) => cell.CellNode;
 

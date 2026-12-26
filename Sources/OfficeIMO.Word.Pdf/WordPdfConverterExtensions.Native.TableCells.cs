@@ -845,21 +845,25 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             PdfCore.PdfTextRun previous = target[target.Count - 1];
-            target[target.Count - 1] = CopyNativeTextSpacing(previous, new PdfCore.PdfTextRun(
-                previous.Text + run.Text,
-                bold: previous.Bold,
-                underline: previous.Underline,
-                color: previous.Color,
-                italic: previous.Italic,
-                strikethrough: previous.Strikethrough,
-                fontSize: previous.FontSize,
-                standardFont: previous.StandardFont,
-                baseline: previous.Baseline,
-                backgroundColor: previous.BackgroundColor,
-                fontFamily: previous.FontFamily,
-                underlineStyle: previous.UnderlineStyle,
-                strikethroughStyle: previous.StrikethroughStyle));
+            target[target.Count - 1] = WithNativeCellText(previous, previous.Text + run.Text);
         }
+
+        /// <summary>The run with other text; for runs that <see cref="CanMergeNativeCellTextRuns"/> accepts.</summary>
+        private static PdfCore.PdfTextRun WithNativeCellText(PdfCore.PdfTextRun source, string text) =>
+            CopyNativeTextSpacing(source, new PdfCore.PdfTextRun(
+                text,
+                bold: source.Bold,
+                underline: source.Underline,
+                color: source.Color,
+                italic: source.Italic,
+                strikethrough: source.Strikethrough,
+                fontSize: source.FontSize,
+                standardFont: source.StandardFont,
+                baseline: source.Baseline,
+                backgroundColor: source.BackgroundColor,
+                fontFamily: source.FontFamily,
+                underlineStyle: source.UnderlineStyle,
+                strikethroughStyle: source.StrikethroughStyle));
 
         private static bool CanMergeNativeCellTextRuns(PdfCore.PdfTextRun left, PdfCore.PdfTextRun right) =>
             left.InlineElement == null && right.InlineElement == null &&

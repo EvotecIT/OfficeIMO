@@ -80,6 +80,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(BoxHeight, picture.Height, 0.1D);
         Assert.Equal(Margin, picture.Left, 0.1D);
 
+        // In a group, the text of the shape stands on its picture.
+        string filled = shape.Substring(shape.IndexOf("<wps:wsp>", StringComparison.Ordinal)).Replace("</a:graphicData></a:graphic>", string.Empty);
+        string extent = $"cx=\"{Emus(100D)}\" cy=\"{Emus(BoxHeight)}\"";
+        string group = drawing.Replace(filled, "<wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/>" +
+            $"<a:ext {extent}/><a:chOff x=\"0\" y=\"0\"/><a:chExt {extent}/></a:xfrm></wpg:grpSpPr>" +
+            filled.Replace("<wps:spPr>", $"<wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext {extent}/></a:xfrm>").Replace("<wps:bodyPr/>", "<wps:txbx><w:txbxContent>" + Paragraph("INGROUP", 240) + "</w:txbxContent></wps:txbx><wps:bodyPr/>") +
+            "</wpg:wgp>").Replace("2010/wordprocessingShape\"><wpg:", "2010/wordprocessingGroup\"><wpg:");
+        using (PdfPigDocument grouped = Render(Paragraph("TEXT", 240) + Paragraph(null, 240, group))) {
+            Assert.Equal(75D, Assert.Single(grouped.GetPage(1).GetImages()).BoundingBox.Width, 0.1D);
+            Assert.Single(grouped.GetPage(1).GetWords(), word => word.Text == "INGROUP");
+        }
+
         // A picture that fills a shape counts against the paragraph's limit like any other.
         using WordDocument two = Load(Paragraph("TEXT", 240) + Paragraph(null, 240, drawing + drawing));
         Assert.Throws<OfficeLimitExceededException>(() => two.ToPdf(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));

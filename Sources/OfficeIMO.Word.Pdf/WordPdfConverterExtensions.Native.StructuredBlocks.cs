@@ -164,6 +164,29 @@ namespace OfficeIMO.Word.Pdf {
                 sdtBlock.WChild("sdtContent").DescendantElements(WordXml.W, "t").Select(text => text.InnerText)));
         }
 
+        /// <summary>
+        /// Writes the current value of a document property into the paragraph of each block bound to it, whose stored text can be
+        /// older, so the value is drawn with the paragraph's own formatting. A date keeps the text it was picked with.
+        /// </summary>
+        private static void RefreshNativeBoundText(WordDocument snapshot, CancellationToken cancellationToken) {
+            foreach (OfficeXmlNode story in new[] { snapshot.BodyNode() }.Concat(snapshot.HeaderFooterRootNodes())) {
+                if (story.IsNone) continue;
+                foreach (OfficeXmlNode block in story.DescendantElements().Where(node => node.IsW("sdt")).ToList()) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    OfficeXmlNode content = block.WChild("sdtContent");
+                    if (!TryGetNativeStructuredBlockPropertyValue(snapshot, block, out string? value) ||
+                        string.Equals(block.WChild("sdtPr").WChild("alias").WVal()?.Trim(), "Date", StringComparison.OrdinalIgnoreCase) ||
+                        content.Elements().Count() != 1 || !content.WChild("p").Exists) continue;
+                    List<OfficeXmlNode> texts = content.DescendantElements(WordXml.W, "t").Where(text => !text.Elements().Any()).ToList();
+                    if (texts.Count == 0) continue;
+                    texts[0].SetInnerText(value!);
+                    foreach (OfficeXmlNode text in texts.Skip(1)) text.SetInnerText(string.Empty);
+                    // A placeholder's grey belongs to the prompt it stood for.
+                    if (block.WChild("sdtPr").WChild("showingPlcHdr").Exists) texts[0].Parent.WChild("rPr").RemoveChildren(WordXml.W, "rStyle");
+                }
+            }
+        }
+
         private static bool HasSameNativeText(string left, string right) =>
             left.Where(character => !char.IsWhiteSpace(character)).SequenceEqual(right.Where(character => !char.IsWhiteSpace(character)));
 

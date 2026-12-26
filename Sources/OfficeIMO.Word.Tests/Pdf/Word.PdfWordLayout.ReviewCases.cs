@@ -60,6 +60,25 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "TEXT");
     }
 
+    // A text box and a group stand at their anchor in the cell of a table that another cell holds, too.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_NestedTableCellPlacesItsFloatingText(bool group) {
+        string size = $"cx=\"{Emus(200D)}\" cy=\"{Emus(60D)}\"";
+        string drawing = AnchoredShape(7, 0, 60D, "FFFFFF", Paragraph("FLOAT", 240), "t").Replace("relativeFrom=\"page\"><wp:posOffset>" + Emus(200D), "relativeFrom=\"column\"><wp:posOffset>" + Emus(80D))
+            .Replace("relativeFrom=\"page\"><wp:posOffset>" + Emus(150D), "relativeFrom=\"paragraph\"><wp:posOffset>" + Emus(50D));
+        if (group) drawing = drawing.Replace("2010/wordprocessingShape\"><wps:wsp>", "2010/wordprocessingGroup\"><wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm>" +
+            $"<a:off x=\"0\" y=\"0\"/><a:ext {size}/><a:chOff x=\"0\" y=\"0\"/><a:chExt {size}/></a:xfrm></wpg:grpSpPr><wps:wsp>").Replace("</wps:wsp>", "</wps:wsp></wpg:wgp>");
+        string inner = "<w:p><w:r><w:t>INNER</w:t></w:r><w:r>" + drawing + "</w:r></w:p>" + Exact("ROOM", 140D);
+        using PdfPigDocument pdf = Render(Table(400D, Row(Cell(400D, Exact("OUTER", 20D) + Table(300D, Row(Cell(300D, inner))) + "<w:p/>"))) + "<w:p/>");
+        var words = pdf.GetPage(1).GetWords().ToList();
+        var text = Assert.Single(words, word => word.Text == "INNER").BoundingBox;
+        var floating = Assert.Single(words, word => word.Text == "FLOAT").BoundingBox;
+        Assert.InRange(floating.Left - text.Left, 80D, 92D);
+        Assert.InRange(text.Top - floating.Top, 45D, 60D);
+    }
+
     // The room an effect takes around a picture adds to the leading its line has, and does not replace it.
     [Fact]
     public void SaveAsPdf_PictureWithEffectsKeepsTheLeadingOfItsLine() {

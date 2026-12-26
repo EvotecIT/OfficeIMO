@@ -291,7 +291,7 @@ namespace OfficeIMO.Word.Pdf {
                         !string.Equals(face!.FamilyName, _options.Font.FamilyName, StringComparison.OrdinalIgnoreCase)) return false;
                 }
                 OfficeMathRenderer.UsePaintedGlyphs(drawing);
-                if (_revision.Deleted) Strike(drawing, indent, indent + metrics.Width, ascent);
+                if (_revision.Strikes > 0) Strike(drawing, indent, indent + metrics.Width, ascent);
                 string? readable = string.IsNullOrWhiteSpace(text) ? null : text;
                 run = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing, OfficeLength.Points(drawing.Width), OfficeLength.Points(drawing.Height),
                     readable, OfficeLength.Points(Math.Min(0D, ascent - drawing.Height))) {
@@ -303,6 +303,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             // Word strikes the whole width of a deleted equation, and once more each row of its scripts, limits and fractions.
+            // A moved one is struck twice.
             private void Strike(OfficeDrawing drawing, double left, double right, double baseline) {
                 var rows = new List<(double Left, double Right, double Baseline, double Size)> { (left, right, baseline, _options.Font.Size) };
                 foreach (OfficeDrawingText token in drawing.Elements.OfType<OfficeDrawingText>().Where(token => !string.IsNullOrWhiteSpace(token.RasterText)).OrderBy(token => token.X)) {
@@ -312,11 +313,11 @@ namespace OfficeIMO.Word.Pdf {
                     if (row > 0) rows[row] = rows[row] with { Right = Math.Max(rows[row].Right, end) };
                     else rows.Add((token.X, end, line, size));
                 }
-                foreach (var row in rows) {
+                foreach (var row in rows) for (int strike = 0; strike < _revision.Strikes; strike++) {
                     OfficeShape rule = OfficeShape.Line(0D, 0D, row.Right - row.Left, 0D);
                     rule.StrokeColor = _options.Color;
                     rule.StrokeWidth = row.Size * 0.05D;
-                    drawing.AddShape(rule, row.Left, row.Baseline - row.Size * 0.225D);
+                    drawing.AddShape(rule, row.Left, row.Baseline - row.Size * (0.225D + (_revision.Strikes - 1 - 2 * strike) * 0.043D));
                 }
             }
 
@@ -326,8 +327,8 @@ namespace OfficeIMO.Word.Pdf {
                 .DefaultIfEmpty(width).Max());
         }
 
-        /// <summary>How the markup view draws an equation that was inserted, deleted or moved: in the reviewer's colour, struck when it is gone.</summary>
-        private readonly record struct NativeEquationRevision(OfficeColor? Color, bool Deleted);
+        /// <summary>How the markup view draws an equation that was inserted, deleted or moved: in the reviewer's colour, struck when it is gone, twice when it moved.</summary>
+        private readonly record struct NativeEquationRevision(OfficeColor? Color, int Strikes);
 
         // Word draws an inserted equation without the underline of inserted text.
         private static bool TryGetNativeEquationRevision(OfficeXmlNode equation, out NativeEquationRevision revision) {
@@ -351,7 +352,8 @@ namespace OfficeIMO.Word.Pdf {
             }
             if (change.IsNone) return true;
             if (inserted != runs && deleted != runs) return false;
-            revision = new NativeEquationRevision(OfficeColor.Parse(GetNativeRevisionColor(change), OfficeColorSyntax.Hex), deleted > 0);
+            revision = new NativeEquationRevision(OfficeColor.Parse(GetNativeRevisionColor(change), OfficeColorSyntax.Hex),
+                deleted == 0 ? 0 : IsNativeMove(change) ? 2 : 1);
             return true;
         }
 

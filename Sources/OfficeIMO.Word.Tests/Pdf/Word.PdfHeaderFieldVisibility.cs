@@ -166,8 +166,11 @@ public partial class Word {
         if (hiddenParagraph) Assert.DoesNotContain("1", text);
     }
 
-    [Fact]
-    public void HeaderBlockBoundToAPropertyKeepsTheFormattingOfItsStoredText() {
+    // The stored text can be older than the property, whose value then takes the place and the formatting of that text.
+    [Theory]
+    [InlineData("BoundTitle")]
+    [InlineData("Old title")]
+    public void HeaderBlockBoundToAPropertyKeepsTheFormattingOfItsStoredText(string stored) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.Properties.Title = "BoundTitle";
         document.AddParagraph("BODY");
@@ -176,11 +179,13 @@ public partial class Word {
                 PrefixMappings = "xmlns:ns0='http://purl.org/dc/elements/1.1/' xmlns:ns1='http://schemas.openxmlformats.org/package/2006/metadata/core-properties'",
                 XPath = "/ns1:coreProperties[1]/ns0:title[1]", StoreItemId = "{6C3C8BC8-F283-45AE-878A-BAB7291924A1}"
             }),
-            new W.SdtContentBlock(new W.Paragraph(new W.Run(new W.RunProperties(new W.FontSize { Val = "60" }), new W.Text("BoundTitle")))))));
+            new W.SdtContentBlock(new W.Paragraph(new W.ParagraphProperties(new W.Justification { Val = W.JustificationValues.Right }),
+                new W.Run(new W.RunProperties(new W.FontSize { Val = "60" }), new W.Text(stored)))))));
 
         using var pdf = OpenJoinedParagraphPdf(document);
-        var letter = pdf.GetPage(1).Letters.First();
-        Assert.Equal("B", letter.Value);
-        Assert.Equal(30D, letter.PointSize, 1);
+        var title = pdf.GetPage(1).Letters.Take(10).ToList();
+        Assert.Equal("BoundTitle", string.Concat(title.Select(letter => letter.Value)));
+        Assert.Equal(30D, title[0].PointSize, 1);
+        Assert.Equal(pdf.GetPage(1).Width - document.Sections[0].PageSetup.Margins.Right!.Value.ToPoints(), title[9].EndBaseLine.X, 0);
     }
 }
