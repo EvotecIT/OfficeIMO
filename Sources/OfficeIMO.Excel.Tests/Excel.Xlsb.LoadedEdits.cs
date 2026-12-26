@@ -32,7 +32,9 @@ public sealed class ExcelXlsbLoadedEditsTests {
         sheet.PageSetup.Footer.Center.Text = "Page &P";
         sheet.Protect();
         document.ProtectWorkbook();
-        AssertSavesSameContent(document);
+        byte[] saved = AssertSavesSameContent(document);
+        // Excel stores one column span even for a grouped row without cells.
+        Assert.All(Records(saved, Worksheet).Where(static record => record.Type == 0), static record => Assert.Equal(1, BitConverter.ToInt32(record.Data, 13)));
 
         // The saved workbook is the source of the next save.
         sheet.ColumnHidden(4, false);
@@ -117,6 +119,11 @@ public sealed class ExcelXlsbLoadedEditsTests {
         });
         using ExcelDocument document = Load(source);
         document["Data"].ColumnWidth(2, ExcelColumnWidth.Characters(20D));
+        document["Data"].CopyRange("B2", "D2");
+        Assert.Throws<InvalidOperationException>(() => document["Data"].ApplyTransactionalMutation(_ => {
+            document["Data"].InsertRows(2);
+            throw new InvalidOperationException("Rolled back");
+        }, 1, new ExcelMutationPlanOptions(), default));
         AssertSavesSameContent(document);
         document["Data"].InsertRows(2);
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => Save(document));
@@ -136,6 +143,13 @@ public sealed class ExcelXlsbLoadedEditsTests {
         Assert.Contains("'Data'!$A$1:$B$4", FilterNames(AssertSavesSameContent(document)));
         Assert.True(sheet.Range("A1:B4").AutoFilter().Clear());
         AssertSavesSameContent(document);
+
+        sheet.Range("A1:B4").AutoFilter();
+        using ExcelDocument reloaded = Load(Save(document));
+        Assert.True(reloaded["Data"].Range("A1:B4").AutoFilter().Clear());
+        Assert.Empty(FilterNames(AssertSavesSameContent(reloaded)));
+        reloaded["Data"].Cell(12, 1).Value("later still");
+        Assert.Empty(FilterNames(AssertSavesSameContent(reloaded)));
 
         static string[] FilterNames(byte[] workbook) => PackageEntries.ReadXml(ToXlsx(Load(workbook)), "xl/workbook.xml").Descendants()
             .Where(static node => node.Name.LocalName == "definedName" && ((string)node.Attribute("name")!).EndsWith("_FilterDatabase", StringComparison.Ordinal))
@@ -176,6 +190,8 @@ public sealed class ExcelXlsbLoadedEditsTests {
         Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-defined-name" && finding.Message.Contains("Rate"));
 
         kept["Data"].Cell(9, 1).Value("done");
+        // The formula is gone, so nothing unreadable is left behind when the cells move.
+        kept["Data"].InsertRows(12);
         using ExcelDocument saved = Load(Save(kept));
         Assert.Null(saved.GetNamedRange("Rate"));
         Assert.Equal("done", saved["Data"].Cell(9, 1).GetValue<string>());
@@ -193,6 +209,28 @@ public sealed class ExcelXlsbLoadedEditsTests {
         using ExcelDocument saved = Load(Save(document));
         Assert.Equal("0.000", saved["Data"].Cell(1, 1).NumberFormat);
         Assert.Equal("0.00000", saved["Data"].Cell(2, 1).NumberFormat);
+    }
+
+    [Fact]
+    public void Cells_do_not_move_while_a_formula_that_could_not_be_read_would_lose_its_place() {
+        using ExcelDocument created = Load(CreateSource());
+        created.SetNamedRange("Rate", "'Data'!$A$1", save: false);
+        created.SetNamedRange("Ratx", "'Data'!$A$2", created["Data"], save: false);
+        created["Data"].Cell(9, 1).Formula("Rate*2");
+        using ExcelDocument document = Load(PackageEntries.Replace(Save(created), Workbook, ReplaceName(PackageEntries.ReadBytes(Save(created), Workbook), "Ratx", "Rate")));
+        document["Data"].InsertRows(2);
+        Assert.Contains("could not be read", Assert.Throws<OfficeConversionException>(() => Save(document)).Message);
+    }
+
+    [Fact]
+    public void A_new_default_row_height_applies_to_rows_added_with_it() {
+        using ExcelDocument document = Load(CreateSource());
+        document["Data"].SetDefaultRowHeight(OfficeLength.Points(30D));
+        document["Data"].Cell(20, 1).Value("new");
+        byte[] saved = AssertSavesSameContent(document);
+        // BrtRowHdr stores the height in twips after the row and its format.
+        byte[] row = Records(saved, Worksheet).Single(static record => record.Type == 0 && BitConverter.ToInt32(record.Data, 0) == 19).Data;
+        Assert.Equal(600, BitConverter.ToUInt16(row, 8));
     }
 
     private static byte[] CreateSource() {

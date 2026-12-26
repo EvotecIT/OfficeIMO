@@ -18,7 +18,8 @@ internal sealed class XlsbWorksheetLayoutRewrite {
     // Records that name cells by position and that the document model doesn't show, so moving cells would leave them behind.
     private static readonly Dictionary<int, string> PositionRecords = new() {
         [XlsbDynamicArrayMetadata.BrtValueMeta] = "pictures or linked data in cells", [422] = "custom views", [495] = "a consolidation",
-        [500] = "scenarios", [536] = "protected ranges", [594] = "smart tags", [605] = "watched cells", [638] = "embedded objects", [643] = "form controls"
+        [500] = "scenarios", [536] = "protected ranges", [594] = "smart tags", [605] = "watched cells", [638] = "embedded objects", [643] = "form controls",
+        [680] = "protected ranges", [1103] = "protected ranges", [1104] = "protected ranges", [1105] = "ignored errors", [2070] = "add-in content"
     };
 
     // Page setup values and their places in BrtPageSetup.
@@ -55,13 +56,13 @@ internal sealed class XlsbWorksheetLayoutRewrite {
     /// <param name="document">The workbook being saved.</param>
     /// <param name="sheet">The edited worksheet.</param>
     /// <param name="source">The worksheet as it was loaded.</param>
-    /// <param name="workbook">The workbook as it was loaded.</param>
+    /// <param name="textRuns">Reads the text of the edited cells.</param>
     /// <param name="part">The worksheet part as it was loaded.</param>
     /// <param name="cellFormatCount">The number of cell formats in the saved workbook.</param>
-    internal static XlsbWorksheetLayoutRewrite Create(ExcelDocument document, ExcelSheet sheet, XlsbSheet source, XlsbWorkbook workbook,
+    internal static XlsbWorksheetLayoutRewrite Create(ExcelDocument document, ExcelSheet sheet, XlsbSheet source, XlsbCellTextRuns textRuns,
         byte[] part, int cellFormatCount) {
         var rewrite = new XlsbWorksheetLayoutRewrite(sheet, source, part, cellFormatCount);
-        rewrite.CheckMovedCells(document, workbook);
+        rewrite.CheckMovedCells(document, textRuns);
         rewrite.AddLayout();
         rewrite.AddProperties();
         rewrite.AddProtection();
@@ -77,11 +78,13 @@ internal sealed class XlsbWorksheetLayoutRewrite {
         if (XlsbWriteLoss.TryWrite(code, _sheet, () => created = create())) _edits.AddRange(created);
     }
 
-    private void CheckMovedCells(ExcelDocument document, XlsbWorkbook workbook) {
+    private void CheckMovedCells(ExcelDocument document, XlsbCellTextRuns textRuns) {
         if (!document.HasMovedXlsbCells(sheet: null)) return;
         var kept = new List<string>();
         // The text of these formulas is unknown, so their references can't follow the cells of any worksheet.
-        if (_source.Cells.Any(static cell => cell.FormulaBytes != null && cell.FormulaText == null)) kept.Add("formulas that could not be read");
+        bool unreadable = document.HasMovedXlsbCells(_sheet) ? document.HasMovedUnreadableXlsbFormulas(_sheet)
+            : XlsbWorksheetCellExtractor.FindKeptUnreadFormulas(_sheet, _source, textRuns).Count != 0;
+        if (unreadable) kept.Add("formulas that could not be read");
         if (document.HasMovedXlsbCells(_sheet)) {
             kept.AddRange(_records.Value.Select(static record => PositionRecords.TryGetValue(record.Type, out string? name) ? name : null).OfType<string>().Distinct());
             if (_source.HasUnprojectedConditionalFormatting) kept.Add("conditional formatting");
@@ -138,7 +141,7 @@ internal sealed class XlsbWorksheetLayoutRewrite {
             removed.Remove(index);
             loaded.TryGetValue(index, out XlsbRowInfo? source);
             // A row without a height of its own stores the default one.
-            if (heightChanged && source != null && row.Height == null || !XlsbWorksheetGeometryProjector.MatchesRow(row, source)) {
+            if (heightChanged && row.Height == null || !XlsbWorksheetGeometryProjector.MatchesRow(row, source)) {
                 changed.Add(index, XlsbWorksheetGeometryPlan.CreateRowProperties(row, _cellFormatCount, _sheet.Name, defaultHeight));
             }
         }

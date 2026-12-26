@@ -317,6 +317,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
                 spans[group.Key] = (first, last);
             }
+            // Excel gives a row without cells a span too.
+            if (spans.Count == 0) spans.Add(0, (0U, 0U));
             if (spans.Count > 16) {
                 throw new InvalidDataException($"The XLSB row {zeroBasedRow + 1} requires {spans.Count} column spans, exceeding the BIFF12 limit of 16.");
             }

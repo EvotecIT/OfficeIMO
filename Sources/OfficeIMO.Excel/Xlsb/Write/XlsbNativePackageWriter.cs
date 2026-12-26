@@ -107,7 +107,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         sheet,
                         sourceSheet,
                         stylesheetPlan.CellFormatCount, formulas, textRuns, sourceWorkbook.DynamicArrayBlocks.FirstOrDefault(), textFonts);
-                    XlsbWorksheetLayoutRewrite layout = XlsbWorksheetLayoutRewrite.Create(document, sheet, sourceSheet, sourceWorkbook, reboundPart, stylesheetPlan.CellFormatCount);
+                    XlsbWorksheetLayoutRewrite layout = XlsbWorksheetLayoutRewrite.Create(document, sheet, sourceSheet, textRuns, reboundPart, stylesheetPlan.CellFormatCount);
                     bool rewriteHyperlinks = !XlsbWorksheetHyperlinkProjector.Matches(sheet, sourceSheet);
                     string[] reservedRelationshipIds = sourceSheet.Relationships.Values
                         .Where(relationship => !relationship.Type.EndsWith(HyperlinkRelationshipSuffix, StringComparison.Ordinal))

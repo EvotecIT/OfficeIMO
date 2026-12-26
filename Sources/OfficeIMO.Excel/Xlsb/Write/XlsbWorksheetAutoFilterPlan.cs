@@ -36,6 +36,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
         }
 
+        internal static bool HasFilter(ExcelSheet sheet) => !Find(sheet).IsNone;
+
         private static IReadOnlyList<XlsbGeneratedRecord> CreateRecords(ExcelSheet sheet, XlsbSheet? source) {
             OfficeXmlNode filter = Find(sheet);
             if (filter.IsNone) return Array.Empty<XlsbGeneratedRecord>();

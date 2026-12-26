@@ -80,18 +80,27 @@ internal sealed class XlsbDefinedNameRewrite {
         _added.AddRange(order.Where(key => !paired.Contains(key)).Select(key => names[key]));
     }
 
-    /// <summary>Names the range of every new or resized AutoFilter, which the document model doesn't do.</summary>
+    /// <summary>Names the range of every new or resized AutoFilter and drops the name of a removed one, which the document model doesn't do.</summary>
     private void AddFilterNames(Dictionary<(string Name, uint Scope), Name> names, List<(string Name, uint Scope)> order, Func<int, int> map) {
         for (int index = 0; index < _sheets.Count; index++) {
             ExcelSheet sheet = _sheets[index];
             if (_bindings.FirstOrDefault(item => item.Name == sheet.Name) is not { } binding) continue;
             XlsbSheet? loaded = binding.Original == null ? null : _source.Sheets[binding.Original.NativeIndex];
-            if (XlsbWorksheetAutoFilterPlan.FindRange(sheet, loaded, out bool moved) is not { } range) continue;
             var key = (FilterName, (uint)binding.Index);
             bool named = names.TryGetValue(key, out Name? current);
-            // After a save, the loaded workbook has the name but the document model still lacks it.
-            if (!moved && (named || !_source.DefinedNames.Any(name => name.LocalSheetIndex != uint.MaxValue && XlsbDefinedNameWriter.IsFilterDatabaseName(name.Name)
-                && !string.IsNullOrWhiteSpace(name.FormulaText) && map((int)name.LocalSheetIndex) == binding.Index))) continue;
+            // After a save, the loaded workbook and the document model can differ in this name.
+            bool sourceNamed = _source.DefinedNames.Any(name => name.LocalSheetIndex != uint.MaxValue && XlsbDefinedNameWriter.IsFilterDatabaseName(name.Name)
+                && !string.IsNullOrWhiteSpace(name.FormulaText) && map((int)name.LocalSheetIndex) == binding.Index);
+            if (!XlsbWorksheetAutoFilterPlan.HasFilter(sheet)) {
+                // An advanced filter has the name without an AutoFilter, so a loaded name goes only with its AutoFilter.
+                if (named && loaded != null && (loaded.AutoFilter != null || !sourceNamed)) {
+                    names.Remove(key);
+                    order.RemoveAll(item => item.Scope == key.Item2 && XlsbDefinedNameWriter.IsFilterDatabaseName(item.Name));
+                }
+                continue;
+            }
+            if (XlsbWorksheetAutoFilterPlan.FindRange(sheet, loaded, out bool moved) is not { } range) continue;
+            if (!moved && (named || !sourceNamed)) continue;
             if (named && current!.Source.Node.InnerText.Replace("$", string.Empty).EndsWith("!" + range.ToA1Reference(), StringComparison.OrdinalIgnoreCase)) continue;
             string first = "$" + ExcelA1.ColumnIndexToLetters(range.FirstColumn) + "$" + InvariantNumberText.Get(range.FirstRow);
             string last = "$" + ExcelA1.ColumnIndexToLetters(range.LastColumn) + "$" + InvariantNumberText.Get(range.LastRow);
