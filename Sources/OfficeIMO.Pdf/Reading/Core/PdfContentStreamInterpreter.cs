@@ -225,6 +225,7 @@ internal static class PdfContentStreamInterpreter {
         private int _markedContentDepth;
         private int _graphicsStateDepth;
         private bool _hasInvalidOperand;
+        private bool _hasNoInlineImageEnd;
         private bool _hasOpenTrailingComment;
         private string?[]? _rawNames;
         private string?[]? _decodedNames;
@@ -1045,12 +1046,14 @@ internal static class PdfContentStreamInterpreter {
             SkipWhitespaceAndComments();
             if (IsOperatorAt("EI")) {
                 _index += 2;
-            } else if (hasRawLength && PdfInlineImageDataScanner.FindLength(_content, _index) is >= 0 and int excess) {
+            } else if (hasRawLength && !_hasNoInlineImageEnd && PdfInlineImageDataScanner.FindLength(_content, _index) is >= 0 and int excess) {
                 // More data than the image uses.
                 _index += excess;
                 SkipWhitespaceAndComments();
                 _index += 2;
             } else {
+                // The search reached the end of the content, so it need not run again for the images that follow.
+                _hasNoInlineImageEnd |= hasRawLength;
                 _hasInvalidOperand = true;
             }
 

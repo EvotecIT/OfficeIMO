@@ -1,6 +1,9 @@
 namespace OfficeIMO.Pdf;
 
 internal static class PdfInlineImageDataScanner {
+    // How far the text after a possible EI is read to tell it from image data. Every candidate reads at most this much.
+    private const int MaximumLookahead = 512;
+
     public static int FindLength(string content, int dataStart) =>
         FindLength(new PdfStringContentText(content), dataStart);
 
@@ -34,12 +37,13 @@ internal static class PdfInlineImageDataScanner {
         IsLikelyContentAfterInlineImage(content, index + 2);
 
     private static bool IsLikelyContentAfterInlineImage<TText>(TText content, int index) where TText : struct, IPdfContentText {
-        SkipWhitespaceAndComments(content, ref index);
-        if (index >= content.Length) {
+        int limit = Math.Min(content.Length, index + MaximumLookahead);
+        SkipWhitespaceAndComments(content, ref index, limit);
+        if (index >= limit) {
             return true;
         }
 
-        string token = ReadToken(content, index, out int afterToken);
+        string token = ReadToken(content, index, limit, out int afterToken);
         if (IsKnownContentOperator(token)) {
             return true;
         }
@@ -49,9 +53,9 @@ internal static class PdfInlineImageDataScanner {
         }
 
         int scan = afterToken;
-        int limit = Math.Min(content.Length, index + 128);
+        limit = Math.Min(limit, index + 128);
         while (scan < limit) {
-            SkipWhitespaceAndComments(content, ref scan);
+            SkipWhitespaceAndComments(content, ref scan, limit);
             if (scan >= limit) {
                 return false;
             }
@@ -63,13 +67,13 @@ internal static class PdfInlineImageDataScanner {
                 return false;
             }
 
-            string next = ReadToken(content, scan, out int nextIndex);
+            string next = ReadToken(content, scan, limit, out int nextIndex);
             if (next.Length == 0) {
                 scan++;
                 continue;
             }
 
-            if (IsKnownContentOperator(next)) {
+            if ((nextIndex < limit || limit == content.Length) && IsKnownContentOperator(next)) {
                 return true;
             }
 
@@ -89,7 +93,7 @@ internal static class PdfInlineImageDataScanner {
         ch == '.' ||
         char.IsDigit(ch);
 
-    private static string ReadToken<TText>(TText content, int index, out int nextIndex) where TText : struct, IPdfContentText {
+    private static string ReadToken<TText>(TText content, int index, int limit, out int nextIndex) where TText : struct, IPdfContentText {
         nextIndex = index;
         if (index >= content.Length) {
             return string.Empty;
@@ -102,24 +106,24 @@ internal static class PdfInlineImageDataScanner {
         }
 
         int start = index;
-        while (nextIndex < content.Length && !IsDelimiter(content[nextIndex])) {
+        while (nextIndex < limit && !IsDelimiter(content[nextIndex])) {
             nextIndex++;
         }
 
         return content.Substring(start, nextIndex - start);
     }
 
-    private static void SkipWhitespaceAndComments<TText>(TText content, ref int index) where TText : struct, IPdfContentText {
-        while (index < content.Length) {
-            while (index < content.Length && PdfContentStreamInterpreter.IsWhiteSpace(content[index])) {
+    private static void SkipWhitespaceAndComments<TText>(TText content, ref int index, int limit) where TText : struct, IPdfContentText {
+        while (index < limit) {
+            while (index < limit && PdfContentStreamInterpreter.IsWhiteSpace(content[index])) {
                 index++;
             }
 
-            if (index >= content.Length || content[index] != '%') {
+            if (index >= limit || content[index] != '%') {
                 return;
             }
 
-            while (index < content.Length && content[index] != '\r' && content[index] != '\n') {
+            while (index < limit && content[index] != '\r' && content[index] != '\n') {
                 index++;
             }
         }
