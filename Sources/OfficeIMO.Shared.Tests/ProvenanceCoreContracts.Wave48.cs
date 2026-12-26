@@ -108,5 +108,9 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.Equal(0, BitConverter.ToInt32(cleaned, start + 14));
         Assert.Equal(tiff.Take(storeOffset), cleaned.Take(storeOffset));
         Assert.Equal(tiff.Skip(start).Take(14), cleaned.Skip(start).Take(14));
+
+        // A picture that shares its bytes with the link that has to change would change with it.
+        WriteLittleEndianEntry(tiff, 34, 273, 4, 1, start + 14);
+        Assert.Throws<InvalidDataException>(() => OfficeProvenanceRemover.Remove(tiff, "fixture.tif"));
     }
 }

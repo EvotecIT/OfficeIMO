@@ -157,7 +157,7 @@ internal static partial class OfficeProvenanceTiff {
             }
             if (retained.Count == ifd.Entries.Count) continue;
             // A directory without entries is not allowed, so one that held only the credential leaves the chain.
-            if (retained.Count == 0 && ifdIndex != 0 && TryUnlinkDirectory(output, ifds, ifd)) {
+            if (retained.Count == 0 && ifdIndex != 0 && TryUnlinkDirectory(data, output, ifds, ifd, options.Limits.MaxContainerEntries)) {
                 reserialized = true;
                 continue;
             }
@@ -322,20 +322,25 @@ internal static partial class OfficeProvenanceTiff {
     /// Makes the directory in front of this one point to the one behind it. The chain is read from the output, because removal can
     /// already have shortened earlier directories. Returns false for a directory outside the main chain.
     /// </summary>
-    private static bool TryUnlinkDirectory(byte[] output, List<TiffIfd> ifds, TiffIfd ifd) {
+    private static bool TryUnlinkDirectory(byte[] data, byte[] output, List<TiffIfd> ifds, TiffIfd ifd, int maximumContainerEntries) {
         ulong Read(int offset, int size) => size switch {
             2 => OfficeProvenanceBinary.ReadUInt16(output, offset, ifd.LittleEndian),
             4 => OfficeProvenanceBinary.ReadUInt32(output, offset, ifd.LittleEndian),
             _ => OfficeProvenanceBinary.ReadUInt64(output, offset, ifd.LittleEndian)
         };
         int link = ifd.BigTiff ? 8 : 4;
+        TiffIfd? preceding = null;
         for (int step = 0; step < ifds.Count; step++) {
             ulong next = Read(link, ifd.NextFieldSize);
             if (next == 0) return false;
             if (next == (ulong)ifd.Offset) {
+                if (preceding != null && HasOverlappingIfdRewriteStorage(data, ifds, preceding, maximumContainerEntries)) {
+                    throw new InvalidDataException("TIFF IFD rewrite overlaps retained value or image data.");
+                }
                 Buffer.BlockCopy(output, ifd.NextFieldOffset, output, link, ifd.NextFieldSize);
                 return true;
             }
+            preceding = ifds.Find(item => (ulong)item.Offset == next);
             link = checked((int)next + ifd.CountFieldSize + (int)Read((int)next, ifd.CountFieldSize) * ifd.EntrySize);
         }
         return false;
