@@ -113,7 +113,7 @@ public sealed class ImageMetadataRemovalTests {
         var request = new OfficeImageOptimizationRequest(8000, 8000) { OutputFormat = OfficeImageFormat.Png, MetadataPolicy = OfficeImageMetadataPolicy.Strip };
 
         OfficeImageOptimizationResult turned = OfficeImageOptimizer.Optimize(encoded, request);
-        request.OutputFormat = OfficeImageFormat.Jpeg; // the encoder accepts fewer pixels
+        request.OutputFormat = OfficeImageFormat.Webp; // the encoder accepts fewer pixels
         OfficeImageOptimizationResult refused = OfficeImageOptimizer.Optimize(encoded, request);
 
         Assert.Equal((4500, 8000), (turned.Final.Width, turned.Final.Height));

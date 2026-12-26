@@ -128,10 +128,12 @@ public sealed partial class OfficeImageMetadata {
             OfficeExifProfileCodec.Write(working, pages[index] + 2 + originalCount * 12, next, 4, little);
             var metadata = new OfficeImageMetadata(); ReadTiffProfiles(working, metadata, token, checked(input.LongLength + additionallyRetainedBytes + OfficeTiffPixelRanges.RetainedBytes(pixelRanges)));
             byte[]? xmp = metadata._xmp, icc = metadata._icc, iptc = metadata._iptc;
+            IReadOnlyList<OfficeExifValue> values = originals != null ? metadata.ExifValues : Array.Empty<OfficeExifValue>();
             OfficeImageMetadata? edited = edit(metadata);
             if (originals != null) {
                 OfficeImageMetadata original = originals[index], kept = edited ?? metadata;
-                if (kept._xmp != null && !SameBytes(xmp, original._xmp) || kept._icc != null && !SameBytes(icc, original._icc) || kept._iptc != null && !SameBytes(iptc, original._iptc)) {
+                if (kept._xmp != null && !SameBytes(xmp, original._xmp) || kept._icc != null && !SameBytes(icc, original._icc) || kept._iptc != null && !SameBytes(iptc, original._iptc) ||
+                    !SameKeptValues(values, original, kept, preserveDensity, token)) {
                     throw new FormatException("TIFF pages share metadata bytes and cannot be edited safely.");
                 }
             }
@@ -144,6 +146,15 @@ public sealed partial class OfficeImageMetadata {
         OfficeExifProfileCodec.Write(working, 4, next, 4, little);
         if (!OfficeTiffStructureValidator.TryValidate(working, 0, working.Length, token)) throw new FormatException("Rewritten TIFF metadata is structurally invalid.");
         return working;
+    }
+
+    private static bool SameKeptValues(IReadOnlyList<OfficeExifValue> values, OfficeImageMetadata original, OfficeImageMetadata kept, bool keepsDensity, CancellationToken token) {
+        var keptTags = new HashSet<OfficeExifTag>(kept.ExifValues.Select(value => value.Tag));
+        if (keepsDensity) keptTags.UnionWith(new[] { OfficeExifTag.XResolution, OfficeExifTag.YResolution, OfficeExifTag.ResolutionUnit });
+        var originals = new Dictionary<OfficeExifTag, OfficeExifValue>();
+        foreach (OfficeExifValue value in original.ExifValues) originals[value.Tag] = value;
+        return values.All(value => !keptTags.Contains(value.Tag) || originals.TryGetValue(value.Tag, out OfficeExifValue? first) &&
+            value.EncodeValue(true, out _, token).AsSpan().SequenceEqual(first.EncodeValue(true, out _, token)));
     }
 
     private static bool SameBytes(byte[]? first, byte[]? second) =>

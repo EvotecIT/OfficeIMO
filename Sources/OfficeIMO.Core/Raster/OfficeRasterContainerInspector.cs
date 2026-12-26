@@ -336,7 +336,8 @@ internal static class OfficeRasterContainerInspector {
                 bytes,
                 options.CancellationToken,
                 requireManagedFrame: true,
-                validateMetadata: false)) {
+                validateMetadata: false,
+                allowAppendedData: true)) {
             // A JPEG cut off inside its scan data is accepted only when the request allows it and the data present decodes.
             if (!options.JpegAllowTruncatedData || !OfficeJpegCodec.TryDecode(
                     bytes,

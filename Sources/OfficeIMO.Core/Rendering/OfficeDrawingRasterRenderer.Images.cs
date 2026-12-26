@@ -209,9 +209,9 @@ internal static partial class OfficeDrawingRasterRenderer {
         bool callerCodecInputWithinLimit = bytes.Length <= decodeOptions.MaxEncodedBytes;
         bool callerDecodedJpeg = callerCodecInputWithinLimit && identifiedManagedRaster && identified.Format == OfficeImageFormat.Jpeg &&
             OfficeImageReader.HasCompleteJpegPayload(bytes, cancellationToken,
-                requireManagedFrame: false, validateMetadata: true) &&
+                requireManagedFrame: false, validateMetadata: true, allowAppendedData: true) &&
             !OfficeImageReader.HasCompleteJpegPayload(bytes, cancellationToken,
-                requireManagedFrame: true, validateMetadata: true);
+                requireManagedFrame: true, validateMetadata: true, allowAppendedData: true);
         if (identifiedManagedRaster && !callerDecodedJpeg ||
             OfficeImageReader.HasWebpSignature(bytes) || OfficeImageReader.HasAvifSignature(bytes, cancellationToken) ||
             OfficeImageReader.MayContainHeic(bytes, cancellationToken) || OfficeImageInfo.FromContentType(contentType) == OfficeImageFormat.Heic ||
