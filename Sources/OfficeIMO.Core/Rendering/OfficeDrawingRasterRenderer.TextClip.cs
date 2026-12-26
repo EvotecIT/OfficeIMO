@@ -41,6 +41,11 @@ internal static partial class OfficeDrawingRasterRenderer {
 
     private static bool TryCollectTextOutlines(OfficeRasterCanvas canvas, OfficeDrawingText text, OfficeTransform placement,
         List<OfficePathCommand> commands) {
+        if (text.CharacterPlacements != null) {
+            foreach (OfficeDrawingText character in text.EnumeratePlacedCharacters())
+                if (!TryCollectTextOutlines(canvas, character, placement, commands)) return false;
+            return true;
+        }
         bool positioned = text.TextAdvanceWidth.HasValue && !text.WrapText && !text.ShrinkToFit && !text.StackedText &&
             !text.HasPadding && text.VerticalAlignment == OfficeTextVerticalAlignment.Top;
         // Rotated positioned text is painted through an intermediate layer. Its outlines are

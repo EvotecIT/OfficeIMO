@@ -184,6 +184,11 @@ public sealed partial class PdfTextSpan {
     internal bool CanRestamp { get => HasFlag(CanRestampFlag); private set => SetFlag(CanRestampFlag, value); }
     internal bool CanScaleAggregateAdvance => HasFlag(CanScaleAggregateAdvanceFlag);
     internal double RestampFontSize => _style.RestampFontSize;
+    /// <summary>The horizontal scaling (Tz) that the advances of the run include, as a factor.</summary>
+    internal double HorizontalScale {
+        get => _style.HorizontalScale;
+        set { if (value != _style.HorizontalScale) _style = _style.WithHorizontalScale(value); }
+    }
     internal string RestampText { get; private set; }
     // Authored Tf size remains in text space when layout clones expose a page-space FontSize.
     internal double TextSpaceFontSize => _style.TextSpaceFontSize;
@@ -465,6 +470,7 @@ public sealed partial class PdfTextSpan {
         internal double TransformB { get; private set; }
         internal double TransformC { get; private set; }
         internal double TransformD { get; private set; }
+        internal double HorizontalScale { get; private set; } = 1D;
 
         // The family of an embedded program hashes the program, so a span made from a font reads it only on demand.
         internal string? DrawingFontFamily => DrawingFontSource is PdfFontResource source ? source.DrawingFontFamily : DeclaredDrawingFontFamily;
@@ -544,6 +550,18 @@ public sealed partial class PdfTextSpan {
             return style;
         }
 
+        internal TextStyle WithRenderingMode(int mode) {
+            var style = (TextStyle)MemberwiseClone();
+            style.TextRenderingMode = mode;
+            return style;
+        }
+
+        internal TextStyle WithHorizontalScale(double scale) {
+            var style = (TextStyle)MemberwiseClone();
+            style.HorizontalScale = scale;
+            return style;
+        }
+
         internal TextStyle WithFillPaint(OfficeColor color) {
             var style = (TextStyle)MemberwiseClone();
             style.Color = color;
@@ -589,6 +607,13 @@ public sealed partial class PdfTextSpan {
         copy._style = _style.WithFillPaint(OfficeColor.Black);
         copy.ClipPath = null;
         copy.SetFlag(VisibleFlag, true);
+        return copy;
+    }
+
+    /// <summary>The outline of a run that is filled and stroked, without its fill.</summary>
+    internal PdfTextSpan WithStrokeOnly() {
+        PdfTextSpan copy = CloneSharingGlyphEvidence();
+        copy._style = _style.WithRenderingMode(TextRenderingMode >= 4 ? 5 : 1);
         return copy;
     }
 
@@ -660,7 +685,6 @@ public sealed partial class PdfTextSpan {
         copy.Rare.RotationDegrees = Math.Abs(turned) <= 0.000001D ? 0D : turned;
         copy._style = _style.WithTurnedAxes();
         copy.CharacterAdvances = Negate(CharacterAdvances);
-        copy.GlyphPaintedAdvances = Negate(GlyphPaintedAdvances);
         copy.CanRestamp = false;
         return copy;
 

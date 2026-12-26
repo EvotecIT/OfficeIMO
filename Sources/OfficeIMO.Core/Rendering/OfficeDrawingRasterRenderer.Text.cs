@@ -191,6 +191,10 @@ internal static partial class OfficeDrawingRasterRenderer {
     }
 
     internal static void RenderText(OfficeRasterCanvas canvas, OfficeDrawingText text, double scale, long maximumRasterPixels) {
+        if (text.CharacterPlacements != null) {
+            foreach (OfficeDrawingText character in text.EnumeratePlacedCharacters()) RenderText(canvas, character, scale, maximumRasterPixels);
+            return;
+        }
         using var preparedScope = canvas.PushPreparedShaping(text.PreparedShaping);
         RenderTextCore(canvas, text, scale, maximumRasterPixels);
     }

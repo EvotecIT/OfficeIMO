@@ -1820,6 +1820,7 @@ internal static partial class TextContentParser {
                     embeddedLineBreakCounts: GetEmbeddedLineBreakCounts(rawText, normalizedText.Length),
                     adoptEvidenceArrays: true,
                     drawingFontSource: drawingFontForResource?.Invoke(font));
+                span.HorizontalScale = hScale;
                 if (!wordSpacingApplied && Math.Abs(wordSpacing) > 0.000001D && Math.Abs(charSpacing) <= 0.000001D) {
                     span.MarkUnusedWordSpacing();
                 }

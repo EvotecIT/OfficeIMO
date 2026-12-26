@@ -272,6 +272,7 @@ public sealed class OfficeDrawingText : OfficeDrawingElement {
     // glyphs and pen state; reconstructing the public text box alone loses them.
     internal void CopyPaintTo(OfficeDrawingText target) {
         target.PreservesPaintedGlyphs = PreservesPaintedGlyphs;
+        target.CharacterPlacements = CharacterPlacements;
         target.RasterText = RasterText;
         target.PreparedShaping = string.Equals(target.Font.FamilyName, Font.FamilyName, StringComparison.OrdinalIgnoreCase)
             && target.Font.Face.Equals(Font.Face) ? PreparedShaping : null;
@@ -321,6 +322,31 @@ public sealed class OfficeDrawingText : OfficeDrawingElement {
     /// bidirectional reordering, which would otherwise replace or reverse the painted glyphs.
     /// </summary>
     internal bool PreservesPaintedGlyphs { get; set; }
+
+    /// <summary>
+    /// Where each character of a single-line run starts, measured from <see cref="X"/>, and how wide it is drawn. Set when the
+    /// source declares positions that the drawn font does not reproduce; the run stays one element with its complete text.
+    /// </summary>
+    internal IReadOnlyList<(double Offset, double Width)>? CharacterPlacements { get; set; }
+
+    /// <summary>Returns the painted characters of a run with <see cref="CharacterPlacements"/> as separate positioned texts.</summary>
+    internal IEnumerable<OfficeDrawingText> EnumeratePlacedCharacters() {
+        IReadOnlyList<(double Offset, double Width)> placements = CharacterPlacements!;
+        for (int index = 0; index < placements.Count && index < RasterText.Length; index++) {
+            if (char.IsWhiteSpace(RasterText[index])) continue;
+            (double offset, double width) = placements[index];
+            string character = RasterText[index].ToString();
+            var placed = new OfficeDrawingText(character, X + offset, Y, Math.Max(width, Font.Size * .55D), Height, Font, Color,
+                OfficeAlignment.Left, LineHeight, VerticalAlignment, RotationDegrees, RotationCenterX, RotationCenterY,
+                false, false, false, FlipHorizontal, FlipVertical, Padding, ParagraphIndent, OverflowBehavior, width,
+                UnderlineStyle, StrikethroughStyle, Baseline, BaselineLevel, BaselineScale, BaselineOffset, DecorationColor, FeatureSettings,
+                FontPalette, TextDirection);
+            CopyPaintTo(placed);
+            placed.RasterText = character;
+            placed.CharacterPlacements = null;
+            yield return placed;
+        }
+    }
 
     internal override OfficeDrawingElement CloneElement() => Clone();
 

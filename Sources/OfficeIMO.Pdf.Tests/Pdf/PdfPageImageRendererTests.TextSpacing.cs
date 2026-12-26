@@ -470,6 +470,29 @@ public partial class PdfPageImageRendererTests {
     }
 
     [Fact]
+    public void RenderPage_SubstituteFontWithOtherWidthsKeepsTheRunAndTheDeclaredPositions() {
+        // Every glyph of the replacement is half an em wide, while Helvetica declares .944 em for W and .222 em for i.
+        const string font = "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj";
+        byte[] pdf = BuildSingleStreamPdf("BT /F1 40 Tf 20 100 Td (WiWi) Tj ET", "<< /Font << /F1 5 0 R >> >>", font);
+        var fonts = new PdfImageExportOptions().Fonts;
+        Assert.True(fonts.TryAdd("Helvetica", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFont('W', 'i')));
+
+        OfficeDrawing drawing = PdfReadDocument.Open(pdf).Pages[0].ToDrawing(fonts);
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing);
+
+        Assert.Equal("WiWi", Assert.Single(drawing.Elements.OfType<OfficeDrawingText>()).Text);
+        Assert.Matches("<text x=\"20 57\\.76\\d* 66\\.64\\d* 104\\.4\\d*\"[^>]*>WiWi</text>", OfficeDrawingSvgExporter.ToSvg(drawing));
+        // Horizontal scaling widens the glyphs as well as their positions.
+        OfficeDrawing scaled = PdfReadDocument.Open(BuildSingleStreamPdf("BT /F1 40 Tf 200 Tz 20 100 Td (WW) Tj ET", "<< /Font << /F1 5 0 R >> >>", font)).Pages[0].ToDrawing(fonts);
+        Assert.NotEqual(0, OfficeDrawingRasterRenderer.Render(scaled).GetPixel(50, 95).A);
+        bool HasInk(int from, int to) => Enumerable.Range(from, to - from).Any(x => image.GetPixel(x, 95).A != 0);
+        Assert.True(HasInk(20, 40)); // W keeps its shape,
+        Assert.False(HasInk(43, 57)); // the rest of its declared width stays empty,
+        Assert.True(HasInk(58, 66)); // and i is condensed into its own.
+        Assert.False(HasInk(89, 104));
+    }
+
+    [Fact]
     public void RenderPage_VisualRunKeepsPaintedInteriorSpaces() {
         // A producer can paint repeated spaces ("26  ->  06"). Logical text collapses them, but the
         // visual run must keep every painted space, or later glyphs are pulled inward to fit its advance.

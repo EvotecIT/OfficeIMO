@@ -28,11 +28,37 @@ public sealed partial class PdfReadPage {
         }
 
         double[]? substituteAdvances = measuredPaint == null ? GetSubstituteAdvances(drawing, span, pageContentBudget) : null;
+        if (substituteAdvances != null && span.CanScaleAggregateAdvance && span.DrawingFontFamily == null &&
+            CanExpandSpacedText(span, substituteAdvances, pageContentBudget, cancellationToken, out double direction) && direction > 0D) {
+            AddPlacedTextSpan(drawing, pageHeight, span, pageContentBudget, substituteAdvances, cancellationToken);
+            return;
+        }
         if ((!span.CanScaleAggregateAdvance || substituteAdvances != null) &&
             TryAddSpacedText(drawing, pageHeight, span, pageContentBudget, substituteAdvances, cancellationToken)) {
             return;
         }
 
+        AddWholeTextSpan(drawing, pageHeight, span, pageContentBudget, measuredPaint);
+    }
+
+    // The run stays one element, so its text can be searched and selected, and carries the position of every character.
+    private static void AddPlacedTextSpan(OfficeDrawing drawing, double pageHeight, PdfTextSpan span, PageContentBudget pageContentBudget,
+        double[] widths, System.Threading.CancellationToken cancellationToken) {
+        var placements = new (double Offset, double Width)[widths.Length];
+        double offset = 0D;
+        pageContentBudget.ChargePositionedTextWorkCharacters(widths.Length);
+        for (int index = 0; index < widths.Length; index++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            placements[index] = (offset, widths[index]);
+            offset += span.CharacterAdvances![index];
+        }
+        int count = drawing.Elements.Count;
+        AddWholeTextSpan(drawing, pageHeight, span, pageContentBudget, null);
+        if (drawing.Elements.Count > count) drawing.SetLastTextCharacterPlacements(placements);
+    }
+
+    private static void AddWholeTextSpan(OfficeDrawing drawing, double pageHeight, PdfTextSpan span, PageContentBudget pageContentBudget,
+        (double Left, double Top, double Right, double Bottom)? measuredPaint) {
         if (TryGetAffineTextLinearTransform(span, out OfficeTransform affineText)) {
             AddAffineTextSpan(drawing, pageHeight, span, affineText, measuredPaint, pageContentBudget);
             return;
@@ -202,17 +228,28 @@ public sealed partial class PdfReadPage {
         OfficeFontInfo font = ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.Bold, span.Italic);
         bool embedded = span.DrawingFontFamily != null;
         if (!(font.Size > 0D)) return null;
+        span.GetTextToPageScales(out double alongScale, out double normalScale);
+        // The declared widths include the horizontal scaling and the proportions of the text matrix.
+        double width = font.Size * Math.Abs(span.HorizontalScale) * (normalScale > 0D ? alongScale / normalScale : 1D);
+        if (!(width > 0D) || double.IsInfinity(width)) return null;
         double[] natural = new double[declared.Count];
         double declaredTotal = 0D, naturalTotal = 0D;
         for (int index = 0; index < natural.Length; index++) {
             if (!IsUnshapedSpacingCharacter(span.Text[index]) || !(declared[index] > 0D) && !(embedded && declared[index] == 0D)) return null;
-            natural[index] = pageContentBudget.GetSubstituteAdvance(drawing, font, span.Text[index]) * font.Size;
+            // The space of an installed font says nothing about the glyphs of an embedded font that has no space.
+            natural[index] = embedded && span.Text[index] == ' ' && drawing.Fonts.ResolveForText(" ", font.FamilyName, font.Style, out _) == null ? declared[index]
+                : pageContentBudget.GetSubstituteAdvance(drawing, font, span.Text[index]) * width;
             declaredTotal += declared[index];
             naturalTotal += natural[index];
         }
         if (!(naturalTotal > 0D)) return null;
-        double scale = declaredTotal / naturalTotal, tolerance = font.Size * MaximumSubstituteGlyphShift, shift = 0D;
-        bool fits = embedded || declaredTotal - naturalTotal <= declaredTotal * 0.03D;
+        double scale = declaredTotal / naturalTotal, shift = 0D;
+        // An installed font of similar proportions reads better evenly stretched than with gaps between its letters.
+        // Text that the PDF sets in a fixed pitch keeps its columns.
+        bool fixedPitch = (span.FontDescriptorFlags & 1) == 1 || span.BaseFont?.IndexOf("Courier", StringComparison.OrdinalIgnoreCase) >= 0;
+        bool similar = !embedded && !fixedPitch && scale is >= 1D and <= 1.35D;
+        bool fits = embedded || similar || scale < 1D;
+        double tolerance = font.Size * (similar ? MaximumSimilarFontShift : MaximumSubstituteGlyphShift);
         for (int index = 0; index < natural.Length && fits; index++) {
             shift += natural[index] * scale - declared[index];
             fits = Math.Abs(shift) <= tolerance;
@@ -225,6 +262,7 @@ public sealed partial class PdfReadPage {
 
     // The share of the font size that a glyph of a substitute font may stand beside its declared position.
     private const double MaximumSubstituteGlyphShift = 0.04D;
+    private const double MaximumSimilarFontShift = 0.3D;
 
     // Character and word spacing move the next glyph without stretching the painted glyph.
     // Project these runs individually instead of fitting the whole run as a drawing label.
