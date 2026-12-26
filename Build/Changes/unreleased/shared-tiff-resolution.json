@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Core"
   ],
-  "description": "Cleaning the metadata of a TIFF with several pages no longer changes the resolution of a page whose value shares its bytes with a private field on another page. Such a file is left unchanged and reported as kept."
+  "description": "Cleaning the metadata of a TIFF with several pages no longer changes the resolution of a page whose value shares its bytes with a private field on another page. Such a file is left unchanged and reported as kept.",
+  "pr": 4943
 }
