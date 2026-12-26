@@ -25,7 +25,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (HtmlCssPrintFitResolver.TryApplyWidth(overflowWidth, _pageRules, _options)) return FitAgain();
         }
         HtmlDiagnostic[] reported = _diagnostics.ToArray();
-        double effectPixels = _effectPixels;
         rendered = DrawPaintEffects(rendered);
         // An effect that could not be drawn shows its content unchanged, which can be wider than the measured effect.
         if (!mayFit || _leftEffectUndrawn) overflowWidth = MeasureOverflow(rendered.Pages);
@@ -33,7 +32,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // The next pass draws and reports these effects itself.
             _diagnostics.Clear();
             _diagnostics.AddRange(reported);
-            _effectPixels = effectPixels;
             return FitAgain();
         }
         if (overflowWidth > contentWidth + 0.5D) {

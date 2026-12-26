@@ -592,6 +592,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         && Math.Abs(left.Margins.Bottom - right.Margins.Bottom) <= 0.0001D;
 
     private void ResetLayoutPassState() {
+        // Images masked during a discarded pass do not count towards the allowance of the document.
+        _effectPixels = 0D;
         _rowsWithLostFragmentation.Clear();
         _rowsIgnoringBreaks.Clear();
         ResetColumnPagination();

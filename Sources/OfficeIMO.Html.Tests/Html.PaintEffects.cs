@@ -131,6 +131,19 @@ public sealed class HtmlPaintEffectTests {
     }
 
     [Fact]
+    public void WidePage_MasksOfADiscardedLayoutDoNotUseUpTheAllowance() {
+        // The masks are read again for every layout. Together they fit the allowance once, but not twice.
+        string mask = Convert.ToBase64String(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4000, 3000, OfficeColor.White), OfficeImageExportFormat.Png));
+        string box = "<div style='width:50px;height:20px;background:red;mask:url(data:image/png;base64," + mask + ") 0 0/50px 20px no-repeat;mask-mode:luminance'></div>";
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
+            "<style>@page{size:400px 200px;margin:0}body{margin:0}</style><div style='width:600px;height:50px;background:blue'></div>" + box + box + box),
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, HonorCssPageRules = true, AutoFitWidePrintRoot = true });
+
+        Assert.Equal(600D, rendered.Pages[0].Width, 1);
+        Assert.DoesNotContain(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported);
+    }
+
+    [Fact]
     public void WidePage_IsNotFittedForRoundingInABlur() {
         // The blurred box covers 170px, which at a scale of 6/17 is 60.00000000000001 pixels, which is drawn as 60.
         HtmlRenderDocument Render(bool fit) => HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
