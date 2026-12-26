@@ -56,6 +56,22 @@ public sealed class HtmlNormalizedCssAddressTests {
         Assert.DoesNotContain("blocked.test", normalized, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("url(\\23 a)", true)]
+    [InlineData("url(' #a')", true)]
+    [InlineData("url('\\a0 #a')", false)]
+    [InlineData("url(\\a0 #a)", false)]
+    [InlineData("url(\u00a0#a)", false)]
+    public void OnlyFragmentsOfThePageItselfSkipTheResourcePolicy(string cursor, bool kept) {
+        HtmlUrlPolicy policy = HtmlUrlPolicy.CreateWebResourceProfile();
+        policy.ResolvedUrlTransform = _ => null;
+
+        string normalized = HtmlNormalizer.Normalize("<svg><rect cursor=\"" + cursor + ", auto\"></rect></svg>",
+            new HtmlNormalizationOptions { ResourceUrlPolicy = policy });
+
+        Assert.Equal(kept, normalized.Contains("#a", StringComparison.Ordinal) || normalized.Contains("23 a", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void EscapesAndQuotesInAnAddressAreKept() {
         const string html = "<style>@import \"https://shown.test/a.css?name='dark'\";</style><svg><rect fill=\"url(\\23 a)\"></rect></svg>";

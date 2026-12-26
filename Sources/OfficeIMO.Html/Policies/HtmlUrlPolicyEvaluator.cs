@@ -29,7 +29,7 @@ public static class HtmlUrlPolicyEvaluator {
         }
 
         if (!evaluation.AllowBaseUriResolution || baseUri == null) {
-            return ApplyResolvedUrlTransform(candidate, effectivePolicy, allowEmptyFragment);
+            return ApplyResolvedUrlTransform(candidate, effectivePolicy, allowEmptyFragment, baseUri);
         }
 
         if (!Uri.TryCreate(baseUri, candidate, out var resolved)) {
@@ -42,11 +42,11 @@ public static class HtmlUrlPolicyEvaluator {
         return ApplyResolvedUrlTransform(resolvedValue, effectivePolicy, allowEmptyFragment);
     }
 
-    private static string ApplyResolvedUrlTransform(string value, HtmlUrlPolicy policy, bool allowEmptyFragment) {
+    private static string ApplyResolvedUrlTransform(string value, HtmlUrlPolicy policy, bool allowEmptyFragment, Uri? baseUri = null) {
         if (value.Length == 0 || policy.ResolvedUrlTransform == null) return value;
         string? transformed = policy.ResolvedUrlTransform(value);
         if (string.IsNullOrWhiteSpace(transformed)) return string.Empty;
-        HtmlUrlEvaluation evaluation = Evaluate(transformed, null, policy, allowEmptyFragment);
+        HtmlUrlEvaluation evaluation = Evaluate(transformed, IsFileAddress(baseUri) ? baseUri : null, policy, allowEmptyFragment);
         return evaluation.IsAllowed ? evaluation.NormalizedUrl : string.Empty;
     }
 
@@ -101,8 +101,9 @@ public static class HtmlUrlPolicyEvaluator {
         }
 
         if (HtmlWebAddress.IsUncPath(candidate)) {
-            // On a web page the same text is a protocol-relative address.
-            return effectivePolicy.DisallowFileUrls || !effectivePolicy.AllowProtocolRelativeUrls
+            // Beside a file this is a network path. Without a base it can still end up on a web page, where the same
+            // text is a protocol-relative address.
+            return effectivePolicy.DisallowFileUrls || !effectivePolicy.AllowProtocolRelativeUrls && !IsFileAddress(baseUri)
                 ? HtmlUrlEvaluation.Rejected
                 : HtmlUrlEvaluation.Allowed(candidate, allowBaseUriResolution: false);
         }
@@ -115,6 +116,8 @@ public static class HtmlUrlPolicyEvaluator {
 
         return HtmlUrlEvaluation.Allowed(candidate, allowBaseUriResolution: true);
     }
+
+    private static bool IsFileAddress(Uri? uri) => uri != null && uri.IsAbsoluteUri && uri.IsFile;
 
     private static bool IsAllowedResolvedUri(Uri uri, HtmlUrlPolicy policy) => IsAllowedScheme(uri.Scheme, policy);
 

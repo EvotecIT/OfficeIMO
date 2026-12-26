@@ -20,8 +20,11 @@ internal static partial class MarkdownReader {
         // Judged the way a browser reads it, and kept the way it was written.
         string address = HtmlWebAddress.Read(url, null);
         if (HtmlWebAddress.IsUncPath(address)) {
-            // On a web page the same text is a protocol-relative address.
-            if (options?.DisallowFileUrls == true || options?.AllowProtocolRelativeUrls == false) return null;
+            // Beside a file this is a network path. Otherwise it can end up on a web page, where the same text is a
+            // protocol-relative address.
+            if (options?.DisallowFileUrls == true) return null;
+            if (options?.AllowProtocolRelativeUrls == false
+                && !(Uri.TryCreate(options.BaseUri, UriKind.Absolute, out Uri? page) && page.IsFile)) return null;
             if (options?.RestrictUrlSchemes == true && !IsAllowedScheme("file", options.AllowedUrlSchemes)) return null;
         }
 

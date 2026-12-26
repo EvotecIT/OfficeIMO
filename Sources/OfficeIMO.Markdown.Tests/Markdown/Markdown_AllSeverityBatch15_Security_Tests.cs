@@ -75,6 +75,18 @@ public sealed class MarkdownAllSeverityBatch15SecurityTests {
         Assert.DoesNotContain("href", document.ToHtml(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("file:///C:/docs/", false, true)]
+    [InlineData("file:///C:/docs/", true, false)]
+    [InlineData("https://docs.example/", false, false)]
+    [InlineData(null, false, false)]
+    public void ReaderKeepsNetworkPathsBesideAFile(string? baseUri, bool disallowFiles, bool kept) {
+        var document = MarkdownDocument.Parse(@"[label](\\\\server.example\share\a.txt)",
+            new MarkdownLoadOptions { AllowProtocolRelativeUrls = false, DisallowFileUrls = disallowFiles, BaseUri = baseUri });
+
+        Assert.Equal(kept, document.ToHtml().Contains("href", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void PictureSrcSetFiltersEveryCandidateAgainstImageOriginPolicy() {
         var image = new ImageBlock("https://images.example/photo.png", "photo");

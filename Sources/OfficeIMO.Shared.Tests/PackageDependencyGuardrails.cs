@@ -556,6 +556,7 @@ public sealed class PackageDependencyGuardrailTests {
                 "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundFileReader.Stream.cs",
                 "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundFileWriter.cs",
                 "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundWriterLayout.cs",
+                "Sources/OfficeIMO.SharedSource/Html/HtmlWebAddress.cs",
                 "Sources/OfficeIMO.SharedSource/Invoicing/InvoicePreservedXml.cs",
                 "Sources/OfficeIMO.SharedSource/Invoicing/InvoiceProfile.cs",
                 "Sources/OfficeIMO.SharedSource/Invoicing/InvoiceProfileDeclaration.cs",
