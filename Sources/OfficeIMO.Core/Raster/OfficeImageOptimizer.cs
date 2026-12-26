@@ -323,6 +323,7 @@ public static class OfficeImageOptimizer {
         } catch (Exception exception) when (removesMetadata && IsSizeLimit(exception)) {
             return TooLargeToRewrite(encodedBytes, original, request, metadata, requestedMetadata, exception.Message);
         }
+        decoded = null; // releases the full-size pixels of a resized picture, so encoding has their memory
         double physicalDpiX = metadata.PhysicalDpiX ?? original.DpiX;
         double physicalDpiY = metadata.PhysicalDpiY ?? original.DpiY;
         double sourceDpiX = orientationSwapsAxes ? physicalDpiY : physicalDpiX;
@@ -348,10 +349,6 @@ public static class OfficeImageOptimizer {
                                 !metadata.HasUnitlessResolution);
         long retainedEncodingBytes = encodedBytes.LongLength + 24L +
                                      GetAdditionalRetainedMetadataBytes(metadata, jpegMetadata);
-        if (!ReferenceEquals(candidateImage, decoded)) {
-            retainedEncodingBytes = checked(
-                retainedEncodingBytes + decoded.PixelBuffer.LongLength + 24L);
-        }
         byte[] candidate;
         try {
             candidate = Encode(candidateImage, outputFormat, request, jpegMetadata,
@@ -362,11 +359,7 @@ public static class OfficeImageOptimizer {
         OfficeImageInfo final = OfficeImageReader.Identify(candidate);
         if (request.KeepOriginalWhenNotSmaller && !rewriteRequired &&
             candidate.LongLength >= encodedBytes.LongLength) {
-            long retainedManagedBytes = decoded.PixelBuffer.LongLength + 24L + candidate.LongLength + 24L;
-            if (!ReferenceEquals(candidateImage, decoded)) {
-                retainedManagedBytes = checked(
-                    retainedManagedBytes + candidateImage.PixelBuffer.LongLength + 24L);
-            }
+            long retainedManagedBytes = candidateImage.PixelBuffer.LongLength + 24L + candidate.LongLength + 24L;
             retainedManagedBytes = checked(retainedManagedBytes + GetRetainedMetadataBytes(metadata));
             return Result(encodedBytes, OfficeImageOptimizationStatus.OriginalWasSmaller, original, original,
                 MetadataReport(request, metadata.Kinds, requestedMetadata, metadata.Kinds, OfficeImageMetadataKinds.None),
