@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Exposes active messages in one DBX message database through the common store session.</summary>
-internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend {
+internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend, IEmailStoreOriginalMessageBackend {
     private const string FolderId = "dbx:folder:root";
     private const string MessageIdPrefix = "dbx:item:";
     private const uint ReadFlag = 0x80;
@@ -143,6 +143,16 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend {
         if (!includeAttachments) loaded &= ~EmailStoreItemReadParts.AttachmentContent;
         if (!includeEmbedded) loaded &= ~EmailStoreItemReadParts.EmbeddedItems;
         return new EmailStoreItem(reference.Id.Value, FolderId, document, loadedParts: loaded, format: Format);
+    }
+
+    public byte[]? ReadOriginalMessage(EmailStoreItemReference reference, CancellationToken cancellationToken) {
+        uint address = GetAddress(reference);
+        using Stream? owned = _openSource?.Invoke();
+        Stream input = owned ?? _source!;
+        using Stream message = OpenIndexedMessage(input, address, cancellationToken, out _, out _, out _);
+        byte[] bytes = EmailByteReader.ReadAll(message, _options.MaxMessageBytes, cancellationToken);
+        _guard.Validate(input, cancellationToken);
+        return bytes;
     }
 
     private Stream OpenIndexedMessage(Stream input, uint address, CancellationToken cancellationToken,

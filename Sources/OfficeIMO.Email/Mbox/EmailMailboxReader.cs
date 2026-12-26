@@ -179,14 +179,32 @@ internal sealed class EmailMailboxReader {
         return result;
     }
 
-    internal static void ParseEnvelope(string raw, out string? sender, out DateTimeOffset? date) {
+    internal static void ParseEnvelope(string raw, out string? sender, out DateTimeOffset? date) =>
+        ParseEnvelope(raw, out sender, out date, out _);
+
+    /// <summary>Whether a line is a separator with a complete date right after the sender, and not a sentence that has one.</summary>
+    private static bool IsDatedEnvelope(string raw) {
+        ParseEnvelope(raw, out _, out DateTimeOffset? date, out string dateText);
+        return date.HasValue && MimeDateParser.StartsWithDate(dateText);
+    }
+
+    private static void ParseEnvelope(string raw, out string? sender, out DateTimeOffset? date, out string dateText) {
         string remainder = raw.Substring(5).Trim();
+        // Mail that came over UUCP names the host after the date.
+        int host = remainder.IndexOf(" remote from ", StringComparison.Ordinal);
+        if (host >= 0) remainder = remainder.Substring(0, host).TrimEnd();
+        // Without a sender, two spaces are left before the date.
+        if (raw.Length > 5 && raw[5] == ' ' && MimeDateParser.StartsWithDate(remainder) &&
+            MimeDateParser.TryParseComplete(remainder, out DateTimeOffset only)) {
+            sender = null;
+            date = only;
+            dateText = remainder;
+            return;
+        }
         int separator = remainder.IndexOf(' ');
         sender = separator < 0 ? remainder : remainder.Substring(0, separator);
-        string dateText = separator < 0 ? string.Empty : remainder.Substring(separator + 1).Trim();
-        date = MimeDateParser.TryParse(dateText, out DateTimeOffset parsed, out _) ||
-            DateTimeOffset.TryParse(dateText, CultureInfo.InvariantCulture,
-                DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out parsed) ? parsed : null;
+        dateText = separator < 0 ? string.Empty : remainder.Substring(separator + 1).Trim();
+        date = MimeDateParser.TryParseComplete(dateText, out DateTimeOffset parsed) ? parsed : null;
     }
 
     internal static MboxVariant DetectVariant(byte[] message, CancellationToken cancellationToken) {
@@ -296,6 +314,26 @@ internal sealed class EmailMailboxReader {
         EmailDocument document = MimeParser.Parse(mimeBody, options, diagnostics, cancellationToken, budget);
         return new EmailReadResult(document, diagnostics.AsReadOnly(), messageBytes.LongLength,
             processingBudget: budget.Snapshot());
+    }
+
+    /// <summary>
+    /// Start of the message in an entry whose separator is already gone. Forwarding tools leave earlier separators above
+    /// the headers, with a date. Any other leading "From " line, and one without a message after it, can be the first line of
+    /// the body and stays.
+    /// </summary>
+    internal static int FindMessageStart(byte[] message, int length) {
+        int start = 0;
+        while (start + 5 <= length && StartsWith(message, start, "From ")) {
+            int lineEnd = start;
+            while (lineEnd < length && message[lineEnd] != '\r' && message[lineEnd] != '\n') lineEnd++;
+            if (!IsDatedEnvelope(Encoding.ASCII.GetString(message, start, lineEnd - start))) return 0;
+            start = lineEnd;
+            if (start < length && message[start] == '\r') start++;
+            if (start < length && message[start] == '\n') start++;
+        }
+        // A calendar or contact file starts with a line that otherwise reads as a header.
+        return start == 0 || MboxFraming.IsHeaderField(message, start, length) &&
+            EmailDocumentReader.DetectFormat(MsgBinary.Slice(message, start, length - start)) == EmailFileFormat.Eml ? start : 0;
     }
 
     private static bool HasUtf8Bom(byte[] data) => data.Length >= 3 &&

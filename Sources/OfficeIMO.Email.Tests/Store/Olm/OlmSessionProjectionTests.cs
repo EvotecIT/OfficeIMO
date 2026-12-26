@@ -80,6 +80,22 @@ public sealed class OlmSessionProjectionTests {
     }
 
     [Fact]
+    public void ABodyMarkedWithXmlSpaceIsNotKeptTwice() {
+        const string xml = "<emails><email><OPFMessageCopySubject>A</OPFMessageCopySubject>" +
+            "<OPFMessageCopyHTMLBody xml:space=\"preserve\">&lt;p&gt;Text&lt;/p&gt;</OPFMessageCopyHTMLBody>" +
+            "<OPFMessageCopyBody custom=\"1\">Text</OPFMessageCopyBody></email></emails>";
+        using var builder = new OlmTestArchiveBuilder();
+        using var source = new MemoryStream(builder.AddText("Local/Inbox/items.xml", xml).Build());
+        using var session = EmailStore.Open(source, "archive.olm", leaveOpen: true);
+
+        EmailDocument document = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
+
+        Assert.Equal("<p>Text</p>", document.Body.Html);
+        // An attribute that is not known is still kept with its element.
+        Assert.Contains("custom", Assert.Single(Assert.IsType<string[]>(document.Properties["Olm:StructuredProperties"])), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RepeatedMalformedAttachmentDiagnosticsStayDeduplicated() {
         using var builder = new OlmTestArchiveBuilder();
         using var source = new MemoryStream(builder.AddText("Local/Inbox/items.xml", Message("First") + "</emails>").Build());

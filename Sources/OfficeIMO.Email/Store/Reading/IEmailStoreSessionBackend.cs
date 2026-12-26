@@ -13,6 +13,12 @@ internal interface IEmailStoreSessionBackend : IDisposable {
         CancellationToken cancellationToken);
 }
 
+/// <summary>A backend whose source holds messages as they were sent or received.</summary>
+internal interface IEmailStoreOriginalMessageBackend : IEmailStoreSessionBackend {
+    /// <summary>Returns the stored bytes of a message, or null when this item has none.</summary>
+    byte[]? ReadOriginalMessage(EmailStoreItemReference reference, CancellationToken cancellationToken);
+}
+
 /// <summary>A backend that copies attachments to temporary files, or checks its source for changes when it reads an item.</summary>
 internal interface IEmailStoreBulkReadBackend : IEmailStoreSessionBackend {
     /// <summary>Temporary files of streamed attachments.</summary>

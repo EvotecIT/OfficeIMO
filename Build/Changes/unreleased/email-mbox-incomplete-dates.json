@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "An mbox separator whose date has no year, day or time, or can mean two days, now leaves `EnvelopeDate` empty instead of completing it from the current date. Dates followed by a zone and `remote from host` are read, and a separator without a sender no longer reports the weekday as the sender.",
+  "pr": 4927
+}

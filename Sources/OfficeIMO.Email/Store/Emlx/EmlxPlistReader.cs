@@ -6,6 +6,12 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Bounded XML and binary property-list reader for EMLX metadata.</summary>
 internal static class EmlxPlistReader {
+    /// <summary>
+    /// Largest XML property list that is read: 256 bytes for each of the 16,384 entries that an item may have by default.
+    /// Apple Mail writes a few kilobytes. Every element takes far more memory than its text, so the text is limited here.
+    /// </summary>
+    internal const int MaximumXmlBytes = 4 * 1024 * 1024;
+
     internal static bool LooksLikeBinaryPlist(byte[] data, int offset) {
         byte[] signature = Encoding.ASCII.GetBytes("bplist00");
         if (data.Length - offset < signature.Length) return false;
@@ -26,6 +32,10 @@ internal static class EmlxPlistReader {
             return binaryValues;
         }
         decodedBytes = 0;
+        if (data.Length - offset > MaximumXmlBytes) {
+            throw new InvalidDataException(string.Format(CultureInfo.InvariantCulture,
+                "The EMLX property list has {0} bytes and was not read, because the limit is {1}.", data.Length - offset, MaximumXmlBytes));
+        }
         var settings = new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Ignore,
             XmlResolver = null,

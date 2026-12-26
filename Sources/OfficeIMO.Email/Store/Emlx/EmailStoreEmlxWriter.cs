@@ -179,7 +179,17 @@ internal sealed class EmailStoreEmlxWriter {
             addSeparator = false;
             return bytes;
         }
-        return CreateMetadata(document, _options.MaxOutputBytes, _options.MaxMetadataDepth, _options.MaxMetadataProperties);
+        byte[]? metadata = CreateMetadata(document, includeRetained: true);
+        if (metadata != null) return metadata;
+        // The store reader does not read a larger property list, so its values, including the flags, would be lost silently.
+        diagnostics.Add(new EmailDiagnostic("EMAIL_EMLX_METADATA_TOO_LARGE", string.Format(CultureInfo.InvariantCulture,
+                "The Apple Mail property list would take more than {0} bytes, so the retained source metadata is not written.",
+                EmlxPlistReader.MaximumXmlBytes),
+            _options.LossPolicy == OfficeLossPolicy.Fail ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
+            "Emlx:Metadata", OfficeConversionLossKind.Omission));
+        if (_options.LossPolicy == OfficeLossPolicy.Fail) return Array.Empty<byte>();
+        // The flags and dates still fit, unless the subject or the message identifier alone is over the limit.
+        return CreateMetadata(document, includeRetained: false) ?? Array.Empty<byte>();
     }
 
     private sealed class EmlxArtifact : IDisposable {
@@ -214,8 +224,10 @@ internal sealed class EmailStoreEmlxWriter {
         public void Dispose() => _message?.Dispose();
     }
 
-    private static byte[] CreateMetadata(EmailDocument document, long maxOutputBytes,
-        int maxMetadataDepth, int maxMetadataProperties) {
+    /// <summary>Creates the property list, or returns null when it is larger than the store reader accepts.</summary>
+    private byte[]? CreateMetadata(EmailDocument document, bool includeRetained) {
+        int maxMetadataDepth = _options.MaxMetadataDepth, maxMetadataProperties = _options.MaxMetadataProperties;
+        long maxOutputBytes = Math.Min(_options.MaxOutputBytes, EmlxPlistReader.MaximumXmlBytes);
         try {
             using (var output = new EmailBoundedMemoryStream(maxOutputBytes)) {
                 int metadataPropertyCount = 0;
@@ -233,7 +245,8 @@ internal sealed class EmailStoreEmlxWriter {
                     writer.WriteStartElement("plist");
                     writer.WriteAttributeString("version", "1.0");
                     writer.WriteStartElement("dict");
-                    foreach (KeyValuePair<string, object?> pair in GetRetainedMetadata(document)) {
+                    foreach (KeyValuePair<string, object?> pair in includeRetained
+                        ? GetRetainedMetadata(document) : Array.Empty<KeyValuePair<string, object?>>()) {
                         WriteMetadataKey(writer, pair.Key, ref metadataPropertyCount, maxMetadataProperties);
                         WritePlistValue(writer, pair.Value, pair.Key, depth: 1, maxMetadataDepth,
                             ref metadataPropertyCount, maxMetadataProperties);
@@ -256,6 +269,7 @@ internal sealed class EmailStoreEmlxWriter {
             }
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email &&
             exception.LimitName == nameof(EmailSaveOptions.MaxOutputBytes)) {
+            if (maxOutputBytes < _options.MaxOutputBytes) return null;
             throw EmailLimit.Exceeded(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes),
                 exception.Actual, maxOutputBytes);
         } catch (Exception exception) when (exception is ArgumentException || exception is XmlException) {

@@ -3,7 +3,7 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Indexes an mbox aggregate with one-message memory and decodes selected entries on demand.</summary>
-internal sealed class MboxStoreSessionBackend : IEmailStoreBulkReadBackend {
+internal sealed class MboxStoreSessionBackend : IEmailStoreBulkReadBackend, IEmailStoreOriginalMessageBackend {
     private const string FolderId = "mbox:folder:root";
     private readonly Stream? _stream;
     private readonly Func<Stream>? _openSource;
@@ -130,6 +130,23 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreBulkReadBackend {
         if (!options.Includes(EmailStoreItemReadParts.EmbeddedItems)) loadedParts &= ~EmailStoreItemReadParts.EmbeddedItems;
         return new EmailStoreItem(item.Id, FolderId, document,
             loadedParts: loadedParts, format: EmailStoreFormat.Mbox, summary: item.Summary);
+    }
+
+    public byte[]? ReadOriginalMessage(EmailStoreItemReference reference, CancellationToken cancellationToken) {
+        MboxItem item = GetItem(reference);
+        EmailMailboxLoadOptions options = CreateMailboxOptions(EmailStoreMessageReader.CreateOptions(_options), maximumMessages: 1);
+        Stream source = _openSource?.Invoke() ?? _stream!;
+        try {
+            _sourceGuard.Validate(source, cancellationToken);
+            using var input = new EmailStoreSegmentStream(source, item.Offset, item.Length);
+            byte[] message = MboxSelectedMessageReader.ReadBytes(input, options, cancellationToken);
+            _sourceGuard.Validate(source, cancellationToken);
+            return message;
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
+            throw ConvertLimit(exception);
+        } finally {
+            if (_openSource != null) source.Dispose();
+        }
     }
 
     public void Dispose() { if (_ownsResources) _resources.Dispose(); }

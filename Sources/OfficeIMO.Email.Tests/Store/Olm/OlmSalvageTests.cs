@@ -605,6 +605,81 @@ public sealed class OlmSalvageTests {
         return builder.AddText("Local/A/Contacts.xml", TwoContacts).AddText("Local/B/Contacts.xml", OneContact).Build();
     }
 
+    [Theory]
+    // More than recovery allows for a file of this size, and possible for its data.
+    [InlineData(300_000, 305_000_000, false)]
+    // Deflate cannot expand a few bytes that far, so the size is damaged and the records are still there.
+    [InlineData(0, 400_000_000, true)]
+    public void TiesTheDecodedLimitToTheSizeOfTheFile(int incompressibleBytes, int declaredSize, bool recovered) {
+        var noise = new byte[incompressibleBytes];
+        new Random(1).NextBytes(noise);
+        string contacts = "<contacts><contact><OPFContactCopyDisplayName>First</OPFContactCopyDisplayName><data>" +
+            System.Convert.ToBase64String(noise) + "</data></contact></contacts>";
+        byte[] intact;
+        using (var builder = new OlmTestArchiveBuilder()) intact = builder.AddText("Local/Contacts/Contacts.xml", contacts).Build();
+        byte[] archive = intact.AsSpan(0, CentralDirectoryOffset(intact)).ToArray();
+        BinaryPrimitives.WriteInt32LittleEndian(archive.AsSpan(22), declaredSize);
+        DbxStoreReaderTests.WithDestination(destination => {
+            using var input = new MemoryStream(archive, writable: false);
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination);
+
+            Assert.Equal(recovered ? EmailStoreSalvageStatus.Partial : EmailStoreSalvageStatus.NotRecovered, Assert.Single(report.Entries).Status);
+            Assert.Equal(!recovered, report.StoppedAtLimit);
+            Assert.Equal(!recovered, report.NativeDiagnostics.Any(diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_SALVAGE_DECODED_LIMIT" &&
+                diagnostic.Message.Contains("a file of this size", StringComparison.Ordinal)));
+        });
+    }
+
+    [Theory]
+    [InlineData("elements", "")]
+    [InlineData("elements", "x")]
+    [InlineData("attributes", "")]
+    [InlineData("attributes", "x")]
+    public void EveryRecordOverTheLimitHasItsOwnRowAndTheOthersKeepTheirPosition(string kind, string damage) {
+        static string Contact(string name) => "<contact><OPFContactCopyDisplayName>" + name + "</OPFContactCopyDisplayName></contact>";
+        // Small enough for one block of the decoder.
+        string large = kind == "elements" ? "<contact>" + string.Concat(Enumerable.Repeat("<a/>", 1_100)) + "</contact>"
+            : "<contact" + string.Concat(Enumerable.Range(0, 30).Select(index => " a" + index + "=''")) + "/>";
+        string contacts = "<contacts>" + large + Contact("One") + large + large + Contact("Four") + "</contacts>" + damage;
+        byte[] archive;
+        using (var builder = new OlmTestArchiveBuilder()) archive = builder.AddText("Local/Contacts/Contacts.xml", contacts).Build();
+        DbxStoreReaderTests.WithDestination(destination => {
+            using var input = new MemoryStream(archive, writable: false);
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination,
+                new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxPropertiesPerItem = 10 } });
+
+            Assert.Equal(Enumerable.Range(0, 5).Select(index => "Local/Contacts/Contacts.xml#" + index),
+                report.Entries.Select(entry => entry.SourceLocation));
+            Assert.Equal(new[] { "One", "Four" }, report.Entries
+                .Where(entry => entry.Status != EmailStoreSalvageStatus.NotRecovered).Select(entry => entry.Subject));
+            Assert.Equal(3, report.NotRecoveredCount);
+        });
+    }
+
+    [Theory]
+    [InlineData("deep")]
+    [InlineData("large")]
+    public void AHostileRecordDoesNotCostTheOthers(string kind) {
+        // Too deep for the reader in an intact entry, or too many fields in an entry that needs repair.
+        string hostile = kind == "deep" ? "<contacts><contact>" + string.Concat(Enumerable.Repeat("<a>", 200)) +
+                string.Concat(Enumerable.Repeat("</a>", 200)) + "</contact></contacts>"
+            : "<contacts><contact>" + string.Concat(Enumerable.Repeat("<a/>", 5_000)) + "</contact>" +
+                "<contact><OPFContactCopyDisplayName>Next</OPFContactCopyDisplayName></contact></contacts>x";
+        byte[] archive;
+        using (var builder = new OlmTestArchiveBuilder()) {
+            archive = builder.AddText("Local/A/Contacts.xml", hostile).AddText("Local/B/Contacts.xml", TwoContacts).Build();
+        }
+        DbxStoreReaderTests.WithDestination(destination => {
+            using var input = new MemoryStream(archive, writable: false);
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "archive.olm", destination,
+                new EmailStoreSalvageOptions { LoadOptions = new EmailStoreReaderOptions { MaxPropertiesPerItem = 100 } });
+
+            Assert.Equal(kind == "deep" ? 2 : 3, report.Entries.Count(entry => entry.Status != EmailStoreSalvageStatus.NotRecovered));
+            EmailStoreSalvageEntry lost = Assert.Single(report.Entries, entry => entry.Status == EmailStoreSalvageStatus.NotRecovered);
+            Assert.StartsWith("Local/A/Contacts.xml", lost.SourceLocation, StringComparison.Ordinal);
+        });
+    }
+
     private static int CentralDirectoryOffset(byte[] archive) =>
         BinaryPrimitives.ReadInt32LittleEndian(archive.AsSpan(archive.Length - 22 + 16));
 

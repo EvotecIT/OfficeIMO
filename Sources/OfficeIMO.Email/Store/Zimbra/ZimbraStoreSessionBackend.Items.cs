@@ -43,6 +43,12 @@ internal sealed partial class ZimbraStoreSessionBackend {
         return new EmailStoreItem(item.Id, item.Folder.Id, document, loadedParts: loaded, format: Format);
     }
 
+    public byte[]? ReadOriginalMessage(EmailStoreItemReference reference, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        Item item = GetItem(reference);
+        return item.Kind == OutlookItemKind.Message ? _archive.ReadContent(item.Source, _options.MaxMessageBytes, cancellationToken) : null;
+    }
+
     private EmailDocument ReadMessage(Item item, EmailStoreItemReadOptions options, DecodedBudget budget, CancellationToken cancellationToken) {
         using var content = new EmailStoreSegmentStream(_archive.Content, item.Source.ContentOffset, item.Source.ContentLength);
         using EmailReadResult result = EmailStoreMessageReader.Read(content, _options, cancellationToken,
@@ -84,7 +90,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
         if (item.Source.HasContent) {
             // The content is a digest with one message for the series and one for each changed occurrence.
             // Zimbra names the calendar part, which makes it an attachment, so attachment content is always read.
-            byte[] bytes = _archive.ReadContent(item.Source, _options.MaxMessageBytes);
+            byte[] bytes = _archive.ReadContent(item.Source, _options.MaxMessageBytes, cancellationToken);
             using EmailReadResult result = EmailStoreMessageReader.Read(bytes, _options, cancellationToken,
                 includeAttachmentContent: true, budget.Remaining);
             _resources.Adopt(result);
@@ -219,7 +225,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
     /// <summary>Splits a contact or calendar file. The last file stays split, since its items are read one after another.</summary>
     private IReadOnlyList<KeyValuePair<OutlookItemKind, Func<string>>> ReadParts(ZimbraArchiveItem source, bool isContact, CancellationToken cancellationToken) {
         if (ReferenceEquals(source, _partsSource)) return _parts;
-        byte[] bytes = _archive.ReadContent(source, _options.MaxMessageBytes);
+        byte[] bytes = _archive.ReadContent(source, _options.MaxMessageBytes, cancellationToken);
         // Control characters are not allowed in these files; one of them must not cost the item or the whole file.
         for (int index = 0; index < bytes.Length; index++) {
             if (bytes[index] < 0x20 && bytes[index] is not ((byte)'\t' or (byte)'\r' or (byte)'\n') || bytes[index] == 0x7F) bytes[index] = (byte)' ';
