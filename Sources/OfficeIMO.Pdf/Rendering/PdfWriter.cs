@@ -1424,7 +1424,8 @@ internal static partial class PdfWriter {
                         .Distinct()
                         .Select(definition => ("/" + definition.ResourceName, optionalContentGroupIds[definition]))
                         .ToList(),
-                    printProductionPageBoxes: pageOpts.PrintProductionPageBoxesSnapshot));
+                    printProductionPageBoxes: pageOpts.PrintProductionPageBoxesSnapshot,
+                    placement: pageOpts.TextPlacement));
             pageIds.Add(pageId);
         }
 
