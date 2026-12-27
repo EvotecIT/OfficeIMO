@@ -20,6 +20,15 @@ public static partial class OfficeChartDrawingRenderer {
         double contentTop, double bottomLegendHeight, double legendWidth, ref bool outsideLabels,
         out double centerX, out double centerY, out double radius, out double visualWidth, out double contentHeight) {
         bool leftLegend = layout.LegendPosition == OfficeChartLegendPosition.Left;
+        if (IsOfficeChart(layout)) {
+            // Office draws a pie as large as the bubble plot of the same chart.
+            if (contentTop > 0D) contentTop += OfficeTitleExtraHeight;
+            if (bottomLegendHeight > 0D) bottomLegendHeight += OfficeLegendExtraHeight;
+            GetRadialPlotGeometry(width, height, contentTop, bottomLegendHeight, legendWidth, leftLegend, OfficeBubblePlotMargin, OfficeBubblePlotMargin,
+                out centerX, out centerY, out radius, out visualWidth, out contentHeight);
+            PlaceRadialPlotArea(layout, width, height, 0D, 0D, ref centerX, ref centerY, ref radius);
+            return;
+        }
         while (true) {
             GetRadialPlotGeometry(width, height, contentTop, bottomLegendHeight, legendWidth,
                 leftLegend, outsideLabels ? 180D : 48D, outsideLabels ? 56D : 36D,

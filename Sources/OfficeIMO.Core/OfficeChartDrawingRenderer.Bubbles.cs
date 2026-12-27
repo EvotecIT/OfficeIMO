@@ -35,73 +35,14 @@ public static partial class OfficeChartDrawingRenderer {
         return maximumDiameter * (sizeMode == OfficeChartBubbleSizeMode.Width ? ratio : Math.Sqrt(ratio));
     }
 
-    // Office's label box is at most a fifth of the chart wide, keeps its text 3 points from its sides and 1.5 points
-    // from its top and bottom, and stands 5.5 points from the bubble.
-    private const double BubbleLabelWidthRatio = 0.2D;
-    private const double BubbleLabelSideInset = 3D;
-    private const double BubbleLabelTopInset = 1.5D;
+    // Office's labels stand this far from a bubble.
     private const double BubbleLabelDistance = 5.5D;
-
-    // A legend key stands before the text of a label with this much room on either side.
-    private const double BubbleLabelKeyLead = 3.5D;
-    private const double BubbleLabelKeyGap = 5D;
-
-    /// <summary>The own settings of a bubble's label or of all labels of its series; null when it follows the chart or the chart shows no labels.</summary>
-    private static OfficeChartLabelSettings? GetBubbleLabelSettings(OfficeChartLayout layout, int seriesIndex, int pointIndex) =>
-        !layout.ShowDataLabels || layout.DataLabelOverrides is not { } overrides ? null
-            : overrides.TryGetValue((seriesIndex, pointIndex), out OfficeChartLabelSettings? point) ? point
-            : overrides.TryGetValue((seriesIndex, null), out OfficeChartLabelSettings? series) ? series : null;
 
     /// <summary>Draws the label of a bubble the way Office places it: to its right unless another side is stored.</summary>
     private static void AddBubbleDataLabel(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartLayout layout,
-        OfficeChartStyle style, string category, OfficeSeries series, OfficePoint center, double radius, int seriesIndex, int pointIndex,
-        OfficeColor pointColor, OfficeChartLabelSettings? settings) {
-        if (radius <= 0D || !ShouldShowDataLabel(layout, seriesIndex, pointIndex)) return;
-        string text = settings?.Text ?? FormatDataLabel(layout, category, series, series.Values[pointIndex], 0D, pointIndex: pointIndex);
-        if (string.IsNullOrWhiteSpace(text)) return;
-        double fontSize = layout.DataLabelFontSize.ToPoints();
-        string fontFamily = string.IsNullOrWhiteSpace(layout.DataLabelFontFamily) ? style.FontFamily : layout.DataLabelFontFamily!;
-        OfficeFontStyle fontStyle = layout.DataLabelFontStyle ?? OfficeFontStyle.Regular;
-        double Measure(string line) => MeasureChartTextWidth(line, fontFamily, fontSize, fontStyle);
-        // A small chart still gets room for a few characters.
-        double available = Math.Max(4D * fontSize, drawing.Width * BubbleLabelWidthRatio - 2D * BubbleLabelSideInset);
-        string[] lines = text.Replace("\r\n", "\n").Split('\r', '\n').SelectMany(line => WrapLabel(line, available, available, Measure)).ToArray();
-        double lineHeight = fontSize * LabelLineHeight;
-        double keySize = layout.ShowDataLabelLegendKeys ? SeriesKeySize * fontSize : 0D;
-        double keyWidth = layout.ShowDataLabelLegendKeys ? BubbleLabelKeyLead + keySize + BubbleLabelKeyGap : 0D;
-        double width = keyWidth + lines.Max(Measure) + 2D * BubbleLabelSideInset;
-        double height = lines.Length * lineHeight + 2D * BubbleLabelTopInset;
-        if (width > drawing.Width || height > drawing.Height) {
-            ReportRenderApproximation(snapshot.Name, "Data labels that do not fit the chart are left out.");
-            return;
-        }
-
-        double left = layout.DataLabelPosition switch {
-            OfficeChartDataLabelPosition.Left => center.X - radius - BubbleLabelDistance - width,
-            OfficeChartDataLabelPosition.Center or OfficeChartDataLabelPosition.Top or OfficeChartDataLabelPosition.Bottom => center.X - width / 2D,
-            _ => center.X + radius + BubbleLabelDistance
-        };
-        double top = layout.DataLabelPosition switch {
-            OfficeChartDataLabelPosition.Top => center.Y - radius - BubbleLabelDistance - height,
-            OfficeChartDataLabelPosition.Bottom => center.Y + radius + BubbleLabelDistance,
-            _ => center.Y - height / 2D
-        };
-        if (settings != null) {
-            left += settings.MovedRight * drawing.Width;
-            top += settings.MovedDown * drawing.Height;
-        }
-        left = FitDataLabelX(drawing, left, width);
-        top = FitDataLabelY(drawing, top, height);
-        if (layout.PreventLabelOverlap) top = AvoidDataLabelCollision(drawing, left, top, width, height);
-        AddDataLabelBox(drawing, style, left, top, width, height);
-        if (keyWidth > 0D)
-            AddBubbleKey(drawing, left + BubbleLabelSideInset + BubbleLabelKeyLead, top + height / 2D, keySize, pointColor, GetPointStyle(series, pointIndex));
-        // A line stays beside its key even where the drawn font is narrower than the measured one.
-        OfficeAlignment alignment = keyWidth > 0D && lines.Length == 1 ? OfficeAlignment.Left : OfficeAlignment.Center;
-        for (int index = 0; index < lines.Length; index++)
-            AddChartText(drawing, lines[index], left + keyWidth + BubbleLabelSideInset, top + BubbleLabelTopInset + index * lineHeight,
-                width - keyWidth - 2D * BubbleLabelSideInset, lineHeight, fontSize,
-                GetDataLabelTextColor(style, style.TextColor), alignment, style, fontFamily, fontStyle);
+        OfficeChartStyle style, string category, OfficeSeries series, OfficePoint center, double radius, int seriesIndex, int pointIndex, OfficeColor pointColor) {
+        if (radius <= 0D || CreateOfficeLabel(drawing, snapshot, layout, style, series, seriesIndex, pointIndex, category, pointColor, OfficeChartType.Bubble) is not { } label) return;
+        PlaceBesidePoint(drawing, label, center, radius + BubbleLabelDistance, label.Layout.DataLabelPosition);
     }
 
     // Office keys a bubble series by a small bubble.

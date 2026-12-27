@@ -10,7 +10,7 @@ public sealed class PowerPointChartRadialOutsideLabelsTests {
     [Theory]
     [InlineData(OfficeChartType.Pie)]
     [InlineData(OfficeChartType.Doughnut)]
-    public void OutsideLabelsThatCannotFitAreLeftOutInsteadOfShortened(OfficeChartType kind) {
+    public void LongOutsideLabelsTakeSeveralLinesInsteadOfBeingShortened(OfficeChartType kind) {
         using var presentation = PowerPointDocument.Create();
         PowerPointChart chart = presentation.AddSlide().AddChart(kind,
             new OfficeChartData(new[] { "A category name that is far too long for the room beside the slices, " + new string('x', 200), "B" },
@@ -22,9 +22,11 @@ public sealed class PowerPointChartRadialOutsideLabelsTests {
         var diagnostics = new List<OfficeDiagnostic>();
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, null, diagnostics);
         string[] texts = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
-        // The legend still names the slice.
-        Assert.All(texts.Where(text => text.StartsWith("A ", StringComparison.Ordinal)), text => Assert.Equal(snapshot.Data.Categories[0], text));
-        Assert.Contains(diagnostics, item => item.Message.Contains("left out"));
+        // The legend names the slice in one line.
+        string label = string.Concat(texts.TakeWhile(text => text != "B")).Replace(" ", string.Empty);
+        Assert.Equal(snapshot.Data.Categories[0].Replace(" ", string.Empty), label);
+        Assert.Contains(snapshot.Data.Categories[0], texts);
+        Assert.Empty(diagnostics);
     }
 
     [Fact]
@@ -69,8 +71,8 @@ public sealed class PowerPointChartRadialOutsideLabelsTests {
         Assert.Equal(OfficeChartDataLabelPosition.OutsideEnd, snapshot.Layout.DataLabelPosition);
         Assert.Equal(showLeaderLines, snapshot.Layout.ShowDataLabelLeaderLines);
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
-        Assert.Equal(showLeaderLines ? 6 : 0,
-            drawing.Shapes.Count(shape => shape.Shape.Kind == OfficeShapeKind.Line));
+        // The labels of a ring stand on it, so no line leads to them.
+        Assert.Equal(0, drawing.Shapes.Count(shape => shape.Shape.Kind == OfficeShapeKind.Line));
         foreach (string category in new[] { "A", "B", "C" })
             Assert.Contains(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text.Contains(category));
         Assert.Empty(presentation.ValidateWithSchema());

@@ -151,15 +151,15 @@ namespace OfficeIMO.Word.Html {
 
             // A browser cannot show a metafile at all, so a picture drawn in part is still written as SVG and reported.
             bool TryConvertMetafile(byte[] metafile, out byte[] svg) {
-                if (!global::OfficeIMO.Drawing.OfficeMetafileSvgConverter.TryConvert(metafile, out svg, out bool complete, cancellationToken)) {
+                if (!global::OfficeIMO.Drawing.OfficeMetafileSvgConverter.TryConvert(metafile, out svg, out string? omitted, cancellationToken)) {
                     AddExportDiagnostic(options, "word-image-metafile-not-converted",
                         "An EMF or WMF picture could not be converted to SVG, so it is written as a metafile that browsers do not display.",
                         OfficeConversionLossKind.Omission);
                     return false;
                 }
-                if (!complete) {
+                if (omitted != null) {
                     AddExportDiagnostic(options, "word-image-metafile-approximated",
-                        "An EMF or WMF picture was converted to SVG, but some of its drawing records (such as arcs, regions or gradient fills) were not drawn.",
+                        "An EMF or WMF picture was converted to SVG without some of its content: " + omitted + ".",
                         OfficeConversionLossKind.Approximation);
                 }
                 return true;

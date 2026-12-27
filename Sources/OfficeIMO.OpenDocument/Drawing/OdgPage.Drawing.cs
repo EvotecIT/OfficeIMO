@@ -28,7 +28,7 @@ public sealed partial class OdgPage {
         var report = new OdfConversionReport("ODG", "OfficeDrawing");
         var drawing = new OfficeDrawing(Width.ToPoints(), Height.ToPoints());
         ApplyDrawingProfile(drawing, renderingProfile);
-        ProjectBackground(drawing, report);
+        ProjectBackground(drawing, report, cancellationToken);
         var fields = new DrawingFieldContext(this, logicalPageNumber, logicalPageCount, dateTimeFields, cancellationToken);
         if (Master is XElement textMaster)
             PrepareTextFrames(new OdgShapes(_document, textMaster), drawing, report, EffectiveLayers, forPrint, cancellationToken, fields, layoutMetrics);
@@ -114,11 +114,13 @@ public sealed partial class OdgPage {
                 ReportUnselectedFrameText(shape, report, feature);
                 if (shape.IsImage) {
                     byte[]? data = shape.ToBytes();
-                    if (!TryReadProjectedImage(data, cancellationToken, out OfficeImageInfo image, out int svgLosses)) {
+                    if (!TryReadProjectedImage(data, cancellationToken, out OfficeImageInfo image, out int svgLosses, out string? omitted)) {
                         report.Add(feature, OdfConversionMappingStatus.Skipped, message: "Image bytes are unavailable or outside the renderable profile; external references are not fetched.");
                     } else {
                         if (svgLosses > 0) report.Add(feature + ":svg-content", OdfConversionMappingStatus.Unsupported,
                             message: "The shared SVG renderer omits or approximates " + svgLosses.ToString(CultureInfo.InvariantCulture) + " unsupported declarations; source bytes are preserved.");
+                        if (omitted != null) report.Add(feature + ":metafile-content", OdfConversionMappingStatus.Unsupported,
+                            message: OfficeMetafileSvgConverter.DescribeOmission(omitted) + " Source bytes are preserved.");
                         OfficeImageProjection? projection = ProjectImageCrop(shape, image, w, h, report);
                         projection = ProjectImageMirror(shape, fields.PageNumber, projection, w, h, report);
                         if (projection.HasValue) {

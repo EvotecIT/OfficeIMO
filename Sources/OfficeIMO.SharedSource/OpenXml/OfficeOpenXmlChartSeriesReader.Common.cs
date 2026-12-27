@@ -118,6 +118,66 @@ namespace OfficeIMO.OpenXml.Internal {
             return new Surface(fill, stroke, width, dash, !properties.Child(NsA, "noFill").IsNone, !outline.Child(NsA, "noFill").IsNone);
         }
 
+        /// <summary>
+        /// Gives the secondary value axis of a layout its own line, text and gridlines. When one of the two value axes is
+        /// deleted, both take the scale of the other, as Office then draws all series against it. A tolerant caller also draws an
+        /// axis that cannot be read like the primary one, with a notice, in a strict projection.
+        /// </summary>
+        internal static OfficeChartLayout WithSecondaryAxisLook(this OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme, bool tolerant = false) {
+            int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
+            try {
+                return ReadSecondaryAxisLook(layout, plot, scheme, plain: false);
+            } catch (NotSupportedException exception) when (tolerant || OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
+                OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
+                // Without a primary axis there is no look to follow, and its series still need the scale of this one.
+                OfficeOpenXmlChartFidelityScope.Record("The secondary value axis is drawn " + (layout.ShowValueAxis ? "like the primary one: " : "with its automatic look: ") + exception.Message);
+                return layout.ShowValueAxis ? layout : ReadSecondaryAxisLook(layout, plot, scheme, plain: true);
+            }
+        }
+
+        private static OfficeChartLayout ReadSecondaryAxisLook(OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme, bool plain) {
+            OfficeXmlNode axis = OfficeOpenXmlChartSecondaryAxis.Resolve(plot);
+            if (layout.SecondaryValueAxis is not { } secondary || axis.IsNone) return layout;
+            OfficeXmlNode chart = plot.Parent;
+            IOfficeChartPart? part = ChartPartOf(chart);
+            OfficeXmlNode colorMap = part == null ? default : OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part);
+            OfficeOpenXmlChartAutomaticFrame automatic = OfficeOpenXmlChartAutomaticFrame.Read(chart.Parent, scheme, colorMap);
+            // Nothing of a deleted axis is seen, so what its look stores does not matter.
+            bool deleted = OfficeOpenXmlChartSecondaryAxis.IsDeleted(axis);
+            plain |= deleted;
+            NativeText text = plain ? default : ReadTextOrApproximate(() => ReadNativeText(chart, axis, scheme), "secondary axis label");
+            OfficeChartAxisLine Read(OfficeXmlNode properties, OfficeColor color) {
+                Surface surface = plain ? default : ReadSurface(properties, scheme, colorMap);
+                return new OfficeChartAxisLine(surface.NoOutline ? OfficeColor.Transparent : surface.Stroke ?? color,
+                    surface.Width ?? OfficeOpenXmlChartAutomaticFrame.LineWidth, surface.Dash ?? OfficeStrokeDashStyle.Solid);
+            }
+            OfficeXmlNode major = axis.Child(NsC, "majorGridlines"), minor = axis.Child(NsC, "minorGridlines");
+            OfficeChartValueAxisLayout own = secondary.WithLook(new OfficeChartSecondaryAxisLook(Read(axis.Child(NsC, "spPr"), automatic.Line),
+                text.Color ?? automatic.Text, text.Size ?? OfficeOpenXmlChartAutomaticFrame.TextSize, text.Family, text.Style) {
+                Deleted = deleted,
+                Bars = OfficeOpenXmlChartCategoryGeometry.ReadBars(plot, OfficeChartAxisGroup.Secondary),
+                Labels = axis.ChildVal(NsC, "tickLblPos") switch {
+                    "none" => OfficeChartAxisTickLabelPosition.None,
+                    "low" => OfficeChartAxisTickLabelPosition.Low,
+                    "high" => OfficeChartAxisTickLabelPosition.High,
+                    _ => OfficeChartAxisTickLabelPosition.NextTo
+                },
+                MajorGridlines = major.IsNone ? null : Read(major.Child(NsC, "spPr"), automatic.Line),
+                MinorGridlines = minor.IsNone ? null : Read(minor.Child(NsC, "spPr"), automatic.MinorGridline)
+            });
+            bool bars = plot.Children(NsC, "barChart").ToList().Any(bar => bar.ChildVal(NsC, "barDir") == "bar");
+            if (deleted) {
+                return layout with { SecondaryValueAxis = bars
+                    ? own.WithPlottingScale(layout.HorizontalAxisMinimum, layout.HorizontalAxisMaximum, layout.HorizontalAxisMajorUnit, layout.HorizontalAxisMinorUnit)
+                    : own.WithPlottingScale(layout.VerticalAxisMinimum, layout.VerticalAxisMaximum, layout.VerticalAxisMajorUnit, layout.VerticalAxisMinorUnit) };
+            }
+            layout = layout with { SecondaryValueAxis = own };
+            if (layout.ShowValueAxis) return layout;
+            return bars
+                ? layout with { HorizontalAxisMinimum = own.Minimum, HorizontalAxisMaximum = own.Maximum, HorizontalAxisMajorUnit = own.MajorUnit, HorizontalAxisMinorUnit = own.MinorUnit }
+                : layout with { VerticalAxisMinimum = own.Minimum, VerticalAxisMaximum = own.Maximum, VerticalAxisMajorUnit = own.MajorUnit, VerticalAxisMinorUnit = own.MinorUnit };
+        }
+
         private static OfficeStrokeDashStyle? ReadDash(OfficeXmlNode outline) => OfficeOpenXmlChartTrendlines.ReadDash(outline);
 
         /// <summary>

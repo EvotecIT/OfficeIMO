@@ -6,13 +6,19 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private readonly SvgFormRegistry svgForms;
+        private bool _capturesSvgContent;
 
         private bool TryDrawSvgImageAt(OfficeDrawingImage image, double originX, double originTopY, long? logicalOrder = null,
             OfficeDrawing? parsed = null) {
             bool isSvg = parsed != null || OfficeImageInfo.FromContentType(image.ContentType) == OfficeImageFormat.Svg ||
                 (OfficeImageReader.TryIdentifyByContent(image.EncodedBytes, null, out OfficeImageInfo info) && info.Format == OfficeImageFormat.Svg);
-            if (!isSvg) return false;
+            if (!isSvg) {
+                if (!OfficeMetafileSvgConverter.IsMetafile(image.EncodedBytes)) return false;
+                parsed = PdfDocument.PrepareImageKeepingSvg(image.EncodedBytes, cancellationToken: cancellationToken).SvgDrawing;
+                if (parsed == null) return false;
+            }
             OfficeDrawing vector = parsed ?? ReadSvgImageForPdf(image.EncodedBytes);
+            ReportOmittedImageContent(vector, "Drawing image");
             if (!CanDrawSvgSceneAsVector(vector)) {
                 currentOpts.AddLayoutDiagnostic("svg-image-raster-fallback", "Drawing image",
                     "SVG image paint not supported by the PDF vector writer was rasterized.", PdfLayoutDiagnosticKind.SimplifiedContent);
@@ -53,12 +59,20 @@ internal static partial class PdfWriter {
             return true;
         }
 
+        private void ReportOmittedImageContent(OfficeDrawing vector, string source) {
+            if (PdfSvgImageReader.GetOmitted(vector) is string omitted)
+                currentOpts.AddLayoutDiagnostic(OfficeDiagnosticCodes.ImageSourceSvgPreviewLoss, source,
+                    OfficeMetafileSvgConverter.DescribeOmission(omitted), PdfLayoutDiagnosticKind.SimplifiedContent,
+                    lossKind: OfficeConversionLossKind.Omission);
+        }
+
         private OfficeDrawing ReadSvgImageForPdf(byte[] bytes) {
             return PdfSvgImageReader.Read(bytes, remember: true, cancellationToken);
         }
 
         private byte[] RasterizeSvgImageForPdf(OfficeDrawing vector, double targetWidth, double targetHeight, out bool toneMapped) {
-            double desiredScale = Math.Max(1D, Math.Max(targetWidth / vector.Width, targetHeight / vector.Height));
+            // The target size is in points; 200 dpi keeps small text in the picture readable when the page is printed or enlarged.
+            double desiredScale = Math.Max(1D, 200D / 72D * Math.Max(targetWidth / vector.Width, targetHeight / vector.Height));
             OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(vector.Width, vector.Height, OfficeImageExportFormat.Png,
                 new OfficeImageExportOptions { Scale = desiredScale, MaxRasterPixels = 16_000_000L,
                     RasterOverflowBehavior = OfficeRasterOverflowBehavior.ReduceScale });
@@ -127,12 +141,14 @@ internal static partial class PdfWriter {
             bool previousLinks = _suppressDrawingLinks;
             bool previousOpacityData = _drawingIsOpacityData;
             bool previousDirty = pageDirty;
+            bool previousCapture = _capturesSvgContent;
             var previousSourceStructure = _drawingSourceStructure;
             OfficeTransform previousEffectToPage = _canvasEffectToPage;
             sb = new StringBuilder();
             _suppressCanvasAccessibilityWrappers = true;
             _suppressDrawingLinks = true;
             _drawingIsOpacityData = opacityData;
+            _capturesSvgContent = true;
             _drawingSourceStructure = null;
             _canvasEffectToPage = drawingToPage;
             try {
@@ -146,6 +162,7 @@ internal static partial class PdfWriter {
                 _drawingSourceStructure = previousSourceStructure;
                 _canvasEffectToPage = previousEffectToPage;
                 pageDirty = previousDirty;
+                _capturesSvgContent = previousCapture;
             }
         }
 
@@ -161,6 +178,7 @@ internal static partial class PdfWriter {
                 if (image.Info.Format != OfficeImageFormat.Svg || image.SvgForm != null || image.SvgContent != null) continue;
                 cancellationToken.ThrowIfCancellationRequested();
                 OfficeDrawing vector = image.SvgDrawing ?? ReadSvgImageForPdf(image.Data);
+                ReportOmittedImageContent(vector, "Image");
                 if (!CanDrawSvgSceneAsVector(vector) || vector.Width <= 0D || vector.Height <= 0D) {
                     RasterizeSvgPageImage(image, vector, "SVG image paint not supported by the PDF vector writer was rasterized.");
                     continue;
@@ -183,16 +201,25 @@ internal static partial class PdfWriter {
                 if (image.IsForeground) drawingToPage = drawingToPage.Then(image.ForegroundTransform);
                 int images = page.Images.Count, effects = page.EffectGroups.Count;
                 string content = CaptureSvgContent(vector, image.IsOpacityData, drawingToPage);
-                if (page.Images.Count == images && page.EffectGroups.Count == effects && !content.Contains(InlinePlaceholderMarker)) {
+                if (page.EffectGroups.Count == effects) {
+                    // Nested images are resources of the page. Their draws take the place of the tokens in this content.
+                    if (page.Images.Count > images) {
+                        image.SvgImages = page.Images.GetRange(images, page.Images.Count - images);
+                        double scale = Math.Max(image.W / vector.Width, image.H / vector.Height);
+                        foreach (PageImage nested in image.SvgImages) {
+                            nested.PlacementScale ??= scale;
+                            nested.IsInlineDecoration = true; // The alternative text belongs to the picture around it.
+                        }
+                    }
                     image.SvgContent = content;
                     continue;
                 }
 
-                // Nested images and transparency groups are page objects drawn where the page places them;
-                // an image's own content cannot carry them, so such a drawing keeps the raster route.
+                // Transparency groups are page objects drawn where the page places them; an image's own content
+                // cannot carry them, so such a drawing keeps the raster route.
                 page.Images.RemoveRange(images, page.Images.Count - images);
                 page.EffectGroups.RemoveRange(effects, page.EffectGroups.Count - effects);
-                RasterizeSvgPageImage(image, vector, "SVG image content with nested images or transparency groups was rasterized at its placed size.");
+                RasterizeSvgPageImage(image, vector, "SVG image content with transparency groups was rasterized at its placed size.");
             }
         }
 
@@ -223,6 +250,7 @@ internal static partial class PdfWriter {
             currentOpts = pageOptions;
             try {
                 OfficeDrawing vector = image.SvgDrawing ?? ReadSvgImageForPdf(image.Data);
+                ReportOmittedImageContent(vector, "Image");
                 SvgFormXObject? form = null;
                 if (!image.IsOpacityData && CanDrawSvgSceneAsVector(vector) && vector.Width > 0D && vector.Height > 0D) {
                     form = GetOrCreateSvgForm(vector);

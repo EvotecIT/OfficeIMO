@@ -11,6 +11,7 @@ Open work for ODT, ODS, ODP and Draw files. The [OpenDocument guide](../officeim
 - **ODS cell and header text**: Write dates in the language of the cell, percentages without their sign, the file name in headers, and the text of custom shapes.
 - **Presentations to PDF**: Close the remaining text differences of ODP files, such as centred titles without a style, line spacing and list indents. Draw charts from their data instead of their words, shadows, 3-D scenes and media poster frames.
 - **Damaged and unusual files**: Open packages with duplicate parts, a missing media type or template types under a document name when their content is safe to read, and print sheets above the cell limit of the PDF export in parts.
+- **LibreOffice object previews**: Draw the StarView metafiles that older OpenDocument files keep as the picture of an embedded object.
 - **Speed and memory**: Measure style-heavy documents, wide and repeated tables, formula chains and bounded Reader extraction on Windows, Linux and macOS, including memory outside .NET. Assess streaming package output before adopting a new writer.
 
 ## Draw diagrams and shapes
@@ -20,7 +21,7 @@ Open work for ODT, ODS, ODP and Draw files. The [OpenDocument guide](../officeim
 - **Custom shapes**: Leave the overlap of crossing outlines empty in PowerPoint files, as ODF does, turn square and elliptical gradients by their angle, and draw extruded shapes with their depth, text on a path and turned text of [enhanced geometry](../officeimo.opendocument-guide.md#draw-enhanced-geometry), and add 3-D scenes and measure lines.
 - **Lines and markers**: Check line markers on unevenly scaled shapes, so caps and marker positions match LibreOffice.
 - **Gradients and transparency**: Draw square and rectangular gradients as nested boxes, and extended and SVG gradients. Add group opacity, opacity gradients and shadows, and keep gradients correct when a shape is transformed.
-- **Images**: Crop vector images, draw the SVG pictures that the PDF export still refuses, open flat files that hold one damaged picture, and keep image density when other applications resave the file.
+- **Images**: Crop SVG images, draw the SVG pictures that the PDF export still refuses, open flat files that hold one damaged picture, and keep image density when other applications resave the file.
 - **Page backgrounds**: Add hatches, repeat and scale modes, opacity gradients, vector images and negative or relative margins to [page backgrounds](../officeimo.opendocument-guide.md#draw-page-backgrounds), with authoring controls.
 - **Placement checks**: Compare [master artwork](../officeimo.opendocument-guide.md#draw-master-artwork), corner radii, fill rules, opacity, mirrored images, nested groups and off-page coordinates with drawings rendered by other producers.
 

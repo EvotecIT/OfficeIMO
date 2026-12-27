@@ -2,6 +2,21 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO;
 
+/// <summary>A line of a chart axis or its gridlines; a transparent colour hides it.</summary>
+internal sealed record OfficeChartAxisLine(OfficeColor Color, double Width, OfficeStrokeDashStyle DashStyle);
+
+/// <summary>The look of a secondary value axis read from a file, which does not follow the primary one.</summary>
+internal sealed record OfficeChartSecondaryAxisLook(OfficeChartAxisLine Line, OfficeColor TextColor, double FontSize, string? FontFamily, OfficeFontStyle? FontStyle) {
+    /// <summary>Whether the axis is deleted. Its series are then drawn against the primary axis.</summary>
+    internal bool Deleted { get; init; }
+    internal OfficeChartAxisTickLabelPosition Labels { get; init; } = OfficeChartAxisTickLabelPosition.NextTo;
+    internal OfficeChartAxisLine? MajorGridlines { get; init; }
+    internal OfficeChartAxisLine? MinorGridlines { get; init; }
+
+    /// <summary>The gap width and overlap in percent of the bars drawn against this axis; null uses those of the chart.</summary>
+    internal (int Gap, int Overlap)? Bars { get; init; }
+}
+
 /// <summary>Independent numeric scale and label format for a chart value axis.</summary>
 public sealed class OfficeChartValueAxisLayout {
     /// <summary>Creates a linear axis scale with optional explicit bounds, tick units, and numeric formatting.</summary>
@@ -56,6 +71,16 @@ public sealed class OfficeChartValueAxisLayout {
     public OfficeChartValueAxisLayout WithReversedScale(bool reversed) {
         var copy = (OfficeChartValueAxisLayout)MemberwiseClone();
         copy.IsReversed = reversed;
+        return copy;
+    }
+
+    /// <summary>The line, text and gridlines of an axis read from a file; null draws the axis like the primary one.</summary>
+    internal OfficeChartSecondaryAxisLook? Look { get; private set; }
+
+    /// <summary>Copies the axis with the look read from a file.</summary>
+    internal OfficeChartValueAxisLayout WithLook(OfficeChartSecondaryAxisLook look) {
+        var copy = (OfficeChartValueAxisLayout)MemberwiseClone();
+        copy.Look = look;
         return copy;
     }
 

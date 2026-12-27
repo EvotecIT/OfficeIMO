@@ -25,6 +25,20 @@ public class PdfDocumentMetafileValidationTests {
         Assert.Throws<NotSupportedException>(() => PdfDocument.Create().Image(emf, 50, 50));
     }
 
+    [Fact]
+    public void MetafileDrawnInPartIsReportedByTheDocumentThatPlacesIt() {
+        byte[] emf = BuildEmf(EmfRecord(43, 10, 10, 90, 90), EmfRecord(73, 10, 10, 90, 90, 0));  // RECTANGLE, INVERTRGN
+        var report = new PdfConversionReport();
+        var options = new PdfCreateOptions();
+        options.ReportDiagnosticsTo(report, "Test");
+
+        Assert.NotEmpty(PdfDocument.Create(options).Image(emf, 50, 50).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+
+        PdfConversionWarning warning = Assert.Single(report.Warnings, item => item.Code == OfficeDiagnosticCodes.ImageSourceSvgPreviewLoss);
+        Assert.Contains("INVERTRGN", warning.Message, StringComparison.Ordinal);
+        Assert.Equal(OfficeConversionLossKind.Omission, warning.LossKind);
+    }
+
     private static byte[] EmfRecord(int type, params int[] values) {
         var record = new byte[8 + values.Length * 4];
         Write(record, 0, type);

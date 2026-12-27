@@ -92,18 +92,32 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
         return !rich.IsNone && rich.Children(NsA, "p").ToList().All(paragraph => paragraph.Child(NsA, "pPr").Child(NsA, "defRPr").IsNone);
     }
 
-    /// <summary>Reads the text typed into one data label, which follows the settings of the labels around it.</summary>
-    internal static NativeText ReadLabelRichText(OfficeXmlNode label, OfficeXmlNode scheme, OfficeXmlNode colorMap, NativeText inherited) =>
-        ReadNativeText(label, scheme, colorMap, inherited, allowMultiline: true);
+    /// <summary>Reads the format of each run and field typed into one data label, which follow the settings of the labels around it.</summary>
+    internal static IReadOnlyList<(OfficeXmlNode Run, NativeText Text)> ReadLabelRuns(OfficeXmlNode label, OfficeXmlNode scheme, OfficeXmlNode colorMap, NativeText inherited) {
+        var runs = new List<(OfficeXmlNode, NativeText)>();
+        ReadRuns(label.Child(NsC, "tx").Child(NsC, "rich"), scheme, colorMap,
+            ReadTextPropertyDefaults(inherited, label.Child(NsC, "txPr"), scheme, colorMap), allowMultiline: true, (run, text) => runs.Add((run, text)), emptyFields: true);
+        return runs;
+    }
 
     private static NativeText ReadNativeText(OfficeXmlNode owner, OfficeXmlNode scheme,
         OfficeXmlNode colorMap, NativeText inherited, bool allowMultiline = false) {
         inherited = ReadTextPropertyDefaults(inherited, owner.Child(NsC, "txPr"), scheme, colorMap);
         OfficeXmlNode rich = owner.Child(NsC, "tx").Child(NsC, "rich");
         if (rich.IsNone) return inherited;
+        NativeText? selected = null;
+        ReadRuns(rich, scheme, colorMap, inherited, allowMultiline, (_, current) => {
+            if (selected.HasValue && !selected.Value.SameAs(current))
+                throw new NotSupportedException("Mixed chart text formatting cannot be projected.");
+            selected = current;
+        });
+        return selected ?? inherited;
+    }
+
+    private static void ReadRuns(OfficeXmlNode rich, OfficeXmlNode scheme, OfficeXmlNode colorMap, NativeText inherited, bool allowMultiline,
+        Action<OfficeXmlNode, NativeText> found, bool emptyFields = false) {
         QualifyTextLayout(rich, allowMultiline);
         Dictionary<string, OfficeXmlNode> listLevels = ReadListLevels(rich);
-        NativeText? selected = null;
         foreach (OfficeXmlNode paragraph in rich.Children(NsA, "p")) {
             OfficeXmlNode paragraphProperties = paragraph.Child(NsA, "pPr");
             int level = paragraphProperties.IntAttr("lvl") ?? 0;
@@ -112,14 +126,10 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             paragraphText = ApplyNativeText(paragraphText, paragraphProperties.Child(NsA, "defRPr"), scheme, colorMap);
             foreach (OfficeXmlNode run in paragraph.Children()) {
                 if (!(run.NamespaceId == NsA && run.LocalName is "r" or "fld")) continue;
-                if (string.IsNullOrEmpty(run.Child(NsA, "t").InnerText)) continue;
-                NativeText current = ApplyNativeText(paragraphText, run.Child(NsA, "rPr"), scheme, colorMap);
-                if (selected.HasValue && !selected.Value.SameAs(current))
-                    throw new NotSupportedException("Mixed chart text formatting cannot be projected.");
-                selected = current;
+                if (string.IsNullOrEmpty(run.Child(NsA, "t").InnerText) && !(emptyFields && run.LocalName == "fld")) continue;
+                found(run, ApplyNativeText(paragraphText, run.Child(NsA, "rPr"), scheme, colorMap));
             }
         }
-        return selected ?? inherited;
     }
 
     internal static NativeText ReadTextPropertyDefaults(NativeText inherited, OfficeXmlNode properties, OfficeXmlNode scheme, OfficeXmlNode colorMap) {

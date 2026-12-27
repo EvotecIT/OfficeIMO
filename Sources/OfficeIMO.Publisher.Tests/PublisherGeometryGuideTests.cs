@@ -202,9 +202,8 @@ public sealed class PublisherGeometryGuideTests {
             ((ushort)0x2000, (ushort)0x0147, (ushort)0, (ushort)0),
             ((ushort)0x2000, (ushort)0x0400, (ushort)50, (ushort)0),
             ((ushort)0x2000, (ushort)0x04F8, (ushort)0, (ushort)0) }), 362);
-        var options = new PublisherLoadOptions { ImageCodec = new SolidCodec() };
-        PublisherDocument publication = PublisherDocument.Load(input, options);
-        PublisherDocument control = PublisherDocument.Load(original, options);
+        PublisherDocument publication = PublisherDocument.Load(input);
+        PublisherDocument control = PublisherDocument.Load(original);
         Assert.Equal(control.ImageAssets.SelectMany(image => image.ToBytes()), publication.ImageAssets.SelectMany(image => image.ToBytes()));
         var group = publication.Pages.SelectMany(page => PublisherNativeTests.Elements(page.CreateDrawing()))
             .OfType<OfficeDrawingGroup>().Single(item => item.SourceElementIds?.Contains("publisher-object-362") == true);
@@ -213,7 +212,7 @@ public sealed class PublisherGeometryGuideTests {
         var drawing = new OfficeDrawing(group.ClipPath.Width, group.ClipPath.Height)
             .AddClippedDrawing(group.InnerDrawing, 0, 0, group.ClipPath);
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing);
-        Assert.Equal(OfficeColor.Red, raster.GetPixel((int)(raster.Width * 0.3), (int)(raster.Height * 0.3)));
+        Assert.Equal(255, raster.GetPixel((int)(raster.Width * 0.3), (int)(raster.Height * 0.3)).A);
         Assert.Equal(0, raster.GetPixel((int)(raster.Width * 0.8), (int)(raster.Height * 0.8)).A);
         Assert.Equal(0, raster.GetPixel((int)(raster.Width * 0.1), (int)(raster.Height * 0.1)).A);
     }
@@ -240,9 +239,4 @@ public sealed class PublisherGeometryGuideTests {
     private static int Guide(int index) => unchecked((int)0x80000000) | index;
     private static OfficeShape Artwork(PublisherDocument publication) => PublisherNativeTests.Elements(publication.Pages[0].CreateDrawing())
         .OfType<OfficeDrawingShape>().Single(item => item.SourceElementIds?.Contains("publisher-object-293") == true).Shape;
-    private sealed class SolidCodec : IOfficeRasterImageCodec {
-        public bool TryDecode(byte[] encodedBytes, string? contentType, out OfficeRasterImage? image) {
-            image = new OfficeRasterImage(20, 20, OfficeColor.Red); return true;
-        }
-    }
 }

@@ -122,6 +122,28 @@ internal static partial class OfficeDrawingRasterRenderer {
             MaximumInspectionWorkPixels = Math.Max(1L, Math.Min(remainingPixels, OfficeRasterGuards.MaxPixels)),
             CancellationToken = cancellationToken
         };
+        reduced = false;
+        // A Windows metafile is drawn at the size it is placed in. One with records that cannot be drawn goes to the
+        // codec of the caller first.
+        if (OfficeMetafileSvgConverter.IsMetafile(bytes) && bytes.Length <= decodeOptions.MaxEncodedBytes &&
+            OfficeMetafileSvgConverter.TryReadDrawing(bytes, out OfficeDrawing? metafile, out string? omitted, cancellationToken)) {
+            if (omitted != null && OfficeMetafileSvgConverter.TryDecodeWithCallerCodec(bytes, imageCodec, maximumRasterPixels, cancellationToken, out image)) {
+                transformedTextBudget.ChargeIntermediateSurfacePixels((long)image!.Width * image.Height, maximumRasterPixels);
+                (imageCodec as OfficeRasterImageFallbackCodec)?.AddCallerCodecDiagnostic(contentType);
+                return true;
+            }
+            long pixelsBefore = transformedTextBudget.IntermediatePixels;
+            try {
+                image = RenderVectorImage(metafile!, targetWidth, targetHeight, imageCodec, textShapingProvider, textShapingLanguage,
+                    diagnosticSink, diagnosticSource, transformedTextBudget, maximumRasterPixels,
+                    OfficeMetafileSvgConverter.MaximumClipEdgeChecks, cancellationToken);
+                if (omitted != null) ReportOmission(omitted);
+                return true;
+            } catch (InvalidDataException) {
+                // Clip work beyond its limit; the natural-size decode below may still fit. The abandoned surface no longer counts.
+                transformedTextBudget.IntermediatePixels = pixelsBefore;
+            }
+        }
         reduced = TryDecodeReducedImage(bytes, targetWidth, targetHeight, transformedTextBudget, maximumRasterPixels,
             diagnosticSink, diagnosticSource, cancellationToken, out image);
         if (reduced) return true;
@@ -158,7 +180,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             } finally {
                 if (!decoded && reservedPixels > 0L) transformedTextBudget.ReleaseIntermediateSurfacePixels(reservedPixels);
             }
-            if (decoded && image != null && decodeInfo != null && !decodeInfo.UsedCallerCodec &&
+            if (decoded && image != null && decodeInfo != null && !decodeInfo.UsedCallerCodec && decodeInfo.OmittedContent == null &&
                 !decodeInfo.AnimationDiscarded && !decodeInfo.FramesOrPagesDiscarded && !decodeInfo.HdrToneMapped)
                 imageCache?.AddDecoded(bytes, image);
         }
@@ -172,6 +194,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                     decodeInfo.Diagnostic ?? "The selected static image does not retain animation or other frames/pages.",
                     diagnosticSource, OfficeConversionLossKind.Omission));
             }
+            if (decodeInfo?.OmittedContent != null) ReportOmission(decodeInfo.OmittedContent);
             if (decodeInfo != null && decodeInfo.HdrToneMapped)
                 diagnosticSink?.Add(OfficeImageExportDiagnostics.CreateHdrToneMapped(diagnosticSource));
             if (reservedPixels == 0L) {
@@ -228,30 +251,8 @@ internal static partial class OfficeDrawingRasterRenderer {
             }, out OfficeDrawing? vector, out int unsupportedFeatureCount) &&
             vector != null &&
             unsupportedFeatureCount == 0) {
-            cancellationToken.ThrowIfCancellationRequested();
-            double scaleX = Math.Max(1D, targetWidth) / vector.Width;
-            double scaleY = Math.Max(1D, targetHeight) / vector.Height;
-            double scale = Math.Max(scaleX, scaleY);
-            double vectorPixels = Math.Ceiling(vector.Width * scaleX) * Math.Ceiling(vector.Height * scaleY);
-            if (vectorPixels > long.MaxValue) {
-                throw OfficeImageRasterLimit.Exceeded(scale, long.MaxValue, maximumRasterPixels,
-                    OfficeRasterImageEncoder.GetMaximumDimension(OfficeImageExportFormat.Png));
-            }
-            transformedTextBudget.ChargeIntermediateSurfacePixels((long)vectorPixels, maximumRasterPixels);
-            // Plan and charge the actual projected axes. A uniform nested-vector
-            // cap can both allocate an unrelated large surface and blur fine codes.
-            image = RenderCore(vector, new OfficeDrawingRasterRenderOptions {
-                Scale = scale,
-                Background = OfficeColor.Transparent,
-                ImageCodec = imageCodec,
-                TextShapingProvider = textShapingProvider,
-                TextShapingLanguage = textShapingLanguage,
-                DiagnosticSink = diagnosticSink,
-                DiagnosticSource = diagnosticSource,
-                TransformedTextBudget = transformedTextBudget,
-                MaxRasterPixels = maximumRasterPixels,
-                CancellationToken = cancellationToken
-            }, scaleX, scaleY);
+            image = RenderVectorImage(vector, targetWidth, targetHeight, imageCodec, textShapingProvider, textShapingLanguage,
+                diagnosticSink, diagnosticSource, transformedTextBudget, maximumRasterPixels, 100_000_000L, cancellationToken);
             return true;
         }
         var jpegFallback = callerDecodedJpeg ? imageCodec as OfficeRasterImageFallbackCodec : null;
@@ -292,6 +293,52 @@ internal static partial class OfficeDrawingRasterRenderer {
             return true;
         }
         return false;
+
+        void ReportOmission(string content) {
+            if (diagnosticSink != null) diagnosticSink.Add(OfficeMetafileSvgConverter.CreateOmissionDiagnostic(content, diagnosticSource));
+            else (imageCodec as OfficeRasterImageFallbackCodec)?.AddMetafileOmissionDiagnostic(content);
+        }
+    }
+
+    /// <summary>Draws a vector image at the size it is placed in.</summary>
+    private static OfficeRasterImage RenderVectorImage(
+        OfficeDrawing vector,
+        double targetWidth,
+        double targetHeight,
+        IOfficeRasterImageCodec? imageCodec,
+        IOfficeTextShapingProvider? textShapingProvider,
+        string? textShapingLanguage,
+        ICollection<OfficeDiagnostic>? diagnosticSink,
+        string? diagnosticSource,
+        OfficeRasterTransformedTextBudget transformedTextBudget,
+        long maximumRasterPixels,
+        long maximumClipEdgeChecks,
+        System.Threading.CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        double scaleX = Math.Max(1D, targetWidth) / vector.Width;
+        double scaleY = Math.Max(1D, targetHeight) / vector.Height;
+        double scale = Math.Max(scaleX, scaleY);
+        double vectorPixels = Math.Ceiling(vector.Width * scaleX) * Math.Ceiling(vector.Height * scaleY);
+        if (vectorPixels > long.MaxValue) {
+            throw OfficeImageRasterLimit.Exceeded(scale, long.MaxValue, maximumRasterPixels,
+                OfficeRasterImageEncoder.GetMaximumDimension(OfficeImageExportFormat.Png));
+        }
+        transformedTextBudget.ChargeIntermediateSurfacePixels((long)vectorPixels, maximumRasterPixels);
+        // Plan and charge the actual projected axes. A uniform nested-vector
+        // cap can both allocate an unrelated large surface and blur fine codes.
+        return RenderCore(vector, new OfficeDrawingRasterRenderOptions {
+            Scale = scale,
+            Background = OfficeColor.Transparent,
+            ImageCodec = imageCodec,
+            TextShapingProvider = textShapingProvider,
+            TextShapingLanguage = textShapingLanguage,
+            DiagnosticSink = diagnosticSink,
+            DiagnosticSource = diagnosticSource,
+            TransformedTextBudget = transformedTextBudget,
+            MaxRasterPixels = maximumRasterPixels,
+            MaxClipEdgeChecks = maximumClipEdgeChecks,
+            CancellationToken = cancellationToken
+        }, scaleX, scaleY);
     }
 
     /// <summary>

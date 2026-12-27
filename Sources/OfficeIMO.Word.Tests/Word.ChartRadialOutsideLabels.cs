@@ -31,8 +31,8 @@ public sealed class WordChartRadialOutsideLabelsTests {
         Assert.Equal(OfficeChartDataLabelPosition.OutsideEnd, snapshot.Layout.DataLabelPosition);
         Assert.Equal(showLeaderLines, snapshot.Layout.ShowDataLabelLeaderLines);
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
-        Assert.Equal(showLeaderLines ? 6 : 0,
-            drawing.Shapes.Count(shape => shape.Shape.Kind == OfficeShapeKind.Line));
+        // Office draws leader lines to labels away from their slices only.
+        Assert.Equal(0, drawing.Shapes.Count(shape => shape.Shape.Kind == OfficeShapeKind.Line));
         Assert.Equal(nativeXml, WordChartXml.Read(chart).OuterXml);
     }
 }
