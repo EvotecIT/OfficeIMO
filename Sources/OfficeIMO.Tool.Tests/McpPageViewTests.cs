@@ -135,13 +135,13 @@ public sealed class McpPageViewTests {
         Assert.True(OfficePageSelector.TryParse(bounded.Extraction!.OcrPages, out OfficePageSelector? listed));
         int[] cut = listed!.Resolve(400).ToArray();
         Assert.Equal(Enumerable.Range(1, cut.Length).Select(index => index * 2), cut);
-        // Smaller answers shorten the list by whole entries, and the smallest leaves it out instead of refusing.
+        // Smaller answers shorten the list by whole entries, down to one entry.
         AgentInspectResult shorter = await service.InspectAsync(many, 700);
         Assert.True(shorter.Extraction!.OcrPagesTruncated);
         Assert.StartsWith(shorter.Extraction.OcrPages + ",", bounded.Extraction.OcrPages);
         AgentInspectResult smallest = await service.InspectAsync(many, 512);
         Assert.Equal("needs-ocr", smallest.Extraction?.Status);
-        Assert.Null(smallest.Extraction!.OcrPages);
+        Assert.Equal("2", smallest.Extraction!.OcrPages);
         Assert.True(smallest.Extraction.OcrPagesTruncated);
 
         AgentInspectResult complete = await service.InspectAsync(many, 16000);
@@ -196,6 +196,12 @@ public sealed class McpPageViewTests {
         Assert.Equal("needs-ocr", extraction.Status);
         Assert.Equal(1, extraction.OcrCandidateCount);
         Assert.Equal(pages, extraction.OcrPages);
+        Assert.False(extraction.OcrPagesTruncated);
+
+        // An answer without room for one entry drops the list and still says that pages were left out.
+        Assert.Equal(pages != null, extraction.RemoveOcrPages());
+        Assert.Null(extraction.OcrPages);
+        Assert.Equal(pages != null, extraction.OcrPagesTruncated);
     }
 
     private static string Text(CallToolResult result) => string.Join(" ", result.Content.OfType<TextContentBlock>().Select(item => item.Text));
