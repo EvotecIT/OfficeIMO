@@ -34,57 +34,24 @@ public sealed class PublisherPdfTests {
     [Theory]
     [InlineData("SampleBrochure.pub", 2)]
     [InlineData("SampleNewsletter.pub", 4)]
-    public void Unsupported_native_metafiles_do_not_abort_publication_exports(string file, int pages) {
-        PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture(file));
-        OfficeConversionReport resultReport = null!;
-        var result = document.ToPdf(new() { OnReport = r => resultReport = r });
-        PdfDocument pdf = PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes()));
-        Assert.Equal(pages, pdf.Pages.Count);
-        Assert.Contains(document.ReadReport.Diagnostics, item => item.Code == global::OfficeIMO.OfficeDiagnosticCodes.ImageSourceDecodeFallback && item.LossKind == OfficeConversionLossKind.Omission);
-        Assert.DoesNotContain(document.ReadReport.Diagnostics, item => item.Code == "PUB_METAFILE_RASTERIZED");
-    }
-
-    [Fact]
-    public void Application_metafile_projection_preserves_original_assets_and_reports_its_role() {
-        string file = PublisherNativeTests.Fixture("SampleBrochure.pub");
-        PublisherDocument baseline = PublisherDocument.Load(file);
+    public void Native_metafiles_are_drawn_as_vectors_without_the_application_codec(string file, int pages) {
         var codec = new TestCodec();
-        PublisherDocument document = PublisherDocument.Load(file, new PublisherLoadOptions { ImageCodec = codec });
-        Assert.True(codec.Calls > 0);
-        Assert.Contains(document.ReadReport.Diagnostics, item => item.Code == "PUB_METAFILE_RASTERIZED" && item.LossKind == OfficeConversionLossKind.Approximation);
-        Assert.DoesNotContain(document.ReadReport.Diagnostics, item => item.Code == global::OfficeIMO.OfficeDiagnosticCodes.ImageSourceDecodeFallback);
-        Assert.Equal(baseline.ImageAssets.Select(image => image.ToBytes()), document.ImageAssets.Select(image => image.ToBytes()), ByteArrayComparer.Instance);
-        OfficeDrawingImage projected = PublisherNativeTests.Elements(document.Pages[0].CreateDrawing()).OfType<OfficeDrawingImage>().First();
-        Assert.Equal("image/png", projected.ContentType);
-        Assert.True(OfficeRasterImageDecoder.TryDecode(projected.Bytes, out OfficeRasterImage? raster));
-        Assert.Equal(OfficeColor.FromRgb(20, 160, 40), raster!.GetPixel(0, 0));
-        Assert.Equal(2, PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes())).Pages.Count);
-    }
-
-    [Fact]
-    public void Application_codec_output_obeys_pixel_limits_and_cancellation() {
-        string file = PublisherNativeTests.Fixture("SampleBrochure.pub");
-        PublisherLimitAssert.Throws("MaxRasterPixels", () => PublisherDocument.Load(file, new PublisherLoadOptions { ImageCodec = new TestCodec(), MaxRasterPixels = 3 }));
-        using var source = new CancellationTokenSource();
-        Assert.Throws<OperationCanceledException>(() => PublisherDocument.Load(file,
-            new PublisherLoadOptions { ImageCodec = new TestCodec(source) }, source.Token));
+        PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture(file), new PublisherLoadOptions { ImageCodec = codec });
+        PdfDocument pdf = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes()));
+        Assert.Equal(pages, pdf.Pages.Count);
+        Assert.Equal(0, codec.Calls);
+        Assert.DoesNotContain(document.ReadReport.Diagnostics, item => item.Code == "PUB_METAFILE_RASTERIZED" ||
+            item.Code == global::OfficeIMO.OfficeDiagnosticCodes.ImageSourceDecodeFallback);
+        Assert.Contains(document.Pages.SelectMany(page => PublisherNativeTests.Elements(page.CreateDrawing())).OfType<OfficeDrawingImage>(),
+            image => image.ContentType is "image/x-wmf" or "image/x-emf");
     }
 
     private sealed class TestCodec : IOfficeRasterImageCodec {
-        private readonly CancellationTokenSource? _cancel;
-        internal TestCodec(CancellationTokenSource? cancel = null) => _cancel = cancel;
         internal int Calls { get; private set; }
         public bool TryDecode(byte[] encodedBytes, string? contentType, out OfficeRasterImage? image) {
             Calls++;
-            encodedBytes[0] = 0; // The codec receives its own copy, never the retained native asset.
-            _cancel?.Cancel();
             image = new OfficeRasterImage(2, 2, OfficeColor.FromRgb(20, 160, 40));
             return true;
         }
-    }
-    private sealed class ByteArrayComparer : IEqualityComparer<byte[]> {
-        internal static readonly ByteArrayComparer Instance = new();
-        public bool Equals(byte[]? first, byte[]? second) => first != null && second != null && first.SequenceEqual(second);
-        public int GetHashCode(byte[] bytes) => bytes.Length;
     }
 }

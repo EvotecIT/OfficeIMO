@@ -13,8 +13,9 @@ internal static partial class OfficeSvgImageRenderer {
         if (OfficeRasterImageDecoder.TryDecode(bytes, options, out raster, out OfficeRasterDecodeInfo info) && raster != null) {
             if (info.AnimationDiscarded || info.FramesOrPagesDiscarded) fallback?.AddStaticFrameDiagnostic(info);
             if (info.UsedCallerCodec) fallback?.AddCallerCodecDiagnostic(contentType);
-            useDecodedPayload = info.Format == OfficeImageFormat.Heic || info.UsedCallerCodec || info.AnimationDiscarded || info.FramesOrPagesDiscarded;
+            useDecodedPayload = info.Format is OfficeImageFormat.Heic or OfficeImageFormat.Emf or OfficeImageFormat.Wmf || info.UsedCallerCodec || info.AnimationDiscarded || info.FramesOrPagesDiscarded;
             // AVIF and HEIC are never embedded as they are, so the SVG always gets the tone-mapped pixels.
+            if (info.OmittedContent != null) fallback?.AddMetafileOmissionDiagnostic(info.OmittedContent);
             if (info.HdrToneMapped) fallback?.AddHdrToneMappedDiagnostic();
             return true;
         }

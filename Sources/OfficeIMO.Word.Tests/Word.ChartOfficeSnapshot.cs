@@ -39,7 +39,7 @@ public sealed class WordChartOfficeSnapshotTests {
     }
 
     [Fact]
-    public void OfficeSnapshot_RejectsVisibleSecondaryAxisWithDeletedPrimaryAxis() {
+    public void OfficeSnapshot_DrawsAllSeriesOnTheVisibleAxisWhenThePrimaryOneIsDeleted() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Count", new[] { 100d }),
@@ -55,7 +55,11 @@ public sealed class WordChartOfficeSnapshotTests {
                 .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Left);
             primary.AddChild(new C.Delete { Val = true }, true);
         });
-        Assert.False(chart.TryGetOfficeSnapshot(out _));
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        string[] labels = OfficeChartDrawingRenderer.Render(snapshot).Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
+        // One scale up to 120 serves both series.
+        Assert.Single(labels, "120");
+        Assert.DoesNotContain("1.2", labels);
     }
 
     [Fact]
@@ -248,7 +252,8 @@ public sealed class WordChartOfficeSnapshotTests {
         var drawing = OfficeChartDrawingRenderer.Render(snapshot);
         Assert.Contains(drawing.Elements.OfType<OfficeDrawingText>(), text =>
             // The secondary value-axis title reads bottom to top beside its tick labels.
-            text.Text == "Secondary percentage" && text.RotationDegrees == -90D && text.X > drawing.Width / 2D);
+            text.Text == "Secondary percentage" && text.RotationDegrees == -90D &&
+            text.RotationCenterX + text.Y + text.Height / 2D - text.RotationCenterY > drawing.Width * .9D);
         Assert.Null(snapshot.Layout.VerticalAxisMaximum);
         Assert.Equal(2, secondary.Scaling!.GetFirstChild<C.MaxAxisValue>()!.Val!.Value);
         chart.UpdateData(snapshot.Data);
@@ -313,7 +318,7 @@ public sealed class WordChartOfficeSnapshotTests {
     }
 
     [Fact]
-    public void OfficeSnapshot_PreservesBasicDataLabelsAndRejectsPerPointText() {
+    public void OfficeSnapshot_PreservesBasicDataLabelsAndDrawsPerPointText() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Pie,new OfficeChartData(new[] { "A", "B" },
             new[] { new OfficeSeries("Share", new[] { 3d, 1d }) }));
@@ -332,7 +337,8 @@ public sealed class WordChartOfficeSnapshotTests {
         Assert.Contains(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text.Contains("A / 75%"));
         WordChartXml.Edit(document, chart, space => space.Descendants<C.DataLabels>().Single().AddChild(new C.DataLabel(new C.Index { Val = 0 }, new C.ChartText(new C.RichText(new A.BodyProperties(), new A.ListStyle(),
             new A.Paragraph(new A.Run(new A.Text("Custom")))))), true));
-        Assert.False(chart.TryGetOfficeSnapshot(out _));
+        Assert.True(chart.TryGetOfficeSnapshot(out snapshot));
+        Assert.Contains(OfficeChartDrawingRenderer.Render(snapshot).Elements.OfType<OfficeDrawingText>(), text => text.Text == "Custom");
     }
     [Theory]
     [InlineData(false)]

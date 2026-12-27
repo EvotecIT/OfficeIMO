@@ -335,6 +335,11 @@ internal static partial class PdfWriter {
                 targetBottomY,
                 projection.Width,
                 projection.Height);
+            if (_capturesSvgContent) {
+                // Transforms inside the SVG enlarge the picture as well as the placement of the whole.
+                OfficeTransform toPage = _canvasEffectToPage;
+                pageImage.PlacementScale = Math.Max(Math.Sqrt(toPage.M11 * toPage.M11 + toPage.M12 * toPage.M12), Math.Sqrt(toPage.M21 * toPage.M21 + toPage.M22 * toPage.M22));
+            }
             pageImage.Interpolate = image.Interpolate;
             pageImage.IsOpacityData = _drawingIsOpacityData;
             pageImage.Opacity = image.Opacity;

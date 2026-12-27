@@ -63,13 +63,14 @@ public sealed partial class PdfCreateOptions {
         double? x = null,
         double? y = null,
         double? width = null,
-        double? height = null) {
+        double? height = null,
+        OfficeConversionLossKind? lossKind = null) {
         if (DiagnosticsReport == null) {
             return;
         }
 
         if (PdfLayoutDiagnosticBuffer.TryCapture(DiagnosticsReport, () => AddLayoutDiagnostic(code, source, message,
-                kind, severity, x, y, width, height))) return;
+                kind, severity, x, y, width, height, lossKind))) return;
 
         string key = code + "|" + source + "|" + message;
         if (!PdfOutputDiagnosticScope.Admit("layout|" + key, ref _reportedLayoutDiagnostics)) {
@@ -77,12 +78,8 @@ public sealed partial class PdfCreateOptions {
         }
 
         var layoutDiagnostic = new PdfLayoutDiagnostic(kind, source, message, (x.HasValue ? global::OfficeIMO.OfficeLength.Points(x.Value) : (global::OfficeIMO.OfficeLength?)null), (y.HasValue ? global::OfficeIMO.OfficeLength.Points(y.Value) : (global::OfficeIMO.OfficeLength?)null), (width.HasValue ? global::OfficeIMO.OfficeLength.Points(width.Value) : (global::OfficeIMO.OfficeLength?)null), (height.HasValue ? global::OfficeIMO.OfficeLength.Points(height.Value) : (global::OfficeIMO.OfficeLength?)null));
-        DiagnosticsReport.Add(new PdfConversionWarning(
-            _diagnosticsConverter,
-            code,
-            source,
-            message,
-            severity,
-            layoutDiagnostic));
+        DiagnosticsReport.Add(lossKind is { } loss
+            ? new PdfConversionWarning(_diagnosticsConverter, code, source, message, severity, loss, layoutDiagnostic)
+            : new PdfConversionWarning(_diagnosticsConverter, code, source, message, severity, layoutDiagnostic));
     }
 }

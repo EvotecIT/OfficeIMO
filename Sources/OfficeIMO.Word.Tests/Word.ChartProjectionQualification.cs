@@ -433,7 +433,6 @@ public sealed class WordChartProjectionQualificationTests {
     [InlineData("barShape")]
     [InlineData("barSeriesShape")]
     [InlineData("userShapes")]
-    [InlineData("radialInsideEnd")]
     [InlineData("radialNoVary")]
     public void Snapshot_RejectsUnrepresentedNativeChartContent(string feature) {
         using var document = WordDocument.Create();
@@ -498,9 +497,6 @@ public sealed class WordChartProjectionQualificationTests {
                 shapes.SetAttribute(new OpenXmlAttribute("r", "id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships", userShapesId!));
                 space.Append(shapes);
             }
-            else if (feature == "radialOutside" || feature == "radialInsideEnd") layer.AddChild(new C.DataLabels(
-                new C.DataLabelPosition { Val = feature == "radialOutside" ? C.DataLabelPositionValues.OutsideEnd : C.DataLabelPositionValues.InsideEnd },
-                new C.ShowValue { Val = true }), true);
             else if (feature == "radialNoVary") layer.RemoveAllChildren<C.VaryColors>();
         });
         string before = WordChartXml.Read(chart).OuterXml;

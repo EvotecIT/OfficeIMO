@@ -105,11 +105,11 @@ All PDF adapters expose the same `PdfResourcePolicy` through their PDF options. 
 
 Load or parse raw RTF with `RtfDocument` first, then use `ToPdf()` or destination-only `SaveAsPdf()` on that source document.
 
-PNG, JPEG, and supported DIB images use the shared managed drawing layer. Set `RtfPdfExportOptions.ImageConverter` when WMF/EMF content must be rasterized; a null or invalid callback result is reported rather than silently treated as an image.
+PNG, JPEG, and supported DIB images use the shared managed drawing layer. WMF and EMF pictures are drawn as vectors. Set `RtfPdfExportOptions.ImageConverter` to convert pictures yourself; an invalid callback result is reported rather than silently treated as an image.
 
 ## Dependency footprint
 
-- **External:** None by default. Applications may provide an optional WMF/EMF rasterization callback.
+- **External:** None by default. Applications may provide an optional image conversion callback.
 - **OfficeIMO:** `OfficeIMO.Rtf`, `OfficeIMO.Pdf`, and `OfficeIMO.Core` own semantic mapping, rendering, logical import, and reports.
 
 See the [complete OfficeIMO package map](https://github.com/EvotecIT/OfficeIMO/blob/master/README.md) for related formats and conversion paths.

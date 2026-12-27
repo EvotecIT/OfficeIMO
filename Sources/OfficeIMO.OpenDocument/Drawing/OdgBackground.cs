@@ -79,7 +79,7 @@ public sealed class OdgBackground {
         ?? throw new InvalidOperationException("Background paint is not a bitmap."));
 
     /// <summary>Embeds a supported raster and selects stretched bitmap fill without changing opacity or paint area.</summary>
-    /// <remarks>Uses the shared PNG/JPEG/GIF/BMP/TIFF/WebP drawing/PDF resource profile. Image entries are deduplicated;
+    /// <remarks>Uses the shared PNG/JPEG/GIF/BMP/TIFF/WebP/EMF/WMF drawing/PDF resource profile. Image entries are deduplicated;
     /// a new common definition prevents changes to other bindings. Inactive paint properties and unrelated XML are retained.</remarks>
     [PowerForge.Fluent.FluentMutator]
     internal void SetBitmap(byte[] data, string fileName = "background.png") {

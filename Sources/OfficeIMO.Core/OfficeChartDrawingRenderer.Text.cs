@@ -610,8 +610,8 @@ public static partial class OfficeChartDrawingRenderer {
 
     // Draws a title rotated a quarter turn counter-clockwise, centred on the plot height in a
     // band whose left edge is bandLeft, as Office draws vertical axis titles. The unrotated
-    // layout box starts at the band's top-left corner so it stays inside the drawing for every
-    // exporter; turning it about the point half its length in from that corner lands it in the band.
+    // layout box starts at the band's top-left corner, or further left where it would leave the
+    // drawing, so it stays inside for every exporter; the turning point lands it in the band.
     private static void AddVerticalAxisTitle(OfficeDrawing drawing, string title, double bandLeft, double plotTop,
         double plotHeight, double fontSize, OfficeColor color, OfficeChartStyle style, string? fontFamily,
         OfficeFontStyle? fontStyle) {
@@ -620,14 +620,14 @@ public static partial class OfficeChartDrawingRenderer {
         double top = Math.Max(0D, plotTop);
         string[] lines = GetAxisTitleLines(title);
         double[] lefts = lines.Select((_, line) => Math.Max(0D, Math.Min(bandLeft + line * AxisTitleLineHeight * fontSize, drawing.Width - band))).ToArray();
-        // All lines share the length that fits the last one, so their centres line up.
-        double length = Math.Min(Math.Max(1D, plotHeight), Math.Min(drawing.Width - lefts[lefts.Length - 1], drawing.Height - top));
+        double length = Math.Min(Math.Max(1D, plotHeight), Math.Min(drawing.Width, drawing.Height - top));
         if (length < 1D || top + band > drawing.Height) return;
         for (int line = 0; line < lines.Length; line++) {
             if (string.IsNullOrWhiteSpace(lines[line])) continue;
+            double boxLeft = Math.Min(lefts[line], drawing.Width - length);
             drawing.AddText(
                 lines[line],
-                lefts[line],
+                boxLeft,
                 top,
                 length,
                 band,
@@ -636,8 +636,8 @@ public static partial class OfficeChartDrawingRenderer {
                 OfficeAlignment.Center,
                 band,
                 rotationDegrees: -90D,
-                rotationCenterX: lefts[line] + length / 2D,
-                rotationCenterY: top + length / 2D);
+                rotationCenterX: (lefts[line] + boxLeft + length) / 2D,
+                rotationCenterY: top + (boxLeft + length - lefts[line]) / 2D);
         }
     }
 
@@ -825,6 +825,9 @@ public static partial class OfficeChartDrawingRenderer {
 
     // A label of a chart read from a file shows the format of its cell unless it has its own, and counts in the display units of its axis.
     private static string FormatSourceLabelValue(OfficeChartLayout layout, OfficeSeries series, double value, int pointIndex) {
+        if (!IsOfficeChart(layout))
+            return TryFormatDataLabelValue(value, layout.DataLabelNumberFormat, out string? text, layout.PlotDetails?.Date1904 == true)
+                ? text! : FormatDataLabelValue(value, layout.DataLabelNumberFormat);
         double? divisor = series.AxisGroup == OfficeChartAxisGroup.Secondary ? null
             : layout.VerticalAxisDisplayUnitDivisor ?? (series.XValues == null ? layout.HorizontalAxisDisplayUnitDivisor : null);
         // Beside a percentage the label's own format belongs to that percentage.
@@ -845,9 +848,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         if (layout.ShowDataLabelValues) {
-            if (layout.PlotDetails?.OfficeAxisSteps == true) parts.Add(FormatSourceLabelValue(layout, series, value, pointIndex));
-            else parts.Add(TryFormatDataLabelValue(value, layout.DataLabelNumberFormat, out string? text, layout.PlotDetails?.Date1904 == true)
-                ? text! : FormatDataLabelValue(value, layout.DataLabelNumberFormat));
+            parts.Add(FormatSourceLabelValue(layout, series, value, pointIndex));
         }
 
         if (layout.ShowDataLabelBubbleSizes && series.BubbleSizes != null && pointIndex >= 0 && pointIndex < series.BubbleSizes.Count) {

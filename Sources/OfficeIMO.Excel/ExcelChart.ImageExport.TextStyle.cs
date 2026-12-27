@@ -69,21 +69,6 @@ namespace OfficeIMO.Excel {
         private static bool TryGetImageExportLegendTextColor(OfficeXmlNode chart, ExcelPartRef workbookPart, out OfficeColor color) =>
             TryGetFirstImageExportTextColor(GetImageExportLegendTextOwners(chart), workbookPart, out color);
 
-        private static bool TryGetImageExportDataLabelTextColor(OfficeXmlNode plotArea, ExcelPartRef workbookPart, out OfficeColor color) =>
-            TryGetFirstImageExportTextColor(GetImageExportDataLabelTextOwners(plotArea), workbookPart, out color);
-
-        private static bool TryGetImageExportDataLabelFillColor(OfficeXmlNode plotArea, ExcelPartRef workbookPart, out OfficeColor color) =>
-            TryGetFirstImageExportShapeFill(GetImageExportDataLabelTextOwners(plotArea), workbookPart, out color);
-
-        private static bool TryGetImageExportDataLabelLineColor(OfficeXmlNode plotArea, ExcelPartRef workbookPart, out OfficeColor color) =>
-            TryGetFirstImageExportShapeLine(GetImageExportDataLabelTextOwners(plotArea), workbookPart, out color);
-
-        private static bool TryGetImageExportDataLabelLineWidth(OfficeXmlNode plotArea, out double width) =>
-            TryGetFirstImageExportShapeLineWidth(GetImageExportDataLabelTextOwners(plotArea), out width);
-
-        private static bool TryGetImageExportDataLabelLineDashStyle(OfficeXmlNode plotArea, out OfficeStrokeDashStyle dashStyle) =>
-            TryGetFirstImageExportShapeLineDashStyle(GetImageExportDataLabelTextOwners(plotArea), out dashStyle);
-
         private static bool TryGetImageExportAxisTextColor(OfficeXmlNode plotArea, ExcelPartRef workbookPart, out OfficeColor color) =>
             TryGetFirstImageExportAxisLabelTextColor(plotArea, workbookPart, out color);
 
@@ -101,15 +86,6 @@ namespace OfficeIMO.Excel {
 
         private static bool TryGetImageExportLegendFontStyle(OfficeXmlNode chart, out OfficeFontStyle fontStyle) =>
             TryGetFirstImageExportTextFontStyle(GetImageExportLegendTextOwners(chart), out fontStyle);
-
-        private static bool TryGetImageExportDataLabelFontSize(OfficeXmlNode plotArea, out double fontSize) =>
-            TryGetFirstImageExportTextFontSize(GetImageExportSharedDataLabelTextOwners(plotArea), out fontSize);
-
-        private static bool TryGetImageExportDataLabelFontFamily(OfficeXmlNode plotArea, out string? fontFamily) =>
-            TryGetFirstImageExportTextFontFamily(GetImageExportSharedDataLabelTextOwners(plotArea), out fontFamily);
-
-        private static bool TryGetImageExportDataLabelFontStyle(OfficeXmlNode plotArea, out OfficeFontStyle fontStyle) =>
-            TryGetFirstImageExportTextFontStyle(GetImageExportSharedDataLabelTextOwners(plotArea), out fontStyle);
 
         private static bool TryGetImageExportAxisLabelFontSize(OfficeXmlNode plotArea, out double fontSize) =>
             TryGetFirstImageExportAxisLabelTextFontSize(plotArea, out fontSize);
@@ -168,20 +144,15 @@ namespace OfficeIMO.Excel {
             }
 
             IReadOnlyList<OfficeXmlNode> legendOwners = GetImageExportLegendTextOwners(chart).ToArray();
-            IReadOnlyList<OfficeXmlNode> dataLabelOwners = GetImageExportSharedDataLabelTextOwners(plotArea).ToArray();
             return HasConflictingImageExportTextColors(legendOwners, workbookPart) ||
-                HasConflictingImageExportTextColors(dataLabelOwners, workbookPart) ||
                 HasConflictingImageExportAxisLabelTextColors(axisLabelOwners, workbookPart) ||
                 HasConflictingImageExportTextColors(axisTitleOwners, workbookPart) ||
                 HasConflictingImageExportTextFontFamilies(legendOwners) ||
-                HasConflictingImageExportTextFontFamilies(dataLabelOwners) ||
                 HasConflictingImageExportAxisLabelTextFontFamilies(axisLabelOwners) ||
                 HasConflictingImageExportTextFontFamilies(axisTitleOwners) ||
-                HasConflictingImageExportTextFontSizes(dataLabelOwners) ||
                 HasConflictingImageExportAxisLabelTextFontSizes(axisLabelOwners) ||
                 HasConflictingImageExportTextFontSizes(axisTitleOwners) ||
                 HasConflictingImageExportTextFontStyles(legendOwners) ||
-                HasConflictingImageExportTextFontStyles(dataLabelOwners) ||
                 HasConflictingImageExportAxisLabelTextFontStyles(axisLabelOwners) ||
                 HasConflictingImageExportTextFontStyles(axisTitleOwners);
         }
@@ -203,10 +174,6 @@ namespace OfficeIMO.Excel {
                 yield return labels;
             }
         }
-
-        // The labels that share one look. Each bubble series keeps its own.
-        private static IEnumerable<OfficeXmlNode> GetImageExportSharedDataLabelTextOwners(OfficeXmlNode plotArea) =>
-            GetImageExportDataLabelTextOwners(plotArea).Where(labels => labels.Ancestor(C, "bubbleChart").IsNone);
 
         private static IEnumerable<OfficeXmlNode> GetImageExportBodyTextOwners(OfficeXmlNode chart, OfficeXmlNode plotArea) {
             foreach (OfficeXmlNode legend in GetImageExportLegendTextOwners(chart)) {
@@ -272,12 +239,18 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        // The axes whose labels share one look. The secondary value axis has its own.
+        private static IEnumerable<OfficeXmlNode> GetImageExportLabelAxes(OfficeXmlNode plotArea) {
+            OfficeXmlNode secondary = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSecondaryAxis.Resolve(plotArea);
+            return GetImageExportAxes(plotArea).Where(axis => axis != secondary);
+        }
+
         private static IEnumerable<OfficeXmlNode> GetImageExportAxisLabelTextOwners(OfficeXmlNode plotArea) {
             if (plotArea.IsNone) {
                 yield break;
             }
 
-            foreach (OfficeXmlNode axis in GetImageExportAxes(plotArea)) {
+            foreach (OfficeXmlNode axis in GetImageExportLabelAxes(plotArea)) {
                 yield return axis;
             }
         }
@@ -310,7 +283,7 @@ namespace OfficeIMO.Excel {
 
         private static bool TryGetFirstImageExportAxisLabelTextColor(OfficeXmlNode plotArea, ExcelPartRef workbookPart, out OfficeColor color) {
             if (plotArea.Exists) {
-                foreach (OfficeXmlNode axis in GetImageExportAxes(plotArea)) {
+                foreach (OfficeXmlNode axis in GetImageExportLabelAxes(plotArea)) {
                     foreach (OfficeXmlNode properties in GetImageExportAxisLabelTextRunProperties(axis)) {
                         if (TryGetSolidFill(properties, workbookPart, out color)) {
                             return true;
@@ -351,7 +324,7 @@ namespace OfficeIMO.Excel {
 
         private static bool TryGetFirstImageExportAxisLabelTextFontSize(OfficeXmlNode plotArea, out double fontSize) {
             if (plotArea.Exists) {
-                foreach (OfficeXmlNode axis in GetImageExportAxes(plotArea)) {
+                foreach (OfficeXmlNode axis in GetImageExportLabelAxes(plotArea)) {
                     foreach (OfficeXmlNode properties in GetImageExportAxisLabelTextRunProperties(axis)) {
                         if (TryGetImageExportTextFontSize(properties, out fontSize)) {
                             return true;
@@ -366,7 +339,7 @@ namespace OfficeIMO.Excel {
 
         private static bool TryGetFirstImageExportAxisLabelTextFontFamily(OfficeXmlNode plotArea, out string? fontFamily) {
             if (plotArea.Exists) {
-                foreach (OfficeXmlNode axis in GetImageExportAxes(plotArea)) {
+                foreach (OfficeXmlNode axis in GetImageExportLabelAxes(plotArea)) {
                     foreach (OfficeXmlNode properties in GetImageExportAxisLabelTextRunProperties(axis)) {
                         if (TryGetImageExportTextFontFamily(properties, out fontFamily)) {
                             return true;
@@ -394,7 +367,7 @@ namespace OfficeIMO.Excel {
 
         private static bool TryGetFirstImageExportAxisLabelTextFontStyle(OfficeXmlNode plotArea, out OfficeFontStyle fontStyle) {
             if (plotArea.Exists) {
-                foreach (OfficeXmlNode axis in GetImageExportAxes(plotArea)) {
+                foreach (OfficeXmlNode axis in GetImageExportLabelAxes(plotArea)) {
                     foreach (OfficeXmlNode properties in GetImageExportAxisLabelTextRunProperties(axis)) {
                         if (TryGetImageExportTextFontStyle(properties, out fontStyle)) {
                             return true;

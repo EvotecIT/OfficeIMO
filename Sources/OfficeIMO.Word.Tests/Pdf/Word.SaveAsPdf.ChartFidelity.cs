@@ -112,27 +112,6 @@ public sealed class WordChartFidelityPdfTests {
     }
 
     [Fact]
-    public void BestEffortDrawsAPointWithMixedCustomTextAsAStandardLabel() {
-        using WordDocument document = CreateChart(gradientFill: false);
-        WordChartXml.Edit(document, document.Charts[0], space => {
-            C.DataLabels labels = space.Descendants<C.DataLabels>().First();
-            labels.GetFirstChild<C.ShowValue>()!.Val = true;
-            labels.PrependChild(new C.DataLabel(new C.Index { Val = 0U }, new C.ChartText(new C.RichText(new A.BodyProperties(), new A.ListStyle(),
-                new A.Paragraph(new A.Run(new A.RunProperties { Bold = true }, new A.Text("Bold")),
-                    new A.Run(new A.RunProperties { Bold = false }, new A.Text(" plain"))))), new C.ShowValue { Val = true }));
-        });
-
-        OfficeIMO.Pdf.PdfConversionReport bestEffort = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
-            IncludePageNumbers = false,
-            ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort }
-        }).Report;
-
-        Assert.DoesNotContain(bestEffort.Warnings, warning => warning.Code == "unsupported-chart");
-        Assert.Contains(bestEffort.Warnings, warning => warning.Code == OfficeDiagnosticCodes.ChartApproximation &&
-            warning.Message == "A data label with its own text or position is drawn as a standard label.");
-    }
-
-    [Fact]
     public void BestEffortDrawsATitleThatMixesFonts() {
         using WordDocument document = CreateChart(gradientFill: false);
         WordChartXml.Edit(document, document.Charts[0], space => {

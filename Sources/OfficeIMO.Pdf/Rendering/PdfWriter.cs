@@ -837,6 +837,9 @@ internal static partial class PdfWriter {
                     }
                     if (img.PreparedStream?.HdrToneMapped == true)
                         opts.AddImageApproximation("page " + (pageIndex + 1).ToString(CultureInfo.InvariantCulture) + " image", OfficeRasterDecodeInfo.HdrToneMappedMessage);
+                    if (img.PreparedStream?.OmittedContent is string omittedContent)
+                        opts.AddLayoutDiagnostic(OfficeDiagnosticCodes.ImageSourceSvgPreviewLoss, "Image", OfficeMetafileSvgConverter.DescribeOmission(omittedContent),
+                            PdfLayoutDiagnosticKind.SimplifiedContent, lossKind: OfficeConversionLossKind.Omission);
                     int sourceBits = img.PreparedStream == null ? 0 : img.PreparedStream.DeepSourceBits > 0 ? img.PreparedStream.DeepSourceBits : img.PreparedStream.BitsPerComponent;
                     if (!img.IsOpacityData) ApplyPlacementAwareImageOptimization(img, opts, optimizedImageCache, cancellationToken);
                     if (!TryBuildImageStream(img, out var imageStream, out string? unsupportedReason)) {

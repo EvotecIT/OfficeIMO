@@ -416,6 +416,13 @@ internal static partial class OfficeSvgImageRenderer {
             return true;
         }
 
+        // A complete Windows metafile stays a vector picture. One drawn in part may have a better source in the caller's codec.
+        if (OfficeMetafileSvgConverter.TryConvertPreferred(bytes, imageCodec, out byte[] metafileSvg, out string? omitted, cancellationToken)) {
+            if (omitted != null) (imageCodec as OfficeRasterImageFallbackCodec)?.AddMetafileOmissionDiagnostic(omitted);
+            dataUri = CreateBoundedDataUri("image/svg+xml", metafileSvg, maximumCharacters, cancellationToken);
+            return true;
+        }
+
         if (TryDecodeRasterForSvg(bytes, declaredContentType, imageCodec, cancellationToken, out OfficeRasterImage? raster, out _) && raster != null) {
             cancellationToken.ThrowIfCancellationRequested();
             dataUri = CreateBoundedDataUri(
