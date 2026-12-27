@@ -16,7 +16,7 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode plot = chart.Child(NsC, "plotArea");
             if (plot.DescendantsWhere(IsSourceFormula, limit: 1).Count == 0) return true;
             // A linked workbook is not part of the file. Office plots the stored points without opening it.
-            if (part.ChartSpace.Child(NsC, "externalData").Exists && part.EmbeddedPackages(1).Count == 0) return true;
+            if (part.EmbeddedPackages(1).Count == 0 && part.IsExternalRelationship(part.ChartSpace.Child(NsC, "externalData").Attribute(NsR, "id"))) return true;
             try {
                 // Without any workbook reference the cache is the only source, and Office plots it
                 // as written.

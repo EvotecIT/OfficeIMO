@@ -11,10 +11,12 @@ namespace OfficeIMO.Excel {
         /// the categories with empty labels. A series whose value cells are all hidden plots nothing: it stays in
         /// the returned data, so per-series formatting still lines up with the chart XML, and is listed in
         /// <paramref name="hiddenSeries"/> for <see cref="RemoveSeries"/>. A chart whose every series is hidden
-        /// plots nothing, so all of them are listed.</remarks>
+        /// plots nothing, so all of them are listed.
+        /// <para>Excel stores fewer points than cells for a pivot table with totals or hidden rows. Such points match no cells and all of
+        /// them are kept; with <paramref name="storedPoints"/> their names are not read from the cells either.</para></remarks>
         /// <returns>The visible data, or null when a zero blank rule would draw the padding.</returns>
         internal static ExcelChartData? SelectVisiblePoints(ExcelPartRef chartPart, ExcelSheet contextSheet, ExcelChartData data,
-            out bool[]? hiddenSeries) {
+            bool storedPoints, out bool[]? hiddenSeries) {
             hiddenSeries = null;
             OfficeXmlNode chart = chartPart.Root.Child(C, "chart");
             OfficeXmlNode plotArea = chart.Child(C, "plotArea");
@@ -88,7 +90,7 @@ namespace OfficeIMO.Excel {
             }
             // The data holds as many names as values. Hidden cells are left out of all the names before the axis takes its part.
             else if (!IsXySeries(seriesList[labelSeries]) && CountCells(categorySource) is int named && named != sourceCategories.Count &&
-                    TryReadCategoryValues(seriesList[labelSeries], contextSheet, new ChartDataPointBudget(), out IReadOnlyList<string>? names, cacheOnly: false) && names != null) {
+                    TryReadCategoryValues(seriesList[labelSeries], contextSheet, new ChartDataPointBudget(), out IReadOnlyList<string>? names, storedPoints) && names != null) {
                 sourceCategories = names;
             }
             int[]? categoryOffsets = VisibleOffsets(categorySource, sourceCategories.Count);
@@ -122,7 +124,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Keeps the custom error amounts of the points a visible-cells-only chart plots, as
-        /// <see cref="SelectVisiblePoints(ExcelPartRef, ExcelSheet, ExcelChartData, out bool[])"/> keeps their values.</summary>
+        /// <see cref="SelectVisiblePoints(ExcelPartRef, ExcelSheet, ExcelChartData, bool, out bool[])"/> keeps their values.</summary>
         internal static Func<OfficeXmlNode, IReadOnlyList<double>, IReadOnlyList<double>> CreateVisibleNodeAmountSelector(
             ExcelSheet contextSheet) {
             Func<OfficeXmlNode, int, int[]?> offsets = CreateVisibleOffsetReader(contextSheet);
@@ -196,7 +198,7 @@ namespace OfficeIMO.Excel {
         private static OfficeXmlNode FirstCache(OfficeXmlNode element) =>
             element.FirstDescendantOutsideExtensions(child => child.Is(C, "strCache") || child.Is(C, "numCache"));
 
-        /// <summary>Drops the series <see cref="SelectVisiblePoints(ExcelPartRef, ExcelSheet, ExcelChartData, out bool[])"/> found hidden, after formatting has been matched to them.</summary>
+        /// <summary>Drops the series <see cref="SelectVisiblePoints(ExcelPartRef, ExcelSheet, ExcelChartData, bool, out bool[])"/> found hidden, after formatting has been matched to them.</summary>
         internal static ExcelChartData RemoveSeries(ExcelChartData data, bool[]? hiddenSeries) =>
             hiddenSeries == null || hiddenSeries.Length != data.Series.Count
                 ? data

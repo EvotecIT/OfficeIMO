@@ -111,6 +111,17 @@ public sealed class PowerPointChartDataShapesTests {
         Assert.Equal(new[] { "A", "B", "C" }, snapshot!.Data.Categories);
     }
 
+    [Fact]
+    public void ABrokenWorkbookReferenceIsNotTakenForALinkedWorkbook() {
+        using PowerPointDocument document = Edit(part => {
+            part.DeletePart(part.GetPartsOfType<EmbeddedPackagePart>().Single());
+            part.ChartSpace!.GetFirstChild<C.ExternalData>()!.Id = "missing";
+        });
+
+        Assert.False(document.Slides[0].Charts.Single().TryGetOfficeSnapshot(out _));
+        Assert.Contains(document.Slides[0].ToImage().Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart);
+    }
+
     // The paint of an underline that is not there and a typeface for East Asian text change nothing in a chart with Latin text.
     [Fact]
     public void UnusedTextSettingsAreIgnored() {

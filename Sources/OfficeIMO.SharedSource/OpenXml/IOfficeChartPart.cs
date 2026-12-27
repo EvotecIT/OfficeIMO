@@ -27,6 +27,9 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <summary>The embedded packages the chart relates to, in relationship order, at most <paramref name="limit"/>.</summary>
         IReadOnlyList<IOfficeChartEmbeddedPackage> EmbeddedPackages(int limit);
 
+        /// <summary>Whether the chart has a relationship with this id that leads out of the file, such as to a linked workbook.</summary>
+        bool IsExternalRelationship(string? id);
+
         /// <summary>Records an edit of the chart space, so the host writes it.</summary>
         void MarkEdited();
     }

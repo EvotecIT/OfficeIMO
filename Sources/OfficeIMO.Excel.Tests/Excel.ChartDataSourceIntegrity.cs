@@ -143,6 +143,7 @@ public sealed class ExcelChartDataSourceIntegrityTests {
     [InlineData("all", "North,South")]
     [InlineData("not the names of the second series", "North,South")]
     [InlineData("none", "North,South,Grand Total")]
+    [InlineData("empty lists", "North,South,Grand Total")]
     public void PivotChartPlotsItsStoredPoints(string stored, string expected) {
         using ExcelDocument original = ExcelDocument.Create();
         original.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North", "South", "Grand Total" },
@@ -157,6 +158,10 @@ public sealed class ExcelChartDataSourceIntegrityTests {
                     cache.Remove();
                     continue;
                 }
+                if (stored == "empty lists") {
+                    cache.RemoveAllChildren();
+                    continue;
+                }
                 cache.Elements<C.PointCount>().Single().Val = 2U;
                 cache.LastChild!.Remove();
             }
@@ -166,6 +171,30 @@ public sealed class ExcelChartDataSourceIntegrityTests {
         Assert.True(document.Sheets[0].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
         Assert.Equal(expected, string.Join(",", snapshot!.Data.Categories));
         Assert.All(snapshot.Data.Series, series => Assert.Equal(Enumerable.Range(1, snapshot.Data.Categories.Count).Select(value => (double)value), series.Values));
+    }
+
+    // A chart object kept since its creation and one of the reopened file read the same points: the stored ones, without those of hidden rows.
+    [Fact]
+    public void PivotChartReadsTheSamePointsBeforeAndAfterReopening() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Summary");
+        ExcelChart kept = sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North", "South", "West" },
+            new[] { new OfficeSeries("Sum", new[] { 1d, 2d, 3d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
+        kept.SetPivotSource("PivotTable1");
+        ExcelChartDataRange range = kept.DataRange!;
+        ExcelSheet source = document[range.SheetName];
+        source.CellValue(range.StartRow + 1, range.StartColumn + 1, 9d);
+        source.SetRowHidden(range.StartRow + 2, true);
+        using var stream = new MemoryStream();
+        document.Save(stream);
+        stream.Position = 0;
+        using ExcelDocument reopened = ExcelDocument.Load(stream);
+
+        foreach (ExcelChart chart in new[] { kept, reopened["Summary"].Charts.Single() }) {
+            Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+            Assert.Equal(new[] { "North", "West" }, snapshot!.Data.Categories);
+            Assert.Equal(new[] { 1d, 3d }, snapshot.Data.Series.Single().Values);
+        }
     }
 
     // Excel stores these on every chart it creates, and none of them changes what is drawn.

@@ -127,12 +127,11 @@ public static partial class OfficeChartDrawingRenderer {
         /// <summary>The slots that start a label step, up to and including the end of the axis.</summary>
         internal List<int> GetMajorSlots(double slotWidth, double fontSize) {
             if (_axis.MajorUnit is double step && step >= 1D) {
-                List<int> stored = GetMajorSlots((int)Math.Min(step, 1_000_000D), _axis.MajorTimeUnit ?? _unit);
                 // Steps far below a point would only paint the axis solid.
-                if (stored.Count <= 10_000) return stored;
+                if (GetSlots((int)Math.Min(step, 1_000_000D), _axis.MajorTimeUnit ?? _unit, 10_000) is { } stored) return stored;
             }
             (int automatic, OfficeChartDateUnit unit) = GetAutomaticStep(slotWidth, fontSize);
-            return GetMajorSlots(automatic, unit);
+            return GetSlots(automatic, unit, int.MaxValue)!;
         }
 
         private (int Step, OfficeChartDateUnit Unit) GetAutomaticStep(double slotWidth, double fontSize) {
@@ -152,14 +151,14 @@ public static partial class OfficeChartDrawingRenderer {
         /// <summary>The slots that start a stored minor step. Without a usable one they are a single unit of the label step apart.</summary>
         internal List<int> GetMinorSlots(double slotWidth, double fontSize) {
             if (_axis.MinorUnit is double step && step >= 1D) {
-                List<int> stored = GetMajorSlots((int)Math.Min(step, 1_000_000D), _axis.MinorTimeUnit ?? _unit);
-                if (stored.Count <= 10_000) return stored;
+                if (GetSlots((int)Math.Min(step, 1_000_000D), _axis.MinorTimeUnit ?? _unit, 10_000) is { } stored) return stored;
             }
-            List<int> single = GetMajorSlots(1, _axis.MajorUnit is >= 1D ? _axis.MajorTimeUnit ?? _unit : GetAutomaticStep(slotWidth, fontSize).Unit);
-            return single.Count <= 10_000 ? single : GetMajorSlots(slotWidth, fontSize);
+            return GetSlots(1, _axis.MajorUnit is >= 1D ? _axis.MajorTimeUnit ?? _unit : GetAutomaticStep(slotWidth, fontSize).Unit, 10_000) ??
+                GetMajorSlots(slotWidth, fontSize);
         }
 
-        private List<int> GetMajorSlots(int step, OfficeChartDateUnit unit) {
+        // The slots a step apart, or null as soon as there are more than the limit.
+        private List<int>? GetSlots(int step, OfficeChartDateUnit unit, int limit) {
             var result = new List<int> { 0 };
             // A step below the base unit starts a label at every slot.
             for (long index = step; ; index += step) {
@@ -173,7 +172,9 @@ public static partial class OfficeChartDrawingRenderer {
                     slot = GetSlot(_first, unit == OfficeChartDateUnit.Days ? _first.AddDays(days) : _first.AddMonths((int)months), _unit);
                 }
                 if (slot > Count) break;
-                if (slot > result[result.Count - 1]) result.Add((int)slot);
+                if (slot <= result[result.Count - 1]) continue;
+                if (result.Count == limit) return null;
+                result.Add((int)slot);
             }
             return result;
         }

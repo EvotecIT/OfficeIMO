@@ -481,8 +481,8 @@ namespace OfficeIMO.Excel {
                 !seriesList.Any(series => LacksPoints(series.Child(C, "val")));
 
             static bool LacksPoints(OfficeXmlNode source) =>
-                source.Child(C, "numRef").Exists && source.Child(C, "numRef").Child(C, "numCache").IsNone ||
-                source.Child(C, "strRef").Exists && source.Child(C, "strRef").Child(C, "strCache").IsNone;
+                source.Child(C, "numRef").Exists && source.Child(C, "numRef").Child(C, "numCache").Child(C, "pt").IsNone ||
+                source.Child(C, "strRef").Exists && source.Child(C, "strRef").Child(C, "strCache").Child(C, "pt").IsNone;
         }
 
         private static bool HasCategorySource(OfficeXmlNode series) => series.Child(C, IsScatterSeries(series) ? "xVal" : "cat").Exists;
