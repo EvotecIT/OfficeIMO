@@ -10,7 +10,7 @@ internal sealed partial class VisioDrawingProjection {
         List<OfficePoint> points = cached.Select(point => {
             (double x, double y) = projection.PagePoint(point.X, point.Y); return new OfficePoint(x, y);
         }).ToList();
-        double weight = connector.LineWeight * projection.PhysicalDensity;
+        double weight = Math.Max(connector.LineWeight * projection.PhysicalDensity, VisioLineRendering.HairlineWidth);
         ProjectConnectorOutlines(drawing, connector, projection, weight, location);
         if (!string.IsNullOrEmpty(connector.Label)) {
             VisioRenderConnectorLabelPlacement label = VisioRenderLabelLayout.ResolveUnadjusted(connector, cached, projection);
@@ -71,7 +71,7 @@ internal sealed partial class VisioDrawingProjection {
             ChargePoints(arrow.Path.Points.Count);
             List<OfficePathCommand> commands = CreateCommands(arrow.Path, map, arrow.Path.IsClosed);
             if (arrow.Filled) AddPath(drawing, commands, new FillPaint(color, null, null, default), null, 0, null);
-            else AddPath(drawing, commands, default, color, arrow.StrokeWidth * projection.GeometryDensity, null, rounded: true);
+            else AddPath(drawing, commands, default, color, Math.Max(arrow.StrokeWidth * projection.GeometryDensity, VisioLineRendering.HairlineWidth), null, rounded: true);
             if (!arrow.IsNative)
                 _report.Add("VISIO_DRAWING_ARROW_KIND", $"Arrow kind {arrow.Kind} is drawn as a filled triangle.", OfficeConversionLossKind.Approximation, location);
         }

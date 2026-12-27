@@ -106,7 +106,7 @@ public partial class VisioDocument {
             WriteCell(writer, ns, "OneD", 1);
             WriteCell(writer, ns, "ObjType", 2);
             WriteCell(writer, ns, "LineWeight", shape.LineWeight);
-            WriteCell(writer, ns, "LinePattern", shape.LinePattern);
+            WriteCell(writer, ns, "LinePattern", shape.SavedLinePattern);
             WriteCellValue(writer, ns, "LineColor", shape.LineColor.ToVisioHex());
             WriteCell(writer, ns, "FillPattern", 0);
             WriteCellValue(writer, ns, "FillForegnd", Color.Transparent.ToVisioHex());
@@ -128,7 +128,7 @@ public partial class VisioDocument {
                 WriteCell(writer, ns, "LockAspect", 1);
             }
             WriteCell(writer, ns, "LineWeight", shape.LineWeight);
-            WriteCell(writer, ns, "LinePattern", shape.LinePattern);
+            WriteCell(writer, ns, "LinePattern", shape.SavedLinePattern);
             WriteCellValue(writer, ns, "LineColor", shape.LineColor.ToVisioHex());
             WriteCell(writer, ns, "FillPattern", shape.FillPattern);
             WriteCellValue(writer, ns, "FillForegnd", shape.FillColor.ToVisioHex());

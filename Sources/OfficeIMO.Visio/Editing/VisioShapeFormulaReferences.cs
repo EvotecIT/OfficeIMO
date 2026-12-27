@@ -49,6 +49,7 @@ internal static class VisioShapeFormulaReferences {
     internal static void Remap(VisioConnector connector, IReadOnlyDictionary<string, string> ids) {
         void Elements(IEnumerable<XElement> elements) => RemapElements(elements, ids);
         Elements(connector.PreservedCellElements);
+        Elements(connector.NativeFillCells);
         if (connector.NativeLayerMembership != null) Elements(new[] { connector.NativeLayerMembership.Cell });
         Elements(connector.PreservedEndpointCellElements.Values);
         Elements(connector.PreservedGeometrySections);

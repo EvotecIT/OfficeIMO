@@ -28,7 +28,7 @@ namespace OfficeIMO.PowerPoint {
         public bool AutoUpdate {
             get => OleLinkElement.BooleanAttribute("updateAutomatic") == true;
             set {
-                OfficeXmlNode link = OleLinkElement;
+                OfficeXmlNode link = OleElementForEdit.Child(OfficeXmlNamespaces.PresentationML, "link");
                 if (link.IsNone) throw new InvalidOperationException("The OLE object is embedded rather than linked.");
                 link.SetBooleanAttribute("updateAutomatic", value);
                 OwnerPartRef.MarkEdited();

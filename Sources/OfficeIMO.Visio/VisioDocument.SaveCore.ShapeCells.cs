@@ -39,8 +39,8 @@ namespace OfficeIMO.Visio {
                 WriteCell(writer, ns, "LineWeight", shape.LineWeight);
             }
 
-            if (WritesLineOrFillCell(shape.HasExplicitLinePattern)) {
-                WriteCell(writer, ns, "LinePattern", shape.LinePattern);
+            if (WritesLineOrFillCell(shape.HasExplicitLinePattern || shape.SavedLinePattern != shape.LinePattern)) {
+                WriteCell(writer, ns, "LinePattern", shape.SavedLinePattern);
             }
 
             if (WritesLineOrFillCell(shape.HasExplicitLineColor)) {
@@ -130,8 +130,8 @@ namespace OfficeIMO.Visio {
                     }
                     return true;
                 case "LinePattern":
-                    if (WritesLineOrFillCell(shape.HasExplicitLinePattern)) {
-                        WriteCell(writer, ns, "LinePattern", shape.LinePattern);
+                    if (WritesLineOrFillCell(shape.HasExplicitLinePattern || shape.SavedLinePattern != shape.LinePattern)) {
+                        WriteCell(writer, ns, "LinePattern", shape.SavedLinePattern);
                     }
                     return true;
                 case "LineColor":

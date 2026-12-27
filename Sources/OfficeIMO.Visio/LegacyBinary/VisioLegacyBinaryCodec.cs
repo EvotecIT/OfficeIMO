@@ -15,6 +15,7 @@ namespace OfficeIMO.Visio {
         private readonly List<OfficeCompatibilityFinding> _findings = new();
         private readonly Dictionary<(uint Master, uint Shape), int[]> _masterRows = new();
         private int _items, _characters, _pictureBytes;
+        private long _resourceBytes;
         private bool _embeddedObjects;
 
         internal VisioLegacyBinaryCodec(byte[] source, VsdImportOptions options, CancellationToken token) {

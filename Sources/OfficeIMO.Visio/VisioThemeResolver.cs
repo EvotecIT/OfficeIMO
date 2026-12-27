@@ -315,6 +315,13 @@ internal sealed class VisioThemeResolver {
 
 public partial class VisioShape {
     /// <summary>The cells that select this shape's theme and quick style, with the ones inherited from its styles and master.</summary>
+    /// <summary>Whether a weight of zero comes from a file, where Visio draws the thinnest line. A width of zero set through the API means no line.</summary>
+    internal bool IsHairline { get; set; }
+    internal bool HasLineWeight => LineWeight > 0D || IsHairline;
+    /// <summary>The pattern that makes Visio leave out a line whose width was set to zero.</summary>
+    internal int SavedLinePattern => LineWeight == 0D && !IsHairline ? 0 : LinePattern;
+    internal void LoadLineWeight(double weight, bool hairline = true) { LineWeight = weight; IsHairline = hairline && weight == 0D; }
+
     internal IReadOnlyDictionary<string, string>? ThemeCells { get; set; }
     /// <summary>The look the page's theme gives this shape, or null when the file names no theme.</summary>
     internal VisioThemeLook? ThemeLook { get; set; }
@@ -323,7 +330,7 @@ public partial class VisioShape {
     internal void ApplyTheme(IReadOnlyDictionary<string, string> cells, VisioThemeLook look) {
         ThemeLook = look;
         if (Themed("LineColor")) _lineColor = VisioThemeResolver.WithTransparency(cells, "LineColorTrans", look.LineColor, _lineColor);
-        if (Themed("LineWeight")) _lineWeight = look.LineWeight;
+        if (Themed("LineWeight")) { _lineWeight = look.LineWeight; IsHairline = _lineWeight == 0D; }
         if (Themed("LinePattern")) _linePattern = look.LinePattern;
         if (Themed("FillForegnd")) _fillColor = VisioThemeResolver.WithTransparency(cells, "FillForegndTrans", look.FillColor, _fillColor);
         if (Themed("FillPattern")) _fillPattern = look.FillPattern;
@@ -332,6 +339,13 @@ public partial class VisioShape {
 }
 
 public partial class VisioConnector {
+    /// <summary>Whether a weight of zero comes from a file, where Visio draws the thinnest line. A width of zero set through the API means no line.</summary>
+    internal bool IsHairline { get; set; }
+    internal bool HasLineWeight => LineWeight > 0D || IsHairline;
+    /// <summary>The pattern that makes Visio leave out a line whose width was set to zero.</summary>
+    internal int SavedLinePattern => LineWeight == 0D && !IsHairline ? 0 : LinePattern;
+    internal void LoadLineWeight(double weight, bool hairline = true) { LineWeight = weight; IsHairline = hairline && weight == 0D; }
+
     internal IReadOnlyDictionary<string, string>? ThemeCells { get; set; }
     internal VisioThemeLook? ThemeLook { get; set; }
     // Arrows from the master, style or theme. A connector's own arrow cells win, and only those are saved.
@@ -349,7 +363,7 @@ public partial class VisioConnector {
     internal void ApplyTheme(IReadOnlyDictionary<string, string> cells, VisioThemeLook look) {
         ThemeLook = look;
         if (Themed("LineColor")) _lineColor = VisioThemeResolver.WithTransparency(cells, "LineColorTrans", look.LineColor, _lineColor);
-        if (Themed("LineWeight")) _lineWeight = look.LineWeight;
+        if (Themed("LineWeight")) { _lineWeight = look.LineWeight; IsHairline = _lineWeight == 0D; }
         if (Themed("LinePattern")) _linePattern = look.LinePattern;
         if (Themed("FillForegnd")) LoadedFillColor = VisioThemeResolver.WithTransparency(cells, "FillForegndTrans", look.FillColor, LoadedFillColor);
         if (Themed("FillPattern")) LoadedFillPattern = look.FillPattern;
