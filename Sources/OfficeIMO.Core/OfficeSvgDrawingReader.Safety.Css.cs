@@ -26,7 +26,7 @@ public static partial class OfficeSvgDrawingReader {
         int rules = 0;
         foreach (XElement style in root.DescendantsAndSelf()
                      .Where(element => element.Name.LocalName.Equals("style", StringComparison.Ordinal))) {
-            if (!IsSupportedSvgStylesheetElement(style) ||
+            if (!IsSupportedSvgStylesheetElement(style, new SvgCssMedia(double.NaN, double.NaN)) ||
                 ContainsStylesheetRasterGeometryDeclaration(style.Value, fontImports, ref declarations, ref rules)) return true;
         }
         return false;

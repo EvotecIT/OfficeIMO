@@ -4,9 +4,9 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <PackageVersion>4.0.1</PackageVersion>
+    <PackageVersion>4.1.0</PackageVersion>
     <Description>Shared document, security, drawing, color, image, and font primitives for OfficeIMO projects.</Description>
-    <VersionPrefix>4.0.1</VersionPrefix>
+    <VersionPrefix>4.1.0</VersionPrefix>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
@@ -151,6 +151,7 @@
     <InternalsVisibleTo Include="OfficeIMO.RealWorldCorpus.Tool" />
     <Compile Include="..\OfficeIMO.SharedSource\IO\OfficeFileCommitClaim.cs" Link="Internal\IO\OfficeFileCommitClaim.cs" />
     <Compile Include="..\OfficeIMO.SharedSource\IO\OfficeStableFileRead.cs" Link="Internal\IO\OfficeStableFileRead.cs" />
+    <Compile Include="..\OfficeIMO.SharedSource\Processes\*.cs" Link="Internal\Processes\%(Filename)%(Extension)" />
     <Compile Include="..\OfficeIMO.SharedSource\Compound\*.cs" Link="Internal\Compound\%(Filename)%(Extension)" />
     <Compile Include="..\OfficeIMO.SharedSource\Numerics\*.cs" Link="Internal\Numerics\%(Filename)%(Extension)" />
     <!-- The shared package writer needs spans; netstandard2.0 and net472 writers fall back to ZipArchive. -->
@@ -210,5 +211,8 @@
     <InternalsVisibleTo Include="OfficeIMO.ChartForgeX.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Studio.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Ocr.Process" />
+    <InternalsVisibleTo Include="OfficeIMO.Ocr.Tesseract" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Tests" />
   </ItemGroup>
 </Project>

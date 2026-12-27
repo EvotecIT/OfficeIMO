@@ -1,12 +1,13 @@
 using OfficeIMO.Ocr;
 using OfficeIMO.Ocr.Process;
+using OfficeIMO.Processes.Internal;
 
 namespace OfficeIMO.Ocr.Tesseract;
 
 public sealed partial class TesseractOcrEngine {
     // Native Tesseract writes routine resolution estimation to stderr. Unknown messages and
     // truncated logs remain warnings so genuine failures cannot become automatic acceptance.
-    internal OcrDiagnostic? CreateStandardErrorDiagnostic(OcrProcessResult process, string code) {
+    internal OcrDiagnostic? CreateStandardErrorDiagnostic(OfficeProcessResult process, string code) {
         if (string.IsNullOrWhiteSpace(process.StandardError) && !process.StandardErrorTruncated) return null;
         string[] lines = process.StandardError.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
         bool informational = !process.StandardErrorTruncated && lines.Length > 0 && lines.All(IsResolutionEstimate);

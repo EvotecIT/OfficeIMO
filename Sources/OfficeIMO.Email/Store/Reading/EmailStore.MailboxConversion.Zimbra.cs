@@ -58,10 +58,11 @@ public sealed partial class EmailStore {
         ref string? view, ZimbraArchiveWriter archive, FileStream content, EmailDocumentWriter writer,
         List<EmailDiagnostic> diagnostics, CancellationToken cancellationToken) {
         string location = string.Concat("item/", reference.Id.Value);
+        EmailStoreItem item;
         EmailDocument document;
         string? extension;
         try {
-            EmailStoreItem item = ReadItem(reference, cancellationToken);
+            item = ReadItem(reference, EmailStoreItemReadOptions.WithOriginal, cancellationToken);
             document = item.Document;
             AddContentAvailabilityDiagnostic(item, "export-zimbra", diagnostics);
             extension = ZimbraFolderPaths.GetExtension(document, folder);
@@ -75,7 +76,7 @@ public sealed partial class EmailStore {
             content.Position = 0;
             IEnumerable<EmailDiagnostic> reported;
             if (extension == ".eml") {
-                KeepOriginal(reference, document, writer.Options, cancellationToken, "Status");
+                KeepOriginal(reference, item, writer.Options, cancellationToken, "Status");
                 EmailSaveReport result = writer.Write(document, content, EmailFileFormat.Eml);
                 foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id.Value));
                 if (result.HasErrors) return -1;

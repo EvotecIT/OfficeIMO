@@ -1608,6 +1608,36 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.FlexLayoutPending);
     }
 
+    [Theory]
+    [InlineData("center", 35D)]
+    [InlineData("unsafe center", 35D)]
+    [InlineData("flex-end", 20D)]
+    public void HtmlFlexRow_LargerItemsOverflowTheContainerFromTheirAlignment(string alignment, double expected) {
+        string html = "<div style='display:flex;margin:50px;width:10px;height:10px;align-items:" + alignment + ";justify-content:" + alignment + "'>"
+            + "<div id='item' style='flex:none;width:40px;height:40px;background:#ff0000'></div></div>";
+
+        HtmlRenderShape item = FindFlexShape(RenderFlex(html, 200D), "div#item");
+
+        Assert.Equal(expected, item.X, 3);
+        Assert.Equal(expected, item.Y, 3);
+    }
+
+    [Theory]
+    // A column has no left or right, and an absolute child overflows like an item.
+    [InlineData("flex;flex-direction:column;justify-content:right", "", 50D, 0)]
+    [InlineData("flex;flex-direction:column;justify-content:center", "position:absolute", 35D, 0)]
+    // A grid keeps larger items at the start, so it reports the unsafe alignment.
+    [InlineData("grid;align-items:unsafe center", "", 50D, 1)]
+    public void HtmlAlignment_PlacesOrReportsLargerItems(string display, string child, double expected, int diagnostics) {
+        string html = "<div style='margin:50px;width:10px;height:10px;display:" + display + "'>"
+            + "<div id='item' style='flex:none;width:40px;height:40px;background:#ff0000;" + child + "'></div></div>";
+
+        HtmlRenderDocument rendered = RenderFlex(html, 200D);
+
+        Assert.Equal(expected, FindFlexShape(rendered, "div#item").Y, 3);
+        Assert.Equal(diagnostics, rendered.Diagnostics.Count(item => item.Code is HtmlRenderDiagnosticCodes.FlexValueUnsupported or HtmlRenderDiagnosticCodes.GridValueUnsupported));
+    }
+
     [Fact]
     public void HtmlFlexRow_FlowsThroughPngSvgAndSearchablePdf() {
         const string html = """

@@ -455,10 +455,10 @@ internal static partial class MimeWriter {
         if (!embeddedMessage && hasContent && !preservePartHeaders && !WritesUndecodedContent(attachment) &&
             IsUnencodedMessageType(contentType)) {
             messageTransferEncoding = writesOriginalMessage && !CarriesMessageUnchanged(attachment.Content!) ? null
-                : FindMessageTransferEncoding(state.PrepareAttachmentStream(attachment), state.Options.MaxOutputBytes);
+                : FindMessageTransferEncoding(state.PrepareAttachmentStream(attachment), state.Options.MaxOutputBytes, state.Options.EncodesQuotedFromLines);
             if (messageTransferEncoding == null) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MESSAGE_ATTACHMENT_WRITTEN_OPAQUE",
-                    string.Concat("Attached ", contentType, " content has lines that mail cannot carry unencoded, and that type must not be encoded. ",
+                    string.Concat("Attached ", contentType, " content has lines that would change without an encoding, and that type must not be encoded. ",
                         "It was written as application/octet-stream."),
                     OfficeDiagnosticSeverity.Information, string.Concat("attachment[", index.ToString(CultureInfo.InvariantCulture), "]")));
                 contentType = "application/octet-stream";

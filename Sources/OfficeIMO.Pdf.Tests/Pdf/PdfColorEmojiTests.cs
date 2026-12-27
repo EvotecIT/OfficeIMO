@@ -48,13 +48,7 @@ public class PdfColorEmojiTests {
         if (!archive) return;
         Pixels pixels = CountPixels(pdf);
         Assert.True(kind == "svg" ? pixels.Red > 0 : pixels.HalfRed > 0, "The artwork keeps the color it shows on the page.");
-        PdfExternalValidator validator = PdfExternalValidator.VeraPdf("1b");
-        if (!validator.IsAvailable) {
-            PdfExternalValidator.SkipUnlessRequired(validator);
-            return;
-        }
-        PdfExternalProcessResult result = validator.Run(pdf, "color-glyphs-" + kind + ".pdf");
-        Assert.True(result.ExitCode == 0, result.GetDiagnosticText());
+        PdfVeraPdf.AssertPasses(pdf, profile);
     }
 
     [Theory]

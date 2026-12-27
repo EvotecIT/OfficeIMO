@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
 using OfficeIMO.Pdf;
 using Xunit;
 
@@ -31,7 +30,7 @@ public class PdfAccessibilityCheckTests {
             Assert.Equal(PdfAccessibilityConditionStatus.NeedsReview, result.Status);
             Assert.Contains(report.Findings, finding => finding.ConditionId == result.Condition.ConditionId && finding.RequiresHumanReview);
         }
-        AssertAgreesWithVeraPdf(pdf, report, fixture);
+        AssertAgreesWithVeraPdf(pdf, report);
     }
 
     [Fact]
@@ -66,24 +65,12 @@ public class PdfAccessibilityCheckTests {
         Assert.Equal(accessibilityDenied ? PdfAccessibilityConditionStatus.Indeterminate : PdfAccessibilityConditionStatus.Failed, Status("01-005"));
     }
 
-    private static void AssertAgreesWithVeraPdf(byte[] pdf, PdfAccessibilityReport report, string fixture) {
-        PdfExternalValidator validator = PdfExternalValidator.VeraPdf("ua1");
-        if (!validator.IsAvailable) {
-            PdfExternalValidator.SkipUnlessRequired(validator);
-            return;
-        }
-        PdfExternalProcessResult result = validator.Run(pdf, "accessibility-" + fixture + ".pdf");
-        var veraPdfFailed = new HashSet<string>(StringComparer.Ordinal);
-        foreach (Match rule in Regex.Matches(result.Output, "<rule\\b[^>]*>")) {
-            string text = rule.Value;
-            string? Attribute(string name) {
-                Match match = Regex.Match(text, "\\b" + name + "=\"([^\"]*)\"");
-                return match.Success ? match.Groups[1].Value : null;
-            }
-            if (Attribute("status") == "failed" && Attribute("clause") is string clause && Attribute("testNumber") is string test) {
-                veraPdfFailed.Add(clause + "-" + test);
-            }
-        }
+    private static void AssertAgreesWithVeraPdf(byte[] pdf, PdfAccessibilityReport report) {
+        PdfExternalValidationResult? result = PdfVeraPdf.Validate(pdf, PdfComplianceProfile.PdfUa1);
+        if (result == null) return;
+        Assert.True(result.Status == PdfExternalValidationStatus.Failed, result.Diagnostic);
+        // Each line after the first starts with a failed rule, such as "7.1-3 (ISO 14289-1:2014, 4 failed checks): ...".
+        string[] veraPdfFailed = result.Diagnostic.Split('\n').Skip(1).Select(static line => line.Substring(0, line.IndexOf(' '))).ToArray();
         var covered = new HashSet<string>(PdfAccessibilityConditions.All
             .Where(static condition => condition.Coverage == PdfAccessibilityCoverage.Automatic)
             .SelectMany(static condition => condition.VeraPdfRules), StringComparer.Ordinal);

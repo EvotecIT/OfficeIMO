@@ -87,11 +87,6 @@ on:
         required: false
         default: ''
         type: string
-      verapdf_args:
-        description: 'Optional veraPDF arguments; use {pdf} for the fixture path'
-        required: false
-        default: ''
-        type: string
       pdfua_validator_path:
         description: 'Optional PDF/UA validator executable path'
         required: false
@@ -248,7 +243,6 @@ jobs:
         env:
           REQUIRE_VALIDATORS: ${{ github.event_name == 'workflow_dispatch' && inputs.require_validators || false }}
           VERAPDF_PATH: ${{ github.event_name == 'workflow_dispatch' && inputs.verapdf_path || '' }}
-          VERAPDF_ARGS: ${{ github.event_name == 'workflow_dispatch' && inputs.verapdf_args || '' }}
           PDFUA_VALIDATOR_PATH: ${{ github.event_name == 'workflow_dispatch' && inputs.pdfua_validator_path || '' }}
           PDFUA_VALIDATOR_ARGS: ${{ github.event_name == 'workflow_dispatch' && inputs.pdfua_validator_args || '' }}
           MUSTANG_PATH: ${{ github.event_name == 'workflow_dispatch' && inputs.mustang_path || '' }}
@@ -273,10 +267,6 @@ jobs:
 
           if (-not [string]::IsNullOrWhiteSpace($env:VERAPDF_PATH)) {
             $parameters.VeraPdfPath = $env:VERAPDF_PATH
-          }
-
-          if (-not [string]::IsNullOrWhiteSpace($env:VERAPDF_ARGS)) {
-            $parameters.VeraPdfArgs = $env:VERAPDF_ARGS
           }
 
           if ([string]::IsNullOrWhiteSpace($env:PDFUA_VALIDATOR_PATH) -and -not [string]::IsNullOrWhiteSpace($env:OFFICEIMO_VERAPDF_CLI)) {
@@ -351,7 +341,6 @@ jobs:
         run: |
           set -euo pipefail
           OFFICEIMO_VERAPDF="${VERAPDF_PATH:-${OFFICEIMO_VERAPDF_CLI:-}}" \
-          OFFICEIMO_VERAPDF_ARGS='--flavour ua1 --format xml {pdf}' \
           OFFICEIMO_REQUIRE_PDF_COMPLIANCE_VALIDATORS='1' \
             dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj \
               --configuration "${BUILD_CONFIGURATION}" --framework net10.0 --no-restore \

@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <PackageVersion>4.0.1</PackageVersion>
+    <PackageVersion>4.1.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Optional process-protocol provider for the engine-neutral OfficeIMO OCR contract.</Description>
-    <VersionPrefix>4.0.1</VersionPrefix>
+    <VersionPrefix>4.1.0</VersionPrefix>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
@@ -23,13 +23,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OfficeIMO.Ocr\OfficeIMO.Ocr.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Include="..\OfficeIMO.SharedSource\Processes\OfficeProcessArguments.cs" Link="Internal\Processes\OfficeProcessArguments.cs" />
-    <Compile Include="..\OfficeIMO.SharedSource\Processes\OfficeUnixProcessGroup.cs" Link="Internal\Processes\OfficeUnixProcessGroup.cs" />
-    <Compile Include="..\OfficeIMO.SharedSource\Processes\OfficeWindowsProcessJob.cs" Link="Internal\Processes\OfficeWindowsProcessJob.cs" />
-    <Compile Include="..\OfficeIMO.SharedSource\Processes\OfficeWindowsSuspendedProcess.cs" Link="Internal\Processes\OfficeWindowsSuspendedProcess.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' Or '$(TargetFramework)' == 'net472'">

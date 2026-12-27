@@ -986,17 +986,17 @@ public class DrawingSvgReaderTests {
     }
 
     [Fact]
-    public void SvgReaderDiagnosesCyclicExternalAndAmbiguousUseReferences() {
+    public void SvgReaderDiagnosesCyclicAndExternalUseReferencesAndTakesTheFirstOfEqualIds() {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 10'>"
             + "<defs><g id='loop'><use href='#loop'/></g><rect id='duplicate' width='5' height='5'/><circle id='duplicate' r='2'/></defs>"
             + "<use href='#loop'/><use href='https://example.test/shape'/><use href='#duplicate'/><rect x='30' width='10' height='10' fill='lime'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.NotNull(drawing);
-        Assert.Equal(3, unsupported);
-        OfficeDrawingShape shape = Assert.Single(drawing!.Shapes);
-        Assert.Equal(OfficeColor.Lime, shape.Shape.FillColor);
-        Assert.Equal(OfficeColor.Lime, OfficeDrawingRasterRenderer.Render(drawing).GetPixel(35, 5));
+        Assert.Equal(2, unsupported);
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!);
+        Assert.Equal(OfficeColor.Black, image.GetPixel(4, 4));
+        Assert.Equal(OfficeColor.Lime, image.GetPixel(35, 5));
     }
 
     [Fact]
@@ -1057,17 +1057,17 @@ public class DrawingSvgReaderTests {
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null,
             out OfficeDrawing? drawing, out int unsupported));
         Assert.NotNull(drawing);
-        Assert.Equal(2, unsupported);
+        Assert.Equal(1, unsupported);
         OfficeDrawingShape shape = Assert.Single(drawing!.Shapes);
         Assert.Equal(OfficeColor.Lime, shape.Shape.StrokeColor);
         Assert.Equal(2, shape.Shape.PathCommands.Count);
     }
 
     [Fact]
-    public void SvgReaderDoesNotChargeRejectedTwoPointPolygonsToPathBudget() {
+    public void SvgReaderDoesNotChargePolygonsWithoutALineToPathBudget() {
         var svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'>");
         for (int index = 0; index < 6_667; index++) {
-            svg.Append("<polygon points='0,0 1,1'/>");
+            svg.Append("<polygon points='0,0'/>");
         }
         svg.Append("<path d='M10 0 L20 10' stroke='lime'/></svg>");
 
@@ -1075,7 +1075,7 @@ public class DrawingSvgReaderTests {
             out OfficeDrawing? drawing, out int unsupported));
 
         Assert.NotNull(drawing);
-        Assert.Equal(6_667, unsupported);
+        Assert.Equal(0, unsupported);
         OfficeDrawingShape shape = Assert.Single(drawing!.Shapes);
         Assert.Equal(OfficeColor.Lime, shape.Shape.StrokeColor);
         Assert.Equal(2, shape.Shape.PathCommands.Count);
@@ -1361,13 +1361,12 @@ public class DrawingSvgReaderTests {
 
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.NotNull(drawing);
-        Assert.Equal(3, unsupported);
-        Assert.Equal(4, drawing!.Shapes.Count);
-        Assert.Null(drawing.Shapes[0].Shape.FillColor);
-        Assert.Null(drawing.Shapes[1].Shape.FillColor);
-        Assert.Null(drawing.Shapes[2].Shape.FillColor);
-        Assert.Equal(OfficeColor.Lime, drawing.Shapes[3].Shape.FillColor);
-        Assert.Equal(OfficeColor.Lime, OfficeDrawingRasterRenderer.Render(drawing).GetPixel(35, 5));
+        Assert.Equal(1, unsupported);
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!);
+        Assert.Equal(0, image.GetPixel(5, 5).A);
+        Assert.Equal(0, image.GetPixel(15, 5).A);
+        Assert.Equal(OfficeColor.Red, image.GetPixel(25, 5));
+        Assert.Equal(OfficeColor.Lime, image.GetPixel(35, 5));
     }
 
     [Fact]
@@ -1399,7 +1398,7 @@ public class DrawingSvgReaderTests {
     }
 
     [Fact]
-    public void SvgReaderCachesInvalidInheritedGradientDefinitions() {
+    public void SvgReaderCachesInheritedGradientDefinitionsWithoutADirection() {
         const int childCount = 1024;
         string transform = string.Join(" ", Enumerable.Repeat("translate(0 0)", 512));
         var svg = new StringBuilder(
@@ -1424,7 +1423,7 @@ public class DrawingSvgReaderTests {
 
         Assert.True(success);
         Assert.NotNull(drawing);
-        Assert.Equal(childCount, unsupported);
+        Assert.Equal(0, unsupported);
         Assert.Equal(childCount, drawing!.Shapes.Count);
         Assert.True(timer.Elapsed < TimeSpan.FromSeconds(5), "Invalid inherited gradients were reparsed instead of cached.");
     }

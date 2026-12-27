@@ -301,7 +301,7 @@ public sealed class SvgContentSafetyStructuralSyntaxTests {
             OfficeSvgDrawingReader.InspectContentSafety(svg).Findings,
             item => item.TextPreview == "overflow-covered payload");
 
-        Assert.Equal(OfficeContentConcealmentKind.NonPrimaryContent, finding.Kind);
+        Assert.Equal(OfficeContentConcealmentKind.Other, finding.Kind);
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
         Assert.Contains("outside the bounded native paint projection", finding.Evidence, StringComparison.Ordinal);
     }
@@ -318,7 +318,7 @@ public sealed class SvgContentSafetyStructuralSyntaxTests {
             OfficeSvgDrawingReader.InspectContentSafety(svg).Findings,
             item => item.TextPreview == "symbol-covered payload");
 
-        Assert.Equal(OfficeContentConcealmentKind.NonPrimaryContent, finding.Kind);
+        Assert.Equal(OfficeContentConcealmentKind.Other, finding.Kind);
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
         Assert.Contains("outside the bounded native paint projection", finding.Evidence, StringComparison.Ordinal);
     }
@@ -354,7 +354,7 @@ public sealed class SvgContentSafetyStructuralSyntaxTests {
     }
 
     [Fact]
-    public void UnsupportedBaselineShiftLengthCannotSilentlyHideAnOcclusionCandidate() {
+    public void BaselineShiftLengthCannotSilentlyHideAnOcclusionCandidate() {
         byte[] svg = Svg(
             "<text x='10' y='100' baseline-shift='72pt'>baseline-shift payload</text>" +
             "<rect x='0' y='0' width='220' height='55' fill='white'/>");
@@ -363,15 +363,15 @@ public sealed class SvgContentSafetyStructuralSyntaxTests {
             OfficeSvgDrawingReader.InspectContentSafety(svg).Findings,
             item => item.TextPreview == "baseline-shift payload");
 
-        Assert.Equal(OfficeContentConcealmentKind.NonPrimaryContent, finding.Kind);
+        Assert.Equal(OfficeContentConcealmentKind.Other, finding.Kind);
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
-        Assert.Contains("baseline-shift", finding.Evidence, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("report-only", finding.Evidence, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public void UnsupportedLineHeightLengthAlsoDowngradesBaselineGeometry() {
         byte[] svg = Svg(
-            "<text x='10' y='100' baseline-shift='50%' line-height='72pt'>line-height payload</text>" +
+            "<text x='10' y='100' baseline-shift='50%' line-height='72furlong'>line-height payload</text>" +
             "<rect x='0' y='0' width='220' height='55' fill='white'/>");
 
         OfficeContentSafetyFinding finding = Assert.Single(

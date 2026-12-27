@@ -21,13 +21,13 @@ public sealed class HtmlPaintEffectTests {
         30, 40, "#f00", 50, 40, "#fff")]
     [InlineData("<table style='border-spacing:0'><tr style='mask-image:linear-gradient(to right,#000 50%,transparent 50%)'><td style='width:38px;height:40px;background:red'><td style='width:38px;background:red'></table>",
         20, 20, "#f00", 60, 20, "#fff")]
-    // Percentages in object units are parts of the masked box.
-    [InlineData("<svg style='display:block' width='80' height='80'><mask id='m' maskContentUnits='objectBoundingBox'><g><rect width='50%' height='100%' fill='white'/></g></mask><rect width='80' height='80' fill='red' mask='url(#m)'/></svg>",
+    // Percentages refer to the viewport, also in object units.
+    [InlineData("<svg style='display:block' width='80' height='80'><mask id='m' maskContentUnits='objectBoundingBox'><g><rect width='.625%' height='1.25%' fill='white'/></g></mask><rect width='80' height='80' fill='red' mask='url(#m)'/></svg>",
         20, 40, "#f00", 60, 40, "#fff")]
     [InlineData("<svg style='display:block' width='80' height='80'><mask id='m' maskContentUnits='objectBoundingBox'><rect id='t' width='50%' height='100%' fill='white'/></mask><rect width='80' height='40' fill='red' mask='url(#m)'/><rect y='40' width='80' height='40' fill='blue' mask='url(#n)'/><mask id='n' maskUnits='userSpaceOnUse' x='0' y='0' width='80' height='80'><use href='#t'/></mask></svg>",
         20, 60, "#00f", 60, 60, "#fff")]
     // A masked tile that itself holds a pattern.
-    [InlineData("<svg style='display:block' width='80' height='80'><pattern id='p' width='10' height='10' patternUnits='userSpaceOnUse'><rect width='10' height='10' fill='red'/></pattern><mask id='m' maskContentUnits='objectBoundingBox'><rect width='50%' height='100%' fill='white'/></mask><pattern id='q' width='40' height='40' patternUnits='userSpaceOnUse'><rect width='40' height='40' fill='url(#p)' mask='url(#m)'/></pattern><rect width='80' height='80' fill='url(#q)'/></svg>",
+    [InlineData("<svg style='display:block' width='80' height='80'><pattern id='p' width='10' height='10' patternUnits='userSpaceOnUse'><rect width='10' height='10' fill='red'/></pattern><mask id='m' maskContentUnits='objectBoundingBox'><rect width='.5' height='1' fill='white'/></mask><pattern id='q' width='40' height='40' patternUnits='userSpaceOnUse'><rect width='40' height='40' fill='url(#p)' mask='url(#m)'/></pattern><rect width='80' height='80' fill='url(#q)'/></svg>",
         54, 24, "#f00", 74, 24, "#fff")]
     // A body without margins still masks its content.
     [InlineData("<style>body{mask-image:linear-gradient(to right,#000 50%,transparent 50%)}</style>" + Box + "'></div>", 20, 40, "#f00", 60, 40, "#fff")]

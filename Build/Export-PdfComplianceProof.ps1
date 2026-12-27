@@ -5,7 +5,6 @@ param(
     [ValidateRange(1, 64)]
     [int] $MaxCpuCount = 4,
     [string] $VeraPdfPath = "",
-    [string] $VeraPdfArgs = "",
     [string] $PdfUaValidatorPath = "",
     [string] $PdfUaValidatorArgs = "",
     [string] $MustangPath = "",
@@ -98,6 +97,15 @@ function Get-ValidatorStatusFromText {
         return 'NotRun'
     }
 
+    # veraPDF text comes from ValidateWithVeraPdfAsync, which has already judged the report.
+    if ($ValidatorKind -eq 'VeraPdf') {
+        if ($Text -match '(?m)^veraPDF validation status: (Passed|Failed|Error)\r?$') {
+            return $Matches[1]
+        }
+
+        return 'Error'
+    }
+
     if ($Text -match 'exited with code\s+0\b') {
         return 'Passed'
     }
@@ -123,11 +131,6 @@ function Test-ValidatorDiagnosticFailureEvidence {
     )
 
     switch ($ValidatorKind) {
-        'VeraPdf' {
-            return $Text -match '(?i)isCompliant\s*=\s*["'']?false' -or
-                $Text -match '(?i)\bnot\s+compliant\b' -or
-                $Text -match '(?i)\bvalidation\s+failed\b'
-        }
         'PdfUaValidator' {
             return $Text -match '(?i)isCompliant\s*=\s*["'']?false' -or
                 $Text -match '(?i)\bnot\s+compliant\b' -or
@@ -204,14 +207,6 @@ function Get-ValidatorVersionFromText {
     }
 
     if ($ValidatorKind -eq 'PdfXValidator' -and $Text -match '(?i)pdfToolbox(?:\s+(?:CLI|Server))?(?:\s+version)?[^0-9]*([0-9]+(?:\.[0-9]+)+)') {
-        return $Matches[1]
-    }
-
-    if ($ValidatorKind -eq 'VeraPdf' -and -not [string]::IsNullOrWhiteSpace($env:OFFICEIMO_VERAPDF_VERSION)) {
-        return $env:OFFICEIMO_VERAPDF_VERSION
-    }
-
-    if ($ValidatorKind -eq 'VeraPdf' -and $env:VERAPDF_CLI_IMAGE -match ':v([^@]+)') {
         return $Matches[1]
     }
 
@@ -657,7 +652,6 @@ $previousInvoiceOutput = $env:OFFICEIMO_INVOICE_PDF_EVIDENCE
 $previousRequireValidators = $env:OFFICEIMO_REQUIRE_PDF_COMPLIANCE_VALIDATORS
 $previousVeraPdfExecutable = $env:OFFICEIMO_VERAPDF
 $previousVeraPdfPath = $env:OFFICEIMO_VERAPDF_PATH
-$previousVeraPdfArgs = $env:OFFICEIMO_VERAPDF_ARGS
 $previousPdfUaValidatorExecutable = $env:OFFICEIMO_PDFUA_VALIDATOR
 $previousPdfUaValidatorPath = $env:OFFICEIMO_PDFUA_VALIDATOR_PATH
 $previousPdfUaValidatorArgs = $env:OFFICEIMO_PDFUA_VALIDATOR_ARGS
@@ -704,10 +698,6 @@ try {
         $env:OFFICEIMO_VERAPDF_PATH = $resolvedVeraPdfPath
     }
 
-    if (-not [string]::IsNullOrWhiteSpace($VeraPdfArgs)) {
-        $env:OFFICEIMO_VERAPDF_ARGS = $VeraPdfArgs
-    }
-
     if (-not [string]::IsNullOrWhiteSpace($resolvedPdfUaValidatorPath)) {
         $env:OFFICEIMO_PDFUA_VALIDATOR = $resolvedPdfUaValidatorPath
         $env:OFFICEIMO_PDFUA_VALIDATOR_PATH = $resolvedPdfUaValidatorPath
@@ -737,7 +727,6 @@ try {
 
     $validatorConfiguration = [ordered] @{
         veraPdfExecutableConfigured = -not [string]::IsNullOrWhiteSpace($env:OFFICEIMO_VERAPDF) -or -not [string]::IsNullOrWhiteSpace($env:OFFICEIMO_VERAPDF_PATH) -or (Test-AnyCommandAvailable -CommandNames @('verapdf', 'verapdf.bat', 'verapdf.exe'))
-        veraPdfArgsConfigured = -not [string]::IsNullOrWhiteSpace($env:OFFICEIMO_VERAPDF_ARGS)
         pdfUaValidatorExecutableConfigured = -not [string]::IsNullOrWhiteSpace($env:OFFICEIMO_PDFUA_VALIDATOR) -or -not [string]::IsNullOrWhiteSpace($env:OFFICEIMO_PDFUA_VALIDATOR_PATH) -or (Test-AnyCommandAvailable -CommandNames @('pdfua-validator', 'pdfua-validator.bat', 'pdfua-validator.exe'))
         pdfUaValidatorArgsConfigured = -not [string]::IsNullOrWhiteSpace($env:OFFICEIMO_PDFUA_VALIDATOR_ARGS)
         mustangExecutableConfigured = -not [string]::IsNullOrWhiteSpace($env:OFFICEIMO_MUSTANG) -or -not [string]::IsNullOrWhiteSpace($env:OFFICEIMO_MUSTANG_PATH) -or (Test-AnyCommandAvailable -CommandNames @('mustangproject', 'mustangproject.bat', 'mustangproject.exe', 'mustang', 'mustang.bat', 'mustang.exe'))
@@ -779,7 +768,6 @@ try {
     $env:OFFICEIMO_REQUIRE_PDF_COMPLIANCE_VALIDATORS = $previousRequireValidators
     $env:OFFICEIMO_VERAPDF = $previousVeraPdfExecutable
     $env:OFFICEIMO_VERAPDF_PATH = $previousVeraPdfPath
-    $env:OFFICEIMO_VERAPDF_ARGS = $previousVeraPdfArgs
     $env:OFFICEIMO_PDFUA_VALIDATOR = $previousPdfUaValidatorExecutable
     $env:OFFICEIMO_PDFUA_VALIDATOR_PATH = $previousPdfUaValidatorPath
     $env:OFFICEIMO_PDFUA_VALIDATOR_ARGS = $previousPdfUaValidatorArgs
@@ -851,9 +839,6 @@ if ($RequireValidators) {
 if (-not [string]::IsNullOrWhiteSpace($VeraPdfPath)) {
     $commandLine += " -VeraPdfPath `"$VeraPdfPath`""
 }
-if (-not [string]::IsNullOrWhiteSpace($VeraPdfArgs)) {
-    $commandLine += " -VeraPdfArgs `"$VeraPdfArgs`""
-}
 if (-not [string]::IsNullOrWhiteSpace($PdfUaValidatorPath)) {
     $commandLine += " -PdfUaValidatorPath `"$PdfUaValidatorPath`""
 }
@@ -891,7 +876,6 @@ $lines.Add('| Setting | Value |')
 $lines.Add('| --- | --- |')
 $lines.Add("| Strict validator mode | $([bool] $RequireValidators) |")
 $lines.Add("| veraPDF executable configured | $($validatorConfiguration.veraPdfExecutableConfigured) |")
-$lines.Add("| veraPDF args configured | $($validatorConfiguration.veraPdfArgsConfigured) |")
 $lines.Add("| PDF/UA validator executable configured | $($validatorConfiguration.pdfUaValidatorExecutableConfigured) |")
 $lines.Add("| PDF/UA validator args configured | $($validatorConfiguration.pdfUaValidatorArgsConfigured) |")
 $lines.Add("| Mustang executable configured | $($validatorConfiguration.mustangExecutableConfigured) |")
