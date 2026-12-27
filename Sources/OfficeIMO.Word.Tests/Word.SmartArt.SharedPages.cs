@@ -231,6 +231,23 @@ public sealed class WordSmartArtSharedPageTests {
         if (approximated) Assert.Contains(label, string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)) + pdf.GetPage(1).Text, StringComparison.Ordinal);
     }
 
+    // Word gives a space between two differently formatted words a run of its own. It is part of the label and stays when another node is edited.
+    [Fact]
+    public void StoredDiagramLabelKeepsARunOfOneSpace() {
+        const string runs = "<a:t>Two</a:t></a:r><a:r><a:t> </a:t></a:r><a:r><a:t>words</a:t>";
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        foreach (string type in new[] { DiagramDrawingRelationshipType, DiagramDataRelationshipType }) {
+            var part = Assert.Single(WordPackageXml.Parts(document, type));
+            string xml = WordPackageXml.XDocument(part).ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+            WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(System.Text.RegularExpressions.Regex.Replace(xml, "<a:t[^>]*>Node0</a:t>", runs)));
+        }
+        smartArt.SetNodeText(1, string.Empty);
+        Assert.Equal("Two words", smartArt.GetNodeText(0));
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+    }
+
     // A diagram does without a color set. One that cannot be read leaves the colors of the text unknown, and the diagram its approximate layout.
     [Theory]
     [InlineData(null, false)]
