@@ -1410,13 +1410,7 @@ public class PdfAConversionTests {
     }
 
     private static void AssertVeraPdfPasses(byte[] pdf, string flavour) {
-        PdfExternalValidator validator = PdfExternalValidator.VeraPdf(flavour);
-        if (!validator.IsAvailable) {
-            PdfExternalValidator.SkipUnlessRequired(validator);
-            return;
-        }
-        PdfExternalProcessResult result = validator.Run(pdf, "converted-pdfa-" + flavour + ".pdf");
-        Assert.True(result.ExitCode == 0, result.GetDiagnosticText());
+        PdfVeraPdf.AssertPasses(pdf, Enum.Parse<PdfComplianceProfile>("PdfA" + flavour, ignoreCase: true));
     }
 
     /// <summary>Builds small single-page PDFs whose objects the tests control exactly.</summary>

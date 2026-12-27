@@ -1,4 +1,3 @@
-using OfficeIMO.Ocr.Process;
 using OfficeIMO.Processes.Internal;
 using System.Diagnostics;
 using System.Text;
@@ -52,10 +51,10 @@ internal static class ReaderComparisonProcessRunner {
         }
 
         var stopwatch = Stopwatch.StartNew();
-        OcrProcessLifetime processLifetime;
-        OcrStartedProcess startedProcess;
+        OfficeProcessLifetime processLifetime;
+        OfficeStartedProcess startedProcess;
         try {
-            processLifetime = OcrProcessLifetime.Configure(startInfo);
+            processLifetime = OfficeProcessLifetime.Configure(startInfo);
             try {
                 startedProcess = processLifetime.Start(startInfo);
             } catch {

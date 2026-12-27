@@ -1,0 +1,9 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO",
+    "PSWriteOffice"
+  ],
+  "description": "`PdfComplianceArtifact.ValidateWithVeraPdfAsync` runs an installed veraPDF on the exact saved PDF and returns the result for `AssessProof`, with the veraPDF version and each failed PDF/A or PDF/UA rule. A missing veraPDF, a timeout or an unusable report is reported as an error, never as passed. In PowerShell, set `VeraPdfPath` for the Compliance check of `Test-OfficeDocument`."
+}

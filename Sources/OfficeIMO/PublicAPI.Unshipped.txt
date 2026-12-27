@@ -130,6 +130,8 @@ OfficeIMO.OfficeEntityReport.Findings.get -> System.Collections.Generic.IReadOnl
 OfficeIMO.OfficeEntityReport.Truncated.get -> bool
 OfficeIMO.OfficeInspectOptions.MaxInputBytes.get -> long
 OfficeIMO.OfficeInspectOptions.MaxInputBytes.set -> void
+OfficeIMO.OfficePdfValidationOptions.VeraPdfPath.get -> string?
+OfficeIMO.OfficePdfValidationOptions.VeraPdfPath.set -> void
 static OfficeIMO.OfficeBatchOptions.ForDirectory(string! sourceDirectory, string! outputDirectory, OfficeIMO.OfficeDocumentFormat target) -> OfficeIMO.OfficeBatchOptions!
 static OfficeIMO.OfficeBatchOptions.ForFiles(System.Collections.Generic.IEnumerable<string!>! sources, string! outputDirectory, OfficeIMO.OfficeDocumentFormat target) -> OfficeIMO.OfficeBatchOptions!
 static OfficeIMO.OfficeConversionOptions.DefaultConversionMaxOutputBytes.get -> long
@@ -148,6 +150,7 @@ static OfficeIMO.OfficeDocument.Inspect(string! path, OfficeIMO.OfficeInspectOpt
 static OfficeIMO.OfficeDocument.InspectAccessibility(OfficeIMO.IOfficeDocument! document, OfficeIMO.OfficeAccessibilityOptions? options = null) -> OfficeIMO.OfficeAccessibilityReport!
 static OfficeIMO.OfficeDocument.InspectAccessibility(string! path, OfficeIMO.OfficeAccessibilityOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeAccessibilityReport!
 static OfficeIMO.OfficeDocument.InspectEntities(string! path, OfficeIMO.Entities.EntityFinderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeEntityReport!
+static OfficeIMO.OfficePdfValidationOptionsFluent.VeraPdfPath(this OfficeIMO.OfficePdfValidationOptions! officePdfValidationOptions, string? value) -> OfficeIMO.OfficePdfValidationOptions!
 static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdf(this OfficeIMO.Reader.OfficeDocumentReadResult! source, System.IO.Stream! stream, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdf(this OfficeIMO.Reader.OfficeDocumentReadResult! source, string! path, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdfAsync(this OfficeIMO.Reader.OfficeDocumentReadResult! source, System.IO.Stream! stream, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!

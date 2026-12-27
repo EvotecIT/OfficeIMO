@@ -1,5 +1,6 @@
 using OfficeIMO.Ocr;
 using OfficeIMO.Ocr.Process;
+using OfficeIMO.Processes.Internal;
 
 namespace OfficeIMO.Ocr.Tesseract;
 
@@ -75,7 +76,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine {
             OcrTemporaryStorage.WriteAllBytes(inputPath, request.Payload);
             string? language = string.IsNullOrWhiteSpace(request.Language) ? _options.Language : request.Language!.Trim();
             string workingDirectory = Environment.CurrentDirectory;
-            OcrProcessResult processResult = await OcrProcessRunner.RunAsync(new OcrProcessCommand {
+            OfficeProcessResult processResult = await OfficeProcessRunner.RunAsync(new OfficeProcessCommand {
                 FileName = _options.ExecutablePath,
                 Arguments = BuildRecognitionArguments(GetInputArgument(inputPath, workingDirectory), outputBase, language),
                 WorkingDirectory = workingDirectory,
