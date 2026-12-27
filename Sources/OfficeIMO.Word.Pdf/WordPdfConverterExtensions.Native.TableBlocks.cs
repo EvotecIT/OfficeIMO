@@ -13,7 +13,7 @@ namespace OfficeIMO.Word.Pdf {
                 table,
                 nativeDefaults,
                 ignoreFallbackTableStyle: hasExplicitDefaultTableStyle);
-            bool hasNestedTables = table.Node().ModelDescendants("tbl").Any();
+            bool hasNestedTables = HasNativeNestedTables(table);
             bool preservesNestedTables = hasNestedTables &&
                 CanProjectNativeContainedTable(table, options, nativeDefaults, nativeFontMap, tableNestingDepth);
             if (hasNestedTables && !preservesNestedTables && options != null)

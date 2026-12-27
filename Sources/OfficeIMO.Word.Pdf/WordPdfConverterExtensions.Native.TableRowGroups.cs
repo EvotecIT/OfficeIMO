@@ -8,19 +8,23 @@ public static partial class WordPdfConverterExtensions {
     /// its position in place of those of the source table.
     /// </summary>
     private sealed class NativeTableRowGroup {
-        internal NativeTableRowGroup(WordTable table, IReadOnlyList<WordTableRow> rows, OfficeXmlNode frame) {
+        internal NativeTableRowGroup(WordTable table, IReadOnlyList<WordTableRow> rows, OfficeXmlNode frame, bool hasMergedRows, bool hasNestedTables) {
             Table = table.Node();
             Rows = rows;
             if (frame.Exists) {
                 Position = CreateNativeDetachedBodyElement(table.Document, "tblpPr");
                 SetNativeFrameTablePosition(Position, frame);
             }
-            if (Table.HasDescendant(WordXml.W, "vMerge")) RowSpans = MeasureRowSpans(rows);
+            HasNestedTables = hasNestedTables;
+            if (hasMergedRows) RowSpans = MeasureRowSpans(rows);
         }
 
         internal OfficeXmlNode Table { get; }
         internal IReadOnlyList<WordTableRow> Rows { get; }
         internal OfficeXmlNode Position { get; }
+
+        /// <summary>Whether the whole source table holds another one, read once for all its groups.</summary>
+        internal bool HasNestedTables { get; }
 
         /// <summary>The rows each cell of a merged column takes within the group; a merge cut by the group starts again in it.</summary>
         internal IReadOnlyDictionary<OfficeXmlNode, int>? RowSpans { get; }
@@ -52,6 +56,9 @@ public static partial class WordPdfConverterExtensions {
 
     private static NativeTableRowGroup? GetNativeTableRowGroup(WordTable table) =>
         ActiveNativeTableRowGroup.Value is { } group && group.Table == table.Node() ? group : null;
+
+    private static bool HasNativeNestedTables(WordTable table) =>
+        GetNativeTableRowGroup(table)?.HasNestedTables ?? table.Node().ModelDescendants("tbl").Any();
 
     /// <summary>The floating position of the table, or of the rows in use when their own paragraphs place them.</summary>
     private static OfficeXmlNode GetNativeTablePosition(WordTable table) {
@@ -90,10 +97,11 @@ public static partial class WordPdfConverterExtensions {
             return;
         }
 
+        bool hasMergedRows = table.Node().HasDescendant(WordXml.W, "vMerge"), hasNestedTables = HasNativeNestedTables(table);
         NativeTableRowGroup? outer = ActiveNativeTableRowGroup.Value;
         try {
             foreach (var group in groups) {
-                ActiveNativeTableRowGroup.Value = new NativeTableRowGroup(table, group.Rows, group.Frame);
+                ActiveNativeTableRowGroup.Value = new NativeTableRowGroup(table, group.Rows, group.Frame, hasMergedRows, hasNestedTables);
                 render();
             }
         } finally {

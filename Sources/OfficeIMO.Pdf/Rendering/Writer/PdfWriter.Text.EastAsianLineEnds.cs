@@ -49,12 +49,14 @@ internal static partial class PdfWriter {
             .Where(position => position > offset && position < word.Length).Select(position => position - offset).ToList();
         if (complete) ends.Add(text.Length);
 
-        // The widths of the text up to a place grow with it.
+        // The widths of the text up to a place grow with it, apart from the hyphen that only a line ending there shows.
         int low = 0, high = ends.Count;
         while (low < high) {
             int middle = (low + high) / 2;
-            if (Measure(ends[middle]).Width <= line.Available) low = middle + 1; else high = middle;
+            EastAsianText measured = Measure(ends[middle]);
+            if (measured.Width - measured.Hyphen <= line.Available) low = middle + 1; else high = middle;
         }
+        while (low > 0 && Measure(ends[low - 1]).Width > line.Available) low--;
         end = null;
         if (low == ends.Count) {
             if (complete) end = text.Length;
@@ -125,22 +127,25 @@ internal static partial class PdfWriter {
                 start += taken;
                 if (!last) continue;
                 // A line that ends at an optional hyphen shows it.
-                if (length < text.Length && piece.Length > 0 && piece[piece.Length - 1] == PdfTextLineBreakRules.OptionalHyphen)
-                    width += MeasureRichText("-", part.Font, part.NamedFont, part.FontSize, part.Baseline, options, part.FeatureSettings,
-                        part.HorizontalTextScaling, part.CharacterSpacing, part.TextDirection);
+                double hyphen = length < text.Length && piece.Length > 0 && piece[piece.Length - 1] == PdfTextLineBreakRules.OptionalHyphen
+                    ? MeasureHyphen(part, options) : 0D;
                 // A mark before spaces that take no room at the line end still ends the line.
                 char character = painted.Length > 0 ? painted[painted.Length - 1] : piece[piece.Length - 1];
                 bool compressedMark = fit.HasFlag(PdfPunctuationFit.Compresses) && IsCompressibleMark(character);
-                return new EastAsianText(width, compression, expansion, markSizes, compresses || line.Segments.Any(segment => Permits(segment, PdfPunctuationFit.Compresses)),
+                return new EastAsianText(width + hyphen, hyphen, compression, expansion, markSizes, compresses || line.Segments.Any(segment => Permits(segment, PdfPunctuationFit.Compresses)),
                     fit.HasFlag(PdfPunctuationFit.Hangs) && IsHangingMark(character), compressedMark, MarkCompression(part) * 2D,
                     parts.Take(index + 1).Concat(line.Segments).Any(segment => Permits(segment, PdfPunctuationFit.AnyAlignment)));
             }
         }
     }
 
-    /// <summary>The text of a word up to a place where a line can end.</summary>
-    private readonly record struct EastAsianText(double Width, double Compression, double Expansion, double MarkSizes, bool Compresses, bool Hangs,
+    /// <summary>The text of a word up to a place where a line can end. The width includes that of the hyphen the line shows there.</summary>
+    private readonly record struct EastAsianText(double Width, double Hyphen, double Compression, double Expansion, double MarkSizes, bool Compresses, bool Hangs,
         bool EndsWithCompressedMark, double EndSize, bool AnyAlignment);
+
+    private static double MeasureHyphen(RichSeg part, PdfCreateOptions options) =>
+        MeasureRichText("-", part.Font, part.NamedFont, part.FontSize, part.Baseline, options, part.FeatureSettings,
+            part.HorizontalTextScaling, part.CharacterSpacing, part.TextDirection);
 
     /// <summary>Drops the space between East Asian and Latin text where the line ends between the two.</summary>
     private static double DropEndingAutomaticGap(List<RichSeg> line, char next) {

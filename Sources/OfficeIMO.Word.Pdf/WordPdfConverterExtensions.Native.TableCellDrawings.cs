@@ -82,6 +82,18 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>The left margin the table style gives the cell's row, column or band.</summary>
     private static double? GetNativeConditionalCellLeftMargin(WordDocument document, OfficeXmlNode table, OfficeXmlNode cell, IReadOnlyList<OfficeXmlNode> styles) {
         if (!styles.Any(style => style.WElements("tblStylePr").Any(part => part.WChild("tcPr").WChild("tcMar").WChild("left").Exists))) return null;
+        NativeStyleLookupCache cache = GetNativeStyleLookupCache(document)!;
+        NativeTableRowGroup? group = ActiveNativeTableRowGroup.Value;
+        if (cache.ConditionalCellMargins is not { } margins || margins.Table != table || margins.Group != group)
+            cache.ConditionalCellMargins = margins = new NativeConditionalCellMargins(table, group, ReadNativeConditionalCellLeftMargins(document, table));
+        return margins.Left.TryGetValue(cell, out double left) ? left : null;
+    }
+
+    /// <summary>The left margins a table style gives the cells of the table read last, so its drawings do not lay it out again each.</summary>
+    private sealed record NativeConditionalCellMargins(OfficeXmlNode Table, NativeTableRowGroup? Group, Dictionary<OfficeXmlNode, double> Left);
+
+    private static Dictionary<OfficeXmlNode, double> ReadNativeConditionalCellLeftMargins(WordDocument document, OfficeXmlNode table) {
+        var left = new Dictionary<OfficeXmlNode, double>();
         WordTable view = document.ReadOnlyTableView(table);
         TableLayout layout = TableLayoutCache.GetLayout(view);
         var margins = new PdfCore.PdfTableStyle {
@@ -91,12 +103,12 @@ public static partial class WordPdfConverterExtensions {
         for (int row = 0; row < layout.Rows.Count; row++) {
             int column = GetNativeTableRowStartColumn(layout, row);
             foreach (WordTableCell candidate in layout.Rows[row]) {
-                if (candidate.Node() == cell)
-                    return margins.CellPaddings?.TryGetValue((row, column), out PdfCore.PdfCellPadding? padding) == true ? padding.Left?.ToPoints() : null;
+                if (margins.CellPaddings?.TryGetValue((row, column), out PdfCore.PdfCellPadding? padding) == true && padding.Left is { } value)
+                    left[candidate.Node()] = value.ToPoints();
                 if (!IsNativeHorizontalMergeContinuation(candidate)) column += GetNativeCellColumnSpan(candidate);
             }
         }
-        return null;
+        return left;
     }
 
     /// <summary>True when every one of these boxes of a body table's cell is placed at its anchor.</summary>
