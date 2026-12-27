@@ -679,6 +679,9 @@ internal static partial class OfficeMetafileSvgConverter {
         private void DrawImage(PlusImage image, PlusRectangle source, ImageFrame frame) {
             if (image.Picture != null) {
                 if (source.Width <= 0 || source.Height <= 0 || PlaceMarkup(frame) is not { } place) return;
+                // The inner picture adds its own levels to the ones around it. Checked before the picture is copied.
+                int nesting = image.PictureSize.Nesting + (place.Transform.Length == 0 ? 1 : 2);
+                if (!_canvas.HasRoomFor(nesting)) return;
                 // The definitions of the inner picture get names of their own.
                 string prefix = _canvas.NextPrefix();
                 string inner = image.Picture.Replace(" id=\"", " id=\"" + prefix).Replace("url(#", "url(#" + prefix);
@@ -687,10 +690,7 @@ internal static partial class OfficeMetafileSvgConverter {
                 double scale = image.PictureSize.Scale;
                 string element = "<svg" + place.Position + " viewBox=\"" + Number(source.X * scale) + " " + Number(source.Y * scale) + " " +
                     Number(source.Width * scale) + " " + Number(source.Height * scale) + "\"" + inner.Substring(attributes);
-                // The inner picture adds its own levels to the ones around it.
-                int nesting = image.PictureSize.Nesting + 1;
-                if (place.Transform.Length == 0) _canvas.AddElement(element, nesting);
-                else _canvas.AddElement("<g" + place.Transform + ">" + element + "</g>", nesting + 1);
+                _canvas.AddElement(place.Transform.Length == 0 ? element : "<g" + place.Transform + ">" + element + "</g>", nesting);
                 return;
             }
             if (image.Uri == null || source.Width <= 0 || source.Height <= 0) return;

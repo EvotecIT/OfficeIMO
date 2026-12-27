@@ -545,6 +545,16 @@ internal static partial class OfficeMetafileSvgConverter {
             }
         }
 
+        /// <summary>
+        /// Whether an inner picture still fits under the current clip. The SVG reader refuses the whole document for one
+        /// element that nests too deep. Everything else fits under the deepest clip.
+        /// </summary>
+        internal bool HasRoomFor(int nesting) {
+            if ((State.ClipIds == null ? 0 : State.ClipDepth) + nesting <= SvgReaderNestingDepth) return true;
+            Omit(NestedPicture);
+            return false;
+        }
+
         internal void AddElement(string element, int nesting = ElementNestingDepth) {
             if (Muted) return;
             Flush();
@@ -564,11 +574,6 @@ internal static partial class OfficeMetafileSvgConverter {
         }
 
         private void WriteElement(string element, string? clipIds, int depth, int nesting = ElementNestingDepth) {
-            if (depth + nesting > SvgReaderNestingDepth) {
-                // The SVG reader refuses the whole document for one element that nests too deep.
-                Omit(NestedPicture);
-                return;
-            }
             Nesting = Math.Max(Nesting, depth + nesting);
             // Each clip adds '<g clip-path="url(#' + id + ')">' and '</g>'; the ids and their separators make up the id string.
             Budget.SpendCharacters(element.Length + 1L + (clipIds == null ? 0 : clipIds.Length - (depth - 1) + depth * 26L));

@@ -112,10 +112,11 @@ public partial class DrawingTests {
     }
 
     [Theory]
-    [InlineData("stored path")]
-    [InlineData("pictures inside the picture")]
-    [InlineData("mask larger than its bitmaps")]
-    public void WorkThatASmallMetafileAsksForAgainAndAgainEndsWithAnOmission(string content) {
+    [InlineData("stored path", "size limit")]
+    [InlineData("pictures inside the picture", "size limit")]
+    [InlineData("picture under a deep clip", "picture inside the picture")]
+    [InlineData("mask larger than its bitmaps", "size limit")]
+    public void WorkThatASmallMetafileAsksForAgainAndAgainEndsWithAnOmission(string content, string omission) {
         var records = new List<byte[]> { EmfRecord(43, 10, 10, 90, 90) };      // RECTANGLE
         if (content == "stored path") {
             // One path of 50,000 points filled 20,000 times with a brush that shows nothing.
@@ -132,6 +133,19 @@ public partial class DrawingTests {
             byte[] image = PlusRecord(0x4008, 0x0500, Ints(unchecked((int)0xDBC01002), 2, 3, inner.Length).Concat(inner).ToArray());
             byte[] draw = PlusRecord(0x401A, 0, Ints(0, 2, Single(0), Single(0), Single(100), Single(100), Single(0), Single(0), Single(100), Single(100)));
             records = new List<byte[]> { PlusComment(Enumerable.Repeat(image.Concat(draw), 9).SelectMany(part => part).ToArray()) };
+        } else if (content == "picture under a deep clip") {
+            // A picture of 20,000 shapes drawn 50,000 times where it nests too deep to be written.
+            byte[] inner = BuildEmf(100, 100, Enumerable.Range(0, 20_000).Select(index => EmfRecord(43, index % 50, 10, 90, 90)).ToList());
+            var plus = new List<byte>(BlueRectangle(0, 0, 100, 100));
+            for (int index = 0; index < 62; index++) {
+                // SetClipPath with a different triangle each time, combined with the clip before.
+                plus.AddRange(PlusRecord(0x4008, 0x0301, Ints(unchecked((int)0xDBC01002), 3, 0x4000, 0, 100, index | 100 << 16, 0x00810100)));
+                plus.AddRange(PlusRecord(0x4033, 0x0101));
+            }
+            plus.AddRange(PlusRecord(0x4008, 0x0500, Ints(unchecked((int)0xDBC01002), 2, 3, inner.Length).Concat(inner).ToArray()));
+            byte[] draw = PlusRecord(0x401A, 0, Ints(0, 2, Single(0), Single(0), Single(100), Single(100), Single(0), Single(0), Single(100), Single(100)));
+            for (int index = 0; index < 50_000; index++) plus.AddRange(draw);
+            records = new List<byte[]> { PlusComment(plus.ToArray()) };
         } else {
             for (int index = 0; index < 8; index++) records.Add(OversizedBitmapRecord());
             records.Add(Mask(7000, 1, 0x008800C6));                            // SRCAND
@@ -140,7 +154,7 @@ public partial class DrawingTests {
 
         Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out _, out string? omitted, CancellationToken.None));
 
-        Assert.Contains("size limit", omitted);
+        Assert.Contains(omission, omitted);
 
         static byte[] Mask(int width, int height, int operation) {
             byte[] record = StretchDibRecord(10, 10, 50, 50, new byte[(width * 3 + 3) / 4 * 4 * height]);
