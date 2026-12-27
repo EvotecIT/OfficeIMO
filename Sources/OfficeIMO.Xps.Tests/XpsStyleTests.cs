@@ -93,6 +93,17 @@ public sealed class XpsStyleTests {
         Assert.Equal("\U0001F600", Assert.Single(page.ToSvg().TextSpans).Text);
     }
 
+    [Fact]
+    public void AVariationSelectorInTheClusterKeepsTheGlyphOfTheCharacter() {
+        double[] Drawn(string text, string indices) {
+            var page = Create("None").Pages[0]; var markup = page.GetMarkup(); var glyphs = markup.Elements().Single();
+            glyphs.SetAttributeValue("UnicodeString", text); glyphs.SetAttributeValue("Indices", indices); page.ReplaceMarkup(markup);
+            return Points(page);
+        }
+
+        Assert.Equal(Drawn("\U0001F600", "(2:1)"), Drawn("\U0001F600\uFE0F", "(3:1)"));
+    }
+
     private static XpsDocument Create(string simulation, bool sideways = false, bool rtl = false, XpsFormat format = XpsFormat.OpenXps) {
         var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); string font = doc.AddFont(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "RobotoFlex.ttf")));
         var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(300), global::OfficeIMO.OfficeLength.Pixels(180))).AddText("II", font, OfficeLength.Pixels(100), OfficeLength.Pixels(rtl ? 250 : 30), OfficeLength.Pixels(120)).Page;

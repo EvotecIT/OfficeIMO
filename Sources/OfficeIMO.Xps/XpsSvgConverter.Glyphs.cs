@@ -78,7 +78,8 @@ internal sealed partial class XpsSvgConverter {
                 else {
                     if (glyphCount != 1 || textIndex >= text.Length) throw new InvalidDataException("Glyph ID or Unicode mapping required.");
                     // Half of a surrogate pair stands for no character and shows as the replacement character.
-                    int scalar = codeUnits != 2 && char.IsSurrogate(text[textIndex]) ? 0xFFFD : char.ConvertToUtf32(text, textIndex);
+                    bool wholePair = codeUnits >= 2 && char.IsSurrogatePair(text, textIndex);
+                    int scalar = !wholePair && char.IsSurrogate(text[textIndex]) ? 0xFFFD : char.ConvertToUtf32(text, textIndex);
                     _ = font.TryGetGlyphMetrics(scalar, out glyph, out _);
                 }
                 if ((uint)glyph >= (uint)font.GlyphCount) throw new InvalidDataException("XPS glyph index is outside the font.");

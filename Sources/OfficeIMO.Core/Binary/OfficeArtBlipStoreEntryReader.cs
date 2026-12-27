@@ -452,7 +452,11 @@ internal static class OfficeArtBlipStoreEntryReader {
             if (_rejected.TryGetValue(key, out var rejected) && maximumBytes <= rejected.MaxBytes) return rejected.Result;
             BlipReadResult result = ReadBlip(source, offset, effectiveBoundary, OfficeArtBlipStorage.Delayed, maximumBytes, PayloadHashes);
             if (result.WasImageRejectedBySizeLimit) _rejected[key] = (maximumBytes, result);
-            else _results[key] = (Math.Max(result.ImageBytes?.Length ?? 0, DeclaredImageBytes(source, offset + 8, result)), result);
+            else {
+                // A bitmap that is not decoded is cheap to read again, and its size decides first.
+                bool failedBitmap = result.RecordType == 0xF01F && result.ImageBytes is not { Length: > 0 };
+                _results[key] = (failedBitmap ? maximumBytes : Math.Max(result.ImageBytes?.Length ?? 0, DeclaredImageBytes(source, offset + 8, result)), result);
+            }
             return result;
         }
     }

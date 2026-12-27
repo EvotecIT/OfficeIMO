@@ -251,6 +251,11 @@ public sealed class DrawingOfficeArtBlipTests {
         var vectorCache = new OfficeArtBlipStoreEntryReader.DelayedBlipReadCache(vector);
         Assert.Equal(4, vectorCache.Read(vector, 0, vector.Length, 200).ImageBytes!.Length);
         Assert.True(vectorCache.Read(vector, 0, vector.Length, 199).WasImageRejectedBySizeLimit);
+
+        byte[] bitmap = BuildBlipRecord(0x07A8, 0xF01F, new byte[27]);
+        var bitmapCache = new OfficeArtBlipStoreEntryReader.DelayedBlipReadCache(bitmap);
+        Assert.False(bitmapCache.Read(bitmap, 0, bitmap.Length, 100).WasImageRejectedBySizeLimit);
+        Assert.True(bitmapCache.Read(bitmap, 0, bitmap.Length, 40).WasImageRejectedBySizeLimit);
     }
 
     [Fact]
