@@ -201,8 +201,7 @@ public static partial class ExcelOdsConverterExtensions {
         HashSet<string> convertedStyles) {
         foreach (KeyValuePair<string, List<string>> entry in targets) {
             if (limits.Contains(entry.Key) || entry.Value.Count == 0) continue;
-            // Excel inserts each new rule before existing rules on the sheet.
-            foreach (OdsConditionalStylePlan plan in plans[entry.Key]!.Reverse()) {
+            foreach (OdsConditionalStylePlan plan in plans[entry.Key]!) {
                 sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                     Source = ExcelConditionalFormattingSource.Standard,
                     Range = string.Join(" ", entry.Value),

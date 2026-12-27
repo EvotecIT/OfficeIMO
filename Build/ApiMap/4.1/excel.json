@@ -18,6 +18,17 @@
         "ExcelExecutionPolicy.WorksheetValidation"
       ],
       "replacement": "It had no effect in the released packages, only in debug builds of OfficeIMO. Delete the assignment; `WorksheetValidation` controls the worksheet checks."
+    },
+    {
+      "id": "excel-conditional-rule-default-priority",
+      "title": "Conditional formatting rules without a priority apply in the order they are added",
+      "action": "behavior",
+      "replacement": "A rule added without a priority now applies after the existing rules of the sheet, in the saved file too. In a new workbook the rule added last used to win after saving. Where rules overlap and the last one should win, add it first, pass `priority: 1` and later numbers to the others, or call `ReorderConditionalFormattingRules` with the rules in the order you want.",
+      "example": {
+        "language": "csharp",
+        "before": "var rules = sheet.Range(\"A1:A10\").ConditionalFormat();\nrules.Formula(\"A1>1\", OfficeColor.Yellow);\nrules.Formula(\"A1>5\", OfficeColor.Red); // won after saving",
+        "after": "var rules = sheet.Range(\"A1:A10\").ConditionalFormat();\nrules.Formula(\"A1>5\", OfficeColor.Red); // wins\nrules.Formula(\"A1>1\", OfficeColor.Yellow);"
+      }
     }
   ]
 }

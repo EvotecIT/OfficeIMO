@@ -6,7 +6,6 @@ using OfficeIMO.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private int _nextConditionalFormattingPriority;
 
         internal bool HasConditionalFormatting => ReadConditionalFormattingOwners().Any();
 
@@ -220,16 +219,49 @@ namespace OfficeIMO.Excel {
             return string.IsNullOrEmpty(code) ? null : (id, code!);
         }
 
-        private static int NormalizeConditionalFormattingPriority(OfficeXmlNode rule) {
+        /// <summary>The place of a rule in the order. Rules without a usable priority come after every stored one.</summary>
+        private static long NormalizeConditionalFormattingPriority(OfficeXmlNode rule) {
             int priority = rule.Int32Attribute("priority") ?? 0;
-            return priority <= 0 ? int.MaxValue : priority;
+            return priority <= 0 ? long.MaxValue : priority;
+        }
+
+        /// <summary>
+        /// Gives rules with a missing, invalid or repeated priority one of their own, without changing the order in which the
+        /// worksheet's ordinary and Office 2010 rules apply. Rules without a usable priority come last. When no higher priority is
+        /// left for them, all rules are numbered again in that order. The result says whether a rule changed.
+        /// </summary>
+        private bool RepairConditionalFormattingPriorities(bool renumber = false) {
+            // An Office 2010 data bar without a priority only adds settings to the ordinary rule that names its id.
+            OfficeXmlNode[] rules = EnumerateAttachedConditionalFormattingRules()
+                .Where(static rule => rule.HasAttribute("priority") || !rule.Is(Spreadsheet2010Namespace, "cfRule") || rule.Attribute("type") != "dataBar")
+                .OrderBy(NormalizeConditionalFormattingPriority)
+                .ToArray();
+            var priorities = new int[rules.Length];
+            int last = 0;
+            for (int index = 0; index < rules.Length; index++) {
+                int priority = rules[index].Int32Attribute("priority") ?? 0;
+                if (priority <= last) {
+                    renumber |= last == int.MaxValue;
+                    priority = renumber ? last : last + 1;
+                }
+                priorities[index] = last = priority;
+            }
+            bool changed = false;
+            for (int index = 0; index < rules.Length; index++) {
+                int priority = renumber ? index + 1 : priorities[index];
+                if (rules[index].Int32Attribute("priority") == priority) continue;
+                rules[index].SetInt32Attribute("priority", priority);
+                changed = true;
+            }
+            Persistence.LastConditionalFormattingPriority = 0;
+            return changed;
         }
 
         private readonly struct ConditionalFormattingCandidate {
             internal ConditionalFormattingCandidate(
                 OfficeXmlNode rule,
                 string range,
-                int priority,
+                long priority,
                 long order) {
                 Rule = rule;
                 Range = range;
@@ -239,7 +271,7 @@ namespace OfficeIMO.Excel {
 
             internal OfficeXmlNode Rule { get; }
             internal string Range { get; }
-            internal int Priority { get; }
+            internal long Priority { get; }
             internal long Order { get; }
         }
 
@@ -531,12 +563,12 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal void SetConditionalFormattingRuleDifferentialFormatId(string range, int? priority, ExcelConditionalFormatType type, uint differentialFormatId) {
+        internal void SetConditionalFormattingRuleDifferentialFormatId(string range, int priority, ExcelConditionalFormatType type, uint differentialFormatId) {
             OfficeXmlNode rule = SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "conditionalFormatting")
                 .Where(owner => owner.Attribute("sqref") == range)
                 .SelectMany(owner => ReadConditionalRuleChildren(owner, extended: false))
                 .Where(rule => rule.Attribute("type") == type.ToOpenXmlToken())
-                .LastOrDefault(rule => !priority.HasValue || rule.Int32Attribute("priority") == priority.Value);
+                .LastOrDefault(rule => rule.Int32Attribute("priority") == priority);
             if (rule.Exists) rule.SetUInt32Attribute("dxfId", differentialFormatId);
         }
 
@@ -597,7 +629,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (changed) {
-                _nextConditionalFormattingPriority = 0;
+                Persistence.LastConditionalFormattingPriority = 0;
             }
         }
 
@@ -628,15 +660,27 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        private int TakeConditionalFormattingPriority(int? priority) {
+            if (priority is not > 0) return GetNextConditionalFormattingPriority();
+            int given = priority.Value;
+            // The next rule without a priority still has to follow this one.
+            if (given > Persistence.LastConditionalFormattingPriority) Persistence.LastConditionalFormattingPriority = 0;
+            return given;
+        }
+
         private int GetNextConditionalFormattingPriority() {
-            if (_nextConditionalFormattingPriority > 0) return _nextConditionalFormattingPriority++;
-            int priority = 1;
-            foreach (OfficeXmlNode rule in EnumerateAttachedConditionalFormattingRules()) {
-                int value = rule.Int32Attribute("priority") ?? 0;
-                if (value >= priority) priority = value + 1;
+            if (Persistence.LastConditionalFormattingPriority is > 0 and < int.MaxValue) return ++Persistence.LastConditionalFormattingPriority;
+            // Rules without a usable priority apply last, so they need their numbers before the new rule gets the next one.
+            RepairConditionalFormattingPriorities();
+            int highest = ReadHighestPriority();
+            if (highest == int.MaxValue) {
+                RepairConditionalFormattingPriorities(renumber: true);
+                highest = ReadHighestPriority();
             }
-            _nextConditionalFormattingPriority = priority + 1;
-            return priority;
+            return Persistence.LastConditionalFormattingPriority = highest + 1;
+
+            int ReadHighestPriority() => EnumerateAttachedConditionalFormattingRules()
+                .Select(static rule => rule.Int32Attribute("priority") ?? 0).DefaultIfEmpty(0).Max();
         }
 
         private static ReferenceListEnumerable SplitReferenceList(string referenceList) {
