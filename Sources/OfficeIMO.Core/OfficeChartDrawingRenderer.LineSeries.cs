@@ -30,6 +30,7 @@ public static partial class OfficeChartDrawingRenderer {
         IReadOnlyList<OfficeSeries> series = snapshot.Data.Series;
         bool clipPlot = HasExplicitValueBounds(layout, axisGroup, IsBarChart(snapshot.ChartType));
         var plotBounds = new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight);
+        int first = drawing.Elements.Count;
         OfficeDrawing geometry = clipPlot ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         OfficeDrawing labels = clipPlot ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         // Drop lines go under the lines and up/down bars over them, but their ends are only known once all lines are stacked.
@@ -108,6 +109,9 @@ public static partial class OfficeChartDrawingRenderer {
                     lineJoin = OfficeStrokeLineJoin.Round;
                 }
                 ClipToDateLimits(ref outlinePoints, ref outlinePlotted, plotLeft, plotWidth, layout, currentSeries.LineDetails?.Smooth == true);
+                // One shadow follows the whole line.
+                if (currentSeries.SeriesStyle?.Effects?.Shadow != null) lineJoin ??= OfficeStrokeLineJoin.Round;
+                int lineStart = geometry.Elements.Count;
                 if (lineJoin is OfficeStrokeLineJoin join) {
                     AddJoinedSeriesOutline(geometry, outlinePoints, currentSeries.SeriesStyle?.OutlineColor ?? color,
                         strokeWidth, dashStyle, join, outlinePlotted, plotBounds: clipPlot ? plotBounds : null,
@@ -132,6 +136,7 @@ public static partial class OfficeChartDrawingRenderer {
                         AddShape(geometry, segment, minX, minY, null, currentSeries.SeriesStyle?.OutlineColor ?? color, currentSeries.SeriesStyle?.OutlineWidth?.ToPoints() ?? strokeWidth, dashStyle);
                     }
                 }
+                AddSeriesShadow(geometry, lineStart, currentSeries.SeriesStyle);
             }
 
             for (int i = 0; i < categories.Count; i++) {
@@ -196,6 +201,8 @@ public static partial class OfficeChartDrawingRenderer {
             if (!clipPlot) drawing.AddDrawing(labels, 0D, 0D);
         }
         if (clipPlot) AddClippedPlotGeometry(drawing, geometry, labels, plotBounds);
+        // The shadows of a group fall on the groups drawn before it.
+        else MoveShadowsBelow(drawing, first, plotBounds);
     }
 
 }

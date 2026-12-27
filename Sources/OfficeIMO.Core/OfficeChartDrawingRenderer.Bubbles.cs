@@ -62,7 +62,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     // Office keys a bubble series by a small bubble.
     private static void AddBubbleKey(OfficeDrawing drawing, double left, double centerY, double size, OfficeColor color, OfficeChartPointStyle? style) =>
-        AddStyledPointShape(drawing, OfficeShape.Ellipse(size, size), left, centerY - size / 2D, color, style, null, 0D);
+        AddStyledPointShape(drawing, OfficeShape.Ellipse(size, size), left, centerY - size / 2D, color, style?.WithoutShadow(), null, 0D);
 
     private static double GetMaximumBubbleDiameter(double plotWidth,
         double plotHeight, double bubbleScalePercent) {

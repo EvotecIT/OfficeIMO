@@ -50,6 +50,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (spherical && fill.HasValue && baseShape.FillGradient == null && style?.Hatch == null) baseShape.FillRadialGradient = CreateSphereGradient(fill.Value);
         AddShape(drawing, baseShape, x, y, fill, style?.Hatch == null ? outline : null,
             style?.Hatch == null && outline.HasValue ? width : 0);
+        AddShapeEffects(drawing, drawing.Elements.Count - 1, style);
         if (style?.Hatch is OfficeChartHatchPattern hatch && shape.Width > 0 && shape.Height > 0) {
             OfficeClipPath clip;
             if (shape.Kind == OfficeShapeKind.Ellipse) {
@@ -76,12 +77,16 @@ public static partial class OfficeChartDrawingRenderer {
         double outlineWidth = pointStyle?.OutlineWidth?.ToPoints() ?? defaultWidth;
         if (pointStyle?.ShowOutline != false && (pointStyle?.ShowOutline == true || pointStyle?.OutlineWidth?.ToPoints() != null) && !outline.HasValue) outline = OfficeColor.Black;
         if (outline.HasValue && outlineWidth <= 0 && (pointStyle?.ShowOutline == true || pointStyle?.OutlineColor != null)) outlineWidth = 0.75;
+        // A polygon without an area adds no shape.
+        int start = drawing.Elements.Count;
         if (pointStyle?.Hatch == null) {
             AddPolygonShape(drawing, points, fill, outline, outline.HasValue ? outlineWidth : 0,
                 strokeLineJoin: pointStyle?.OutlineJoin, fillStyle: pointStyle);
+            AddShapeEffects(drawing, start, pointStyle);
             return;
         }
         AddPolygonShape(drawing, points, fill, null, 0);
+        AddShapeEffects(drawing, start, pointStyle);
         if (pointStyle?.Hatch is OfficeChartHatchPattern hatch) {
             AddPointHatch(drawing, points, hatch, pointStyle.HatchColor!.Value);
         }
@@ -116,7 +121,7 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
         AddStyledPointPolygon(drawing, new[] { new OfficePoint(x, y), new OfficePoint(x + size, y),
-            new OfficePoint(x + size, y + size), new OfficePoint(x, y + size) }, color, style,
+            new OfficePoint(x + size, y + size), new OfficePoint(x, y + size) }, color, style.WithoutShadow(),
             OfficeColor.White, 0.5D);
     }
 
