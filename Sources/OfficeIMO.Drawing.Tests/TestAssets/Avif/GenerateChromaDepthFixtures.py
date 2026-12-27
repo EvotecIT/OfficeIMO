@@ -2,14 +2,24 @@
 
 Needs PyAV (15.1.0 was used), whose wheels carry libaom and dav1d, and NumPy. The pictures are drawn here and encoded
 with libaom. The expected planes come from dav1d and must equal those of libaom's own decoder.
-Run: python GenerateChromaDepthFixtures.py
+Run: python GenerateChromaDepthFixtures.py [path of the libaom library]
 """
-import base64, ctypes as C, glob, gzip, json, os, pathlib, struct
+import base64, ctypes as C, gzip, json, pathlib, struct, sys
 import av, numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
 FILES = HERE.parents[2] / 'OfficeIMO.TestAssets/Documents/Html/Qualification/AvifChromaDepth'
-AOM = C.CDLL(glob.glob(os.path.dirname(av.__file__) + '/.dylibs/libaom*')[0])
+
+
+def libaom():
+    if len(sys.argv) > 1: return sys.argv[1]
+    package = pathlib.Path(av.__file__).resolve().parent  # Wheels keep it in av/.dylibs (macOS) or av.libs (Linux, Windows).
+    found = [f for folder in (package / '.dylibs', package.parent / 'av.libs') for f in sorted(folder.glob('libaom*'))]
+    if not found: sys.exit('libaom was not found next to PyAV. Pass the path of the library as the first argument.')
+    return str(found[0])
+
+
+AOM = C.CDLL(libaom())
 AOM.aom_codec_av1_cx.restype = AOM.aom_img_alloc.restype = AOM.aom_codec_get_cx_data.restype = C.c_void_p
 
 
