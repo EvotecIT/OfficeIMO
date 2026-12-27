@@ -137,20 +137,23 @@ public sealed class ExcelChartDataSourceIntegrityTests {
         Assert.Equal(expected ?? "x,y,z", string.Join(",", snapshot!.Data.Categories));
     }
 
-    // The cells of a pivot table end with a total, which its chart leaves out of its stored points. Without stored points only the cells are left.
+    // The cells of a pivot table end with a total, which its chart leaves out of its stored points. Only the names of the first series
+    // are read. Without stored points only the cells are left.
     [Theory]
-    [InlineData(true, "North,South")]
-    [InlineData(false, "North,South,Grand Total")]
-    public void PivotChartPlotsItsStoredPoints(bool stored, string expected) {
+    [InlineData("all", "North,South")]
+    [InlineData("not the names of the second series", "North,South")]
+    [InlineData("none", "North,South,Grand Total")]
+    public void PivotChartPlotsItsStoredPoints(string stored, string expected) {
         using ExcelDocument original = ExcelDocument.Create();
         original.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North", "South", "Grand Total" },
-            new[] { new OfficeSeries("Sum", new[] { 1d, 2d, 3d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
+            new[] { new OfficeSeries("Sum", new[] { 1d, 2d, 3d }), new OfficeSeries("Count", new[] { 1d, 2d, 3d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
         using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(original, package => {
             var part = ChartPart(package.WorkbookPart!);
             part.ChartSpace.InsertBefore(new C.PivotSource(new C.PivotTableName { Text = "[Book.xlsx]Summary!PivotTable1" }, new C.FormatId { Val = 0U }), part.ChartSpace.GetFirstChild<C.Chart>());
             foreach (OpenXmlElement cache in part.ChartSpace.Descendants().Where(item => item.LocalName is "strCache" or "numCache").ToArray()) {
                 if (cache.Ancestors<C.SeriesText>().Any()) continue;
-                if (!stored) {
+                if (stored == "none" || stored != "all" && cache.Ancestors<C.CategoryAxisData>().Any() &&
+                        cache.Ancestors<C.BarChartSeries>().Single().Index!.Val!.Value == 1U) {
                     cache.Remove();
                     continue;
                 }
@@ -162,7 +165,7 @@ public sealed class ExcelChartDataSourceIntegrityTests {
 
         Assert.True(document.Sheets[0].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
         Assert.Equal(expected, string.Join(",", snapshot!.Data.Categories));
-        Assert.Equal(Enumerable.Range(1, snapshot.Data.Categories.Count).Select(value => (double)value), snapshot.Data.Series.Single().Values);
+        Assert.All(snapshot.Data.Series, series => Assert.Equal(Enumerable.Range(1, snapshot.Data.Categories.Count).Select(value => (double)value), series.Values));
     }
 
     // Excel stores these on every chart it creates, and none of them changes what is drawn.

@@ -473,11 +473,17 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Whether a chart draws the stored points of a pivot table. One that was written without them reads its cells.</summary>
-        internal static bool UsesPivotPoints(ExcelPartRef chartPart) => chartPart.Root.Child(C, "pivotSource").Exists &&
-            !chartPart.Root.Child(C, "chart").Child(C, "plotArea").Descendants(C, "ser")
-                .SelectMany(series => new[] { series.Child(C, "cat"), series.Child(C, "val") })
-                .Any(source => source.Child(C, "numRef").Exists && source.Child(C, "numRef").Child(C, "numCache").IsNone ||
-                    source.Child(C, "strRef").Exists && source.Child(C, "strRef").Child(C, "strCache").IsNone);
+        internal static bool UsesPivotPoints(ExcelPartRef chartPart) {
+            if (chartPart.Root.Child(C, "pivotSource").IsNone) return false;
+            IReadOnlyList<OfficeXmlNode> seriesList = GetChartSeries(chartPart.Root.Child(C, "chart").Child(C, "plotArea"));
+            // Only the names of one series are read, so the others may lack theirs.
+            return seriesList.Count == 0 || !LacksPoints(FindCategorySeries(seriesList).Child(C, "cat")) &&
+                !seriesList.Any(series => LacksPoints(series.Child(C, "val")));
+
+            static bool LacksPoints(OfficeXmlNode source) =>
+                source.Child(C, "numRef").Exists && source.Child(C, "numRef").Child(C, "numCache").IsNone ||
+                source.Child(C, "strRef").Exists && source.Child(C, "strRef").Child(C, "strCache").IsNone;
+        }
 
         private static bool HasCategorySource(OfficeXmlNode series) => series.Child(C, IsScatterSeries(series) ? "xVal" : "cat").Exists;
 
