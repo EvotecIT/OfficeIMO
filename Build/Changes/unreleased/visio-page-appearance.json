@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4967,
   "packages": [
     "OfficeIMO.Visio",
     "OfficeIMO.Visio.Pdf",
