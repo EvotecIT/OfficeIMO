@@ -265,10 +265,8 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
-    [Theory]
-    [InlineData("displayUnits")]
-    [InlineData("deleted")]
-    public void SecondaryValueAxis_UnsupportedProjectionPreservesNativeUpdates(string setting) {
+    [Fact]
+    public void SecondaryValueAxis_UnsupportedProjectionPreservesNativeUpdates() {
         using var presentation = PowerPointDocument.Create();
         var slide = presentation.AddSlide();
         var data = new OfficeChartData(new[] { "A" }, new[] {
@@ -283,8 +281,7 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
         var secondary = markup.Descendants<C.ValueAxis>()
             .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
-        if (setting == "deleted") secondary.AddChild(new C.Delete { Val = true }, true);
-        else secondary.AddChild(new C.DisplayUnits(new C.BuiltInUnit { Val = C.BuiltInUnitValues.Thousands }), true);
+        secondary.AddChild(new C.DisplayUnits(new C.BuiltInUnit { Val = C.BuiltInUnitValues.Thousands }), true);
         string Appearance(C.ValueAxis axis) {
             var copy = (C.ValueAxis)axis.CloneNode(true);
             copy.RemoveAllChildren<C.AxisId>();

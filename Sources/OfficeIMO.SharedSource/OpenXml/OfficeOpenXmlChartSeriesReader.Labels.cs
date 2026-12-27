@@ -8,23 +8,34 @@ namespace OfficeIMO.OpenXml.Internal;
 internal static partial class OfficeOpenXmlChartSeriesReader {
     internal sealed class LabelLayout {
         internal bool Values, Categories, SeriesNames, Percentages, LeaderLines;
-        /// <summary>Label parts the renderer leaves out; checked once every override has applied.</summary>
-        internal bool LegendKeys, BubbleSizes, RangeText;
-        /// <summary>Sizes and legend keys in the labels of a bubble chart, which are drawn.</summary>
-        internal bool Sizes, Keys;
+        /// <summary>Bubble sizes outside bubble charts, which are left out; checked once every override has applied.</summary>
+        internal bool BubbleSizes;
+        /// <summary>Sizes in the labels of a bubble chart, which are drawn.</summary>
+        internal bool Sizes;
+        internal bool Keys;
+        /// <summary>Whether a legend key alone makes a label, which it does not in a bubble chart.</summary>
+        internal bool KeysAlone;
+        /// <summary>Whether the labels show the text of cells, and those texts by drawn point where the series stores them.</summary>
+        internal bool RangeText;
+        internal IReadOnlyDictionary<int, string>? CellTexts;
         internal double? FontSize;
         internal string? FontFamily;
         internal OfficeFontStyle? FontStyle;
         internal OfficeColor? TextColor;
-        /// <summary>The box of a bubble label.</summary>
+        /// <summary>The box of a label.</summary>
         internal OfficeColor? Fill, Border;
         internal double? BorderWidth;
         internal OfficeStrokeDashStyle? BorderDash;
-        /// <summary>The own text of a bubble label.</summary>
-        internal string? Text;
-        /// <summary>How far a bubble label is moved, as parts of the chart's size.</summary>
+        /// <summary>The text typed into a label, with its fields.</summary>
+        internal IReadOnlyList<OfficeChartLabelRun>? Text;
+        /// <summary>How far a label is moved, as parts of the chart's size.</summary>
         internal double MovedRight, MovedDown;
-        internal bool Visible => Values || Categories || SeriesNames || Percentages || Sizes || !string.IsNullOrWhiteSpace(Text);
+        /// <summary>The own size of a label, as parts of the chart's size.</summary>
+        internal double? Width, Height;
+        internal OfficeChartLeaderLine? LeaderLine;
+        internal bool ShowsCellText => RangeText && CellTexts != null;
+        internal bool Visible => Values || Categories || SeriesNames || Percentages || Sizes || Keys && KeysAlone || ShowsCellText ||
+            Text != null && Text.Any(run => run.Field != OfficeChartLabelField.None || !string.IsNullOrWhiteSpace(run.Text));
         internal string? Separator;
         /// <summary>The number format of the values or percentages; null follows the plotted cells.</summary>
         internal string? NumberFormat;
@@ -35,7 +46,7 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         internal Dictionary<uint, HashSet<int>>? HiddenPoints;
         /// <summary>Points (by native series <c>c:idx</c>) labelled although their series is not.</summary>
         internal Dictionary<uint, HashSet<int>>? LabeledPoints;
-        /// <summary>Bubble labels (by native series <c>c:idx</c> and point, null for the whole series) with other settings than these.</summary>
+        /// <summary>Labels (by native series <c>c:idx</c> and point, null for the whole series) with other settings than these.</summary>
         internal Dictionary<(uint Series, int? Point), LabelLayout>? Overrides;
         internal bool SameAs(LabelLayout other) => Values == other.Values && Categories == other.Categories &&
             SeriesNames == other.SeriesNames && Percentages == other.Percentages && Sizes == other.Sizes && Separator == other.Separator &&
@@ -45,7 +56,19 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
             FontStyle == other.FontStyle && Nullable.Equals(TextColor, other.TextColor) &&
             Keys == other.Keys && Nullable.Equals(Fill, other.Fill) && Nullable.Equals(Border, other.Border) &&
             BorderWidth == other.BorderWidth && BorderDash == other.BorderDash &&
-            Text == other.Text && MovedRight == other.MovedRight && MovedDown == other.MovedDown;
+            ReferenceEquals(Text, other.Text) && MovedRight == other.MovedRight && MovedDown == other.MovedDown &&
+            Width == other.Width && Height == other.Height && Equals(LeaderLine, other.LeaderLine) &&
+            ShowsCellText == other.ShowsCellText && ReferenceEquals(CellTexts, other.CellTexts);
+
+        /// <summary>Whether the layout of the whole chart has no place for one of these settings.</summary>
+        internal bool NeedsOverride => ShowsCellText || LeaderLine != null;
+
+        internal LabelLayout WithCellTexts(IReadOnlyDictionary<int, string>? texts) {
+            if (ReferenceEquals(CellTexts, texts)) return this;
+            var copy = (LabelLayout)MemberwiseClone();
+            copy.CellTexts = texts;
+            return copy;
+        }
 
         /// <summary>Adds these labels to a layout that holds the text settings of the chart.</summary>
         internal OfficeChartLayout ApplyTo(OfficeChartLayout layout, IReadOnlyList<uint> sourceIndexes) {
@@ -73,8 +96,10 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         internal OfficeChartStyle ApplyTo(OfficeChartStyle style) => CreateSettings(OfficeChartLayout.Default).ApplyTo(style);
 
         private OfficeChartLabelSettings CreateSettings(OfficeChartLayout chart) => new() {
-            Values = Values, Categories = Categories, SeriesNames = SeriesNames, Sizes = Sizes, LegendKeys = Keys,
-            Separator = Separator, NumberFormat = NumberFormat, Position = Position,
+            Values = Values, Percentages = Percentages, Categories = Categories, SeriesNames = SeriesNames, Sizes = Sizes, LegendKeys = Keys,
+            ShowCellText = ShowsCellText, CellTexts = CellTexts, LeaderLines = LeaderLines, LeaderLine = LeaderLine, Width = Width, Height = Height,
+            // Office puts a percentage below the category name unless the value or a stored separator joins them.
+            Separator = Separator ?? (Categories && Percentages && !Values ? "\n" : null), NumberFormat = NumberFormat, Position = Position,
             FontSize = OfficeChartValues.Points(FontSize) ?? chart.DataLabelFontSize,
             FontFamily = FontFamily ?? chart.DataLabelFontFamily,
             FontStyle = FontStyle ?? chart.DataLabelFontStyle,
@@ -106,8 +131,8 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
     /// <summary>
     /// Reads the data labels of every chart group into one shared label layout. Series-level labels
     /// override their group's settings element by element; per-point labels that only delete or repeat
-    /// the series label are kept as point selections. Bubble charts keep the settings of each series and point. Points whose cells <paramref name="visibility"/> hides have no
-    /// say in the labels, and the labels of the others follow them to their drawn positions.
+    /// the series label are kept as point selections, and other settings of a series or point as overrides. Points whose cells
+    /// <paramref name="visibility"/> hides have no say in the labels, and the labels of the others follow them to their drawn positions.
     /// </summary>
     internal static LabelLayout ReadLabels(OfficeXmlNode chart, OfficeXmlNode scheme = default, SourceVisibility? visibility = null) {
         LabelLayout? selected = null;
@@ -116,22 +141,15 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         var labeledPoints = new Dictionary<uint, HashSet<int>>();
         var overrides = new Dictionary<(uint Series, int? Point), LabelLayout>();
         bool everySeriesLabeled = true;
-        void Select(LabelLayout layout, bool radial, bool independent) {
-            Qualify(layout, radial);
-            if (selected == null) selected = layout;
-            else if (!independent && !selected.SameAs(layout))
-                OfficeOpenXmlChartFidelityScope.Approximate("Different label layouts across chart layers cannot be projected together.",
-                    "Data labels with different settings per series are drawn with the first labelled series' settings.");
+        void Select(LabelLayout layout) {
+            QualifyLeftOutParts(layout);
+            selected ??= layout;
         }
         foreach (OfficeXmlNode layer in chart.Child(NsC, "plotArea").Children()) {
             if (!layer.LocalName.EndsWith("Chart", StringComparison.Ordinal)) continue;
             bool radial = IsPieSeriesGroup(layer);
             bool bubble = layer.IsChart("bubbleChart");
-            if (bubble && !HasEnabledBubbleDataLabels(layer)) {
-                if (layer.ContentDescendants(NsC, "dLbls").Any(labels => ReadRangeTextFlag(labels) == true))
-                    OfficeOpenXmlChartFidelityScope.Record(RangeTextLeftOut);
-                continue;
-            }
+            if (bubble && !HasEnabledBubbleDataLabels(layer) && !layer.ContentDescendants(NsC, "dLbls").Any(labels => ReadRangeTextFlag(labels) == true)) continue;
             OfficeXmlNode groupLabels = layer.Child(NsC, "dLbls");
             LabelLayout group = ReadLabelSet(chart, groupLabels, null, radial, scheme);
             List<OfficeXmlNode> groupPoints = groupLabels.Children(NsC, "dLbl").ToList();
@@ -146,15 +164,14 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 bool countsPoints = bubble && !CachePoints(series.Child(NsC, "xVal"), numeric: true).Any();
                 if (new[] { "val", "xVal", "yVal", "bubbleSize" }.Any(name => (name != "xVal" || !countsPoints) && SourceVisibility.VisibleOffsets(visibility, series.Child(NsC, name))?.Length == 0)) continue;
                 OfficeXmlNode seriesLabels = series.Child(NsC, "dLbls");
-                LabelLayout effective = seriesLabels.IsNone ? group : ReadLabelSet(chart, seriesLabels, group, radial, scheme);
+                LabelLayout inherited = group.WithCellTexts(ReadCellTexts(series, shown));
+                LabelLayout effective = seriesLabels.IsNone ? inherited : ReadLabelSet(chart, seriesLabels, inherited, radial, scheme);
                 if (effective.Visible) {
-                    Select(effective, radial, independent: bubble);
+                    Select(effective);
                     labeledSeries.Add(key);
-                    if (bubble && !effective.SameAs(selected!)) overrides[(key, null)] = effective;
+                    if (effective.NeedsOverride || !effective.SameAs(selected!)) overrides[(key, null)] = effective;
                 } else {
                     everySeriesLabeled = false;
-                    // Office still shows labels whose only content is a cell range, a legend key or a bubble size, but
-                    // it draws no legend key alone in a bubble chart.
                     QualifyLeftOutParts(effective);
                 }
                 // Group point entries apply to every series; the series' own entries for a point replace them.
@@ -169,36 +186,19 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                         if (effective.Visible) Add(hiddenPoints, key, pointIndex);
                         continue;
                     }
-                    bool customized = !point.Child(NsC, "tx").IsNone || !point.Child(NsC, "layout").Child(NsC, "manualLayout").IsNone;
-                    if (customized && !bubble) ApproximateCustomLabel();
                     LabelLayout own = ReadLabelSet(chart, point, effective, radial, scheme);
-                    // Typed text is shown whatever parts the label turns off.
-                    if (bubble && customized && (own.Visible || !point.Child(NsC, "tx").IsNone)) ReadCustomLabel(chart, point, scheme, own);
-                    if (bubble && own.Visible) {
-                        if (effective.Visible) Qualify(own, radial);
-                        else {
-                            Select(own, radial, independent: true);
-                            Add(labeledPoints, key, pointIndex);
-                        }
-                        // The text and place of a label are never those of the whole chart.
-                        if (customized || !own.SameAs(effective.Visible ? effective : selected!)) overrides[(key, pointIndex)] = own;
-                        continue;
-                    }
-                    if (own.Visible == effective.Visible) {
-                        if (own.Visible) {
-                            Qualify(own, radial);
-                            if (!own.SameAs(effective))
-                                OfficeOpenXmlChartFidelityScope.Approximate("The native data label overrides cannot be projected.",
-                                    "A data label formatted on its own is drawn like the other labels of its series.");
-                        }
-                        continue;
-                    }
+                    bool customized = ReadCustomLabel(chart, point, scheme, own);
                     if (!own.Visible) {
-                        Add(hiddenPoints, key, pointIndex);
-                    } else {
-                        Select(own, radial, independent: false);
+                        if (effective.Visible) Add(hiddenPoints, key, pointIndex);
+                        continue;
+                    }
+                    if (effective.Visible) QualifyLeftOutParts(own);
+                    else {
+                        Select(own);
                         Add(labeledPoints, key, pointIndex);
                     }
+                    // The text and place of a label are never those of the whole chart.
+                    if (customized || own.NeedsOverride && !effective.Visible || !own.SameAs(effective.Visible ? effective : selected!)) overrides[(key, pointIndex)] = own;
                 }
             }
         }
@@ -210,37 +210,87 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         return selected;
     }
 
-    private static void ApproximateCustomLabel(bool leftOut = false) =>
-        OfficeOpenXmlChartFidelityScope.Approximate("Custom data label text or placement cannot be projected.",
-            leftOut ? "A data label with fields or text from cells is left out." : "A data label with its own text or position is drawn as a standard label.");
-
-    // The text typed into a bubble label and the distance it was dragged. Text from cells and fields is not read.
-    private static void ReadCustomLabel(OfficeXmlNode chart, OfficeXmlNode label, OfficeXmlNode scheme, LabelLayout current) {
+    // The text typed into a label, the distance it was dragged and the size it was given. Returns whether it has any of them.
+    private static bool ReadCustomLabel(OfficeXmlNode chart, OfficeXmlNode label, OfficeXmlNode scheme, LabelLayout current) {
         OfficeXmlNode text = label.Child(NsC, "tx"), rich = text.Child(NsC, "rich"), place = label.Child(NsC, "layout").Child(NsC, "manualLayout");
-        if (!text.IsNone) {
-            if (rich.IsNone || !rich.FirstDescendant(NsA, "fld").IsNone) ApproximateCustomLabel(leftOut: !current.Visible);
+        OfficeXmlNode size = LabelExtensions(label).FirstOrDefault(element => element.LocalName == "layout");
+        OfficeXmlNode ownSize = size.IsNone ? default : size.Child(NsC, "manualLayout");
+        if (rich.Exists) {
+            IOfficeChartPart? part = ChartPartOf(chart);
+            OfficeXmlNode colorMap = part == null ? default : OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part);
+            var inherited = new NativeText(current.FontSize, current.FontStyle, current.TextColor, current.FontFamily);
+            IReadOnlyList<(OfficeXmlNode Run, NativeText Text)>? formats = null;
+            ReadTextOrApproximate(() => {
+                formats = ReadLabelRuns(label, scheme, colorMap, inherited);
+                return default;
+            }, "data label");
+            var runs = new List<OfficeChartLabelRun>();
+            foreach (OfficeXmlNode paragraph in rich.Children(NsA, "p")) {
+                if (runs.Count > 0) runs.Add(new OfficeChartLabelRun("\n"));
+                foreach (OfficeXmlNode run in paragraph.Children()) {
+                    if (run.Is(NsA, "br")) runs.Add(new OfficeChartLabelRun("\n"));
+                    if (!run.Is(NsA, "r") && !run.Is(NsA, "fld")) continue;
+                    NativeText format = formats?.FirstOrDefault(item => item.Run == run).Text ?? inherited;
+                    runs.Add(ReadLabelRun(label, run) with { FontSize = format.Size, FontFamily = format.Family, FontStyle = format.Style, Color = format.Color });
+                }
+            }
+            current.Text = runs;
+        } else if (text.Exists) ApproximateCustomLabel();
+        if (place.Exists) {
+            if (place.ChildVal(NsC, "xMode") == "edge" || place.ChildVal(NsC, "yMode") == "edge") ApproximateCustomLabel();
             else {
-                IOfficeChartPart? part = ChartPartOf(chart);
-                NativeText own = ReadTextOrApproximate(() => ReadLabelRichText(label, scheme,
-                    part == null ? default : OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part),
-                    new NativeText(current.FontSize, current.FontStyle, current.TextColor, current.FontFamily)), "data label");
-                current.Text = string.Join("\n", rich.Children(NsA, "p").ToList().Select(paragraph => string.Concat(paragraph.Children().ToList()
-                    .Select(run => run.Is(NsA, "br") ? "\n" : run.Child(NsA, "t").InnerText))));
-                current.FontSize = own.Size ?? current.FontSize;
-                current.FontStyle = own.Style ?? current.FontStyle;
-                current.FontFamily = own.Family ?? current.FontFamily;
-                current.TextColor = own.Color ?? current.TextColor;
+                // A label can't be moved by more than the size of the chart.
+                current.MovedRight = Math.Max(-1D, Math.Min(1D, ReadShare(place, "x") ?? 0D));
+                current.MovedDown = Math.Max(-1D, Math.Min(1D, ReadShare(place, "y") ?? 0D));
             }
         }
-        if (place.IsNone) return;
-        if (place.ChildVal(NsC, "xMode") == "edge" || place.ChildVal(NsC, "yMode") == "edge") ApproximateCustomLabel();
-        else {
-            current.MovedRight = ReadShare("x");
-            current.MovedDown = ReadShare("y");
+        if (ownSize.Exists) {
+            current.Width = ReadShare(ownSize, "w") is double width && width > 0D ? Math.Min(1D, width) : null;
+            current.Height = ReadShare(ownSize, "h") is double height && height > 0D ? Math.Min(1D, height) : null;
         }
+        return text.Exists || place.Exists || ownSize.Exists;
 
-        // A label can't be moved by more than the size of the chart.
-        double ReadShare(string name) => place.Child(NsC, name).DoubleVal() is double share && !double.IsNaN(share) ? Math.Max(-1D, Math.Min(1D, share)) : 0D;
+        static double? ReadShare(OfficeXmlNode layout, string name) => layout.Child(NsC, name).DoubleVal() is double share && !double.IsNaN(share) ? share : null;
+    }
+
+    private static void ApproximateCustomLabel() =>
+        OfficeOpenXmlChartFidelityScope.Approximate("Custom data label text or placement cannot be projected.",
+            "A data label with text or a position that cannot be read is drawn as a standard label.");
+
+    // A field shows the current value of its part. One for another cell shows the text stored for that cell.
+    private static OfficeChartLabelRun ReadLabelRun(OfficeXmlNode label, OfficeXmlNode run) {
+        string text = run.Child(NsA, "t").InnerText;
+        if (!run.Is(NsA, "fld")) return new OfficeChartLabelRun(text);
+        switch (run.Attribute("type")) {
+            case "VALUE": case "YVALUE": return new OfficeChartLabelRun(text, OfficeChartLabelField.Value);
+            case "XVALUE": return new OfficeChartLabelRun(text, OfficeChartLabelField.XValue);
+            case "CATEGORYNAME": return new OfficeChartLabelRun(text, OfficeChartLabelField.Category);
+            case "SERIESNAME": return new OfficeChartLabelRun(text, OfficeChartLabelField.Series);
+            case "PERCENTAGE": return new OfficeChartLabelRun(text, OfficeChartLabelField.Percentage);
+            case "BUBBLESIZE": return new OfficeChartLabelRun(text, OfficeChartLabelField.BubbleSize);
+            case "CELLRANGE": return new OfficeChartLabelRun(text, OfficeChartLabelField.CellText);
+        }
+        string? id = run.Attribute("id");
+        OfficeXmlNode entry = LabelExtensions(label).FirstOrDefault(element => element.LocalName == "dlblFTEntry" && id != null &&
+            element.Children().ToList().Any(child => child.LocalName == "txfldGUID" && string.Equals(child.InnerText.Trim(), id, StringComparison.OrdinalIgnoreCase)));
+        OfficeXmlNode cached = entry.IsNone ? default : entry.DescendantsWhere(element => element.Is(NsC, "v"), includeExtensionMarkup: true).FirstOrDefault();
+        return new OfficeChartLabelRun(cached.IsNone ? text : cached.InnerText);
+    }
+
+    private static IEnumerable<OfficeXmlNode> LabelExtensions(OfficeXmlNode owner) =>
+        owner.Children(NsC, "extLst").ToList().SelectMany(list => list.DescendantsWhere(_ => true, includeExtensionMarkup: true));
+
+    // The texts a series stores for labels that show cells, by drawn point; null when it stores no range.
+    private static IReadOnlyDictionary<int, string>? ReadCellTexts(OfficeXmlNode series, int[]? shown) {
+        OfficeXmlNode range = LabelExtensions(series).FirstOrDefault(element => element.LocalName == "datalabelsRange");
+        if (range.IsNone) return null;
+        var texts = new Dictionary<int, string>();
+        foreach (OfficeXmlNode point in range.DescendantsWhere(element => element.Is(NsC, "pt"), includeExtensionMarkup: true)) {
+            if (point.Attribute("idx") is not string index || !int.TryParse(index, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int source)) continue;
+            int drawn = shown == null ? source : Array.BinarySearch(shown, source);
+            if (drawn >= 0) texts[drawn] = point.Child(NsC, "v").InnerText;
+        }
+        return texts;
     }
 
     private static void Add(Dictionary<uint, HashSet<int>> map, uint series, int point) {
@@ -248,30 +298,11 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         points.Add(point);
     }
 
-    private const string RangeTextLeftOut = "Data labels taken from cell ranges are left out of the label text.";
-
-    private static void ApproximateRangeText() =>
-        OfficeOpenXmlChartFidelityScope.Approximate("Data labels taken from cell ranges cannot be projected.", RangeTextLeftOut);
-
-    /// <summary>Checks a visible label set once every override has applied.</summary>
-    private static void Qualify(LabelLayout layout, bool radial) {
-        QualifyLeftOutParts(layout);
-        if (radial && layout.Position is not OfficeChartDataLabelPosition.BestFit and not OfficeChartDataLabelPosition.OutsideEnd) {
-            OfficeOpenXmlChartFidelityScope.Approximate("The native radial data label position cannot be projected.",
-                "Radial data labels in that position are drawn at the best-fit position inside their slices.");
-            layout.Position = OfficeChartDataLabelPosition.BestFit;
-        }
-    }
-
-    // Legend keys, bubble sizes and cell-range text in labels are left out of the drawn labels.
+    // Bubble sizes are left out of labels outside bubble charts.
     private static void QualifyLeftOutParts(LabelLayout layout) {
-        if (layout.LegendKeys)
-            OfficeOpenXmlChartFidelityScope.Approximate("The native data label overrides cannot be projected.",
-                "Legend keys inside data labels are left out.");
         if (layout.BubbleSizes)
             OfficeOpenXmlChartFidelityScope.Approximate("The native data label overrides cannot be projected.",
                 "Bubble sizes in data labels are left out.");
-        if (layout.RangeText) ApproximateRangeText();
     }
 
     /// <summary>
@@ -296,19 +327,21 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         }
         bool bubble = labels.Ancestor(NsC, "bubbleChart").Exists;
         bool sizes = Flag(labels, "showBubbleSize", bubble ? inherited?.Sizes : inherited?.BubbleSizes);
-        bool keys = Flag(labels, "showLegendKey", bubble ? inherited?.Keys : inherited?.LegendKeys);
+        OfficeXmlNode leaders = radial ? labels.Child(NsC, "leaderLines") : LabelExtensions(labels).FirstOrDefault(element => element.LocalName == "leaderLines");
         var current = new LabelLayout {
             Values = Flag(labels, "showVal", inherited?.Values),
             Categories = Flag(labels, "showCatName", inherited?.Categories),
             SeriesNames = Flag(labels, "showSerName", inherited?.SeriesNames),
             Percentages = radial && Flag(labels, "showPercent", inherited?.Percentages),
-            // Leader lines connect radial labels to their slices; Office ignores them elsewhere.
-            LeaderLines = radial && Flag(labels, "showLeaderLines", inherited?.LeaderLines),
-            LegendKeys = !bubble && keys,
-            Keys = bubble && keys,
+            // Beside slices leader lines are part of the labels; elsewhere Office draws only those of the extension.
+            LeaderLines = radial ? Flag(labels, "showLeaderLines", inherited?.LeaderLines) : ReadExtensionFlag(labels, "showLeaderLines") ?? inherited?.LeaderLines ?? false,
+            LeaderLine = inherited?.LeaderLine,
+            Keys = Flag(labels, "showLegendKey", inherited?.Keys),
+            KeysAlone = !bubble,
             BubbleSizes = !bubble && sizes,
             Sizes = bubble && sizes,
             RangeText = ReadRangeTextFlag(labels) ?? inherited?.RangeText ?? false,
+            CellTexts = inherited?.CellTexts,
             Separator = separatorText,
             NumberFormat = inherited?.NumberFormat,
             Position = inherited?.Position ?? OfficeChartDataLabelPosition.BestFit,
@@ -317,6 +350,12 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         };
         if (labels.Child(NsC, "dLblPos") is { IsNone: false } position)
             current.Position = ReadLabelPosition(position.Val());
+        if (leaders.Exists && leaders.Child(NsC, "spPr") is { IsNone: false } leaderShape) {
+            Surface line = ReadLabelSurface(chart, leaderShape, scheme, "Leader lines of data labels are drawn with their default formatting.");
+            if (line.NoOutline) current.LeaderLines = false;
+            else if (line.Stroke.HasValue || line.Width.HasValue || line.Dash.HasValue)
+                current.LeaderLine = new OfficeChartLeaderLine(line.Stroke, line.Width ?? 0.75D, line.Dash);
+        }
         if (current.Visible || !labels.Child(NsC, "txPr").IsNone) {
             int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
             try {
@@ -330,8 +369,8 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
             // Labels linked to their cells have no format of their own.
             current.NumberFormat = OfficeOpenXmlChartSourceFormats.FollowsCells(labels) ? null
                 : OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(labels, "data label") ?? "General";
-        // Typed text shows a bubble label, with its box, whatever parts are turned off.
-        if (!current.Visible && !(bubble && labels.Child(NsC, "tx").Exists)) return current;
+        // Typed text shows a label, with its box, whatever parts are turned off.
+        if (!current.Visible && labels.Child(NsC, "tx").IsNone) return current;
         foreach (OfficeXmlNode child in labels.Children()) {
             if (child.NamespaceId == NsC) {
                 switch (child.LocalName) {
@@ -339,18 +378,12 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                     case "showSerName": case "showPercent": case "showLegendKey": case "showBubbleSize": case "showLeaderLines":
                     case "separator": case "numFmt": case "dLblPos": case "dLbl": case "leaderLines":
                         continue;
-                    case "spPr" when bubble:
-                        IOfficeChartPart? part = ChartPartOf(chart);
-                        Surface box = ReadSurface(child, scheme, part == null ? default : OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part));
+                    case "spPr":
+                        Surface box = ReadLabelSurface(chart, child, scheme, "Data label fills and borders are left out.");
                         current.Fill = box.NoFill ? null : box.Fill;
                         current.Border = box.NoOutline ? null : box.Stroke;
                         current.BorderWidth = box.Width;
                         current.BorderDash = box.Dash;
-                        continue;
-                    case "spPr":
-                        if (!IsUnpaintedLabelShape(child))
-                            OfficeOpenXmlChartFidelityScope.Approximate("The native data label appearance cannot be projected.",
-                                "Data label fills and borders are left out.");
                         continue;
                     case "extLst":
                         continue;
@@ -416,33 +449,23 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         current.TextColor = text.Color ?? styled.Color;
     }
 
-    private static bool IsUnpaintedLabelShape(OfficeXmlNode shape) {
-        if (shape.HasAttributes) return false;
-        foreach (OfficeXmlNode child in shape.Children()) {
-            if (child.Is(NsA, "noFill")) continue;
-            if (child.Is(NsA, "effectLst") && !child.HasChildElements()) continue;
-            if (child.Is(NsA, "ln")) {
-                bool unpainted = true;
-                foreach (OfficeXmlNode line in child.Children()) {
-                    if (!line.Is(NsA, "noFill")) {
-                        unpainted = false;
-                        break;
-                    }
-                }
-                if (unpainted) continue;
-            }
-            return false;
+    private static Surface ReadLabelSurface(OfficeXmlNode chart, OfficeXmlNode shape, OfficeXmlNode scheme, string notice) {
+        int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
+        try {
+            IOfficeChartPart? part = ChartPartOf(chart);
+            return ReadSurface(shape, scheme, part == null ? default : OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part));
+        } catch (NotSupportedException) when (OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
+            OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
+            OfficeOpenXmlChartFidelityScope.Record(notice);
+            return default;
         }
-        return true;
     }
 
     // The c15 showDataLabelsRange flag in the label extension list; null when the labels do not set it.
-    private static bool? ReadRangeTextFlag(OfficeXmlNode labels) {
-        OfficeXmlNode flag = default;
-        foreach (OfficeXmlNode list in labels.Children(NsC, "extLst")) {
-            flag = list.DescendantsWhere(element => element.LocalName == "showDataLabelsRange", includeExtensionMarkup: true).FirstOrDefault();
-            if (!flag.IsNone) break;
-        }
+    private static bool? ReadRangeTextFlag(OfficeXmlNode labels) => ReadExtensionFlag(labels, "showDataLabelsRange");
+
+    private static bool? ReadExtensionFlag(OfficeXmlNode labels, string localName) {
+        OfficeXmlNode flag = LabelExtensions(labels).FirstOrDefault(element => element.LocalName == localName);
         if (flag.IsNone) return null;
         string? value = flag.Attributes().FirstOrDefault(attribute => attribute.LocalName == "val").Value;
         return value is null or "1" or "true";

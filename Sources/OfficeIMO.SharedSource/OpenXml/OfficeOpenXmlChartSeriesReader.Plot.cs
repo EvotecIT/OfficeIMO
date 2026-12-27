@@ -22,14 +22,11 @@ namespace OfficeIMO.OpenXml.Internal {
             if (!TryReadSourceVisibility(part, chart, out SourceVisibility? visibility, out _)) return null;
             var axisGroups = OfficeOpenXmlChartAxisGroups.Create(plot);
             if (!HasSupportedProjectionAxisGroups(layers, axisGroups)) return null;
-            var barGeometry = layers.Where(layer => layer.IsChart("barChart")).Select(bars => {
-                string? grouping = bars.ChildVal(NsC, "grouping");
-                return (
+            // The bar groups of one axis share their gap width and overlap; those of the other axis have their own.
+            if (layers.Where(layer => layer.IsChart("barChart")).Select(bars => (Axis: axisGroups.Read(bars),
                     Gap: bars.Child(NsC, "gapWidth").UShortVal() ?? 150,
-                    Overlap: grouping == null || grouping == "clustered"
-                        ? bars.Child(NsC, "overlap").SByteVal() ?? 0 : 0);
-            }).Distinct().Take(2).Count();
-            if (barGeometry > 1) return null;
+                    Overlap: bars.ChildVal(NsC, "grouping") is null or "clustered" ? bars.Child(NsC, "overlap").SByteVal() ?? 0 : 0))
+                .Distinct().GroupBy(bars => bars.Axis).Any(group => group.Skip(1).Any())) return null;
             var projectionBudget = new ProjectionBudget();
             var series = new List<Series>();
             var stackedLayers = new HashSet<(OfficeChartType Kind, OfficeChartAxisGroup AxisGroup)>();

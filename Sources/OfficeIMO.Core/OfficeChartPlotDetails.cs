@@ -36,9 +36,24 @@ internal sealed record OfficeChartSourceFormats(string? Shared, IReadOnlyDiction
         .Where(format => format != null).Select(format => format!).Distinct(StringComparer.Ordinal);
 }
 
-/// <summary>The label settings of single bubbles, or of all other bubbles of their series.</summary>
+/// <summary>What a field in the text of a data label stands for.</summary>
+internal enum OfficeChartLabelField { None, Value, XValue, Category, Series, Percentage, BubbleSize, CellText }
+
+/// <summary>A piece of the text typed into a data label. A field shows its part of the point; settings left out follow the label.</summary>
+internal sealed record OfficeChartLabelRun(string Text, OfficeChartLabelField Field = OfficeChartLabelField.None) {
+    internal double? FontSize { get; init; }
+    internal string? FontFamily { get; init; }
+    internal OfficeFontStyle? FontStyle { get; init; }
+    internal OfficeColor? Color { get; init; }
+}
+
+/// <summary>The line from a point to its moved label.</summary>
+internal sealed record OfficeChartLeaderLine(OfficeColor? Color, double? Width, OfficeStrokeDashStyle? Dash);
+
+/// <summary>The label settings of single points, or of all other points of their series.</summary>
 internal sealed record OfficeChartLabelSettings {
     internal bool Values { get; init; }
+    internal bool Percentages { get; init; }
     internal bool Categories { get; init; }
     internal bool SeriesNames { get; init; }
     internal bool Sizes { get; init; }
@@ -55,17 +70,40 @@ internal sealed record OfficeChartLabelSettings {
     internal OfficeLength? BorderWidth { get; init; }
     internal OfficeStrokeDashStyle? BorderDash { get; init; }
 
-    /// <summary>The text typed into the label, which replaces its other parts.</summary>
-    internal string? Text { get; init; }
+    /// <summary>The text typed into the label, which replaces its other parts. A run of a line break starts a new line.</summary>
+    internal IReadOnlyList<OfficeChartLabelRun>? Text { get; init; }
+
+    /// <summary>The cell texts of the points that show them.</summary>
+    internal IReadOnlyDictionary<int, string>? CellTexts { get; init; }
+
+    /// <summary>Whether the label starts with the text of its cell.</summary>
+    internal bool ShowCellText { get; init; }
+
+    internal bool LeaderLines { get; init; }
+
+    internal OfficeChartLeaderLine? LeaderLine { get; init; }
+
+    /// <summary>The stored size of the label, as parts of the chart's width and height.</summary>
+    internal double? Width { get; init; }
+
+    internal double? Height { get; init; }
 
     /// <summary>How far the label is moved from its automatic place, as parts of the chart's width and height.</summary>
     internal double MovedRight { get; init; }
 
     internal double MovedDown { get; init; }
 
+    /// <summary>Whether the label shows a part, on its own or as a field in its text.</summary>
+    internal bool Shows(OfficeChartLabelField field) => Text?.Any(run => run.Field == field) ?? field switch {
+        OfficeChartLabelField.Value => Values,
+        OfficeChartLabelField.Category or OfficeChartLabelField.XValue => Categories,
+        OfficeChartLabelField.BubbleSize => Sizes,
+        _ => false
+    };
+
     internal OfficeChartLayout ApplyTo(OfficeChartLayout layout) => layout with {
         ShowDataLabels = true, ShowDataLabelValues = Values, ShowDataLabelCategoryNames = Categories, ShowDataLabelSeriesNames = SeriesNames,
-        ShowDataLabelPercentages = false, ShowDataLabelBubbleSizes = Sizes, ShowDataLabelLegendKeys = LegendKeys, DataLabelSeparator = Separator!,
+        ShowDataLabelPercentages = Percentages, ShowDataLabelLeaderLines = LeaderLines, ShowDataLabelBubbleSizes = Sizes, ShowDataLabelLegendKeys = LegendKeys, DataLabelSeparator = Separator!,
         DataLabelNumberFormat = NumberFormat, DataLabelPosition = Position, DataLabelFontSize = FontSize, DataLabelFontFamily = FontFamily,
         DataLabelFontStyle = FontStyle
     };
@@ -205,4 +243,7 @@ internal sealed record OfficeChartPlotDetails {
 
     /// <summary>The most intervals an automatic vertical value axis gets, set while the chart is rendered.</summary>
     internal int? MaximumVerticalIntervals { get; init; }
+
+    /// <summary>The most intervals an automatic secondary value axis is divided into, which follow the size of its own labels.</summary>
+    internal int? MaximumSecondaryIntervals { get; init; }
 }

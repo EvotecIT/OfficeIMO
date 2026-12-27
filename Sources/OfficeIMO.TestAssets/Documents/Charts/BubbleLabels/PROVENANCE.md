@@ -35,10 +35,6 @@ region (`2,000`). It shows that:
 - Typed text is shown even when the label turns all its parts off.
 - Points without a bubble have no label. Labels change neither the axes nor the size of the bubbles.
 
-Not drawn that way yet:
-
-- Labels with fields or with text from cells are drawn with a warning, and refused in strict mode (chart 80).
-
 Run `python3 Sources/OfficeIMO.TestAssets/Documents/Charts/BubbleLabels/generate.py` from the repository root to
 recreate the presentation. To refresh the reference, open it in PowerPoint and export it as PDF.
 

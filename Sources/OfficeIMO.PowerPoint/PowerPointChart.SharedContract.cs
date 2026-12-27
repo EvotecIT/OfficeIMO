@@ -100,6 +100,8 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode secondaryAxis = OfficeOpenXmlChartSecondaryAxis.Resolve(PlotAreaNode);
             foreach (OfficeXmlNode axis in ChartSpaceNode.ContentDescendants(CNs, "valAx")) {
                 bool secondary = axis == secondaryAxis;
+                // The other axis sets the scale of a deleted one.
+                if (secondaryAxis.Exists && IsHiddenAxis(axis)) continue;
                 string? position = axis.ChildVal(CNs, "axPos");
                 OfficeXmlNode majorUnit = axis.Child(CNs, "majorUnit"), minorUnit = axis.Child(CNs, "minorUnit");
                 if (position == null && (majorUnit.Exists || minorUnit.Exists)) return true;

@@ -440,6 +440,7 @@ namespace OfficeIMO.PowerPoint {
             if (!forDataUpdate &&
                 (plot.Child(CNs, "radarChart").Exists ||
                  plot.Child(CNs, "pieChart").Exists ||
+                 plot.Child(CNs, "ofPieChart").Exists ||
                  plot.Child(CNs, "doughnutChart").Exists) &&
                 kind is PowerPointChartSnapshotKind.Radar or PowerPointChartSnapshotKind.Pie or
                     PowerPointChartSnapshotKind.Doughnut)
@@ -630,7 +631,7 @@ namespace OfficeIMO.PowerPoint {
                     return default;
                 }
             }
-            OfficeXmlNode[] logicalAxes = new[] { logicalCategoryAxis, logicalValueAxis }.Where(axis => axis.Exists).ToArray();
+            OfficeXmlNode[] logicalAxes = new[] { logicalCategoryAxis, logicalValueAxis }.Where(axis => axis.Exists && !IsHiddenAxis(axis)).ToArray();
             var legendText = ReadText(() => OfficeOpenXmlChartTextReader.ReadNativeText(
                 chart, legend, OwnerColorScheme, allowMultiline: true), "legend");
             var axisText = ReadText(() => OfficeOpenXmlChartTextReader.ReadUniformNativeText(
@@ -686,6 +687,7 @@ namespace OfficeIMO.PowerPoint {
             };
             return (radialLabels?.ApplyTo(layout, seriesSourceIndexes) ?? layout with { ShowDataLabelLeaderLines = false })
                 .WithCategoryGeometry(plotArea, OwnerColorScheme, visibleFormats)
+                .WithSecondaryAxisLook(plotArea, OwnerColorScheme)
                 .WithPlotSemantics(chart);
         }
 

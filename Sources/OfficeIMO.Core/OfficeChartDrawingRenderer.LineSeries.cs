@@ -150,6 +150,11 @@ public static partial class OfficeChartDrawingRenderer {
                 }
 
                 double value = GetSeriesValue(currentSeries, i);
+                if (IsOfficeChart(layout)) {
+                    AddOfficePointLabel(labels, snapshot, layout, style, categories[i], currentSeries, GetPointColor(currentSeries.PointColors, i, color), renderPoint,
+                        sourceSeriesIndex, i, OfficeChartType.Line, 4D);
+                    continue;
+                }
                 AddPointDataLabel(
                     labels,
                     layout,

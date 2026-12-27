@@ -7,7 +7,7 @@ using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>Reads the plot details of the charts described in the PROVENANCE.md files of Documents/Charts/PlotDetails, CategoryAxes, ChartFrame, SourceFormats, AxisDefaults, BubbleLabels and Fractions.</summary>
+/// <summary>Reads the plot details of the charts described in the PROVENANCE.md files of Documents/Charts/PlotDetails, CategoryAxes, ChartFrame, SourceFormats, AxisDefaults, BubbleLabels, Fractions, DataLabels and SecondaryAxes.</summary>
 public sealed class PowerPointChartPlotDetailsTests {
     private static string FixtureFolder => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "Charts");
 
@@ -226,6 +226,72 @@ public sealed class PowerPointChartPlotDetailsTests {
         }
     }
 
+    // The centres of the labels in the PowerPoint export of the same slide: outside a pie, moved with and without leader lines, in two rings
+    // and beside the bar of a bar-of-pie chart. Lines are leader lines or join the two plots.
+    [Theory]
+    [InlineData(5, 0, "10", 313.5, 115.3, "20", 233.8, 199.0, "40", 486.2, 199.0, "30", 313.5, 363.5)]
+    [InlineData(39, 8, "10", 198.3, 70.1, "20", 147.4, 215.3, "40", 515.0, 199.0, "30", 371.1, 379.0)]
+    [InlineData(42, 0, "10", 198.3, 70.1, "20", 147.4, 215.3, "40", 515.0, 199.0, "30", 371.1, 379.0)]
+    [InlineData(58, 0, "10", 391.9, 141.4, "10", 337.3, 169.5, "20", 290.0, 216.8, "30", 337.3, 309.5, "30", 391.9, 337.5)]
+    [InlineData(78, 2, "15", 249.1, 113.3, "9", 560.0, 185.6, "23", 418.7, 239.3, "8", 560.0, 250.9, "6", 560.0, 304.6)]
+    public void RadialLabelsStandWhereOfficePlacesThem(int number, int lines, params object[] labels) {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "DataLabels", "radial-labels.pptx"));
+        OfficeImageExportResult image = document.Slides[number - 1].ToImage(new PowerPointImageExportOptions {
+            Format = OfficeImageExportFormat.Svg, ChartRendering = { Fidelity = OfficeChartFidelity.Strict }
+        });
+        string svg = Encoding.UTF8.GetString(image.Bytes);
+
+        (string Text, double X, double Y)[] texts = Regex.Matches(svg, "<text x=\"([0-9.]+)\" y=\"([0-9.]+)\"[^>]*>([^<]*)</text>").Cast<Match>()
+            .Select(match => (match.Groups[3].Value, Number(match.Groups[1].Value), Number(match.Groups[2].Value))).ToArray();
+        for (int index = 0; index < labels.Length; index += 3)
+            // The baseline is 3 points below the centre.
+            Assert.Contains(texts, text => text.Text == (string)labels[index] && Math.Abs(text.X - (double)labels[index + 1]) < 1.5D && Math.Abs(text.Y - 3D - (double)labels[index + 2]) < 2.5D);
+        Assert.Equal(lines, Regex.Matches(svg, "<line ").Count);
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+
+        static double Number(string value) => double.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    // The label texts of the PowerPoint export of the same slide, in the order of the points. A label may take several lines.
+    [Theory]
+    [InlineData(1, "4|Slice 2|Series 1|From cell")]
+    [InlineData(2, "Sum 4 pcs|Slice 2|7|Series 1: 3|6")]
+    [InlineData(5, "4.00|7.0|3.0|6.0")]
+    [InlineData(6, "Cached cell|7|3|6")]
+    [InlineData(7, "Best|Second &amp; good|Last of all")]
+    [InlineData(8, "Best; 4|Second &amp; good; 7|; 3|Last of all; 6")]
+    [InlineData(11, "4|7|3|6")]
+    [InlineData(12, "4|Second &amp; good; 7|3|6")]
+    [InlineData(17, "1|7|From cell|6")]
+    [InlineData(20, "Best; 40%|Second &amp; good; 30%|; 20%|Last of all; 10%")]
+    public void LabelsShowFieldsAndTextFromCells(int number, string expected) {
+        string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "DataLabels", "label-fields");
+
+        string text = string.Concat(Regex.Matches(svg, "<text[^>]*>(?:<tspan[^>]*>)?([^<]*)<").Cast<Match>().Select(match => match.Groups[1].Value));
+        Assert.Contains(expected.Replace("|", string.Empty).Replace(" ", string.Empty), text.Replace(" ", string.Empty), StringComparison.Ordinal);
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    // The colour of each axis line with its ticks, a hidden one, the labels of a deleted axis and its scale, and gridlines of the secondary axis.
+    [Theory]
+    [InlineData(4, "#FF0000", "#0000FF", "8", "100")]
+    [InlineData(5, "#FF0000", null, "8", "100")]
+    [InlineData(7, "#C00000", null, "8", "100")]
+    [InlineData(9, null, null, "8", null)]
+    [InlineData(12, null, null, "100", null)]
+    [InlineData(13, null, null, "100", null)]
+    [InlineData(15, "#FF0000", null, "8", "100")]
+    [InlineData(20, "#FF0000", "#0000FF", "8", "100")]
+    public void SecondaryAxesKeepTheirOwnLook(int number, string? first, string? second, string maximum, string? secondMaximum) {
+        string svg = Render(number, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics, "SecondaryAxes", "secondary-axes");
+
+        foreach (string color in new[] { "#FF0000", "#0000FF", "#C00000" })
+            Assert.Equal(color == first || color == second, svg.IndexOf(color, StringComparison.OrdinalIgnoreCase) >= 0);
+        foreach (string label in new[] { "8", "100" })
+            Assert.Equal(label == maximum || label == secondMaximum ? 1 : 0, Regex.Matches(svg, ">" + label + "</text>").Count);
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
     // The box of a label belongs to that label, also when only its typed text shows it.
     [Theory]
     [InlineData(58)]
@@ -243,13 +309,11 @@ public sealed class PowerPointChartPlotDetailsTests {
         Assert.Contains(">Own text</text>", svg, StringComparison.Ordinal);
     }
 
-    // A field is reported even when the label shows nothing else, and a caller can hide all labels.
+    // A field is drawn when the label shows nothing else, and a caller can hide all labels.
     [Fact]
-    public void BubbleLabelsAreNeverLeftOutSilently() {
+    public void BubbleLabelsShowFieldsAndCanBeHidden() {
         using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "BubbleLabels", "bubble-labels.pptx"));
-        Assert.False(document.Slides[79].Charts.Single().TryGetOfficeSnapshot(out _));
-        Render(80, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> diagnostics, "BubbleLabels", "bubble-labels");
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+        Assert.Contains(">60</text>", Render(80, OfficeChartFidelity.Strict, out _, "BubbleLabels", "bubble-labels"), StringComparison.Ordinal);
 
         Assert.True(document.Slides[57].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
         Assert.Contains("Own text", OfficeDrawingSvgExporter.ToSvg(OfficeChartDrawingRenderer.Render(snapshot!)), StringComparison.Ordinal);

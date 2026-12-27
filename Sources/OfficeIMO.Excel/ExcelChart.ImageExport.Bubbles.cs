@@ -36,28 +36,6 @@ public sealed partial class ExcelChart {
             OfficeDiagnosticSeverity.Warning, code, message, GetImageExportSource()));
     }
 
-    /// <summary>The labels of a bubble chart, and the <c>c:idx</c> of each drawn series in the order of the chart data.</summary>
-    private sealed record BubbleLabels(OfficeOpenXmlChartSeriesReader.LabelLayout Labels, IReadOnlyList<uint> Series);
-
-    private BubbleLabels? ReadBubbleLabels(OfficeXmlNode plot, SourceFormatReader cells) {
-        OfficeXmlNode bubble = plot.Child(C, "bubbleChart");
-        if (bubble.IsNone) return null;
-        // The chart data lists bubble series in their plotting order.
-        (OfficeXmlNode Series, uint Key)[] series = bubble.Children(C, "ser").ToList()
-            .Select((item, index) => (Series: item, Key: item.Child(C, "idx").UInt32Val() ?? (uint)index))
-            .OrderBy(item => item.Series.Child(C, "order").UInt32Val() ?? uint.MaxValue).ToArray();
-        bool[]? hidden = cells.HiddenSeries?.Length == series.Length ? cells.HiddenSeries : null;
-        var visible = new Dictionary<OfficeXmlNode, int[]>();
-        for (int index = 0; index < series.Length; index++)
-            foreach (string name in new[] { "xVal", "yVal", "bubbleSize" }) {
-                OfficeXmlNode source = series[index].Series.Child(C, name);
-                if (source.Exists && (hidden?[index] == true ? Array.Empty<int>() : cells.FindVisible(source)) is { } offsets) visible[source] = offsets;
-            }
-        return new BubbleLabels(OfficeOpenXmlChartFidelityScope.ReadApproximately(() => OfficeOpenXmlChartSeriesReader.ReadLabels(
-                ChartSpaceNode().Child(C, "chart"), ImageExportTextScheme(ExcelPartRef.Workbook(_document)), new OfficeOpenXmlChartSeriesReader.SourceVisibility(visible))),
-            series.Where((_, index) => hidden?[index] != true).Select(item => item.Key).ToArray());
-    }
-
     // The val attribute of a bubble setting; an element without one throws KeyNotFoundException rather than reading null.
     private static string? ReadImageExportBubbleVal(OfficeXmlNode element) {
         if (element.IsNone) return null;

@@ -13,18 +13,18 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
 
-        double height = Math.Max(10D, fontSize + 2D);
+        double height = Math.Max(10D, fontSize + 2D), labels = 17D + GetExtraSecondaryLabelHeight(layout);
         string[] lines = GetAxisTitleLines(title);
         // The rows stay between the chart title and the axis labels.
-        int rows = Math.Max(1, (int)Math.Floor((plotTop - height - 17D - contentTop) / (AxisTitleLineHeight * fontSize)) + 1);
+        int rows = Math.Max(1, (int)Math.Floor((plotTop - height - labels - contentTop) / (AxisTitleLineHeight * fontSize)) + 1);
         if (lines.Length > rows) {
             lines = lines.Take(rows).ToArray();
             ReportRenderApproximation("AxisTitle", "The end of an axis title is left out because the chart is too small for it.");
         }
-        double y = Math.Max(0D, plotTop - height - 17D - (lines.Length - 1) * AxisTitleLineHeight * fontSize);
+        double y = Math.Max(0D, plotTop - height - labels - (lines.Length - 1) * AxisTitleLineHeight * fontSize);
         for (int line = 0; line < lines.Length; line++)
             AddChartText(drawing, lines[line], plotLeft, y + line * AxisTitleLineHeight * fontSize, plotWidth,
-                height, fontSize, color, OfficeAlignment.Right, style, fontFamily, fontStyle);
+                height, fontSize, color, IsOfficeChart(layout) ? OfficeAlignment.Center : OfficeAlignment.Right, style, fontFamily, fontStyle);
     }
 
     private readonly struct SecondaryAxisRenderContext {
@@ -53,6 +53,36 @@ public static partial class OfficeChartDrawingRenderer {
         internal OfficeChartLayout Layout { get; }
     }
 
+    // What labels above the plot need beyond the room of 10-point ones.
+    private static double GetExtraSecondaryLabelHeight(OfficeChartLayout layout) =>
+        layout.SecondaryValueAxis?.Look is { } look ? 1.3D * Math.Max(0D, look.FontSize - 10D) : 0D;
+
+    // The axis all series are drawn against when Office draws only one of the two, or null.
+    private static OfficeChartAxisGroup? GetOnlyValueAxis(OfficeChartLayout layout) => layout.SecondaryValueAxis?.Look is not { } look ? null :
+        look.Deleted ? OfficeChartAxisGroup.Primary : !layout.ShowValueAxis ? OfficeChartAxisGroup.Secondary : null;
+
+    private static ValueRange GetAxisGroupValueRange(OfficeChartSnapshot snapshot, OfficeChartLayout layout, OfficeChartAxisGroup group) =>
+        GetOnlyValueAxis(layout).HasValue
+            ? UnionRanges(new List<ValueRange> { GetMixedCartesianValueRange(snapshot, OfficeChartAxisGroup.Primary), GetMixedCartesianValueRange(snapshot, OfficeChartAxisGroup.Secondary) })
+            : GetMixedCartesianValueRange(snapshot, group);
+
+    private static OfficeChartStyle GetSecondaryAxisStyle(OfficeChartStyle style, OfficeChartLayout layout) => layout.SecondaryValueAxis?.Look is not { } look ? style : style with {
+        MutedTextColor = look.TextColor, ValueAxisColor = look.Line.Color, ValueAxisLineWidth = OfficeLength.Points(look.Line.Width), ValueAxisLineDashStyle = look.Line.DashStyle
+    };
+
+    private static void AddSecondaryGridlines(OfficeDrawing drawing, SecondaryAxisRenderContext axis, OfficeChartLayout layout, double plotLeft, double plotTop, double plotWidth, double plotHeight) {
+        if (layout.SecondaryValueAxis?.Look is not { Deleted: false } look) return;
+        Draw(look.MinorGridlines, GetLogarithmicMinorTicks(axis.Layout, axis.Horizontal, axis.Range) ??
+            GetValueAxisMinorTicks(axis.Range, axis.Layout.VerticalAxisMinorUnit, axis.MajorTicks, true));
+        Draw(look.MajorGridlines, axis.MajorTicks);
+
+        void Draw(OfficeChartAxisLine? line, IReadOnlyList<double> ticks) {
+            if (line == null || line.Color.A == 0) return;
+            if (axis.Horizontal) AddVerticalValueGridLines(drawing, plotLeft, plotTop, plotWidth, plotHeight, axis.Range, ticks, line.Color, line.Width, line.DashStyle);
+            else AddHorizontalValueGridLines(drawing, plotLeft, plotTop, plotWidth, plotHeight, axis.Range, ticks, line.Color, line.Width, line.DashStyle);
+        }
+    }
+
     private static SecondaryAxisRenderContext CreateSecondaryAxisRenderContext(
         OfficeChartSnapshot snapshot, OfficeChartLayout layout, bool barChart, bool showLabels) {
         bool hasSeries = snapshot.Data.Series.Any(series =>
@@ -63,12 +93,15 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         OfficeChartValueAxisLayout? axis = layout.SecondaryValueAxis;
+        OfficeChartSecondaryAxisLook? look = axis?.Look;
+        if (look != null) showLabels = !look.Deleted && look.Labels != OfficeChartAxisTickLabelPosition.None;
         var axisLayout = new OfficeChartLayout() {
-            PlotDetails = layout.PlotDetails,
-            AxisLabelFontSize = layout.AxisLabelFontSize,
-            AxisTextFontFamily = layout.AxisTextFontFamily,
+            PlotDetails = layout.PlotDetails is { MaximumSecondaryIntervals: int intervals } details
+                ? details with { MaximumHorizontalIntervals = intervals, MaximumVerticalIntervals = intervals } : layout.PlotDetails,
+            AxisLabelFontSize = look != null ? OfficeLength.Points(look.FontSize) : layout.AxisLabelFontSize,
+            AxisTextFontFamily = look != null ? look.FontFamily : layout.AxisTextFontFamily,
             AxisNumberFormat = axis?.NumberFormat ?? "General",
-            AxisTextFontStyle = layout.AxisTextFontStyle,
+            AxisTextFontStyle = look != null ? look.FontStyle : layout.AxisTextFontStyle,
             HorizontalAxisMinimum = axis?.Minimum,
             HorizontalAxisMaximum = axis?.Maximum,
             HorizontalAxisMajorUnit = axis?.MajorUnit,
@@ -87,7 +120,7 @@ public static partial class OfficeChartDrawingRenderer {
             ReverseVerticalValueAxis = !barChart && axis?.IsReversed == true
         };
         ValueRange range = ApplyValueAxisScale(
-            GetMixedCartesianValueRange(snapshot, OfficeChartAxisGroup.Secondary), axisLayout,
+            GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Secondary), axisLayout,
             horizontal: barChart);
         // A shared secondary scale may include ordinary and percent-stacked
         // layers. Only use percent labels when every contributing layer is percent.
@@ -104,7 +137,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static ValueRange GetPrimaryValueAxisRange(OfficeChartSnapshot snapshot,
         OfficeChartLayout layout, bool barChart, bool hasSecondaryAxis) => hasSecondaryAxis
-        ? ApplyValueAxisScale(GetMixedCartesianValueRange(snapshot, OfficeChartAxisGroup.Primary), layout,
+        ? ApplyValueAxisScale(GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Primary), layout,
             horizontal: barChart)
         : GetCartesianValueRange(snapshot, layout, horizontalValueAxis: barChart);
 
@@ -125,10 +158,9 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static void AddSecondaryValueAxisLabels(OfficeDrawing drawing, SecondaryAxisRenderContext axis,
-        double plotTop, double plotHeight, double labelLeft, double labelWidth, OfficeChartStyle style,
-        OfficeChartLayout layout) {
+        double plotTop, double plotHeight, double labelLeft, double labelWidth, OfficeChartStyle style, bool low) {
         AddValueAxisLabels(drawing, axis.Range, plotTop, plotHeight, labelLeft, labelWidth,
-            OfficeAlignment.Left, style, axis.Layout, axis.UsesPercentDefaults);
+            low ? OfficeAlignment.Right : OfficeAlignment.Left, style, axis.Layout, axis.UsesPercentDefaults);
     }
 
     private static void AddHorizontalSecondaryValueAxis(OfficeDrawing drawing,
@@ -145,10 +177,10 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static void AddHorizontalSecondaryValueAxisLabels(OfficeDrawing drawing,
-        SecondaryAxisRenderContext axis, double plotLeft, double plotTop, double plotWidth,
-        OfficeChartStyle style, OfficeChartLayout layout) {
-        AddHorizontalValueAxisLabels(drawing, axis.Range, plotLeft, plotTop - 13D, plotWidth,
-            Math.Max(12D, axis.LabelBandWidth), labelsAbovePlot: true, style, axis.Layout,
+        SecondaryAxisRenderContext axis, double plotLeft, double labelTop, double plotWidth,
+        OfficeChartStyle style, bool low) {
+        AddHorizontalValueAxisLabels(drawing, axis.Range, plotLeft, labelTop, plotWidth,
+            Math.Max(12D, axis.LabelBandWidth), labelsAbovePlot: !low, style, axis.Layout,
             axis.UsesPercentDefaults);
     }
 
@@ -164,7 +196,7 @@ public static partial class OfficeChartDrawingRenderer {
             AddAxisGroupSeries(drawing, snapshot, secondaryValueAxisRange, OfficeChartAxisGroup.Secondary,
                 plotLeft, plotTop, plotWidth, plotHeight, style, layout);
         }
-        if (!HasMixedScatterSeriesOnCategoryAxes(snapshot)) {
+        if (!HasMixedScatterSeriesOnCategoryAxes(snapshot) && (HasMixedCartesianSeriesKinds(snapshot) || IsScatterChart(snapshot.ChartType))) {
             AddScatterSeries(drawing, snapshot, numericPlotLeft, numericPlotTop,
                 numericPlotWidth, numericPlotHeight,
                 new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight), style, layout,

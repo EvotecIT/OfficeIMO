@@ -69,7 +69,7 @@ public sealed class DrawingChartPlotDetailsTests {
     }
 
     [Fact]
-    public void ZeroLabelsOfABarOfPieLieOnTopOfTheSlicesInsideTheBar() {
+    public void ZeroLabelsOfABarOfPieStandBesideTheBar() {
         var second = new OfficeChartSecondPlot(Bars: true, OfficeChartSecondPlotSplit.Position, 2D, Array.Empty<int>(), 100, 75, ShowConnectors: false, Connector: null);
         OfficeColor bar = OfficeColor.FromRgb(1, 1, 1);
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie,
@@ -82,8 +82,8 @@ public sealed class DrawingChartPlotDetailsTests {
 
         List<OfficeDrawingElement> elements = drawing.Elements.ToList();
         OfficeDrawingShape shape = drawing.Shapes.Single(item => item.Shape.FillColor == bar);
-        OfficeDrawingText inside = elements.OfType<OfficeDrawingText>().Single(text => text.Text == "Empty");
-        Assert.InRange(inside.X + inside.Width / 2D, shape.X, shape.X + shape.Shape.Width);
+        OfficeDrawingText beside = elements.OfType<OfficeDrawingText>().Single(text => text.Text == "Empty");
+        Assert.InRange(beside.X + beside.Width / 2D, shape.X + shape.Shape.Width, drawing.Width);
         Assert.All(new[] { "None", "Empty" }, name =>
             Assert.True(elements.FindIndex(item => item is OfficeDrawingText text && text.Text == name) > elements.IndexOf(shape)));
     }
@@ -336,9 +336,13 @@ public sealed class DrawingChartPlotDetailsTests {
         OfficeDrawingText[] lines = drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text is "Speed" or "per hour").ToArray();
         Assert.Equal(4, lines.Length);
         Assert.All(lines.GroupBy(line => line.RotationDegrees), title =>
-            Assert.True(title.Key == 0D ? title.Last().Y - title.First().Y >= title.First().Font.Size : title.Last().X - title.First().X >= title.First().Font.Size));
+            Assert.True(title.Key == 0D ? title.Last().Y - title.First().Y >= title.First().Font.Size : DrawnCenter(title.Last()).X - DrawnCenter(title.First()).X >= title.First().Font.Size));
         // The lines of the turned title are centred on each other, also where the chart is narrower than the plot is high.
-        Assert.Single(lines.Where(line => line.RotationDegrees != 0D).Select(line => line.RotationCenterY).Distinct());
+        Assert.Single(lines.Where(line => line.RotationDegrees != 0D).Select(line => Math.Round(DrawnCenter(line).Y, 3)).Distinct());
+
+        // A quarter turn to the left about the centre of rotation.
+        static (double X, double Y) DrawnCenter(OfficeDrawingText text) => (text.RotationCenterX + text.Y + text.Height / 2D - text.RotationCenterY,
+            text.RotationCenterY - text.X - text.Width / 2D + text.RotationCenterX);
     }
 
     [Fact]

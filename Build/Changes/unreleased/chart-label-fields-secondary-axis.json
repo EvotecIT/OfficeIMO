@@ -1,0 +1,13 @@
+{
+  "kind": "changed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Charts from Word, Excel and PowerPoint files show data labels with fields, typed text and text from cells, place pie, doughnut and bar-of-pie labels where Office does, and draw the secondary value axis with its own line, text and gridlines. Excel charts keep the formatting and labels of single points beside hidden rows."
+}
