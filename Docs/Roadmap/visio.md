@@ -23,8 +23,8 @@ Open work for Visio drawings, stencils and templates. The [Visio guide](../offic
 
 ## Rendering and export
 
-- **Visio to PDF**: Draw theme effects such as shadows, data graphics, and embedded objects whose stored picture is an EMF or WMF file, using Visio-produced files and page comparisons.
-- **Page appearance**: Compare [diagram pages](../../Sources/OfficeIMO.Visio.Pdf/README.md#diagram-pages) with Visio for backgrounds of a different size or scale, gradient connector fills, reflected frames, lines of weight zero, less common arrowheads and [selected layers](../officeimo.visio-guide.md#layer-selection-in-previews).
+- **Visio to PDF**: Draw theme effects such as shadows, and data graphics, using Visio-produced files and page comparisons.
+- **Page appearance**: Compare [diagram pages](../../Sources/OfficeIMO.Visio.Pdf/README.md#diagram-pages) with Visio for backgrounds of a different size or scale, gradient connector fills, reflected frames, less common arrowheads and [selected layers](../officeimo.visio-guide.md#layer-selection-in-previews).
 - **Opening in Visio**: Confirm that Microsoft Visio opens, edits and saves files from all three XML families. Schema checks and reopening files in OfficeIMO alone are not enough.
 - **Output and extraction**: Check SVG, image and PDF output and Reader text against labelled content and Visio's own output.
 

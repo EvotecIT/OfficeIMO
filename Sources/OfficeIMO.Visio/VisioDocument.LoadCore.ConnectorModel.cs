@@ -36,7 +36,7 @@ public partial class VisioDocument {
                     }
                     break;
                 case "LineWeight":
-                    connector.LineWeight = ParseDouble(v);
+                    connector.LoadLineWeight(ParseDouble(v));
                     break;
                 case "LinePattern":
                     if (TryParseCellIntValue(v, out int connectorLinePattern)) {

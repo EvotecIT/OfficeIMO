@@ -200,7 +200,7 @@ namespace OfficeIMO.PowerPoint {
                     if (data.Child(drawing, "tbl").Exists) return new PowerPointTable(owner, element);
                     if (data.Child(OfficeXmlNamespaces.Chart, "chart").Exists || data.Child(PowerPointChart.Cx, "chart").Exists) return new PowerPointChart(owner, element);
                     if (slide && data.Child(OfficeXmlNamespaces.Diagram, "relIds").Exists) return new PowerPointSmartArt(owner, element);
-                    return slide && data.Child(presentation, "oleObj").Exists ? new PowerPointEmbeddedObject(owner, element) : null;
+                    return slide && PowerPointOleMarkup.FindIn(data).Exists ? new PowerPointEmbeddedObject(owner, element) : null;
                 default:
                     return null;
             }

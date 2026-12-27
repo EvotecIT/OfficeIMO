@@ -46,7 +46,6 @@ internal static partial class PdfWriter {
         private int? picturePhysicalPage;
         private double? pictureStoryOrigin;
         private int? pageOverPictures;
-        private double? paragraphImageAnchorTop;
         // Word measures paragraph-relative drawings from above the space before; line-relative ones from the line.
         private double paragraphCanvasSpaceAbove;
         private int PicturePage => picturePhysicalPage ?? pages.Count + 1;
@@ -115,7 +114,7 @@ internal static partial class PdfWriter {
         private void RegisterParagraphPictures(PdfCanvasBlock? canvas, double lineTop, double spaceBefore) {
             if (canvas == null) return;
             foreach (PdfCanvasAnchoredImageItem item in canvas.Items.OfType<PdfCanvasAnchoredImageItem>()) {
-                PictureAnchorPlacement placement = ResolvePictureAnchor(item, lineTop, spaceBefore + canvas.SpaceAbove);
+                PictureAnchorPlacement placement = ResolvePictureAnchor(item, lineTop, GetParagraphCanvasSpaceAbove(canvas, lineTop, spaceBefore));
                 if (placement.Exclusion != null) pictureAnchors.Working[placement.Key] = placement;
             }
         }
@@ -185,7 +184,7 @@ internal static partial class PdfWriter {
 
         /// <summary>Uses the same resolved picture rectangle for registration and final paint.</summary>
         private void RenderAnchoredPicture(PdfCanvasAnchoredImageItem item) {
-            PictureAnchorPlacement placement = ResolvePictureAnchor(item, paragraphImageAnchorTop ?? paragraphCanvasTop ?? y, paragraphCanvasSpaceAbove);
+            PictureAnchorPlacement placement = ResolvePictureAnchor(item, paragraphCanvasTop ?? y, paragraphCanvasSpaceAbove);
             // Text outside a cell takes no notice of the drawings laid out in it.
             if (placement.Exclusion != null && paragraphCanvasLeft == null) {
                 pictureAnchors.Working[placement.Key] = placement;
@@ -205,14 +204,6 @@ internal static partial class PdfWriter {
             } else {
                 RenderCanvasEffect(new PdfCanvasEffectItem(item.Content.Items, translation, 1D, OfficeBlendMode.Normal));
             }
-        }
-
-        /// <summary>Separates the pre-clearance picture origin from legacy first-line canvas placement.</summary>
-        private void RenderPictureParagraphCanvas(PdfCanvasBlock canvas, double paragraphTop, double textTop, double spaceBefore) {
-            double? saved = paragraphImageAnchorTop;
-            paragraphImageAnchorTop = paragraphTop;
-            try { RenderParagraphCanvas(canvas, textTop, spaceBefore); }
-            finally { paragraphImageAnchorTop = saved; }
         }
 
         private (List<List<RichSeg>> Lines, List<double> LineHeights) WrapPictureParagraph(
@@ -305,6 +296,11 @@ internal static partial class PdfWriter {
                 RichTextRowFrame? resolved = pageStarts != null && rowTop - required < pageBottom
                     ? null : IndentFirstRow(ResolveFlowRowFrame(left, available, rowTop, required,
                         minimumWidth, exclusions, column, indent), indent);
+                // Up to Word 2010's layout a hanging first line keeps its distance from the margin beside a float: the room's
+                // edge stands for the margin. Later layouts start it at the edge.
+                if (row == 0 && currentOpts.UsesWord2010PictureLayout && textFrame.FirstLineX < textFrame.X - .001D &&
+                    resolved is { Intervals: { Count: > 0 } rooms } && rooms[0].X > left + .001D)
+                    resolved = IndentFirstRow(resolved, textFrame.FirstLineX - column.X);
                 // A paragraph that finds no room beside a floating table starts below it, with its spacing before.
                 if (row == 0 && spacingBefore > 0D && resolved is { Gap: > 0D } moved &&
                     floatingTables.Any(table => ReferenceEquals(table.Page, currentPage) && Math.Abs(rowTop - moved.Gap - table.Bottom) <= .001D))

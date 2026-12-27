@@ -290,7 +290,7 @@ public static partial class WordPdfConverterExtensions {
         WordSection section, NativeNoteNumbering notes, WordPdfExportOptions? options,
         NativeDocumentDefaults defaults, NativeFontMap fonts, string? label) {
         INativePdfFlow flow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(content,
-            GetNativePageSize(section, options)), section._document);
+            GetNativePageSize(section, options)), defaults);
         RenderNativeNoteParagraphs(flow, source, section, notes, options, defaults, fonts, label);
     }
 

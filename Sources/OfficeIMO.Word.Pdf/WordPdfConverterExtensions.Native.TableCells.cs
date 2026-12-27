@@ -141,13 +141,15 @@ namespace OfficeIMO.Word.Pdf {
             cell.HorizontalMerge == WordCellMerge.Continue;
 
         private static bool IsNativeVerticalMergeContinuation(WordTableCell cell) =>
-            WordTableCellSpanResolver.IsVerticalMergeContinuation(cell);
+            WordTableCellSpanResolver.IsVerticalMergeContinuation(cell) &&
+            ActiveNativeTableRowGroup.Value?.RowSpans?.ContainsKey(cell.Node()) != true;
 
         private static int GetNativeCellColumnSpan(WordTableCell cell) =>
             Math.Max(1, cell.ColumnSpan);
 
         private static int GetNativeCellRowSpan(WordTableCell cell) =>
-            Math.Max(1, cell.RowSpan);
+            ActiveNativeTableRowGroup.Value?.RowSpans is { } spans && spans.TryGetValue(cell.Node(), out int span)
+                ? span : Math.Max(1, cell.RowSpan);
 
         private static PdfCore.PdfCellBorderSide? CreateNativeCellBorderSide(string? borderStyle, string? color, uint? size) {
             if (!HasNativeBorder(borderStyle)) {
@@ -211,7 +213,6 @@ namespace OfficeIMO.Word.Pdf {
             var paragraphs = new List<PdfCore.PdfTableCellParagraph>();
             List<PdfCore.IPdfBlock>? blocks = preserveNestedBlocks ? new() : null;
             double? pendingSpacingAfter = null;
-            bool addsSpacing = AddsNativeParagraphSpacing(cell.Document);
             OfficeXmlNode allowSameStyleSpacing = cell.Document.SettingsNode().WChild("compat").WChild("allowSpaceOfSameStyleInTable");
             bool useContextualSpacing = !allowSameStyleSpacing.Exists || !allowSameStyleSpacing.IsOn();
             List<WordElement> cellElements = EnumerateNativeTableCellElements(cell).ToList();
@@ -295,7 +296,7 @@ namespace OfficeIMO.Word.Pdf {
                     tableStyleDefaults,
                     nativeFontMap);
                 if (useContextualSpacing && ShouldSuppressNativeContextualSpacingBefore(paragraph)) spacingBefore = 0D;
-                if (pendingSpacingAfter.HasValue && !addsSpacing) {
+                if (pendingSpacingAfter.HasValue && !nativeDefaults.AddsParagraphSpacing) {
                     double full = spacingBefore;
                     spacingBefore = Math.Max(0D, spacingBefore - pendingSpacingAfter.Value);
                     collapsedSpacing = full - spacingBefore;
@@ -416,8 +417,7 @@ namespace OfficeIMO.Word.Pdf {
             return null;
         }
 
-        // Word compares the last paragraph of a cell with the paragraph that follows it in the document, which is the first
-        // paragraph of the next cell, of the next row or after the table.
+        // Word compares the last paragraph of a cell with the first paragraph of the next cell in the row.
         private static WordParagraph? GetNativeNextCellParagraphInRow(
             WordTableCell cell,
             IReadOnlyList<WordElement> elements,
@@ -437,21 +437,7 @@ namespace OfficeIMO.Word.Pdf {
             int position = -1;
             for (int i = 0; i < cells.Count; i++) if (cells[i].Node() == source) { position = i; break; }
             if (position < 0) return null;
-            if (position + 1 >= cells.Count) return GetNativeParagraphAfterRow(cell);
-            return EnumerateNativeTableCellElements(cells[position + 1]).FirstOrDefault() as WordParagraph;
-        }
-
-        private static WordParagraph? GetNativeParagraphAfterRow(WordTableCell cell) {
-            WordTable table = cell.ParentTable;
-            OfficeXmlNode source = cell.Parent.Node();
-            IReadOnlyList<WordTableRow> rows = table.Rows;
-            for (int i = 0; i + 1 < rows.Count; i++) {
-                if (rows[i].Node() != source) continue;
-                return rows[i + 1].Cells.Count == 0 ? null
-                    : EnumerateNativeTableCellElements(rows[i + 1].Cells[0]).FirstOrDefault() as WordParagraph;
-            }
-            OfficeXmlNode next = table.Node().NextSibling;
-            return next.IsW("p") ? cell.Document.ParagraphView(next) : null;
+            return position + 1 >= cells.Count ? null : EnumerateNativeTableCellElements(cells[position + 1]).FirstOrDefault() as WordParagraph;
         }
 
         private static string? ResolveNativeTableCellParagraphJustification(WordParagraph paragraph, NativeTableStyleDefaults tableStyleDefaults) =>
@@ -729,7 +715,7 @@ namespace OfficeIMO.Word.Pdf {
             if ((hasOnlySpacing && ShouldRenderNativeEmptyParagraphLineBox(paragraph)) ||
                 NeedsNativeParagraphMarkStrut(result, WordDocumentTraversal.GetListInfo(paragraph)?.MarkerVisible == true)) {
                 result.Add(CreateNativeParagraphMarkStrut(paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap));
-            } else if (EndsWithNativePicture(result)) {
+            } else if (EndsWithNativePicture(result) && !PictureLineLeavesOutNativeMark(paragraph, tableStyleDefaults, nativeDefaults)) {
                 PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap);
                 mark.ContributesLineBoxDescent = false;
                 result.Add(mark);
@@ -813,7 +799,7 @@ namespace OfficeIMO.Word.Pdf {
                 target.Add(checkBox);
                 return;
             }
-            MapNativeSymbolFontText(ref text, ref style, paragraph);
+            MapNativeSymbolFontText(ref text, ref style, paragraph, nativeFontMap);
             // The text can join the run before it.
             int firstRun = Math.Max(0, target.Count - 1);
             foreach (NativeCasedTextSegment segment in GetNativeCasedTextSegments(text, style)) {
@@ -897,6 +883,7 @@ namespace OfficeIMO.Word.Pdf {
             left.Hyphenation == right.Hyphenation &&
             left.LineBreakRules == right.LineBreakRules &&
             left.Embedding == right.Embedding &&
+            left.IsLabel == right.IsLabel &&
             left.HorizontalTextScaling == right.HorizontalTextScaling &&
             (left.CharacterSpacing.ToPoints()) == (right.CharacterSpacing.ToPoints()) &&
             left.FeatureSettings.Equals(right.FeatureSettings) &&

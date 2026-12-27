@@ -72,13 +72,12 @@ public static partial class WordPdfConverterExtensions {
         // Shapes beside the boxes, such as the arrows of a flow chart, join the same stacking order.
         int groupImages = pictures.Count;
         foreach (WordShape shape in shapes)
-            if (TryAddNativeAnchoredShape(pdf, shape, style, section, options, ref groupImages)) ReportNativeLineEnds(shape, options);
-            else if (options != null)
+            if (!TryAddNativeAnchoredShape(pdf, shape, style, section, options, ref groupImages) && options != null)
                 AddNativeExportWarning(options, "native-mixed-drawable-unsupported", "body paragraph shape",
                     "A Word shape beside a text box could not be placed at its anchor and was left out.");
         ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref groupImages, runningStory: true, anchorSection: section,
             layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));
-        KeepNativeAnchorsAboveStartSpacing(style, startSpacing);
+        KeepNativeAnchorsAboveLeadingSpace(style, startSpacing);
         WordParagraph[] selected = own.ToArray();
         bool visible = selected.Any(run => IsNativeRenderableTextRun(run, paragraph));
         if (!visible && defaults.RunningContentContext != null) ClearNativeUnusableRunningIndents(style, section, options);
@@ -275,13 +274,11 @@ public static partial class WordPdfConverterExtensions {
                 // A wrapping box shares the picture route, which places it once and keeps text out of it.
                 // Like a running-story picture, it paints in the story's in-front layer, ordered by z-order
                 // with every other drawing of the header or footer, whichever paragraph anchors it.
-                items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(items, frame.ZOrder) };
-                anchored.AddItems(new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasAnchoredImageItem(box.ContentNode(),
-                    new PdfCore.PdfCanvasBlock(items), frame.Width, frame.Height,
+                PdfCore.PdfCanvasAnchoredImageItem item = CreateNativeTurnedAnchorItem(box.ContentNode(), items, frame.Width, frame.Height,
                     new PdfCore.PdfAnchoredImagePosition(frame.X, frame.Y, frame.MarginOrigin.HasValue, frame.MarginOrigin ?? 0D,
-                        frame.ParagraphRelative, frame.FirstLineRelative), frame.Exclusion) {
-                        FittedContent = growsWithText && frame.Rotation == 0D ? content.Items.OfType<PdfCore.PdfCanvasFlowItem>().FirstOrDefault() : null
-                    } });
+                        frame.ParagraphRelative, frame.FirstLineRelative), frame.Exclusion, frame.Rotation, paint => new PdfCore.PdfCanvasInFrontOfTextItem(paint, frame.ZOrder));
+                if (growsWithText && frame.Rotation == 0D) item.FittedContent = content.Items.OfType<PdfCore.PdfCanvasFlowItem>().FirstOrDefault();
+                anchored.AddItems(new PdfCore.PdfCanvasItem[] { item });
                 continue;
             }
             var placed = new PdfCore.PdfPageCanvas();
@@ -361,7 +358,7 @@ public static partial class WordPdfConverterExtensions {
         WordSection section, IReadOnlyList<WordElement> elements, Func<WordParagraph, (int Level, string Marker)?> getMarker,
         NativeNoteNumbering notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap,
         double contentWidth) {
-        var flow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(builder, pageSize), section._document, preserveInitialSpacingBefore: true);
+        var flow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(builder, pageSize), defaults, preserveInitialSpacingBefore: true);
         var destinations = new Dictionary<OfficeXmlNode, string>();
         for (int index = 0; index < elements.Count; index++) {
             options?.CancellationToken.ThrowIfCancellationRequested();
@@ -442,7 +439,7 @@ public static partial class WordPdfConverterExtensions {
                 }
                 // Other drawables keep their established routes.
                 if (view.GetGroupTextBoxes().Any() || view.IsImage || view.Shape != null || view.Chart != null ||
-                    HasNativeParagraphShapeGroups(new[] { view })) return false;
+                    HasNativeParagraphShapeGroups(new[] { view }) || HasNativeSmartArtGroup(paragraph, view, options)) return false;
                 own.Add(view);
             }
         }
@@ -487,7 +484,7 @@ public static partial class WordPdfConverterExtensions {
                  WordXml.ParseBoolean(transform.Attr("flipV")) == true)))
             return false;
         OfficeXmlNode inline = drawing.Child(WordXml.Wp, "inline");
-        if (!WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) || layout.UsesSimplePosition ||
+        if (!TryReadNativeDrawingLayout(box.Document, drawing, out WordDrawingLayoutInfo layout) || layout.UsesSimplePosition ||
             layout.Placement != WordDrawingPlacementKind.Anchored && (inline.IsNone || !bodyBox)) return false;
         OfficeXmlNode body = box.TextBodyPropertiesNode();
         double rotation = GetNativeDrawingRotation(properties);
@@ -645,12 +642,17 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>Leaves paint that the fixed canvas cannot reproduce on the explicitly approximated route.</summary>
     private static bool HasNativeUnsupportedRunningTextBoxPaint(OfficeXmlNode properties) {
         if (properties.IsNone) return false;
-        if (properties.Child(WordXml.A, "effectLst").HasChildren() ||
-            properties.Child(WordXml.A, "effectDag").HasChildren() ||
+        if (properties.Child(WordXml.A, "effectDag").HasChildren() ||
             properties.Child(WordXml.A, "scene3d").Exists || properties.Child(WordXml.A, "sp3d").Exists) return true;
         OfficeXmlNode parent = properties.Parent;
         OfficeXmlNode reference = parent.IsNone ? default : parent.Child(WordXml.Wps, "style");
-        if (StyleReferenceIndex(reference, "effectRef") is > 0U) return true;
+        // The frame casts an outer shadow, its own or the one of its theme, and no other effect.
+        OfficeXmlNode effects = properties.Child(WordXml.A, "effectLst");
+        if (effects.IsNone && StyleReferenceIndex(reference, "effectRef") is > 0U and var effectStyle) {
+            effects = GetNativeThemeEffects(properties, effectStyle);
+            if (effects.IsNone || effects.Parent.Child(WordXml.A, "scene3d").Exists || effects.Parent.Child(WordXml.A, "sp3d").Exists) return true;
+        }
+        if (effects.Exists && effects.Elements().Any(effect => !effect.Is(WordXml.A, "outerShdw") || IsNativeReshapedShadow(effect))) return true;
         // Direct fills override the theme fill. The style mapper resolves direct scheme colors,
         // but does not resolve the theme's fill/line style matrix.
         if (properties.Child(WordXml.A, "noFill").IsNone && properties.Child(WordXml.A, "solidFill").IsNone &&

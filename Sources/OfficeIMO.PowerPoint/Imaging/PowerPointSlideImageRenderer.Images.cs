@@ -7,8 +7,10 @@ namespace OfficeIMO.PowerPoint;
 internal static partial class PowerPointSlideImageRenderer {
     private static void AddImage(OfficeDrawing drawing, PowerPointImage picture,
         List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping,
-        PowerPointEmbeddedImageReadBudget imageBudget) {
-        if (!TryGetBounds(picture, drawing, diagnostics, mapping, out double left, out double top, out double width, out double height)) {
+        PowerPointEmbeddedImageReadBudget imageBudget, PowerPointShape? frame = null) {
+        // The preview of an embedded object fills the frame of the object.
+        frame ??= picture;
+        if (!TryGetBounds(frame, drawing, diagnostics, mapping, out double left, out double top, out double width, out double height)) {
             return;
         }
 
@@ -18,12 +20,12 @@ internal static partial class PowerPointSlideImageRenderer {
             bytes = picture.GetImageBytes(readLimit);
             imageBudget.Consume(bytes.Length);
         } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException) {
-            AddUnsupportedShapeDiagnostic(diagnostics, picture, "Skipped a PowerPoint picture because its embedded image bytes could not be read.");
+            AddUnsupportedShapeDiagnostic(diagnostics, frame, "Skipped a PowerPoint picture because its embedded image bytes could not be read.");
             return;
         }
 
         if (bytes.Length == 0) {
-            AddUnsupportedShapeDiagnostic(diagnostics, picture, "Skipped a PowerPoint picture because its embedded image bytes are empty.");
+            AddUnsupportedShapeDiagnostic(diagnostics, frame, "Skipped a PowerPoint picture because its embedded image bytes are empty.");
             return;
         }
 
@@ -37,10 +39,10 @@ internal static partial class PowerPointSlideImageRenderer {
             crop.Top,
             crop.Right,
             crop.Bottom,
-            picture.Rotation ?? 0D,
-            picture.HorizontalFlip == true,
-            picture.VerticalFlip == true);
-        TryAddImage(drawing, bytes, picture.ContentType, projection, DescribeShape(picture), diagnostics, picture);
+            frame.Rotation ?? 0D,
+            frame.HorizontalFlip == true,
+            frame.VerticalFlip == true);
+        TryAddImage(drawing, bytes, picture.ContentType, projection, DescribeShape(frame), diagnostics, frame);
     }
 
     private static OfficeImageProjection CreateImageProjection(

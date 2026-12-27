@@ -26,7 +26,7 @@ namespace OfficeIMO.Visio {
         }
 
         private static bool HasVisibleLine(VisioShape shape) =>
-            shape.LinePattern != 0 && shape.LineWeight > 0D && shape.LineColor.A > 0;
+            shape.LinePattern != 0 && shape.HasLineWeight && shape.LineColor.A > 0;
         private static void WriteText(
             XmlWriter writer,
             string text,

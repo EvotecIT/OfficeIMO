@@ -57,15 +57,33 @@ public sealed partial class WordPdfWordLayoutTests {
     }
 
     // The first-line indent counts from where the free room beside a picture starts; a hanging one goes back only as far as that.
+    // Before Word 2013 layout, a hanging first line keeps the indent that it has beside the margin.
     [Theory]
     [InlineData("w:firstLine=\"720\"", 36D)]
     [InlineData("w:left=\"720\" w:hanging=\"720\"", 0D)]
-    public void SaveAsPdf_FirstLineIndentCountsFromThePicture(string indent, double expected) {
-        using PdfPigDocument pdf = Render(Paragraph("TOP", 240, AnchoredPicture(150D, 100D, 0D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0)) +
+    [InlineData("w:left=\"720\" w:hanging=\"360\"", 0D)]
+    [InlineData("w:left=\"720\" w:hanging=\"360\"", 18D, WordCompatibilityMode.Word2010)]
+    public void SaveAsPdf_FirstLineIndentCountsFromThePicture(string indent, double expected, WordCompatibilityMode mode = WordCompatibilityMode.Word2013) {
+        using PdfPigDocument pdf = RenderIn(mode, Paragraph("TOP", 240, AnchoredPicture(150D, 100D, 0D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0)) +
             Paragraph("NEXT", 240).Replace("</w:pPr>", $"<w:ind {indent}/></w:pPr>"));
         var words = pdf.GetPage(1).GetWords().ToList();
         double Left(string text) => Assert.Single(words, word => word.Text == text).Letters[0].StartBaseLine.X;
         Assert.Equal(expected, Left("NEXT") - Left("TOP"), 1);
+    }
+
+    // A turned shape takes the room of its turned frame: 40 points wide and 200 points high here.
+    [Fact]
+    public void SaveAsPdf_TextWrapsAroundATurnedShape() {
+        string shape = AnchoredShape("rect", 200D, 40D, " rot=\"5400000\"").Replace("<wp:wrapNone/>", WrapSquare);
+        using PdfPigDocument pdf = Render(Paragraph(string.Join(" ", Enumerable.Repeat("word", 600)), 240, shape));
+        var page = pdf.GetPage(1);
+        var box = RedPath(pdf).GetBoundingRectangle()!.Value;
+        Assert.Equal((180D, 220D), (Math.Round(box.Left), Math.Round(box.Right)));
+        var words = page.GetWords().Select(word => word.BoundingBox).ToList();
+        Assert.DoesNotContain(words, word => word.Right > box.Left && word.Left < box.Right && word.Top > box.Bottom && word.Bottom < box.Top);
+        // The room that the frame would take without the turn holds text beside the shape.
+        Assert.Contains(words, word => word.Left > 110D && word.Right < box.Left && word.Top < page.Height - 155D && word.Bottom > page.Height - 185D);
+        Assert.Contains(words, word => word.Left > box.Right && word.Right < 290D && word.Top < page.Height - 155D && word.Bottom > page.Height - 185D);
     }
 
     // The text stops above a wrapping footer picture on every page, also when it is kept with the next paragraph.

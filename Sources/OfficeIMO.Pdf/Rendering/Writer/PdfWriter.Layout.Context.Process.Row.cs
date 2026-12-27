@@ -281,7 +281,8 @@ internal static partial class PdfWriter {
                             // Resolved once per paragraph; every page fragment slices the same levels.
                             par.BidiLevels ??= ResolveRichParagraphBidiLevels(lines, pblock.ExplicitBidiLevel);
                             var sliceBidiLevels = new System.ArraySegment<BidiParagraphLine?>(par.BidiLevels, start, take);
-                            if (start == 0 && paragraphStyle?.AnchoredCanvas is { } paragraphCanvas) RenderParagraphCanvas(paragraphCanvas, yCol, spacingBefore);
+                            if (start == 0 && paragraphStyle?.AnchoredCanvas is { } paragraphCanvas)
+                                RenderParagraphCanvasBesideLines(sliceLines, sliceHeights, () => RenderParagraphCanvas(paragraphCanvas, yCol, spacingBefore));
                             RecordFlowPlacement(yCol);
                             pageDirty = true;
                             var paragraphFont = ChooseNormal(currentOpts.DefaultFont);
@@ -331,7 +332,8 @@ internal static partial class PdfWriter {
                                 consumed += spacingBefore;
                             }
 
-                            if (hb2.Style?.AnchoredCanvas is { } headingCanvas) RenderParagraphCanvas(headingCanvas, yCol, spacingBefore);
+                            if (hb2.Style?.AnchoredCanvas is { } headingCanvas)
+                                RenderParagraphCanvasBesideLines(lines, heights, () => RenderParagraphCanvas(headingCanvas, yCol, spacingBefore));
                             if (currentOpts.CreateOutlineFromHeadings) {
                                 if (!hb2.IsTitle) currentPage!.Bookmarks.Add(new PageBookmark { Level = hb2.Level, Title = hb2.Text, Y = yCol });
                             }
@@ -536,7 +538,7 @@ internal static partial class PdfWriter {
                             double x1 = xCol, x2 = xCol + wCol, yLine = yCol - hr2.LeadingOffset - hr2.Thickness.ToPoints() * 0.5;
                             RecordFlowPlacement(yCol);
                             pageDirty = true;
-                            DrawHLine(sb, hr2.Color, hr2.Thickness.ToPoints(), x1, x2, yLine, emitGeneratedStructure);
+                            DrawHLine(sb, hr2.Color, hr2.Thickness.ToPoints(), x1 - hr2.SideOutset, x2 + hr2.SideOutset, yLine, emitGeneratedStructure);
                             yCol -= hr2.FrameHeight + hr2.SpacingAfter.ToPoints(); remain -= needed; consumed += needed; idx++;
                         } else if (it is ColImg ciimg) {
                             var ib2 = ciimg.Block;

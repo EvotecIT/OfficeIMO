@@ -197,7 +197,7 @@ namespace OfficeIMO.Visio {
         internal double HeightInches { get; set; }
 
         // Native line weight in inches; the public form is StrokeWidth.
-        internal double LineWeight { get => _lineWeight; set { _lineWeight = value; HasExplicitLineWeight = true; } }
+        internal double LineWeight { get => _lineWeight; set { _lineWeight = value; HasExplicitLineWeight = true; IsHairline = false; } }
         private double _lineWeight;
 
         /// <summary>

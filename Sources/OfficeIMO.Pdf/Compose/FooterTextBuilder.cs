@@ -5,6 +5,8 @@ namespace OfficeIMO.Pdf;
 public sealed class PdfFooterTextBuilder {
     private readonly System.Collections.Generic.List<PdfFooterSegment> _segments;
     internal PdfFooterTextBuilder(System.Collections.Generic.List<PdfFooterSegment> segs) { _segments = segs; }
+    internal void AddRange(System.Collections.Generic.IEnumerable<PdfFooterSegment> segments) => _segments.AddRange(segments);
+
     /// <summary>Adds a literal text segment to the footer.</summary>
     /// <param name="s">Text to render.</param>
     /// <returns>The same builder for chaining.</returns>

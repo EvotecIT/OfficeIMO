@@ -128,6 +128,9 @@ internal static partial class PdfWriter {
                 return;
             }
 
+            OfficeShape marked = shape;
+            shape = OfficeLineMarkerGeometry.TrimLine(shape, out OfficeShape? markedFill);
+            if (markedFill != null) DrawShapeGeometryAt(markedFill, xShape, bottomY);
             string? opacityState = EnsureOpacityState(shape);
             if (opacityState != null) {
                 new ContentStreamBuilder(sb)
@@ -188,7 +191,7 @@ internal static partial class PdfWriter {
                 new ContentStreamBuilder(sb)
                     .RestoreState();
             }
-            DrawShapeMarkersAt(shape, xShape, bottomY);
+            DrawShapeMarkersAt(marked, xShape, bottomY);
         }
 
         private int? DrawShapeAt(ShapeBlock block, PdfDrawingStyle style, double containerX, double containerWidth, double topY) {

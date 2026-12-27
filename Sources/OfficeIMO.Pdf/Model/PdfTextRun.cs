@@ -116,6 +116,7 @@ public sealed partial class PdfTextRun {
         internal PdfTextHyphenation? Hyphenation;
         internal PdfTextLineBreakRules? LineBreakRules;
         internal PdfTextEmbedding? Embedding;
+        internal bool IsLabel;
         internal PdfRunEffects? Effects;
         internal PdfFloatClearance FloatClearance;
         internal double HorizontalOffset;

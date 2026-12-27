@@ -103,6 +103,7 @@ internal static partial class PdfWriter {
             run.Hyphenation = segment.Hyphenation;
             run.LineBreakRules = segment.LineBreakRules;
             run.Embedding = segment.Embedding;
+            run.IsLabel = segment.IsLabel;
             run.Effects = segment.Effects;
             if (!preserveTab && segment.FormField != null) run = run.WithFormField(segment.FormField);
             if (preserveFootnote && segment.FootnoteReference != null && text == segment.Text) run = run.WithFootnoteReference(segment.FootnoteReference);

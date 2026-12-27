@@ -62,7 +62,7 @@ internal static partial class PdfWriter {
                 advance += units[index].Advance;
             }
             if (first.ParagraphLine == 0 && orderedCellCanvases != null && EffectiveParagraphStyle(paragraph)?.AnchoredCanvas is { } canvas)
-                orderedCellCanvases.Add((canvas, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, top - first.Before, first.Before));
+                orderedCellCanvases.Add((canvas, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, top - first.Before, first.Before, lines, heights));
             top -= first.Before;
             if (paragraph.Style is { CellBackground: { } background } shaded)
                 RenderTableCellParagraphBackground(background, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, first.FrameWidth,

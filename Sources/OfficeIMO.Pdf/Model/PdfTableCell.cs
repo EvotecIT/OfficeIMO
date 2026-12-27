@@ -288,6 +288,9 @@ internal sealed record PdfTableCellParagraphRule(double Space, IReadOnlyList<dou
 
     /// <summary>How far a paragraph's first line, painted in an earlier frame, hung before the lines that continue it.</summary>
     internal double Hanging { get; init; }
+
+    /// <summary>How far the strokes reach past each side of the text.</summary>
+    internal double SideOutset { get; init; }
 }
 
 internal sealed class PdfTableCellParagraph {

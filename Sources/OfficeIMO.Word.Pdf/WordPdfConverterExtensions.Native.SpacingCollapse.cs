@@ -14,14 +14,14 @@ namespace OfficeIMO.Word.Pdf {
             public PdfCore.PdfFootnoteDefinition DefineFootnote(Action<PdfCore.PdfContentBuilder> build, PdfCore.PdfFootnoteOptions options) => _inner.DefineFootnote(build, options);
             public bool SupportsPositionedTables => _inner.SupportsPositionedTables;
             private readonly INativePdfFlow _inner;
+            private readonly bool _addsSpacing;
             private double? _pendingSpacingAfter;
             private bool _preserveInitialSpacingBefore;
             private double _preservedSpacingAfter;
-            private readonly bool _addsSpacing;
 
-            public NativeSpacingCollapseFlow(INativePdfFlow inner, WordDocument document, bool preserveInitialSpacingBefore = false) {
+            public NativeSpacingCollapseFlow(INativePdfFlow inner, NativeDocumentDefaults defaults, bool preserveInitialSpacingBefore = false) {
                 _inner = inner;
-                _addsSpacing = AddsNativeParagraphSpacing(document);
+                _addsSpacing = defaults.AddsParagraphSpacing;
                 _preserveInitialSpacingBefore = preserveInitialSpacingBefore;
             }
 
@@ -217,6 +217,16 @@ namespace OfficeIMO.Word.Pdf {
                 PdfCore.PdfListStyle collapsedStyle = style.Clone();
                 collapsedStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(CollapseSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints()));
                 return collapsedStyle;
+            }
+
+            /// <summary>
+            /// Emits the spacing before that a section start or legacy page break preserves and returns it, or null when none is preserved.
+            /// </summary>
+            internal double? EmitPreservedSpacingBefore(double height) {
+                if (!_preserveInitialSpacingBefore) return null;
+                double emitted = Math.Max(0D, height - (_addsSpacing ? 0D : _preservedSpacingAfter));
+                CollapseSpacingBefore(height);
+                return emitted;
             }
 
             private double CollapseSpacingBefore(double spacingBefore) {

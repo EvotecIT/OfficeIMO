@@ -27,6 +27,9 @@ public static partial class WordPdfConverterExtensions {
         internal double Height { get; }
         internal bool HasText { get; private set; }
 
+        /// <summary>Whether the group is a diagram. Its text runs over a frame that is too small for it, where a text box clips it.</summary>
+        internal bool IsDiagram { get; init; }
+
         /// <summary>The drawing that takes the group's next shapes. A group without text is this one drawing.</summary>
         internal OfficeDrawing Drawing {
             get {
@@ -39,10 +42,10 @@ public static partial class WordPdfConverterExtensions {
         }
 
         /// <summary>Adds the text of a box over the shapes drawn so far, or returns false when it needs another route.</summary>
-        internal bool TryAddText(WordDocument document, OfficeXmlNode shape, OfficeXmlNode content, double x, double y, double width, double height, double outline) {
+        internal bool TryAddText(WordDocument document, OfficeXmlNode shape, OfficeXmlNode content, double x, double y, double width, double height, double outline, double rotation = 0D) {
             if (_layOutText == null) return false;
             OfficeXmlNode body = shape.Child(WordXml.Wps, "bodyPr");
-            if (body.Int32Attr("rot") is > 0 or < 0 || body.Attr("vert") is { } vertical && vertical != "horz" || body.Int32Attr("numCol") is > 1 ||
+            if (body.Int32Attr("rot") is > 0 or < 0 || rotation != 0D && WordXml.ParseBoolean(body.Attr("upright")) == true || body.Attr("vert") is { } vertical && vertical != "horz" || body.Int32Attr("numCol") is > 1 ||
                 body.Child(WordXml.A, "normAutofit").Exists || body.Child(WordXml.A, "prstTxWarp") is { Exists: true } warp && warp.Attr("prst") != "textNoShape" ||
                 content.HasDescendant(WordXml.W, "txbxContent") || content.ModelDescendants("tbl").Any() ||
                 !TryGetNativeTextBoxInsets(shape.Child(WordXml.Wps, "spPr"), body, width, height, out double left, out double top, out double right, out double bottom)) return false;
@@ -51,9 +54,14 @@ public static partial class WordPdfConverterExtensions {
             if (!(contentWidth > 0D) || !(contentHeight > 0D) || !CanLayOutNativePlacedTextBoxContent(content, paragraphs, contentWidth)) return false;
             IReadOnlyList<PdfCore.IPdfBlock> blocks = _layOutText(paragraphs, contentWidth);
             double alignment = body.Attr("anchor") switch { "ctr" => .5D, "b" => 1D, _ => 0D };
-            if (blocks.Count > 0)
-                _parts.Add(canvas => canvas.PlacedFlow(blocks, x + left + outline, y + top + outline, contentWidth, contentHeight,
-                    x, y, width, height, contentAlignment: alignment));
+            if (blocks.Count > 0) {
+                void Place(PdfCore.PdfPageCanvas canvas, double frameX, double frameY) => canvas.PlacedFlow(blocks, frameX + left + outline, frameY + top + outline,
+                    contentWidth, contentHeight, frameX, frameY, width, height, contentAlignment: alignment, contentRunsOver: IsDiagram);
+                if (rotation == 0D) _parts.Add(canvas => Place(canvas, x, y));
+                // The text of a turned shape is laid out upright and turned with it.
+                else _parts.Add(canvas => canvas.Effect(OfficeTransform.RotateDegrees(rotation, width / 2D, height / 2D).Then(OfficeTransform.Translate(x, y)), 1D,
+                    target => Place(target, 0D, 0D)));
+            }
             _open = null;
             return HasText = true;
         }

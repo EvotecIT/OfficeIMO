@@ -9,7 +9,9 @@ namespace OfficeIMO.Word.Pdf {
             NativeResolvedTextStyle textStyle = ResolveNativeListMarkerTextStyle(paragraph, tableStyleDefaults.RunStyle, nativeDefaults, nativeFontMap);
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
             if (info == null) {
-                return (new[] { CreateNativeListMarkerTextRun(marker, paragraph, textStyle, nativeFontMap) }, 0D);
+                PdfCore.PdfTextRun plain = CreateNativeListMarkerTextRun(marker, paragraph, textStyle, nativeFontMap);
+                plain.IsLabel = true;
+                return (new[] { plain }, 0D);
             }
 
             PdfCore.PdfTextRun markerRun = CreateNativeListMarkerTextRun(marker, paragraph, textStyle, nativeFontMap, includeSuffix: false);
@@ -36,6 +38,7 @@ namespace OfficeIMO.Word.Pdf {
                 result.Add(CreateNativeListSpaceSuffixTextRun(paragraph, nativeDefaults, nativeFontMap,
                     out _, out _, tableStyleDefaults.RunStyle));
             else AddNativeCellListSpacer(result, trailingOffset, paragraph, markerRun);
+            foreach (PdfCore.PdfTextRun label in result) label.IsLabel = true;
             return (result, anchorShift);
         }
 

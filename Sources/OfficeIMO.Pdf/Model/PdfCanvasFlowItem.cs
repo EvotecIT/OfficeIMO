@@ -64,6 +64,9 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
     /// </summary>
     internal double ContentAlignment { get; init; }
 
+    /// <summary>Whether content that is taller than the rectangle runs over it on the sides that its alignment gives, and is not clipped.</summary>
+    internal bool ContentRunsOver { get; init; }
+
     /// <summary>
     /// Set for a frame that takes the width of its lines instead of wrapping them: the share of the width
     /// change that moves its left edge. 0 keeps the left edge, 0.5 the centre and 1 the right edge.
@@ -74,7 +77,7 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
         double change = width - Width;
         double shift = -change * (UnwrappedAnchor ?? 0D);
         return new PdfCanvasFlowItem(Blocks, X + shift, Y, width, Height, ClipX + shift, ClipY, ClipWidth + change, ClipHeight) {
-            GrowingBackground = GrowingBackground, GrowingBackgroundBottomInset = GrowingBackgroundBottomInset, ContentAlignment = ContentAlignment,
+            GrowingBackground = GrowingBackground, GrowingBackgroundBottomInset = GrowingBackgroundBottomInset, ContentAlignment = ContentAlignment, ContentRunsOver = ContentRunsOver,
             GrowingFrameTurn = GrowingFrameTurn, StoredFrameHeight = StoredFrameHeight, HeightAnchor = HeightAnchor
         };
     }
@@ -89,7 +92,7 @@ public sealed partial class PdfPageCanvas {
         double clipX, double clipY, double clipWidth, double clipHeight,
         OfficeIMO.Drawing.OfficeShape? growingBackground = null, double growingBackgroundBottomInset = 0D,
         double contentAlignment = 0D, double? unwrappedAnchor = null, double growingFrameTurn = 0D, double storedFrameHeight = 0D,
-        double heightAnchor = 0D) {
+        double heightAnchor = 0D, bool contentRunsOver = false) {
         Guard.NotNull(blocks, nameof(blocks));
         if (!IsFinite(x) || !IsFinite(y) || !IsFinite(clipX) || !IsFinite(clipY) ||
             !(width > 0D) || !(height > 0D) || !(clipWidth > 0D) || !(clipHeight > 0D) ||
@@ -99,6 +102,7 @@ public sealed partial class PdfPageCanvas {
             GrowingBackground = growingBackground,
             GrowingBackgroundBottomInset = IsFinite(growingBackgroundBottomInset) ? Math.Max(0D, growingBackgroundBottomInset) : 0D,
             ContentAlignment = IsFinite(contentAlignment) ? Math.Min(1D, Math.Max(0D, contentAlignment)) : 0D,
+            ContentRunsOver = contentRunsOver,
             UnwrappedAnchor = unwrappedAnchor,
             GrowingFrameTurn = IsFinite(growingFrameTurn) ? growingFrameTurn : 0D,
             StoredFrameHeight = IsFinite(storedFrameHeight) ? storedFrameHeight : 0D,

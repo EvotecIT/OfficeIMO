@@ -71,7 +71,7 @@ public static partial class WordPdfConverterExtensions {
             for (int current = index; current <= end; current++) {
                 var paragraph = (WordParagraph)elements[current];
                 foreach (var run in GetNativeHeaderFooterVisibleTextRuns(paragraph))
-                    casedReplacements.AddRange(CreateNativeHeaderFooterSpacingReplacements(paragraph, run.Run, run.Text, run.IsField, fontMap));
+                    casedReplacements.AddRange(CreateNativeHeaderFooterSpacingReplacements(paragraph, run.Run, run.Text, run.IsField, run.FieldStyle, fontMap));
             }
             replacements = casedReplacements;
         } else if (visibleStyle.HasValue && (HasNativeTextSpacing(visibleStyle.Value.TextSpacing) ||

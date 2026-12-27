@@ -430,6 +430,36 @@ public partial class Word {
         Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "H3");
     }
 
+    // A new page keeps the whole space before its first paragraph where the document adds up paragraph spacing.
+    [Theory]
+    [InlineData("", 2D)]
+    [InlineData("<w:doNotUseHTMLParagraphAutoSpacing/>", 12D)]
+    public void SaveAsPdf_FirstParagraphOfASectionKeepsItsSpace(string compatibility, double space) {
+        const string page = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
+        double Baseline(int before) {
+            using PdfPigDocument pdf = RenderTextFlow("<w:p><w:pPr><w:spacing w:after=\"200\"/><w:sectPr>" + page + "</w:sectPr></w:pPr><w:r><w:t>First</w:t></w:r></w:p>" +
+                "<w:p><w:pPr><w:spacing w:before=\"" + before + "\"/></w:pPr><w:r><w:t>Second</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty), compatibility: compatibility);
+            return pdf.GetPage(2).Letters[0].StartBaseLine.Y;
+        }
+        Assert.Equal(space, Baseline(0) - Baseline(240), 1);
+    }
+
+    // Word starts the borders and the shading at the indent, wherever the alignment of the number puts it. The items have
+    // numbers of different widths, and still share one box.
+    [Theory]
+    [InlineData("left")]
+    [InlineData("center")]
+    [InlineData("right")]
+    public void SaveAsPdf_AlignmentOfAListNumberLeavesTheBordersOfItsItemsAtTheIndent(string alignment) {
+        string Item(string text) => "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"000000\"/><w:left w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"000000\"/></w:pBdr></w:pPr><w:r><w:t>" + text + "</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow(Item("One") + Item("Two") + "<w:p/>", string.Format(TextFlowDefaults, string.Empty),
+            "<w:lvlText w:val=\"%1.\"/><w:lvlJc w:val=\"" + alignment + "\"/><w:pPr><w:ind w:left=\"1440\" w:hanging=\"360\"/></w:pPr>", numberFormat: "lowerRoman");
+        var rules = pdf.GetPage(1).Paths.Where(path => path.IsStroked || path.IsFilled).Select(path => path.GetBoundingRectangle()!.Value).ToList();
+        Assert.Single(rules, rule => rule.Width > 100D);
+        // The number hangs 54 points right of the margin, at 126, and the border stands just left of that.
+        Assert.All(rules, rule => Assert.InRange(rule.Left, 123D, 125D));
+    }
+
     private static PdfPigDocument RenderTextFlow(string body, string styles,
         string numberingLevel = "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>", string? footnotes = null, int compatibilityMode = 15,
         WordPdfMarkupView? markup = null, string multiLevelType = "multilevel", string numberFormat = "decimal", string? settings = null,

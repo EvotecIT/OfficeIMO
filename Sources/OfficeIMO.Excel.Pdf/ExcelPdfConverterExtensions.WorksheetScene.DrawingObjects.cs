@@ -45,13 +45,31 @@ namespace OfficeIMO.Excel.Pdf {
             return result;
         }
 
+        private static void MeasureObjectPictures(IReadOnlyList<WorksheetPdfExportPlan> plans) {
+            foreach (WorksheetPdfExportPlan plan in plans) {
+                foreach (WorksheetImageExportData image in plan.Images) {
+                    if (image.ObjectPreview is not { } preview) continue;
+                    image.WidthPoints = Math.Max(0.75D, (preview.ToOffsetX - preview.OffsetX).ToPoints()
+                        + GetWorksheetColumnWidthRangePoints(plan.Geometry, preview.ColumnIndex, preview.ToColumnIndex));
+                    image.HeightPoints = Math.Max(0.75D, (preview.ToOffsetY - preview.OffsetY).ToPoints()
+                        + GetWorksheetRowHeightRangePoints(plan.Geometry, preview.RowIndex, preview.ToRowIndex));
+                }
+            }
+        }
+
+        private static double GetWorksheetColumnWidthRangePoints(WorksheetGeometryData geometry, int firstColumn, int endColumn) {
+            double total = 0D;
+            for (int column = firstColumn; column < endColumn; column++) total += GetWorksheetColumnWidthPoints(geometry, column);
+            return total;
+        }
+
         private static (double Width, double Height) GetWorksheetDrawingSize(
             WorksheetPdfExportPlan plan, ExcelWorksheetDrawingObjectInfo drawing) {
             double width = PixelsToPoints(drawing.WidthPixels);
             double height = PixelsToPoints(drawing.HeightPixels);
             if (drawing.ToColumn is int lastColumn && lastColumn >= drawing.Column) {
-                width = PixelsToPoints(drawing.ToOffsetXPixels - drawing.OffsetXPixels);
-                for (int column = drawing.Column; column < lastColumn; column++) width += GetWorksheetColumnWidthPoints(plan.Geometry, column);
+                width = PixelsToPoints(drawing.ToOffsetXPixels - drawing.OffsetXPixels)
+                    + GetWorksheetColumnWidthRangePoints(plan.Geometry, drawing.Column, lastColumn);
             }
             if (drawing.ToRow is int lastRow && lastRow >= drawing.Row) {
                 height = PixelsToPoints(drawing.ToOffsetYPixels - drawing.OffsetYPixels)
