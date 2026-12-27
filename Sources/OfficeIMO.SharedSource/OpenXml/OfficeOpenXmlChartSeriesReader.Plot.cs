@@ -4,6 +4,13 @@ using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartSeriesReader {
+        /// <summary>The length of the axis that several chart groups share: that of the longest list of visible values in any of them.
+        /// A single group finds its own length, for which this is 0.</summary>
+        internal static int ReadPlotLength(IReadOnlyList<OfficeXmlNode> layers, int maximumPoints, SourceVisibility? visibility) =>
+            layers.Count < 2 ? 0 : layers.SelectMany(layer => layer.Children(NsC, "ser").ToList()).Select(item => item.Child(NsC, "val"))
+                .Select(values => SourceVisibility.Select(visibility, values, OfficeOpenXmlChartCacheReader.ReadCachedNumbers(values, maximumPoints)).Count)
+                .DefaultIfEmpty(0).Max();
+
         internal static Result? ReadPlot(IOfficeChartPart part, OfficeXmlNode chart, OfficeXmlNode scheme, int maximumPoints,
             out OfficeChartType kind, out double bubbleScale, out OfficeChartBubbleSizeMode bubbleMode) {
             kind = default; bubbleScale = 100; bubbleMode = OfficeChartBubbleSizeMode.Area;
@@ -32,6 +39,7 @@ namespace OfficeIMO.OpenXml.Internal {
             var stackedLayers = new HashSet<(OfficeChartType Kind, OfficeChartAxisGroup AxisGroup)>();
             IReadOnlyList<string>? categories = null;
             bool generatedCategories = false;
+            int plotLength = ReadPlotLength(layers, maximumPoints, visibility);
             for (int index = 0; index < layers.Count; index++) {
                 var layer = layers[index];
                 if (layer.NamespaceId != NsC || layer.LocalName is not ("barChart" or "lineChart" or "areaChart" or "radarChart" or
@@ -69,7 +77,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     if (layers.Count > 1 && (layer.IsChart("pieChart") || layer.IsChart("ofPieChart") || layer.IsChart("doughnutChart") || layer.IsChart("radarChart"))) return null;
                     data = ReadCategories(layer.Children().ToList().Where(item => item.LocalName == "ser"),
                         layerKind, scheme, axisGroups.Read(layer), maximumPoints,
-                        validatePlot: false, projectionBudget: projectionBudget, keepMissingValues: true, visibility: visibility);
+                        validatePlot: false, projectionBudget: projectionBudget, keepMissingValues: true, visibility: visibility, plotLength: plotLength);
                 }
                 if (data == null) return null;
                 if (data.Series.Any(item => item.HasUnsupportedAppearance)) {

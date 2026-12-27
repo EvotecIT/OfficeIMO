@@ -41,22 +41,52 @@ public sealed partial class PdfDocument {
         }
 
         lock (_scriptFallbackGate) {
-            var unresolved = new Dictionary<PdfCreateOptions, Dictionary<string, HashSet<string>>>();
-            Dictionary<PdfCreateOptions, Dictionary<string, HashSet<string>>>? previous = t_unresolvedScriptText;
-            t_unresolvedScriptText = unresolved;
-            IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics;
-            try {
-                diagnostics = AnalyzeGeneratedContent(cancellationToken);
-            } finally {
-                t_unresolvedScriptText = previous;
+            IReadOnlyList<PdfTextEncodingDiagnostic> found = AnalyzeWithScriptFallbacks(cancellationToken);
+            // Most documents pass with the standard fonts. Text beyond them is checked against the installed fonts that output
+            // embeds in their place, and only for characters those can't draw does another font join them.
+            if (found.Count > 0 && LayoutOptions().Any(options => options.EmbedDefaultFonts)) {
+                PdfWriter.ApplyDefaultFontEmbedding(_blocks, _options);
+                found = AnalyzeWithScriptFallbacks(cancellationToken);
+                if (found.Count > 0 && AddDefaultFontFallbacks(found)) found = AnalyzeWithScriptFallbacks(cancellationToken);
             }
-            if (unresolved.Count == 0) return diagnostics;
-
-            // The analysis skipped text whose fallback fonts can only be chosen now that it is known.
-            foreach (KeyValuePair<PdfCreateOptions, Dictionary<string, HashSet<string>>> runs in unresolved)
-                runs.Key.ResolveScriptFallbacks(runs.Value, cancellationToken);
-            return AnalyzeGeneratedContent(cancellationToken);
+            return found;
         }
+    }
+
+    private IReadOnlyList<PdfTextEncodingDiagnostic> AnalyzeWithScriptFallbacks(System.Threading.CancellationToken cancellationToken) {
+        var unresolved = new Dictionary<PdfCreateOptions, Dictionary<string, HashSet<string>>>();
+        Dictionary<PdfCreateOptions, Dictionary<string, HashSet<string>>>? previous = t_unresolvedScriptText;
+        t_unresolvedScriptText = unresolved;
+        IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics;
+        try {
+            diagnostics = AnalyzeGeneratedContent(cancellationToken);
+        } finally {
+            t_unresolvedScriptText = previous;
+        }
+        if (unresolved.Count == 0) return diagnostics;
+
+        // The analysis skipped text whose fallback fonts can only be chosen now that it is known.
+        foreach (KeyValuePair<PdfCreateOptions, Dictionary<string, HashSet<string>>> runs in unresolved)
+            runs.Key.ResolveScriptFallbacks(runs.Value, cancellationToken);
+        return AnalyzeGeneratedContent(cancellationToken);
+    }
+
+    /// <summary>The settings of the document, its pages and its sections, each of which has fonts of its own.</summary>
+    private IEnumerable<PdfCreateOptions> LayoutOptions() {
+        yield return _options;
+        foreach (IPdfBlock block in _blocks) {
+            if (block is PageBlock page) yield return page.Options;
+            else if (block is RunningContentSectionBlock { ContinuationOptions: { } continuation }) yield return continuation;
+        }
+    }
+
+    private bool AddDefaultFontFallbacks(IEnumerable<PdfTextEncodingDiagnostic> uncovered) {
+        string[] characters = uncovered.Where(diagnostic => !diagnostic.IsControlCharacter && !IsBlankSpaceDiagnostic(diagnostic))
+            .Select(diagnostic => diagnostic.Text).Distinct(StringComparer.Ordinal).ToArray();
+        if (characters.Length == 0) return false;
+        bool added = false;
+        foreach (PdfCreateOptions options in LayoutOptions()) added |= options.AddDefaultFontFallbacks(characters);
+        return added;
     }
 
     private readonly object _scriptFallbackGate = new();
@@ -142,6 +172,16 @@ public sealed partial class PdfDocument {
         exception = new PdfTextEncodingPreflightException(diagnostics);
         return true;
     }
+
+    /// <summary>
+    /// Whether the text is a space that output gives its width without a font for it. Form field values are drawn from
+    /// their own font only and keep their findings.
+    /// </summary>
+    private static bool IsKeptSpace(PdfTextEncodingDiagnostic diagnostic, PdfCreateOptions options) =>
+        options.KeepUncoveredSpaces && IsBlankSpaceDiagnostic(diagnostic);
+
+    private static bool IsBlankSpaceDiagnostic(PdfTextEncodingDiagnostic diagnostic) =>
+        PdfBlankSpaceFont.IsBlankSpace(diagnostic.Text) && IsSubstitutableTextDiagnostic(diagnostic);
 
     private static bool IsSubstitutableTextDiagnostic(PdfTextEncodingDiagnostic diagnostic) =>
         !diagnostic.IsUnpaintableColorGlyph &&
@@ -301,7 +341,7 @@ public sealed partial class PdfDocument {
         if (PdfTextDiagnostics.AnalyzeGeneratedTextRuns(runs, options, defaultFont, source, string.Empty).Count == 0) return;
         string location = CellLocation(locationPrefix, source, rowIndex, cellIndex);
         foreach (PdfTextEncodingDiagnostic diagnostic in PdfTextDiagnostics.AnalyzeGeneratedTextRuns(runs, options, defaultFont, source, location)) {
-            diagnostics.Add(AnnotateDiagnostic(diagnostic, null, rowIndex, cellIndex));
+            if (!IsKeptSpace(diagnostic, options)) diagnostics.Add(AnnotateDiagnostic(diagnostic, null, rowIndex, cellIndex));
         }
     }
 
@@ -612,6 +652,7 @@ public sealed partial class PdfDocument {
 
         IReadOnlyList<PdfTextEncodingDiagnostic> textDiagnostics = PdfTextDiagnostics.AnalyzeGeneratedText(text!, options, font, source, location);
         foreach (PdfTextEncodingDiagnostic diagnostic in textDiagnostics) {
+            if (IsKeptSpace(diagnostic, options)) continue;
             diagnostics.Add(AnnotateDiagnostic(diagnostic, pageNumber, tableRowIndex, tableColumnIndex, fieldName));
         }
     }
@@ -679,7 +720,7 @@ public sealed partial class PdfDocument {
 
             IReadOnlyList<PdfTextEncodingDiagnostic> runDiagnostics = PdfTextDiagnostics.AnalyzeGeneratedTextRuns(runs, options, fallbackFont, source, location);
             foreach (PdfTextEncodingDiagnostic diagnostic in runDiagnostics) {
-                diagnostics.Add(diagnostic.WithPageLocation(location, pageNumber));
+                if (!IsKeptSpace(diagnostic, options)) diagnostics.Add(diagnostic.WithPageLocation(location, pageNumber));
             }
         }
     }
@@ -693,7 +734,7 @@ public sealed partial class PdfDocument {
         // Analyse once without the path; only text that reports a finding is analysed again with it.
         if (PdfTextDiagnostics.AnalyzeGeneratedTextRuns(runs, options, defaultFont, source, string.Empty).Count == 0) return;
         foreach (PdfTextEncodingDiagnostic diagnostic in PdfTextDiagnostics.AnalyzeGeneratedTextRuns(runs, options, defaultFont, source, location.ToString())) {
-            diagnostics.Add(AnnotateDiagnostic(diagnostic, null, null, null));
+            if (!IsKeptSpace(diagnostic, options)) diagnostics.Add(AnnotateDiagnostic(diagnostic, null, null, null));
         }
     }
 
@@ -723,7 +764,7 @@ public sealed partial class PdfDocument {
 
         IReadOnlyList<PdfTextEncodingDiagnostic> runDiagnostics = PdfTextDiagnostics.AnalyzeGeneratedTextRuns(runs, options, defaultFont, source, location);
         foreach (PdfTextEncodingDiagnostic diagnostic in runDiagnostics) {
-            diagnostics.Add(AnnotateDiagnostic(diagnostic, pageNumber, tableRowIndex, tableColumnIndex));
+            if (!IsKeptSpace(diagnostic, options)) diagnostics.Add(AnnotateDiagnostic(diagnostic, pageNumber, tableRowIndex, tableColumnIndex));
         }
     }
 
@@ -875,6 +916,7 @@ public sealed partial class PdfDocument {
             NumberedListBlock => "PdfNumberedList[" + index + "]",
             TableBlock => "PdfTable[" + index + "]",
             TextFieldBlock => "PdfTextField[" + index + "]",
+            SignatureFieldBlock => "PdfSignatureField[" + index + "]",
             ChoiceFieldBlock => "PdfChoiceField[" + index + "]",
             FreeTextAnnotationBlock => "PdfFreeTextAnnotation[" + index + "]",
             DrawingBlock => "PdfDrawing[" + index + "]",

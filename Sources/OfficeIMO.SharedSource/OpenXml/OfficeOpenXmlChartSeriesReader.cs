@@ -38,7 +38,7 @@ namespace OfficeIMO.OpenXml.Internal {
         internal static Result? ReadCategories(IEnumerable<OfficeXmlNode> source,
             OfficeChartType kind, OfficeXmlNode scheme, OfficeChartAxisGroup axisGroup, int maximumPoints,
             bool validatePlot = true, ProjectionBudget? projectionBudget = null, int maximumPointOverrides = 1_000_000,
-            bool forDataUpdate = false, bool keepMissingValues = false, SourceVisibility? visibility = null) {
+            bool forDataUpdate = false, bool keepMissingValues = false, SourceVisibility? visibility = null, int plotLength = 0) {
             List<OfficeXmlNode> elements = OrderSeries(OfficeOpenXmlChartCacheReader.GetBoundedCachedPoints(source, maximumPoints));
             if (validatePlot) ValidateSeriesPlotBudget(elements.FirstOrDefault(), maximumPoints);
             projectionBudget ??= new ProjectionBudget();
@@ -59,16 +59,20 @@ namespace OfficeIMO.OpenXml.Internal {
                 OfficeXmlNode categorySource = element.Child(NsC, "cat");
                 var labels = SourceVisibility.Select(visibility, categorySource,
                     OfficeOpenXmlChartCacheReader.ReadCachedStrings(categorySource, maximumPoints));
-                if (labels.Count > categories.Count) {
+                // Office names the axis after the first series with names, also when a later one has more of them.
+                if (forDataUpdate ? labels.Count > categories.Count : categories.Count == 0 && labels.Count > 0) {
                     categories = labels;
                     categoriesShortened = SourceVisibility.Filters(visibility, categorySource);
                 } else if (categories.Count == 0 && SourceVisibility.Filters(visibility, categorySource)) {
                     // Every category cell is hidden: Office leaves the labels empty until a longer list is found.
                     categoriesShortened = true;
                 }
-                maximumLength = Math.Max(maximumLength, Math.Max(values.Count, labels.Count));
+                // The axis is as long as the longest list of values, and further names have no place on it.
+                maximumLength = Math.Max(maximumLength, forDataUpdate ? Math.Max(values.Count, labels.Count) : values.Count);
             }
             if (maximumLength == 0) return null;
+            maximumLength = Math.Max(maximumLength, plotLength);
+            if (categories.Count > maximumLength) categories = categories.Take(maximumLength).ToArray();
             // A series shortened by hidden cells has no point past its end. Without missing values that position
             // would read as zero, so such a chart is left to a caller that keeps missing values.
             if (!keepMissingValues && populated.Any(item => item.Values.Count < maximumLength &&
@@ -90,7 +94,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 double[] normalized = Enumerable.Repeat(missing, categories.Count).ToArray();
                 for (int index = 0; index < item.Values.Count; index++) normalized[index] = item.Values[index];
                 series.Add(ReadSeries(item.Element, normalized, null, kind, scheme, axisGroup, item.Position, maximumPoints,
-                    maximumPointOverrides, forDataUpdate, projectionBudget.AutomaticColors, visibility));
+                    maximumPointOverrides, forDataUpdate, projectionBudget.AutomaticColors, visibility,
+                    storedPoints: item.Values.Count < normalized.Length ? item.Values.Count : null));
             }
             return series.Count == 0 ? null : new Result(categories, series) { GeneratedCategories = generated };
         }
@@ -172,7 +177,7 @@ namespace OfficeIMO.OpenXml.Internal {
             IReadOnlyList<double>? xValues, OfficeChartType kind, OfficeXmlNode scheme,
             OfficeChartAxisGroup axisGroup, int fallbackIndex, int maximumPoints, int maximumPointOverrides,
             bool forDataUpdate, OfficeOpenXmlChartAutomaticColors.SeriesResolutionContext colorContext,
-            SourceVisibility? visibility = null) {
+            SourceVisibility? visibility = null, int? storedPoints = null) {
             OfficeXmlNode properties = element.Child(NsC, "spPr");
             OfficeXmlNode outline = properties.Child(NsA, "ln");
             OfficeColor? fill = OfficeOpenXmlThemeColorResolver.ResolveColor(properties.Child(NsA, "solidFill"), scheme);
@@ -318,6 +323,7 @@ namespace OfficeIMO.OpenXml.Internal {
             }
             var data = new OfficeSeries(name, values) {
                 XValues = xValues,
+                StoredPoints = storedPoints,
                 Color = seriesColor,
                 PointColors = pointColors,
                 ShowMarkers = showMarkers,

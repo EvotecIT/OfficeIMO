@@ -22,27 +22,43 @@ public sealed partial class PdfSigningPreviewViewModel : ObservableObject, IDisp
     [ObservableProperty] private string? _verification;
     [ObservableProperty] private IReadOnlyList<string> _findings = [];
     internal PdfSigningPreviewViewModel(PdfSigningSettings settings, int pages, string destination, bool provider,
-        byte[]? image, IStudioLocalizer localizer, Func<string, Task> open, Func<string, Task>? reveal) {
+        byte[]? image, IStudioLocalizer localizer, Func<string, Task> open, Func<string, Task>? reveal,
+        OfficeIMO.Pdf.PdfSignatureFieldLockInfo? fieldLock = null) {
         _localizer = localizer; _open = open; _reveal = reveal; Destination = destination;
         Details = [localizer.Format("Protection.Pages", pages),
             localizer.Get(settings.Certification is null ? "Signing.ApprovalPreview" : "Signing.CertificationPreview"),
             ..(settings.Certification is { } permission
-                ? new[] { localizer.Format("Signing.CertificationPermission", permission switch {
-                    OfficeIMO.Pdf.PdfCertificationPermissionLevel.NoChanges => localizer.Get("Signing.Certify.NoChanges"),
-                    OfficeIMO.Pdf.PdfCertificationPermissionLevel.FormFillingAndSignatures => localizer.Get("Signing.Certify.Forms"),
-                    _ => localizer.Get("Signing.Certify.FormsAndComments")
-                }) }
+                ? new[] { localizer.Format("Signing.CertificationPermission", DescribePermission(permission, localizer)) }
                 : Array.Empty<string>()),
             localizer.Format("Signing.Certificate", settings.Certificate.DisplayName),
             localizer.Format("Signing.Thumbprint", settings.Certificate.Thumbprint),
             localizer.Format("Signing.Issuer", settings.Certificate.Issuer),
             localizer.Format("Signing.Expires", settings.Certificate.NotAfter.ToString("yyyy-MM-dd")),
             localizer.Format("Signing.Field", settings.FieldName),
+            ..DescribeLock(fieldLock, localizer),
             localizer.Format("Signing.Reason", settings.Reason), localizer.Format("Signing.Location", settings.Location),
             localizer.Get(settings.Visible ? "Signing.VisibleHint" : "Signing.InvisibleHint"),
             localizer.Get(provider ? "Protection.ProviderHint" : "Protection.LocalHint"), localizer.Get("Signing.TrustPolicy")];
         if (image is not null) { using var stream = new MemoryStream(image, false); PreviewImage = new Bitmap(stream); }
     }
+    // The document's author chose the lock, so the signer has to see it before agreeing to it.
+    private static IEnumerable<string> DescribeLock(OfficeIMO.Pdf.PdfSignatureFieldLockInfo? fieldLock, IStudioLocalizer localizer) {
+        if (fieldLock is null) yield break;
+        string fields = string.Join(", ", fieldLock.Fields);
+        yield return fieldLock.LocksIncludedFields ? localizer.Format("Signing.LocksFields", fields)
+            : fieldLock.LocksAllExceptListedFields ? localizer.Format("Signing.LocksOtherFields", fields)
+            : localizer.Get("Signing.LocksAllFields");
+        if (fieldLock.Permission is int permission)
+            yield return localizer.Format("Signing.LockPermission", DescribePermission((OfficeIMO.Pdf.PdfCertificationPermissionLevel)permission, localizer));
+    }
+
+    private static string DescribePermission(OfficeIMO.Pdf.PdfCertificationPermissionLevel permission, IStudioLocalizer localizer) =>
+        localizer.Get(permission switch {
+            OfficeIMO.Pdf.PdfCertificationPermissionLevel.NoChanges => "Signing.Certify.NoChanges",
+            OfficeIMO.Pdf.PdfCertificationPermissionLevel.FormFillingAndSignatures => "Signing.Certify.Forms",
+            _ => "Signing.Certify.FormsAndComments"
+        });
+
     public string Title => _localizer.Get(HasResult ? "Signing.ResultTitle" : "Signing.Title");
     public string Destination { get; }
     public IReadOnlyList<string> Details { get; }

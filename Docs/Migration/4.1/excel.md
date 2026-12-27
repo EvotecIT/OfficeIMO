@@ -7,3 +7,19 @@ Changes from OfficeIMO 4.0.1 for `OfficeIMO.Excel`. [All 4.1 changes](README.md)
 ## The debug-only worksheet order option is removed
 
 It had no effect in the released packages, only in debug builds of OfficeIMO. Delete the assignment; `WorksheetValidation` controls the worksheet checks.
+
+## Conditional formatting rules without a priority apply in the order they are added
+
+A rule added without a priority now applies after the existing rules of the sheet, in the saved file too. In a new workbook the rule added last used to win after saving. Where rules overlap and the last one should win, add it first, pass `priority: 1` and later numbers to the others, or call `ReorderConditionalFormattingRules` with the rules in the order you want.
+
+```csharp
+// Before
+var rules = sheet.Range("A1:A10").ConditionalFormat();
+rules.Formula("A1>1", OfficeColor.Yellow);
+rules.Formula("A1>5", OfficeColor.Red); // won after saving
+
+// After
+var rules = sheet.Range("A1:A10").ConditionalFormat();
+rules.Formula("A1>5", OfficeColor.Red); // wins
+rules.Formula("A1>1", OfficeColor.Yellow);
+```

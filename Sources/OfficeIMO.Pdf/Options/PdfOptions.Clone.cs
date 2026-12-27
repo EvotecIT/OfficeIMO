@@ -262,6 +262,7 @@ public sealed partial class PdfCreateOptions {
         clone._hasExplicitPageNumberStart = _hasExplicitPageNumberStart;
         clone._reapplyAfterFontFamily = _reapplyAfterFontFamily;
         if (_presetRunFonts != null) clone._presetRunFonts = new HashSet<string>(_presetRunFonts, StringComparer.OrdinalIgnoreCase);
+        if (_defaultFallbackCharacters != null) clone._defaultFallbackCharacters = new HashSet<string>(_defaultFallbackCharacters, StringComparer.Ordinal);
         if (_pendingScriptRuns != null) {
             clone._pendingScriptRuns = _pendingScriptRuns.ToDictionary(pair => pair.Key,
                 pair => new HashSet<string>(pair.Value, StringComparer.Ordinal), StringComparer.Ordinal);

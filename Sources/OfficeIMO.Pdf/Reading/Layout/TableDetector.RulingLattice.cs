@@ -238,6 +238,9 @@ internal static partial class TableDetector {
         }
     }
 
+    private static double ClipEnd(PdfTextSpan span, double end) =>
+        span.ClipPath is PdfPageClipPath clip && clip.IsRectangle ? Math.Min(end, clip.X + clip.Width) : end;
+
     /// <summary>
     /// The span of a run's painted characters. Character boundaries give it exactly; without them a run far wider
     /// than its characters could be (word spacing stretching a space the decoder trimmed) keeps its ink at the end.
@@ -406,6 +409,69 @@ internal static partial class TableDetector {
         return result.ToArray();
     }
 
+    /// <summary>
+    /// A line of text that runs over a divider other rows have and this one does not stays in the cell it starts in,
+    /// also when the producer wrote it in several runs. Runs that both keep to their columns are values of their own.
+    /// </summary>
+    private static void JoinTextAcrossUndrawnDividers(List<PdfTextSpan>?[] cells, double[] x, int rowCount,
+        List<PdfTableRuling> verticals, Dictionary<PdfTextSpan, PdfTextSpan> fragments, PdfUnderstandingPageContext context) {
+        int columnCount = x.Length - 1;
+        var rowRuns = new List<(PdfTextSpan Run, int Column, int Line)>();
+        var moves = new List<(PdfTextSpan Run, int Target)>();
+        for (int row = 0; row < rowCount; row++) {
+            rowRuns.Clear();
+            moves.Clear();
+            for (int column = 0; column < columnCount; column++) {
+                foreach (PdfTextSpan run in cells[row * columnCount + column] ?? Enumerable.Empty<PdfTextSpan>()) {
+                    // A turned run does not extend along the row.
+                    if (Math.Abs(run.RotationDegrees) <= 1D) rowRuns.Add((run, column, 0));
+                }
+            }
+            if (rowRuns.Count < 2) continue;
+            context.ConsumeWork(rowRuns.Count);
+            // Runs of one line can differ a little in height, so lines are found before their runs are ordered.
+            rowRuns.Sort(static (left, right) => right.Run.Y.CompareTo(left.Run.Y));
+            double lineY = rowRuns[0].Run.Y;
+            for (int index = 1, line = 0; index < rowRuns.Count; index++) {
+                (PdfTextSpan run, int column, _) = rowRuns[index];
+                if (lineY - run.Y > 0.5D) {
+                    line++;
+                    lineY = run.Y;
+                }
+                rowRuns[index] = (run, column, line);
+            }
+            rowRuns.Sort(static (left, right) => left.Line != right.Line ? left.Line.CompareTo(right.Line) : left.Run.X.CompareTo(right.Run.X));
+            for (int index = 1; index < rowRuns.Count; index++) {
+                (PdfTextSpan previous, int target, int previousLine) = rowRuns[index - 1];
+                (PdfTextSpan run, int column, int line) = rowRuns[index];
+                if (column <= target || line != previousLine) continue;
+                double previousEnd = ClipEnd(previous, GetExtent(previous).End);
+                if (previousEnd <= x[column] + LatticeAxisTolerance || GetExtent(run).Start - previousEnd > run.FontSize * 0.5D) continue;
+                double middle = run.Y + Math.Max(0D, run.FontSize) * 0.3D;
+                context.ConsumeWork(verticals.Count);
+                if (verticals.Any(divider => divider.Left > x[target] + LatticeMinimumCellSize && divider.Left <= x[column] + LatticeMinimumCellSize &&
+                    middle >= divider.Bottom - LatticeTouchTolerance && middle <= divider.Top + LatticeTouchTolerance)) continue;
+                moves.Add((run, target));
+                rowRuns[index] = (run, target, line);
+            }
+            if (moves.Count == 0) continue;
+            // The run a moved one follows stays in the target cell, so that cell is never empty.
+            context.ConsumeWork(rowRuns.Count);
+            var moved = new HashSet<PdfTextSpan>(moves.Select(static move => move.Run));
+            for (int cell = row * columnCount; cell < (row + 1) * columnCount; cell++) {
+                if (cells[cell] is List<PdfTextSpan> source && source.RemoveAll(moved.Contains) > 0 && source.Count == 0) cells[cell] = null;
+            }
+            foreach ((PdfTextSpan run, int target) in moves) cells[row * columnCount + target]!.Add(run);
+        }
+
+        // A piece of a split run keeps the advance of the whole run. Its own width is the one it is laid out with.
+        (double Start, double End) GetExtent(PdfTextSpan run) {
+            if (fragments.ContainsKey(run)) return (run.X, run.X + run.LogicalLayoutAdvance);
+            (double start, double end, _) = VisibleExtent(run, x);
+            return (start, end);
+        }
+    }
+
     private static PdfStructuredTable? BuildLatticeTable(List<PdfTextSpan> spans, double[] x, double[] y,
         List<PdfTableRuling> verticals, List<PdfTableRuling> horizontals, PdfUnderstandingPageContext context) {
         int columnCount = x.Length - 1, rowCount = y.Length - 1;
@@ -428,8 +494,7 @@ internal static partial class TableDetector {
             // Text overflowing into an undivided neighbour, as spreadsheets let it, stays in its own cell. A run
             // that crosses a drawn divider (a whole row written as one string) is split at the divider by its
             // character positions; without them its cells are in doubt and the grid declines.
-            double end = inkEnd;
-            if (span.ClipPath is PdfPageClipPath clip && clip.IsRectangle) end = Math.Min(end, clip.X + clip.Width);
+            double end = ClipEnd(span, inkEnd);
             bool crosses = false;
             if (reliable && column + 1 < columnCount && x[column + 1] < end - LatticeAxisTolerance)
                 Array.Clear(drawn, 0, drawn.Length);
@@ -451,6 +516,7 @@ internal static partial class TableDetector {
             if (!TrySplitAtColumns(span, x, drawn, column, row, columnCount, cells, fragments)) return null;
         }
         if (owned == 0) return null;
+        JoinTextAcrossUndrawnDividers(cells, x, rowCount, verticals, fragments, context);
         int[]? spanAnchors = MergeVerticalSpans(cells, x, y, horizontals, context);
 
         var values = new string[rowCount][];

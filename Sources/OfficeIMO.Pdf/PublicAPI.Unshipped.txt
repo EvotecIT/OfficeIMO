@@ -3225,3 +3225,4 @@ static OfficeIMO.Pdf.PdfPanelStyleFluent.Shadow(this OfficeIMO.Pdf.PdfPanelStyle
 OfficeIMO.Pdf.PdfTableStyle.Shadow.get -> OfficeIMO.Drawing.OfficeShadow?
 OfficeIMO.Pdf.PdfTableStyle.Shadow.set -> void
 static OfficeIMO.Pdf.PdfTableStyleFluent.Shadow(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.Drawing.OfficeShadow? value) -> OfficeIMO.Pdf.PdfTableStyle!
+OfficeIMO.Pdf.PdfContentBuilder.SignatureField(string! name, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.OfficeAlignment alignment = OfficeIMO.OfficeAlignment.Start, OfficeIMO.OfficeLength? spacingBefore = null, OfficeIMO.OfficeLength? spacingAfter = null, OfficeIMO.Pdf.PdfFormFieldStyle? style = null) -> OfficeIMO.Pdf.PdfContentBuilder!

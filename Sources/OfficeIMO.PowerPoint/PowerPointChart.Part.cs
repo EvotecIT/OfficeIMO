@@ -186,6 +186,9 @@ namespace OfficeIMO.PowerPoint {
             return packages;
         }
 
+        public bool IsExternalRelationship(string? id) =>
+            !string.IsNullOrEmpty(id) && _part.TryGetRelationship(id!, out PowerPointRelationship relationship) && relationship.IsExternal;
+
         public void MarkEdited() => _part.MarkEdited();
 
         private sealed class EmbeddedPackage : IOfficeChartEmbeddedPackage {

@@ -253,9 +253,10 @@ internal static partial class PdfWriter {
             options?.GetEffectiveRenderingProfileDeclaredFallbacks(
                 run.Bold,
                 run.Italic);
-        substituteUncovered = substituteUncovered && options?.SubstituteUncoveredText == true && run.SourceText == null;
+        bool keepSpaces = substituteUncovered && run.SourceText == null && (options?.SubstituteUncoveredText == true || options?.KeepUncoveredSpaces == true);
+        substituteUncovered = keepSpaces && options!.SubstituteUncoveredText;
         // A space paints nothing, so a font that was only picked to cover characters does not change the height of its line.
-        if (substituteUncovered && declaredFallbacks == null && !options!.HasCallerFallbackFont &&
+        if (keepSpaces && declaredFallbacks == null && !options!.HasCallerFallbackFont &&
             ReplaceUncoveredRunText(run, baseFont, options, spacesOnly: true) is { } spaced) {
             return ResolveParts(spaced, substituteUncovered: true);
         }

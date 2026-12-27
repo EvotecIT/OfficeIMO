@@ -138,6 +138,29 @@ internal static partial class PdfAnnotationDictionaryBuilder {
             " >>\n";
     }
 
+    /// <summary>Builds the widget of an unsigned signature field, which has no value.</summary>
+    internal static string BuildSignatureFieldWidgetAnnotation(double x1, double y1, double x2, double y2, string name, int normalAppearanceId, PdfFormFieldStyle? style = null, int? structParentIndex = null) {
+        ValidateRectangle(x1, y1, x2, y2);
+        Guard.NotNullOrWhiteSpace(name, nameof(name));
+        return "<< /Type /Annot /Subtype /Widget /FT /Sig /T " +
+            PdfSyntaxEscaper.TextString(name) +
+            BuildFormFieldMetadataEntries(style) +
+            BuildFieldFlagsEntry(style) +
+            " /Rect [" +
+            FormatCoordinate(x1) + " " +
+            FormatCoordinate(y1) + " " +
+            FormatCoordinate(x2) + " " +
+            FormatCoordinate(y2) +
+            "] /F 4" +
+            BuildMkEntry(style) +
+            BuildBorderStyleEntry(style) +
+            " /AP << /N " +
+            PdfSyntaxEscaper.IndirectReference(normalAppearanceId) +
+            " >>" +
+            BuildStructParentEntry(structParentIndex) +
+            " >>\n";
+    }
+
     internal static string BuildCheckBoxWidgetAnnotation(double x1, double y1, double x2, double y2, string name, bool isChecked, string checkedValueName, int offAppearanceId, int checkedAppearanceId, PdfFormFieldStyle? style = null, int? structParentIndex = null, string? exportValue = null) {
         ValidateRectangle(x1, y1, x2, y2);
         Guard.NotNullOrWhiteSpace(name, nameof(name));

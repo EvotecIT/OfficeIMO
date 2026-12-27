@@ -78,6 +78,6 @@ public sealed partial class PdfReadPage {
         return new PdfReadPage(ObjectNumber, page, _objects, _limits, _fontResourceCache,
             _demandTextExtraction, _demandContentExtraction, _includeArtifactText,
             _outputIntentColorTransform, _optionalContentVisibilityState, _preferToUnicode,
-            _useWinAnsiFallback, _adjustKerningFromTJ);
+            _useWinAnsiFallback, _adjustKerningFromTJ, _annotationStreams);
     }
 }

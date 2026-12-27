@@ -80,6 +80,10 @@ public sealed partial class PdfCreateOptions {
             details: new System.Collections.Generic.Dictionary<string, string> { ["feature"] = tag, ["font"] = fontName }));
     }
 
+    /// <summary>Gives spaces that no font of a new document covers their usual width, without another visible font.</summary>
+    internal bool KeepUncoveredSpaces => EmbedDefaultFonts && TextFallbacks != PdfTextFallbackFeatures.None && !HasCallerFallbackFont &&
+        GetEffectiveRenderingProfileDeclaredFallbacks(bold: false, italic: false) == null;
+
     /// <summary>Supplies source-document features for text without explicit run formatting.</summary>
     internal OfficeTextFeatureSettings DefaultTextFeatureSettings { get; set; } = OfficeTextFeatureSettings.Default;
 

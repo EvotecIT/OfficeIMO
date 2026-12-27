@@ -1006,7 +1006,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void BubbleChart_RejectsEnabledThreeDimensionalRendering() {
+        public void BubbleChart_RejectsFlatAndThreeDimensionalBubblesInOneChart() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create(new MemoryStream());
             PowerPointChart chart = presentation.AddSlide().AddChart(
@@ -1020,22 +1020,9 @@ namespace OfficeIMO.Tests {
             C.BubbleChartSeries nativeSeries =
                 nativeChart.Elements<C.BubbleChartSeries>().Single();
 
-            nativeChart.GetFirstChild<C.Bubble3D>()!.Val = true;
-            PowerPointPackageFixture.WriteChartSpace(chart, markup);
-            Assert.False(chart.TryGetOfficeSnapshot(out _));
-
-            nativeChart.GetFirstChild<C.Bubble3D>()!.Val = false;
             nativeSeries.GetFirstChild<C.Bubble3D>()!.Val = true;
             PowerPointPackageFixture.WriteChartSpace(chart, markup);
-            Assert.False(chart.TryGetOfficeSnapshot(out _));
-
-            nativeSeries.GetFirstChild<C.Bubble3D>()!.Val = false;
-            PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
-
-            nativeSeries.GetFirstChild<C.Bubble3D>()!.Val = null;
-            PowerPointPackageFixture.WriteChartSpace(chart, markup);
-            Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             nativeSeries.GetFirstChild<C.Bubble3D>()!.Val = false;
             C.DataPoint point = nativeSeries.PrependChild(new C.DataPoint(

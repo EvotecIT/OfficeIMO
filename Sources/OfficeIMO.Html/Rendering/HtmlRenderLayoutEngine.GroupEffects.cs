@@ -5,6 +5,7 @@ namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Whether paint so far contains a blended group, so enclosing stacking contexts have to isolate it.</summary>
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<IElement, object> _planeIds = new();
     private bool _usesBlendModes;
     /// <summary>Whether finished pages contain filters or 3D planes that still have to become ordinary paint.</summary>
     private bool _projectsEffects;
@@ -40,7 +41,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool hidden = box?.BackfaceHidden == true && (transform != null || joinsParent);
         // An unprojected 3D transform is an ordinary 2D transform of the box.
         if (perspective == null && !preserve && !hidden && !joinsParent && (transform == null || transform.TryGetAffine(out _))) return null;
-        return new HtmlRenderGroup3D(element ?? new object(), parent) {
+        return new HtmlRenderGroup3D(element == null ? new object() : _planeIds.GetOrCreateValue(element),
+            parent == null ? null : _planeIds.GetOrCreateValue(parent)) {
             Transform = transform,
             Perspective = perspective,
             Preserve3D = preserve,
@@ -134,14 +136,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     byte value = (byte)Math.Round(0.2126D * color.R + 0.7152D * color.G + 0.0722D * color.B);
                     return OfficeColor.FromRgba(value, value, value, color.A);
                 }
-                paint.AddRange(new HtmlRenderColorMap(Luminance, bytes => MapImagePixels(bytes, Luminance, layerSource)).Apply(image));
+                paint.AddRange(new HtmlRenderColorMap(Luminance, bytes => MapMaskPixels(bytes, Luminance, layerSource)).Apply(image));
             } else {
                 // Shapes of one gradient never overlap, so their alpha becomes an opaque gray. A drawing may stack
                 // translucent paint and keeps its alpha in white instead.
                 static OfficeColor Gray(OfficeColor color) => OfficeColor.FromRgb(color.A, color.A, color.A);
                 static OfficeColor White(OfficeColor color) => OfficeColor.FromRgba(255, 255, 255, color.A);
-                var gray = new HtmlRenderColorMap(Gray, bytes => MapImagePixels(bytes, Gray, layerSource));
-                var white = new HtmlRenderColorMap(White, bytes => MapImagePixels(bytes, White, layerSource));
+                var gray = new HtmlRenderColorMap(Gray, bytes => MapMaskPixels(bytes, Gray, layerSource));
+                var white = new HtmlRenderColorMap(White, bytes => MapMaskPixels(bytes, White, layerSource));
                 foreach (HtmlRenderVisual visual in image) paint.AddRange((ContainsDrawing(visual) ? white : gray).Apply(new[] { visual }));
             }
             return paint.Select((visual, order) => visual.Translate(0D, 0D, order)).ToArray();

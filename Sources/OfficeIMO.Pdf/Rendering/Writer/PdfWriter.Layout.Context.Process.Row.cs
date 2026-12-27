@@ -648,17 +648,17 @@ internal static partial class PdfWriter {
                             if (!TryRenderColumnRepeat(repeat, activeGroups, columnRepeats[ci], xCol, closingPadding, ref yCol, ref remain, ref consumed)) break;
                             idx++;
                         } else if (it is ColForm form) {
-                            double spacingBefore = ResolveColumnSpacingBefore(GetFormFieldSpacingBefore(form.Block), consumed);
-                            double fieldWidth = GetFormFieldWidth(form.Block);
-                            double fieldHeight = GetFormFieldHeight(form.Block);
-                            double spacingAfter = GetFormFieldSpacingAfter(form.Block);
+                            double spacingBefore = ResolveColumnSpacingBefore(form.Block.SpacingBefore, consumed);
+                            double fieldWidth = GetFormFieldWidth(form.Block, wCol);
+                            double fieldHeight = form.Block.Height;
+                            double spacingAfter = form.Block.SpacingAfter;
                             double needed = spacingBefore + fieldHeight + spacingAfter;
-                            EnsureFixedFlowBlockFits(GetFormFieldBlockName(form.Block), fieldWidth, needed, wCol, GetColumnReservation(activeGroups));
+                            EnsureFixedFlowBlockFits(form.Block.DisplayName, fieldWidth, needed, wCol, GetColumnReservation(activeGroups));
                             if (needed > remainingForFinalItem && consumed > 0) break;
                             if (needed > remainingForFinalItem && consumed == 0) { remain = 0; break; }
                             if (spacingBefore > 0) yCol -= spacingBefore;
-                            double xField = GetAlignedObjectX(xCol, wCol, fieldWidth, GetFormFieldAlign(form.Block));
-                            AddFormFieldAnnotation(form.Block, xField, yCol);
+                            double xField = GetAlignedObjectX(xCol, wCol, fieldWidth, form.Block.Alignment);
+                            AddFormFieldAnnotation(form.Block, xField, yCol, fieldWidth);
                             pageDirty = true;
                             yCol -= fieldHeight + spacingAfter;
                             remain -= needed;

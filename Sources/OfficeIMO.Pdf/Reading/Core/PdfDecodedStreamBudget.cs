@@ -6,6 +6,19 @@ internal sealed class PdfDecodedStreamBudget {
     private readonly Dictionary<PdfStream, DecodedEntry> _decoded = new();
     private readonly Dictionary<PdfStream, RequiredDecodeFailure> _requiredFailures = new();
     private long _used;
+    private PdfTextStreamReader? _annotationText;
+
+    // Pages, forms and metadata share the same remaining bytes and decoded stream caches.
+    private readonly object _sync = new();
+
+    internal (string? Markup, string? PlainText) ReadAnnotationRichText(
+        Dictionary<int, PdfIndirectObject> objects, PdfStream stream, System.Threading.CancellationToken cancellationToken) {
+        lock (_sync) {
+            cancellationToken.ThrowIfCancellationRequested();
+            _annotationText ??= new PdfTextStreamReader(objects, this);
+            return _annotationText.ReadRich(stream, cancellationToken);
+        }
+    }
 
     internal PdfDecodedStreamBudget(PdfReadLimits limits, long initialUsedBytes = 0) {
         _maximumPerStream = limits.MaxDecodedStreamBytes;
@@ -16,7 +29,7 @@ internal sealed class PdfDecodedStreamBudget {
         _used = initialUsedBytes;
     }
 
-    internal long UsedBytes => _used;
+    internal long UsedBytes { get { lock (_sync) return _used; } }
 
     internal byte[] Decode(PdfStream stream, Dictionary<int, PdfIndirectObject> objects) {
         return Decode(stream, objects, _maximumPerStream);
@@ -27,7 +40,7 @@ internal sealed class PdfDecodedStreamBudget {
         Dictionary<int, PdfIndirectObject> objects,
         int maximumRequestedBytes,
         System.Threading.CancellationToken cancellationToken = default) {
-        return DecodeCore(stream, objects, maximumRequestedBytes, requireSupportedFilters: false, cancellationToken);
+        lock (_sync) return DecodeCore(stream, objects, maximumRequestedBytes, requireSupportedFilters: false, cancellationToken);
     }
 
     internal byte[] DecodeRequired(
@@ -35,7 +48,7 @@ internal sealed class PdfDecodedStreamBudget {
         Dictionary<int, PdfIndirectObject> objects,
         int maximumRequestedBytes,
         System.Threading.CancellationToken cancellationToken = default) {
-        return DecodeCore(stream, objects, maximumRequestedBytes, requireSupportedFilters: true, cancellationToken);
+        lock (_sync) return DecodeCore(stream, objects, maximumRequestedBytes, requireSupportedFilters: true, cancellationToken);
     }
 
     /// <summary>
@@ -62,6 +75,14 @@ internal sealed class PdfDecodedStreamBudget {
         Dictionary<int, PdfIndirectObject> objects,
         int maximumRequestedBytes,
         System.Threading.CancellationToken cancellationToken = default) {
+        lock (_sync) return DecodeRetainedCore(stream, objects, maximumRequestedBytes, cancellationToken);
+    }
+
+    private byte[] DecodeRetainedCore(
+        PdfStream stream,
+        Dictionary<int, PdfIndirectObject> objects,
+        int maximumRequestedBytes,
+        System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         long remaining = _maximumTotal - _used;
         if (remaining <= 0L) {

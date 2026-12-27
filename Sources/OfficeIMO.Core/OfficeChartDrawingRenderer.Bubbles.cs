@@ -4,7 +4,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static void AddBubbleMarker(OfficeDrawing drawing, OfficeSeries series,
         int pointIndex, OfficePoint center, double maximumBubbleSize,
         double maximumDiameter, OfficeChartBubbleSizeMode sizeMode,
-        OfficeColor color, bool showNegative) {
+        OfficeColor color, bool showNegative, bool spherical) {
         double diameter = GetBubbleDiameter(series, pointIndex, maximumBubbleSize, maximumDiameter, sizeMode, showNegative);
         if (diameter <= 0D) {
             return;
@@ -22,7 +22,22 @@ public static partial class OfficeChartDrawingRenderer {
             : null;
         AddStyledPointShape(drawing, OfficeShape.Ellipse(diameter, diameter),
             center.X - diameter / 2D, center.Y - diameter / 2D,
-            color, GetPointStyle(series, pointIndex), outlineColor, outlineWidth);
+            color, GetPointStyle(series, pointIndex), outlineColor, outlineWidth, spherical);
+    }
+
+    // The light on a sphere, from its brightest spot outwards in radii of the sphere: how much of its colour is left and how much
+    // white is added. Measured on a grey, a red and a blue sphere of PowerPoint.
+    private static readonly (double Distance, double Colour, double White)[] SphereLight = {
+        (0D, 1D, 0.6D), (0.2D, 1D, 0.45D), (0.4D, 1D, 0.13D), (0.55D, 0.98D, 0D), (0.7D, 0.87D, 0D),
+        (0.86D, 0.7D, 0D), (1D, 0.57D, 0D), (1.15D, 0.45D, 0D), (1.4D, 0.27D, 0D)
+    };
+
+    private static OfficeRadialGradient CreateSphereGradient(OfficeColor color) {
+        double reach = SphereLight[SphereLight.Length - 1].Distance;
+        return new OfficeRadialGradient(0.41D, 0.33D, 0D, 0.41D, 0.33D, reach / 2D, SphereLight.Select(light => {
+            byte Shade(byte part) => (byte)Math.Round(part * light.Colour + (255D - part * light.Colour) * light.White);
+            return new OfficeGradientStop(light.Distance / reach, OfficeColor.FromRgba(Shade(color.R), Shade(color.G), Shade(color.B), color.A));
+        }).ToArray());
     }
 
     /// <summary>The diameter of a bubble, or zero when the point has none.</summary>

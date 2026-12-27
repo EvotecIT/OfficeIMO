@@ -1660,6 +1660,10 @@
   <data name="Signing.Issuer" xml:space="preserve"><value>Issuer: {0}</value></data>
   <data name="Signing.Expires" xml:space="preserve"><value>Expires: {0}</value></data>
   <data name="Signing.Field" xml:space="preserve"><value>Signature field: {0}</value></data>
+  <data name="Signing.LocksAllFields" xml:space="preserve"><value>Signing also locks every form field</value></data>
+  <data name="Signing.LocksFields" xml:space="preserve"><value>Signing also locks these form fields: {0}</value></data>
+  <data name="Signing.LocksOtherFields" xml:space="preserve"><value>Signing also locks every form field except: {0}</value></data>
+  <data name="Signing.LockPermission" xml:space="preserve"><value>Changes the field allows after signing: {0}</value></data>
   <data name="Signing.Reason" xml:space="preserve"><value>Reason: {0}</value></data>
   <data name="Signing.Location" xml:space="preserve"><value>Location: {0}</value></data>
   <data name="Signing.VisibleHint" xml:space="preserve"><value>The preview shows the signature appearance. No certificate signature has been created yet.</value></data>

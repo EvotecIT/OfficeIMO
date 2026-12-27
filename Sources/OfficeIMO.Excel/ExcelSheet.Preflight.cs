@@ -19,7 +19,11 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode worksheet = WorksheetMetadataRoot;
                 ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
                 CleanupHyperlinkArtifacts();
-                if (!HasPreflightCandidates(worksheet, part)) return;
+                if (!HasPreflightCandidates(worksheet, part)) {
+                    // Office 2010 rules are in the extension list, which is no candidate.
+                    if (RepairConditionalFormattingPriorities() && saveWorksheet) part.SaveRoot();
+                    return;
+                }
 
                 CleanPreflightContainer(worksheet.Child(PreflightNamespace, "hyperlinks"), "hyperlink");
                 CleanPreflightContainer(worksheet.Child(PreflightNamespace, "mergeCells"), "mergeCell");
@@ -30,7 +34,6 @@ namespace OfficeIMO.Excel {
                 CleanupSheetViewArtifacts();
                 CleanupPrintArtifacts();
 
-                int priority = 1;
                 foreach (OfficeXmlNode formatting in worksheet.Children(PreflightNamespace, "conditionalFormatting").ToList()) {
                     if (string.IsNullOrWhiteSpace(formatting.Attribute("sqref"))) {
                         formatting.Remove();
@@ -41,14 +44,10 @@ namespace OfficeIMO.Excel {
                             rule.Remove();
                             continue;
                         }
-                        if (!int.TryParse(rule.Attribute("priority"), System.Globalization.NumberStyles.Integer,
-                            System.Globalization.CultureInfo.InvariantCulture, out int previous) || previous != priority) {
-                            rule.SetInt32Attribute("priority", priority);
-                        }
-                        priority++;
                     }
                     if (formatting.Child(PreflightNamespace, "cfRule").IsNone) formatting.Remove();
                 }
+                RepairConditionalFormattingPriorities();
 
                 CleanupProtectionArtifacts();
                 CleanupTableArtifacts();

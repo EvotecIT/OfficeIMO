@@ -209,7 +209,7 @@ internal static partial class PdfWriter {
 
     // CJK symbols, kana, ideographs, compatibility and full-width forms, and the surrogates of supplementary ideographs.
     // Hangul separates words with spaces, so its words stay whole.
-    private static bool IsEastAsianText(char value) =>
+    internal static bool IsEastAsianText(char value) =>
         value >= '\u2E80' && value <= '\uA4CF' ||
         value >= '\uD840' && value <= '\uD8BF' || value >= '\uF900' && value <= '\uFAFF' ||
         value >= '\uFE30' && value <= '\uFE6F' || value >= '\uFF00' && value <= '\uFFEF';
@@ -224,9 +224,13 @@ internal static partial class PdfWriter {
         string precedingText, Func<string, double> measureToken, PdfCreateOptions? options, PdfTextLineBreakRules? rules, System.Threading.CancellationToken cancellationToken) {
         if (available <= 0D) return (0, 0D);
         parts ??= Array.Empty<RichSeg>();
-        string word = token + string.Concat(parts.Select(part => part.Text));
         // A word this long has no line of its own; its pieces are placed one by one.
-        if (word.Length > 4096) return (0, 0D);
+        int room = 4096 - token.Length;
+        if (room < 0 || parts.Count > 4096) return (0, 0D);
+        foreach (RichSeg part in parts)
+            if ((room -= part.Text.Length) < 0) return (0, 0D);
+        string word = token + string.Concat(parts.Select(part => part.Text));
+        long remainingMeasurementWork = Math.Max(4096L, 32L * word.Length);
         rules ??= GetDefaultLineBreakRules(options);
         PdfTextLineBreakRules[]? wordRules = null;
         if (parts.Any(part => (part.LineBreakRules ?? GetDefaultLineBreakRules(options)) != rules)) {
@@ -243,6 +247,7 @@ internal static partial class PdfWriter {
             int position = candidate.Key;
             string hyphen = candidate.Value ? "-" : string.Empty;
             if (position <= 0 || position >= word.Length) continue;
+            if ((remainingMeasurementWork -= position + 1) < 0) break;
             bool endsInToken = position < token.Length || position == token.Length && PdfTextLineBreakRules.IsWideSpace(word[position - 1]);
             double width = endsInToken || candidate.Value && position == token.Length
                 ? measureToken(PdfTextLineBreakRules.WithoutEndingWideSpaces(word.Substring(0, position)) + hyphen) : tokenWidth;
@@ -291,8 +296,13 @@ internal static partial class PdfWriter {
             double Measure(string part) => MeasureRichText(part, segment.Font, segment.NamedFont, segment.FontSize, segment.Baseline, options,
                 segment.FeatureSettings, segment.HorizontalTextScaling, segment.CharacterSpacing, segment.TextDirection);
         }
-        foreach ((RichSeg segment, double hanging) in decorated)
-            segment.MeasuredWidth += Math.Min(hanging, Math.Max(0D, availableWidth - MeasureRichLineWidth(line)));
+        if (decorated.Count == 0) return;
+        double remaining = availableWidth - MeasureRichLineWidth(line);
+        foreach ((RichSeg segment, double hanging) in decorated) {
+            double kept = Math.Min(hanging, Math.Max(0D, remaining));
+            segment.MeasuredWidth += kept;
+            remaining -= kept;
+        }
     }
 
     private static bool FollowsWordLines(PdfTextWhitespaceMode whitespaceMode, PdfCreateOptions? options) =>
@@ -327,7 +337,8 @@ internal static partial class PdfWriter {
         for (int index = line.Count - 1; index >= 0 && word.Length < 64; index--) {
             RichSeg segment = line[index];
             if (segment.InlineElement != null || segment.EndsWithTextSeparator || segment.EndsWithHardBreak) break;
-            word = segment.Text + word;
+            int remaining = 64 - word.Length;
+            word = (segment.Text.Length > remaining ? segment.Text.Substring(segment.Text.Length - remaining) : segment.Text) + word;
             if (segment.LeadingSpace) break;
         }
         return word;

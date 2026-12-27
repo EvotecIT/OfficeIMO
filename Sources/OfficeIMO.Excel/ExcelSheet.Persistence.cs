@@ -37,6 +37,8 @@ namespace OfficeIMO.Excel {
             internal Dictionary<int, ExcelSparklineGroup>? SparklineGroups;
             /// <summary>The rId number after the last one a new table took, tried before scanning every relationship.</summary>
             internal int NextTableRelationshipNumber;
+            /// <summary>The highest conditional formatting priority, or 0 when it must be read from the rules.</summary>
+            internal int LastConditionalFormattingPriority;
         }
 
         private sealed class WorksheetGridAttachment {
@@ -114,6 +116,7 @@ namespace OfficeIMO.Excel {
                 state.MergeReferences = null;
                 state.TableHeaders = null;
                 state.NextTableRelationshipNumber = 0;
+                state.LastConditionalFormattingPriority = 0;
             }
         }
 

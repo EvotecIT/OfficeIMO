@@ -592,6 +592,8 @@ Paragraph fragments retain the source line policy across page, column and table-
 
 Explicit tab positions are finite point coordinates relative to the paragraph's continuation text frame. Zero is that frame's origin; negative positions can be reached from a hanging first line. A line consumes only stops ahead of its current cursor and skips earlier stops after a line break.
 
+A hanging indent is a stop of its own, as in Word: with `IndentStart = 20` and `FirstLineIndent = -20`, the text after `1.` and a tab starts at 20 points, where the wrapped lines start. Add a stop before it, as below, to use a nearer position.
+
 ```csharp
 var style = new PdfParagraphStyle { IndentStart = OfficeLength.Points(36), FirstLineIndent = OfficeLength.Points(-36) };
 style.AddTabStop(OfficeLength.Points(-18));
@@ -690,6 +692,8 @@ Lines wrap at Unicode line-break opportunities (UAX #14), including after hyphen
 #### Fonts and embedding
 
 Text set in a standard font slot (`Helvetica`, `Times` or `Courier`) uses an installed font from the default theme's fallback lists and embeds it as a subset: the body font chain (Aptos, Calibri, Carlito, Helvetica Neue, Arial, Liberation Sans) for `Helvetica`, Times-compatible faces (Times New Roman, Liberation Serif, Tinos) for `Times` and the monospace chain (Consolas, Menlo, Courier New, Liberation Mono) for `Courier`. Office converters back a slot they leave unregistered with a metric-compatible face first (Arial, Liberation Sans; Courier New, Liberation Mono), because such a slot stands for a source family like Arial. A family with real bold and italic faces is preferred, so emphasis survives the fallback. When a registered family lacks a bold face, PDF text adds weight to the selected outline; a missing italic face uses a slanted outline. Supplied physical faces take precedence. Fonts you register yourself (`FontFamily`, `RegisterFontFamily`, `OfficeFontFamily`) are never replaced, and sections that use the same face share one subset.
+
+When the default font lacks a character, such as 山 or ✓ in Aptos, only that character comes from another installed font, chosen from the groups in `PdfCreateOptions.TextFallbacks`, and the rest of the document keeps its font. The added font is embedded as a subset too. A character that no installed font has still stops the output with an exception that names it. A font you chose yourself gets no automatic help: call `TextFallbacks()` to allow it. Set `TextFallbacks` to `None`, or a `ResourcePolicy` without installed fonts, to refuse other fonts.
 
 Set `PdfCreateOptions.EmbedDefaultFonts = false` to write the non-embedded standard PDF fonts instead. When no font file from the fallback list is installed, the document still saves with the standard font and reports a `font-not-embedded` warning without loss, because only the appearance depends on the viewer. Slots reserved by a text fallback set stay free for the fallback fonts. Office converters follow their `ResourcePolicy`: when installed fonts are not allowed, they write the standard fonts.
 
@@ -1909,6 +1913,26 @@ form.Save("application-form-filled.pdf");
 ```
 
 `Forms.Fill` keeps the fields editable; set `PdfFormFillerOptions.Flatten` to make the values part of the page instead. Both change the loaded document. Pass a cancellation token as the third argument to cancel a job. Text and choice appearances share the same placement rules for new fields, filled copies and appended revisions; flattening also retains inherited left, center or right alignment when a source field has no saved appearance.
+
+### Add fields to a new document
+
+```csharp
+using OfficeIMO;
+using OfficeIMO.Pdf;
+
+PdfDocument.Create()
+    .Compose(layout => layout.Content(content => content
+        .Paragraph("Name")
+        .TextField("Applicant.Name")
+        .Row(row => row
+            .RelativeColumn(column => column.SignatureField("Applicant.Signature").Paragraph("Signature"))
+            .RelativeColumn(column => column.TextField("Applicant.Date", width: OfficeLength.Points(90)).Paragraph("Date")))))
+    .Save("application-form.pdf");
+```
+
+Text, choice and signature fields without a `width` fill the row column, text column or narrower panel (one with a `MaxWidth`) they are in, and text and choice fields fill their table cell. Placed directly on the page they are 180 points wide, or as wide as the page content when that is less.
+
+`SignatureField` adds an empty field that a person signs in a PDF viewer. To sign it from code, pass its name as `PdfExternalSignatureOptions.FieldName`; a visible appearance then takes the page, position and size of the field. Signing applies the field's lock, checks its seed values and refuses a field that is already signed or that asks for something the signature does not provide. A name that the document does not have yet adds a new field.
 
 ### Form data files and filling from many records
 
