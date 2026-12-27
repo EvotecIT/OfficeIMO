@@ -19,7 +19,10 @@ public static partial class WordOdtConverterExtensions {
         /// <summary>The Word style identifier for the name of each ODT paragraph style that was used so far.</summary>
         internal Dictionary<string, string> WordStyles { get; } = wordStyles;
         /// <summary>The width between the page margins, in points.</summary>
-        internal double TextWidth { get; init; } = 468D;
+        internal double TextWidth { get; set; } = 468D;
+        internal OdtPageStyles PageStyles { get; init; } = null!;
+        /// <summary>The Word sections so far with the page style each one stands for.</summary>
+        internal List<(WordSection Section, OdtPageStyles.Start Start)> PageSections { get; } = new();
         internal OdtOutlineNumbering? Outline { get; set; }
         private readonly Dictionary<string, OfficeXmlNode> _styleProperties = new(StringComparer.Ordinal);
 
@@ -131,6 +134,7 @@ public static partial class WordOdtConverterExtensions {
     private static void CopyBlocks(XElement story, OdtWordTarget target, OdtImportContext context, double? available = null) {
         var listState = new OdtListConversionState();
         foreach (OdtContentBlock block in context.Document.EnumerateStoryBlocks(story)) {
+            bool startsSection = target.IsBody && StartPageStyle(block, context);
             if (block.Table != null) {
                 ConvertTable(block.Table, target, context, available ?? context.TextWidth);
                 if (target.IsCell) context.Report.Add("nested-tables", OdfConversionMappingStatus.Converted, 1);
@@ -156,6 +160,7 @@ public static partial class WordOdtConverterExtensions {
             ApplyNamedStyle(paragraph, converted, block.IsListItem, context);
             if (target.IsBody && (block.IsListItem || !paragraph.IsHeading)) context.Paragraphs++;
             CopyParagraph(paragraph, converted, context, target.AllowsNotes);
+            if (startsSection) converted.PageBreakBefore = false;
         }
     }
 

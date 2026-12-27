@@ -24,6 +24,7 @@ public static partial class ExcelOdsConverterExtensions {
         target.Properties.Author = snapshot.Author;
         target.Properties.Subject = snapshot.Subject;
         ExportWorkbookDefaultFont(source, target);
+        double columnDigitWidth = GetColumnDigitWidth(source);
         NamedRangeConversionPlan namedRangePlan = BuildNamedRangeConversionPlan(snapshot.NamedRanges);
 
         int cells = 0, formulas = 0, formulaTranslationFailures = 0, styles = 0, hyperlinks = 0, unsupportedHyperlinks = 0, hyperlinkTooltips = 0, comments = 0, richComments = 0, threadedComments = 0, merges = 0;
@@ -52,7 +53,7 @@ public static partial class ExcelOdsConverterExtensions {
                 if (first > last) continue;
                 foreach (OdsColumn converted in sheet.ColumnRange(first - 1L, last - first + 1L)) {
                     converted.Hidden = column.Hidden;
-                    if (column.StoredWidth.HasValue) converted.Width = OfficeLength.Points(ExcelWidthToPoints(column.StoredWidth.Value));
+                    if (column.StoredWidth.HasValue) converted.Width = OfficeLength.Points(ExcelWidthToPoints(column.StoredWidth.Value, columnDigitWidth));
                 }
                 columns += last - first + 1;
             }
@@ -421,6 +422,8 @@ public static partial class ExcelOdsConverterExtensions {
         target.Properties.Author = source.Properties.Author;
         target.Properties.Subject = source.Properties.Subject;
         ImportWorkbookDefaultFont(source, target);
+        double columnDigitWidth = GetColumnDigitWidth(target);
+        var sourceLayout = new ExcelSourceLayout(columnDigitWidth);
         var dataStyles = source.DataStyles.GroupBy(style => style.Name, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         IReadOnlyDictionary<string, string> textFormats = ReadOdsTextFormats(source);
@@ -436,11 +439,12 @@ public static partial class ExcelOdsConverterExtensions {
 
         long expandedCells = 0;
         int cells = 0, formulas = 0, formulaTranslationFailures = 0, styles = 0, hyperlinks = 0, externalHyperlinks = 0, comments = 0, sourceComments = 0, combinedComments = 0, metadataTranscriptComments = 0, merges = 0, rowLayouts = 0, columnLayouts = 0;
-        int invalidValues = 0, normalizedDateTimeOffsets = 0, validations = 0, convertedValidations = 0, unsupportedValidationAssignments = 0, sortedValidationLists = 0, unsupportedHyperlinks = 0, unsupportedMeasurements = 0, unsupportedDataStyleFormats = 0, skippedStyles = 0, renamedSheets = 0, worksheetCount = 0;
+        int invalidValues = 0, approximatedValues = 0, normalizedDateTimeOffsets = 0, validations = 0, convertedValidations = 0, unsupportedValidationAssignments = 0, sortedValidationLists = 0, unsupportedHyperlinks = 0, unsupportedMeasurements = 0, unsupportedDataStyleFormats = 0, skippedStyles = 0, renamedSheets = 0, worksheetCount = 0;
         int approximatedFontFamilyLists = 0, unsupportedFontFamilies = 0;
         int approximatedTextDecorations = 0, unsupportedCapitalization = 0, unsupportedCellLayout = 0;
         int unsupportedInheritedBlankStyles = 0, unmaterializedBlankTailRows = 0, paintedBlankTailRows = 0;
         int printRanges = 0, unsupportedPrintRanges = 0;
+        int pageLayouts = 0, unsupportedPageSettings = 0, printTitles = 0, pageBreaks = 0, omittedPageBreaks = 0;
         int unsupportedRowGroups = 0, unsupportedColumnGroups = 0;
         int filteredRows = 0, filteredColumns = 0;
         int forcedVisibleWorksheets = 0;
@@ -523,9 +527,9 @@ public static partial class ExcelOdsConverterExtensions {
                 (defaultCellStyle.Element.Elements().Any(properties => properties.HasAttributes || properties.HasElements) ||
                  defaultCellStyle.Element.Attribute(OdfNamespaces.Style + "data-style-name") != null);
             double? uniformDefaultColumnWidth = effective.MaxColumns == 16_384
-                ? TryGetUniformColumnWidth(columnRuns) : null;
+                ? TryGetUniformColumnWidth(columnRuns, columnDigitWidth) : null;
             double? defaultColumnWidth = uniformDefaultColumnWidth ??
-                (effective.MaxColumns == 16_384 ? TryGetDominantColumnWidth(columnRuns) : null);
+                (effective.MaxColumns == 16_384 ? TryGetDominantColumnWidth(columnRuns, columnDigitWidth) : null);
             if (defaultColumnWidth.HasValue) sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(defaultColumnWidth.Value));
             if (uniformDefaultColumnWidth.HasValue)
                 columnLayouts = (int)Math.Min(int.MaxValue, (long)columnLayouts + effective.MaxColumns);
@@ -536,7 +540,7 @@ public static partial class ExcelOdsConverterExtensions {
                 long lastExclusive = Math.Min(columnEnd, effective.MaxColumns);
                 if (defaultColumnWidth.HasValue && !columnRun.Hidden && columnRun.Width.HasValue
                     && TryGetPoints(columnRun.Width, out double defaultPoints)
-                    && Math.Abs(PointsToExcelWidth(defaultPoints) - defaultColumnWidth.Value) <= 0.0001D) {
+                    && Math.Abs(PointsToExcelWidth(defaultPoints, columnDigitWidth) - defaultColumnWidth.Value) <= 0.0001D) {
                     columnLayouts = (int)Math.Min(int.MaxValue,
                         (long)columnLayouts + Math.Max(0, lastExclusive - columnRun.StartColumn));
                     if (columnEnd > effective.MaxColumns) truncated = true;
@@ -548,7 +552,7 @@ public static partial class ExcelOdsConverterExtensions {
                     if (columnRun.Hidden) sheet.ColumnHidden(excelColumn, true);
                     if (columnRun.Width.HasValue) {
                         if (TryGetPoints(columnRun.Width, out double points)) {
-                            double characters = PointsToExcelWidth(points);
+                            double characters = PointsToExcelWidth(points, columnDigitWidth);
                             if (characters > 0D) columnWidths[excelColumn] = ExcelColumnWidth.Characters(characters);
                             else sheet.ColumnWidth(excelColumn, ExcelColumnWidth.Characters(characters));
                         }
@@ -561,6 +565,8 @@ public static partial class ExcelOdsConverterExtensions {
             if (columnWidths.Count > 0) sheet.SetColumnWidths(columnWidths);
 
             IReadOnlyList<OdsRowRun> rowRuns = odsSheet.GetRowRuns(columnRuns);
+            if (FindPrintedEnd(source, rowRuns, paintedBlankStyleCache) is { } printedEnd) sourceLayout.PrintedEnds[sheet.Name] = printedEnd;
+            if (odsSheet.Element.Attribute(OdfNamespaces.Table + "print") is { } print && !OdfBoolean.ReadCompatible(print.Value, true)) sourceLayout.UnprintedSheets.Add(sheet.Name);
             int materializedRowLayouts = 0;
             double? uniformDefaultRowHeight = effective.MaxRows == 1_048_576
                 ? TryGetUniformRowHeight(rowRuns) : null;
@@ -582,6 +588,13 @@ public static partial class ExcelOdsConverterExtensions {
                 }
                 return (rows, columns);
             }
+            // The height of the unused rows below the data is the default one when every other row has its own.
+            OdsRowRun? unusedRows = !uniformDefaultRowHeight.HasValue && rowRuns.Count > 1 && effective.MaxRows == 1_048_576 ? rowRuns[rowRuns.Count - 1] : null;
+            if (unusedRows != null && (unusedRows.Hidden || !RunsToSheetEnd(unusedRows) || !unusedRows.Height.HasValue ||
+                    !TryGetPoints(unusedRows.Height, out double unusedHeight) || unusedHeight <= 0D ||
+                    !unusedRows.CellRuns.All(IsBlankCellRun) || rowRuns.Any(static run => !run.Height.HasValue))) unusedRows = null;
+            // No row in Excel is higher than 409 points.
+            if (unusedRows != null) sheet.DefaultRowHeight(OfficeLength.Points(Math.Min(409D, unusedRows.Height!.Value.ToPoints())));
             foreach (OdsRowRun rowRun in rowRuns) {
                 IReadOnlyList<OdsCellRun> cellRuns = rowRun.CellRuns;
                 bool hiddenRowRun = rowRun.Hidden;
@@ -611,7 +624,7 @@ public static partial class ExcelOdsConverterExtensions {
                 bool emptyRun = !hiddenRowRun
                     && cellRuns.Where((cellRun, index) => !(ignorableTail && index == cellRuns.Count - 1))
                         .All(cellRun => cellRun.IsCovered || !IsSignificant(cellRun));
-                if (emptyRun && (!rowHeight.HasValue || uniformDefaultRowHeight.HasValue)) {
+                if (emptyRun && (!rowHeight.HasValue || uniformDefaultRowHeight.HasValue || rowRun == unusedRows)) {
                     long count = Math.Min(SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount), effective.MaxRows)
                         - rowRun.StartRow;
                     if (unsupportedInheritedBlankStyles < int.MaxValue && rowRun.StartRow < effective.MaxRows &&
@@ -721,8 +734,9 @@ public static partial class ExcelOdsConverterExtensions {
                                 : cellRun;
                             int excelColumn = checked((int)column + 1);
                             ExcelCell converted = sheet.Cell(excelRow, excelColumn);
-                            ExcelValueProjectionStatus valueStatus = SetExcelValue(converted, cellRun.Value);
+                            ExcelValueProjectionStatus valueStatus = SetExcelValue(converted, cellRun);
                             if (valueStatus == ExcelValueProjectionStatus.Invalid) invalidValues++;
+                            else if (valueStatus == ExcelValueProjectionStatus.Approximated) approximatedValues++;
                             else if (valueStatus == ExcelValueProjectionStatus.TimeZoneNormalized) normalizedDateTimeOffsets++;
                             if (!string.IsNullOrWhiteSpace(cellRun.Formula)) {
                                 var translation = SpreadsheetAddressConverter.OpenFormulaToExcel(cellRun.Formula!);
@@ -753,7 +767,7 @@ public static partial class ExcelOdsConverterExtensions {
                                 } else {
                                     unsupportedHyperlinks++;
                                 }
-                                if (cellRun.Value.Kind != OdsCellValueKind.Empty) _ = SetExcelValue(converted, cellRun.Value);
+                                if (cellRun.Value.Kind != OdsCellValueKind.Empty) _ = SetExcelValue(converted, cellRun);
                                 if (!string.IsNullOrWhiteSpace(cellRun.Formula)) {
                                     var translation = SpreadsheetAddressConverter.OpenFormulaToExcel(cellRun.Formula!);
                                     if (translation.IsSuccessful) {
@@ -862,6 +876,8 @@ public static partial class ExcelOdsConverterExtensions {
 
             sheet.AddImportedComments(sheetComments, default);
             ConvertOdsTextOutsideCells(source, odsSheet, sheet, effective, ref shapeTexts, ref headerFooters, ref longHeaderFooters, ref omittedTexts, headerFields, ref truncated);
+            unsupportedPageSettings += ApplyOdsPageLayout(source, odsSheet, sheet, ref pageLayouts);
+            ApplyOdsPageFlow(source, odsSheet, sheet, effective, ref printTitles, ref pageBreaks, ref omittedPageBreaks);
             ApplyOdsPrintRanges(odsSheet, sheet, effective, ref printRanges, ref unsupportedPrintRanges);
 
             foreach (KeyValuePair<string, List<string>> entry in validationTargets) {
@@ -946,7 +962,7 @@ public static partial class ExcelOdsConverterExtensions {
             forcedVisibleWorksheets, "The first worksheet was made visible because XLSX requires at least one visible worksheet.");
         AddConverted(report, "validations", convertedValidations);
         if (convertedCharts > 0) report.Add("charts", OdfConversionMappingStatus.Approximated, convertedCharts,
-            "Bounded ODS column, bar, line, pie, and doughnut charts retain cached categories, numeric series, title, approximate placement, and supported point fills, hatches, and outlines; other styling, axis settings, legends, and live source links are not transferred.");
+            "Bounded ODS column, bar, line, area, radar, pie, doughnut, and scatter charts retain cached categories, numeric series, title, approximate placement, and supported point fills, hatches, and outlines; other styling, axis settings, legends, and live source links are not transferred.");
         if (convertedPivots > 0) report.Add("pivot-tables", OdfConversionMappingStatus.Approximated, convertedPivots,
             "Local-range ODS row and column data pilots with one aggregate field become Excel pivot tables. ODF subtotal, sort, layout, and filter-button presentation settings are not transferred.");
         AddUnsupported(report, "pivot-tables", source.DataPilotTables.Count - convertedPivots,
@@ -963,6 +979,8 @@ public static partial class ExcelOdsConverterExtensions {
         AddUnsupported(report, "validation-display-lists", sortedValidationLists,
             "Excel preserves the authored validation-list order but cannot request ODF's ascending display order.");
         AddUnsupported(report, "invalid-values", invalidValues, "Invalid typed lexemes were transferred as display text.");
+        if (approximatedValues > 0) report.Add("approximated-values", OdfConversionMappingStatus.Approximated, approximatedValues,
+            "Whole numbers with more digits than Excel can hold were rounded, and numbered errors that Excel does not have became #VALUE!.");
         AddUnsupported(report, "date-time-offsets", normalizedDateTimeOffsets,
             "Offset-bearing ODF date/time values were normalized to their UTC instant before Excel serial storage; Excel cannot retain the authored offset.");
         AddUnsupported(report, "relative-measurements", unsupportedMeasurements,
@@ -979,6 +997,12 @@ public static partial class ExcelOdsConverterExtensions {
             "ODS headers or footers longer than the 255 characters Excel accepts were omitted.");
         AddUnsupported(report, "text-outside-cells", omittedTexts,
             "Form field captions and values, alternative text, and lists or tables inside ODS cells have no place in the XLSX conversion and were omitted.");
+        AddConverted(report, "page-layouts", pageLayouts);
+        AddUnsupported(report, "page-layouts", unsupportedPageSettings,
+            "ODS paper sizes that Excel does not list, and scaling outside 10 to 400 percent or to a total number of pages, were not transferred.");
+        AddConverted(report, "print-titles", printTitles);
+        AddConverted(report, "page-breaks", pageBreaks);
+        AddUnsupported(report, "page-breaks-beyond-limit", omittedPageBreaks, "Excel keeps no more than 1026 manual page breaks in each direction of a sheet.");
         AddConverted(report, "print-ranges", printRanges);
         AddUnsupported(report, "print-ranges", unsupportedPrintRanges,
             "ODF print ranges that reference another sheet, are not cell ranges, or fall outside the configured row and column limits were not applied to the Excel print area.");
@@ -993,7 +1017,12 @@ public static partial class ExcelOdsConverterExtensions {
         AddUnmappedOdfFindings(source.InspectFeatures(), report, formulas, convertedValidations,
             externalHyperlinks, sourceComments, namedRanges, convertedConditionalMapCount, convertedCharts,
             source.DataPilotTables.Count, headerFields.Count);
+        // Files whose sheets are all left out print anyway.
+        if (sourceLayout.UnprintedSheets.Count == source.Sheets.Count) sourceLayout.UnprintedSheets.Clear();
+        AddUnsupported(report, "sheet-printing", sourceLayout.UnprintedSheets.Count,
+            "Excel has no setting that keeps a sheet out of printing, so these sheets print from the workbook.");
         target = Normalize(target);
+        target.SourceLayout = sourceLayout;
         return new OdfConversionResult<ExcelDocument>(target, report).ApplyPolicy(effective.LossPolicy);
     }
 
@@ -1201,13 +1230,13 @@ public static partial class ExcelOdsConverterExtensions {
         return height;
     }
 
-    private static double? TryGetUniformColumnWidth(IReadOnlyList<OdsColumnRun> runs) {
+    private static double? TryGetUniformColumnWidth(IReadOnlyList<OdsColumnRun> runs, double columnDigitWidth) {
         if (runs.Count == 0 || runs[0].StartColumn != 0
             || SaturatingAdd(runs[runs.Count - 1].StartColumn, runs[runs.Count - 1].RepeatCount) != 16_384) return null;
         double? width = null;
         foreach (OdsColumnRun run in runs) {
             if (run.Hidden || !run.Width.HasValue || !TryGetPoints(run.Width, out double points)) return null;
-            double converted = PointsToExcelWidth(points);
+            double converted = PointsToExcelWidth(points, columnDigitWidth);
             if (converted <= 0 || converted > 255 ||
                 (width.HasValue && Math.Abs(width.Value - converted) > 0.0001D)) return null;
             width = converted;
@@ -1215,16 +1244,16 @@ public static partial class ExcelOdsConverterExtensions {
         return width;
     }
 
-    private static double? TryGetDominantColumnWidth(IReadOnlyList<OdsColumnRun> runs) {
+    private static double? TryGetDominantColumnWidth(IReadOnlyList<OdsColumnRun> runs, double columnDigitWidth) {
         if (runs.Count < 2 || runs[0].StartColumn != 0) return null;
         OdsColumnRun tail = runs[runs.Count - 1];
         if (tail.RepeatCount < 4096 || SaturatingAdd(tail.StartColumn, tail.RepeatCount) != 16_384
             || tail.Hidden || !tail.Width.HasValue || !TryGetPoints(tail.Width, out double tailPoints)) return null;
-        double width = PointsToExcelWidth(tailPoints);
+        double width = PointsToExcelWidth(tailPoints, columnDigitWidth);
         if (width <= 0 || width > 255) return null;
         foreach (OdsColumnRun run in runs) {
             if (run.Hidden || !run.Width.HasValue || !TryGetPoints(run.Width, out double points)) return null;
-            double converted = PointsToExcelWidth(points);
+            double converted = PointsToExcelWidth(points, columnDigitWidth);
             if (converted <= 0 || converted > 255) return null;
         }
         return width;
@@ -1261,8 +1290,9 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static string ValueText(object? value) => OfficeIMO.OfficeRoundTripNumberText.FormatObject(value, CultureInfo.InvariantCulture) ?? string.Empty;
-    private static double ExcelWidthToPoints(double width) => Math.Max(0D, (width * 7D + 5D) * 72D / 96D);
-    private static double PointsToExcelWidth(double points) => Math.Max(0D, Math.Min(255D, (points * 96D / 72D - 5D) / 7D));
+    // A stored Excel width includes the padding of the cell, so it is the width of the column in digits of the default font.
+    private static double ExcelWidthToPoints(double width, double digitWidth) => Math.Max(0D, width * digitWidth * 72D / 96D);
+    private static double PointsToExcelWidth(double points, double digitWidth) => Math.Max(0D, Math.Min(255D, points * 96D / 72D / digitWidth));
 
     private static long SaturatingAdd(long left, long right) => right > long.MaxValue - left ? long.MaxValue : left + right;
 

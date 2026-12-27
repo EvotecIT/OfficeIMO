@@ -27,7 +27,7 @@ public sealed class SpreadsheetChartConversionTests {
         Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "source-embedded-objects");
         ExcelChart chart = Assert.Single(converted["Data"].Charts);
         Assert.Equal(OfficeIMO.OfficeLength.Points(14.5), converted["Data"].DefaultRowHeight);
-        Assert.Equal(OfficeIMO.Excel.ExcelColumnWidth.Characters(8.43), converted["Data"].DefaultColumnWidth);
+        Assert.Equal(OfficeIMO.Excel.ExcelColumnWidth.Characters(9.14), converted["Data"].DefaultColumnWidth);
         Assert.Equal(expectedType, chart.ChartType);
         Assert.Equal("Sales", chart.Title);
         Assert.True(chart.TryGetChartData(out OfficeChartData data));
@@ -230,22 +230,6 @@ public sealed class SpreadsheetChartConversionTests {
     }
 
     [Fact]
-    public void ChartDefaultStyleStackingRemainsExplicitLoss() {
-        byte[] package = RewritePart("Object 1/styles.xml", xml => {
-            XNamespace chart = "urn:oasis:names:tc:opendocument:xmlns:chart:1.0";
-            XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
-            XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
-            XElement styles = xml.Root!.Element(office + "styles")!;
-            styles.AddFirst(new XElement(style + "default-style",
-                new XAttribute(style + "family", "chart"),
-                new XElement(style + "chart-properties", new XAttribute(chart + "stacked", "true"))));
-        });
-        OdsDocument source = OdsDocument.Load(new MemoryStream(package));
-        using ExcelDocument converted = source.ConvertToExcelWithEvidence().Value;
-        Assert.Empty(converted["Data"].Charts);
-    }
-
-    [Fact]
     public void MultilineTitleIsInspectedAndConverted() {
         byte[] package = RewritePart("Object 1/content.xml", xml => {
             XNamespace chart = "urn:oasis:names:tc:opendocument:xmlns:chart:1.0";
@@ -274,7 +258,7 @@ public sealed class SpreadsheetChartConversionTests {
     }
 
     [Fact]
-    public void ReferencedChartTitleRemainsExplicitConversionLoss() {
+    public void ChartTitleTakenFromACellIsConverted() {
         byte[] package = RewritePart("Object 1/content.xml", xml => {
             XNamespace chart = "urn:oasis:names:tc:opendocument:xmlns:chart:1.0";
             XNamespace table = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
@@ -282,14 +266,13 @@ public sealed class SpreadsheetChartConversionTests {
                 .SetAttributeValue(table + "cell-range", "Data.$C$1");
         });
         OdsDocument source = OdsDocument.Load(new MemoryStream(package));
+        source.GetSheet("Data")!.Cell(0, 2).Text("Referenced");
         OdsChart inspected = Assert.Single(source.GetSheet("Data")!.Charts);
         Assert.Equal("Data.$C$1", inspected.TitleCellRangeAddress);
         Assert.Null(inspected.Title);
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
         using ExcelDocument converted = result.Value;
-        Assert.Empty(converted["Data"].Charts);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-embedded-objects"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported);
+        Assert.Equal("Referenced", Assert.Single(converted["Data"].Charts).Title);
     }
 
     [Fact]
@@ -323,7 +306,7 @@ public sealed class SpreadsheetChartConversionTests {
     }
 
     [Fact]
-    public void StackedChartPropertyInSeriesStyleRemainsAnExplicitLoss() {
+    public void StackedSeriesStyleGivesAStackedChart() {
         byte[] package = RewritePart("Object 1/content.xml", xml => {
             XNamespace chart = "urn:oasis:names:tc:opendocument:xmlns:chart:1.0";
             XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
@@ -335,32 +318,7 @@ public sealed class SpreadsheetChartConversionTests {
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
         using ExcelDocument converted = result.Value;
 
-        Assert.Empty(converted["Data"].Charts);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-embedded-objects"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported);
-    }
-
-    [Fact]
-    public void InheritedStackedChartPropertyRemainsAnExplicitLoss() {
-        byte[] package = RewritePart("Object 1/content.xml", xml => {
-            XNamespace chart = "urn:oasis:names:tc:opendocument:xmlns:chart:1.0";
-            XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
-            XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
-            XElement plot = xml.Descendants(chart + "plot-area").Single();
-            string styleName = (string)plot.Attribute(chart + "style-name")!;
-            XElement plotStyle = xml.Descendants(style + "style").Single(element =>
-                (string?)element.Attribute(style + "name") == styleName);
-            plotStyle.Element(style + "chart-properties")!.Attribute(chart + "stacked")?.Remove();
-            plotStyle.SetAttributeValue(style + "parent-style-name", "StackedParent");
-            xml.Root!.Element(office + "automatic-styles")!.Add(
-                new XElement(style + "style",
-                    new XAttribute(style + "name", "StackedParent"),
-                    new XAttribute(style + "family", "chart"),
-                    new XElement(style + "chart-properties", new XAttribute(chart + "stacked", "true"))));
-        });
-        OdsDocument source = OdsDocument.Load(new MemoryStream(package));
-        using ExcelDocument converted = source.ConvertToExcelWithEvidence().Value;
-        Assert.Empty(converted["Data"].Charts);
+        Assert.Equal(OfficeChartType.ColumnStacked, Assert.Single(converted["Data"].Charts).ChartType);
     }
 
     [Fact]
@@ -387,7 +345,7 @@ public sealed class SpreadsheetChartConversionTests {
     }
 
     [Fact]
-    public void SheetLevelShapeChartIsInspectedButNotAssignedAFalseCellAnchor() {
+    public void ChartOnTheSheetItselfGetsTheCellUnderItsPosition() {
         byte[] package = RewritePart("content.xml", xml => {
             XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
             XNamespace table = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
@@ -402,9 +360,8 @@ public sealed class SpreadsheetChartConversionTests {
         Assert.Null(chart.AnchorColumn);
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
         using ExcelDocument converted = result.Value;
-        Assert.Empty(converted["Data"].Charts);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-embedded-objects"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported);
+        Assert.Single(converted["Data"].Charts);
+        Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "source-embedded-objects");
     }
 
     [Fact]
