@@ -142,4 +142,72 @@ public class PdfDefaultFontEmbeddingTests {
         using var document = PdfPigDocument.Open(bytes);
         Assert.All(document.GetPages().SelectMany(page => page.Letters), letter => Assert.Contains("Carlito", letter.FontName));
     }
+
+    [Fact]
+    public void OnlyCharactersTheDefaultFontLacksComeFromAnotherFont() {
+        bool hasFallback = new PdfCreateOptions().UseTextFallbacks(PdfTextFallbackFeatures.Default,
+            Array.Empty<PdfStandardFont>(), allowSystemFontEmbedding: true, requiredText: "山田").EmbeddedFontFallbacksSnapshot != null;
+        if (!HasInstalledDefaultSansFont() || !hasFallback) return;
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = true });
+        document.Paragraph(p => p.AddText("Poznań \u221212 山 text"));
+        Assert.Empty(document.AnalyzeTextEncoding());
+        Assert.NotEmpty(document.ToBytes());
+
+        // Text added after an output can need another character.
+        document.Paragraph(p => p.AddText("later 田"));
+        using var pdf = PdfPigDocument.Open(document.ToBytes());
+        var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
+        string body = letters[0].FontName!;
+        Assert.Equal("Poznań\u221212山textlater田", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.Equal(new[] { "山", "田" }, letters.Where(letter => letter.FontName != body).Select(letter => letter.Value));
+    }
+
+    [Fact]
+    public void CharactersTheDefaultFontLacksFailWhenFallbacksAreOff() {
+        var document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = true, TextFallbacks = PdfTextFallbackFeatures.None });
+        document.Paragraph(p => p.AddText("A\U000F1234"));
+        Assert.Throws<PdfTextEncodingPreflightException>(() => document.ToBytes());
+    }
+
+    [Fact]
+    public void ASpaceTheDefaultFontLacksKeepsItsWidthWithoutAnotherVisibleFont() {
+        if (!HasInstalledDefaultSansFont()) return;
+        var document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = true });
+        document.Paragraph(p => p.AddText("A\u3000B\u2009C"));
+        using var pdf = PdfPigDocument.Open(document.ToBytes());
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal("A\u3000B\u2009C", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.Single(letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).Select(letter => letter.FontName).Distinct());
+
+        document.Paragraph(p => p.AddText("\u3000\U000F1234"));
+        Assert.Throws<PdfTextEncodingPreflightException>(() => document.ToBytes());
+    }
+
+    [Fact]
+    public void ATableCellKeepsASpaceTheDefaultFontLacks() {
+        if (!HasInstalledDefaultSansFont()) return;
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = true }).Table(new[] { new[] { "A\u3000B" } });
+        using var pdf = PdfPigDocument.Open(document.ToBytes());
+        Assert.Equal("A\u3000B", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)));
+    }
+
+    [Fact]
+    public void AFormValueReportsASpaceThatItsFontLacks() {
+        if (!HasInstalledDefaultSansFont()) return;
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = true }).TextField("Name", value: "A\u3000B");
+        document.Paragraph(p => p.AddText("A\u3000B"));
+        Assert.Equal("Name", Assert.Single(document.AnalyzeTextEncoding()).FieldName);
+    }
+
+    [Fact]
+    public void APageWithItsOwnFallbackFontsDoesNotChangeSpacesOnAnotherPage() {
+        PdfEmbeddedFontFallbackSet? fallbacks = new PdfCreateOptions().UseTextFallbacks(PdfTextFallbackFeatures.Default,
+            Array.Empty<PdfStandardFont>(), allowSystemFontEmbedding: true, requiredText: "\u5C71").EmbeddedFontFallbacksSnapshot;
+        if (!HasInstalledDefaultSansFont() || fallbacks is null) return;
+        PdfDocument document = PdfDocument.Create(pdf => pdf
+            .Page(page => page.Content(content => content.Paragraph("A\u3000B")))
+            .Page(page => page.RegisterEmbeddedFontFallbacks(fallbacks).Content(content => content.Paragraph("Other page"))), new PdfCreateOptions { EmbedDefaultFonts = true });
+        using var pdf = PdfPigDocument.Open(document.ToBytes());
+        Assert.Equal("A\u3000B", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)));
+    }
 }

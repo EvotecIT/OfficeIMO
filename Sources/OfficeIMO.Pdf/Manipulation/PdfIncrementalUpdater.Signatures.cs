@@ -22,7 +22,7 @@ internal static partial class PdfIncrementalUpdater {
     private static readonly byte[] PdfLengthName = PdfEncoding.Latin1GetBytes("/Length");
 
     /// <summary>
-    /// Appends an AcroForm signature field and a detached-signature placeholder as a new incremental revision.
+    /// Appends a detached-signature placeholder as a new incremental revision, in the named unsigned signature field or in a field of its own.
     /// The returned byte ranges can be signed by an external CMS/CAdES/TSA provider without adding cryptographic dependencies.
     /// </summary>
     public static PdfExternalSignaturePreparation PrepareExternalSignature(byte[] pdf, PdfExternalSignatureOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
@@ -63,29 +63,33 @@ internal static partial class PdfIncrementalUpdater {
             throw new InvalidOperationException("PDF root catalog dictionary is required for external signature preparation.");
         }
 
-        EnsureSignatureFieldNameAvailable(pdf, effectiveOptions.FieldName, effectiveReadOptions);
+        ExistingSignatureField? existingField = FindSignatureFieldToFill(objects, catalog,
+            new PdfReference(security.RootObjectNumber.Value, rootObject.Generation), effectiveOptions, signatureProfile, effectiveReadOptions.Limits);
 
         int nextObjectNumber = objects.Keys.Count == 0 ? 1 : objects.Keys.Max() + 1;
         int signatureObjectNumber = nextObjectNumber++;
-        int signatureFieldObjectNumber = nextObjectNumber++;
+        int signatureFieldObjectNumber = existingField?.Reference.ObjectNumber ?? nextObjectNumber++;
         int? acroFormObjectNumber = EnsureAcroForm(objects, catalog, security.RootObjectNumber.Value, ref nextObjectNumber, out PdfDictionary acroForm, out bool catalogChanged);
 
-        PdfArray fields = EnsureAcroFormFieldsArray(objects, acroForm, ref nextObjectNumber, out int? fieldsArrayObjectNumber);
-        fields.Items.Add(new PdfReference(signatureFieldObjectNumber, 0));
+        int? fieldsArrayObjectNumber = null;
         acroForm.Items["SigFlags"] = new PdfNumber(3);
-
-        var signatureField = new PdfDictionary();
-        signatureField.Items["FT"] = new PdfName("Sig");
-        signatureField.Items["T"] = new PdfStringObj(effectiveOptions.FieldName, useTextStringEncoding: true);
+        PdfDictionary signatureField = existingField?.Field ?? new PdfDictionary();
         signatureField.Items["V"] = new PdfReference(signatureObjectNumber, 0);
-        signatureField.Items["Ff"] = new PdfNumber(0);
-        objects[signatureFieldObjectNumber] = new PdfIndirectObject(signatureFieldObjectNumber, 0, signatureField);
+        if (existingField is null) {
+            EnsureAcroFormFieldsArray(objects, acroForm, ref nextObjectNumber, out fieldsArrayObjectNumber)
+                .Items.Add(new PdfReference(signatureFieldObjectNumber, 0));
+            signatureField.Items["FT"] = new PdfName("Sig");
+            signatureField.Items["T"] = new PdfStringObj(effectiveOptions.FieldName, useTextStringEncoding: true);
+            signatureField.Items["Ff"] = new PdfNumber(0);
+            objects[signatureFieldObjectNumber] = new PdfIndirectObject(signatureFieldObjectNumber, 0, signatureField);
+        }
         var profileChangedObjects = new HashSet<int>();
         ApplySignatureProfile(
             pdf,
             objects,
             catalog,
             signatureField,
+            existingField,
             signatureObjectNumber,
             effectiveOptions,
             signatureProfile,
@@ -111,7 +115,7 @@ internal static partial class PdfIncrementalUpdater {
             changedObjects.Add(objectNumber);
         }
 
-        SignaturePlaceholder placeholder = SignaturePlaceholder.Create(signatureObjectNumber, effectiveOptions, encryptionHandler);
+        SignaturePlaceholder placeholder = SignaturePlaceholder.Create(signatureObjectNumber, effectiveOptions, encryptionHandler, existingField?.Lock);
         byte[] prepared = PdfIncrementalObjectWriter.Append(
             pdf,
             objects,
@@ -141,7 +145,7 @@ internal static partial class PdfIncrementalUpdater {
             minimumObjectNestingDepth: 16);
         PdfLoadOptions completionReadOptions = PdfLoadOptions.ForGeneratedOutput(
             effectiveReadOptions, pdf, prepared, generatedGrowth);
-        return PatchSignatureByteRange(prepared, effectiveOptions, signatureObjectNumber, completionReadOptions);
+        return PatchSignatureByteRange(prepared, effectiveOptions, signatureObjectNumber, completionReadOptions, existingField?.RequiredDigests);
     }
 
     /// <summary>Appends an external signature placeholder to a readable PDF stream.</summary>
@@ -178,6 +182,7 @@ internal static partial class PdfIncrementalUpdater {
             preparation.PreparedPdf,
             PdfMutationOperation.FinalizeExternalSignature,
             preparation.GetCompletionReadOptions(preparation.PreparedPdf.LongLength));
+        EnsureRequiredDigest(signatureContents, preparation.RequiredDigests);
         return ApplyExternalSignature(
             preparation.PreparedPdf,
             signatureContents,
@@ -206,7 +211,7 @@ internal static partial class PdfIncrementalUpdater {
                     (bytes, start, end) => IsBoundedOversizedSignatureReservation(
                         bytes, start, end, inputOptions.Limits.MaxObjectCharacters))
                 : PdfSyntax.ParseObjects(preparedPdf, preliminaryOptions).Map;
-        int placeholderCount = FindZeroFilledSignatureContentsWithObjectLength(preparedPdf, preliminaryObjects, out int contentsHexOffset, out int contentsHexLength, out _, out int signatureObjectLength, out _);
+        int placeholderCount = FindZeroFilledSignatureContentsWithObjectLength(preparedPdf, preliminaryObjects, out int contentsHexOffset, out int contentsHexLength, out int signatureObjectNumber, out int signatureObjectLength, out _);
         if (placeholderCount == 0) {
             throw new ArgumentException("PDF does not contain a zero-filled external signature /Contents placeholder.", nameof(preparedPdf));
         }
@@ -227,6 +232,7 @@ internal static partial class PdfIncrementalUpdater {
             preparedPdf,
             PdfMutationOperation.FinalizeExternalSignature,
             effectiveReadOptions);
+        EnsureRequiredDigest(signatureContents, ReadRequiredDigests(preliminaryObjects, signatureObjectNumber));
         return ApplyExternalSignature(preparedPdf, signatureContents, contentsHexOffset, contentsHexLength);
     }
 
@@ -338,13 +344,6 @@ internal static partial class PdfIncrementalUpdater {
         ResolveSignatureSubFilter(options);
     }
 
-    private static void EnsureSignatureFieldNameAvailable(byte[] pdf, string fieldName, PdfLoadOptions? readOptions) {
-        PdfDocumentInfo info = PdfInspector.Inspect(pdf, readOptions);
-        if (info.FormFields.Any(field => string.Equals(field.Name, fieldName, StringComparison.Ordinal))) {
-            throw new ArgumentException("PDF already contains a form field named " + fieldName + ".", nameof(fieldName));
-        }
-    }
-
     private static int? EnsureAcroForm(
         Dictionary<int, PdfIndirectObject> objects,
         PdfDictionary catalog,
@@ -441,7 +440,7 @@ internal static partial class PdfIncrementalUpdater {
         byte[] prepared,
         PdfExternalSignatureOptions options,
         int signatureObjectNumber,
-        PdfLoadOptions? readOptions) {
+        PdfLoadOptions? readOptions, IReadOnlyList<string>? requiredDigests) {
         byte[] output = (byte[])prepared.Clone();
         byte[] objectHeader = PdfEncoding.Latin1GetBytes(signatureObjectNumber.ToString(CultureInfo.InvariantCulture) + " 0 obj");
         int objectStart = IndexOf(output, objectHeader, 0);
@@ -488,7 +487,7 @@ internal static partial class PdfIncrementalUpdater {
             contentsLiteralStart + 1,
             options.ReservedSignatureContentsBytes * 2,
             options.ReservedSignatureContentsBytes,
-            readOptions);
+            readOptions) { RequiredDigests = requiredDigests };
     }
 
     private static byte[] ApplyExternalSignature(byte[] preparedPdf, byte[] signatureContents, int contentsHexOffset, int contentsHexLength) {

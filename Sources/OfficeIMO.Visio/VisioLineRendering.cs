@@ -52,7 +52,7 @@ internal static class VisioLineRendering {
         bool transparentLine = false) {
         arrows = new List<VisioArrowOutline>();
         if (!VisioShapeGeometry.TryGetRenderClosedPaths(shape, budget, out paths)) return false;
-        Round(paths, shape.ThemeCells);
+        Round(paths, shape.ThemeCells, budget);
         if (shape.LinePattern != 0 && shape.HasLineWeight && (transparentLine || shape.LineColor.A > 0))
             arrows = AddArrows(paths, Value("BeginArrow", shape.ThemeLook?.BeginArrow, 0), Value("EndArrow", shape.ThemeLook?.EndArrow, 0),
                 Value("BeginArrowSize", shape.ThemeLook?.BeginArrowSize, 2), Value("EndArrowSize", shape.ThemeLook?.EndArrowSize, 2),
@@ -65,7 +65,7 @@ internal static class VisioLineRendering {
     }
 
     /// <summary>Outlines of a connector on the page. Without native outlines of its own it follows its route.</summary>
-    internal static List<VisioShapeGeometryPath> GetOutlines(VisioConnector connector, double drawingToPhysical, out List<VisioArrowOutline> arrows, out bool native) {
+    internal static List<VisioShapeGeometryPath> GetOutlines(VisioConnector connector, double drawingToPhysical, VisioInheritedGeometryBudget budget, out List<VisioArrowOutline> arrows, out bool native) {
         native = false;
         List<VisioShapeGeometryPath>? paths = null;
         if (connector.NativeGeometry is { } geometry && geometry.AppliesTo(connector)) {
@@ -78,7 +78,7 @@ internal static class VisioLineRendering {
             }
         }
         if (!native) paths = new List<VisioShapeGeometryPath> { new(VisioConnectorGeometry.GetPoints(connector), true, false, false) };
-        Round(paths!, connector.ThemeCells);
+        Round(paths!, connector.ThemeCells, budget);
         arrows = AddArrows(paths!, connector.BeginArrowCode ?? connector.InheritedBeginArrowCode ?? 0, connector.EndArrowCode ?? connector.InheritedEndArrowCode ?? 0,
             Size("BeginArrowSize", connector.InheritedBeginArrowSize), Size("EndArrowSize", connector.InheritedEndArrowSize), connector.LineWeight, drawingToPhysical);
         return paths!;
@@ -94,10 +94,10 @@ internal static class VisioLineRendering {
         return points.Count == 0 ? null : ((points.Min(point => point.X) + points.Max(point => point.X)) / 2D, (points.Min(point => point.Y) + points.Max(point => point.Y)) / 2D);
     }
 
-    private static void Round(List<VisioShapeGeometryPath> paths, IReadOnlyDictionary<string, string>? cells) {
+    private static void Round(List<VisioShapeGeometryPath> paths, IReadOnlyDictionary<string, string>? cells, VisioInheritedGeometryBudget budget) {
         if (cells == null || !cells.TryGetValue("Rounding", out string? raw) ||
             !VisioShapeGeometry.TryParseLiteralWithoutShape(raw, out double radius) || !(radius > 0D)) return;
-        for (int i = 0; i < paths.Count; i++) paths[i] = RoundCorners(paths[i], radius);
+        for (int i = 0; i < paths.Count; i++) paths[i] = RoundCorners(paths[i], radius, budget);
     }
 
     private static double[]? GetDashes(int linePattern) {
@@ -109,11 +109,12 @@ internal static class VisioLineRendering {
     }
 
     /// <summary>Rounds the corners between the straight lines of a path. Curved paths keep their outline.</summary>
-    private static VisioShapeGeometryPath RoundCorners(VisioShapeGeometryPath path, double radius) {
+    private static VisioShapeGeometryPath RoundCorners(VisioShapeGeometryPath path, double radius, VisioInheritedGeometryBudget budget) {
         int count = path.Points.Count;
         // A closed outline may repeat its first point at the end.
         while (path.IsClosed && count > 1 && Length(path.Points[0], path.Points[count - 1]) < 1e-9) count--;
         if (!(radius > 0D) || double.IsInfinity(radius) || path.Segments != null || count < 3) return path;
+        budget.ChargeRounding(path.IsClosed ? count : count - 2);
         var points = new List<(double X, double Y)>();
         var segments = new List<VisioGeometrySegment>();
         for (int i = 0; i < count; i++) {

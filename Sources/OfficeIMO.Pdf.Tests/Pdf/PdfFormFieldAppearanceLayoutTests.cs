@@ -123,8 +123,13 @@ public class PdfFormFieldAppearanceLayoutTests {
         widget.Items.Remove("FT");
         Assert.False(PdfFormFiller.IsVariableTextWidget(objects, widget));
         parent.Items["FT"] = new PdfName("Tx");
+        widget.Items.Remove("T");
+        var exceeded = Assert.Throws<OfficeLimitExceededException>(() =>
+            PdfFormFiller.TryCreateTransientWidgetAppearance(objects, widget, null, out _, maximumFieldDepth: 39));
+        Assert.Equal(nameof(PdfReadLimits.MaxFormFieldDepth), exceeded.LimitName);
+        Assert.Equal(40L, exceeded.Actual);
         Assert.True(PdfFormFiller.IsVariableTextWidget(objects, widget));
-        Assert.True(PdfFormFiller.TryCreateTransientWidgetAppearance(objects, widget, (PdfDictionary)objects[5].Value, out PdfStream shown));
+        Assert.True(PdfFormFiller.TryCreateTransientWidgetAppearance(objects, widget, (PdfDictionary)objects[5].Value, out PdfStream shown, maximumFieldDepth: 40));
         Assert.Contains("<30> Tj", PdfEncoding.Latin1GetString(shown.Data), StringComparison.Ordinal);
     }
 

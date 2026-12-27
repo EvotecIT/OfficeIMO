@@ -77,10 +77,11 @@ public static partial class OfficeChartDrawingRenderer {
         }
         double seriesTop = rowTop, bottom = top + geometry.Height;
         bool lineKeys = HasLineKeys(snapshot);
-        OfficeSeries[] source = snapshot.Data.Series.ToArray();
+        OfficeChartType kind = snapshot.ChartType;
+        bool reverseSeries = (IsStackedBarOrColumnChart(kind) || IsPercentStackedBarOrColumnChart(kind)) != IsBarChart(kind);
         for (int index = 0; index < geometry.Series.Count; index++, rowTop += geometry.RowHeight) {
             OfficeSeries series = geometry.Series[index];
-            int sourceIndex = Array.IndexOf(source, series);
+            int sourceIndex = reverseSeries ? geometry.Series.Count - 1 - index : index;
             double textTop = rowTop + (geometry.RowHeight - lineHeight) / 2D - boxOffset;
             if (table.ShowKeys) AddSeriesKey(drawing, GetEffectiveSeriesKind(snapshot, series), series, GetSeriesColor(style, snapshot.Data.Series, sourceIndex),
                 left + (lineKeys ? 0.315D : 0.35D) * fontSize, rowTop + geometry.RowHeight / 2D, fontSize, lineKeys);

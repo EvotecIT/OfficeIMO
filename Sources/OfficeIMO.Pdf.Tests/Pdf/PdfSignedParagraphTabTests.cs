@@ -38,4 +38,45 @@ public sealed class PdfSignedParagraphTabTests {
         return letters[0];
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AHangingIndentIsATabStop(bool inTableCell) {
+        const string text = "1.\tFIRST words that are long enough to wrap onto a second line below the FIRST one";
+        var indent = global::OfficeIMO.OfficeLength.Points(20D);
+        var hanging = global::OfficeIMO.OfficeLength.Points(-20D);
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
+            PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(220D), global::OfficeIMO.OfficeLength.Points(180D)) }
+        });
+        if (inTableCell) {
+            var runs = new[] { new PdfTextRun(text) };
+            document.Table(new[] { new[] { new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, leftIndent: indent, firstLineIndent: hanging) }) } });
+        } else {
+            document.Paragraph(paragraph => paragraph.AddText(text), style: new PdfParagraphStyle { IndentStart = indent, FirstLineIndent = hanging });
+        }
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes());
+        var letters = pdf.GetPage(1).Letters;
+        double first = letters.First(letter => letter.Value == "F").StartBaseLine.X;
+        double[] lineStarts = letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y, 1))
+            .OrderByDescending(line => line.Key).Select(line => line.Min(letter => letter.StartBaseLine.X)).ToArray();
+        Assert.True(lineStarts.Length > 1);
+        Assert.Equal(lineStarts[0] + 20D, first, 2);
+        Assert.All(lineStarts.Skip(1), start => Assert.Equal(first, start, 2));
+    }
+
+    [Fact]
+    public void ATabKeepsItsAlignmentAndLeaderAtTheHangingIndent() {
+        var points = global::OfficeIMO.OfficeLength.Points(72D);
+        PdfDocument document = PdfDocument.Create().Paragraph(paragraph => {
+            paragraph.AddText("A");
+            paragraph.AddTab(PdfTabLeaderStyle.Dots, PdfTabAlignment.Right);
+            paragraph.AddText("12");
+        }, style: new PdfParagraphStyle { IndentStart = points, FirstLineIndent = global::OfficeIMO.OfficeLength.Points(-72D) });
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes());
+        var letters = pdf.GetPage(1).Letters;
+        double start = letters.Single(letter => letter.Value == "A").StartBaseLine.X;
+        Assert.Equal(start + 72D, letters.Single(letter => letter.Value == "2").EndBaseLine.X, 1);
+        Assert.Contains(letters, letter => letter.Value == ".");
+    }
 }

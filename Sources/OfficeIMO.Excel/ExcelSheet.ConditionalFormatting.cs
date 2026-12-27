@@ -76,7 +76,7 @@ namespace OfficeIMO.Excel {
                 container.SetAttribute("sqref", range);
                 OfficeXmlNode rule = AppendConditionalMarkup(container, "cfRule");
                 rule.SetAttribute("type", type.ToOpenXmlToken());
-                rule.SetInt32Attribute("priority", priority ?? GetNextConditionalFormattingPriority());
+                rule.SetInt32Attribute("priority", TakeConditionalFormattingPriority(priority));
                 configure(rule);
                 OfficeXmlNode attached = InsertConditionalFormattingMarkup(worksheet, container);
                 snapshot = ReadConditionalRuleMarkup(attached.Child(WorksheetMarkup, "cfRule"), range);

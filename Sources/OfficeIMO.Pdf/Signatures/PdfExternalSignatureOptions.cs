@@ -29,10 +29,13 @@ public sealed class PdfExternalSignatureOptions : IPdfOperationCancellation {
     /// <summary>DocMDP permission emitted for certification signatures.</summary>
     public PdfCertificationPermissionLevel CertificationPermission { get; set; } = PdfCertificationPermissionLevel.NoChanges;
 
-    /// <summary>Optional visible widget and appearance-stream settings.</summary>
+    /// <summary>Optional visible widget and appearance-stream settings. A field that is already on a page keeps its page, position and size.</summary>
     public PdfVisibleSignatureAppearanceOptions? VisibleAppearance { get; set; }
 
-    /// <summary>AcroForm signature field name to append.</summary>
+    /// <summary>
+    /// Name of the signature field. An unsigned signature field of this name is filled, with its lock and seed value entries applied;
+    /// otherwise a field is added. A name that belongs to a signed field or another kind of field is refused.
+    /// </summary>
     public string FieldName {
         get => _fieldName;
         set {

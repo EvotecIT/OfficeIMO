@@ -126,14 +126,11 @@ internal static partial class PdfWriter {
                     return shape.Shape.Width;
                 case DrawingBlock drawing:
                     return drawing.Drawing.Width;
-                case TextFieldBlock textField:
-                    return textField.Width;
-                case ChoiceFieldBlock choiceField:
-                    return choiceField.Width;
-                case CheckBoxBlock checkBox:
-                    return checkBox.Size;
                 case RadioButtonGroupBlock radioButtons:
                     return radioButtons.Options.Max(option => EstimateSimpleTextWidthForOptions(option, currentOpts.DefaultFont, currentOpts.DefaultFontSize.ToPoints(), currentOpts)) + radioButtons.Size + radioButtons.Gap;
+                case FormFieldBlock field:
+                    // A field without a width fills the column that other content sizes; alone it asks for a usual field width.
+                    return field.Width ?? Math.Min(availableWidth, DefaultFormFieldWidth);
                 case TextAnnotationBlock annotation:
                     return annotation.Width;
                 case FreeTextAnnotationBlock annotation:

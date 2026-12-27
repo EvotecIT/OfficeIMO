@@ -51,10 +51,8 @@ var options = new PdfCreateOptions {
     Properties = { Title = "Service agreement", Author = Supplier },
     PageSetup = { Size = OfficePageSizes.A4, Margins = { Left = Pt(72), Top = Pt(72), Right = Pt(72), Bottom = Pt(72) } }
 };
-var clientArea = new PdfLayoutPositionCapture();
-var supplierArea = new PdfLayoutPositionCapture();
 
-byte[] bytes = PdfDocument.Create(pdf => pdf.Page(page => page
+PdfDocument.Create(pdf => pdf.Page(page => page
     .Header(header => header.FontSize(Pt(8.5)).Color(muted).Zones("Service agreement", null, "PF-2026-031"))
     .Footer(footer => footer.FontSize(Pt(8.5)).Color(muted).Zones($"{Supplier} · {Client}", null, "Page {page} of {pages}"))
     .Content(content => {
@@ -80,7 +78,6 @@ byte[] bytes = PdfDocument.Create(pdf => pdf.Page(page => page
                 var style = After(5);
                 style.IndentStart = Pt(30);
                 style.FirstLineIndent = Pt(-30);
-                style.DefaultTabStopWidth = Pt(30);
                 content.Paragraph(p => {
                     p.AddText(number).Color(muted);
                     p.AddTab();
@@ -93,30 +90,20 @@ byte[] bytes = PdfDocument.Create(pdf => pdf.Page(page => page
             signing.Paragraph("Signed by the parties:", style: After(10));
             signing.Row(row => {
                 row.Gap(Pt(36));
-                row.RelativeColumn(column => Signatory(column, clientArea, "For the Client", "Anna Lindqvist", "Managing director"));
-                row.RelativeColumn(column => Signatory(column, supplierArea, "For the Supplier", "Tomasz Bielik", "Owner"));
+                row.RelativeColumn(column => Signatory(column, "Client.Signature", "For the Client", "Anna Lindqvist", "Managing director"));
+                row.RelativeColumn(column => Signatory(column, "Supplier.Signature", "For the Supplier", "Tomasz Bielik", "Owner"));
             });
         }));
-    })), options).ToBytes();
+    })), options).Save("pdf-contract.pdf");
 
-// Layout is known now, so put a clickable signature field over each empty box.
-PdfDocument contract = PdfDocument.Load(bytes);
-contract.Forms.Edit(form => {
-    Place(form, "Client.Signature", clientArea.Last!);
-    Place(form, "Supplier.Signature", supplierArea.Last!);
-});
-contract.Save("pdf-contract.pdf");
-
-void Signatory(PdfContentBuilder column, PdfLayoutPositionCapture area, string role, string name, string title) {
+void Signatory(PdfContentBuilder column, string field, string role, string name, string title) {
     column.Paragraph(p => p.AddText(role).Color(muted), style: After(0));
-    column.Flow(box => box.Spacer(Pt(54)), capture: area);
+    // An empty field that each party signs in a PDF viewer.
+    column.SignatureField(field, height: Pt(54), style: new PdfFormFieldStyle { AlternateName = $"Signature {role.ToLowerInvariant()}", BorderWidth = Pt(0) });
     column.HorizontalRule(Pt(0.75), line, Pt(0), Pt(6));
     column.Paragraph(p => p.AddText(name).Bold(), style: After(0));
     column.Paragraph(title, style: After(0));
 }
-
-static void Place(PdfAcroFormEditSession form, string name, PdfLayoutRegion area) => form.PlaceSignatureField(
-    name, area.PageNumber, area.X.ToPoints(), area.Y.ToPoints(), area.Width.ToPoints(), area.Height.ToPoints());
 
 static PdfParagraphStyle After(double after) => new() { SpacingBefore = Pt(0), SpacingAfter = Pt(after), LineSpacing = OfficeLineSpacing.Multiple(1.3) };
 static OfficeLength Pt(double points) => OfficeLength.Points(points);

@@ -42,7 +42,7 @@ PdfDocument.Create(pdf => pdf.Page(page => page
             row.RelativeColumn(c => {
                 Label(c, "Plan");
                 c.ChoiceField("Membership.Plan", new[] { "Evenings, €28 a month", "Full access, €45 a month", "Family, €70 a month" },
-                    "Full access, €45 a month", Pt(239), Pt(24), fontSize: Pt(10), style: Field("Plan"));
+                    "Full access, €45 a month", height: Pt(24), fontSize: Pt(10), style: Field("Plan"));
             });
             row.RelativeColumn(c => Text(c, "Start date (dd/mm/yyyy)", "Membership.Start"));
         });
@@ -80,7 +80,7 @@ void Label(PdfContentBuilder content, string text) =>
 
 void Text(PdfContentBuilder column, string label, string name, bool required = false) {
     Label(column, label);
-    column.TextField(name, Pt(239), Pt(24), fontSize: Pt(10), spacingAfter: Pt(8), style: Field(label.TrimEnd(' ', '*'), required));
+    column.TextField(name, height: Pt(24), fontSize: Pt(10), spacingAfter: Pt(8), style: Field(label.TrimEnd(' ', '*'), required));
 }
 
 // AlternateName is what a screen reader says for the field.

@@ -9,15 +9,14 @@ namespace OfficeIMO.Security;
 /// </summary>
 internal sealed class C2paMediaWriter {
     private const int MaximumBoxes = 1_000_000;
-    private const int MaximumTables = 512 * 1024 * 1024;
+    private byte[] _tableBuffer = new byte[64 * 1024];
     private const int MaximumDepth = 16;
     private readonly Stream _input;
     private readonly CancellationToken _cancellationToken;
     private readonly List<OfficeIsoMediaBox> _root;
     /// <summary>The credentials that are replaced, in order, and how many bytes each one and those before it take.</summary>
     private readonly List<long> _removedStarts = new(), _removedEnds = new(), _removedBytes = new();
-    private readonly List<(long Offset, byte[] Content)> _changes = new();
-    private long _added, _tableBytes;
+    private long _added;
     private int _boxes;
 
     internal C2paMediaWriter(Stream input, CancellationToken cancellationToken) {
@@ -40,19 +39,13 @@ internal sealed class C2paMediaWriter {
         byte[] lead = C2paManifestWriter.Join(OfficeProvenanceIsoMedia.C2paUserType, new byte[4], Encoding.ASCII.GetBytes("manifest\0"), new byte[8]);
         byte[] box = C2paManifestWriter.Box("uuid", lead, new byte[storeLength]);
         _added = box.Length;
-        _changes.Clear();
-        _tableBytes = 0;
         _boxes = 0;
-        foreach (OfficeIsoMediaBox item in _root) Visit(item, depth: 0);
 
         Copy(output, _root[0]);
         long start = output.Position + 8 + lead.Length;
         output.Write(box, 0, box.Length);
         foreach (OfficeIsoMediaBox item in _root.Skip(1)) if (!IsRemoved(item)) Copy(output, item);
-        foreach ((long offset, byte[] content) in _changes) {
-            output.Position = Move(offset);
-            output.Write(content, 0, content.Length);
-        }
+        foreach (OfficeIsoMediaBox item in _root) Visit(item, output, depth: 0);
         return start;
     }
 
@@ -69,18 +62,18 @@ internal sealed class C2paMediaWriter {
         return offset + _added - _removedBytes[index];
     }
 
-    private void Visit(OfficeIsoMediaBox box, int depth) {
+    private void Visit(OfficeIsoMediaBox box, Stream output, int depth) {
         if (depth > MaximumDepth) throw new C2paLimitException("The boxes of this media file are nested deeper than the signer reads.");
         switch (box.Type) {
             case "moov" or "trak" or "mdia" or "minf" or "stbl" or "dinf" or "meta":
-                foreach (OfficeIsoMediaBox child in Children(box)) Visit(child, depth + 1);
+                foreach (OfficeIsoMediaBox child in Children(box)) Visit(child, output, depth + 1);
                 break;
-            case "stco": MoveTable(box, 4); break;
-            case "co64": MoveTable(box, 8); break;
-            case "iloc": MoveItems(box); break;
+            case "stco": MoveTable(box, output, 4); break;
+            case "co64": MoveTable(box, output, 8); break;
+            case "iloc": MoveItems(box, output); break;
             case "dref":
                 foreach (OfficeIsoMediaBox reference in ReadBoxes(box.DataOffset + 8, box.EndOffset)) {
-                    byte[] header = ReadContent(reference, 4);
+                    byte[] header = ReadTable(reference, reference.DataOffset, 4);
                     if ((header[3] & 1) == 0) throw new NotSupportedException("Media files that keep their content in other files cannot be signed.");
                 }
                 break;
@@ -98,56 +91,74 @@ internal sealed class C2paMediaWriter {
         return boxes;
     }
 
-    private byte[] ReadContent(OfficeIsoMediaBox box, int minimum) {
-        long length = box.EndOffset - box.DataOffset;
-        if (length < minimum) throw new InvalidDataException("The media file contains a truncated box.");
-        if ((_tableBytes += length) > MaximumTables) throw new C2paLimitException("The tables of this media file are larger than the signer reads.");
-        return OfficeProvenanceIsoMedia.Read(_input, box.DataOffset, (int)length, _cancellationToken);
+    // Only the current chunk or item is needed. The staged copy already contains any trailing data.
+    private byte[] ReadTable(OfficeIsoMediaBox box, long position, int length) {
+        _cancellationToken.ThrowIfCancellationRequested();
+        if (length > box.EndOffset - position) throw new InvalidDataException("The media file contains a truncated table.");
+        if (_tableBuffer.Length < length) _tableBuffer = new byte[Math.Max(length, _tableBuffer.Length * 2)];
+        _input.Position = position;
+        OfficeProvenanceBinary.ReadExactly(_input, _tableBuffer, 0, length);
+        return _tableBuffer;
     }
 
-    private void MoveTable(OfficeIsoMediaBox box, int size) {
-        byte[] table = ReadContent(box, 8);
-        long count = OfficeProvenanceBinary.ReadUInt32(table, 4, littleEndian: false);
-        if (count * size > table.Length - 8) throw new InvalidDataException("The media file contains a truncated table.");
-        for (int offset = 8; count > 0; count--, offset += size) WriteNumber(table, offset, size, Move(ReadNumber(table, offset, size)));
-        _changes.Add((box.DataOffset, table));
+    private void MoveTable(OfficeIsoMediaBox box, Stream output, int size) {
+        long count = ReadNumber(ReadTable(box, box.DataOffset, 8), 4, 4);
+        long position = box.DataOffset + 8;
+        if (count * size > box.EndOffset - position) throw new InvalidDataException("The media file contains a truncated table.");
+        while (count > 0) {
+            int length = (int)Math.Min(count * size, 64 * 1024);
+            byte[] table = ReadTable(box, position, length);
+            for (int offset = 0; offset < length; offset += size)
+                WriteNumber(table, offset, size, Move(ReadNumber(table, offset, size)));
+            output.Position = Move(position);
+            output.Write(table, 0, length);
+            count -= length / size;
+            position += length;
+        }
     }
 
-    /// <summary>Corrects the places of pictures and metadata, which consist of a base and the parts relative to it.</summary>
-    private void MoveItems(OfficeIsoMediaBox box) {
-        byte[] table = ReadContent(box, 8);
-        int version = table[0], cursor = 6;
-        int offsetSize = table[4] >> 4, lengthSize = table[4] & 15, baseSize = table[5] >> 4, indexSize = version == 0 ? 0 : table[5] & 15;
-        if (version > 2 || new[] { offsetSize, lengthSize, baseSize, indexSize }.Any(size => size is not (0 or 4 or 8))) {
+    /// <summary>Corrects offsets one item at a time. Each item has a 16-bit extent count.</summary>
+    private void MoveItems(OfficeIsoMediaBox box, Stream output) {
+        byte[] header = ReadTable(box, box.DataOffset, 8);
+        int version = header[0], wide = version == 2 ? 4 : 2;
+        int offsetSize = header[4] >> 4, lengthSize = header[4] & 15, baseSize = header[5] >> 4, indexSize = version == 0 ? 0 : header[5] & 15;
+        if (version > 2 || new[] { offsetSize, lengthSize, baseSize, indexSize }.Any(size => size is not (0 or 4 or 8)))
             throw new NotSupportedException("The places of the pictures in this file are written in a way the signer does not support.");
-        }
-        int Take(int size) {
-            _cancellationToken.ThrowIfCancellationRequested();
-            if (size > table.Length - cursor) throw new InvalidDataException("The media file contains a truncated table.");
-            cursor += size;
-            return cursor - size;
-        }
-        int wide = version == 2 ? 4 : 2;
-        for (long count = ReadNumber(table, Take(wide), wide); count > 0; count--) {
-            Take(wide); // Number of the item.
-            int method = version == 0 ? 0 : (int)ReadNumber(table, Take(2), 2) & 15;
-            long source = ReadNumber(table, Take(2), 2);
-            int start = Take(baseSize);
-            long origin = ReadNumber(table, start, baseSize);
-            var parts = new List<int>();
-            for (long extents = ReadNumber(table, Take(2), 2); extents > 0; extents--) {
-                Take(indexSize);
-                parts.Add(Take(offsetSize));
-                Take(lengthSize);
+        long count = ReadNumber(ReadTable(box, box.DataOffset + 6, wide), 0, wide);
+        long position = box.DataOffset + 6 + wide;
+        int sourceAt = wide + (version == 0 ? 0 : 2), originAt = sourceAt + 2;
+        int prefix = originAt + baseSize + 2, stride = indexSize + offsetSize + lengthSize;
+        for (; count > 0; count--) {
+            byte[] entry = ReadTable(box, position, prefix);
+            int method = version == 0 ? 0 : (int)ReadNumber(entry, wide, 2) & 15;
+            int extents = (int)ReadNumber(entry, prefix - 2, 2);
+            int length = prefix + extents * stride;
+            long start = position;
+            position += length;
+            if (position > box.EndOffset) throw new InvalidDataException("The media file contains a truncated table.");
+            if (method != 0 || extents == 0) continue;
+            if (ReadNumber(entry, sourceAt, 2) != 0) throw new NotSupportedException("Media files that keep their content in other files cannot be signed.");
+            long origin = ReadNumber(entry, originAt, baseSize);
+            entry = ReadTable(box, start, length);
+            long? shift = null;
+            bool same = true;
+            for (int i = 0; i < (offsetSize == 0 ? 1 : extents); i++) {
+                long address = origin + ReadNumber(entry, prefix + indexSize + i * stride, offsetSize);
+                long delta = Move(address) - address;
+                shift ??= delta;
+                if (shift != delta) same = false;
             }
-            if (method != 0 || parts.Count == 0) continue; // Relative to another item or box, which moves with it.
-            if (source != 0) throw new NotSupportedException("Media files that keep their content in other files cannot be signed.");
-            List<long> moves = parts.Select(part => origin + ReadNumber(table, part, offsetSize)).Select(position => Move(position) - position).Distinct().ToList();
-            if (moves.Count == 1 && baseSize > 0 && origin + moves[0] >= 0) WriteNumber(table, start, baseSize, origin + moves[0]);
-            else if (offsetSize > 0) foreach (int part in parts) WriteNumber(table, part, offsetSize, Move(origin + ReadNumber(table, part, offsetSize)) - origin);
-            else throw new NotSupportedException("The places of the pictures in this file are written in a way the signer does not support.");
+            if (same && baseSize > 0 && origin + shift >= 0)
+                WriteNumber(entry, originAt, baseSize, origin + shift.GetValueOrDefault());
+            else if (offsetSize > 0) {
+                for (int i = 0; i < extents; i++) {
+                    int offset = prefix + indexSize + i * stride;
+                    WriteNumber(entry, offset, offsetSize, Move(origin + ReadNumber(entry, offset, offsetSize)) - origin);
+                }
+            } else throw new NotSupportedException("The places of the pictures in this file are written in a way the signer does not support.");
+            output.Position = Move(start);
+            output.Write(entry, 0, length);
         }
-        _changes.Add((box.DataOffset, table));
     }
 
     private static long ReadNumber(byte[] data, int offset, int size) => size switch {

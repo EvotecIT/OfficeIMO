@@ -36,10 +36,27 @@ public class PdfTextSearchSourceTests {
     }
 
     [Fact]
-    public void RichTextStreamsAreSearchedAndVerificationReportsThoseTooLargeToRead() {
+    public void RepeatedAnnotationReadsChargeRichTextOnce() {
+        // The two field values and the annotation each decode 32 bytes. There is no room for a second read.
+        var document = PdfReadDocument.Open(BuildRichTextStreamPdf(), new PdfLoadOptions {
+            Limits = new PdfReadLimits { MaxTotalDecodedStreamBytes = 96 }
+        });
+        var page = Assert.Single(document.Pages);
+        System.Threading.Tasks.Parallel.For(0, 16, index => {
+            if (index % 2 == 0) {
+                Assert.Equal(2, document.FormFields.Count);
+            } else {
+                var annotation = Assert.Single(page.GetAnnotations(), item => item.RichContents != null);
+                Assert.Equal("Secret café", annotation.RichContentsPlainText);
+            }
+        });
+        Assert.Equal(96L, document.DecodedStreamBudget.UsedBytes);
+    }
+
+    private static byte[] BuildRichTextStreamPdf() {
         // The XML is UTF-8 without a byte order mark, as rich text usually is.
         string rich = PdfEncoding.Latin1GetString(System.Text.Encoding.UTF8.GetBytes("<body><p>Secret café</p></body>"));
-        byte[] pdf = PdfEncoding.Latin1GetBytes($"""
+        return PdfEncoding.Latin1GetBytes($"""
             %PDF-1.7
             1 0 obj
             <</Type/Catalog/Pages 2 0 R/AcroForm<</Fields[6 0 R 7 0 R]>>>>
@@ -69,6 +86,11 @@ public class PdfTextSearchSourceTests {
             <</Root 1 0 R/Size 8>>
             %%EOF
             """);
+    }
+
+    [Fact]
+    public void RichTextStreamsAreSearchedAndVerificationReportsThoseTooLargeToRead() {
+        byte[] pdf = BuildRichTextStreamPdf();
         var options = new PdfRedactionVerificationOptions { CheckRawPdfBytes = false, CheckEncodedPdfStrings = false, CheckDecodedPdfStreams = false, CheckManagedRendering = false };
         options.RemovedTextMarkers.Add("Secret café");
 

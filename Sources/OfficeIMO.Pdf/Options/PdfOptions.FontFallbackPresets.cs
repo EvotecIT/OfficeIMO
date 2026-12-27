@@ -86,7 +86,33 @@ public sealed partial class PdfCreateOptions {
         _pendingScriptRuns = runs;
     }
 
+    // The characters that installed fonts were added for because the default document font can't draw them.
+    private HashSet<string>? _defaultFallbackCharacters;
+
+    /// <summary>
+    /// Adds installed fonts for characters that the default document font cannot draw. The document keeps its font, and only
+    /// these characters come from another one. A font or fallback chosen by the caller is left as it is.
+    /// </summary>
+    /// <returns>True when a font was added.</returns>
+    internal bool AddDefaultFontFallbacks(IEnumerable<string> characters) {
+        if (!EmbedDefaultFonts || !ResourcePolicy.AllowSystemFontEmbedding || TextFallbacks == PdfTextFallbackFeatures.None ||
+            _embeddedFontFallbacks != null && _defaultFallbackCharacters == null || HasCallerFallbackFont || !IsDefaultEmbeddedFontFamily(DefaultFont)) return false;
+        var required = new HashSet<string>(_defaultFallbackCharacters ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
+        int known = required.Count;
+        required.UnionWith(characters);
+        if (required.Count == known) return false;
+        ClearPresetFonts();
+        PdfStandardFont documentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
+        UseTextFallbacks(TextFallbacks & ~PdfTextFallbackFeatures.MonospaceFont, new[] { PdfStandardFont.TimesRoman, documentSlot },
+            allowSystemFontEmbedding: true, requiredText: string.Concat(required), keepDocumentFamily: true);
+        if ((TextFallbacks & PdfTextFallbackFeatures.MultilingualFonts) != 0)
+            _pendingScriptRuns = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        _defaultFallbackCharacters = required;
+        return _embeddedFontFallbacks != null;
+    }
+
     private void ClearPresetFonts() {
+        _defaultFallbackCharacters = null;
         _reapplyAfterFontFamily = false;
         _pendingScriptRuns = null;
         _pendingScriptBase = null;

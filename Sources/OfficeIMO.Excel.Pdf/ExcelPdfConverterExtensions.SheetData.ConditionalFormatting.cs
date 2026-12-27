@@ -8,7 +8,9 @@ namespace OfficeIMO.Excel.Pdf {
                 return null;
             }
 
-            IReadOnlyList<ExcelConditionalFormat> rules = workbookSheet.GetConditionalFormattingRules();
+            // Each kind is painted from the last rule to the first, so the rule with the best priority stays on top.
+            IReadOnlyList<ExcelConditionalFormat> rules = workbookSheet.GetConditionalFormattingRules()
+                .OrderBy(static rule => rule.Priority > 0 ? rule.Priority : long.MaxValue).ToArray();
             if (rules.Count == 0) {
                 return null;
             }
@@ -19,7 +21,7 @@ namespace OfficeIMO.Excel.Pdf {
             var hiddenValues = new HashSet<(int Row, int Column)>();
             foreach (ExcelConditionalFormat rule in rules
                 .Where(rule => rule.Type == ExcelConditionalFormatType.ColorScale && rule.ColorScaleColors.Count >= 2)
-                .OrderByDescending(rule => rule.Priority)) {
+                .Reverse()) {
                 if (!TryGetRgb(rule.ColorScaleColors[0], out _, out _, out _) ||
                     !TryGetRgb(rule.ColorScaleColors[rule.ColorScaleColors.Count - 1], out _, out _, out _)) {
                     continue;
@@ -57,7 +59,7 @@ namespace OfficeIMO.Excel.Pdf {
 
             foreach (ExcelConditionalFormat rule in rules
                 .Where(rule => rule.Type == ExcelConditionalFormatType.DataBar && LiteralArgb(rule.DataBarColor) != null)
-                .OrderByDescending(rule => rule.Priority)) {
+                .Reverse()) {
                 var candidates = new List<(int Row, int Column, double Value)>();
                 for (int row = 0; row < values.GetLength(0); row++) {
                     for (int column = 0; column < values.GetLength(1); column++) {
@@ -84,13 +86,14 @@ namespace OfficeIMO.Excel.Pdf {
                     (double startRatio, double ratio) = ExcelConditionalFormatThresholds.GetDataBarGeometry(candidate.Value, min, max);
                     var key = (candidate.Row, candidate.Column);
                     dataBars[key] = new ConditionalDataBarCell(barColor, startRatio, ratio);
-                    if (!rule.DataBarShowValue) hiddenValues.Add(key);
+                    if (rule.DataBarShowValue) hiddenValues.Remove(key);
+                    else hiddenValues.Add(key);
                 }
             }
 
             foreach (ExcelConditionalFormat rule in rules
                 .Where(rule => rule.Type == ExcelConditionalFormatType.IconSet && rule.IconSet.HasValue)
-                .OrderByDescending(rule => rule.Priority)) {
+                .Reverse()) {
                 var candidates = new List<(int Row, int Column, double Value)>();
                 for (int row = 0; row < values.GetLength(0); row++) {
                     for (int column = 0; column < values.GetLength(1); column++) {

@@ -74,7 +74,7 @@ public sealed partial class OfficeC2paVerifierTests {
         byte[] Sign(byte[] free) => credential.SignMedia("isom", Join(Movie, PlainBox("free", free), PlainBox("mdat", MediaData)),
             data => MediaBinding(data, UsualExclusions.Append(Exclusion(OffsetTable)).ToArray(), WithoutTable));
 
-        AssertResult(OfficeProvenanceVerificationStatus.Valid, "assertion.bmffHash.additionalExclusionsPresent", Verify(Sign(new byte[4]), Authority, ".mp4"));
+        AssertResult(OfficeProvenanceVerificationStatus.Indeterminate, "assertion.bmffHash.unsupported", Verify(Sign(new byte[4]), Authority, ".mp4"));
         // The unprotected table could point to the unprotected data.
         AssertResult(OfficeProvenanceVerificationStatus.Indeterminate, "assertion.bmffHash.unsupported", Verify(Sign(new byte[] { 1, 2, 3, 4 }), Authority, ".mp4"));
 

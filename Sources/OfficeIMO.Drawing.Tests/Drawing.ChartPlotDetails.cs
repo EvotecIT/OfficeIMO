@@ -303,6 +303,25 @@ public sealed class DrawingChartPlotDetailsTests {
         });
 
     [Fact]
+    public void OversizedAxisTitleKeepsThePlotAndReportsTheShortening() {
+        var diagnostics = new List<OfficeDiagnostic>();
+        string title = new string('a', 255) + "📊" + new string('b', 17000);
+        var series = new OfficeSeries("Sales", new[] { 12D }) { SeriesStyle = new OfficeChartPointStyle(Up, showOutline: false) };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered,
+            new OfficeChartData(new[] { "North" }, new[] { series })) {
+            Name = "Sales",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ShowLegend = false, CategoryAxisTitle = title }
+        }, null, diagnostics);
+
+        Assert.Contains(Shapes(drawing), shape => shape.Shape.FillColor == Up && shape.Shape.Height > 0D);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
+        foreach (var text in drawing.Elements.OfType<OfficeDrawingText>())
+            System.Xml.XmlConvert.VerifyXmlChars(text.Text);
+    }
+
+    [Fact]
     public void ALongTitleLeavesRoomForThePlotOfASmallChart() {
         var diagnostics = new List<OfficeDiagnostic>();
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered,

@@ -399,7 +399,8 @@ internal static partial class PdfWriter {
         Text,
         CheckBox,
         Choice,
-        RadioButtonGroup
+        RadioButtonGroup,
+        Signature
     }
 
     private static void CoalescePositionedRadioButtonFields(System.Collections.Generic.List<FormFieldAnnotation> fields) {

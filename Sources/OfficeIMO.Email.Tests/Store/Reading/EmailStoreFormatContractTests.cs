@@ -41,11 +41,10 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
     public void AnExportSharesTheAttachmentLimitWithTheItemsReadBefore() {
         string path = CreateStore("mbox");
         var streaming = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
-        // The size of the source is the larger limit, so this many reads leave no room for one more attachment.
         using EmailStore session = EmailStore.Open(path,
             new EmailStoreReaderOptions { MaxAttachmentBytes = 8, MaxTotalAttachmentBytes = 8 });
         EmailStoreItemReference first = session.EnumerateItems().First();
-        for (long left = new FileInfo(path).Length; left >= Payload.Length; left -= Payload.Length) session.ReadItem(first, streaming);
+        session.ReadItem(first, streaming);
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes),
             Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(first, streaming)).LimitName);
 

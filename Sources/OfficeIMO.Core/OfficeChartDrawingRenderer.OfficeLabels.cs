@@ -94,7 +94,11 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeChartLabelSettings? settings = GetLabelSettings(chartLayout, seriesIndex, pointIndex);
         OfficeChartLayout layout = settings?.ApplyTo(chartLayout) ?? chartLayout;
         OfficeChartStyle style = settings?.ApplyTo(chartStyle) ?? chartStyle;
-        List<OfficeLabelText> text = GetOfficeLabelText(layout, style, settings, series, pointIndex, category, ratio, value ?? series.Values[pointIndex]);
+        List<OfficeLabelText>? text = GetOfficeLabelText(layout, style, settings, series, pointIndex, category, ratio, value ?? series.Values[pointIndex]);
+        if (text == null) {
+            ReportRenderApproximation(snapshot.Name, "A data label too large for the chart was omitted. The data point is still drawn.");
+            return null;
+        }
         bool blank = text.All(run => string.IsNullOrWhiteSpace(run.Text));
         // Office draws no legend key alone in a bubble chart.
         if (blank && (!layout.ShowDataLabelLegendKeys || kind == OfficeChartType.Bubble)) return null;
@@ -127,7 +131,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static double GetOfficeLineWidth(List<OfficeLabelText> line) => line.Sum(run => run.Width);
 
-    private static List<OfficeLabelText> GetOfficeLabelText(OfficeChartLayout layout, OfficeChartStyle style, OfficeChartLabelSettings? settings,
+    private static List<OfficeLabelText>? GetOfficeLabelText(OfficeChartLayout layout, OfficeChartStyle style, OfficeChartLabelSettings? settings,
         OfficeSeries series, int pointIndex, string category, double? ratio, double value) {
         double fontSize = layout.DataLabelFontSize.ToPoints();
         string fontFamily = string.IsNullOrWhiteSpace(layout.DataLabelFontFamily) ? style.FontFamily : layout.DataLabelFontFamily!;
@@ -137,11 +141,16 @@ public static partial class OfficeChartDrawingRenderer {
         string? cellText = null;
         bool hasCellText = settings?.CellTexts?.TryGetValue(pointIndex, out cellText) == true;
         if (settings?.Text is { } typed) {
+            if (typed.Count > 1024) return null;
+            int remainingCharacters = 4096;
             var texts = new List<OfficeLabelText>();
             var alike = new StringBuilder();
             OfficeLabelText look = default;
             foreach (OfficeChartLabelRun run in typed) {
-                var text = new OfficeLabelText(Resolve(run).Replace("\r\n", "\n").Replace('\r', '\n'), 0D, run.FontSize ?? fontSize,
+                string resolved = Resolve(run);
+                if ((remainingCharacters -= resolved.Length) < 0)
+                    return null;
+                var text = new OfficeLabelText(resolved.Replace("\r\n", "\n").Replace('\r', '\n'), 0D, run.FontSize ?? fontSize,
                     string.IsNullOrWhiteSpace(run.FontFamily) ? fontFamily : run.FontFamily!, run.FontStyle ?? fontStyle, run.Color ?? color);
                 // Runs that look alike are drawn as one text.
                 if (text.Text.Length == 0) continue;
@@ -168,6 +177,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (layout.ShowDataLabelValues) parts.Add(FormatSourceLabelValue(layout, series, value, pointIndex));
         if (layout.ShowDataLabelBubbleSizes && GetSize() is string size) parts.Add(size);
         if (layout.ShowDataLabelPercentages && ratio.HasValue) parts.Add(GetPercentage());
+        if (parts.Sum(part => (long)part.Length) + Math.Max(0, parts.Count - 1) * (long)(layout.DataLabelSeparator?.Length ?? 0) > 4096) return null;
         return new List<OfficeLabelText> {
             new(string.Join(layout.DataLabelSeparator, parts).Replace("\r\n", "\n").Replace('\r', '\n'), 0D, fontSize, fontFamily, fontStyle, color)
         };

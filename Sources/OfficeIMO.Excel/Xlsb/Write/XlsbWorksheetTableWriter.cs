@@ -148,7 +148,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 throw new NotSupportedException($"Native XLSB rewriting cannot reorder columns of table '{table.DisplayName}' on worksheet '{context.Sheet.Name}'; formulas refer to table columns by position.");
             }
             if (removed.Length == 0) return;
-            string? user = XlsbKeptFormulas.UseColumns(context.Document, workbook, formulas.Names, formulas.Kept, formulas.SourceFormulas, table.Id, removed) ? "formulas in the source refer to it"
+            var used = formulas.ReferencedColumns ??= XlsbKeptFormulas.ReferencedColumns(context.Document, workbook, formulas.Names, formulas.Kept, formulas.SourceFormulas);
+            string? user = removed.Any(index => used.Contains((table.Id, index))) ? "formulas in the source refer to it"
                 : XlsbTableSlicers.Filter(workbook, table.Id, removed.Select(index => before[index]).OfType<uint>().ToArray()) ? "a slicer filters it" : null;
             if (user == null) return;
             string columns = string.Join(", ", removed.Select(index => $"'{table.Columns[index]}'"));

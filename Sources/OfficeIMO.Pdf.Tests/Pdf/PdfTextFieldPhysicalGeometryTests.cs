@@ -6,15 +6,15 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfTextFieldPhysicalGeometryTests {
     [Fact]
-    public void FlowAndTableCellDefaultsKeepTheirSavedWidgetDimensions() {
+    public void FlowDefaultKeepsItsSizeAndTableCellDefaultFillsTheCell() {
         using var document = PdfDocument.Create(builder => builder.Content(content => content
             .TextField("Flow", value: "Ada")
             .Table(new[] { new[] { new PdfTableCell("Owner", formFields: new[] { PdfTableCellFormField.TextField("Cell", "Grace") }) } },
-                new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0 } })));
+                new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0, CellPaddingLeft = OfficeLength.Points(5), CellPaddingRight = OfficeLength.Points(5), ColumnWidths = new OfficeLength?[] { OfficeLength.Points(200) } } })));
         using var readback = PdfDocument.Load(document.ToBytes());
         var fields = readback.Reader.DocumentInfo().FormFields;
         AssertWidget(fields.Single(field => field.Name == "Flow"), 180, 22);
-        AssertWidget(fields.Single(field => field.Name == "Cell"), 120, 18);
+        AssertWidget(fields.Single(field => field.Name == "Cell"), 190, 18);
         Assert.Equal("Ada", fields.Single(field => field.Name == "Flow").Value);
         Assert.Equal("Grace", fields.Single(field => field.Name == "Cell").Value);
     }

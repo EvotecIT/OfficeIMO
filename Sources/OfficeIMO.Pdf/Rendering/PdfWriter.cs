@@ -683,7 +683,8 @@ internal static partial class PdfWriter {
             string? textWatermarkGraphicsStateName = null;
             if (textWatermark != null && textWatermark.Opacity > 0D) {
                 watermarkFontAlias = EnsurePageFontResource(GetTextWatermarkFont(textWatermark), "FW");
-                EnsureTextWatermarkFontResources(textWatermark, pageOpts, EnsurePageFontResource);
+                EnsurePageTextRunFontResources(BuildTextWatermarkRuns(textWatermark, pageOpts), ChooseNormal(textWatermark.Font), pageOpts,
+                    EnsurePageFontResource, EnsureRunningTextNamedFontResource);
                 if (textWatermark.Opacity < 1D) {
                     textWatermarkGraphicsStateName = EnsureHeaderFooterGraphicsState(page, textWatermark.Opacity, textWatermark.Opacity);
                 }
@@ -763,7 +764,7 @@ internal static partial class PdfWriter {
                     string? graphicsStateName = watermarkGroup ? null : textWatermarkGraphicsStateName;
                     var content = new StringBuilder();
                     using (ContentStreamBuilder.ScaleColorGlyphAlpha(graphicsStateName == null ? 1D : textWatermark.Opacity)) {
-                        AppendTextWatermark(content, pageOpts, textWatermark, watermarkFontAlias!, pageFontResources, graphicsStateName);
+                        AppendTextWatermark(content, pageOpts, textWatermark, watermarkFontAlias!, pageFontResources, pageNamedFontResources, graphicsStateName);
                     }
                     watermarkText = content.ToString();
                 }
@@ -1380,6 +1381,11 @@ internal static partial class PdfWriter {
                                 field.X1, field.Y1, field.X2, field.Y2, field.Name, field.Options, selectedValues, field.FontSize * field.AppearanceScale,
                                 appearanceId, field.IsComboBox, field.AllowsMultipleSelection, ScaleFormWidgetStyle(field.Style, field.AppearanceScale, field.WidgetRotation),
                                 formWidgetStructureReference?.StructParentIndex, selectedIndices, topIndex, parentObjectId: inlineFormPlan?.ParentFieldId);
+                    } else if (field.Kind == FormFieldAnnotationKind.Signature) {
+                        byte[] appearanceBytes = PdfEncoding.Latin1GetBytes(PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceContent(appearanceWidth, appearanceHeight, selected: false, field.Style));
+                        string appearanceDictionary = PdfAcroFormDictionaryBuilder.BuildCheckBoxAppearanceStreamDictionary(appearanceWidth, appearanceHeight, appearanceBytes.Length, field.WidgetRotation);
+                        int appearanceId = AddStreamObject(objects, appearanceDictionary, appearanceBytes);
+                        formField = PdfAnnotationDictionaryBuilder.BuildSignatureFieldWidgetAnnotation(field.X1, field.Y1, field.X2, field.Y2, field.Name, appearanceId, ScaleFormWidgetStyle(field.Style, field.AppearanceScale, field.WidgetRotation), formWidgetStructureReference?.StructParentIndex);
                     } else {
                         IReadOnlyList<(string Name, int Id)> appearanceFontResources;
                         string appearanceContent = field.InlineAppearance != null
@@ -2534,7 +2540,7 @@ internal static partial class PdfWriter {
 
 internal static partial class PdfWriter {
     // Native documents and section presentations resolve their default fonts before layout measures text.
-    private static void ApplyDefaultFontEmbedding(IEnumerable<IPdfBlock> blocks, PdfCreateOptions opts) {
+    internal static void ApplyDefaultFontEmbedding(IEnumerable<IPdfBlock> blocks, PdfCreateOptions opts) {
         opts.ApplyDefaultFontEmbedding();
         foreach (IPdfBlock block in blocks) {
             if (block is PageBlock page) page.Options.ApplyDefaultFontEmbedding();

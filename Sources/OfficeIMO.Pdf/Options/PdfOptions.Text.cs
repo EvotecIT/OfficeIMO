@@ -64,6 +64,10 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     internal bool SubstituteUncoveredText { get; set; }
 
+    /// <summary>Gives spaces that no font of a new document covers their usual width, without another visible font.</summary>
+    internal bool KeepUncoveredSpaces => EmbedDefaultFonts && TextFallbacks != PdfTextFallbackFeatures.None && !HasCallerFallbackFont &&
+        GetEffectiveRenderingProfileDeclaredFallbacks(bold: false, italic: false) == null;
+
     /// <summary>Supplies source-document features for text without explicit run formatting.</summary>
     internal OfficeTextFeatureSettings DefaultTextFeatureSettings { get; set; } = OfficeTextFeatureSettings.Default;
 

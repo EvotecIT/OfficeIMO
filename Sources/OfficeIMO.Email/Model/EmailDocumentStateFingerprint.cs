@@ -8,11 +8,12 @@ namespace OfficeIMO.Email;
 
 /// <summary>Fingerprints the mutable public email model so raw passthrough is limited to unchanged documents.</summary>
 internal static class EmailDocumentStateFingerprint {
-    internal static byte[]? TryCompute(EmailDocument document, bool ignoreRootSubject = false) {
+    internal static byte[]? TryCompute(EmailDocument document, bool ignoreRootSubject = false,
+        long maximumBinaryBytes = long.MaxValue, CancellationToken cancellationToken = default) {
         using (SHA256 hash = SHA256.Create())
         using (CryptoStream crypto = new CryptoStream(Stream.Null, hash, CryptoStreamMode.Write))
         using (BinaryWriter output = new BinaryWriter(crypto, Encoding.UTF8, leaveOpen: true)) {
-            var writer = new StateWriter(output, ignoreRootSubject ? document : null);
+            var writer = new StateWriter(output, ignoreRootSubject ? document : null, maximumBinaryBytes, cancellationToken);
             if (!writer.TryWrite(document)) return null;
             output.Flush();
             crypto.FlushFinalBlock();
@@ -20,8 +21,9 @@ internal static class EmailDocumentStateFingerprint {
         }
     }
 
-    internal static bool Matches(EmailDocument document, byte[] baseline, bool ignoreRootSubject = false) {
-        byte[]? current = TryCompute(document, ignoreRootSubject);
+    internal static bool Matches(EmailDocument document, byte[] baseline, bool ignoreRootSubject = false,
+        long maximumBinaryBytes = long.MaxValue, CancellationToken cancellationToken = default) {
+        byte[]? current = TryCompute(document, ignoreRootSubject, maximumBinaryBytes, cancellationToken);
         return current != null && OfficeRuntimeCompatibility.FixedTimeEquals(current, baseline);
     }
 
@@ -30,7 +32,12 @@ internal static class EmailDocumentStateFingerprint {
         private readonly EmailDocument? _ignoreSubjectOn;
         private readonly HashSet<object> _visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
 
-        internal StateWriter(BinaryWriter output, EmailDocument? ignoreSubjectOn) {
+        private long _remainingBinaryBytes;
+        private readonly CancellationToken _cancellationToken;
+
+        internal StateWriter(BinaryWriter output, EmailDocument? ignoreSubjectOn, long maximumBinaryBytes, CancellationToken cancellationToken) {
+            _remainingBinaryBytes = maximumBinaryBytes;
+            _cancellationToken = cancellationToken;
             _output = output;
             _ignoreSubjectOn = ignoreSubjectOn;
         }
@@ -40,6 +47,7 @@ internal static class EmailDocumentStateFingerprint {
             "IL2075",
             Justification = "The fingerprint walks only OfficeIMO.Email model instances created by the directly referenced readers and writers. Unsupported external object-bag values return false and disable raw passthrough instead of affecting document output.")]
         internal bool TryWrite(object? value) {
+            _cancellationToken.ThrowIfCancellationRequested();
             if (value == null) {
                 _output.Write((byte)0);
                 return true;
@@ -56,8 +64,14 @@ internal static class EmailDocumentStateFingerprint {
             }
 
             if (value is byte[] bytes) {
+                if ((_remainingBinaryBytes -= bytes.LongLength) < 0) return false;
                 _output.Write(bytes.Length);
-                _output.Write(bytes);
+                for (int offset = 0; offset < bytes.Length;) {
+                    _cancellationToken.ThrowIfCancellationRequested();
+                    int count = Math.Min(81920, bytes.Length - offset);
+                    _output.Write(bytes, offset, count);
+                    offset += count;
+                }
                 return true;
             }
             if (value is string text) {

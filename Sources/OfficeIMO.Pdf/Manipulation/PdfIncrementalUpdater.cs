@@ -321,7 +321,13 @@ internal static partial class PdfIncrementalUpdater {
             security.AllowsModification != true) {
             annotationBlockers.Add("AnnotationPermission");
         }
-        bool blockedBySignatureFieldLock = HasBlockingSignatureFieldLock(security, fieldNames);
+        // Besides fields, a lock can limit changes to the whole document, with the levels of a certification.
+        int? lockPermission = security.Signatures.Min(static signature => signature.FieldLock?.Permission);
+        bool blockedBySignatureFieldLock = lockPermission == 1 || HasBlockingSignatureFieldLock(security, fieldNames);
+        if (lockPermission.HasValue) {
+            pageAttributeBlockers.Add("SignatureFieldLock");
+            if (lockPermission < 3) annotationBlockers.Add("SignatureFieldLock");
+        }
 
         if (hasSignatureContent) {
             metadataBlockers.Add("Signed");
