@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export draws the shading and borders of paragraphs in table cells as Word does: from indent to indent inside the cell, joined to shaded neighbours, in one box across paragraphs and pages, and with the colors of a pattern mixed."
+}

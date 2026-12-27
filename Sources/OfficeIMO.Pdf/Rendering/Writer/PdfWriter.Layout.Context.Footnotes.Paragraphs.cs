@@ -64,6 +64,8 @@ internal static partial class PdfWriter {
             if (first.ParagraphLine == 0 && orderedCellCanvases != null && EffectiveParagraphStyle(paragraph)?.AnchoredCanvas is { } canvas)
                 orderedCellCanvases.Add((canvas, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, top - first.Before, first.Before, lines, heights));
             top -= first.Before;
+            PdfParagraphStyle? framed = paragraph.Style is { CellFrame: not null } ? paragraph.Style : null;
+            if (framed != null) PaintCellParagraphShading(CreateCellParagraphFrameBox(framed.CellFrame!, first, last, framed, originX, top, top - advance), null);
             int? markedContentId = RegisterTextStructureElement(structureType, structureParent);
             if (first.List != null && first.ListItem != null && first.ParagraphLine == 0) PaintFootnoteListMarker(first, top, originX);
             MarkRichFonts(paragraph.Runs);
@@ -78,9 +80,12 @@ internal static partial class PdfWriter {
                 paragraphSpacingBefore: first.Before, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers,
                 paragraphBidiLevels: first.ParagraphBidiLevels == null ? (IReadOnlyList<BidiParagraphLine?>?)null : new ArraySegment<BidiParagraphLine?>(first.ParagraphBidiLevels, first.ParagraphLine, count));
             pageDirty = true;
-            if (last.ParagraphLine + 1 == last.ParagraphLines && paragraph.Style is { CellBottomRule: { } rule } ruled)
-                RenderTableCellParagraphRule(rule, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, first.FrameWidth,
-                    ruled.IndentStart, ruled.FirstLineIndent, ruled.IndentEnd, ruled.IndentsFromRight, top - advance);
+            if (framed != null) {
+                // Side borders can lie outside the cell, so they are painted after its clip ends.
+                CellParagraphFrameBox box = CreateCellParagraphFrameBox(framed.CellFrame!, first, last, framed, originX, top, top - advance);
+                if (orderedCellBorders != null) orderedCellBorders.Add(box);
+                else PaintCellParagraphBorders(box);
+            }
             top -= advance + last.After;
         }
     }

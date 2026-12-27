@@ -43,6 +43,8 @@ internal static partial class PdfWriter {
             int annotationStart = currentPage!.Annotations.Count, imageStart = currentPage.Images.Count, fieldStart = currentPage.FormFields.Count;
             var canvases = orderedCellCanvases;
             var ownCanvases = orderedCellCanvases = new();
+            var borders = orderedCellBorders;
+            var ownBorders = orderedCellBorders = new();
             BeginRoundedClip(sb, clip.Left, clip.Top - clip.Height, clip.Width, clip.Height, 0D, false, false, false, false);
             PaintFootnoteUnits(prepared.Units, fragment.Start, fragment.Count, ref contentTop, fragment.Height,
                 fragment.Tables, fragment.StartTable != null, left + padLeft, structure, "P");
@@ -50,6 +52,8 @@ internal static partial class PdfWriter {
             if (cut) CutImagesAndFields(clip, imageStart, fieldStart);
             EndRoundedClip(sb);
             orderedCellCanvases = canvases;
+            orderedCellBorders = borders;
+            foreach (CellParagraphFrameBox box in ownBorders) PaintCellParagraphBorders(box, cut ? clip : null);
             ClipLinkAnnotations(currentPage!.Annotations, annotationStart, clip.Left, clip.Top - clip.Height,
                 clip.Width, clip.Height, imagesOnly: !cut);
             // Drawings that float beside the text can reach past the cell, so its edges do not cut them.

@@ -117,7 +117,7 @@ internal static partial class PdfWriter {
                 paragraph.LineSpacing, paragraph.WidowControl, paragraph.KeepTogether, paragraph.KeepWithNext,
                 paragraph.JustificationMode, paragraph.JustifyExplicitLineBreaks, paragraph.JustifyLastLine, paragraph.UseWordJustificationSpacing, paragraph.FitText) {
                 AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, IndentsFromRight = paragraph.IndentsFromRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
-                AnchoredCanvas = paragraph.AnchoredCanvas, BottomRule = paragraph.BottomRule
+                AnchoredCanvas = paragraph.AnchoredCanvas, Frame = paragraph.Frame
             });
         }
 

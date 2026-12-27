@@ -213,6 +213,7 @@ namespace OfficeIMO.Word.Pdf {
             var paragraphs = new List<PdfCore.PdfTableCellParagraph>();
             List<PdfCore.IPdfBlock>? blocks = preserveNestedBlocks ? new() : null;
             double? pendingSpacingAfter = null;
+            WordParagraph? previousParagraph = null;
             OfficeXmlNode allowSameStyleSpacing = cell.Document.SettingsNode().WChild("compat").WChild("allowSpaceOfSameStyleInTable");
             bool useContextualSpacing = !allowSameStyleSpacing.Exists || !allowSameStyleSpacing.IsOn();
             List<WordElement> cellElements = EnumerateNativeTableCellElements(cell).ToList();
@@ -248,11 +249,13 @@ namespace OfficeIMO.Word.Pdf {
                         runs,
                         paragraphs);
                     pendingSpacingAfter = null;
+                    previousParagraph = null;
                     continue;
                 }
 
                 if (cellElements[i] is not WordParagraph paragraph) {
                     pendingSpacingAfter = null;
+                    previousParagraph = null;
                     continue;
                 }
 
@@ -270,10 +273,12 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 (int Level, string Marker)? listMarker = getMarker?.Invoke(paragraph);
                 (double Left, double Right, double FirstLine) indentation = ResolveNativeTableCellParagraphIndentation(paragraph, tableStyleDefaults, listMarker.HasValue);
+                double markerShift = 0D;
                 if (listMarker is { Marker.Length: > 0 } marker) {
                     var markerLayout = CreateNativeCellListMarkerRuns(marker.Marker, paragraph, tableStyleDefaults, nativeDefaults, indentation.Left, indentation.FirstLine, nativeFontMap);
                     paragraphRuns.InsertRange(0, markerLayout.Runs);
-                    indentation.FirstLine -= markerLayout.AnchorShift;
+                    markerShift = markerLayout.AnchorShift;
+                    indentation.FirstLine -= markerShift;
                 }
                 if (paragraphRuns.Count == 0 && drawings?.ContainsKey(paragraph.Node()) != true && !ShouldRenderNativeEmptyParagraphLineBox(finalParagraph)) {
                     i = lastIndex;
@@ -314,8 +319,14 @@ namespace OfficeIMO.Word.Pdf {
                     spacingAfter = 0D;
                 }
 
-                PdfCore.PdfTableCellParagraphRule? bottomRule = CreateNativeCellParagraphBottomRule(finalParagraph);
-                if (bottomRule != null) spacingAfter += bottomRule.Height;
+                PdfCore.PdfTableCellParagraphFrame? frame = CreateNativeCellParagraphFrame(paragraph, finalParagraph,
+                    previousParagraph, GetNextNativeRenderableCellParagraph(cellElements, paragraphRunsByElement, lastIndex), tableStyleDefaults, out double separatorSpace);
+                previousParagraph = finalParagraph;
+                if (frame != null) {
+                    if (markerShift > 0D) frame = frame with { Hanging = Math.Min(0D, indentation.FirstLine) - Math.Min(0D, indentation.FirstLine + markerShift) };
+                    spacingBefore += frame.TopHeight + separatorSpace;
+                    spacingAfter += frame.BottomHeight;
+                }
                 NativeParagraphStyleDefaults paragraphStyleDefaults = GetNativeParagraphStyleDefaults(paragraph, tableStyleDefaults.RunStyle);
                 NativeParagraphPaginationDefaults pagination = ResolveNativeCellParagraphPagination(paragraph, paragraphStyleDefaults, nativeDefaults, tableStyleDefaults);
                 double naturalLineHeight = ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, paragraphStyleDefaults, tableStyleDefaults.RunStyle, nativeFontMap);
@@ -362,7 +373,7 @@ namespace OfficeIMO.Word.Pdf {
                     justification.JustificationMode, justification.JustifyExplicitLineBreaks, justification.JustifyLastLine, justification.UseWordJustificationSpacing,
                     fitText: cell.FitText) { AlignJustifiedRemainderRight = justification.AlignJustifiedRemainderRight, IndentsFromRight = justification.IndentsFromRight, CompressJustifiedWordSpaces = justification.CompressJustifiedWordSpaces,
                         AnchoredCanvas = drawings != null && drawings.TryGetValue(paragraph.Node(), out NativeCellDrawings? floating)
-                            ? new PdfCore.PdfCanvasBlock(floating.Canvas.Items) { SpaceAbove = collapsedSpacing } : null, BottomRule = bottomRule };
+                            ? new PdfCore.PdfCanvasBlock(floating.Canvas.Items) { SpaceAbove = collapsedSpacing } : null, Frame = frame };
                 paragraphs.Add(cellParagraph);
                 if (blocks != null && !IsNativeNestedTableCellEndCarrier(cellElements, i, lastIndex, paragraph, getMarker, pagination))
                     blocks.Add(cellParagraph.ToBlock());
@@ -596,6 +607,8 @@ namespace OfficeIMO.Word.Pdf {
 
         private static List<PdfCore.PdfTextRun> CreateNativeCellParagraphRuns(WordParagraph paragraph, NativeNoteNumbering? footnoteNumbersById, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap = null, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null, bool hideEmptyCellMark = false,
             Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null) {
+            // Automatic text is white on dark shading of its own paragraph as it is in a dark cell.
+            using NativePaintedPanelScope panel = EnterNativePaintedPanel(paragraph, ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)));
             var result = new List<PdfCore.PdfTextRun>();
             var offGrid = new NativeOffGridRuns();
             var emittedNoteTokens = new HashSet<int>();

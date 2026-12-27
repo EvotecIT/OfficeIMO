@@ -21,7 +21,7 @@ internal static partial class PdfWriter {
         /// <summary>Whether a cell of a row with ordered content is laid out as blocks itself, rather than painted whole.</summary>
         private static bool IsOrderedCell(TableCellLayout cell) =>
             cell.RowSpan <= 1 && (cell.Blocks.Count > 0 || cell.TextRotation == 0 && cell.Viewport == null &&
-                !(TakesNoTextLine(cell) && cell.Paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null || paragraph.BottomRule != null)));
+                !(TakesNoTextLine(cell) && cell.Paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null || paragraph.Frame != null)));
 
         // Pictures and form fields without text beside them need no line of their own, nor does the hidden mark of an empty cell.
         // The drawings and borders of its paragraphs still show, which takes the ordinary cell painter.
