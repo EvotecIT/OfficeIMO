@@ -23,6 +23,13 @@ namespace OfficeIMO.Word.Pdf {
                     flow => flow.Spacer(dimensions.Height + spacingAfter), alignToLineTop);
                 return true;
             }
+            if (paragraphSpacing != null && CreateNativeHorizontalLineStyle(shape) is { } horizontalLine) {
+                RenderNativeFlowObject(pdf, paragraphSpacing, flow => {
+                    flow.HR(style: horizontalLine);
+                    flow.Spacer(NativeHorizontalLineRoom);
+                });
+                return true;
+            }
             OfficeShape? nativeShape = CreateNativeShape(shape);
             if (nativeShape == null) {
                 return false;
@@ -44,6 +51,32 @@ namespace OfficeIMO.Word.Pdf {
             RenderNativeFlowObject(pdf, paragraphSpacing,
                 flow => flow.Shape(nativeShape, global::OfficeIMO.OfficeAlignment.Left, spacingAfter: spacingAfter), alignToLineTop);
             return true;
+        }
+
+        // Word keeps this room above and below a horizontal line, also when the line of text around it is no taller.
+        private const double NativeHorizontalLineRoom = 2.5D;
+
+        // The largest size that Word stores for a drawing, 22 inches.
+        private const double MaximumNativeHorizontalLineHeight = 1584D;
+
+        /// <summary>
+        /// The rule of a horizontal line, which Word stores as a rectangle and draws across the text whatever width that gives.
+        /// Null for other shapes and for a line that takes only a part of the text's width.
+        /// </summary>
+        private static PdfCore.PdfHorizontalRuleStyle? CreateNativeHorizontalLineStyle(WordShape shape) {
+            const string office = "urn:schemas-microsoft-com:office:office";
+            OfficeXmlNode vml = shape.VmlShapeNode;
+            if (vml.IsNone || ParseNativeVmlBoolean(vml.Attr(office, "hr")) != true) return null;
+            if (double.TryParse(vml.Attr(office, "hrpct"), NumberStyles.Float, CultureInfo.InvariantCulture, out double share) && share is > 0D and < 1000D) return null;
+            double height = ParseNativeVmlStyle(vml.Attr("style")).TryGetValue("height", out string? value) ? ResolveNativeVmlLength(value, 1D, 1D) ?? 0D : 0D;
+            if (height > MaximumNativeHorizontalLineHeight) return null;
+            // The thinnest line shows only the two gray strokes of its raised edge, unless it has none.
+            bool edgeOnly = height < 0.48D && ParseNativeVmlBoolean(vml.Attr(office, "hrnoshade")) != true;
+            return new PdfCore.PdfHorizontalRuleStyle {
+                Thickness = OfficeLength.Points(Math.Max(0.48D, height)),
+                Color = (edgeOnly ? null : ParseNativeColor(shape.FillColorValue)) ?? OfficeColor.FromRgb(160, 160, 160),
+                LeadingOffset = NativeHorizontalLineRoom, SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero
+            };
         }
 
         /// <summary>

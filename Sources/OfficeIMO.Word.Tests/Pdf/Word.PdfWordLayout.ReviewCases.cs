@@ -1,7 +1,9 @@
+using System.Globalization;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
+using UglyToad.PdfPig.Core;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 
@@ -59,6 +61,26 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument pdf = Render(Paragraph("BODY", 240), footer: "<w:p><w:r>" + InlineGroup(100D) + "</w:r></w:p>" + text);
         Assert.Contains(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (0D, 1D, 0D));
         Assert.Equal(76D, pdf.GetPage(1).GetWords().Single(word => word.Text == "FOOT").Letters[0].StartBaseLine.X, 0.1D);
+    }
+
+    // Word draws a horizontal line across the text whatever width the file gives, near the end of the line of text it takes.
+    [Theory]
+    [InlineData("0", 3D)]
+    [InlineData("200pt", 1.5D)]
+    public void SaveAsPdf_HorizontalLineReachesAcrossTheText(string width, double height) {
+        string line = "<w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" " +
+            $"style=\"width:{width};height:{height.ToString(CultureInfo.InvariantCulture)}pt\" o:hralign=\"center\" o:hr=\"t\" fillcolor=\"red\" stroked=\"f\"/></w:pict>";
+        using PdfPigDocument pdf = Render(Exact("TOP", 20D) + Paragraph(null, 240, line) + Exact("NEXT", 20D));
+        using PdfPigDocument plain = Render(Exact("TOP", 20D) + Paragraph(null, 240) + Exact("NEXT", 20D));
+        Assert.Equal(Baseline(plain, "NEXT"), Baseline(pdf, "NEXT"), 0.1D);
+        var rule = Assert.Single(pdf.GetPage(1).Paths, path => path.IsStroked && path.StrokeColor?.ToRGBValues() == (1D, 0D, 0D));
+        PdfRectangle center = rule.GetBoundingRectangle()!.Value;
+        Assert.Equal(36D, center.Left, 0.1D);
+        Assert.Equal(523.3D, center.Width, 0.3D);
+        Assert.Equal(height, rule.LineWidth, 0.1D);
+        // The line of text ends where the next one starts.
+        double end = Baseline(pdf, "NEXT") + (841.9D - 36D - Baseline(pdf, "TOP"));
+        Assert.Equal(end + 2.5D + height / 2D, center.Bottom, 0.15D);
     }
 
     // The space after a paragraph with only a group is left out where the page ends, as after text.
