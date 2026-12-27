@@ -39,4 +39,20 @@ internal static class ContentLineText {
         parts.Add(Unescape(value.Substring(start), escapedColon));
         return parts;
     }
+
+    /// <summary>Reads a parameter that may be missing. False when it is repeated or does not have exactly one value.</summary>
+    internal static bool TryGetSingleParameter(ContentLineProperty property, string name,
+        out string? value) {
+        value = null;
+        ContentLineParameter? found = null;
+        foreach (ContentLineParameter parameter in property.Parameters) {
+            if (!string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase)) continue;
+            if (found != null) return false;
+            found = parameter;
+        }
+        if (found == null) return true;
+        if (found.Values.Count != 1 || string.IsNullOrWhiteSpace(found.Values[0])) return false;
+        value = found.Values[0];
+        return true;
+    }
 }

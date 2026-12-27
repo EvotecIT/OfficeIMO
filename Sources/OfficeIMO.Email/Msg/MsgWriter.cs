@@ -436,32 +436,9 @@ internal static partial class MsgWriter {
                     () => EmailAttachmentStreamScope.OpenRead(attachment)), null);
             }
 
-            string path = Path.Combine(Path.GetTempPath(),
-                string.Concat("OfficeIMO.Email.Msg.", Guid.NewGuid().ToString("N"), ".content"));
-            try {
-                long copied = 0;
-                using (Stream input = EmailAttachmentStreamScope.OpenRead(attachment))
-                using (var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read,
-                           81920, FileOptions.SequentialScan)) {
-                    var buffer = new byte[81920];
-                    while (true) {
-                        int read = input.Read(buffer, 0, buffer.Length);
-                        if (read == 0) break;
-                        copied = checked(copied + read);
-                        if (copied > maximumBytes) {
-                            throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), copied,
-                                maximumBytes);
-                        }
-                        output.Write(buffer, 0, read);
-                    }
-                }
-                return new AttachmentContentRegistration(new OfficeCompoundStream(streamName, copied,
-                    () => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
-                        81920, FileOptions.SequentialScan)), path);
-            } catch {
-                OfficeFileCommit.DeleteIfExists(path);
-                throw;
-            }
+            long copied = EmailAttachmentStreamScope.CopyToTemporaryFile(attachment, maximumBytes, out string path);
+            return new AttachmentContentRegistration(new OfficeCompoundStream(streamName, copied,
+                () => EmailAttachmentStreamScope.OpenTemporaryFile(path)), path);
         }
 
         public void Dispose() => OfficeFileCommit.DeleteIfExists(_temporaryPath);

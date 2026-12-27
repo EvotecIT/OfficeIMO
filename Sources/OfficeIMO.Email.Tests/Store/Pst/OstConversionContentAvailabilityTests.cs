@@ -70,14 +70,14 @@ public sealed class OstConversionContentAvailabilityTests {
 
             Assert.Equal(OfficeConversionLossKind.Omission,
                 Assert.Single(strict.Diagnostics, diagnostic => diagnostic.Code == HeaderOnlyCode).LossKind);
-            Assert.False(strict.Committed);
+            Assert.False(strict.IsCommitted);
             Assert.False(Directory.Exists(strictDestination));
 
             string permissiveDestination = Path.Combine(root, "accepted");
             EmailStoreFolderExportReport permissive = StoreConversion.ToMailbox(source,
                 permissiveDestination, format);
 
-            Assert.True(permissive.Committed);
+            Assert.True(permissive.IsCommitted);
             Assert.Equal(OfficeConversionLossKind.Omission,
                 Assert.Single(permissive.Diagnostics, diagnostic => diagnostic.Code == HeaderOnlyCode).LossKind);
             using EmailStore reopened = EmailStore.Open(permissiveDestination);

@@ -224,27 +224,9 @@ internal static class TnefWriter {
         long? length = EmailAttachmentStreamScope.GetLength(attachment);
         if (length.HasValue) return new ContentLease(EmailAttachmentStreamScope.OpenRead(attachment), length.Value);
 
-        string path = Path.Combine(Path.GetTempPath(),
-            string.Concat("OfficeIMO.Email.Tnef.", Guid.NewGuid().ToString("N"), ".content"));
+        long copied = EmailAttachmentStreamScope.CopyToTemporaryFile(attachment, maximumInputBytes, out string path);
         try {
-            long copied = 0;
-            using (Stream input = EmailAttachmentStreamScope.OpenRead(attachment))
-            using (var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read,
-                       81920, FileOptions.SequentialScan)) {
-                var buffer = new byte[81920];
-                while (true) {
-                    int read = input.Read(buffer, 0, buffer.Length);
-                    if (read == 0) break;
-                    copied = checked(copied + read);
-                    if (copied > maximumInputBytes) {
-                        throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), copied,
-                            maximumInputBytes);
-                    }
-                    output.Write(buffer, 0, read);
-                }
-            }
-            return new ContentLease(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
-                81920, FileOptions.SequentialScan), copied, path);
+            return new ContentLease(EmailAttachmentStreamScope.OpenTemporaryFile(path), copied, path);
         } catch {
             OfficeFileCommit.DeleteIfExists(path);
             throw;
