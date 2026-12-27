@@ -88,11 +88,11 @@ public sealed class VisioRichTextParagraphTests {
     }
 
     [Fact]
-    public void ParagraphFittingPreservesContentAndKeepsNativeInsets() {
+    public void ParagraphsKeepTheirSizeAndNativeInsetsInASmallFrame() {
         VisioDocument document = Synthetic(false, height: .8D);
         XElement[] text = Label(document.Pages[0], "1").Descendants(Svg + "text").ToArray();
         Assert.Equal(new[] { "FIRST", "SECOND", "LAST" }, text.Select(node => node.Value));
-        Assert.InRange(Number(text[0], "font-size"), 5D, 15.99D);
+        Assert.Equal(16D, Number(text[0], "font-size"), 3);
         Assert.InRange(Number(text[0], "x") - Number(text[1], "x"), 35.99D, 36.01D);
     }
 

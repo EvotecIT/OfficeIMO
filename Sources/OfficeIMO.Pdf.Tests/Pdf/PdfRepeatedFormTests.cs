@@ -243,6 +243,41 @@ public sealed class PdfRepeatedFormTests {
         Assert.Equal(Draw(copies: true), Draw(copies: false));
     }
 
+    // The comment makes a form large enough for its paths to be shared after a few draws.
+    [Theory]
+    [InlineData("", "", true)]
+    [InlineData("/Pattern cs /Shade scn 20 0 9 9 re f ", "/Pattern << /Shade << /PatternType 2 /Shading << /ShadingType 2 /ColorSpace /DeviceRGB " +
+        "/Coords [0 0 40 0] /Function << /FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1 >> >> >> >>", false)]
+    public void AFormRepeatedManyTimesSharesItsPathsAndLooksLikeSeparateCopies(string more, string resources, bool shares) {
+        var paths = new StringBuilder("%").Append('x', 100_000).Append('\n').Append(more).Append(".5 w ");
+        for (int index = 0; index < 20; index++) paths.Append(index % 5 * 4).Append(' ').Append(index / 5 * 4).Append(index % 3 == 0 ? " 3 3 re B " : " 2 3 re f ");
+        string symbol = Form(paths.ToString(), "/Resources << " + resources + " >>");
+        const string states = "/ExtGState << /Multiply << /BM /Multiply >> /Half << /ca .5 >> >>";
+        // The page changes the color, opacity, blend mode, clip and scale between draws, and places some partly outside.
+        string[] places = {
+            "", "1 0 0 rg ", "/Half gs ", "/Multiply gs 0 1 0 rg ", "-8 -8 14 12 re W n ", "0 0 12 6 re 4 2 4 2 re W* n ", "2 0 0 2 0 0 cm "
+        };
+        var content = new StringBuilder(".9 .9 .6 rg 0 0 200 100 re f 0 g ");
+        const int draws = 60;
+        for (int draw = 0; draw < draws; draw++) {
+            content.Append("q 1 0 0 1 ").Append(draw % 10 * 21 - 6).Append(' ').Append(draw / 10 * 34 - 5).Append(" cm ")
+                .Append(places[draw % places.Length]).Append("/D").Append(draw).Append(" Do Q ");
+        }
+
+        OfficeIMO.Drawing.OfficeDrawing Draw(bool copies) {
+            IEnumerable<string> names = Enumerable.Range(0, draws).Select(draw => "/D" + draw + " " + (5 + (copies ? draw : 0)) + " 0 R");
+            return PdfReadDocument.Open(Build(content.ToString(), "/XObject << " + string.Join(" ", names) + " >> " + states,
+                Enumerable.Repeat(symbol, copies ? draws : 1))).Pages[0].ToDrawing();
+        }
+
+        OfficeIMO.Drawing.OfficeDrawing repeated = Draw(copies: false);
+        Assert.Equal(OfficeIMO.Drawing.OfficeDrawingRasterRenderer.ToPng(Draw(copies: true), 2D), OfficeIMO.Drawing.OfficeDrawingRasterRenderer.ToPng(repeated, 2D));
+        OfficeIMO.Drawing.OfficeDrawing[] shared = repeated.Clone().Elements.OfType<OfficeIMO.Drawing.OfficeDrawingGroup>()
+            .Where(static group => group.InnerDrawing.Elements.Count >= 20).Select(static group => group.InnerDrawing).ToArray();
+        Assert.Equal(shares, shared.Length > 20);
+        Assert.True(shared.Distinct().Count() <= places.Length);
+    }
+
     [Fact]
     public void EveryDrawOfAFormCountsAsSixteenContentOperations() {
         // Ten operations are left over for the transform the reader puts around a page.

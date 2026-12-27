@@ -40,7 +40,7 @@ internal static class EmailStoreMessageReader {
         message.MaxTotalAttachmentBytes = options.MaxTotalAttachmentBytes;
         message.MaxNestedMessageDepth = options.MaxNestedMessageDepth;
         message.IncludeAttachmentContent &= includeAttachmentContent ?? options.RetainAttachmentContent;
-        message.MaxMapiPropertyCount = options.MaxPropertiesPerItem;
+        message.MaxMapiProperties = options.MaxPropertiesPerItem;
         message.MaxDecodedPropertyBytes = Math.Min(maxDecodedPropertyBytes ?? options.MaxDecodedPropertyBytes, options.MaxDecodedPropertyBytes);
         message.MaxAttachments = options.MaxAttachments;
         message.IncludeEmbeddedMessages &= includeEmbeddedMessages;
@@ -54,7 +54,7 @@ internal static class EmailStoreMessageReader {
                 ? nameof(EmailStoreReaderOptions.MaxAttachmentBytes)
                 : exception.LimitName == nameof(EmailLoadOptions.MaxTotalAttachmentBytes)
                     ? nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes)
-                    : exception.LimitName == nameof(EmailLoadOptions.MaxMapiPropertyCount)
+                    : exception.LimitName == nameof(EmailLoadOptions.MaxMapiProperties)
                         ? nameof(EmailStoreReaderOptions.MaxPropertiesPerItem)
                         : exception.LimitName == nameof(EmailLoadOptions.MaxDecodedPropertyBytes)
                             ? nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes)

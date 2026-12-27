@@ -6,17 +6,23 @@ namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOdtConverterExtensions {
     private sealed class OdtListConversionState {
-        private sealed class Sequence(WordList list, long next, string? style, int level) {
+        private sealed class Sequence(WordList list, long next, string? style, int level, XElement root) {
             internal WordList List { get; } = list;
             internal long Next { get; set; } = next;
             internal string? Style { get; } = style;
             internal int Level { get; } = level;
+            /// <summary>The outermost list around this one.</summary>
+            internal XElement Root { get; } = root;
         }
 
         private readonly Dictionary<XElement, Sequence> _lists = new();
         private readonly Dictionary<string, Sequence> _byId = new();
         private Sequence? _previous;
         private readonly HashSet<XElement> _items = new();
+        // The last sequence at each level of an outermost list. A list that continues another one shares them.
+        private readonly Dictionary<XElement, Sequence?[]> _levels = new();
+        private readonly Dictionary<string, Sequence?[]> _levelsById = new();
+        private Sequence?[]? _previousLevels;
 
         internal static void ReportUnsupportedItems(OdtDocument document, OdfConversionReport report) {
             var text = OdfNamespaces.Text;
@@ -68,6 +74,12 @@ public static partial class WordOdtConverterExtensions {
                 if (current != null && !FitsMarker(current, (int)sequence.Next))
                     restart = sequence.Next.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
+            XElement root = OdtList.ContainingLists(list).Last();
+            Sequence?[] levels = LevelsOf(root, out bool continues);
+            // A nested list of a continued list goes on where the last one at its level ended.
+            if (ordered && sequence == null && restart == null && continues && root != list && levels[level] is { } interrupted &&
+                interrupted.Root != root && interrupted.Next <= int.MaxValue && interrupted.Style == new OdtList(block.Paragraph.Document, list).StyleName)
+                restart = interrupted.Next.ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (sequence == null || restart != null) {
                 var native = new OdtList(block.Paragraph.Document, list);
                 string? id = (string?)list.Attribute(XNamespace.Xml + "id");
@@ -93,17 +105,30 @@ public static partial class WordOdtConverterExtensions {
                     if (!ordered) ApplyBullet(layout, placed, block.Paragraph.Document);
                 }
                 int start = targetList.Numbering.Levels.FirstOrDefault(value => value.LevelIndex == level)?.StartNumberingValue ?? 1;
-                sequence = new Sequence(targetList, start, native.StyleName, level);
+                sequence = new Sequence(targetList, start, native.StyleName, level, root);
                 _lists[list] = sequence;
                 if (id != null) _byId[id] = sequence;
                 _previous = sequence;
             }
             WordParagraph paragraph = sequence.List.AddItem(null, level);
             sequence.Next++;
+            levels[level] = sequence;
+            Array.Clear(levels, level + 1, levels.Length - level - 1);
+            _previousLevels = levels;
             // AddItem normally follows the prior numbered item, which may precede
             // continuation paragraphs or an intervening nested table/list.
             appendItem(paragraph);
             return paragraph;
+        }
+
+        private Sequence?[] LevelsOf(XElement root, out bool continues) {
+            string? prior = (string?)root.Attribute(OdfNamespaces.Text + "continue-list");
+            continues = prior != null || OdfBoolean.ReadCompatible((string?)root.Attribute(OdfNamespaces.Text + "continue-numbering"), false);
+            if (_levels.TryGetValue(root, out Sequence?[]? levels)) return levels;
+            levels = (prior != null ? _levelsById.TryGetValue(prior, out Sequence?[]? named) ? named : null : continues ? _previousLevels : null) ?? new Sequence?[9];
+            _levels.Add(root, levels);
+            if ((string?)root.Attribute(XNamespace.Xml + "id") is { } id) _levelsById[id] = levels;
+            return levels;
         }
 
         /// <summary>

@@ -63,7 +63,7 @@ public sealed class MapiStringEncodingTests {
     }
 
     private static void WriteProperty(byte[] stream, int offset, ushort propertyId, int value) {
-        MsgBinary.WriteUInt32(stream, offset, ((uint)propertyId << 16) | (ushort)MapiPropertyType.Integer32);
-        MsgBinary.WriteUInt32(stream, offset + 8, unchecked((uint)value));
+        EmailBinary.WriteUInt32(stream, offset, ((uint)propertyId << 16) | (ushort)MapiPropertyType.Integer32);
+        EmailBinary.WriteUInt32(stream, offset + 8, unchecked((uint)value));
     }
 }

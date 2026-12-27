@@ -31,7 +31,7 @@ internal sealed class PstHeap {
             throw new InvalidDataException("The PST node does not contain a valid Heap-on-Node header.");
         }
         _clientSignature = first.Array[first.Offset + 3];
-        _userRoot = PstBinary.UInt32(first.Array, first.Offset + 4);
+        _userRoot = EmailBinary.ReadUInt32(first.Array, first.Offset + 4);
     }
 
     internal byte ClientSignature => _clientSignature;
@@ -86,9 +86,9 @@ internal sealed class PstHeap {
         byte[] block = segment.Array!;
         int blockLength = segment.Count;
         EnsureInBlock(blockLength, 0, 2);
-        int mapOffset = PstBinary.UInt16(block, 0);
+        int mapOffset = EmailBinary.ReadUInt16(block, 0);
         EnsureInBlock(blockLength, mapOffset, 4);
-        int allocationCount = PstBinary.UInt16(block, mapOffset);
+        int allocationCount = EmailBinary.ReadUInt16(block, mapOffset);
         if (allocationIndex >= allocationCount) {
             throw new InvalidDataException(string.Concat(
                 "Heap allocation identifier 0x", hid.ToString("X8", CultureInfo.InvariantCulture),
@@ -100,8 +100,8 @@ internal sealed class PstHeap {
         }
         int offsetsStart = mapOffset + 4;
         EnsureInBlock(blockLength, offsetsStart, checked((allocationCount + 1) * 2));
-        int start = PstBinary.UInt16(block, offsetsStart + allocationIndex * 2);
-        int end = PstBinary.UInt16(block, offsetsStart + (allocationIndex + 1) * 2);
+        int start = EmailBinary.ReadUInt16(block, offsetsStart + allocationIndex * 2);
+        int end = EmailBinary.ReadUInt16(block, offsetsStart + (allocationIndex + 1) * 2);
         if (start < 0 || end < start || end > mapOffset) {
             throw new InvalidDataException("A heap allocation range is invalid.");
         }
@@ -123,19 +123,6 @@ internal sealed class PstHeap {
         }
         return _ndb.ReadDataTree(subnode.DataBid, maximumBytes, _cancellationToken, limitName)
             .ToArray(maximumBytes, limitName);
-    }
-
-    internal PstDataTree ResolveHnidTree(uint hnid, long maximumBytes) {
-        if (hnid == 0) return new PstDataTree(Array.Empty<byte[]>(), 0);
-        if ((hnid & 0x1F) == 0) {
-            byte[] allocation = GetAllocation(hnid);
-            return new PstDataTree(new[] { allocation }, allocation.LongLength);
-        }
-        if (!_subnodes.TryGetValue(hnid, out PstSubnodeReference? subnode)) {
-            throw new InvalidDataException(string.Concat("The PST node does not contain subnode 0x",
-                hnid.ToString("X", CultureInfo.InvariantCulture), "."));
-        }
-        return _ndb.ReadDataTree(subnode.DataBid, maximumBytes, _cancellationToken);
     }
 
     internal long GetHnidLength(uint hnid, long maximumBytes) {
@@ -216,7 +203,7 @@ internal sealed class PstHeap {
         for (int index = 0; index < count; index++) {
             int offset = allocation.Offset + index * recordSize;
             if (remainingIndexLevels > 0) {
-                uint child = PstBinary.UInt32(allocation.Array!, offset + keySize);
+                uint child = EmailBinary.ReadUInt32(allocation.Array!, offset + keySize);
                 foreach (ArraySegment<byte> record in EnumerateBthLeafRecordsCore(child, keySize, valueSize,
                     remainingIndexLevels - 1, depth + 1, visited, hid, index)) yield return record;
             } else {

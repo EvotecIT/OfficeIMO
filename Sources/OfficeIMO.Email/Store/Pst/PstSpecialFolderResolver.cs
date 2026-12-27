@@ -62,7 +62,7 @@ internal sealed class PstSpecialFolderResolver {
             return false;
         }
 
-        nid = PstBinary.UInt32(entryId, 20);
+        nid = EmailBinary.ReadUInt32(entryId, 20);
         byte nodeType = (byte)(nid & 0x1F);
         if (nodeType == 0x02 || nodeType == 0x03) return true;
         nid = 0;

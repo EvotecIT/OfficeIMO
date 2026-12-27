@@ -207,9 +207,9 @@ public sealed class NsfStoreReaderTests {
         Directory.CreateDirectory(root);
         try {
             using EmailStore session = EmailStore.Open(new MemoryStream(builder.ToArray()), "mail.nsf");
-            if (format == "messages") Assert.Equal(3, session.SaveAsMessages(destination).SucceededCount);
+            if (format == "messages") Assert.Equal(3, session.SaveAsMessages(destination).ItemsWritten);
             else if (format == "emlx") Assert.Equal(3, session.SaveAsMailDirectory(destination, new EmailStoreMailDirectoryExportOptions {
-                Format = EmailStoreMailDirectoryFormat.Emlx }).SucceededCount);
+                Format = EmailStoreMailDirectoryFormat.Emlx }).ItemsWritten);
             else StoreConversion.ToMailbox(session, destination, format == "maildir" ? MailboxTarget.Maildir
                 : format == "mbox" ? MailboxTarget.Mbox : MailboxTarget.ZimbraTgz);
 

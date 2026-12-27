@@ -19,7 +19,7 @@ internal readonly struct NsfTime {
 
     internal static NsfTime? Read(byte[] bytes, int offset, out bool isDamaged) =>
         NsfText.DecodeTime(bytes, offset, out isDamaged) is { } value
-            ? new NsfTime(value.UtcDateTime, NsfSource.UInt32(bytes, offset) != uint.MaxValue, NsfSource.UInt32(bytes, offset + 4))
+            ? new NsfTime(value.UtcDateTime, EmailBinary.ReadUInt32(bytes, offset) != uint.MaxValue, EmailBinary.ReadUInt32(bytes, offset + 4))
             : null;
 
     /// <summary>The time that is this much later, in the same time zone.</summary>

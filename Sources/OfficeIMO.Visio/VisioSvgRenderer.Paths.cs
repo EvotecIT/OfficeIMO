@@ -99,32 +99,9 @@ namespace OfficeIMO.Visio {
             return points * scale / 72D;
         }
 
-        private static string BuildOpenPath(VisioPage page, IReadOnlyList<(double X, double Y)> points, VisioRenderProjection projection) {
-            List<OfficePoint> svgPoints = new(points.Count);
-            for (int i = 0; i < points.Count; i++) {
-                (double x, double y) = ToSvg(page, points[i].X, points[i].Y, projection);
-                svgPoints.Add(new OfficePoint(x, y));
-            }
-
-            return OfficeSvgFormatting.FormatMoveLinePathData(svgPoints);
-        }
-
-        /// <summary>Writes a native connector route with its exact arcs and Béziers; other routes are polylines.</summary>
-        private static string BuildConnectorPath(VisioPage page, VisioConnector connector, IReadOnlyList<(double X, double Y)> points, VisioRenderProjection projection) {
-            VisioConnectorNativeGeometry? native = connector.NativeGeometry;
-            if (native == null || !native.TryGetRoute(connector, out VisioShape? shape, out VisioShapeGeometryPath? route) ||
-                route!.Segments is not { Count: > 1 } segments) {
-                return BuildOpenPath(page, points, projection);
-            }
-
-            OfficePoint Map((double X, double Y) local) {
-                (double pageX, double pageY) = native.ToPage(shape!, local.X, local.Y);
-                (double x, double y) = ToSvg(page, pageX, pageY, projection);
-                return new OfficePoint(x, y);
-            }
-
-            return FormatSegments(segments, Map, route.IsClosed);
-        }
+        private static string FormatPath(VisioShapeGeometryPath path, Func<(double X, double Y), OfficePoint> map) =>
+            path.Segments is { Count: > 1 } segments ? FormatSegments(segments, map, path.IsClosed)
+                : OfficeSvgFormatting.FormatMoveLinePathData(path.Points.Select(map).ToList(), path.IsClosed);
 
         private static (double X, double Y) ToSvg(VisioPage page, double x, double y, VisioRenderProjection projection) =>
             projection.PagePoint(x, y);

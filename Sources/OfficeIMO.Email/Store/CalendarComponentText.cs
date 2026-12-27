@@ -3,7 +3,7 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Writes the text of a stored item into a calendar component that the shared calendar projection reads.</summary>
 internal static class CalendarComponentText {
     internal static void AddText(ContentLineComponent component, string name, string? value) {
-        if (!string.IsNullOrWhiteSpace(value)) component.AddProperty(name, RemoveControls(IcsCalendarCodec.EscapeText(value!)));
+        if (!string.IsNullOrWhiteSpace(value)) component.AddProperty(name, RemoveControls(ContentLineText.Escape(value!)));
     }
 
     internal static string OneLine(string value) => RemoveControls(value.Replace("\r", string.Empty).Replace("\n", string.Empty));

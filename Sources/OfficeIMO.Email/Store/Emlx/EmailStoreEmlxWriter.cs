@@ -160,7 +160,7 @@ internal sealed class EmailStoreEmlxWriter {
         addSeparator = true;
         bool hasMetadata = document.Properties.ContainsKey("Emlx:RawMetadata") || document.Properties.ContainsKey("Emlx:Metadata") ||
             document.Properties.Keys.Any(key => key.StartsWith(MetadataPropertyPrefix, StringComparison.OrdinalIgnoreCase));
-        bool opaque = PropertyFlag(document, "Emlx:MetadataOpaque");
+        bool opaque = MboxStatusFlags.IsSet(document, "Emlx:MetadataOpaque");
         if (hasMetadata && (!_options.IncludeMetadata || opaque)) {
             diagnostics.Add(new EmailDiagnostic(opaque && _options.IncludeMetadata ? "EMAIL_EMLX_METADATA_OPAQUE" : "EMAIL_EMLX_METADATA_OMITTED",
                 opaque && _options.IncludeMetadata
@@ -355,30 +355,27 @@ internal sealed class EmailStoreEmlxWriter {
         } else if (document.Properties.TryGetValue("Emlx:Metadata:flags", out object? flat) && flat is long flatFlags) original = flatFlags;
         long flags = original & ~((1L << 26) - 1);
         if (document.MessageMetadata.IsRead == true) flags |= 1L << 0;
-        if (PropertyFlag(document, "Emlx:Flag:Deleted")) flags |= 1L << 1;
+        if (MboxStatusFlags.IsSet(document, "Emlx:Flag:Deleted")) flags |= 1L << 1;
         if (MboxStatusFlags.IsAnswered(document)) flags |= 1L << 2;
-        if (PropertyFlag(document, "Emlx:Flag:Encrypted")) flags |= 1L << 3;
+        if (MboxStatusFlags.IsSet(document, "Emlx:Flag:Encrypted")) flags |= 1L << 3;
         if (MboxStatusFlags.IsFlagged(document)) flags |= 1L << 4;
-        if (PropertyFlag(document, "Emlx:Flag:Recent")) flags |= 1L << 5;
+        if (MboxStatusFlags.IsSet(document, "Emlx:Flag:Recent")) flags |= 1L << 5;
         if (document.MessageMetadata.IsDraft) flags |= 1L << 6;
-        if (PropertyFlag(document, "Emlx:Flag:Initial")) flags |= 1L << 7;
+        if (MboxStatusFlags.IsSet(document, "Emlx:Flag:Initial")) flags |= 1L << 7;
         if (MboxStatusFlags.IsForwarded(document)) flags |= 1L << 8;
-        if (PropertyFlag(document, "Emlx:Flag:Redirected")) flags |= 1L << 9;
-        int attachmentCount = PropertyFlag(document, "Emlx:IsPartial") &&
+        if (MboxStatusFlags.IsSet(document, "Emlx:Flag:Redirected")) flags |= 1L << 9;
+        int attachmentCount = MboxStatusFlags.IsSet(document, "Emlx:IsPartial") &&
             TryGetIntegerProperty(document, "Emlx:Flag:AttachmentCount", out int storedAttachmentCount)
             ? storedAttachmentCount
             : document.Attachments.Count;
         flags |= (long)Math.Max(0, Math.Min(attachmentCount, 63)) << 10;
         if (TryGetIntegerProperty(document, "Emlx:Flag:PriorityLevel", out int priorityLevel))
             flags |= (long)Math.Max(0, Math.Min(priorityLevel, 127)) << 16;
-        if (PropertyFlag(document, "Emlx:Flag:Signed")) flags |= 1L << 23;
-        if (PropertyFlag(document, "Emlx:Flag:IsJunk")) flags |= 1L << 24;
-        if (PropertyFlag(document, "Emlx:Flag:IsNotJunk")) flags |= 1L << 25;
+        if (MboxStatusFlags.IsSet(document, "Emlx:Flag:Signed")) flags |= 1L << 23;
+        if (MboxStatusFlags.IsSet(document, "Emlx:Flag:IsJunk")) flags |= 1L << 24;
+        if (MboxStatusFlags.IsSet(document, "Emlx:Flag:IsNotJunk")) flags |= 1L << 25;
         return flags;
     }
-
-    private static bool PropertyFlag(EmailDocument document, string name) =>
-        document.Properties.TryGetValue(name, out object? value) && value is bool enabled && enabled;
 
     private static bool TryGetIntegerProperty(EmailDocument document, string name, out int result) {
         if (document.Properties.TryGetValue(name, out object? value)) {

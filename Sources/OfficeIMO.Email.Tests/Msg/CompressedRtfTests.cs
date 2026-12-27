@@ -38,7 +38,7 @@ public sealed class CompressedRtfTests {
         byte[] raw = BytePreservingBytes(rtf);
 
         byte[] compressed = MapiCompressedRtfCodec.Compress(raw);
-        uint storedCrc = MsgBinary.ReadUInt32(compressed, 12);
+        uint storedCrc = EmailBinary.ReadUInt32(compressed, 12);
         uint actualCrc = MapiCompressedRtfCodec.CalculateCrc(compressed, 16, compressed.Length - 16);
         var diagnostics = new List<EmailDiagnostic>();
 
@@ -67,9 +67,9 @@ public sealed class CompressedRtfTests {
         const string rtf = "{\\rtf1 uncompressed}";
         byte[] raw = BytePreservingBytes(rtf);
         byte[] uncompressed = new byte[16 + raw.Length];
-        MsgBinary.WriteUInt32(uncompressed, 0, checked((uint)(raw.Length + 12)));
-        MsgBinary.WriteUInt32(uncompressed, 4, checked((uint)raw.Length));
-        MsgBinary.WriteUInt32(uncompressed, 8, 0x414C454D);
+        EmailBinary.WriteUInt32(uncompressed, 0, checked((uint)(raw.Length + 12)));
+        EmailBinary.WriteUInt32(uncompressed, 4, checked((uint)raw.Length));
+        EmailBinary.WriteUInt32(uncompressed, 8, 0x414C454D);
         Buffer.BlockCopy(raw, 0, uncompressed, 16, raw.Length);
         var diagnostics = new List<EmailDiagnostic>();
 
@@ -84,7 +84,7 @@ public sealed class CompressedRtfTests {
         Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "EMAIL_MSG_RTF_CRC_MISMATCH");
 
         byte[] oversized = (byte[])OfficialSimpleExample.Clone();
-        MsgBinary.WriteUInt32(oversized, 4, 2048);
+        EmailBinary.WriteUInt32(oversized, 4, 2048);
         Assert.Throws<OfficeLimitExceededException>(() => MapiCompressedRtfCodec.TryDecompress(
             oversized, 1024, diagnostics, "oversized", CancellationToken.None, out _));
     }

@@ -37,7 +37,7 @@ public sealed partial class OfficeDrawing {
         ArgumentNullException.ThrowIfNull(clipPath);
         ValidateFiniteNonNegative(clipX, nameof(clipX));
         ValidateFiniteNonNegative(clipY, nameof(clipY));
-        if (clipX + clipPath.Width > Width || clipY + clipPath.Height > Height)
+        if (EndsBeyond(clipX, clipPath.Width, Width) || EndsBeyond(clipY, clipPath.Height, Height))
             throw new ArgumentOutOfRangeException(nameof(clipPath), "Text clip must fit inside the drawing bounds.");
         var clipped = new OfficeDrawing(Math.Max(0.01D, clipPath.Width), Math.Max(0.01D, clipPath.Height));
         clipped.AddTextCore(text, x - clipX, y - clipY, width, height, font, color, OfficeAlignment.Left, lineHeight,
@@ -150,7 +150,7 @@ public sealed partial class OfficeDrawing {
         ArgumentNullException.ThrowIfNull(clipPath);
         ValidateFiniteNonNegative(clipX, nameof(clipX));
         ValidateFiniteNonNegative(clipY, nameof(clipY));
-        if (clipX + clipPath.Width > Width || clipY + clipPath.Height > Height)
+        if (EndsBeyond(clipX, clipPath.Width, Width) || EndsBeyond(clipY, clipPath.Height, Height))
             throw new ArgumentOutOfRangeException(nameof(clipPath), "Text clip must fit inside the drawing bounds.");
         var clipped = new OfficeDrawing(Math.Max(0.01D, clipPath.Width), Math.Max(0.01D, clipPath.Height));
         clipped.AddTextCore(text, x - clipX, y - clipY, width, height, font, color, alignment, lineHeight,

@@ -23,7 +23,7 @@ internal sealed class IcsCalendarZones {
     /// <summary>TZID is text, so a comma in it is escaped here but not in the parameter that refers to it.</summary>
     internal static string? GetId(ContentLineComponent timeZone) {
         string? id = timeZone.GetFirstProperty("TZID")?.Value;
-        return string.IsNullOrWhiteSpace(id) ? null : IcsCalendarCodec.Unescape(id);
+        return string.IsNullOrWhiteSpace(id) ? null : ContentLineText.Unescape(id);
     }
 
     internal IcsClock? FindClock(string? id) {

@@ -4,11 +4,11 @@ namespace OfficeIMO.Drawing {
         // than the Latin bitmap fallback. These are installed-font candidates only;
         // no font files are bundled or required. PDF retains its substitution diagnostic.
         private static string[]? CjkSubstituteFamilies(string key) => key switch {
-            "heiseimin" => new[] { "Yu Mincho", "MS Mincho", "Songti SC", "Arial Unicode MS", "Noto Serif CJK JP", "Noto Serif JP" },
-            "heiseikakugo" => new[] { "Yu Gothic", "MS Gothic", "Hiragino Sans GB", "Arial Unicode MS", "Noto Sans CJK JP", "Noto Sans JP" },
-            "stsong" => new[] { "Songti SC", "SimSun", "Arial Unicode MS", "Noto Serif CJK SC", "Noto Serif SC" },
-            "msung" => new[] { "Songti TC", "PMingLiU", "MingLiU", "Arial Unicode MS", "Noto Serif CJK TC", "Noto Serif TC" },
-            "hysmyeongjo" => new[] { "Batang", "Arial Unicode MS", "Noto Serif CJK KR", "Noto Serif KR" },
+            "heiseimin" or "kozminpro" or "kozminprovi" or "kozminpr6n" or "kozminstd" => new[] { "Yu Mincho", "MS Mincho", "Songti SC", "Arial Unicode MS", "Noto Serif CJK JP", "Noto Serif JP" },
+            "heiseikakugo" or "kozgopro" or "kozgoprovi" or "kozgopr6n" or "kozgostd" => new[] { "Yu Gothic", "MS Gothic", "Hiragino Sans GB", "Arial Unicode MS", "Noto Sans CJK JP", "Noto Sans JP" },
+            "stsong" or "adobesongstd" => new[] { "Songti SC", "SimSun", "Arial Unicode MS", "Noto Serif CJK SC", "Noto Serif SC" },
+            "msung" or "adobemingstd" => new[] { "Songti TC", "PMingLiU", "MingLiU", "Arial Unicode MS", "Noto Serif CJK TC", "Noto Serif TC" },
+            "hysmyeongjo" or "adobemyungjostd" => new[] { "Batang", "Arial Unicode MS", "Noto Serif CJK KR", "Noto Serif KR" },
             "hygothic" => new[] { "Gulim", "Arial Unicode MS", "Noto Sans CJK KR", "Noto Sans KR" },
             _ => null
         };

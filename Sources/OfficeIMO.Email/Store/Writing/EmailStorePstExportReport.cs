@@ -11,13 +11,14 @@ public sealed class EmailStorePstExportReport : OfficeConversionReport {
         bool wasResumed, int? inspectedItems = null, bool wasTruncated = false) {
         SourceFormat = sourceFormat;
         WriteReport = writeReport;
+        OutputPath = writeReport.DestinationPath;
         SourceFolders = sourceFolders;
-        ConvertedItems = convertedItems;
-        SkippedItems = skippedItems;
+        ItemsWritten = convertedItems;
+        ItemsSkipped = skippedItems;
         Verification = verification;
         SourceIdentity = sourceIdentity;
         WasResumed = wasResumed;
-        InspectedItems = inspectedItems ?? checked(convertedItems + skippedItems);
+        ItemsScanned = inspectedItems ?? checked(convertedItems + skippedItems);
         WasTruncated = wasTruncated;
         var additional = new List<EmailDiagnostic>();
         if (skippedItems > 0) {
@@ -48,13 +49,11 @@ public sealed class EmailStorePstExportReport : OfficeConversionReport {
     /// <summary>Number of source folders considered.</summary>
     public int SourceFolders { get; }
     /// <summary>Number of source item references processed across the complete migration, including resume.</summary>
-    public int InspectedItems { get; }
+    public int ItemsScanned { get; }
     /// <summary>Whether the item budget stopped the migration before the selected enumeration ended.</summary>
     public bool WasTruncated { get; }
-    /// <summary>Number of items written.</summary>
-    public int ConvertedItems { get; }
     /// <summary>Number of items skipped after a reported read or fidelity failure. Search-folder copies that were not selected are inspected but not counted here.</summary>
-    public int SkippedItems { get; }
+    public int ItemsSkipped { get; }
     /// <summary>Post-write semantic verification, or null when verification was disabled.</summary>
     public EmailStorePstVerificationReport? Verification { get; }
     /// <summary>Every finding of the conversion, the PST writer and the verification, and the summary of what was left out.</summary>

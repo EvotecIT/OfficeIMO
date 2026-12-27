@@ -205,7 +205,7 @@ internal sealed class SevenZipFolder {
     /// <summary>The LZMA history a decode keeps. No match can reach before the start of the folder, so a larger declared
     /// dictionary needs only the folder's size.</summary>
     private uint HistorySize => (uint)Math.Min(Method == Lzma
-        ? SevenZipInput.UInt32At(Properties, 1) : LzmaFolderDecoder.Lzma2DictionarySize(Properties[0]), Size);
+        ? ArchiveLittleEndian.Read32(Properties, 1) : LzmaFolderDecoder.Lzma2DictionarySize(Properties[0]), Size);
 
     private void ChargeDecode(ArchiveBlockBudget budget, CancellationToken token) {
         _bcj2?.CheckResources(budget, token);

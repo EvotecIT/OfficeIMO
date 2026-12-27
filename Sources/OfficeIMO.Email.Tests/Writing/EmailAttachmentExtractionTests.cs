@@ -107,7 +107,7 @@ public sealed class EmailAttachmentExtractionTests {
                 document.AddAttachment(new EmailAttachment { EmbeddedDocument = child });
             }
             var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxAttachments = 7 });
-            Assert.True(result.Truncated);
+            Assert.True(result.WasTruncated);
             Assert.True(result.Entries.Count <= 7);
             Assert.Equal(4, sources.Sum(source => source.OpenCount));
             Assert.All(sources.Skip(4), source => Assert.Equal(0, source.OpenCount));
@@ -126,7 +126,7 @@ public sealed class EmailAttachmentExtractionTests {
             var document = EmailDocument.Create();
             document.AddAttachment(new EmailAttachment { EmbeddedDocument = nested });
             var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxNestedMessageDepth = 1 });
-            Assert.True(result.Truncated);
+            Assert.True(result.WasTruncated);
             Assert.Null(Assert.Single(result.Entries).OutputPath);
             Assert.Equal(0, source.OpenCount);
             Assert.Empty(Directory.GetFiles(root));
@@ -211,7 +211,7 @@ public sealed class EmailAttachmentExtractionTests {
                 document.AddAttachment(new EmailAttachment { EmbeddedDocument = nested });
             }
             var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxAttachmentBytes = 4096, MaxOutputBytes = 4096 });
-            Assert.True(result.Truncated);
+            Assert.True(result.WasTruncated);
             Assert.Single(result.Entries);
             Assert.Equal(4097, first.Stream!.BytesRead);
             Assert.True(first.Stream.Disposed);
@@ -246,7 +246,7 @@ public sealed class EmailAttachmentExtractionTests {
             string[] names = { "../outside.txt", "CON", "same.txt", "same.txt", new string('\u4e2d', 250) + ".txt" };
             foreach (string name in names) document.AddAttachment(new EmailAttachment { FileName = name, Content = new byte[] { 1, 2, 3 } });
             var result = document.ExtractAttachments(root);
-            Assert.False(result.Truncated);
+            Assert.False(result.WasTruncated);
             Assert.Equal(15, result.BytesRead);
             Assert.Equal(names.Length, result.Entries.Select(item => item.OutputPath).Distinct().Count());
             foreach (var entry in result.Entries) {
@@ -292,7 +292,7 @@ public sealed class EmailAttachmentExtractionTests {
             document.AddAttachment(new EmailAttachment { FileName = "large.dat", ContentSource = content });
             document.AddAttachment(new EmailAttachment { FileName = "later.dat", Content = new byte[] { 1 } });
             var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxAttachmentBytes = 20, MaxOutputBytes = 20 });
-            Assert.True(result.Truncated);
+            Assert.True(result.WasTruncated);
             Assert.Null(Assert.Single(result.Entries).OutputPath);
             Assert.Equal(21, result.BytesRead);
             Assert.Equal(21, content.Stream!.BytesRead);
@@ -314,11 +314,11 @@ public sealed class EmailAttachmentExtractionTests {
             Assert.Equal(3, result.Entries.Count);
             Assert.Contains(result.Entries[0].Diagnostics, d => d.Code == "EMAIL_EXTRACTION_CONTENT_UNAVAILABLE");
             Assert.Contains(result.Entries[1].Diagnostics, d => d.Code == "EMAIL_EXTRACTION_SKIPPED");
-            Assert.True(result.Truncated);
+            Assert.True(result.WasTruncated);
             Assert.Contains(result.Diagnostics, d => d.Code == "EMAIL_EXTRACTION_DEPTH");
             var limited = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxAttachments = 1 });
             Assert.Single(limited.Entries);
-            Assert.True(limited.Truncated);
+            Assert.True(limited.WasTruncated);
         });
     }
 

@@ -15,8 +15,6 @@ internal sealed class OutlookRecurrenceIcsConversionReport : OfficeConversionRep
     public IReadOnlyList<EmailDiagnostic> Issues => _readOnlyIssues;
     /// <summary>Whether no error prevented a trustworthy result.</summary>
     public bool Succeeded => _issues.All(issue => issue.Severity != OfficeDiagnosticSeverity.Error);
-    /// <summary>Whether no warning or error indicates information loss.</summary>
-    public bool IsLossless => !HasLoss;
     /// <summary>Category-preserving recurrence conversion evidence.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics => _readOnlyFidelityDiagnostics;

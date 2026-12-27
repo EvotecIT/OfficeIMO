@@ -70,7 +70,7 @@ internal static class OutlookMeetingIdentity {
 
     private static bool IsGlobalObjectId(byte[] value) {
         if (value.Length < DataOffset || !StartsWith(value, 0, ClassId)) return false;
-        long size = (uint)(value[SizeOffset] | value[SizeOffset + 1] << 8 | value[SizeOffset + 2] << 16 | value[SizeOffset + 3] << 24);
+        long size = EmailBinary.ReadUInt32(value, SizeOffset);
         return size == value.Length - DataOffset;
     }
 

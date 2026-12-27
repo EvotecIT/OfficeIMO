@@ -7,9 +7,7 @@ namespace OfficeIMO.Archives.Compression;
 /// parts, each part is a run of blocks that refers to nothing before it, and an empty raw block ends the frame. With a
 /// seek table each part is instead a whole frame that declares its size, and the table follows the last frame.
 /// </remarks>
-internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
-    private readonly Stream _destination;
-    private readonly bool _leaveOpen;
+internal sealed class ZstandardWriteStream : CompressionWriteStream {
     private readonly XxHash64 _checksum = new();
     private readonly ArchiveCompressionLevel _level;
     private readonly int _window;
@@ -26,16 +24,11 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
     private readonly ArchiveEncoderCache? _encoders;
     private const int MinimumFirstBlock = 4096;
     private int _count;
-    private bool _faulted;
-    private bool _disposed;
 
     internal ZstandardWriteStream(Stream destination, bool leaveOpen, ArchiveCompressionLevel level,
         ArchivePartEncoding parts = default, CancellationToken token = default, ZstandardDictionaryData? dictionary = null,
-        ArchiveEncoderCache? encoders = null) {
-        ArgumentNullException.ThrowIfNull(destination);
-        if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
-        _destination = destination;
-        _leaveOpen = leaveOpen;
+        ArchiveEncoderCache? encoders = null)
+        : base("Zstandard", destination, leaveOpen) {
         _level = ArchiveCompressionLevels.Validate(level);
         // A dictionary is history before the frame, which a part after the first could not reach.
         if (dictionary != null && parts.Enabled) throw new ArgumentException("A Zstandard dictionary can't be combined with PartSize.", nameof(parts));
@@ -71,51 +64,22 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
         header[4] = (byte)(0x04 | (idBytes == 4 ? 3 : idBytes));
         header[5] = _windowDescriptor;
         for (int index = 0; index < idBytes; index++) header[6 + index] = (byte)(id >> (8 * index));
-        _destination.Write(header, 0, header.Length);
+        Destination.Write(header, 0, header.Length);
     }
 
-    public override bool CanRead => false;
-    public override bool CanSeek => false;
-    public override bool CanWrite => !_disposed && !_faulted;
-    public override long Length => throw new NotSupportedException();
-    public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-    public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-    public override void SetLength(long value) => throw new NotSupportedException();
-
-    public override void Flush() {
-        EnsureWritable();
-        try {
-            _destination.Flush();
-        } catch {
-            _faulted = true;
-            throw;
+    protected override void WriteCore(byte[] buffer, int offset, int count) {
+        if (_parts != null) {
+            _parts.Write(buffer, offset, count);
+            return;
         }
-    }
-
-    public override void Write(byte[] buffer, int offset, int count) {
-        EnsureWritable();
-        ArgumentNullException.ThrowIfNull(buffer);
-        ArgumentOutOfRangeException.ThrowIfNegative(offset);
-        ArgumentOutOfRangeException.ThrowIfNegative(count);
-        if (count > buffer.Length - offset) throw new ArgumentException("The offset and count exceed the source buffer.");
-        try {
-            if (_parts != null) {
-                _parts.Write(buffer, offset, count);
-                return;
-            }
-            while (count > 0) {
-                ArraySegment<byte> target = Target(count);
-                int take = Math.Min(count, _blockSize - _count);
-                Buffer.BlockCopy(buffer, offset, target.Array!, target.Offset + _count, take);
-                _count += take;
-                offset += take;
-                count -= take;
-                if (_count == _blockSize) EmitBlock(final: false);
-            }
-        } catch {
-            _faulted = true;
-            throw;
+        while (count > 0) {
+            ArraySegment<byte> target = Target(count);
+            int take = Math.Min(count, _blockSize - _count);
+            Buffer.BlockCopy(buffer, offset, target.Array!, target.Offset + _count, take);
+            _count += take;
+            offset += take;
+            count -= take;
+            if (_count == _blockSize) EmitBlock(final: false);
         }
     }
 
@@ -139,44 +103,28 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
                 if (_count == _blockSize) EmitBlock(final: false);
             }
         } catch {
-            _faulted = true;
+            Abort();
             throw;
         }
     }
 
-    public void Abort() {
-        _faulted = true;
-        _parts?.Dispose();
+    protected override void FinishCore() {
+        _parts?.Finish();
+        if (_frames != null) {
+            FinishSeekable();
+            return;
+        }
+        if (_parts != null) WriteBlockHeader(0, 0, final: true);
+        else EmitBlock(final: true);
+        StoreHeader(_header, unchecked((uint)_checksum.Complete()));
+        Destination.Write(_header, 0, 4);
     }
 
-    protected override void Dispose(bool disposing) {
-        if (!disposing || _disposed) return;
-        _disposed = true;
-        ZstandardBlockEncoder? finished = null;
-        try {
-            if (!_faulted) {
-                if (_frames != null) {
-                    _parts!.Finish();
-                    FinishSeekable();
-                } else if (_parts != null) {
-                    _parts.Finish();
-                    WriteBlockHeader(0, 0, final: true);
-                } else {
-                    EmitBlock(final: true);
-                }
-                if (_frames == null) {
-                    StoreHeader(_header, unchecked((uint)_checksum.Complete()));
-                    _destination.Write(_header, 0, 4);
-                }
-                finished = _encoder;
-            }
-        } finally {
-            _encoder?.ReleaseHistory();
-            if (finished != null) _encoders?.Return(finished);
-            _parts?.Dispose();
-            if (!_leaveOpen) _destination.Dispose();
-            base.Dispose(disposing);
-        }
+    protected override void Release(bool completed) {
+        _encoder?.ReleaseHistory();
+        if (completed && _encoder != null) _encoders?.Return(_encoder);
+        _encoder = null;
+        _parts?.Dispose();
     }
 
     /// <summary>Encodes one part as blocks that never refer to an earlier part. Without a seek table none of them ends
@@ -218,7 +166,7 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
         } else {
             _checksum.Append(input, 0, count);
         }
-        _destination.Write(output.GetBuffer(), 0, (int)output.Length);
+        Destination.Write(output.GetBuffer(), 0, (int)output.Length);
     }
 
     /// <summary>RFC 8878 frame header that declares the frame's content size in 4 bytes, with a window descriptor and a
@@ -258,7 +206,7 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
         WriteUInt32(table, (uint)_frames.Count);
         table.WriteByte(ZstandardSeekTable.ChecksumFlag);
         WriteUInt32(table, ZstandardSeekTable.SeekableMagic);
-        _destination.Write(table.GetBuffer(), 0, (int)table.Length);
+        Destination.Write(table.GetBuffer(), 0, (int)table.Length);
     }
 
     private static void WriteUInt32(MemoryStream output, uint value) {
@@ -304,13 +252,13 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
         }
         if (uniform) {
             WriteBlockHeader(1, _count, final);
-            _destination.Write(data, start, 1);
+            Destination.Write(data, start, 1);
         } else if (encoded > 0) {
             WriteBlockHeader(2, encoded, final);
-            _destination.Write(_encoder!.Payload, 0, encoded);
+            Destination.Write(_encoder!.Payload, 0, encoded);
         } else {
             WriteBlockHeader(0, _count, final);
-            _destination.Write(data, start, _count);
+            Destination.Write(data, start, _count);
         }
         _count = 0;
     }
@@ -325,7 +273,7 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
 
     private void WriteBlockHeader(int type, int count, bool final) {
         StoreHeader(_header, (uint)((count << 3) | (type << 1) | (final ? 1 : 0)));
-        _destination.Write(_header, 0, 3);
+        Destination.Write(_header, 0, 3);
     }
 
     private static void WriteBlockHeader(MemoryStream output, int type, int count, bool final) {
@@ -340,11 +288,6 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
         header[1] = (byte)(word >> 8);
         header[2] = (byte)(word >> 16);
         header[3] = (byte)(word >> 24);
-    }
-
-    private void EnsureWritable() {
-        if (_disposed) throw new ObjectDisposedException(nameof(ZstandardWriteStream));
-        if (_faulted) throw new InvalidOperationException("A previous write failed; the Zstandard frame is incomplete.");
     }
 
     /// <summary>One thread's block encoder, restarted for each part.</summary>

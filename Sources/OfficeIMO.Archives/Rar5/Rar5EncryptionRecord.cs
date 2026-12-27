@@ -132,7 +132,7 @@ internal sealed class Rar5EncryptionRecord {
         byte[] data = { (byte)crc, (byte)(crc >> 8), (byte)(crc >> 16), (byte)(crc >> 24) };
         byte[] transformed = KeyedHash(data, key);
         uint folded = 0;
-        for (int i = 0; i < transformed.Length; i += 4) folded ^= Rar5HeaderReader.UInt32At(transformed, i);
+        for (int i = 0; i < transformed.Length; i += 4) folded ^= ArchiveLittleEndian.Read32(transformed, i);
         return folded;
     }
 

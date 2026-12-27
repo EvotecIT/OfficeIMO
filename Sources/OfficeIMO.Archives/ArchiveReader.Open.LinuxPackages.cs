@@ -25,29 +25,32 @@ public sealed partial class ArchiveReader {
     public static LinuxPackageInfo ReadLinuxPackageInfo(Stream stream, ArchiveReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
         try {
-            ArgumentNullException.ThrowIfNull(stream);
-            if (!stream.CanRead) throw new ArgumentException("Inspection requires a readable stream.", nameof(stream));
             ArchiveLimits limits = CreateLimits(options ?? new ArchiveReaderOptions());
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!stream.CanSeek) {
-                using Stream snapshot = ArchiveFormatReader.Snapshot(stream, limits, cancellationToken);
-                return Read(snapshot);
-            }
-            long length = stream.Length;
-            ArchiveLimits.Check(length, limits.Input, nameof(ArchiveReaderOptions.MaxInputBytes));
-            limits.Operation.AdmitInput(length);
-            long position = stream.Position;
-            try { return Read(stream); }
-            finally { stream.Position = position; }
-
-            LinuxPackageInfo Read(Stream input) {
+            return InspectPackage(stream, limits, input => {
                 input.Position = 0;
                 if (ArchiveExtractor.DetectLeadingMagic(input, cancellationToken) == ArchiveFormatKind.Rpm)
                     return new RpmPackage(input, limits, cancellationToken).ReadMetadata(cancellationToken);
                 if (DebPackage.HasSignature(input, cancellationToken))
                     return new DebPackage(input, limits, cancellationToken).ReadMetadata(cancellationToken);
                 throw new NotSupportedException("The input is not an RPM or Debian binary package.");
-            }
+            }, cancellationToken);
         } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
+    }
+
+    // Seekable input is read from its beginning and gets its position back; other input is copied first.
+    private static T InspectPackage<T>(Stream stream, ArchiveLimits limits, Func<Stream, T> read, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(stream);
+        if (!stream.CanRead) throw new ArgumentException("Inspection requires a readable stream.", nameof(stream));
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!stream.CanSeek) {
+            using Stream snapshot = ArchiveFormatReader.Snapshot(stream, limits, cancellationToken);
+            return read(snapshot);
+        }
+        long length = stream.Length;
+        ArchiveLimits.Check(length, limits.Input, nameof(ArchiveReaderOptions.MaxInputBytes));
+        limits.Operation.AdmitInput(length);
+        long position = stream.Position;
+        try { return read(stream); }
+        finally { stream.Position = position; }
     }
 }

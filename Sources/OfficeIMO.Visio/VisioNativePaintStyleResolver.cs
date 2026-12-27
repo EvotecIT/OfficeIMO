@@ -114,8 +114,8 @@ namespace OfficeIMO.Visio {
         private OfficeColor Color(Dictionary<string, string> cells, string name, OfficeColor fallback) {
             if (!cells.TryGetValue(name, out string? value)) return fallback;
             if (_colors.TryGetValue(value, out string? rgb)) value = rgb;
-            else if (value == "0") return OfficeColor.Black;
-            else if (value == "1") return OfficeColor.White;
+            else if (int.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int index))
+                return VisioHelpers.TryGetPaletteColor(index, out OfficeColor palette) ? palette : fallback;
             return OfficeColor.TryParse(value, out OfficeColor color) ? color : fallback;
         }
 

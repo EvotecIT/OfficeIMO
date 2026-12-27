@@ -75,7 +75,7 @@ public sealed class EmailIndexTextTests {
         var source = EmailDocument.Create();
         source.Body.Text = "abc\ud83d\ude00def";
         var result = source.CreateIndexText(new EmailIndexTextOptions { MaxTextCharacters = maximum });
-        Assert.True(result.Truncated);
+        Assert.True(result.WasTruncated);
         Assert.Equal(expected, result.FullText);
         Assert.Contains(result.Diagnostics, value => value.Code == "EMAIL_INDEX_TEXT_TRUNCATED");
         VerifyCoverage(result);

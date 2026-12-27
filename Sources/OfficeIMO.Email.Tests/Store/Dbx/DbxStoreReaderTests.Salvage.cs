@@ -215,7 +215,7 @@ public sealed partial class DbxStoreReaderTests {
 
         WithDestination(destination => {
             using var input = new MemoryStream(CreateDatabase(), writable: false);
-            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxNodeCount = 2 } });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxNodes = 2 } });
             Assert.Equal(2, report.Entries.Count);
             Assert.False(report.DiscoveryCompleted);
             Assert.False(report.IsComplete);
@@ -339,7 +339,7 @@ public sealed partial class DbxStoreReaderTests {
         WithDestination(destination => {
             using var input = new MemoryStream(database, writable: false);
             // Two records and three fragments fit; the fragment after them stops the scan.
-            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxNodeCount = 5 } });
+            EmailStoreSalvageReport report = StoreConversion.Salvage(input, "Inbox.dbx", destination, new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxNodes = 5 } });
 
             Assert.Equal("dbx:chain:00003720", report.Entries[2].ItemId.Value);
             Assert.Equal(EmailStoreSalvageStatus.Recovered, report.Entries[2].Status);

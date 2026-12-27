@@ -61,6 +61,37 @@ public sealed class PdfCompositeCidTextTests {
         Assert.Contains(expected, PdfDocument.Load(pdf).Read().Text, StringComparison.Ordinal);
     }
 
+    // The CMap turns the code into CID 1086 of the embedded program although nothing gives the code a Unicode value.
+    [Theory]
+    [InlineData("UniKS-UCS2-H", false, "AC00")]
+    [InlineData("/Identity-H usecmap 1 begincidchar <0003> 1086 endcidchar", true, "0003")]
+    public void EmbeddedGlyphsAreDrawnThroughTheirCidWithoutAUnicodeMapping(string encoding, bool embeddedEncoding, string code) {
+        const int cid = 1086;
+        byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "OfficeIMOBaselineSans-Regular.ttf"));
+        Assert.True(PdfTrueTypeFontProgram.Parse(font).TryGetGlyphId('A', out int glyph));
+        var map = new byte[(cid + 1) * 2];
+        map[2 * cid] = (byte)(glyph >> 8);
+        map[2 * cid + 1] = (byte)glyph;
+        byte[] Build(string name, bool embedded, string codes) => BuildCompositePdf(name, "Unlisted", codes, descendantSubtype: "CIDFontType2",
+            fontProgram: font, cidToGlyphMap: map, embeddedEncoding: embedded);
+
+        Assert.Equal(RenderPng(Build("Identity-H", false, "043E")), RenderPng(Build(encoding, embeddedEncoding, code)));
+        Assert.NotEqual(RenderPng(Build("Identity-H", false, "0000")), RenderPng(Build(encoding, embeddedEncoding, code)));
+    }
+
+    [Theory]
+    [InlineData("UniKS-UCS2-H", "AC00")]
+    [InlineData("90ms-RKSJ-H", "41")]
+    public void AGlyphThatNothingDescribesIsLeftOutAndReportedInsteadOfStoppingThePage(string encoding, string code) {
+        byte[] pdf = BuildCompositePdf(encoding, "Unlisted", code, followingText: "After");
+
+        PdfPageRenderResult result = Render(pdf);
+        Assert.Contains(result.CapabilityDiagnostics, static diagnostic => diagnostic.Code == "render.text.glyph-unresolved");
+        Assert.Equal(RenderPng(BuildCompositePdf(encoding, "Unlisted", "", followingText: "After")), result.Bytes);
+        Assert.NotEqual(RenderPng(BuildCompositePdf(encoding, "Unlisted", code)), result.Bytes);
+        Assert.Throws<PdfUnsupportedTextMappingException>(() => PdfDocument.Load(pdf).Read());
+    }
+
     // Text that ToUnicode covers never needs the embedded program, which is decoded only when something reads it.
     // The span still names the program's drawing family, also once its document is gone, and a code the map omits
     // still reads through the program.
@@ -239,6 +270,10 @@ public sealed class PdfCompositeCidTextTests {
         Assert.InRange(rows[gap] - rows[0], em - 2D, em + 2D);
         Assert.True(columns[0] < 300 && columns[columns.Length - 1] > 300);
     }
+
+    private static byte[] RenderPng(byte[] pdf) => Render(pdf).Bytes!;
+
+    private static PdfPageRenderResult Render(byte[] pdf) => Assert.Single(PdfDocument.Load(pdf).Render.Pages(new PdfImageExportOptions { Scale = 1D }));
 
     private static byte[] BuildCompositePdf(string encoding, string ordering, string codes, string? toUnicode = null,
         string? toUnicodeName = null, string descendantSubtype = "CIDFontType0", byte[]? fontProgram = null,

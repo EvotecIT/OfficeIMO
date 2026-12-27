@@ -9,7 +9,8 @@ public sealed class EmailStorePstWriteReport : OfficeConversionReport {
         bool diagnosticsTruncated = false) {
         DestinationPath = destinationPath;
         FolderCount = folderCount;
-        ItemCount = itemCount;
+        OutputPath = destinationPath;
+        ItemsWritten = itemCount;
         BytesWritten = bytesWritten;
         WriterDiagnostics = diagnostics;
         DiagnosticsTruncated = diagnosticsTruncated;
@@ -22,9 +23,6 @@ public sealed class EmailStorePstWriteReport : OfficeConversionReport {
 
     /// <summary>Number of user-visible folders written, excluding mandatory PST system folders.</summary>
     public int FolderCount { get; }
-
-    /// <summary>Number of top-level items written.</summary>
-    public int ItemCount { get; }
 
     /// <summary>Committed file length.</summary>
     public long BytesWritten { get; }
@@ -46,7 +44,7 @@ public sealed class EmailStorePstWriteReport : OfficeConversionReport {
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics => _fidelityDiagnostics;
 
     internal EmailStorePstWriteReport WithDestination(string destinationPath, long? bytesWritten = null) =>
-        new EmailStorePstWriteReport(destinationPath, FolderCount, ItemCount, bytesWritten ?? BytesWritten,
+        new EmailStorePstWriteReport(destinationPath, FolderCount, checked((int)ItemsWritten), bytesWritten ?? BytesWritten,
             WriterDiagnostics, DiagnosticsTruncated);
 
     /// <summary>True when the write approximated, omitted, or failed to preserve source content.</summary>

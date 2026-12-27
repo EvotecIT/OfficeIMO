@@ -92,11 +92,11 @@ public sealed class XxHash64 {
             hash += _length;
             int index = 0;
             for (; index + 8 <= _pendingLength; index += 8) {
-                hash ^= Round(0, Read64(_pending, index));
+                hash ^= Round(0, ArchiveLittleEndian.Read64(_pending, index));
                 hash = RotateLeft(hash, 27) * Prime1 + Prime4;
             }
             if (index + 4 <= _pendingLength) {
-                hash ^= Read32(_pending, index) * Prime1;
+                hash ^= ArchiveLittleEndian.Read32(_pending, index) * Prime1;
                 hash = RotateLeft(hash, 23) * Prime2 + Prime3;
                 index += 4;
             }
@@ -127,10 +127,4 @@ public sealed class XxHash64 {
         unchecked((hash ^ Round(0, accumulator)) * Prime1 + Prime4);
 
     private static ulong RotateLeft(ulong value, int count) => (value << count) | (value >> (64 - count));
-
-    private static ulong Read64(byte[] data, int offset) =>
-        Read32(data, offset) | Read32(data, offset + 4) << 32;
-
-    private static ulong Read32(byte[] data, int offset) =>
-        (uint)(data[offset] | data[offset + 1] << 8 | data[offset + 2] << 16 | data[offset + 3] << 24);
 }

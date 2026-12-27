@@ -106551,7 +106551,7 @@ differently. Accounts, saved passwords and everything else are never read. The b
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.BrowserData.BrowserSettingsInfo</maml:name>
+          <maml:name>OfficeIMO.BrowserData.BrowserSettings</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>

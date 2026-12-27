@@ -69,6 +69,9 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public ExcelChartStylePreset? DefaultChartStylePreset { get; set; }
 
+        /// <summary>Page details of the file this workbook was converted from.</summary>
+        internal ExcelSourceLayout? SourceLayout { get; set; }
+
         /// <summary>
         /// Execution policy for controlling parallel vs sequential operations.
         /// </summary>

@@ -78,8 +78,8 @@ internal static class PstPropertyContextWriter {
                     if (objectReferences != null && objectReferences.TryGetValue(
                         property.PropertyId, out PstWriterObjectReference? reference)) {
                         var descriptor = new byte[8];
-                        PstBinary.WriteUInt32(descriptor, 0, reference.Nid);
-                        PstBinary.WriteUInt32(descriptor, 4, checked((uint)Math.Min(reference.Size, uint.MaxValue)));
+                        EmailBinary.WriteUInt32(descriptor, 0, reference.Nid);
+                        EmailBinary.WriteUInt32(descriptor, 4, checked((uint)Math.Min(reference.Size, uint.MaxValue)));
                         candidates.Add(new EncodedProperty(property.PropertyId,
                             property.PropertyType, descriptor, isObjectDescriptor: true));
                     } else {
@@ -165,9 +165,9 @@ internal static class PstPropertyContextWriter {
             else if (candidate.UseSubnode) rawValue = candidate.SubnodeNid;
             else rawValue = heap.Add(candidate.Bytes);
             int recordOffset = index * 8;
-            PstBinary.WriteUInt16(records, recordOffset, candidate.PropertyId);
-            PstBinary.WriteUInt16(records, recordOffset + 2, (ushort)candidate.PropertyType);
-            PstBinary.WriteUInt32(records, recordOffset + 4, rawValue);
+            EmailBinary.WriteUInt16(records, recordOffset, candidate.PropertyId);
+            EmailBinary.WriteUInt16(records, recordOffset + 2, (ushort)candidate.PropertyType);
+            EmailBinary.WriteUInt32(records, recordOffset + 4, rawValue);
         }
         PstWriterBth.Complete(heap, bthHeader, 2, 6, records);
         return heap;

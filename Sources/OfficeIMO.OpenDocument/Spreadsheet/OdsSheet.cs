@@ -36,8 +36,20 @@ public sealed partial class OdsSheet {
 
     /// <summary>Whether the sheet is hidden.</summary>
     public bool Hidden {
-        get => (string?)Element.Attribute(OdfNamespaces.Table + "visibility") == "collapse";
-        set { Element.SetAttributeValue(OdfNamespaces.Table + "visibility", value ? "collapse" : null); Dirty(); }
+        get {
+            // Earlier versions wrote the row and column attribute on the sheet itself, which other applications ignore.
+            if ((string?)Element.Attribute(OdfNamespaces.Table + "visibility") == "collapse") return true;
+            string? styleName = (string?)Element.Attribute(OdfNamespaces.Table + "style-name");
+            return styleName != null && _document.Styles.HidesTable(_document.Styles.FindInPart(OdfStyleFamily.Table, styleName, "content.xml"));
+        }
+        set {
+            Element.SetAttributeValue(OdfNamespaces.Table + "visibility", null);
+            if (value != Hidden) {
+                _document.Styles.EnsureAutomaticStyle(Element, OdfNamespaces.Table + "style-name", OdfStyleFamily.Table, "ofTable")
+                    .SetProperty(OdfNamespaces.Style + "table-properties", OdfNamespaces.Table + "display", value ? "false" : "true");
+            }
+            Dirty();
+        }
     }
 
     /// <summary>Embedded charts whose chart content can be read safely from this package.</summary>

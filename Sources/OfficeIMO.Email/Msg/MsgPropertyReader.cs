@@ -17,7 +17,7 @@ internal static class MsgPropertyReader {
     internal static List<MapiProperty> Read(OfficeCompoundFile compound, string prefix, MsgPropertyStreamKind kind,
         MsgNamedPropertyMap names, MsgParserState state, MapiStringEncodingContext? inheritedEncoding,
         out MapiStringEncodingContext encoding, bool discardsAttachmentData = false) {
-        string propertyPath = MsgBinary.CombinePath(prefix, "__properties_version1.0");
+        string propertyPath = EmailBinary.CombinePath(prefix, "__properties_version1.0");
         var result = new List<MapiProperty>();
         if (!compound.Streams.TryGetValue(propertyPath, out byte[]? propertyStream)) {
             state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_PROPERTIES_MISSING",
@@ -48,12 +48,12 @@ internal static class MsgPropertyReader {
         int count = remainder / 16;
         // A tag names one stream, so a stream that repeats a tag would decode the same bytes again for each 16-byte entry.
         Dictionary<uint, (object? Value, byte[]? Raw)>? decoded = null;
-        result.Capacity = Math.Min(count, state.Options.MaxMapiPropertyCount);
+        result.Capacity = Math.Min(count, state.Options.MaxMapiProperties);
         for (int index = 0; index < count; index++) {
             state.ThrowIfCancellationRequested();
             int offset = headerLength + index * 16;
-            uint tag = MsgBinary.ReadUInt32(propertyStream, offset);
-            uint flags = MsgBinary.ReadUInt32(propertyStream, offset + 4);
+            uint tag = EmailBinary.ReadUInt32(propertyStream, offset);
+            uint flags = EmailBinary.ReadUInt32(propertyStream, offset + 4);
             ushort propertyId = unchecked((ushort)(tag >> 16));
             MapiPropertyType type = (MapiPropertyType)unchecked((ushort)tag);
             // Fixed values are stored in the property stream; only the others have a stream of their own to name.
@@ -85,7 +85,7 @@ internal static class MsgPropertyReader {
                             OfficeDiagnosticSeverity.Warning, valuePath, OfficeConversionLossKind.Omission));
                     }
                 } else {
-                    raw = MsgBinary.Slice(propertyStream, offset + 8, 8);
+                    raw = EmailBinary.Slice(propertyStream, offset + 8, 8);
                     value = DecodeScalar(type, raw, encoding, state, propertyPath);
                 }
             } catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is OverflowException) {
@@ -109,7 +109,7 @@ internal static class MsgPropertyReader {
             ? string.Create(CultureInfo.InvariantCulture, stackalloc char[32], $"__substg1.0_{tag:X8}")
             : string.Create(CultureInfo.InvariantCulture, stackalloc char[128], $"{prefix}/__substg1.0_{tag:X8}");
 #else
-        return MsgBinary.CombinePath(prefix, string.Concat("__substg1.0_", tag.ToString("X8", CultureInfo.InvariantCulture)));
+        return EmailBinary.CombinePath(prefix, string.Concat("__substg1.0_", tag.ToString("X8", CultureInfo.InvariantCulture)));
 #endif
     }
 
@@ -120,7 +120,7 @@ internal static class MsgPropertyReader {
         for (int index = value.Length - terminatorLength; index < value.Length; index++) {
             if (value[index] != 0) return value;
         }
-        return MsgBinary.Slice(value, 0, value.Length - terminatorLength);
+        return EmailBinary.Slice(value, 0, value.Length - terminatorLength);
     }
 
     private static object? DecodeScalar(MapiPropertyType type, byte[] bytes, MapiStringEncodingContext encoding,
@@ -130,30 +130,30 @@ internal static class MsgPropertyReader {
             case MapiPropertyType.Null:
                 return null;
             case MapiPropertyType.Integer16:
-                return MsgBinary.ReadInt16(bytes, 0);
+                return EmailBinary.ReadInt16(bytes, 0);
             case MapiPropertyType.Integer32:
             case MapiPropertyType.ErrorCode:
-                return MsgBinary.ReadInt32(bytes, 0);
+                return EmailBinary.ReadInt32(bytes, 0);
             case MapiPropertyType.Floating32:
-                return MsgBinary.ReadSingle(bytes, 0);
+                return EmailBinary.ReadSingle(bytes, 0);
             case MapiPropertyType.Floating64:
-                return MsgBinary.ReadDouble(bytes, 0);
+                return EmailBinary.ReadDouble(bytes, 0);
             case MapiPropertyType.Currency:
-                return MsgBinary.ReadInt64(bytes, 0) / 10000m;
+                return EmailBinary.ReadInt64(bytes, 0) / 10000m;
             case MapiPropertyType.FloatingTime:
-                return DateTime.FromOADate(MsgBinary.ReadDouble(bytes, 0));
+                return DateTime.FromOADate(EmailBinary.ReadDouble(bytes, 0));
             case MapiPropertyType.Boolean:
-                return MsgBinary.ReadUInt16(bytes, 0) != 0;
+                return EmailBinary.ReadUInt16(bytes, 0) != 0;
             case MapiPropertyType.Integer64:
-                return MsgBinary.ReadInt64(bytes, 0);
+                return EmailBinary.ReadInt64(bytes, 0);
             case MapiPropertyType.String8:
                 return encoding.Decode(bytes, state.Diagnostics, location).TrimEnd('\0');
             case MapiPropertyType.Unicode:
-                return MsgBinary.ReadUnicode(bytes);
+                return EmailBinary.ReadUnicode(bytes);
             case MapiPropertyType.Time:
-                return DecodeFileTime(MsgBinary.ReadInt64(bytes, 0));
+                return DecodeFileTime(EmailBinary.ReadInt64(bytes, 0));
             case MapiPropertyType.Guid:
-                return bytes.Length < 16 ? throw new InvalidDataException("A GUID property is shorter than 16 bytes.") : new Guid(MsgBinary.Slice(bytes, 0, 16));
+                return bytes.Length < 16 ? throw new InvalidDataException("A GUID property is shorter than 16 bytes.") : new Guid(EmailBinary.Slice(bytes, 0, 16));
             case MapiPropertyType.Binary:
                 return (byte[])bytes.Clone();
             default:
@@ -174,7 +174,7 @@ internal static class MsgPropertyReader {
                 type == MapiPropertyType.MultipleUnicode ? MapiPropertyType.Unicode : MapiPropertyType.String8;
             for (int index = 0; index < count; index++) {
                 state.ThrowIfCancellationRequested();
-                uint declaredLength = MsgBinary.ReadUInt32(lengthOrValueStream, index * entrySize);
+                uint declaredLength = EmailBinary.ReadUInt32(lengthOrValueStream, index * entrySize);
                 string itemPath = string.Concat(location, "-", index.ToString("X8", CultureInfo.InvariantCulture));
                 if (!compound.Streams.TryGetValue(itemPath, out byte[]? itemBytes)) {
                     if (missing++ == 0) firstMissing = itemPath;
@@ -210,7 +210,7 @@ internal static class MsgPropertyReader {
         var fixedValues = new object[lengthOrValueStream.Length / itemSize];
         for (int index = 0; index < fixedValues.Length; index++) {
             state.ThrowIfCancellationRequested();
-            fixedValues[index] = DecodeScalar(itemType, MsgBinary.Slice(lengthOrValueStream, index * itemSize, itemSize),
+            fixedValues[index] = DecodeScalar(itemType, EmailBinary.Slice(lengthOrValueStream, index * itemSize, itemSize),
                 encoding, state, location) ?? 0;
         }
         return fixedValues;

@@ -84,9 +84,9 @@ internal sealed class MimeParserState {
     internal bool TryGetLookahead(byte[] data, int bodyOffset, int bodyCount, out MimeParser.PreferredBodyKind kind) {
         ThrowIfCancellationRequested();
         if (_lookaheadEntities.TryGetValue((data, bodyOffset, bodyCount), out kind)) return true;
-        if (_lookaheadEntities.Count >= Options.MaxPartCount) {
-            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxPartCount),
-                _lookaheadEntities.Count + 1, Options.MaxPartCount);
+        if (_lookaheadEntities.Count >= Options.MaxParts) {
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxParts),
+                _lookaheadEntities.Count + 1, Options.MaxParts);
         }
         // Reserved now, so the entities inside it count on top of it.
         _lookaheadEntities.Add((data, bodyOffset, bodyCount), MimeParser.PreferredBodyKind.None);
@@ -105,11 +105,6 @@ internal sealed class MimeParserState {
     internal void CountAttachmentBytes(long length) {
         Budget.CountAttachmentBytes(length);
         TotalAttachmentBytes = checked(TotalAttachmentBytes + length);
-    }
-
-    internal void EnsureAttachmentWithinLimits(long length) {
-        ThrowIfCancellationRequested();
-        Budget.EnsureAttachmentBytes(length);
     }
 
     /// <summary>Whether a diagnostic added after the first <paramref name="start"/> matches.</summary>

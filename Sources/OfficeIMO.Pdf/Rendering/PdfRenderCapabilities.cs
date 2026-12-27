@@ -131,6 +131,7 @@ internal static class PdfRenderCapabilities {
             (diagnostic.Code != FontSubstitutionId || !diagnostic.IsStandardFontSubstitution));
 
     internal const string TextClippingId = "render.text.clip-simplified";
+    internal const string UnresolvedGlyphId = "render.text.glyph-unresolved";
     internal const string UnknownOperatorId = "render.operator.unsupported";
     internal const string RenderingIntentId = "render.operator.rendering-intent";
     internal const string FlatnessId = "render.operator.flatness-simplified";
@@ -187,6 +188,7 @@ internal static class PdfRenderCapabilities {
             Entry(ColorSpaceId, "color", "Unsupported or malformed content-paint color space", PdfRenderSupportLevel.Unsupported, "The selected content-paint color space cannot be projected within the managed renderer's bounded color contract."),
             Entry("render.text.outline-stroke", "text", "Solid and dashed glyph-outline strokes", PdfRenderSupportLevel.Simplified, "Text rendering modes 1, 2, 5 and 6 retain glyph-outline stroke colors, widths, dash arrays and phase. Widths and dash distances use scalar CTM normalization; non-uniform affine text-stroke geometry remains approximate."),
             Entry("render.text.clip", "text", "Text clipping rendering modes 4 to 7", PdfRenderSupportLevel.Supported, "The glyph outlines of a text object clip later paths, images, shadings, forms and text until the graphics state is restored."),
+            Entry(UnresolvedGlyphId, "text", "Characters of a font that is not embedded and names no Unicode value for them", PdfRenderSupportLevel.Unsupported, "Neither an embedded font nor a Unicode value says what these characters look like, so they are left out and the text around them keeps its place."),
             Entry(TextClippingId, "text", "Text clipping without usable glyph outlines", PdfRenderSupportLevel.Simplified, "Paint is clipped to the frames of the clipping text, not to its glyph shapes, because the runs have no usable font outline or the page exceeds the clip path limit."),
             Entry("render.content.path", "operator", "Path construction, painting, clipping, and graphics-state operators", PdfRenderSupportLevel.Supported, "Core path and graphics-state operators are projected."),
             Entry(FlatnessId, "operator", "i flatness operator", PdfRenderSupportLevel.Simplified, "The flatness value is accepted but the shared Drawing renderer selects its own curve tolerance."),

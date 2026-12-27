@@ -27,7 +27,7 @@ public sealed class PstReaderTests {
         Assert.Equal(EmailStoreFormat.Pst, result.Store.Format);
         Assert.Equal("Test Store", result.Store.DisplayName);
         Assert.Equal(2, result.Store.Folders.Count);
-        EmailStoreFolder root = Assert.Single(result.Store.RootFolders);
+        EmailStoreFolder root = Assert.Single(result.Store.Folders, folder => folder.ParentId == null);
         Assert.Equal("Root", root.Name);
         Assert.Equal(EmailStoreSpecialFolderKind.Root, root.SpecialFolderKind);
         Assert.Equal(EmailStoreFolderClassificationSource.SourceIdentifier, root.ClassificationSource);

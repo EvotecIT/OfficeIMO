@@ -186,6 +186,12 @@ namespace OfficeIMO.Visio {
                 ?.Attribute("V")?.Value);
         }
 
+        /// <summary>Reads a flip cell of the connector, or the one of its master when the connector leaves it out.</summary>
+        private static bool IsFlipped(XElement connectorElement, string cellName, VisioShape? master) =>
+            connectorElement.Elements().Any(child => child.Name.LocalName == "Cell" && (string?)child.Attribute("N") == cellName)
+                ? TryGetTruthyCellValue(connectorElement, cellName)
+                : TryParseTruthyCellValue((string?)master?.PreservedCellElements.FirstOrDefault(cell => (string?)cell.Attribute("N") == cellName)?.Attribute("V"));
+
         private static bool TryGetTruthyCellValue(XElement element, string cellName) {
             string? value = element.Elements()
                 .FirstOrDefault(child => string.Equals(child.Name.LocalName, "Cell", StringComparison.OrdinalIgnoreCase) &&

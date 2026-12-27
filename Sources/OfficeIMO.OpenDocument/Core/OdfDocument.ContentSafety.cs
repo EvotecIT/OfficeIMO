@@ -214,6 +214,10 @@ public abstract partial class OdfDocument {
             }
             ApplyOdfElementState(document, element, state);
             foreach (OdfStyle style in ResolveOdfElementStyles(document, element)) {
+                if (document.Styles.HidesTable(style)) {
+                    state.HiddenEvidence = "An owning OpenDocument sheet or table has a style with table:display='false'.";
+                    state.HiddenContainer = true;
+                }
                 foreach (OdfStyle candidate in document.Styles.Resolve(style).Reverse()) ApplyOdfStyleState(candidate, state);
             }
         }

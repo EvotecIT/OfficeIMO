@@ -211,6 +211,8 @@ public sealed class EmailMailboxTests {
     [InlineData("Thu Mar 12 10:00:00 EST 2026", "2026-03-12T15:00:00Z")]
     [InlineData("Thu Mar 12 10:00:00 2026 +0100", "2026-03-12T09:00:00Z")]
     [InlineData("Mon Mar  2 10:00:00 +0100 2026 remote from host", "2026-03-02T09:00:00Z")]
+    [InlineData("Mon Mar  2 10:00:00 GMT +0100 2026", "2026-03-02T09:00:00Z")]
+    [InlineData("Mon Mar  2 10:00:00 GMT DST 2026", "2026-03-02T10:00:00Z")]
     [InlineData("2026-03-02T10:00:00+01:00", "2026-03-02T09:00:00Z")]
     [InlineData("2026-03-02 10:00 +01:00", "2026-03-02T09:00:00Z")]
     // Only one of the numbers can be the month.
@@ -234,7 +236,11 @@ public sealed class EmailMailboxTests {
     [InlineData("2 Mar 2026 +01:00")]
     // Either the second of March or the third of February.
     [InlineData("02/03/2026 10:00")]
-    public void AnEnvelopeDateWithMissingPartsStaysUnknown(string date) {
+    // A sentence that has a date.
+    [InlineData("Mon Mar  2 10:00:00 2026 UTC was the deadline")]
+    [InlineData("and Bob, 2 Mar 2026 10:00:00")]
+    [InlineData("since 2 Mar 2026 10:00:00")]
+    public void AnEnvelopeDateWithMissingPartsOrOtherTextStaysUnknown(string date) {
         byte[] source = Encoding.ASCII.GetBytes("From a@example.com " + date + "\nSubject: A\n\nA\n");
 
         EmailMailboxEntry entry = Assert.Single(new EmailMailboxReader().Read(source).Mailbox.Messages);
@@ -452,6 +458,24 @@ public sealed class EmailMailboxTests {
         Assert.All(new[] { result.Mailbox.Messages[0], streamed[0].Entry }, entry =>
             Assert.Contains("\n" + separatorLine + "\nend", entry.Document.Body.Text!.Replace("\r\n", "\n"), StringComparison.Ordinal));
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MBOX_CONTENT_LENGTH_INVALID");
+    }
+
+    [Theory]
+    [InlineData(MboxVariant.Mboxcl)]
+    [InlineData(MboxVariant.Mboxcl2)]
+    public void AStoredMessageReadUnderRaisedHeaderLimitsCanDeclareItsLength(MboxVariant variant) {
+        // More fields, and more bytes, than the default limits accept.
+        string fields = string.Concat(Enumerable.Range(0, EmailLoadOptions.Defaults.MaxHeaders + 1).Select(index => "X-" + index + ": a\n")) +
+            "X-Long: " + new string('a', EmailLoadOptions.Defaults.MaxHeaderBytes) + "\n";
+        var load = new EmailLoadOptions { PreserveRawSource = true, MaxHeaderBytes = int.MaxValue, MaxHeaders = int.MaxValue };
+        var mailbox = EmailMailbox.Create();
+        mailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Load(Encoding.ASCII.GetBytes("Subject: A\n" + fields + "\ntext\n"), load)));
+
+        byte[] bytes = new EmailMailboxWriter(new EmailMailboxSaveOptions {
+            MboxVariant = variant, MessageOptions = new EmailSaveOptions { PreserveRawSource = true }
+        }).ToBytes(mailbox);
+
+        Assert.EndsWith(fields + "Content-Length: 5\n\ntext\n\n", Encoding.ASCII.GetString(bytes), StringComparison.Ordinal);
     }
 
     [Theory]

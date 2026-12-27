@@ -420,13 +420,38 @@ public static partial class WordOdtConverterExtensions {
     private static void CountOdtNoteConfigurationLoss(OdtDocument source, NoteMappingStats notes) {
         System.Xml.Linq.XNamespace text = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
         System.Xml.Linq.XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
+        var classes = new HashSet<string>(source.TextBody.Descendants(text + "note").Select(note => (string?)note.Attribute(text + "note-class") ?? "footnote"));
         foreach (string part in new[] { "styles.xml", "content.xml" }) {
             if (!source.Package.ContainsEntry(part)) continue;
             System.Xml.Linq.XDocument document = source.Package.GetXml(part);
-            notes.UnsupportedOdtNoteConfigurations += document.Descendants(text + "notes-configuration").Count();
-            notes.UnsupportedOdtNoteConfigurations += document.Descendants(style + "footnote-sep").Count();
+            // Writer and Word write their defaults into every document. Only what notes really show differently is lost.
+            notes.UnsupportedOdtNoteConfigurations += document.Descendants(text + "notes-configuration").Count(settings =>
+                classes.Contains((string?)settings.Attribute(text + "note-class") ?? "footnote") && !IsUsualNoteConfiguration(settings));
+            if (classes.Contains("footnote")) notes.UnsupportedOdtNoteConfigurations += document.Descendants(style + "footnote-sep").Count(separator =>
+                !Is(separator, style + "line-style", "solid") || !Is(separator, style + "adjustment", "left") ||
+                !Is(separator, style + "rel-width", "25%", "33%") || !Is(separator, style + "color", "#000000") ||
+                !IsAbout(separator, style + "width", 0.5D) || !IsAbout(separator, style + "distance-before-sep", 2.85D) || !IsAbout(separator, style + "distance-after-sep", 2.85D));
         }
     }
+
+    private static bool IsUsualNoteConfiguration(System.Xml.Linq.XElement settings) {
+        System.Xml.Linq.XNamespace text = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
+        System.Xml.Linq.XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
+        bool endnotes = (string?)settings.Attribute(text + "note-class") == "endnote";
+        return Is(settings, style + "num-format", endnotes ? "i" : "1") && Is(settings, text + "start-value", "0") &&
+            Is(settings, text + "start-numbering-at", "document") && Is(settings, text + "footnotes-position", endnotes ? "document" : "page") &&
+            Is(settings, style + "num-prefix", string.Empty) && Is(settings, style + "num-suffix", string.Empty) && !settings.HasElements &&
+            // The style of a note's text is not checked here, since every paragraph of a note names its own.
+            Is(settings, text + "citation-style-name", "Footnote_20_Symbol", "Endnote_20_Symbol", "FootnoteReference", "EndnoteReference") &&
+            Is(settings, text + "citation-body-style-name", "Footnote_20_anchor", "Endnote_20_anchor", "FootnoteReference", "EndnoteReference") &&
+            Is(settings, text + "master-page-name", "Footnote", "Endnote");
+    }
+
+    private static bool IsAbout(System.Xml.Linq.XElement element, System.Xml.Linq.XName attribute, double points) =>
+        (string?)element.Attribute(attribute) is not { } value || OfficeLength.TryParse(value, out OfficeLength length) && Math.Abs(length.ToPoints() - points) <= 0.1D;
+
+    private static bool Is(System.Xml.Linq.XElement element, System.Xml.Linq.XName attribute, params string[] usual) =>
+        (string?)element.Attribute(attribute) is not { } value || usual.Contains(value);
 
     private static bool HasCustomizedDefaultWordNoteStyle(NoteMappingStats notes, string styleId) {
         if (!notes.WordStylesById.TryGetValue(styleId, out OfficeXmlNode style)) return false;

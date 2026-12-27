@@ -59,7 +59,8 @@ internal readonly struct VisioNativeShapeTransform {
         ICollection<OfficeDiagnostic>? diagnostics, string? source) {
         XElement? Find(VisioShape owner) => owner.PreservedCellElements.FirstOrDefault(cell => (string?)cell.Attribute("N") == name);
         XElement? cell = Find(shape);
-        if (cell == null || (string?)cell.Attribute("F") == "Inh")
+        // A cached value, also one marked as inherited, is what Visio last evaluated for this shape.
+        if (cell == null || (string?)cell.Attribute("F") == "Inh" && !VisioShapeGeometry.TryParseLiteralWithoutShape((string?)cell.Attribute("V"), out _))
             cell = (shape.MasterShape ?? shape.Master?.Shape) is VisioShape master ? Find(master) ?? cell : cell;
         if (cell == null) return false;
         string? formula = (string?)cell.Attribute("F");

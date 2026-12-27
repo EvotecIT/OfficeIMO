@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Globalization;
 using OfficeIMO.Internal;
 
@@ -5,7 +6,7 @@ namespace OfficeIMO.Archives;
 
 /// <summary>A sequential byte view of already ordered split volumes: byte slices of one archive, or the parts of a 7z
 /// volume set. Snapshotting owns any seekable backing.</summary>
-internal sealed class ArchiveVolumeStream : Stream {
+internal sealed class ArchiveVolumeStream : OfficeForwardReadStream {
     private const int MaximumVolumes = 999;
     private readonly IEnumerator<Stream> _volumes;
     private readonly bool _ownsVolumes;
@@ -90,10 +91,6 @@ internal sealed class ArchiveVolumeStream : Stream {
     }
 
     public override bool CanRead => !_disposed;
-    public override bool CanSeek => false;
-    public override bool CanWrite => false;
-    public override long Length => throw new NotSupportedException();
-    public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
 
     public override int Read(byte[] buffer, int offset, int count) {
         if (_disposed) throw new ObjectDisposedException(nameof(ArchiveVolumeStream));
@@ -130,9 +127,4 @@ internal sealed class ArchiveVolumeStream : Stream {
         }
         base.Dispose(disposing);
     }
-
-    public override void Flush() { }
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-    public override void SetLength(long value) => throw new NotSupportedException();
-    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 }

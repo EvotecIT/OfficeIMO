@@ -17,25 +17,25 @@ internal sealed class DbxIndexedRecord {
     internal uint? ReadUInt32(byte property, CancellationToken cancellationToken) {
         int entry = Find(property);
         if (entry < 0) return null;
-        uint value = DbxDatabase.UInt32(_table, entry) >> 8;
+        uint value = EmailBinary.ReadUInt32(_table, entry) >> 8;
         if ((_table[entry] & 0x80) != 0) return value;
         if (EndOfValue(value) - value < 4)
             throw DbxDatabase.Invalid("An indexed integer extends beyond its value.");
         var bytes = new byte[4];
         _database.ReadAt(_dataOffset + value, bytes, 0, bytes.Length, cancellationToken);
-        return DbxDatabase.UInt32(bytes, 0);
+        return EmailBinary.ReadUInt32(bytes, 0);
     }
 
     internal ulong? ReadUInt64(byte property, CancellationToken cancellationToken) {
         int entry = Find(property);
         if (entry < 0) return null;
-        uint value = DbxDatabase.UInt32(_table, entry) >> 8;
+        uint value = EmailBinary.ReadUInt32(_table, entry) >> 8;
         if ((_table[entry] & 0x80) != 0) return value;
         if (EndOfValue(value) - value < 8)
             throw DbxDatabase.Invalid("An indexed 64-bit integer extends beyond its value.");
         var bytes = new byte[8];
         _database.ReadAt(_dataOffset + value, bytes, 0, bytes.Length, cancellationToken);
-        return DbxDatabase.UInt32(bytes, 0) | (ulong)DbxDatabase.UInt32(bytes, 4) << 32;
+        return EmailBinary.ReadUInt32(bytes, 0) | (ulong)EmailBinary.ReadUInt32(bytes, 4) << 32;
     }
 
     internal string? ReadString(byte property, CancellationToken cancellationToken,
@@ -44,7 +44,7 @@ internal sealed class DbxIndexedRecord {
         if (entry < 0) return null;
         if ((_table[entry] & 0x80) != 0)
             throw DbxDatabase.Invalid("An indexed string does not reference its data area.");
-        uint value = DbxDatabase.UInt32(_table, entry) >> 8;
+        uint value = EmailBinary.ReadUInt32(_table, entry) >> 8;
         long length = EndOfValue(value) - value;
         if (length <= 0) throw DbxDatabase.Invalid("An indexed string starts outside its data area.");
         // Catalog names retain their 4096-byte profile; message strings share the MIME decoded-byte budget.
@@ -94,7 +94,7 @@ internal sealed class DbxIndexedRecord {
         long end = _dataLength;
         for (int entry = 0; entry < _table.Length; entry += 4) {
             if ((_table[entry] & 0x80) != 0) continue;
-            uint next = DbxDatabase.UInt32(_table, entry) >> 8;
+            uint next = EmailBinary.ReadUInt32(_table, entry) >> 8;
             if (next > start && next < end) end = next;
         }
         return end;

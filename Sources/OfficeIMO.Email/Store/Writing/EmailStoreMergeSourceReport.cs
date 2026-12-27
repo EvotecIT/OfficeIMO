@@ -8,10 +8,10 @@ public sealed class EmailStoreMergeSourceReport {
         SourcePath = sourcePath;
         Format = format;
         FolderCount = folderCount;
-        InspectedItems = inspectedItems;
-        WrittenItems = writtenItems;
+        ItemsScanned = inspectedItems;
+        ItemsWritten = writtenItems;
         DuplicateItems = duplicateItems;
-        SkippedItems = skippedItems;
+        ItemsSkipped = skippedItems;
         RetryCount = retryCount;
         Completed = completed;
         WasTruncated = wasTruncated;
@@ -24,13 +24,13 @@ public sealed class EmailStoreMergeSourceReport {
     /// <summary>Source folders considered.</summary>
     public int FolderCount { get; }
     /// <summary>Items inspected.</summary>
-    public int InspectedItems { get; }
+    public int ItemsScanned { get; }
     /// <summary>Items written.</summary>
-    public int WrittenItems { get; }
+    public int ItemsWritten { get; }
     /// <summary>Semantic duplicates omitted.</summary>
     public int DuplicateItems { get; }
     /// <summary>Items skipped.</summary>
-    public int SkippedItems { get; }
+    public int ItemsSkipped { get; }
     /// <summary>Transient I/O retries consumed.</summary>
     public int RetryCount { get; }
     /// <summary>Whether enumeration reached the end of this source without a source-level error.</summary>

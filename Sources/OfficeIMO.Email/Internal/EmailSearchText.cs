@@ -1,6 +1,7 @@
-namespace OfficeIMO.Email.AddressBook;
+namespace OfficeIMO.Email;
 
-internal static class OabSearchText {
+/// <summary>Folds text into the single line that searches compare and shows a match in its surroundings.</summary>
+internal static class EmailSearchText {
     internal static string Normalize(string? value, int maximumCharacters) {
         if (string.IsNullOrEmpty(value) || maximumCharacters <= 0) return string.Empty;
         if (value!.Length <= maximumCharacters && IsNormalized(value)) return value;

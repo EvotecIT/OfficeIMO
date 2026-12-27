@@ -50,18 +50,18 @@ public sealed class StoreMigrationResumeMatrixTests {
             Assert.True(report.WasResumed);
             Assert.Equal(format, report.SourceFormat);
             Assert.Equal(format, report.SourceIdentity.Format);
-            Assert.True(report.ConvertedItems >= 1);
-            Assert.Equal(0, report.SkippedItems);
+            Assert.True(report.ItemsWritten >= 1);
+            Assert.Equal(0, report.ItemsSkipped);
             EmailStorePstVerificationReport verification = Assert.IsType<EmailStorePstVerificationReport>(
                 report.Verification);
-            Assert.Equal(report.ConvertedItems, verification.AttemptedItems);
+            Assert.Equal(report.ItemsWritten, verification.AttemptedItems);
             Assert.Equal(verification.AttemptedItems,
                 verification.MatchedItems + verification.MismatchedItems + verification.FailedItems);
             if (!verification.IsSuccessful) Assert.NotEmpty(verification.Issues);
             Assert.False(File.Exists(checkpoint));
             Assert.False(File.Exists(checkpoint + ".verify-map"));
             using EmailStore result = EmailStore.Open(destination);
-            Assert.Equal(report.ConvertedItems, result.EnumerateItems().Count());
+            Assert.Equal(report.ItemsWritten, result.EnumerateItems().Count());
         } finally {
             if (File.Exists(checkpoint)) {
                 EmailStorePstWriter.DeleteCheckpoint(checkpoint);

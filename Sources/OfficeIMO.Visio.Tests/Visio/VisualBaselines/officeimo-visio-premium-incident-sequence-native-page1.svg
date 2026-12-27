@@ -128,7 +128,7 @@
       <path d="M 138.72 805.44 C 138.72 804.38 137.86 803.52 136.8 803.52 C 135.74 803.52 134.88 804.38 134.88 805.44 C 134.88 806.5 135.74 807.36 136.8 807.36 C 137.86 807.36 138.72 806.5 138.72 805.44 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
     </g>
     <g data-visio-shape-id="recovery-fragment" data-visio-nameu="Rectangle">
-      <path d="M 76.8 753.638 L 1329.6 753.638 L 1329.6 361.882 L 76.8 361.882 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-dasharray="7.68 3.84" />
+      <path d="M 76.8 753.638 L 1329.6 753.638 L 1329.6 361.882 L 76.8 361.882 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-dasharray="15.36 7.68" />
     </g>
     <g data-visio-shape-id="recovery-fragment-label" data-visio-nameu="Text Box">
       <path d="M 152.16 394.522 L 278.88 394.522 L 278.88 365.722 L 152.16 365.722 Z" data-officeimo-preserved-geometry="true" fill="#111827" stroke="none" />
@@ -164,39 +164,39 @@
       </text>
     </g>
     <g data-visio-connector-id="support-lifeline">
-      <path d="M 136.8 208.32 L 136.8 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5.76 2.88" />
+      <path d="M 136.8 208.32 L 136.8 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10.08 7.2" />
     </g>
     <g data-visio-connector-id="monitor-lifeline">
-      <path d="M 420 208.32 L 420 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5.76 2.88" />
+      <path d="M 420 208.32 L 420 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10.08 7.2" />
     </g>
     <g data-visio-connector-id="api-lifeline">
-      <path d="M 703.2 208.32 L 703.2 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5.76 2.88" />
+      <path d="M 703.2 208.32 L 703.2 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10.08 7.2" />
     </g>
     <g data-visio-connector-id="queue-lifeline">
-      <path d="M 986.4 208.32 L 986.4 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5.76 2.88" />
+      <path d="M 986.4 208.32 L 986.4 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10.08 7.2" />
     </g>
     <g data-visio-connector-id="ledger-lifeline">
-      <path d="M 1269.6 208.32 L 1269.6 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5.76 2.88" />
+      <path d="M 1269.6 208.32 L 1269.6 840" fill="none" stroke="#93C5FD" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10.08 7.2" />
     </g>
     <g data-visio-connector-id="alert">
-      <path d="M 418.08 273.6 L 138.72 273.6" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 138.72 273.6 L 145.928 270.129 L 145.928 277.071 Z" fill="#93C5FD" stroke="none" />
+      <path d="M 418.08 273.6 L 154.56 273.6" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 138.72 273.6 L 154.56 278.88 L 154.56 268.32 Z" fill="#93C5FD" stroke="none" />
       <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="222.48" y="249.04" width="111.84" height="18.4" fill="#FFFFFF" />
       <text x="278.4" y="257.04" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="278.4" dy="0">Alert: timeout spike</tspan>
       </text>
     </g>
     <g data-visio-connector-id="check">
-      <path d="M 138.72 344.64 L 701.28 344.64" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 701.28 344.64 L 694.072 348.111 L 694.072 341.169 Z" fill="#93C5FD" stroke="none" />
+      <path d="M 138.72 344.64 L 685.44 344.64" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 701.28 344.64 L 685.44 339.36 L 685.44 349.92 Z" fill="#93C5FD" stroke="none" />
       <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="239.52" y="320.08" width="77.76" height="18.4" fill="#FFFFFF" />
       <text x="278.4" y="328.08" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="278.4" dy="0">Check health</tspan>
       </text>
     </g>
     <g data-visio-connector-id="message-3">
-      <path d="M 701.28 415.68 L 138.72 415.68" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7.68 3.84" />
-      <path data-officeimo-connector-arrow="end" d="M 138.72 415.68 L 145.928 412.209 L 145.928 419.151 Z" fill="#D8B4FE" stroke="none" />
+      <path d="M 701.28 415.68 L 138.72 415.68" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="13.44 9.6" />
+      <path data-officeimo-connector-arrow="end" d="M 144 420.96 L 138.72 415.68 L 144 410.4" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
       <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="512.82" y="391.12" width="97.56" height="18.4" fill="#FFFFFF" />
       <text x="561.6" y="399.12" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="561.6" dy="0">Gateway latency</tspan>
@@ -204,23 +204,23 @@
     </g>
     <g data-visio-connector-id="pause">
       <path d="M 138.72 486.72 L 984.48 486.72" fill="none" stroke="#5EEAD4" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 984.48 486.72 L 977.272 490.191 L 977.272 483.249 Z" fill="#5EEAD4" stroke="none" />
+      <path data-officeimo-connector-arrow="end" d="M 979.2 481.44 L 984.48 486.72 L 979.2 492" fill="none" stroke="#5EEAD4" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
       <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="522.66" y="462.16" width="77.88" height="18.4" fill="#FFFFFF" />
       <text x="561.6" y="470.16" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="561.6" dy="0">Pause retries</tspan>
       </text>
     </g>
     <g data-visio-connector-id="verify">
-      <path d="M 705.12 557.76 L 1267.68 557.76" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 1267.68 557.76 L 1260.472 561.231 L 1260.472 554.289 Z" fill="#93C5FD" stroke="none" />
+      <path d="M 705.12 557.76 L 1251.84 557.76" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 1267.68 557.76 L 1251.84 552.48 L 1251.84 563.04 Z" fill="#93C5FD" stroke="none" />
       <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="795.9" y="533.2" width="97.8" height="18.4" fill="#FFFFFF" />
       <text x="844.8" y="541.2" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="844.8" dy="0">Verify settlement</tspan>
       </text>
     </g>
     <g data-visio-connector-id="message-6">
-      <path d="M 1267.68 628.8 L 705.12 628.8" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7.68 3.84" />
-      <path data-officeimo-connector-arrow="end" d="M 705.12 628.8 L 712.328 625.329 L 712.328 632.271 Z" fill="#D8B4FE" stroke="none" />
+      <path d="M 1267.68 628.8 L 705.12 628.8" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="13.44 9.6" />
+      <path data-officeimo-connector-arrow="end" d="M 710.4 634.08 L 705.12 628.8 L 710.4 623.52" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
       <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="812.88" y="604.24" width="63.84" height="18.4" fill="#FFFFFF" />
       <text x="844.8" y="612.24" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="844.8" dy="0">Consistent</tspan>
@@ -228,15 +228,15 @@
     </g>
     <g data-visio-connector-id="resume">
       <path d="M 984.48 699.84 L 705.12 699.84" fill="none" stroke="#5EEAD4" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 705.12 699.84 L 712.328 696.369 L 712.328 703.311 Z" fill="#5EEAD4" stroke="none" />
+      <path data-officeimo-connector-arrow="end" d="M 710.4 705.12 L 705.12 699.84 L 710.4 694.56" fill="none" stroke="#5EEAD4" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
       <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="775.74" y="675.28" width="138.12" height="18.4" fill="#FFFFFF" />
       <text x="844.8" y="683.28" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="844.8" dy="0">Resume controlled drain</tspan>
       </text>
     </g>
     <g data-visio-connector-id="record">
-      <path d="M 138.72 770.88 L 208.8 770.88 L 208.8 805.44 L 138.72 805.44" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 138.72 805.44 L 145.928 801.969 L 145.928 808.911 Z" fill="#93C5FD" stroke="none" />
+      <path d="M 138.72 770.88 L 208.8 770.88 L 208.8 805.44 L 154.56 805.44" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 138.72 805.44 L 154.56 810.72 L 154.56 800.16 Z" fill="#93C5FD" stroke="none" />
       <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="238.86" y="776.56" width="91.08" height="32.8" fill="#FFFFFF" />
       <text x="284.4" y="784.56" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="284.4" dy="0">Update incident</tspan>
@@ -244,7 +244,7 @@
       </text>
     </g>
     <g data-visio-connector-id="settlement-partition">
-      <path d="M 82.56 596.122 L 1323.84 596.122" fill="none" stroke="#D8B4FE" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5.76 2.88" />
+      <path d="M 82.56 596.122 L 1323.84 596.122" fill="none" stroke="#D8B4FE" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10.08 7.2" />
     </g>
   </g>
 </svg>

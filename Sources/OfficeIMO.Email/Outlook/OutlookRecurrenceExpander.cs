@@ -73,7 +73,7 @@ public sealed class OutlookRecurrenceExpansionResult {
         int candidateDaysInspected, bool truncated, string? truncationReason) {
         Occurrences = occurrences;
         CandidateDaysInspected = candidateDaysInspected;
-        Truncated = truncated;
+        WasTruncated = truncated;
         TruncationReason = truncationReason;
     }
 
@@ -82,7 +82,7 @@ public sealed class OutlookRecurrenceExpansionResult {
     /// <summary>Number of calendar dates inspected.</summary>
     public int CandidateDaysInspected { get; }
     /// <summary>Whether a configured safety bound stopped expansion.</summary>
-    public bool Truncated { get; }
+    public bool WasTruncated { get; }
     /// <summary>Human-readable safety bound that stopped expansion.</summary>
     public string? TruncationReason { get; }
 }

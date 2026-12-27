@@ -209,7 +209,7 @@ internal sealed partial class PstStoreReader {
             long contentLength = 0;
             if (attachData?.PropertyType == MapiPropertyType.Object) {
                 if (attachData.RawData != null && attachData.RawData.Length >= 8) {
-                    contentLength = PstBinary.UInt32(attachData.RawData, 4);
+                    contentLength = EmailBinary.ReadUInt32(attachData.RawData, 4);
                 }
             } else if (sourceHnids.TryGetValue(
                 MapiKnownProperties.PidTag.AttachData.PropertyId!.Value, out uint lengthHnid)) {

@@ -307,7 +307,7 @@ public sealed class Iso9660Tests {
         using var output = new MemoryStream();
         using var input = new FourGiBStream();
         using var buffered = new Iso9660ArchiveWriter(output, leaveOpen: true);
-        Assert.Contains("4 GiB", Assert.Throws<NotSupportedException>(() => buffered.AddFile("huge.bin", input)).Message);
+        Assert.Contains("4 GiB", Assert.Throws<NotSupportedException>(() => buffered.Add(ArchiveWriteEntry.File("huge.bin", () => input))).Message);
         Assert.Contains("4 GiB", Assert.Throws<NotSupportedException>(() => TestArchives.Write(ArchiveFormat.Iso9660, output,
             new[] { ArchiveWriteEntry.File("huge.bin", () => new FourGiBStream()) })).Message);
         Assert.Equal(0, output.Length);

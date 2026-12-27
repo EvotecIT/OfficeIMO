@@ -53,7 +53,7 @@ public sealed class EmailIndexTextResult {
     internal EmailIndexTextResult(string fullText, string selectedText, EmailBodySourceKind sourceKind,
         IReadOnlyList<EmailIndexTextRegion> regions, bool truncated, IReadOnlyList<EmailDiagnostic> diagnostics) {
         FullText = fullText; SelectedText = selectedText; SourceKind = sourceKind;
-        Regions = regions; Truncated = truncated; Diagnostics = diagnostics;
+        Regions = regions; WasTruncated = truncated; Diagnostics = diagnostics;
     }
     /// <summary>Complete projected text within the requested character bound, before quote/signature exclusions.</summary>
     public string FullText { get; }
@@ -64,7 +64,7 @@ public sealed class EmailIndexTextResult {
     /// <summary>Ordered, non-overlapping regions covering FullText.</summary>
     public IReadOnlyList<EmailIndexTextRegion> Regions { get; }
     /// <summary>Whether the text character limit omitted content.</summary>
-    public bool Truncated { get; }
+    public bool WasTruncated { get; }
     /// <summary>Body policy and truncation evidence.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 }

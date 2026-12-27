@@ -44,7 +44,7 @@ public sealed class PstMigrationCompletionTests {
         EmailStorePstExportReport report = input.SaveAsPst(complete,
             new EmailStorePstExportOptions { IncludeSearchFolders = false, MaxItems = 3 });
         Assert.False(report.WasTruncated);
-        Assert.Equal(3, report.InspectedItems);
+        Assert.Equal(3, report.ItemsScanned);
         Assert.False(report.HasLoss);
         Assert.True(report.Verification?.IsSuccessful);
 
@@ -115,9 +115,9 @@ public sealed class PstMigrationCompletionTests {
             });
         Assert.True(report.WasResumed);
         Assert.True(report.WasTruncated);
-        Assert.Equal(2, report.InspectedItems);
-        Assert.Equal(2, report.ConvertedItems);
-        Assert.Equal(0, report.SkippedItems);
+        Assert.Equal(2, report.ItemsScanned);
+        Assert.Equal(2, report.ItemsWritten);
+        Assert.Equal(0, report.ItemsSkipped);
         Assert.True(report.HasLoss);
         Assert.True(report.Verification?.IsSuccessful);
         Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_CONVERT_ITEM_LIMIT");
@@ -148,7 +148,7 @@ public sealed class PstMigrationCompletionTests {
 
         EmailStorePstExportReport report = input.SaveAsPst(destination,
             new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report });
-        Assert.Equal(0, report.ConvertedItems);
+        Assert.Equal(0, report.ItemsWritten);
         Assert.True(report.HasLoss);
         Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_XML_INVALID");
     }
@@ -281,7 +281,7 @@ public sealed class PstMigrationCompletionTests {
         }
 
         byte[] sourceBytes = File.ReadAllBytes(path);
-        int rootOffset = checked((int)PstBinary.UInt64(sourceBytes, 224));
+        int rootOffset = checked((int)EmailBinary.ReadUInt64(sourceBytes, 224));
         uint editedNid = crossedFolder ? ParsePstId(itemId) : (ParsePstId(folder) & ~0x1FU) | (associated ? 0x0FU : 0x0EU);
         uint? assignedParent = crossedFolder ? ParsePstId(otherFolder) : null;
         Assert.True(EditNbtLeafEntry(sourceBytes, rootOffset, editedNid, assignedParent));
@@ -320,7 +320,7 @@ public sealed class PstMigrationCompletionTests {
 
         // Preserve the contents row and page CRC while making its ordinary item node unavailable.
         byte[] sourceBytes = File.ReadAllBytes(damaged);
-        int rootOffset = checked((int)PstBinary.UInt64(sourceBytes, 224));
+        int rootOffset = checked((int)EmailBinary.ReadUInt64(sourceBytes, 224));
         Assert.True(EditNbtLeafEntry(sourceBytes, rootOffset, removedNid));
         File.WriteAllBytes(damaged, sourceBytes);
 
@@ -360,19 +360,19 @@ public sealed class PstMigrationCompletionTests {
         bool leaf = source[pageOffset + 491] == 0;
         for (int index = 0; index < count; index++) {
             int entry = pageOffset + index * entrySize;
-            if (leaf && PstBinary.UInt64(source, entry) == nid) {
+            if (leaf && EmailBinary.ReadUInt64(source, entry) == nid) {
                 if (parentNid.HasValue) {
-                    PstBinary.WriteUInt32(source, entry + 24, parentNid.Value);
+                    EmailBinary.WriteUInt32(source, entry + 24, parentNid.Value);
                 } else {
                     int tailBytes = (count - index - 1) * entrySize;
                     Buffer.BlockCopy(source, entry + entrySize, source, entry, tailBytes);
                     Array.Clear(source, entry + tailBytes, entrySize);
                     source[pageOffset + 488]--;
                 }
-                PstBinary.WriteUInt32(source, pageOffset + 500, PstCrc32.Compute(source, pageOffset, pageDataLength));
+                EmailBinary.WriteUInt32(source, pageOffset + 500, PstCrc32.Compute(source, pageOffset, pageDataLength));
                 return true;
             }
-            if (!leaf && EditNbtLeafEntry(source, checked((int)PstBinary.UInt64(source, entry + 16)), nid, parentNid))
+            if (!leaf && EditNbtLeafEntry(source, checked((int)EmailBinary.ReadUInt64(source, entry + 16)), nid, parentNid))
                 return true;
         }
         return false;

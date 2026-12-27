@@ -60,7 +60,8 @@ internal static class EmailPgp {
             }
 
             CheckMicalg(micalg, result, diagnostics);
-            EmailDocument? content = TryParse(entity, contentReaderOptions, diagnostics, "message/protection/signed-content");
+            EmailDocument? content = ProtectedMimeContent.TryParse(entity, contentReaderOptions, diagnostics,
+                "EMAIL_PGP_CONTENT_PARSE_FAILED", "message/protection/signed-content");
             return new EmailPgpVerificationResult(provider.Name, kind, inline, result, entity, content, null, diagnostics);
         }
 
@@ -119,7 +120,8 @@ internal static class EmailPgp {
             }
 
             EmailLoadOptions readerOptions = contentReaderOptions ?? new EmailLoadOptions { PreserveRawSource = true };
-            EmailDocument? content = TryParse(result.Content, readerOptions, diagnostics, "message/protection/decrypted-content");
+            EmailDocument? content = ProtectedMimeContent.TryParse(result.Content, readerOptions, diagnostics,
+                "EMAIL_PGP_CONTENT_PARSE_FAILED", "message/protection/decrypted-content");
             EmailPgpVerificationResult? nested = content?.Protection.Kind == EmailProtectionKind.PgpMimeClearSigned
                 ? Verify(content, provider, keys, options, contentReaderOptions)
                 : null;
@@ -158,21 +160,6 @@ internal static class EmailPgp {
 
     private static EmailDiagnostic Error(string code, string message) =>
         new EmailDiagnostic(code, message, OfficeDiagnosticSeverity.Error, "message/protection");
-
-    private static EmailDocument? TryParse(byte[]? content, EmailLoadOptions? readerOptions, List<EmailDiagnostic> diagnostics,
-        string location) {
-        if (content == null || content.Length == 0) return null;
-        try {
-            using EmailReadResult read = new EmailDocumentReader(readerOptions ?? EmailLoadOptions.Defaults).ReadDocument(content);
-            foreach (EmailDiagnostic diagnostic in read.Diagnostics) diagnostics.Add(diagnostic);
-            return read.Document;
-        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Email } or NotSupportedException) {
-            diagnostics.Add(new EmailDiagnostic("EMAIL_PGP_CONTENT_PARSE_FAILED",
-                "The protected MIME content was retained but could not be projected: " + exception.Message,
-                OfficeDiagnosticSeverity.Warning, location));
-            return null;
-        }
-    }
 }
 
 /// <summary>Result of verifying a PGP/MIME or inline cleartext OpenPGP signature.</summary>

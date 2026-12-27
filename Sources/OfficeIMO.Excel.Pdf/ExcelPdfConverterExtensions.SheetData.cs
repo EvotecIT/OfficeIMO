@@ -26,7 +26,11 @@ namespace OfficeIMO.Excel.Pdf {
             IReadOnlyList<string> areas = options.Uses(ExcelPdfWorksheetFeatures.PrintAreas) && workbookSheet != null
                 ? workbookSheet.PageSetup.PrintAreas
                 : Array.Empty<string>();
-            if (areas.Count == 0) return new[] { ExtendUsedRangeToMergedCells(sheet.GetUsedRangeA1(), workbookSheet, options) };
+            if (areas.Count == 0) {
+                string used = NormalizeA1Range(sheet.GetUsedRangeA1());
+                if (workbookSheet != null && string.IsNullOrEmpty(options.EmptyCellText) && !IsBoundedWorksheetRead(options)) used = workbookSheet.TrimBlankEnd(used, options.CancellationToken);
+                return new[] { ExtendUsedRangeToMergedCells(used, workbookSheet, options) };
+            }
 
             ExcelA1.TryParseRange(NormalizeA1Range(sheet.GetUsedRangeA1()), out _, out _, out int usedLastRow, out int usedLastColumn);
             var ranges = new List<string>(areas.Count);

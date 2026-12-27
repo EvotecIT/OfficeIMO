@@ -60,7 +60,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 seenIds.Add(reference.Id.Value);
                 continue;
             }
-            if (state.InspectedItems == _options.MaxItems) {
+            if (state.ItemsScanned == _options.MaxItems) {
                 state.HasLoss = true;
                 journal.Append("note", ThunderbirdMigrationJournal.Number(folderIndex), "EMAIL_STORE_MAILBOX_MIGRATION_ITEM_LIMIT", "1");
                 Add("EMAIL_STORE_MAILBOX_MIGRATION_ITEM_LIMIT",
@@ -72,9 +72,9 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_DUPLICATE_ITEM",
                     "The source folder contains more than one row for this item.");
             } else if (WriteItem(session, reference, folderIndex, state, writer, output, journal, cancellationToken)) {
-                state.WrittenItems = checked(state.WrittenItems + 1);
+                state.ItemsWritten = checked(state.ItemsWritten + 1);
             }
-            state.InspectedItems = checked(state.InspectedItems + 1);
+            state.ItemsScanned = checked(state.ItemsScanned + 1);
             state.FolderItems = checked(state.FolderItems + 1);
             if (state.FolderItems % _options.CheckpointInterval == 0) {
                 SaveCheckpoint(session, journal, state, output);
@@ -199,7 +199,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
     }
 
     private void ReportProgress(OfficeProgressStage stage, ThunderbirdMigrationCheckpoint state) =>
-        _options.Progress?.Report(new OfficeProgress(stage, state.InspectedItems, destinationPath: _destination, completedBytes: _writtenBytes));
+        _options.Progress?.Report(new OfficeProgress(stage, state.ItemsScanned, destinationPath: _destination, completedBytes: _writtenBytes));
 
     private bool HasSourceCatalogLoss(IReadOnlyList<EmailDiagnostic> diagnostics) {
         for (; _nextCatalogDiagnostic < diagnostics.Count; _nextCatalogDiagnostic++) {
@@ -218,8 +218,8 @@ internal sealed partial class ThunderbirdMailboxMigration {
     private void FinishManifest(ThunderbirdMigrationCheckpoint state) {
         using var journal = new ThunderbirdMigrationJournal(
             Path.Combine(StagedBundle, ThunderbirdMigrationJournal.FileName), true, state.JournalHash);
-        journal.Append("complete", ThunderbirdMigrationJournal.Number(state.InspectedItems),
-            ThunderbirdMigrationJournal.Number(state.WrittenItems), ThunderbirdMigrationJournal.Number(state.SkippedItems),
+        journal.Append("complete", ThunderbirdMigrationJournal.Number(state.ItemsScanned),
+            ThunderbirdMigrationJournal.Number(state.ItemsWritten), ThunderbirdMigrationJournal.Number(state.ItemsSkipped),
             state.HasLoss ? "1" : "0");
         journal.Checkpoint(new ThunderbirdMigrationCheckpoint());
     }

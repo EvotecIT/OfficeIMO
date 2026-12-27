@@ -185,11 +185,13 @@ namespace OfficeIMO.Tests {
         [InlineData(true, OfficeBlendMode.Normal)]
         [InlineData(false, OfficeBlendMode.Multiply)]
         [InlineData(true, OfficeBlendMode.Multiply)]
-        public void ReflectedEffectVisibleOnlyAtPolygonBoundaryStillEnforcesItsBudget(bool vertical, OfficeBlendMode blend) {
+        public void ReflectedEffectVisibleOnlyAtPolygonBoundaryCostsOnlyItsVisiblePart(bool vertical, OfficeBlendMode blend) {
             OfficeDrawing drawing = ClippedBoundaryEffect(vertical, blend, magnified: true);
 
-            Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 64L }));
+            // The whole layer is 72 pixels large.
+            OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 64L });
+
+            Assert.Equal(OfficeColor.FromRgba(0, 0, 0, 128), image.GetPixel(0, 0));
         }
 
         [Theory]

@@ -7,6 +7,8 @@ internal sealed class OfficeRichTextMeasurement {
     private readonly Func<string?, double, string?, OfficeFontStyle, OfficeTextFeatureSettings?, double>? _measureFeatures;
     private readonly Func<string, double, string, OfficeFontStyle, OfficeTextFeatureSettings?, OfficePreparedTextShaping?>? _prepare;
     internal bool UsesPublisherContext { get; }
+    /// <summary>Whether a word that changes style inside wraps as one word, except after a hyphen where a run ends.</summary>
+    internal bool KeepsStyledWords { get; private set; }
     internal bool HasFeatureMeasurement => _measureFeatures != null;
 
     internal OfficeRichTextMeasurement(Func<string?, double, string?, OfficeFontStyle, double> measure,
@@ -29,6 +31,9 @@ internal sealed class OfficeRichTextMeasurement {
 
     internal OfficeRichTextMeasurement ForPublisherContext() => _prepare == null || UsesPublisherContext ? this
         : new OfficeRichTextMeasurement(_measure, _measureFeatures, _prepare, true);
+
+    internal OfficeRichTextMeasurement ForStyledWords() =>
+        new OfficeRichTextMeasurement(_measure, _measureFeatures, _prepare, UsesPublisherContext) { KeepsStyledWords = true };
 
     internal OfficePreparedTextShaping? Prepare(string text, OfficeRichTextSegment first) =>
         _prepare?.Invoke(text, first.FontSize, first.FontFamily, first.FontStyle, first.KerningFeatures);

@@ -2,24 +2,8 @@ using OfficeIMO.Rtf;
 
 namespace OfficeIMO.Email.Store;
 
+/// <summary>Reads the text of HTML and RTF bodies for searches.</summary>
 internal static class EmailStoreSearchText {
-    internal static string Normalize(string? value, int maximumCharacters) {
-        if (string.IsNullOrEmpty(value) || maximumCharacters <= 0) return string.Empty;
-        var builder = new StringBuilder(Math.Min(value!.Length, maximumCharacters));
-        bool pendingSpace = false;
-        for (int index = 0; index < value.Length && builder.Length < maximumCharacters; index++) {
-            char character = value[index];
-            if (char.IsWhiteSpace(character) || char.IsControl(character)) {
-                pendingSpace = builder.Length > 0;
-                continue;
-            }
-            if (pendingSpace && builder.Length < maximumCharacters) builder.Append(' ');
-            pendingSpace = false;
-            if (builder.Length < maximumCharacters) builder.Append(character);
-        }
-        return builder.ToString();
-    }
-
     internal static string HtmlToText(string? html, int maximumCharacters) {
         if (string.IsNullOrEmpty(html) || maximumCharacters <= 0) return string.Empty;
         var visible = new StringBuilder(Math.Min(html!.Length, maximumCharacters));
@@ -50,31 +34,7 @@ internal static class EmailStoreSearchText {
             }
             visible.Append(html[index++]);
         }
-        return Normalize(visible.ToString(), maximumCharacters);
-    }
-
-    internal static string CreateSnippet(string text, IReadOnlyList<string> terms, int maximumCharacters) {
-        if (string.IsNullOrEmpty(text)) return string.Empty;
-        int matchIndex = int.MaxValue;
-        int matchLength = 0;
-        foreach (string term in terms) {
-            int found = text.IndexOf(term, StringComparison.OrdinalIgnoreCase);
-            if (found >= 0 && found < matchIndex) {
-                matchIndex = found;
-                matchLength = term.Length;
-            }
-        }
-        if (matchIndex == int.MaxValue) return text.Length <= maximumCharacters
-            ? text
-            : text.Substring(0, maximumCharacters) + "…";
-
-        int context = Math.Max(0, (maximumCharacters - matchLength) / 2);
-        int start = Math.Max(0, matchIndex - context);
-        int length = Math.Min(maximumCharacters, text.Length - start);
-        string snippet = text.Substring(start, length);
-        if (start > 0) snippet = "…" + snippet;
-        if (start + length < text.Length) snippet += "…";
-        return snippet;
+        return EmailSearchText.Normalize(visible.ToString(), maximumCharacters);
     }
 
     internal static string RtfToText(string? rtf, int maximumCharacters,
@@ -86,12 +46,12 @@ internal static class EmailStoreSearchText {
             using RtfDocument document = RtfDocument.Parse(rtf, options, cancellationToken);
             var builder = new StringBuilder(Math.Min(rtf.Length, maximumCharacters));
             AppendRtfBlocks(document.Blocks, builder, maximumCharacters, preserveParagraphs);
-            return preserveParagraphs ? builder.ToString().TrimEnd('\r', '\n') : Normalize(builder.ToString(), maximumCharacters);
+            return preserveParagraphs ? builder.ToString().TrimEnd('\r', '\n') : EmailSearchText.Normalize(builder.ToString(), maximumCharacters);
         } catch (OperationCanceledException) {
             throw;
         } catch {
             // Searching preserved source is preferable to dropping the field when an uncommon RTF cannot be parsed.
-            return preserveParagraphs ? string.Empty : Normalize(rtf, maximumCharacters);
+            return preserveParagraphs ? string.Empty : EmailSearchText.Normalize(rtf, maximumCharacters);
         }
     }
 

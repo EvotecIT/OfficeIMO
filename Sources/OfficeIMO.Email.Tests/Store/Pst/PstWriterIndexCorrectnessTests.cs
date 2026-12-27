@@ -15,7 +15,7 @@ public sealed class PstWriterIndexCorrectnessTests {
                 for (int index = 0; index < expected.Length; index++) {
                     writer.AddItem(new EmailStoreFolderId((index & 1) == 0 ? first.Value : second.Value), EmailDocument.Create().Subject(expected[index]));
                 }
-                Assert.Equal(expected.Length, writer.Complete().ItemCount);
+                Assert.Equal(expected.Length, writer.Complete().ItemsWritten);
             }
             using EmailStore session = EmailStore.Open(path);
             string[] actual = session.EnumerateItems().Select(reference => session.ReadItem(reference).Document.Subject!).ToArray();

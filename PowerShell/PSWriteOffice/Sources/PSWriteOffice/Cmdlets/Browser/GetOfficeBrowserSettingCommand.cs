@@ -14,7 +14,7 @@ namespace PSWriteOffice.Cmdlets.Browser;
 /// <code>Get-OfficeBrowserProfile -Path 'E:\Users\*\AppData\Local\Google\Chrome\User Data' | Get-OfficeBrowserSetting |
 ///     Where-Object IsSafeBrowsingOn -eq $false</code></example>
 [Cmdlet(VerbsCommon.Get, "OfficeBrowserSetting")]
-[OutputType(typeof(BrowserSettingsInfo))]
+[OutputType(typeof(BrowserSettings))]
 public sealed class GetOfficeBrowserSettingCommand : OfficeBrowserCmdlet {
     /// <summary>Profile from Get-OfficeBrowserProfile.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
@@ -26,7 +26,7 @@ public sealed class GetOfficeBrowserSettingCommand : OfficeBrowserCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() => ForItem("browser-settings-unreadable", Profile, () => {
-        BrowserSettingsInfo settings = Profile.LoadSettings(new BrowserSettingsLoadOptions { RemoveQueryStrings = RemoveQueryStrings }, Token);
+        BrowserSettings settings = Profile.LoadSettings(new BrowserSettingsLoadOptions { RemoveQueryStrings = RemoveQueryStrings }, Token);
         WriteObject(settings);
         this.WriteFindings(settings.Diagnostics, OfficeBrowserSupport.Label(Profile.Browser, Profile.Name));
     });

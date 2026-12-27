@@ -13,14 +13,14 @@ internal sealed class PstWriterDataTreeJournal : IDisposable {
     internal int Count => checked((int)(_records.Length / RecordLength));
 
     internal void Add(ulong bid, uint length) {
-        PstBinary.WriteUInt64(_record, 0, bid);
-        PstBinary.WriteUInt32(_record, 8, length);
+        EmailBinary.WriteUInt64(_record, 0, bid);
+        EmailBinary.WriteUInt32(_record, 8, length);
         _records.WriteRecord(_records.Length, _record);
     }
 
     internal PstWriterDataTreeReference Read(int index) {
         _records.ReadRecord(index * (long)RecordLength, _record);
-        return new PstWriterDataTreeReference(PstBinary.UInt64(_record, 0), PstBinary.UInt32(_record, 8));
+        return new PstWriterDataTreeReference(EmailBinary.ReadUInt64(_record, 0), EmailBinary.ReadUInt32(_record, 8));
     }
 
     public void Dispose() => _records.Dispose();

@@ -36,11 +36,11 @@ public sealed class EmailDataOpenOptions {
         },
         ContentLines = new ContentLineLoadOptions { MaxComponents = 10000, MaxProperties = 100000 },
         Store = new EmailStoreReaderOptions {
-            MaxInputBytes = 4L * 1024 * 1024 * 1024, MaxNodeCount = 1000000, MaxFolders = 1000, MaxItems = 10000,
+            MaxInputBytes = 4L * 1024 * 1024 * 1024, MaxNodes = 1000000, MaxFolders = 1000, MaxItems = 10000,
             MaxDecodedPropertyBytes = 16L * 1024 * 1024, RetainAttachmentContent = false,
             MaxArchiveEntries = 10000, MaxArchiveEntryBytes = 16L * 1024 * 1024,
             MaxArchiveDecodedBytes = 256L * 1024 * 1024, MaxXmlCharactersPerItem = 16L * 1024 * 1024,
-            MaxMessageBytes = 16L * 1024 * 1024, MaxDirectoryFileCount = 10000,
+            MaxMessageBytes = 16L * 1024 * 1024, MaxDirectoryFiles = 10000,
             MaxDecodedTableBytes = 256L * 1024 * 1024
         },
         AddressBook = new OfflineAddressBookReaderOptions {

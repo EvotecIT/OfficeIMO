@@ -5,7 +5,7 @@ namespace OfficeIMO.Email;
 /// <summary>Field-selected share artifact with the optional body projection evidence.</summary>
 public sealed class EmailHtmlShareCopyResult {
     internal EmailHtmlShareCopyResult(EmailShareCopyResult copy, EmailIndexTextResult? body, int removedFindings) {
-        Copy = copy; BodySourceKind = body?.SourceKind; BodyWasTruncated = body?.Truncated ?? false;
+        Copy = copy; BodySourceKind = body?.SourceKind; BodyWasTruncated = body?.WasTruncated ?? false;
         BodyDiagnosticCodes = Array.AsReadOnly(body?.Diagnostics.Select(value => value.Code).Distinct().ToArray() ?? Array.Empty<string>());
         RemovedConcealedFindingCount = removedFindings;
     }

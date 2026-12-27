@@ -118,7 +118,7 @@ internal sealed class XzDecoder {
         ReadExact(_buffer, 12, headerOffset, "the 12-byte stream header");
         for (int index = 0; index < HeaderMagic.Length; index++)
             if (_buffer[index] != HeaderMagic[index]) throw Corrupt(headerOffset, "the xz stream header magic bytes");
-        if (OfficeCrc32.Compute(_buffer, 6, 2) != ReadUInt32(_buffer, 8)) throw Corrupt(headerOffset + 8, "a stream flags CRC32 that matches");
+        if (OfficeCrc32.Compute(_buffer, 6, 2) != ArchiveLittleEndian.Read32(_buffer, 8)) throw Corrupt(headerOffset + 8, "a stream flags CRC32 that matches");
         if (_buffer[6] != 0 || (_buffer[7] & 0xF0) != 0) throw Corrupt(headerOffset + 6, "reserved stream flag bits to be zero");
         byte flags0 = _buffer[6], flags1 = _buffer[7];
         var check = (XzCheck)(flags1 & 0x0F);
@@ -140,9 +140,9 @@ internal sealed class XzDecoder {
         long footerOffset = Offset;
         ReadExact(_buffer, 12, footerOffset, "the 12-byte stream footer");
         if (_buffer[10] != (byte)'Y' || _buffer[11] != (byte)'Z') throw Corrupt(footerOffset + 10, "the stream footer magic bytes YZ");
-        if (OfficeCrc32.Compute(_buffer, 4, 6) != ReadUInt32(_buffer, 0)) throw Corrupt(footerOffset, "a stream footer CRC32 that matches");
+        if (OfficeCrc32.Compute(_buffer, 4, 6) != ArchiveLittleEndian.Read32(_buffer, 0)) throw Corrupt(footerOffset, "a stream footer CRC32 that matches");
         if (_buffer[8] != flags0 || _buffer[9] != flags1) throw Corrupt(footerOffset + 8, "stream footer flags equal to the header flags");
-        long backwardSize = ((long)ReadUInt32(_buffer, 4) + 1) * 4;
+        long backwardSize = ((long)ArchiveLittleEndian.Read32(_buffer, 4) + 1) * 4;
         if (backwardSize != indexSize) throw Corrupt(footerOffset + 4, $"a backward size equal to the index size {indexSize}");
         return check;
     }
@@ -151,7 +151,7 @@ internal sealed class XzDecoder {
         int headerSize = (sizeByte + 1) * 4;
         _buffer[0] = (byte)sizeByte;
         ReadExact(_buffer, 1, headerSize - 1, blockOffset + 1, "the block header");
-        if (OfficeCrc32.Compute(_buffer, 0, headerSize - 4) != ReadUInt32(_buffer, headerSize - 4))
+        if (OfficeCrc32.Compute(_buffer, 0, headerSize - 4) != ArchiveLittleEndian.Read32(_buffer, headerSize - 4))
             throw Corrupt(blockOffset + headerSize - 4, "a block header CRC32 that matches");
         int flags = _buffer[1];
         if ((flags & 0x3C) != 0) throw Corrupt(blockOffset + 1, "reserved block flag bits to be zero");
@@ -186,7 +186,7 @@ internal sealed class XzDecoder {
                 if (last) throw Corrupt(filterOffset, "an LZMA2 filter last in the chain");
                 if (propertiesSize is not (0 or 4))
                     throw Corrupt(filterOffset, "empty branch filter properties or a four-byte start offset");
-                uint start = propertiesSize == 0 ? 0 : ReadUInt32(_buffer, position);
+                uint start = propertiesSize == 0 ? 0 : ArchiveLittleEndian.Read32(_buffer, position);
                 var kind = (ArchiveBranchFilter)id;
                 if (start % BranchFilter.Alignment(kind) != 0)
                     throw Corrupt(filterOffset, "a correctly aligned branch filter start offset");
@@ -264,7 +264,7 @@ internal sealed class XzDecoder {
         long crcOffset = Offset;
         ReadExact(_buffer, 4, crcOffset, "the index CRC32");
         byte[] bytes = index.ToArray();
-        if (OfficeCrc32.Compute(bytes, 0, bytes.Length) != ReadUInt32(_buffer, 0)) throw Corrupt(crcOffset, "an index CRC32 that matches");
+        if (OfficeCrc32.Compute(bytes, 0, bytes.Length) != ArchiveLittleEndian.Read32(_buffer, 0)) throw Corrupt(crcOffset, "an index CRC32 that matches");
         return bytes.Length + 4;
     }
 
@@ -325,9 +325,6 @@ internal sealed class XzDecoder {
             total += read;
         }
     }
-
-    private static uint ReadUInt32(byte[] data, int offset) =>
-        (uint)(data[offset] | data[offset + 1] << 8 | data[offset + 2] << 16 | data[offset + 3] << 24);
 }
 
 /// <summary>Writes one block's output through its inverse filters and integrity check.</summary>

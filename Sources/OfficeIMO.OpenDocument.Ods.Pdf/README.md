@@ -42,6 +42,7 @@ Forward conversion takes `OdsPdfExportOptions` (`OdsExcelOptions` for the OpenDo
 ## What it exports
 
 - Each visible sheet with content prints through the Excel PDF engine, with searchable cell text, cell styles, merges, column widths and row heights.
+- Each sheet uses its own page style: paper, orientation, margins, scaling, headers, footers and manual page breaks. Pages without content and sheets marked as not printed are left out.
 - Sheet print ranges (`OdsSheet.PrintRanges`) on the same sheet become the print area.
 - Charts, pivot tables, validations and conditional formatting follow the [ODS-to-Excel mapping](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.OpenDocument/README.md); content outside that mapping is reported, not dropped silently.
 - The blank styled run that LibreOffice and Excel write to pad each row to the sheet edge does not become printed pages.
@@ -51,7 +52,7 @@ PDF imports accept `PdfExcelExportOptions.PreserveColumnProportions` through `Pd
 ## Current limits
 
 - The spreadsheet stage inherits the ODS-to-XLSX limits: borders, value-dependent alignment, blank cells styled only by row, column or family defaults, and unsupported validation, chart and pivot shapes are reported as loss.
-- Page breaks and scaling follow the Excel PDF print layout, not LibreOffice or Excel.
+- Automatic page breaks follow the stored row heights. LibreOffice measures rows again with its own fonts, so long sheets can break elsewhere.
 - PDF to ODS reconstructs table-shaped content only and reports other page content as loss; free text, charts, formulas and scans without OCR are not rebuilt.
 
 ## Related packages

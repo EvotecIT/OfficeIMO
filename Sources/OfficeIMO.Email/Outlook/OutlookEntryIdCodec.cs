@@ -92,8 +92,8 @@ internal static class OutlookEntryIdCodec {
             error = "The One-Off EntryID is truncated.";
             return false;
         }
-        ushort version = ReadUInt16(entryId, offset + 20);
-        ushort flags = ReadUInt16(entryId, offset + 22);
+        ushort version = EmailBinary.ReadUInt16(entryId, offset + 20);
+        ushort flags = EmailBinary.ReadUInt16(entryId, offset + 22);
         if (version != 0) {
             error = "The One-Off EntryID version is unsupported.";
             return false;
@@ -147,9 +147,6 @@ internal static class OutlookEntryIdCodec {
         }
         return false;
     }
-
-    private static ushort ReadUInt16(byte[] value, int offset) =>
-        (ushort)(value[offset] | (value[offset + 1] << 8));
 
     private static void WriteUnicodeString(Stream stream, string value) {
         byte[] bytes = Encoding.Unicode.GetBytes(value);

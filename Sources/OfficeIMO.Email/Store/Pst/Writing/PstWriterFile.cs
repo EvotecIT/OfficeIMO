@@ -265,15 +265,15 @@ internal sealed class PstWriterFile : IDisposable {
         var payload = new byte[8 + count * 8];
         payload[0] = 0x01;
         payload[1] = checked((byte)level);
-        PstBinary.WriteUInt16(payload, 2, count);
+        EmailBinary.WriteUInt16(payload, 2, count);
         uint childLength = 0;
         for (int index = 0; index < count; index++) {
             PstWriterDataTreeReference child = children.Read(first + index);
             childLength = checked(childLength + child.Length);
-            PstBinary.WriteUInt64(payload, 8 + index * 8, child.Bid);
+            EmailBinary.WriteUInt64(payload, 8 + index * 8, child.Bid);
             AddBlockReference(child.Bid);
         }
-        PstBinary.WriteUInt32(payload, 4, childLength);
+        EmailBinary.WriteUInt32(payload, 4, childLength);
         parents.Add(WriteInternalBlock(payload), childLength);
     }
 
@@ -310,12 +310,12 @@ internal sealed class PstWriterFile : IDisposable {
         if (payload.Length < 8) {
             throw new InvalidDataException("The checkpointed PST XBLOCK is truncated.");
         }
-        int count = PstBinary.UInt16(payload, 2);
+        int count = EmailBinary.ReadUInt16(payload, 2);
         if (payload.Length < 8 + checked(count * 8)) {
             throw new InvalidDataException("The checkpointed PST XBLOCK entries are truncated.");
         }
         for (int index = 0; index < count; index++) {
-            AddBlockReference(PstBinary.UInt64(payload, 8 + index * 8));
+            AddBlockReference(EmailBinary.ReadUInt64(payload, 8 + index * 8));
         }
     }
 
@@ -323,20 +323,20 @@ internal sealed class PstWriterFile : IDisposable {
         if (payload.Length < 8) {
             throw new InvalidDataException("The checkpointed PST subnode block is truncated.");
         }
-        int count = PstBinary.UInt16(payload, 2);
+        int count = EmailBinary.ReadUInt16(payload, 2);
         int entrySize = payload[1] == 0 ? 24 : payload[1] == 1 ? 16 : 0;
         if (entrySize == 0 || payload.Length < 8 + checked(count * entrySize)) {
             throw new InvalidDataException("The checkpointed PST subnode entries are invalid.");
         }
         for (int index = 0; index < count; index++) {
             int offset = 8 + index * entrySize;
-            if (entrySize == 24 && rebuildNidIndexes) RecordSubnodeNid(PstBinary.UInt32(payload, offset));
+            if (entrySize == 24 && rebuildNidIndexes) RecordSubnodeNid(EmailBinary.ReadUInt32(payload, offset));
             if (!rebuildReferenceCounts) continue;
             if (entrySize == 24) {
-                AddBlockReference(PstBinary.UInt64(payload, offset + 8));
-                AddBlockReference(PstBinary.UInt64(payload, offset + 16));
+                AddBlockReference(EmailBinary.ReadUInt64(payload, offset + 8));
+                AddBlockReference(EmailBinary.ReadUInt64(payload, offset + 16));
             } else {
-                AddBlockReference(PstBinary.UInt64(payload, offset + 8));
+                AddBlockReference(EmailBinary.ReadUInt64(payload, offset + 8));
             }
         }
     }
@@ -345,10 +345,10 @@ internal sealed class PstWriterFile : IDisposable {
         return WriteBTree(sortedNodes, count, leafEntrySize: 32, pageType: 0x81,
             (page, pageOffset, node) => {
                 int offset = pageOffset;
-                PstBinary.WriteUInt32(page, offset, node.Nid);
-                PstBinary.WriteUInt64(page, offset + 8, node.DataBid);
-                PstBinary.WriteUInt64(page, offset + 16, node.SubnodeBid);
-                PstBinary.WriteUInt32(page, offset + 24, node.ParentNid);
+                EmailBinary.WriteUInt32(page, offset, node.Nid);
+                EmailBinary.WriteUInt64(page, offset + 8, node.DataBid);
+                EmailBinary.WriteUInt64(page, offset + 16, node.SubnodeBid);
+                EmailBinary.WriteUInt32(page, offset + 24, node.ParentNid);
                 AddBlockReference(node.DataBid);
                 AddBlockReference(node.SubnodeBid);
                 return node.Nid;
@@ -362,10 +362,10 @@ internal sealed class PstWriterFile : IDisposable {
         return WriteBTree(_blocks.ReadAll(), checked((int)_blocks.Count),
             leafEntrySize: 24, pageType: 0x80,
             (page, pageOffset, block) => {
-                PstBinary.WriteUInt64(page, pageOffset, block.Bid);
-                PstBinary.WriteUInt64(page, pageOffset + 8, checked((ulong)block.Offset));
-                PstBinary.WriteUInt16(page, pageOffset + 16, block.Length);
-                PstBinary.WriteUInt16(page, pageOffset + 18,
+                EmailBinary.WriteUInt64(page, pageOffset, block.Bid);
+                EmailBinary.WriteUInt64(page, pageOffset + 8, checked((ulong)block.Offset));
+                EmailBinary.WriteUInt16(page, pageOffset + 16, block.Length);
+                EmailBinary.WriteUInt16(page, pageOffset + 18,
                     checked((ushort)block.ReferenceCount));
                 return PstBinary.NormalizeBid(block.Bid);
             });
@@ -417,10 +417,10 @@ internal sealed class PstWriterFile : IDisposable {
         int trailerOffset = allocationLength - BlockTrailerLength;
         Buffer.BlockCopy(source, start, _allocation, 0, length);
         Array.Clear(_allocation, length, trailerOffset - length);
-        PstBinary.WriteUInt16(_allocation, trailerOffset, length);
-        PstBinary.WriteUInt16(_allocation, trailerOffset + 2, PstSignature.Compute(offset, bid));
-        PstBinary.WriteUInt32(_allocation, trailerOffset + 4, PstCrc32.Compute(source, start, length));
-        PstBinary.WriteUInt64(_allocation, trailerOffset + 8, bid);
+        EmailBinary.WriteUInt16(_allocation, trailerOffset, length);
+        EmailBinary.WriteUInt16(_allocation, trailerOffset + 2, PstSignature.Compute(offset, bid));
+        EmailBinary.WriteUInt32(_allocation, trailerOffset + 4, PstCrc32.Compute(source, start, length));
+        EmailBinary.WriteUInt64(_allocation, trailerOffset + 8, bid);
         _output.Write(offset, _allocation, allocationLength);
         _blocks.Add(new PstWriterBlock(bid, offset, length, referenceCount: 1));
         return bid;
@@ -464,11 +464,11 @@ internal sealed class PstWriterFile : IDisposable {
                         for (int index = 0; index < count; index++) {
                             PstWriterPageReference child = current.Read(first + index);
                             int offset = index * indexEntrySize;
-                            PstBinary.WriteUInt64(page, offset, child.Key);
-                            PstBinary.WriteUInt64(page, offset + 8, child.Bid);
-                            PstBinary.WriteUInt64(page, offset + 16, checked((ulong)child.Offset));
+                            EmailBinary.WriteUInt64(page, offset, child.Key);
+                            EmailBinary.WriteUInt64(page, offset + 8, child.Bid);
+                            EmailBinary.WriteUInt64(page, offset + 16, checked((ulong)child.Offset));
                         }
-                        next.Add(WriteBTreePage(page, PstBinary.UInt64(page, 0), count, level,
+                        next.Add(WriteBTreePage(page, EmailBinary.ReadUInt64(page, 0), count, level,
                             indexEntrySize, pageType));
                     }
                 } catch {
@@ -607,30 +607,30 @@ internal sealed class PstWriterFile : IDisposable {
     private void WriteHeader(long fileLength, long freeBytes, PstWriterTreeRoot nbt,
         PstWriterTreeRoot bbt, IReadOnlyList<uint> maximumNidIndexes) {
         var header = new byte[HeaderLength];
-        PstBinary.WriteUInt32(header, 0, 0x4E444221);
-        PstBinary.WriteUInt16(header, 8, 0x4D53);
-        PstBinary.WriteUInt16(header, 10, 23);
-        PstBinary.WriteUInt16(header, 12, 19);
+        EmailBinary.WriteUInt32(header, 0, 0x4E444221);
+        EmailBinary.WriteUInt16(header, 8, 0x4D53);
+        EmailBinary.WriteUInt16(header, 10, 23);
+        EmailBinary.WriteUInt16(header, 12, 19);
         header[14] = 1;
         header[15] = 1;
-        PstBinary.WriteUInt64(header, 32, _nextPageBid);
-        PstBinary.WriteUInt32(header, 40, 1);
+        EmailBinary.WriteUInt64(header, 32, _nextPageBid);
+        EmailBinary.WriteUInt32(header, 40, 1);
         WriteNidCounters(header, maximumNidIndexes);
-        PstBinary.WriteUInt64(header, 184, checked((ulong)fileLength));
+        EmailBinary.WriteUInt64(header, 184, checked((ulong)fileLength));
         long lastAmap = FirstAmapOffset + ((Math.Max(fileLength - 1, FirstAmapOffset) - FirstAmapOffset) / AmapInterval) * AmapInterval;
-        PstBinary.WriteUInt64(header, 192, checked((ulong)lastAmap));
-        PstBinary.WriteUInt64(header, 200, checked((ulong)freeBytes));
-        PstBinary.WriteUInt64(header, 216, nbt.Bid);
-        PstBinary.WriteUInt64(header, 224, checked((ulong)nbt.Offset));
-        PstBinary.WriteUInt64(header, 232, bbt.Bid);
-        PstBinary.WriteUInt64(header, 240, checked((ulong)bbt.Offset));
+        EmailBinary.WriteUInt64(header, 192, checked((ulong)lastAmap));
+        EmailBinary.WriteUInt64(header, 200, checked((ulong)freeBytes));
+        EmailBinary.WriteUInt64(header, 216, nbt.Bid);
+        EmailBinary.WriteUInt64(header, 224, checked((ulong)nbt.Offset));
+        EmailBinary.WriteUInt64(header, 232, bbt.Bid);
+        EmailBinary.WriteUInt64(header, 240, checked((ulong)bbt.Offset));
         header[248] = 0x02;
         for (int index = 256; index < 512; index++) header[index] = 0xFF;
         header[512] = 0x80;
         header[513] = 0x00;
-        PstBinary.WriteUInt64(header, 516, _nextBlockBid);
-        PstBinary.WriteUInt32(header, 524, PstCrc32.Compute(header, 8, 516));
-        PstBinary.WriteUInt32(header, 4, PstCrc32.Compute(header, 8, 471));
+        EmailBinary.WriteUInt64(header, 516, _nextBlockBid);
+        EmailBinary.WriteUInt32(header, 524, PstCrc32.Compute(header, 8, 516));
+        EmailBinary.WriteUInt32(header, 4, PstCrc32.Compute(header, 8, 471));
         WriteAt(0, header);
     }
 
@@ -639,7 +639,7 @@ internal sealed class PstWriterFile : IDisposable {
             throw new InvalidDataException("The PST NID counter table must contain 32 entries.");
         }
         for (int index = 0; index < maximumNidIndexes.Count; index++) {
-            PstBinary.WriteUInt32(header, 44 + index * 4,
+            EmailBinary.WriteUInt32(header, 44 + index * 4,
                 Math.Max(maximumNidIndexes[index], _maximumSubnodeNidIndexes[index]));
         }
     }
@@ -647,9 +647,9 @@ internal sealed class PstWriterFile : IDisposable {
     private static void WritePageTrailer(byte[] page, byte pageType, long offset, ulong bid, ushort signature) {
         page[496] = pageType;
         page[497] = pageType;
-        PstBinary.WriteUInt16(page, 498, signature);
-        PstBinary.WriteUInt32(page, 500, PstCrc32.Compute(page, 0, PageDataLength));
-        PstBinary.WriteUInt64(page, 504, bid);
+        EmailBinary.WriteUInt16(page, 498, signature);
+        EmailBinary.WriteUInt32(page, 500, PstCrc32.Compute(page, 0, PageDataLength));
+        EmailBinary.WriteUInt64(page, 504, bid);
     }
 
     private void WriteAt(long offset, byte[] bytes) => _output.Write(offset, bytes, bytes.Length);

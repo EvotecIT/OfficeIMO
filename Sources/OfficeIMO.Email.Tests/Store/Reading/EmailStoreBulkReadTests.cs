@@ -85,14 +85,14 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
     private void Run(EmailStore session, string operation) {
         string destination = Path.Combine(_root, "out");
         switch (operation) {
-            case "mbox": Assert.Equal(MessageCount, session.SaveAsMbox(destination + ".mbox").SucceededCount); break;
-            case "messages": Assert.Equal(MessageCount, session.SaveAsMessages(destination).SucceededCount); break;
+            case "mbox": Assert.Equal(MessageCount, session.SaveAsMbox(destination + ".mbox").ItemsWritten); break;
+            case "messages": Assert.Equal(MessageCount, session.SaveAsMessages(destination).ItemsWritten); break;
             case "maildir":
                 Assert.Equal(MessageCount, session.SaveAsMailDirectory(destination,
-                    new EmailStoreMailDirectoryExportOptions { Format = EmailStoreMailDirectoryFormat.Maildir }).SucceededCount);
+                    new EmailStoreMailDirectoryExportOptions { Format = EmailStoreMailDirectoryFormat.Maildir }).ItemsWritten);
                 break;
             case "pst": Assert.Equal(MessageCount, session.SaveAsPst(destination + ".pst",
-                new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report }).ConvertedItems); break;
+                new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report }).ItemsWritten); break;
             case "split": Assert.Single(session.SplitToPst(destination + ".pst").Parts); break;
             case "analysis": Assert.Equal(MessageCount, session.AnalyzeArchive().ItemsProjected); break;
             case "conversations": Assert.Equal(MessageCount, session.BuildConversationGraph().Nodes.Count); break;
@@ -100,7 +100,7 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
             case "search": Assert.Equal(MessageCount, session.Search(new EmailStoreQuery { Terms = { "body" } }).Results.Count); break;
             case "validation":
                 Assert.Equal(MessageCount, session.Validate(
-                    new EmailStoreValidationOptions { Mode = EmailStoreValidationMode.FullItems }).ItemsExamined);
+                    new EmailStoreValidationOptions { Mode = EmailStoreValidationMode.FullItems }).ItemsScanned);
                 break;
             default: throw new ArgumentOutOfRangeException(nameof(operation));
         }
@@ -178,7 +178,7 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
             writer.Complete();
         }
         byte[] pst = File.ReadAllBytes(path);
-        Assert.True(PstMigrationCompletionTests.EditNbtLeafEntry(pst, checked((int)PstBinary.UInt64(pst, 224)), orphan, otherFolder));
+        Assert.True(PstMigrationCompletionTests.EditNbtLeafEntry(pst, checked((int)EmailBinary.ReadUInt64(pst, 224)), orphan, otherFolder));
         return pst;
 
         static uint Node(string id) => uint.Parse(id.Substring(4), System.Globalization.NumberStyles.HexNumber,

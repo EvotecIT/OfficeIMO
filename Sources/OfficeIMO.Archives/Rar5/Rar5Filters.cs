@@ -25,7 +25,7 @@ internal static class Rar5Filters {
             byte opcode = bytes[index];
             if (opcode != 0xe8 && (!jumps || opcode != 0xe9)) continue;
             uint position = (uint)((start + index + 1) % positionModulus);
-            uint address = Rar5HeaderReader.UInt32At(bytes, index + 1);
+            uint address = ArchiveLittleEndian.Read32(bytes, index + 1);
             if (address < positionModulus) address = unchecked(address - position);
             else if (address > uint.MaxValue - position) address = unchecked(address + positionModulus);
             for (int octet = 0; octet < 4; octet++)

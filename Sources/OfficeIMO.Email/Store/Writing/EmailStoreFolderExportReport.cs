@@ -9,8 +9,8 @@ public sealed class EmailStoreExportFolder {
         ParentFolderId = parentFolderId == null ? null : new EmailStoreFolderId(parentFolderId);
         Name = name;
         DestinationPath = destinationPath;
-        SucceededCount = succeededCount;
-        FailedCount = failedCount;
+        ItemsWritten = succeededCount;
+        ItemsFailed = failedCount;
         BytesWritten = bytesWritten;
         Diagnostics = diagnostics;
     }
@@ -31,10 +31,10 @@ public sealed class EmailStoreExportFolder {
     public string DestinationPath { get; }
 
     /// <summary>Messages written for this folder.</summary>
-    public int SucceededCount { get; }
+    public int ItemsWritten { get; }
 
     /// <summary>Messages of this folder that were not written.</summary>
-    public int FailedCount { get; }
+    public int ItemsFailed { get; }
 
     /// <summary>Message bytes written for this folder.</summary>
     public long BytesWritten { get; }
@@ -54,10 +54,12 @@ public sealed class EmailStoreFolderExportReport : OfficeConversionReport {
         IReadOnlyList<EmailDiagnostic> diagnostics) {
         SourceFormat = sourceFormat;
         DestinationPath = destinationPath;
-        Committed = committed;
+        IsCommitted = committed;
         WasTruncated = wasTruncated;
         LossPolicy = lossPolicy;
         Folders = folders;
+        OutputPath = committed ? destinationPath : null;
+        ItemsWritten = folders.Sum(static folder => folder.ItemsWritten);
         NativeDiagnostics = Collect(diagnostics, folders, wasTruncated, destinationPath);
         _fidelityDiagnostics = EmailStoreFidelityProjection.Project(NativeDiagnostics);
     }
@@ -69,7 +71,7 @@ public sealed class EmailStoreFolderExportReport : OfficeConversionReport {
     public string DestinationPath { get; }
 
     /// <summary>Whether the staged output was moved to <see cref="DestinationPath"/>.</summary>
-    public bool Committed { get; }
+    public bool IsCommitted { get; }
 
     /// <summary>Whether conversion stopped at the configured message bound.</summary>
     public bool WasTruncated { get; }
@@ -83,17 +85,14 @@ public sealed class EmailStoreFolderExportReport : OfficeConversionReport {
     /// <summary>Every finding: of the session, staging, commit and each folder, and the summary of what was left out.</summary>
     public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
 
-    /// <summary>Messages written across all folders.</summary>
-    public int SucceededCount => Folders.Sum(static folder => folder.SucceededCount);
-
     /// <summary>Messages that were not written.</summary>
-    public int FailedCount => Folders.Sum(static folder => folder.FailedCount);
+    public int ItemsFailed => Folders.Sum(static folder => folder.ItemsFailed);
 
     /// <summary>Message bytes written across all folders.</summary>
     public long BytesWritten => Folders.Sum(static folder => folder.BytesWritten);
 
     /// <summary>Whether the output was not committed or any message or folder failed.</summary>
-    public bool HasErrors => !Committed || FailedCount > 0 ||
+    public bool HasErrors => !IsCommitted || ItemsFailed > 0 ||
         NativeDiagnostics.Any(static item => item.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>Category-preserving session, message, truncation and publication diagnostics.</summary>
@@ -105,7 +104,7 @@ public sealed class EmailStoreFolderExportReport : OfficeConversionReport {
 
     internal static IReadOnlyList<EmailDiagnostic> Collect(IReadOnlyList<EmailDiagnostic> diagnostics,
         IReadOnlyList<EmailStoreExportFolder> folders, bool wasTruncated, string destinationPath) {
-        int failed = folders.Sum(static folder => folder.FailedCount);
+        int failed = folders.Sum(static folder => folder.ItemsFailed);
         return EmailStoreFidelityProjection.CollectExport(
             diagnostics,
             folders.Select(static folder => (IEnumerable<EmailDiagnostic>)folder.Diagnostics),

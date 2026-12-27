@@ -104,7 +104,9 @@ internal sealed partial class OdfPackage {
                 cancellationToken.ThrowIfCancellationRequested();
                 ZipArchiveEntry archiveEntry = archive.Entries[archiveOrdinal];
                 string normalized = OfficeArchiveSafety.NormalizeEntryName(archiveEntry.FullName);
-                if (!string.Equals(normalized, archiveEntry.FullName, StringComparison.Ordinal) || OfficeArchiveSafety.IsUnsafePath(normalized)) {
+                // Some programs on Windows separate folders with a backslash. The name is checked and kept with the slash that ZIP asks for.
+                string storedName = archiveEntry.FullName;
+                if (!string.Equals(normalized, storedName.Replace('\\', '/'), StringComparison.Ordinal) || OfficeArchiveSafety.IsUnsafePath(normalized)) {
                     throw new InvalidDataException($"OpenDocument package contains unsafe or non-canonical entry path '{archiveEntry.FullName}'.");
                 }
                 bool isDirectory = normalized.EndsWith("/", StringComparison.Ordinal);
@@ -139,7 +141,7 @@ internal sealed partial class OdfPackage {
                 if (effective.DeferBinaryPayloads && !isDirectory && IsBinaryPayloadPath(normalized)) {
                     int sourceOrdinal = archiveOrdinal;
                     loaded.Add(new OdfPackageEntry(normalized, length,
-                        token => OdfDeferredEntryStream.Open(compressedSnapshot, sourceOrdinal, normalized, length, metadata, token), timestamp));
+                        token => OdfDeferredEntryStream.Open(compressedSnapshot, sourceOrdinal, storedName, length, metadata, token), timestamp));
                 } else {
                     byte[] data = ReadEntryBytes(compressedSnapshot, archiveEntry, metadata, length, readLimit);
                     totalRead = checked(totalRead + data.LongLength);
@@ -159,6 +161,7 @@ internal sealed partial class OdfPackage {
             ?? throw new InvalidDataException("OpenDocument package is missing 'META-INF/manifest.xml'.");
         XDocument manifest = manifestEntry.GetXml(effective.MaxXmlCharacters, effective.MaxXmlDepth);
         XElement manifestRoot = manifest.Root ?? throw new InvalidDataException("OpenDocument manifest has no root element.");
+        bool earlierNames = OdfEarlierNamespaces.Replace(manifestRoot);
         if (manifestRoot.Name != OdfNamespaces.Manifest + "manifest") {
             throw new InvalidDataException("OpenDocument manifest root must be 'manifest:manifest'.");
         }
@@ -175,6 +178,7 @@ internal sealed partial class OdfPackage {
             DecryptLoadedEntries(loaded, manifestRoot, manifestEntry, effective);
         }
         effective.Password = null;
+        if (earlierNames) foreach (OdfPackageEntry entry in loaded) entry.UsesEarlierNamespaces = true;
 
         string? versionToken = (string?)manifestRoot.Attribute(OdfNamespaces.Manifest + "version")
             ?? (string?)packageRootEntry?.Attribute(OdfNamespaces.Manifest + "version");
@@ -301,6 +305,13 @@ internal sealed partial class OdfPackage {
             _entryGraphChanged = true;
         }
 
+        if (hasChanges) {
+            // The parts of a package have to agree on their names.
+            foreach (OdfPackageEntry entry in _entries.Where(static entry => entry.UsesEarlierNamespaces && !entry.IsRemoved && OdfEarlierNamespaces.AppliesTo(entry.Name))) {
+                _ = entry.GetXml(_loadOptions.MaxXmlCharacters, _loadOptions.MaxXmlDepth);
+                entry.MarkDirty();
+            }
+        }
         if (outputVersion != Version) {
             UpdateXmlVersions(outputVersion);
             _entryGraphChanged = true;
