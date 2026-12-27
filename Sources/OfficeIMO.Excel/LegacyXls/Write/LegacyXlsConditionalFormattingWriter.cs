@@ -60,17 +60,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         /// <summary>
         /// Readers without the CFEX priorities of Excel 2007 apply rules in file order, so the first rules come first. A range whose
-        /// rules stand between those of others comes more than once, each time with its next rules.
+        /// rules stand between those of others comes more than once, each time with its next rules. The file stores priorities up to
+        /// 65535. When one is missing or higher, all rules are numbered in their order, only in the file.
         /// </summary>
-        private static List<(OfficeXmlNode Formatting, List<OfficeXmlNode> Rules)> ReadRulesByPriority(OfficeXmlNode worksheet) {
-            var result = new List<(OfficeXmlNode Formatting, List<OfficeXmlNode> Rules)>();
+        private static List<(OfficeXmlNode Formatting, List<(OfficeXmlNode Node, int Priority)> Rules)> ReadRulesByPriority(OfficeXmlNode worksheet) {
+            var result = new List<(OfficeXmlNode Formatting, List<(OfficeXmlNode Node, int Priority)> Rules)>();
             var ordered = worksheet.Children(Spreadsheet, "conditionalFormatting").ToList()
                 .SelectMany(static formatting => formatting.Children(Spreadsheet, "cfRule").ToList().DefaultIfEmpty(),
                     static (formatting, rule) => (Formatting: formatting, Rule: rule))
-                .OrderBy(static entry => ReadPriority(entry.Rule));
+                .OrderBy(static entry => ReadPriority(entry.Rule)).ToList();
+            bool renumber = ordered.Any(static entry => entry.Rule.Exists && ReadPriority(entry.Rule) > ushort.MaxValue);
+            int number = 0;
             foreach (var (formatting, rule) in ordered) {
-                if (result.Count == 0 || !result[result.Count - 1].Formatting.Equals(formatting)) result.Add((formatting, new List<OfficeXmlNode>()));
-                if (rule.Exists) result[result.Count - 1].Rules.Add(rule);
+                if (result.Count == 0 || !result[result.Count - 1].Formatting.Equals(formatting)) result.Add((formatting, new List<(OfficeXmlNode Node, int Priority)>()));
+                if (rule.Exists) result[result.Count - 1].Rules.Add((rule, renumber ? ++number : ReadPriority(rule)));
             }
             return result;
         }
@@ -80,7 +83,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         /// <summary>Encodes one range's rules. A BIFF8 header takes three rules, so more of them repeat the header for the same range.</summary>
         private static bool TryCreateBlocks(
             OfficeXmlNode conditionalFormatting,
-            IReadOnlyList<OfficeXmlNode> rules,
+            IReadOnlyList<(OfficeXmlNode Node, int Priority)> rules,
             int firstHeaderId,
             int sheetIndex,
             LegacyXlsFormulaNameIndex formulaNameIndex,
@@ -118,14 +121,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             var payloads = new List<byte[]>();
             var extensionPayloadList = new List<byte[]>();
             int ruleCount = 0;
-            foreach (OfficeXmlNode rule in rules) {
+            foreach (var (rule, priority) in rules) {
                 if (payloads.Count == maximumRules) {
                     blocks.Add(CreateBlock(firstHeaderId + blocks.Count, ranges, payloads, extensionPayloadList));
                     payloads = new List<byte[]>();
                     extensionPayloadList = new List<byte[]>();
                 }
 
-                if (!TryCreateRulePayload(rule, ranges, checked((ushort)(firstHeaderId + blocks.Count)), checked((ushort)payloads.Count), sheetIndex, formulaNameIndex, fontTable, out byte[]? rulePayload, out byte[]? extensionPayload, out reason)) {
+                if (!TryCreateRulePayload(rule, priority, ranges, checked((ushort)(firstHeaderId + blocks.Count)), checked((ushort)payloads.Count), sheetIndex, formulaNameIndex, fontTable, out byte[]? rulePayload, out byte[]? extensionPayload, out reason)) {
                     return false;
                 }
 
@@ -162,6 +165,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool TryCreateRulePayload(
             OfficeXmlNode rule,
+            int priority,
             IReadOnlyList<CellRange> ranges,
             ushort headerId,
             ushort ruleIndex,
@@ -256,13 +260,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             stream.Write(formula2Tokens, 0, formula2Tokens.Length);
             payload = stream.ToArray();
 
-            if (rule.BooleanAttribute("stopIfTrue") == true || rule.HasAttribute("priority")) {
-                if (!TryCreateExtensionPayload(rule, headerId, ruleIndex, out extensionPayload, out reason)) {
-                    return false;
-                }
-            }
-
-            return true;
+            return TryCreateExtensionPayload(rule, priority, headerId, ruleIndex, out extensionPayload, out reason);
         }
 
         private static bool IsFormulaBackedRuleType(string type) {
@@ -365,6 +363,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool TryCreateExtensionPayload(
             OfficeXmlNode rule,
+            int priority,
             ushort headerId,
             ushort ruleIndex,
             out byte[]? payload,
@@ -372,13 +371,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             payload = null;
             reason = null;
 
-            int priorityValue = rule.Int32Attribute("priority") ?? 0;
-            if (priorityValue < 0) {
-                reason = "conditional formatting priorities outside BIFF8 limits";
-                return false;
-            }
-
-            uint priority = (uint)priorityValue;
             if (priority > ushort.MaxValue) {
                 reason = "conditional formatting priorities outside BIFF8 limits";
                 return false;

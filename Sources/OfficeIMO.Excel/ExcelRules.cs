@@ -181,6 +181,7 @@ namespace OfficeIMO.Excel {
         internal string? ProjectedFormulaSignature { get; set; }
         internal string? ProjectedVisualSignature { get; set; }
         internal string? ProjectedStyleSignature { get; set; }
+        internal int ProjectedPriority { get; set; }
         internal string? ProjectedType { get; set; }
         /// <summary>Stored type token the enum cannot represent; written back while <see cref="Type"/> is null.</summary>
         internal string? UnrecognizedTypeToken { get; set; }

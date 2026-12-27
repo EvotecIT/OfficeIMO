@@ -62,9 +62,31 @@ public class ExcelConditionalFormattingPriorities {
         rules.Formula("A1>1");
         rules.Formula("A1>2", priority: 10);
         Assert.Equal(11, rules.Formula("A1>3").Priority);
-        rules.Formula("A1>4", priority: int.MaxValue);
+        ExcelConditionalFormat last = rules.Formula("A1>4", priority: int.MaxValue - 1);
         Assert.Equal(5, rules.Formula("A1>5").Priority);
+        // The rule was read before the numbers started again; updating it must not bring the old one back.
+        last.StopIfTrue = true;
+        sheet.UpdateConditionalFormattingRule(last);
+        Assert.Equal(4, last.Priority);
         Assert.Equal(new[] { 1, 2, 3, 4, 5 }, sheet.GetConditionalFormattingRules().Select(rule => rule.Priority).OrderBy(priority => priority));
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("-2", "-1")]
+    public void NewRuleFollowsRulesWithoutAUsablePriority(string? first, string? second) {
+        using var package = new MemoryStream();
+        using (ExcelDocument source = ExcelDocument.Create()) {
+            source.AddSheet("Data").Cell("A1").Value(5);
+            source.Save(package);
+        }
+        EditWorksheet(package, worksheet => worksheet.Add(Rules(("A1>1", first), ("A1>2", second))));
+
+        package.Position = 0;
+        using ExcelDocument document = ExcelDocument.Load(package);
+        document["Data"].Range("A1").ConditionalFormat().Formula("A1>3");
+
+        Assert.Equal(new[] { "A1>1", "A1>2", "A1>3" }, SavedOrder(document, ExcelFileFormat.Xlsx));
     }
 
     [Fact]
@@ -93,7 +115,8 @@ public class ExcelConditionalFormattingPriorities {
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.Range("A1:A3").ConditionalFormat().Formula("A1>1", priority: 1);
         sheet.Range("A1:A2").ConditionalFormat().Formula("A1>2", priority: 2);
-        sheet.Range("A1:A4").ConditionalFormat().Formula("A1>3", priority: 3);
+        // The .xls format has no room for this priority, so the rules get other numbers there.
+        sheet.Range("A1:A4").ConditionalFormat().Formula("A1>3", priority: 70000);
         using var package = new MemoryStream();
         document.Save(package);
         // One range has the first and the last rule.

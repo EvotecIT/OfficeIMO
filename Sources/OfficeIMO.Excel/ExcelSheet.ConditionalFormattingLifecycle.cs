@@ -57,6 +57,7 @@ namespace OfficeIMO.Excel {
                 SetConditionalOwnerRange(owner, range, extended);
                 ApplyConditionalFormattingRule(backing, rule, extended, creating: false, replaceFormulas, replaceVisual, replaceStyle);
                 _nextConditionalFormattingPriority = 0;
+                rule.Priority = backing.Int32Attribute("priority") ?? 0;
                 CaptureConditionalFormattingProjectionSignatures(rule);
             });
         }
@@ -119,7 +120,7 @@ namespace OfficeIMO.Excel {
                 }
                 for (int index = 0; index < orderedBacking.Count; index++) {
                     SetConditionalFormattingPriority(orderedBacking[index], index + 1);
-                    orderedRules[index].Priority = index + 1;
+                    orderedRules[index].Priority = orderedRules[index].ProjectedPriority = index + 1;
                 }
                 _nextConditionalFormattingPriority = orderedRules.Count + 1;
             });
@@ -131,7 +132,10 @@ namespace OfficeIMO.Excel {
             SetRuleAttribute(rule, "operator", definition.Operator?.ToOpenXmlToken() ?? definition.UnrecognizedOperatorToken);
             SetRuleAttribute(rule, "text", definition.Text);
             SetRuleAttribute(rule, "timePeriod", definition.TimePeriod?.ToOpenXmlToken() ?? definition.UnrecognizedTimePeriodToken);
-            rule.SetInt32Attribute("priority", definition.Priority > 0 ? definition.Priority : creating ? GetNextConditionalFormattingPriority() : 1);
+            // Other rules can be numbered again after this one was read, so an unchanged priority stays as the worksheet has it.
+            if (creating || definition.Priority != definition.ProjectedPriority) {
+                rule.SetInt32Attribute("priority", definition.Priority > 0 ? definition.Priority : creating ? GetNextConditionalFormattingPriority() : 1);
+            }
             rule.SetBooleanAttribute("stopIfTrue", definition.StopIfTrue);
             if (!extended) {
                 uint? differential = replaceStyle ? CreateOrReuseStandardConditionalDifferentialFormat(definition) : definition.DifferentialFormatId;

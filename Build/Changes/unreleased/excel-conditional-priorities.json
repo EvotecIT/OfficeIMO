@@ -5,7 +5,7 @@
     "OfficeIMO.Excel.OpenDocument",
     "OfficeIMO.Excel.Pdf"
   ],
-  "description": "Saving a workbook keeps the priorities of its conditional formatting rules. They used to be renumbered by their position in the file, so `ReorderConditionalFormattingRules` and explicit priorities could be lost and another rule could win after saving. Only missing, invalid and repeated priorities are repaired now, together with those of Office 2010 rules. Rules added without a priority apply in the order they were added, also in `.xls` files, in PDF export and when ODS cell styles with conditions are converted; in a new workbook the last one added used to win after saving. A PDF cell shows its value again when the data bar that applies first shows it.",
+  "description": "Saving a workbook keeps the priorities of its conditional formatting rules. They used to be renumbered by their position in the file, so `ReorderConditionalFormattingRules` and explicit priorities could be lost and another rule could win after saving. Only missing, invalid and repeated priorities are repaired now, together with those of Office 2010 rules. Priorities above 65535 are written to `.xls` files as smaller ones in the same order. Rules added without a priority apply in the order they were added, also in `.xls` files, in PDF export and when ODS cell styles with conditions are converted; in a new workbook the last one added used to win after saving. A PDF cell shows its value again when the data bar that applies first shows it.",
   "pr": 4987,
   "breaking": [
     "excel/excel-conditional-rule-default-priority"

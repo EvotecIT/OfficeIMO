@@ -669,6 +669,8 @@ namespace OfficeIMO.Excel {
 
         private int GetNextConditionalFormattingPriority() {
             if (_nextConditionalFormattingPriority is > 0 and < int.MaxValue) return _nextConditionalFormattingPriority++;
+            // Rules without a usable priority apply last, so they need their numbers before the new rule gets the next one.
+            RepairConditionalFormattingPriorities();
             int highest = ReadHighestPriority();
             if (highest >= int.MaxValue - 1) {
                 RepairConditionalFormattingPriorities(renumber: true);
