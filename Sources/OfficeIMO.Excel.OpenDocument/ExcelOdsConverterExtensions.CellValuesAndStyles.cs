@@ -332,14 +332,14 @@ public static partial class ExcelOdsConverterExtensions {
         string? textAlignSource = style.TextAlignSource;
         ExcelHorizontalAlignment? horizontal = null;
         if (textAlignSource == "fix" && textAlign == null ||
-            textAlign != null && textAlignSource != "fix" ||
+            textAlign != null && textAlignSource is not (null or "fix") ||
             textAlignSource != null && textAlignSource != "fix" && textAlignSource != "value-type") {
             unsupportedCellLayout++;
         } else {
             switch (textAlign) {
-                case "left": horizontal = ExcelHorizontalAlignment.Left; break;
+                case "left" or "start": horizontal = ExcelHorizontalAlignment.Left; break;
                 case "center": horizontal = ExcelHorizontalAlignment.Center; break;
-                case "right": horizontal = ExcelHorizontalAlignment.Right; break;
+                case "right" or "end": horizontal = ExcelHorizontalAlignment.Right; break;
                 case "justify": horizontal = ExcelHorizontalAlignment.Justify; break;
                 case not null: unsupportedCellLayout++; break;
             }

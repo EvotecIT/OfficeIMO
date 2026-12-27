@@ -90,8 +90,16 @@ public static partial class ExcelOdsConverterExtensions {
                 if (first == null) return null;
                 break;
             case "begins-with" or "ends-with" or "contains-text" or "not-contains-text" when arguments.Length == 1:
-                type = ExcelConditionalFormatType.Expression;
                 if (Translate(arguments[0]) is not { } text) return null;
+                // Excel has rules of its own for a fixed text. Another operand needs the formula that such a rule stands for.
+                string words = text.Length > 2 && text[0] == '"' && text[text.Length - 1] == '"' ? text.Substring(1, text.Length - 2).Replace("\"\"", "\"") : string.Empty;
+                type = words.Length == 0 ? ExcelConditionalFormatType.Expression : name switch {
+                    "begins-with" => ExcelConditionalFormatType.BeginsWith,
+                    "ends-with" => ExcelConditionalFormatType.EndsWith,
+                    "contains-text" => ExcelConditionalFormatType.ContainsText,
+                    _ => ExcelConditionalFormatType.NotContainsText
+                };
+                if (words.Length > 0) adjust = rule => rule.Text = words;
                 first = name switch {
                     "begins-with" => $"LEFT({origin},LEN({text}))={text}",
                     "ends-with" => $"RIGHT({origin},LEN({text}))={text}",

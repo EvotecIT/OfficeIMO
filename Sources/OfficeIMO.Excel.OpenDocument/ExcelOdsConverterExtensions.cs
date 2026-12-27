@@ -596,6 +596,12 @@ public static partial class ExcelOdsConverterExtensions {
                 }
                 return (rows, columns);
             }
+            bool PaintsDefault(string? styleName) => styleName != null && PaintsBlankCell(source, styleName, paintedBlankStyleCache) && !HasConditionalStyle(source, styleName);
+            bool paintsDefaults = effective.IncludeBasicStyles && (columnRuns.Any(column => PaintsDefault(column.DefaultCellStyleName)) ||
+                rowRuns.Any(row => PaintsDefault(row.DefaultCellStyleName)));
+            (long Rows, long Columns) defaultPaintArea = paintsDefaults ? GetUsedArea() : (0L, 0L);
+            // Such cells must not use up the cells that the content needs.
+            if (defaultPaintArea.Rows > 0L && defaultPaintArea.Columns > Math.Min(effective.MaxCells / 4L, MaximumDefaultPaintedCells) / defaultPaintArea.Rows) paintsDefaults = false;
             // The height of the unused rows below the data is the default one when every other row has its own.
             OdsRowRun? unusedRows = !uniformDefaultRowHeight.HasValue && rowRuns.Count > 1 && effective.MaxRows == 1_048_576 ? rowRuns[rowRuns.Count - 1] : null;
             if (unusedRows != null && (unusedRows.Hidden || !RunsToSheetEnd(unusedRows) || !unusedRows.Height.HasValue ||
@@ -639,7 +645,15 @@ public static partial class ExcelOdsConverterExtensions {
                     if (SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount) > effective.MaxRows) truncated = true;
                     if (paddingStart == rowRun.StartRow) continue;
                 }
-                bool emptyRun = !hiddenRowRun
+                // Blank cells between the content show the fill and borders that their row or column gives them.
+                long paintedColumns = 0L;
+                if (paintsDefaults && rowRun.StartRow < defaultPaintArea.Rows) {
+                    paintedColumns = defaultPaintArea.Columns;
+                    if (!PaintsDefault(rowRun.DefaultCellStyleName) && !cellRuns.Any(run => !run.IsCovered && !IsSignificant(run) &&
+                            columnRuns.Any(column => PaintsDefault(column.DefaultCellStyleName) && column.StartColumn < Math.Min(paintedColumns, SaturatingAdd(run.StartColumn, run.RepeatCount)) &&
+                                SaturatingAdd(column.StartColumn, column.RepeatCount) > run.StartColumn))) paintedColumns = 0L;
+                }
+                bool emptyRun = !hiddenRowRun && paintedColumns == 0L
                     && cellRuns.Where((cellRun, index) => !(ignorableTail && index == cellRuns.Count - 1))
                         .All(cellRun => cellRun.IsCovered || !IsSignificant(cellRun));
                 if (emptyRun && (!rowHeight.HasValue || uniformDefaultRowHeight.HasValue || rowRun == unusedRows)) {
@@ -725,7 +739,10 @@ public static partial class ExcelOdsConverterExtensions {
                         if (cellRun.StartColumn >= lastColumnExclusive) continue;
                         bool formatsRow = paintedTail != null && cellIndex == cellRuns.Count - 1 && firstRowFormatColumn < lastColumnExclusive;
                         if (formatsRow) lastColumnExclusive = firstRowFormatColumn + 1;
-                        if (!IsSignificant(cellRun)) {
+                        bool paintsDefault = !IsSignificant(cellRun) && row < defaultPaintArea.Rows && cellRun.StartColumn < paintedColumns;
+                        if (paintsDefault) {
+                            lastColumnExclusive = Math.Min(lastColumnExclusive, paintedColumns);
+                        } else if (!IsSignificant(cellRun)) {
                             if (unsupportedInheritedBlankStyles < int.MaxValue &&
                                 (inheritedBlankStyles?[cellIndex] ?? HasInheritedStyleOnBlankRun(rowRun, cellRun,
                                     visibleBlankColumnStyles, hasDefaultCellStyle, AffectsBlankCell)))
@@ -734,6 +751,7 @@ public static partial class ExcelOdsConverterExtensions {
                         }
                         bool continuesSourceCell = cellIndex > 0 && cellRun.SharesSourceCell(cellRuns[cellIndex - 1]);
                         for (long column = cellRun.StartColumn; column < lastColumnExclusive; column++) {
+                            if (paintsDefault && !PaintsDefault(OdsSheet.GetDefaultCellStyleName(rowRun, column, columnRuns))) continue;
                             if (expandedCells >= effective.MaxCells) { truncated = true; break; }
                             bool isCopy = row > rowRun.StartRow || column > cellRun.StartColumn || continuesSourceCell;
                             if (isCopy) {
@@ -1073,6 +1091,8 @@ public static partial class ExcelOdsConverterExtensions {
         return length;
     }
 
+    private const long MaximumDefaultPaintedCells = 250_000L;
+
     private static bool IsSignificant(OdsCellRun cell) => cell.Value.Kind != OdsCellValueKind.Empty ||
         cell.Formula != null || cell.StyleName != null || cell.HyperlinkHref != null ||
         cell.Annotations.Count > 0 || cell.RowSpan > 1 || cell.ColumnSpan > 1;
@@ -1196,7 +1216,7 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static bool IsBlankCellRun(OdsCellRun run) => !run.IsCovered &&
-        run.Value.Kind == OdsCellValueKind.Empty && run.Formula == null && run.ValidationName == null &&
+        run.Value.Kind == OdsCellValueKind.Empty && run.Formula == null &&
         run.HyperlinkHref == null && run.Annotations.Count == 0 && run.RowSpan <= 1 && run.ColumnSpan <= 1;
 
     private static bool HasConditionalStyle(OdsDocument source, string? styleName) =>

@@ -48,7 +48,8 @@ public static partial class ExcelOdsConverterExtensions {
         }
 
         if (Read(OdfNamespaces.Style + "direction") == "ttb") {
-            edges.Rotation = 255;
+            // Upright letters are stacked. Otherwise Latin text lies on its side and reads downwards.
+            edges.Rotation = Read(OdfNamespaces.Style + "glyph-orientation-vertical") == "auto" ? 180 : 255;
         } else if (ReadDegrees(Read(OdfNamespaces.Style + "rotation-angle")) is { } degrees) {
             int turned = (int)Math.Round(((degrees % 360D) + 360D) % 360D) % 360;
             // Excel turns text by up to 90 degrees each way. Beyond that the text would stand on its head.

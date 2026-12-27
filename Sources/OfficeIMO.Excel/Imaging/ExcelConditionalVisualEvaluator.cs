@@ -74,6 +74,11 @@ namespace OfficeIMO.Excel {
             var retained = new List<ExcelConditionalFormat>(rules.Count);
             int remainingReferenceCells = MaxConditionalReferenceCells;
             foreach (ExcelConditionalFormat rule in rules) {
+                // These look at the drawn cell alone, so a rule for whole columns costs no more than one for a few cells.
+                if (rule.Type is ExcelConditionalFormatType.CellIs or ExcelConditionalFormatType.Expression) {
+                    retained.Add(rule);
+                    continue;
+                }
                 int inspectedCells = EnumerateReferenceCells(rule.Range, remainingReferenceCells + 1).Count();
                 if (inspectedCells <= remainingReferenceCells) {
                     remainingReferenceCells -= inspectedCells;
@@ -696,6 +701,7 @@ namespace OfficeIMO.Excel {
             if (rule.Formulas.Count == 0 || !rule.Operator.HasValue) {
                 return false;
             }
+            if (TryReadTextOperand(rule, out string? text)) return MatchesTextOperand(cell, rule, text!);
 
             if (!TryGetCellNumericValue(sheet, cell, out double cellValue) ||
                 !TryResolveNumericOperand(sheet, cell, rule.Range, rule.Formulas[0], out double firstValue)) {
@@ -722,6 +728,7 @@ namespace OfficeIMO.Excel {
             if (rule.Formulas.Count == 0 || !rule.Operator.HasValue || !IsSupportedCellIsOperator(rule.Operator.Value.ToString())) {
                 return false;
             }
+            if (TryReadTextOperand(rule, out _)) return true;
 
             foreach (ExcelVisualCell cell in GetRuleCells(cells, rule.Range)) {
                 if (!TryGetCellNumericValue(sheet, cell, out _) ||
