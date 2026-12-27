@@ -38,7 +38,7 @@ namespace OfficeIMO.PowerPoint {
             // A picture in the VML drawing belongs to the source's shape there, so the duplicate stores its own.
             PowerPointImage? vmlPreview = ole && preview.IsNone ? ((PowerPointEmbeddedObject)shape).PreviewPicture : null;
             byte[]? vmlImage = vmlPreview?.ToBytes();
-            uint firstId = AllocateShapeIds(ShapeNodesToRenumber(original).Count() + (preview.Exists ? 1 : 0));
+            uint firstId = AllocateShapeIds(ShapeNodesToRenumber(original).Count() + (preview.Exists || vmlImage is { Length: > 0 } ? 1 : 0));
 
             OfficeXmlTree tree = original.Tree!;
             OfficeXmlNode clone = new(tree, tree.ImportFragment(tree, original.Node));
@@ -71,7 +71,7 @@ namespace OfficeIMO.PowerPoint {
             part.MarkEdited();
             ShapeList.Insert(index + 1, duplicate);
             if (vmlImage is { Length: > 0 } && vmlPreview!.ContentType is { } contentType && duplicate is PowerPointEmbeddedObject copy)
-                copy.SetPreview(vmlImage, contentType, Path.GetExtension(vmlPreview.GetImagePartRef().Name), vmlPreview.Crop);
+                copy.SetPreview(vmlImage, contentType, Path.GetExtension(vmlPreview.GetImagePartRef().Name), vmlPreview.Crop, firstId + (uint)nodes.Count);
             return duplicate;
         }
 

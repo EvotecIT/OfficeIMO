@@ -150,7 +150,7 @@ namespace OfficeIMO.Excel.Pdf {
             foreach (ExcelObjectPreview preview in workbookSheet.GetObjectPreviews()) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 string cell = ExcelA1.CellReference(preview.RowIndex, preview.ColumnIndex);
-                if (exportsAnchor?.Invoke(cell) == false || !preview.HasVisibleSize) continue;
+                if (exportsAnchor?.Invoke(cell) == false) continue;
                 byte[] prepared = Array.Empty<byte>();
                 string? reason = "it could not be read within the remaining image budget.";
                 if (!preview.TryReadBytes(budget.RemainingBytes, out byte[] bytes)
@@ -163,8 +163,9 @@ namespace OfficeIMO.Excel.Pdf {
                     continue;
                 }
                 budget.Consume(Math.Max(bytes.LongLength, prepared.LongLength));
+                // Hidden cells can be part of the PDF, so the size is set in MeasureObjectPictures.
                 images.Add(new WorksheetImageExportData(prepared, preview.Width.ToPoints(), preview.Height.ToPoints(), cell, preview.RowIndex, preview.ColumnIndex,
-                    preview.OffsetX.ToPoints(), preview.OffsetY.ToPoints(), 0D, false, false, null, preview.Crop.HasCrop ? preview.Crop : null, null));
+                    preview.OffsetX.ToPoints(), preview.OffsetY.ToPoints(), 0D, false, false, null, preview.Crop.HasCrop ? preview.Crop : null, null) { ObjectPreview = preview });
             }
 
             return images;

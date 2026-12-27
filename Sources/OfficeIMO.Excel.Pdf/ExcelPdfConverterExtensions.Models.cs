@@ -133,8 +133,10 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             public byte[] Bytes { get; }
-            public double WidthPoints { get; }
-            public double HeightPoints { get; }
+            public double WidthPoints { get; set; }
+            public double HeightPoints { get; set; }
+            /// <summary>The object this is the picture of. Its size follows from the cells of the PDF once their sizes are known.</summary>
+            public ExcelObjectPreview? ObjectPreview { get; set; }
             public string CellReference { get; }
             public int RowIndex { get; }
             public int ColumnIndex { get; }

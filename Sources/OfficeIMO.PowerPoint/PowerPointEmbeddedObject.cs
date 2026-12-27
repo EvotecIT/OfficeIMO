@@ -93,14 +93,14 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Stores the picture beside the object, also where the file had it only in its VML drawing.</summary>
-        internal void SetPreview(byte[] image, string contentType, string extension, OfficeImageSourceCrop crop = default) {
+        internal void SetPreview(byte[] image, string contentType, string extension, OfficeImageSourceCrop crop = default, uint? pictureId = null) {
             PowerPointPartRef part = OwnerPartRef;
             if (part.Document is not { CanEditPackage: true } document) throw new InvalidOperationException("The presentation can't be edited.");
             const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
             OfficeXmlNode picture = OleElementForEdit.Child(p, "pic");
             if (picture.IsNone) {
                 PowerPointSlide slide = OwnerSlide ?? throw new InvalidOperationException("The OLE object has no preview picture element.");
-                picture = PowerPointSlide.AppendOlePicture(OleElementForEdit, slide.AllocateOlePictureId(), Name ?? "Object",
+                picture = PowerPointSlide.AppendOlePicture(OleElementForEdit, pictureId ?? slide.AllocateOlePictureId(), Name ?? "Object",
                     Left.ToEmus(), Top.ToEmus(), Width.ToEmus(), Height.ToEmus());
             }
             OfficeXmlNode fill = picture.Child(p, "blipFill");

@@ -241,7 +241,7 @@ public partial class Excel {
             $"<to xmlns:xdr=\"{xdr}\"><xdr:col>3</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>{toRow}</xdr:row><xdr:rowOff>0</xdr:rowOff></to></anchor></objectPr></oleObject>" +
             $"</mc:Choice><mc:Fallback><oleObject progId=\"{name}\" shapeId=\"{id}\"/></mc:Fallback></mc:AlternateContent>";
         package = RewriteOmissionProbeWorksheet(package, xml => xml.Replace("<row r=\"12\"", "<row r=\"11\" hidden=\"1\"/><row r=\"12\"")
-            .Replace("</worksheet>", "<oleObjects>" + Object("Below", 1030, 3, 6) + Object("Above", 1031, 4, 8) + Object("Hidden", 1032, 10, 11) + "</oleObjects></worksheet>"));
+            .Replace("</worksheet>", "<oleObjects>" + Object("Below", 1030, 3, 6) + Object("Above", 1031, 4, 8) + Object("Hidden", 1032, 10, 11) + Object("Across", 1033, 9, 12) + "</oleObjects></worksheet>"));
         using (var stream = new MemoryStream()) {
             stream.Write(package, 0, package.Length);
             using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
@@ -255,10 +255,21 @@ public partial class Excel {
         }
 
         using var document = ExcelDocument.Load(new MemoryStream(package));
-        Assert.Equal(new[] { "Below", "Above" }, document.Sheets[0].CreateVisualSnapshot().Images.Select(image => image.Name));
+        Assert.Equal(new[] { "Below", "Above", "Across" }, document.Sheets[0].CreateVisualSnapshot().Images.Select(image => image.Name));
         ExcelVisualImage hidden = document.Sheets[0].CreateVisualSnapshot(new ExcelImageExportOptions { HiddenContent = ExcelHiddenContent.RowsAndColumns })
             .Images.Single(image => image.Name == "Hidden");
         Assert.Equal(20D, hidden.Height, 0);
+
+        // Rows are 15 points high. The PDF measures the objects with the rows it shows.
+        Assert.Equal(new[] { 45D, 60D, 30D }, PdfHeights(ExcelPdfWorksheetFeatures.All));
+        Assert.Equal(new[] { 45D, 60D, 15D, 45D }, PdfHeights(ExcelPdfWorksheetFeatures.All & ~ExcelPdfWorksheetFeatures.HiddenRowsAndColumns));
+        // The page lists the cells of hidden rows, and their objects with them.
+        Assert.Contains(">Hidden</span>", document.ToHtml(), StringComparison.Ordinal);
+
+        double[] PdfHeights(ExcelPdfWorksheetFeatures features) {
+            using PdfPigDocument read = PdfPigDocument.Open(new MemoryStream(document.ToPdf(new ExcelPdfExportOptions { WorksheetFeatures = features }).ToBytes()));
+            return read.GetPages().SelectMany(page => page.GetImages()).Select(image => Math.Round(image.BoundingBox.Height)).ToArray();
+        }
     }
 
     private static void RewriteOmissionProbeEntry(ZipArchive archive, string name, Func<string, string> rewrite) {

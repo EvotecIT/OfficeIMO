@@ -228,6 +228,11 @@ public sealed class VisioPageAppearanceTests {
         VisioDocument document = Open($"<Shape ID='1' Type='Shape' Master='7'>{Frame}</Shape><Shape ID='2' Type='Shape'>{Frame}{line}{Outline}</Shape>", $"<Shape ID='5' Type='Shape'>{Frame}{line}{Outline}</Shape>");
         Assert.Equal(new[] { true, true }, Lines());
 
+        OfficeDrawing arrow = Open($"<Shape ID='1' Type='Shape'>{Frame}{line}<Cell N='EndArrow' V='22'/><Section N='Geometry' IX='0'><Row T='MoveTo' IX='1'><Cell N='X' V='0'/><Cell N='Y' V='0'/></Row><Row T='LineTo' IX='2'><Cell N='X' V='2'/><Cell N='Y' V='0'/></Row></Section></Shape>").Pages[0].ToDrawing();
+        OfficeShape[] strokes = arrow.Elements.OfType<OfficeDrawingShape>().Select(element => element.Shape).Where(shape => shape.StrokeColor != null).ToArray();
+        Assert.Equal(2, strokes.Length);
+        Assert.All(strokes, stroke => Assert.True(stroke.StrokeWidth > 0D));
+
         document.Pages[0].Shapes[0].StrokeWidth = OfficeLength.Inches(0);
         Assert.Equal(new[] { false, true }, Lines());
         // Visio would draw a hairline for the width alone, so the saved shape has no line at all.
