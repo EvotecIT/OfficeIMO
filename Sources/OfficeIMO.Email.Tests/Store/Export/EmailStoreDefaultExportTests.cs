@@ -139,6 +139,26 @@ public sealed class EmailStoreDefaultExportTests {
         }
     }
 
+    /// <summary>An export copies the bytes it has parsed. Opening every file again takes longer than parsing it.</summary>
+    [Theory]
+    [InlineData("maildir")]
+    [InlineData("emlx")]
+    [InlineData("dbx")]
+    [InlineData("zimbra")]
+    public void AnExportGetsTheOriginalWithTheItem(string source) => WithFolder(root => {
+        CreateStore(root, source, CreateMessageWithRawAttachments("dkim", "bytes")).Dispose();
+        // A folder of EMLX files has its own reader.
+        string file = Path.Combine(root, "mail." + (source == "zimbra" ? "tgz" : source));
+        foreach (string path in source == "emlx" ? new[] { file, root } : new[] { file }) {
+            using EmailStore store = EmailStore.Open(path);
+            EmailStoreItemReference reference = store.EnumerateItems().Last();
+
+            Assert.True(store.TryReadOriginalMessage(reference, out byte[]? original));
+            Assert.Equal(original, store.ReadItem(reference, EmailStoreItemReadOptions.WithOriginal).OriginalMessage);
+            Assert.Null(store.ReadItem(reference).OriginalMessage);
+        }
+    });
+
     [Theory]
     [InlineData("dkim-simple")]
     [InlineData("dkim-relaxed")]

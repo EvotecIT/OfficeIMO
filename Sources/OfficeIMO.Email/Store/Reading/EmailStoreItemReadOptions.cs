@@ -7,6 +7,12 @@ public sealed class EmailStoreItemReadOptions {
 
     internal static EmailStoreItemReadOptions Defaults { get; } = new EmailStoreItemReadOptions();
 
+    /// <summary>All parts, and the stored bytes of the message for a copy, so an export reads its source once.</summary>
+    internal static EmailStoreItemReadOptions WithOriginal { get; } = new EmailStoreItemReadOptions { KeepsOriginal = true };
+
+    /// <summary>Whether <see cref="EmailStoreItem.OriginalMessage"/> is filled when the backend has read the bytes anyway.</summary>
+    internal bool KeepsOriginal { get; init; }
+
     /// <summary>Parts requested from the store backend. Dependent parts are included automatically. Defaults to all parts.</summary>
     public EmailStoreItemReadParts Parts {
         get => _parts;

@@ -35,6 +35,9 @@ internal sealed partial class EmailDocumentReader {
         return Parse(data, cancellationToken, ownsData: false);
     }
 
+    /// <summary>Reads bytes that nobody changes afterwards, so the document can refer to them instead of copying them.</summary>
+    internal EmailReadResult ReadOwned(byte[] data, CancellationToken cancellationToken) => Parse(data, cancellationToken, ownsData: true);
+
     /// <summary>
     /// Reads an artifact from memory and uses the logical source name to distinguish extension-defined formats such
     /// as an Outlook template (<c>.oft</c>) from an Outlook message (<c>.msg</c>).

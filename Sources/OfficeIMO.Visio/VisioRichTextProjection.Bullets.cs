@@ -7,7 +7,7 @@ internal sealed partial class VisioRichTextProjection {
     // Bullet cells retain their original native values. This adapter creates only the
     // render-time label; it never inserts marker characters into Text or Label.
     private static bool TryParagraphLabel(XElement row, OfficeRichTextRun firstRun, VisioDocument? document,
-        double scale, double position, int remainingCharacters, out OfficeTextParagraphLabel? label) {
+        double scale, double position, double hanging, int remainingCharacters, out OfficeTextParagraphLabel? label) {
         label = null;
         string? value = Cell(row, "Bullet");
         if (value == null) return true;
@@ -25,13 +25,11 @@ internal sealed partial class VisioRichTextProjection {
             || text.IndexOfAny(new[] { '\r', '\n', '\t' }) >= 0) return false;
         if (!Finite(position) || position < 0D) return false;
         // By default the text starts where its other lines do, or a quarter of an inch after the bullet.
-        double hanging = TryParagraphNumber(row, "IndFirst", out double first) && first < 0D ? -first : .25D;
         double distance = hanging;
         if (Cell(row, "TextPosAfterBullet") != null) {
-            if (!TryParagraphNumber(row, "TextPosAfterBullet", out distance) || distance < 0D) return false;
-            if (distance == 0D) distance = hanging;
+            if (!TryParagraphNumber(row, "TextPosAfterBullet", out double native) || native < 0D) return false;
+            if (native > 0D) distance = native * scale;
         }
-        distance *= scale;
         if (!Finite(distance) || !Finite(position + distance)) return false;
         double size = firstRun.FontSize.ToPoints();
         if (Cell(row, "BulletFontSize") != null) {

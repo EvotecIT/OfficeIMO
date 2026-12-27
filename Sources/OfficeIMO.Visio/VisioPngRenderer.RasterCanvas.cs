@@ -90,6 +90,13 @@ namespace OfficeIMO.Visio {
                 _canvas.DrawImage(image, projection);
             }
 
+            internal void DrawBlurred(OfficeBlurredShapeEffect effect) {
+                double density = effect.ChoosePixelsPerUnit(1D, OfficeBlurredShapeEffect.MaxRasterPixels);
+                OfficeTransform transform = effect.CreateImageTransform(density, 0D, 0D);
+                if (!_canvas.IntersectsVisibleSurface(transform, Math.Ceiling(effect.LocalWidth * density), Math.Ceiling(effect.LocalHeight * density))) return;
+                _canvas.DrawAffineImage(effect.Render(density, CancellationToken), transform, effect.Opacity, interpolate: true);
+            }
+
             internal double MeasureText(
                 string? text,
                 double height,

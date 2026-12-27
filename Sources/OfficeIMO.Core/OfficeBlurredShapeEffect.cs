@@ -19,8 +19,9 @@ internal sealed class OfficeBlurredShapeEffect {
     internal const long MaxRasterPixels = 4L * 1024L * 1024L;
 
     private OfficeBlurredShapeEffect(OfficeShape silhouette, OfficeColor color, double opacity, double sigma,
-        double offsetX, double offsetY, OfficeTransform? transform) {
+        double offsetX, double offsetY, OfficeTransform? transform, IReadOnlyList<OfficeShape>? more = null) {
         Silhouette = silhouette;
+        _more = more ?? Array.Empty<OfficeShape>();
         Color = color;
         Opacity = opacity;
         Sigma = sigma;
@@ -29,12 +30,8 @@ internal sealed class OfficeBlurredShapeEffect {
         Transform = transform;
         ClipPath = silhouette.ClipPath;
         silhouette.ClipPath = null;
-        double strokeReach = silhouette.StrokeColor.HasValue ? Math.Max(0D, silhouette.StrokeWidth) / 2D : 0D;
-        // An unspecified join paints as a miter; a square cap's corner on a diagonal reaches half the width times root two.
-        double reachFactor = 1D;
-        if (silhouette.StrokeLineJoin is null or OfficeStrokeLineJoin.Miter) reachFactor = Math.Max(reachFactor, silhouette.StrokeMiterLimit);
-        if (silhouette.StrokeLineCap == OfficeStrokeLineCap.Square) reachFactor = Math.Max(reachFactor, Math.Sqrt(2D));
-        strokeReach *= reachFactor;
+        double strokeReach = StrokeReach(silhouette);
+        foreach (OfficeShape part in _more) strokeReach = Math.Max(strokeReach, StrokeReach(part));
         Margin = Math.Ceiling(strokeReach + sigma * MarginSigmas + 1D);
         // Paths, polygons and lines can reach outside their declared box; the blur surface follows the geometry.
         double left = 0D, top = 0D, right = silhouette.Width, bottom = silhouette.Height;
@@ -50,6 +47,18 @@ internal sealed class OfficeBlurredShapeEffect {
         LocalTop = Math.Floor(top) - Margin;
         LocalWidth = Math.Ceiling(right) + Margin - LocalLeft;
         LocalHeight = Math.Ceiling(bottom) + Margin - LocalTop;
+    }
+
+    // Parts of the silhouette with paint of their own, inside the box of the first one.
+    private readonly IReadOnlyList<OfficeShape> _more;
+
+    private static double StrokeReach(OfficeShape shape) {
+        if (!shape.StrokeColor.HasValue) return 0D;
+        // An unspecified join paints as a miter; a square cap's corner on a diagonal reaches half the width times root two.
+        double reachFactor = 1D;
+        if (shape.StrokeLineJoin is null or OfficeStrokeLineJoin.Miter) reachFactor = Math.Max(reachFactor, shape.StrokeMiterLimit);
+        if (shape.StrokeLineCap == OfficeStrokeLineCap.Square) reachFactor = Math.Max(reachFactor, Math.Sqrt(2D));
+        return Math.Max(0D, shape.StrokeWidth) / 2D * reachFactor;
     }
 
     /// <summary>Shape-local geometry painted in <see cref="Color"/>; it has no transform, clip, effects or gradients.</summary>
@@ -99,6 +108,14 @@ internal sealed class OfficeBlurredShapeEffect {
         return new OfficeBlurredShapeEffect(silhouette, color, opacity, shadow.BlurRadius * ShadowSigmaPerBlurRadius,
             shadow.OffsetX, shadow.OffsetY, shape.Transform);
     }
+
+    /// <summary>
+    /// Returns the blurred shadow of several shapes together, each with its own fill or stroke. They share one local box and are
+    /// opaque in the color of the shadow. The SVG exporter, which writes only <see cref="Silhouette"/>, does not take such effects.
+    /// </summary>
+    internal static OfficeBlurredShapeEffect CreateShadow(IReadOnlyList<OfficeShape> parts, OfficeShadow shadow) =>
+        new(parts[0], OfficeColor.FromRgb(shadow.Color.R, shadow.Color.G, shadow.Color.B), Math.Min(1D, shadow.Opacity) * shadow.Color.A / 255D,
+            shadow.BlurRadius * ShadowSigmaPerBlurRadius, shadow.OffsetX, shadow.OffsetY, null, parts.Skip(1).ToArray());
 
     /// <summary>Returns the glow halo, or <see langword="null"/> when the shape has none.</summary>
     internal static OfficeBlurredShapeEffect? CreateGlow(OfficeShape shape) {
@@ -223,7 +240,7 @@ internal sealed class OfficeBlurredShapeEffect {
             silhouette.StrokeLineCap ??= defaultLineCap;
             silhouette.StrokeLineJoin ??= defaultLineJoin;
         }
-        string? key = CreateCoverageKey(silhouette, pixelsPerUnit);
+        string? key = _more.Count > 0 ? null : CreateCoverageKey(silhouette, pixelsPerUnit);
         if (key != null && CoverageCache.TryGet(key, out byte[] cached, out width, out height)) return cached;
         byte[] coverage = RenderCoverageCore(silhouette, pixelsPerUnit, cancellationToken, out width, out height);
         if (key != null) CoverageCache.Add(key, coverage, width, height);
@@ -276,6 +293,7 @@ internal sealed class OfficeBlurredShapeEffect {
         int pixelWidth = GetPixelSize(LocalWidth, pixelsPerUnit);
         int pixelHeight = GetPixelSize(LocalHeight, pixelsPerUnit);
         var drawing = new OfficeDrawing(pixelWidth / pixelsPerUnit, pixelHeight / pixelsPerUnit).AddShape(shape, -LocalLeft, -LocalTop);
+        foreach (OfficeShape part in _more) drawing.AddShape(part, -LocalLeft, -LocalTop);
         OfficeRasterImage silhouette = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
             Scale = pixelsPerUnit,
             CancellationToken = cancellationToken

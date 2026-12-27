@@ -32,14 +32,20 @@ namespace OfficeIMO.Visio {
                 case 0xa5: row.Add(Cell("A", chunk.Number(18)), Cell("B", chunk.Number(26)), Cell("C", chunk.Number(34)), Cell("D", chunk.Byte(42))); break;
                 case 0xa6: row.Add(Cell("A", chunk.Number(18))); break;
                 case 0xc1:
+                    if (UsesMasterPoints(chunk, 18)) break;
                     if (Points(chunk, 18, points) is not string polyline) return null;
                     row.Add(Cell("A", polyline)); break;
                 case 0xc3:
+                    row.Add(Cell("A", chunk.Number(18)), Cell("B", chunk.Number(26)), Cell("C", chunk.Number(34)), Cell("D", chunk.Number(42)));
+                    if (UsesMasterPoints(chunk, 50)) break;
                     if (Points(chunk, 50, points) is not string curve) return null;
-                    row.Add(Cell("A", chunk.Number(18)), Cell("B", chunk.Number(26)), Cell("C", chunk.Number(34)), Cell("D", chunk.Number(42)), Cell("E", curve)); break;
+                    row.Add(Cell("E", curve)); break;
             }
             return row;
         }
+
+        /// <summary>Whether the points of a row are those of the same row in the shape's master. The row then leaves the cell out.</summary>
+        private static bool UsesMasterPoints(VisioBinaryChunks.Chunk row, int offset) => row.Byte(offset) == 0xe9 && row.U32(offset + 5) == 0xfffffffe;
 
         /// <summary>Reads the points a polyline or curve row refers to, written as the formula of the modern format.</summary>
         private string? Points(VisioBinaryChunks.Chunk row, int offset, Dictionary<uint, VisioBinaryChunks.Chunk> points) {

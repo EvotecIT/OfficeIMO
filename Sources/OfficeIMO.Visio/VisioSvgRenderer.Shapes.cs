@@ -10,8 +10,9 @@ namespace OfficeIMO.Visio {
         private static void WriteShapeGeometry(XmlWriter writer, VisioPage page, VisioShape shape, VisioRenderProjection projection, VisioInheritedGeometryBudget inherited) {
             double scale = projection.GeometryDensity;
             string kind = VisioShapeGeometry.ResolveRenderKind(shape);
-            string? fillPaint = WriteFillGradient(writer, page, shape, projection);
-            if (VisioLineRendering.TryGetOutlines(shape, projection.DrawingToPhysical, inherited, out List<VisioShapeGeometryPath> preservedPaths, out List<VisioArrowOutline> arrows)) {
+            bool native = VisioLineRendering.TryGetOutlines(shape, projection.DrawingToPhysical, inherited, out List<VisioShapeGeometryPath> preservedPaths, out List<VisioArrowOutline> arrows);
+            string? fillPaint = WriteFillGradient(writer, page, shape, projection, preservedPaths);
+            if (native) {
                 List<VisioShapeGeometryPath> fillContours = preservedPaths.FindAll(contour => contour.CanFill);
                 if (preservedPaths.Count == 1 || fillContours.Count == 0 || shape.FillPattern == 0 || shape.FillColor.A == 0) {
                     foreach (VisioShapeGeometryPath contour in preservedPaths) {
