@@ -29,6 +29,8 @@ public sealed class OptionsContractTests {
 
     // Decision 19: settings for one rendering step inside an export, not output options of their own.
     private static readonly HashSet<string> SettingGroups = new(StringComparer.Ordinal) {
+        // How any file is put on disk, for OfficeFile. The content is the caller's, so there is no loss, culture or progress.
+        "OfficeIMO.OfficeFileWriteOptions",
         "OfficeIMO.OfficeChartRenderOptions",
         "OfficeIMO.Drawing.OfficeIccRasterConversionOptions",
         "OfficeIMO.Drawing.OfficeInkRenderOptions",

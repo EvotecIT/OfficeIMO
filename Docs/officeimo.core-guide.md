@@ -513,6 +513,43 @@ PNG optimal encoding preserves exact scan samples using grayscale, gray-alpha, R
 ## Shared contracts and primitives
 
 
+### Write any file safely
+
+`OfficeFile` writes state, settings and exports the way OfficeIMO saves documents. The content goes to a temporary file in the same folder, which takes the destination's place once it is complete. A reader gets the old content or the new, and a failed or canceled write leaves the old file as it was.
+
+```csharp
+using OfficeIMO;
+
+OfficeFile.WriteAllText("state.json", json);
+
+OfficeFile.Write("report.csv", stream => {
+    using var writer = new StreamWriter(stream);
+    writer.WriteLine("Name,Total");
+});
+
+try {
+    await OfficeFile.WriteAllTextAsync("settings.json", json, new OfficeFileWriteOptions {
+        LockTimeout = TimeSpan.FromSeconds(10),
+        OwnerOnly = true
+    }, cancellationToken);
+} catch (OfficeFileInUseException error) {
+    Console.WriteLine($"Close the program that uses {error.Path} and try again.");
+}
+```
+
+Every call creates a missing folder and returns the full path it wrote. `OfficeFileWriteOptions` has four settings:
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `FileConflict` | `Replace` | Replaces an existing file, fails, or writes to the first free numbered name. |
+| `LockTimeout` | 2 seconds | How long to wait for a program that has the destination open. `TimeSpan.Zero` doesn't wait; `Timeout.InfiniteTimeSpan` waits until the call is canceled. Only Windows blocks replacing an open file. |
+| `FlushToDisk` | `true` | Waits until the content is on the disk before publishing it, so a power failure can't leave an empty file under the name. Turn it off for large batches that are easy to produce again. |
+| `OwnerOnly` | `false` | Gives access only to the account that writes the file, plus SYSTEM and administrators on Windows, also when the replaced file was open to others. |
+
+Without `OwnerOnly`, a replaced file keeps its permissions, and a new file gets the folder's. On Windows a replaced file also keeps its creation time, attributes and extra data streams, such as the mark of a downloaded file. A file with extra data streams, encryption or compression needs several steps to replace, so for a moment another program may not find it.
+
+`OfficeFile.WriteViaPath` does the same for a writer that takes a path, and `OfficeFile.Publish` puts a finished file in place.
+
 ### Document lifecycle policy
 
 ```csharp

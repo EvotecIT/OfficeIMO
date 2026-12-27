@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "`OfficeFile` has `WriteAllText`, `WriteAllBytes` and their async versions, and `OfficeFileWriteOptions` sets how long to wait for a file that another program has open, whether the content must reach the disk before it is published, and whether only the account that writes the file can read it. When the wait runs out, `OfficeFileInUseException` names the file."
+}

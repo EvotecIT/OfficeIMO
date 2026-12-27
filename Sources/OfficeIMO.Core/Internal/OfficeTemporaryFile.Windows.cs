@@ -57,16 +57,23 @@ namespace OfficeIMO.Core.Internal {
             int readError = ReadWindowsDacl(path, out IntPtr current, out _, out bool isProtected);
             LocalFree(current);
             if (IsWithoutAclSupport(readError) || (readError == 0 && !isProtected)) return;
+            SetWindowsDacl(path, "D:", UnprotectedDaclInformation, "the destination folder's permissions");
+        }
 
-            if (!ConvertStringSecurityDescriptorToSecurityDescriptor("D:", 1, out IntPtr descriptor, out _))
-                throw new IOException("Unable to prepare inherited Windows permissions (OS error " + Marshal.GetLastWin32Error() + ").");
+        // Closes a file that others can read, for a replacement that keeps the replaced file's permissions.
+        internal static void ApplyOwnerOnlyWindowsPermissions(string path) =>
+            SetWindowsDacl(path, OwnerOnlyDacl, ProtectedDaclInformation, "owner-only permissions");
+
+        private static void SetWindowsDacl(string path, string sddl, uint protection, string description) {
+            if (!ConvertStringSecurityDescriptorToSecurityDescriptor(sddl, 1, out IntPtr descriptor, out _))
+                throw new IOException("Unable to prepare " + description + " (OS error " + Marshal.GetLastWin32Error() + ").");
             try {
                 if (!GetSecurityDescriptorDacl(descriptor, out bool present, out IntPtr dacl, out _) || !present || dacl == IntPtr.Zero)
-                    throw new IOException("Unable to prepare inherited Windows permissions (OS error " + Marshal.GetLastWin32Error() + ").");
-                int error = SetNamedSecurityInfo(ToExtendedPath(path), FileObject, DaclInformation | UnprotectedDaclInformation,
+                    throw new IOException("Unable to prepare " + description + " (OS error " + Marshal.GetLastWin32Error() + ").");
+                int error = SetNamedSecurityInfo(ToExtendedPath(path), FileObject, DaclInformation | protection,
                     IntPtr.Zero, IntPtr.Zero, dacl, IntPtr.Zero);
                 if (error != 0 && !IsWithoutAclSupport(error))
-                    throw new IOException("Unable to apply the destination folder's permissions to '" + path + "' (OS error " + error + ").");
+                    throw new IOException("Unable to apply " + description + " to '" + path + "' (OS error " + error + ").");
             } finally {
                 LocalFree(descriptor);
             }

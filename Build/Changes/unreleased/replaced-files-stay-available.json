@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "*"
+  ],
+  "description": "Saving over an existing file on Windows no longer makes it disappear for a moment, so another program that reads it during the save finds the old or the new file. Files with extra data streams, encryption or compression are still replaced in several steps. Canceling an async save now also stops its wait for a file that another program has open."
+}
