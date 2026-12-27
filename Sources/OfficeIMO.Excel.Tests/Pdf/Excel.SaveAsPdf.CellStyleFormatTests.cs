@@ -336,6 +336,9 @@ public partial class Excel {
         sheet.Range("B1").ConditionalFormat().Formula("MOD(B1,2)=0", fillColor: OfficeColor.Blue);
         // No cell of this rule holds anything, so nothing is lost.
         sheet.Range("B2:B3").ConditionalFormat().Formula("B2>5", fillColor: OfficeColor.Blue);
+        // Excel fills these empty cells: one counts as zero, and the other rule always holds.
+        sheet.Range("B2").ConditionalFormat().Formula("B2<5", fillColor: OfficeColor.Blue);
+        sheet.Range("B3").ConditionalFormat().Formula("TRUE", fillColor: OfficeColor.Blue);
 
         var options = new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0 };
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
@@ -344,7 +347,8 @@ public partial class Excel {
         var red = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Color.ToRGBValues() is (1d, 0d, 0d));
         Assert.Equal("3", red.Value);
         Assert.Contains("Bold", red.FontName);
-        Assert.Contains("Rules!B1", Assert.Single(result.Warnings, warning => warning.Code.Contains("CONDITIONAL", StringComparison.OrdinalIgnoreCase)).Message);
+        string[] lost = result.Warnings.Where(warning => warning.Code.Contains("CONDITIONAL", StringComparison.OrdinalIgnoreCase)).Select(warning => warning.Message).ToArray();
+        Assert.Equal(new[] { "Rules!B1.", "Rules!B2.", "Rules!B3." }, lost.Select(message => message.Substring(message.LastIndexOf(' ') + 1)).OrderBy(place => place, StringComparer.Ordinal));
     }
 
     [Fact]

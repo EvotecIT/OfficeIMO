@@ -274,6 +274,26 @@ public sealed class OpenDocumentImportedLookTests {
     }
 
     [Fact]
+    public void ValuesOfLaterSheetsComeBeforeTheLookOfBlankCells() {
+        OdsDocument source = OdsDocument.Create();
+        source.AddSheet("First");
+        source.AddSheet("Second");
+        Fill(source, "content.xml", "automatic-styles", """<style:style style:name="Painted" style:family="table-cell"><style:table-cell-properties fo:background-color="#FFFF00"/></style:style>""");
+        Fill(source, "content.xml", "spreadsheet", """
+            <table:table table:name="First"><table:table-column table:default-cell-style-name="Painted"/><table:table-column table:number-columns-repeated="2"/><table:table-row>
+            <table:table-cell/><table:table-cell table:style-name="Painted"/><table:table-cell office:value-type="float" office:value="1"/>
+            </table:table-row></table:table>
+            <table:table table:name="Second"><table:table-column/><table:table-row><table:table-cell table:number-columns-repeated="7" office:value-type="float" office:value="2"/></table:table-row></table:table>
+            """);
+
+        var result = source.ConvertToExcelWithEvidence(new OdsExcelExportOptions { MaxCells = 8 });
+        using ExcelDocument workbook = result.Value;
+
+        Assert.Equal(new[] { 1, 7 }, workbook.Inspect().Worksheets.Select(sheet => sheet.Cells.Count));
+        Assert.True(result.Report.ForFeature("expansion-limits").Any());
+    }
+
+    [Fact]
     public void HeadingsLinksAndTextOnFillsOfADarkPageKeepTheirOwnColors() {
         OdtDocument source = Text("""
             <style:style style:name="Box" style:family="graphic"><style:graphic-properties draw:fill="solid" draw:fill-color="#FFFF00" style:wrap="none" style:vertical-pos="from-top" style:horizontal-pos="from-left" style:vertical-rel="paragraph" style:horizontal-rel="paragraph"/></style:style>

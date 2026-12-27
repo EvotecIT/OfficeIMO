@@ -479,9 +479,17 @@ public static partial class ExcelOdsConverterExtensions {
         var cellEdges = new Dictionary<string, OdsCellEdges>(StringComparer.Ordinal);
         var edgeStyleIndexes = new Dictionary<(uint BaseStyle, string Key), uint>();
         int approximatedEdges = 0, pictures = 0, omittedPictures = 0;
+        // Cells that only have a look give way to the values that follow, also those of later sheets.
+        long[] sheetValues = sheetTargets.Select(pair => CountValueCells(pair.Source, effective)).ToArray();
+        long valuesAhead = 0L;
+        long RoomForLooks() => cellBudget - expandedCells - valuesAhead;
+        int sheetPosition = 0;
         foreach (var pair in sheetTargets) {
             OdsSheet odsSheet = pair.Source;
             ExcelSheet sheet = pair.Target;
+            valuesAhead = 0L;
+            for (int index = sheetPosition; index < sheetValues.Length; index++) valuesAhead = SaturatingAdd(valuesAhead, sheetValues[index]);
+            sheetPosition++;
             chartTargets.Add((odsSheet, sheet));
             List<long>? pivotCells = null;
             if (pivotSourceSheets.Contains(odsSheet.Name) && !pivotConvertedCells.ContainsKey(odsSheet.Name)) {
@@ -612,7 +620,7 @@ public static partial class ExcelOdsConverterExtensions {
             bool paintsDefaults = effective.IncludeBasicStyles && (columnRuns.Any(column => PaintsDefault(column.DefaultCellStyleName)) ||
                 rowRuns.Any(row => PaintsDefault(row.DefaultCellStyleName)));
             (long Rows, long Columns) defaultPaintArea = paintsDefaults ? GetUsedArea() : (0L, 0L);
-            // Such cells must not use up the cells that the content needs.
+            // A large area of such cells would only make the workbook heavy.
             if (defaultPaintArea.Rows > 0L && defaultPaintArea.Columns > Math.Min(effective.MaxCells / 4L, MaximumDefaultPaintedCells) / defaultPaintArea.Rows) paintsDefaults = false;
             // The columns with a painted default, joined where they touch.
             var paintedDefaultColumns = new List<(long Start, long End)>();
@@ -781,10 +789,11 @@ public static partial class ExcelOdsConverterExtensions {
                                 unsupportedInheritedBlankStyles++;
                             continue;
                         }
+                        bool onlyLook = IsBlankCellRun(cellRun);
                         bool continuesSourceCell = cellIndex > 0 && cellRun.SharesSourceCell(cellRuns[cellIndex - 1]);
                         for (long column = cellRun.StartColumn; column < lastColumnExclusive; column++) {
                             if (paintsDefault && !PaintsDefault(OdsSheet.GetDefaultCellStyleName(rowRun, column, columnRuns))) continue;
-                            if (expandedCells >= cellBudget) { truncated = true; break; }
+                            if (onlyLook ? RoomForLooks() <= 0L : expandedCells >= cellBudget) { truncated = true; break; }
                             bool isCopy = row > rowRun.StartRow || column > cellRun.StartColumn || continuesSourceCell;
                             if (isCopy) {
                                 long length = cellLengths[cellIndex] ??= (continuesSourceCell ? cellLengths[cellIndex - 1] : null)
@@ -797,6 +806,7 @@ public static partial class ExcelOdsConverterExtensions {
                                 repeatedCharacters += length;
                             }
                             expandedCells++;
+                            if (!onlyLook) valuesAhead--;
                             OdsCellRun styledCellRun = cellRun.StyleName == null
                                 ? cellRun.WithInheritedStyle(OdsSheet.GetDefaultCellStyleName(rowRun, column, columnRuns))
                                 : cellRun;
@@ -916,7 +926,7 @@ public static partial class ExcelOdsConverterExtensions {
                                     sheet.Range(start + ":" + end).Merge();
                                     if (mergedEdges != null) {
                                         int? outlineCells = ApplyMergedEdges(sheet, excelRow, excelColumn, (int)mergeLastRow, (int)mergeLastColumn, edgeKey, mergedEdges,
-                                            edgeStyleIndexes, cellBudget - expandedCells);
+                                            edgeStyleIndexes, RoomForLooks());
                                         if (outlineCells is int drawn) cellBudget -= drawn;
                                         else truncated = true;
                                     }
@@ -926,7 +936,7 @@ public static partial class ExcelOdsConverterExtensions {
                             if (formatsRow && column == firstRowFormatColumn) {
                                 // The columns before the padding that have no cell get an empty one, within the same limit.
                                 long emptyCells = column - (expandedCells - expandedBeforeRow - 1);
-                                if (emptyCells <= cellBudget - expandedCells) {
+                                if (emptyCells <= RoomForLooks()) {
                                     expandedCells += emptyCells;
                                     sheet.MoveCellFormatToRow(excelRow, excelColumn);
                                     // The cell is gone. A row that keeps no other cell still counts as one.
@@ -1269,6 +1279,22 @@ public static partial class ExcelOdsConverterExtensions {
             current.Append(character);
         }
         if (current.Length > 0) yield return current.ToString();
+    }
+
+    /// <summary>The cells within the row and column limits that hold more than a look.</summary>
+    private static long CountValueCells(OdsSheet sheet, OdsExcelExportOptions options) {
+        long count = 0L;
+        foreach (OdsRowRun row in sheet.GetRowRuns()) {
+            long rows = Math.Min(row.RepeatCount, options.MaxRows - row.StartRow);
+            if (rows <= 0L) break;
+            long columns = 0L;
+            foreach (OdsCellRun cell in row.CellRuns) {
+                if (cell.StartColumn >= options.MaxColumns) break;
+                if (!cell.IsCovered && !IsBlankCellRun(cell)) columns += Math.Min(cell.RepeatCount, options.MaxColumns - cell.StartColumn);
+            }
+            count = SaturatingAdd(count, columns * rows);
+        }
+        return count;
     }
 
     private static bool IsBlankCellRun(OdsCellRun run) => !run.IsCovered &&

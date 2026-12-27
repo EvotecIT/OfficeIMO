@@ -257,7 +257,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (HasSupportedDifferentialFormat(rule) &&
-                        !CanEvaluateAnyCellIsRule(sheet, cells, rule) && MayLoseLook(cells, rule)) {
+                        !CanEvaluateAnyCellIsRule(sheet, cells, rule) && MayLoseLook(sheet, cells, rule)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                             OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalCellIsUnsupported,
@@ -274,7 +274,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (HasSupportedDifferentialFormat(rule) &&
-                        !CanEvaluateAnyExpressionRule(sheet, cells, rule) && MayLoseLook(cells, rule)) {
+                        !CanEvaluateAnyExpressionRule(sheet, cells, rule) && MayLoseLook(sheet, cells, rule)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                             OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalFormulaUnsupported,
@@ -317,7 +317,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (HasSupportedDifferentialFormat(rule) &&
-                        !CanEvaluateAboveAverageRule(sheet, cells, rule) && MayLoseLook(cells, rule)) {
+                        !CanEvaluateAboveAverageRule(sheet, cells, rule) && MayLoseLook(sheet, cells, rule)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                             OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalAboveAverageUnsupported,
@@ -766,9 +766,28 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        /// <summary>Whether a rule that no cell could answer can matter: its cells hold something, or its formulas are more than numbers and cells.</summary>
-        private static bool MayLoseLook(IReadOnlyList<ExcelVisualCell> cells, ExcelConditionalFormat rule) =>
-            rule.Formulas.Any(static formula => formula.IndexOf('(') >= 0) || GetRuleCells(cells, rule.Range).Any(static cell => cell.RuleText.Length > 0);
+        /// <summary>
+        /// Whether a rule that no cell could answer can matter. Empty cells lose nothing by an average, and by a comparison only when
+        /// it holds for zero, which is what Excel reads from them. Any other expression can hold whatever the cells contain.
+        /// </summary>
+        private static bool MayLoseLook(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, ExcelConditionalFormat rule) {
+            foreach (ExcelVisualCell cell in GetRuleCells(cells, rule.Range)) {
+                if (cell.RuleText.Length > 0) return true;
+                if (rule.Type == ExcelConditionalFormatType.AboveAverage) continue;
+                if (rule.Type == ExcelConditionalFormatType.Expression) {
+                    if (rule.Formulas.Count == 0 || !TryEvaluateComparisonExpression(sheet, cell, rule.Range, rule.Formulas[0], out bool holds, emptyAsZero: true) || holds) return true;
+                    continue;
+                }
+                bool range = rule.Operator is ExcelConditionalFormattingOperator.Between or ExcelConditionalFormattingOperator.NotBetween;
+                double second = 0D;
+                if (!rule.Operator.HasValue || rule.Formulas.Count < (range ? 2 : 1) ||
+                    !TryResolveNumericOperand(sheet, cell, rule.Range, rule.Formulas[0], out double first, emptyAsZero: true) ||
+                    range && !TryResolveNumericOperand(sheet, cell, rule.Range, rule.Formulas[1], out second, emptyAsZero: true)) return true;
+                if (range ? (Math.Min(first, second) <= 0D && Math.Max(first, second) >= 0D) == (rule.Operator == ExcelConditionalFormattingOperator.Between)
+                    : Compare(0D, first, rule.Operator.Value.ToString())) return true;
+            }
+            return false;
+        }
 
         private static IEnumerable<ExcelVisualCell> GetRuleCells(IReadOnlyList<ExcelVisualCell> cells, string referenceList) {
             ExcelCellAreas areas = ExcelCellAreas.Parse(referenceList);
@@ -790,7 +809,7 @@ namespace OfficeIMO.Excel {
                 string.Equals(op, "NotEqual", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static bool TryEvaluateComparisonExpression(ExcelSheet sheet, ExcelVisualCell cell, string ruleRange, string formula, out bool result) {
+        private static bool TryEvaluateComparisonExpression(ExcelSheet sheet, ExcelVisualCell cell, string ruleRange, string formula, out bool result, bool emptyAsZero = false) {
             result = false;
             string expression = NormalizeFormula(formula);
             string[] operators = { ">=", "<=", "<>", "=", ">", "<" };
@@ -802,8 +821,8 @@ namespace OfficeIMO.Excel {
 
                 string left = expression.Substring(0, index).Trim();
                 string right = expression.Substring(index + op.Length).Trim();
-                if (TryResolveNumericOperand(sheet, cell, ruleRange, left, out double leftValue) &&
-                    TryResolveNumericOperand(sheet, cell, ruleRange, right, out double rightValue)) {
+                if (TryResolveNumericOperand(sheet, cell, ruleRange, left, out double leftValue, emptyAsZero) &&
+                    TryResolveNumericOperand(sheet, cell, ruleRange, right, out double rightValue, emptyAsZero)) {
                     result = Compare(leftValue, rightValue, op);
                     return true;
                 }
@@ -824,15 +843,18 @@ namespace OfficeIMO.Excel {
             };
         }
 
-        private static bool TryResolveNumericOperand(ExcelSheet sheet, ExcelVisualCell cell, string ruleRange, string operand, out double value) {
+        private static bool TryResolveNumericOperand(ExcelSheet sheet, ExcelVisualCell cell, string ruleRange, string operand, out double value, bool emptyAsZero = false) {
             value = 0D;
             string normalized = NormalizeFormula(operand);
             if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(normalized, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out value)) {
                 return true;
             }
 
-            return TryResolveCellReference(sheet, cell, ruleRange, normalized, out int row, out int column) &&
-                TryGetCellNumericValue(sheet, row, column, out value);
+            if (!TryResolveCellReference(sheet, cell, ruleRange, normalized, out int row, out int column)) return false;
+            if (TryGetCellNumericValue(sheet, row, column, out value)) return true;
+            if (!emptyAsZero) return false;
+            ExcelCellData data = sheet.GetCellValueSnapshot(row, column);
+            return data.Value == null && string.IsNullOrEmpty(data.CachedText);
         }
 
         private static bool TryResolveCellReference(ExcelSheet sheet, ExcelVisualCell cell, string ruleRange, string reference, out int row, out int column) {
