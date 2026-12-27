@@ -191,7 +191,7 @@ public static partial class OfficeSvgDrawingReader {
         // Nothing below gives up, because the runs change from here on.
         if (natural <= 0D || Math.Abs(difference) <= natural * 0.03D) return false;
         var firstLetters = new int[runs.Count - firstRun + 1];
-        // Letters measured on their own have no kerning, so the text after them moves.
+        // Letters measured on their own can add up to another length, so the text after them moves.
         double moved = 0D, end = origin;
         var gaps = new List<int>();
         int gap = -1;
@@ -212,11 +212,17 @@ public static partial class OfficeSvgDrawingReader {
             }
             lastOwner = null;
             double x = run.X + moved;
-            foreach (string element in elements) {
-                double width = MeasureSvgText(element, run.FontSize, run.Style, fonts, out IOfficeFontProgram? program, references.CancellationToken);
-                letters.Add(Letter(run, element, x, width, program));
+            SvgTextRun? previous = null;
+            foreach (SvgShapedLetter element in SplitShapedSvgLetters(run.Text, run.Shaping, run.FontSize, run.Style, fonts, references.CancellationToken)) {
+                if (previous != null) {
+                    double kerning = SvgLetterKerning(previous, element.Text, element.Program, element.Width);
+                    previous.InlineAdvance += kerning;
+                    x += kerning;
+                }
+                previous = Letter(run, element, x);
+                letters.Add(previous);
                 gaps.Add(++gap);
-                x += width;
+                x += element.Width;
             }
             moved = x - run.X - run.InlineAdvance;
             end = Math.Max(end, x);
@@ -229,16 +235,19 @@ public static partial class OfficeSvgDrawingReader {
         }
         while (runs.Count > firstRun) runs.RemoveAt(runs.Count - 1);
         for (int index = 0; index < letters.Count; index++) {
-            letters[index].X += shift * gaps[index];
-            letters[index].RotationCenterX += shift * gaps[index];
+            letters[index].MoveHorizontally(shift * gaps[index]);
+            if (index > 0) letters[index - 1].InlineAdvance += shift * (gaps[index] - gaps[index - 1]);
             runs.Add(letters[index]);
         }
         cursor.X = origin + authoredLength;
         return true;
 
-        SvgTextRun Letter(SvgTextRun run, string text, double x, double width, IOfficeFontProgram? program) {
-            var letter = new SvgTextRun(text, x, run.Baseline, width, run.FontSize, run.Chunk, run.Anchor, run.Style, run.Transform, program,
-                run.RotationDegrees, x + (run.RotationCenterX - run.X), run.RotationCenterY) { PathShift = run.PathShift };
+        SvgTextRun Letter(SvgTextRun run, in SvgShapedLetter element, double x) {
+            var letter = new SvgTextRun(element.Text, x, run.Baseline, element.Width, run.FontSize, run.Chunk, run.Anchor, run.Style, run.Transform, element.Program,
+                run.RotationDegrees, x + (run.RotationCenterX - run.X), run.RotationCenterY) {
+                PathShift = run.PathShift, InlineShift = run.InlineShift, Shaping = element.Shaping,
+                ResolvedDirection = run.ResolvedDirection, TextDirection = run.TextDirection
+            };
             observer?.Transfer(run, letter);
             return letter;
         }

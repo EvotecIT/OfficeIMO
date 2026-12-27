@@ -75,10 +75,14 @@ public static partial class OfficeSvgDrawingReader {
             bool hasY = TryResolve(_y, static current => current._y, out double y) && !cursor.IgnoresY;
             if (hasX || hasY) {
                 if (cursor.HasText) cursor.Chunk++;
+                cursor.Shift = 0D;
             }
             if (hasX) cursor.X = x - viewX;
             if (hasY) cursor.Baseline = cursor.LineY = y - viewY;
-            if (TryResolve(_dx, static current => current._dx, out double dx)) cursor.X += dx;
+            if (TryResolve(_dx, static current => current._dx, out double dx)) {
+                cursor.X += dx;
+                cursor.Shift += dx;
+            }
             if (TryResolve(_dy, static current => current._dy, out double dy)) cursor.Baseline += dy;
             return TryResolveRotation(out double rotation) ? rotation : 0D;
         }

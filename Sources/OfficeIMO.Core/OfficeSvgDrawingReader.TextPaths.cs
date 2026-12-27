@@ -32,7 +32,9 @@ public static partial class OfficeSvgDrawingReader {
                     break;
                 }
                 var glyphs = new List<string>(Math.Min(source.Text.Length, availableRuns));
-                foreach (string glyph in OfficeTextElements.Enumerate(source.Text)) {
+                IReadOnlyList<SvgShapedLetter>? shaped = source.Shaping == null ? null
+                    : SplitShapedSvgLetters(source.Text, source.Shaping, source.FontSize, source.Style, fonts, references.CancellationToken);
+                foreach (string glyph in shaped?.Select(letter => letter.Text) ?? OfficeTextElements.Split(source.Text)) {
                     if (glyphs.Count >= availableRuns) {
                         runLimitExceeded = true;
                         break;
@@ -41,9 +43,11 @@ public static partial class OfficeSvgDrawingReader {
                 }
                 if (runLimitExceeded) break;
                 if (glyphs.Count == 0) continue;
-                IReadOnlyList<double> glyphAdvances = MeasureTextPathGlyphAdvances(source, glyphs, fonts, references.CancellationToken);
+                IReadOnlyList<double> glyphAdvances = MeasureTextPathGlyphAdvances(source, glyphs, shaped, fonts, references.CancellationToken);
                 double runAdvance = 0D;
-                for (int glyphIndex = 0; glyphIndex < glyphs.Count; glyphIndex++) {
+                for (int position = 0; position < glyphs.Count; position++) {
+                    // Along the path, text from right to left starts with its last letter.
+                    int glyphIndex = source.ResolvedDirection == OfficeTextDirection.RightToLeft ? glyphs.Count - 1 - position : position;
                     double glyphAdvance = glyphAdvances[glyphIndex];
                     double distance = startOffset + source.X + viewX + runAdvance + (glyphAdvance / 2D);
                     runAdvance += glyphAdvance;
@@ -68,7 +72,10 @@ public static partial class OfficeSvgDrawingReader {
                         point.X,
                         point.Y) {
                         GlyphScale = source.GlyphScale,
-                        HasExplicitAdvance = source.HasExplicitAdvance
+                        HasExplicitAdvance = source.HasExplicitAdvance,
+                        Shaping = shaped?[glyphIndex].Shaping,
+                        ResolvedDirection = source.ResolvedDirection,
+                        TextDirection = source.TextDirection
                     };
                     replacements.Add(replacement);
                     observer?.Transfer(source, replacement);
@@ -86,13 +93,13 @@ public static partial class OfficeSvgDrawingReader {
         }
     }
 
-    private static IReadOnlyList<double> MeasureTextPathGlyphAdvances(SvgTextRun source, IReadOnlyList<string> glyphs,
+    private static IReadOnlyList<double> MeasureTextPathGlyphAdvances(SvgTextRun source, IReadOnlyList<string> glyphs, IReadOnlyList<SvgShapedLetter>? shaped,
         OfficeFontFaceCollection fonts, System.Threading.CancellationToken cancellationToken) {
         var advances = new double[glyphs.Count];
         double measuredTotal = 0D;
         for (int index = 0; index < glyphs.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
-            double measured = source.FontProgram?.Measure(glyphs[index], source.FontSize)
+            double measured = shaped?[index].Width ?? source.FontProgram?.Measure(glyphs[index], source.FontSize)
                 ?? ResolveSvgTextFontRuns(glyphs[index], source.FontSize, source.Style, fonts,
                     source.TextDirection, visualOrder: false, cancellationToken).Sum(part => part.Width);
             if (double.IsNaN(measured) || double.IsInfinity(measured) || measured <= 0D) {

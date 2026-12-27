@@ -1,0 +1,13 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Html",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Xps"
+  ],
+  "description": "Text in SVG pictures keeps its kerning when letters are spaced, rotated or placed one by one. Arabic letters stay joined and combining marks stay on their letters, Devanagari and other Indic text is shaped, and text that mixes directions is put in reading order across `tspan` elements. Letter spacing no longer pulls joined letters apart, and position lists count combining marks as SVG defines."
+}

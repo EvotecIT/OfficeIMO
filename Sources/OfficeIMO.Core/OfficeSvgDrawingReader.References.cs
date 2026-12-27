@@ -83,6 +83,7 @@ public static partial class OfficeSvgDrawingReader {
 
         private readonly SvgDefinitionRegistry _definitions;
         private readonly ISet<string> _activeIds = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<IOfficeFontProgram, byte[]> _shapingFonts = new Dictionary<IOfficeFontProgram, byte[]>();
         private const int MaximumExpandedTextCharacters = 131_072;
         private int _expandedTextCharacters;
         private int _patternStrokeOperations;
@@ -420,6 +421,13 @@ public static partial class OfficeSvgDrawingReader {
             if (_activeIds.Count >= MaximumElementReferenceDepth) return SvgElementReferenceEntryResult.DepthExceeded;
             _activeIds.Add(id);
             return SvgElementReferenceEntryResult.Entered;
+        }
+
+        /// <summary>The font file for the shared shaper, copied at most once per font and document.</summary>
+        internal byte[] FontDataForShaping(IOfficeFontProgram program) {
+            if (program is OfficeTrueTypeFont trueType) return trueType.FontDataForShaping;
+            if (!_shapingFonts.TryGetValue(program, out byte[]? data)) _shapingFonts[program] = data = program.GetFontDataForShaping();
+            return data;
         }
 
         internal void Exit(string id) {
