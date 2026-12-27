@@ -4,5 +4,5 @@
     "OfficeIMO.Excel",
     "OfficeIMO.Excel.Pdf"
   ],
-  "description": "A cell with a color scale and another conditional rule gets the fill of the rule with the better priority in PDF, as in Excel. Conditional rules that compare with a cell on another worksheet read that worksheet in PDF and images, instead of the same cell on the drawn sheet, and are reported when the worksheet does not exist."
+  "description": "A cell with a color scale and another conditional rule gets the fill of the rule with the better priority in PDF, as in Excel. Conditional rules that compare with a cell on another worksheet read that worksheet in PDF and images, instead of the same cell on the drawn sheet, and are reported when the worksheet does not exist. An empty cell that a rule refers to counts as zero there, as in Excel."
 }

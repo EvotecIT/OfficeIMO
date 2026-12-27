@@ -3,10 +3,11 @@ namespace OfficeIMO.Excel;
 /// <summary>Areas of a sheet that answer whether they cover a cell. Asking row by row downwards costs little, however many areas there are.</summary>
 internal sealed class ExcelCellAreas {
     private readonly List<(int Row, int Column, int LastRow, int LastColumn)> _areas = new();
-    private readonly List<(int Row, int Column, int LastRow, int LastColumn)> _active = new();
-    // The columns that the active areas cover, in order and without overlaps.
-    private readonly List<(int First, int Last)> _columns = new();
-    private int _next, _row = -1, _activeUntil = int.MaxValue;
+    // The columns reached so far with the last row that covers them, in order and without overlaps. An area that ends needs no
+    // upkeep: its columns stay until a later area takes them or until all cells of a row are read.
+    private readonly List<(int First, int Last, int Until)> _columns = new();
+    private readonly List<(int First, int Last, int Until)> _pieces = new();
+    private int _next, _row = -1;
     private bool _sorted;
 
     internal void Add(IEnumerable<(int Row, int Column, int LastRow, int LastColumn)> areas) {
@@ -34,7 +35,7 @@ internal sealed class ExcelCellAreas {
             int middle = (low + high) / 2;
             if (column < _columns[middle].First) high = middle - 1;
             else if (column > _columns[middle].Last) low = middle + 1;
-            else return true;
+            else return _columns[middle].Until >= row;
         }
         return false;
     }
@@ -43,8 +44,16 @@ internal sealed class ExcelCellAreas {
     internal IEnumerable<(int Row, int Column)> Cells() {
         for (int row = _areas.Count == 0 ? 0 : _areas.Min(static area => area.Row); row > 0;) {
             MoveTo(row);
-            foreach ((int first, int last) in _columns)
+            bool ended = false;
+            foreach ((int first, int last, int until) in _columns) {
+                ended |= until <= row;
+                if (until < row) continue;
                 for (int column = first; column <= last; column++) yield return (row, column);
+            }
+            if (ended) {
+                int current = row;
+                _columns.RemoveAll(columns => columns.Until <= current);
+            }
             row = _columns.Count > 0 ? row + 1 : _next < _areas.Count ? _areas[_next].Row : 0;
         }
     }
@@ -52,29 +61,44 @@ internal sealed class ExcelCellAreas {
     private void MoveTo(int row) {
         if (!_sorted) _areas.Sort(static (first, second) => first.Row.CompareTo(second.Row));
         if (!_sorted || row < _row) {
-            _active.Clear();
             _columns.Clear();
             _next = 0;
-            _activeUntil = int.MaxValue;
             _sorted = true;
         }
         _row = row;
-        bool changed = row > _activeUntil;
-        if (changed) _active.RemoveAll(area => area.LastRow < row);
         for (; _next < _areas.Count && _areas[_next].Row <= row; _next++) {
-            if (_areas[_next].LastRow < row) continue;
-            _active.Add(_areas[_next]);
-            changed = true;
+            (_, int first, int lastRow, int last) = _areas[_next];
+            if (lastRow >= row) Cover(first, last, lastRow);
         }
-        if (!changed) return;
-        _active.Sort(static (first, second) => first.Column.CompareTo(second.Column));
-        _columns.Clear();
-        _activeUntil = int.MaxValue;
-        foreach ((_, int first, int lastRow, int last) in _active) {
-            _activeUntil = Math.Min(_activeUntil, lastRow);
-            if (_columns.Count > 0 && first <= _columns[_columns.Count - 1].Last + 1)
-                _columns[_columns.Count - 1] = (_columns[_columns.Count - 1].First, Math.Max(_columns[_columns.Count - 1].Last, last));
-            else _columns.Add((first, last));
+    }
+
+    private void Cover(int first, int last, int until) {
+        int start = 0;
+        for (int high = _columns.Count; start < high;) {
+            int middle = (start + high) / 2;
+            if (_columns[middle].Last < first) start = middle + 1;
+            else high = middle;
         }
+        _pieces.Clear();
+        int end = start, next = first;
+        for (; end < _columns.Count && _columns[end].First <= last; end++) {
+            (int from, int to, int reached) = _columns[end];
+            if (from < next) AddPiece(from, next - 1, reached);
+            else if (from > next) AddPiece(next, from - 1, until);
+            AddPiece(Math.Max(from, next), Math.Min(to, last), Math.Max(reached, until));
+            if (to > last) AddPiece(last + 1, to, reached);
+            next = to + 1;
+        }
+        if (next <= last) AddPiece(next, last, until);
+        int kept = Math.Min(end - start, _pieces.Count);
+        for (int index = 0; index < kept; index++) _columns[start + index] = _pieces[index];
+        if (_pieces.Count > kept) _columns.InsertRange(start + kept, _pieces.GetRange(kept, _pieces.Count - kept));
+        else _columns.RemoveRange(start + kept, end - start - kept);
+    }
+
+    private void AddPiece(int first, int last, int until) {
+        int previous = _pieces.Count - 1;
+        if (previous >= 0 && _pieces[previous].Until == until) _pieces[previous] = (_pieces[previous].First, last, until);
+        else _pieces.Add((first, last, until));
     }
 }
