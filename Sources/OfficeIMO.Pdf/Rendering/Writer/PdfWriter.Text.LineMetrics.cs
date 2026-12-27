@@ -36,11 +36,14 @@ internal static partial class PdfWriter {
         };
     }
 
+    // Imported text advances with boxes this tall, such as the gap after a list number. Any taller object shares its line with the text.
+    private const double InlineSpacerHeight = 0.01D;
+
     private static double ResolveRichContentHeight(double contentHeight, PdfLineSpacing? spacing,
         double textAscent, double textDescent, double bodyAscent,
         double inlineAscent, double inlineDescent, bool hasInline, RaisedTextExtent raised) {
         if (spacing?.IsExact == true) return contentHeight;
-        if (!hasInline && raised.IsPresent)
+        if (inlineAscent <= InlineSpacerHeight && raised.IsPresent)
             contentHeight = Math.Max(contentHeight, raised.ExtraAscent(textAscent) + raised.ExtraDescent(textDescent) +
                 ResolveRichContentHeight(0D, spacing, textAscent, textDescent, bodyAscent, inlineAscent, inlineDescent, false, default));
         double combined = Math.Max(textAscent, inlineAscent) + Math.Max(textDescent, inlineDescent);
@@ -146,14 +149,15 @@ internal static partial class PdfWriter {
                 }
             }
         }
-        if (inlineAscent == 0D) {
+        if (inlineAscent <= InlineSpacerHeight) {
             extraAscent = raised.ExtraAscent(ascent);
             extraDescent = raised.ExtraDescent(descent);
         }
         if (spacing?.LineGridPitch != null)
             ascent += spacing.GetGridBaselineExpansion(ascent + descent);
         else if (spacing?.FontLineBoxMultiplier is double natural && spacing.Rule == OfficeLineSpacingRule.Multiple)
-            ascent = Math.Max(inlineAscent, ascent - bodyAscent * (1D - Math.Min(1D, spacing.MultipleValue!.Value / natural)));
+            // Spacing below single cuts the line's top. Text that is lowered below the line's descent takes as much from the cut.
+            ascent = Math.Max(inlineAscent, ascent - Math.Max(0D, bodyAscent - extraDescent) * (1D - Math.Min(1D, spacing.MultipleValue!.Value / natural)));
         else if (spacing?.FontLineBoxMultiplier != null && spacing.Rule == OfficeLineSpacingRule.AtLeast)
             ascent = Math.Max(ascent, spacing.Height!.Value.ToPoints() - descent - extraAscent - extraDescent);
         if (ascent == 0D) return fallbackAscent;

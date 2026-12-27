@@ -385,6 +385,10 @@ public static partial class WordPdfConverterExtensions {
                     section.DocumentOddEvenSettingEnabled ? section.ResolveEvenFooter() : null }.Any(RequiresNativeRunningStory))
                 page.Options.AllowRunningContentTextFallback(isHeader: false);
         } else ConfigureNativeImplicitRunningStories(page, section, options, fontMap, listMarkers, defaults, isFooter: true);
+        if (options?.EffectiveMargins != null) return;
+        // A negative margin fixes the body edge, so the running story never pushes it.
+        if (section.PageSetup.Margins.Top.GetValueOrDefault().ToPoints() < 0D) page.Options.OverlapBodyWithRunningContent(isHeader: true);
+        if (section.PageSetup.Margins.Bottom.GetValueOrDefault().ToPoints() < 0D) page.Options.OverlapBodyWithRunningContent(isHeader: false);
     }
 
     private static Func<PdfCore.PdfRunningContentContext, Action<PdfCore.PdfContentBuilder>> CreateNativeRunningStory(
