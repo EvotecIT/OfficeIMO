@@ -123,7 +123,17 @@ internal static class OfficeShadowLayerPlanner {
         if (shadow == null || shadow.SpreadRadius == 0D) return shape;
         double spread = shadow.SpreadRadius, offsetX = shadow.OffsetX, offsetY = shadow.OffsetY;
         OfficeShape result;
-        if (shape.ClipPath == null && shape.Kind is OfficeShapeKind.Rectangle or OfficeShapeKind.RoundedRectangle or OfficeShapeKind.Ellipse) {
+        OfficeBlurredShapeEffect.ResolveShadowPaint(shape, out bool hasFill, out bool hasStroke);
+        if (hasStroke && !hasFill) {
+            // Only the outline casts a shadow, so its band gets wider or narrower on both sides.
+            result = shape.Clone();
+            result.StrokeWidth = Math.Max(0D, shape.StrokeWidth) + spread * 2D;
+            if (result.StrokeWidth <= 0D) {
+                result.StrokeWidth = 0D;
+                result.Shadow = null;
+                return result;
+            }
+        } else if (shape.ClipPath == null && shape.Kind is OfficeShapeKind.Rectangle or OfficeShapeKind.RoundedRectangle or OfficeShapeKind.Ellipse) {
             if (Math.Min(shape.Width, shape.Height) + spread * 2D <= 0D) {
                 result = shape.Clone();
                 result.Shadow = null;
@@ -141,9 +151,8 @@ internal static class OfficeShadowLayerPlanner {
             // An outline of twice the spread, half of it outside, grows any other geometry.
             result = shape.Clone();
             if (spread > 0D) {
-                OfficeBlurredShapeEffect.ResolveShadowPaint(shape, out bool hasFill, out bool hasStroke);
                 // A shape without any paint casts a filled shadow, which the outline must not empty.
-                if (!hasFill && !hasStroke) result.FillColor = shadow.Color;
+                if (!hasFill) result.FillColor = shadow.Color;
                 result.StrokeWidth = (hasStroke ? Math.Max(0D, shape.StrokeWidth) : 0D) + spread * 2D;
                 result.StrokeColor = shadow.Color;
                 result.StrokeGradient = null;

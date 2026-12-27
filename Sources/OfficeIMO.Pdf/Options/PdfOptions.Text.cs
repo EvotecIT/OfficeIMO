@@ -70,11 +70,11 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     internal bool ReportsMissingFontFeatures { get; set; } = true;
 
-    internal void ReportMissingFontFeature(string tag, string fontName, string source) {
+    internal void ReportMissingFontFeature(string tag, string fontName) {
         if (DiagnosticsReport == null ||
             !PdfOutputDiagnosticScope.Admit("missing-font-feature|" + tag + "|" + fontName, ref _reportedTextShapingDiagnostics)) return;
         // Every character is still drawn, so this is not reported as loss.
-        DiagnosticsReport.Add(new PdfConversionWarning(_diagnosticsConverter, "missing-font-feature", source,
+        DiagnosticsReport.Add(new PdfConversionWarning(_diagnosticsConverter, "missing-font-feature", "text",
             "Text asks for the OpenType feature '" + tag + "', which the font '" + fontName + "' does not have. The text is drawn without it.",
             OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.None,
             details: new System.Collections.Generic.Dictionary<string, string> { ["feature"] = tag, ["font"] = fontName }));

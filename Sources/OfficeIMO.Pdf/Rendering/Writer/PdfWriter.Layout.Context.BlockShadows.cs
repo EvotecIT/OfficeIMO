@@ -170,7 +170,16 @@ internal static partial class PdfWriter {
                 OfficePoint Corner(double x, double y) => new(
                     centerX + (x - centerX) * Math.Cos(angle) - (y - centerY) * Math.Sin(angle) - image.ClipX,
                     clipLow + clip.Height - centerY - (x - centerX) * Math.Sin(angle) - (y - centerY) * Math.Cos(angle));
-                if (CutOutline(outline, Corner(left, high), Corner(right, high), Corner(right, low), Corner(left, low)) is { } shown)
+                OfficePoint[] corners = { Corner(left, high), Corner(right, high), Corner(right, low), Corner(left, low) };
+                // An upright picture in a rectangle leaves a rectangle, which a negative spread can shrink.
+                if (outline.Kind == OfficeShapeKind.Rectangle && Math.Abs(Math.Sin(2D * angle)) < 1E-9D) {
+                    double cutLeft = Math.Max(0D, corners.Min(static corner => corner.X)), cutRight = Math.Min(clip.Width, corners.Max(static corner => corner.X));
+                    double cutTop = Math.Max(0D, corners.Min(static corner => corner.Y)), cutBottom = Math.Min(clip.Height, corners.Max(static corner => corner.Y));
+                    if (cutRight > cutLeft && cutBottom > cutTop)
+                        DrawBlockShadow(shadow, CreateBoxOutline(cutRight - cutLeft, cutBottom - cutTop, 0D), image.ClipX + cutLeft, clipLow + clip.Height - cutBottom, opaque, onCanvas, viewport: viewport);
+                    return;
+                }
+                if (CutOutline(outline, corners) is { } shown)
                     DrawBlockShadow(shadow, shown, image.ClipX, clipLow, opaque, onCanvas, viewport: viewport);
                 return;
             }

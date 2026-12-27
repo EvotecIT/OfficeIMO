@@ -246,6 +246,25 @@ public partial class DrawingTests {
         Assert.NotEqual(crispCoverage, normalCoverage);
     }
 
+    [Theory]
+    [InlineData(4D, 5, true)]
+    [InlineData(4D, 6, false)]
+    [InlineData(-1D, 2, false)]
+    public void SpreadShadow_OfAnOutlineGrowsAndShrinksOnBothSides(double spread, int distance, bool shadowed) {
+        OfficeShape box = OfficeShape.Rectangle(40D, 40D);
+        box.StrokeColor = OfficeColor.White;
+        box.StrokeWidth = 4D;
+        box.Shadow = new OfficeShadow(OfficeColor.Red, 1D, 0D, 60D) { SpreadRadius = spread };
+
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(new OfficeDrawing(80D, 140D).AddShape(box, 20D, 20D), background: OfficeColor.White);
+
+        // The left edge of the shadow's band is centered on x = 20.
+        OfficeColor expected = shadowed ? OfficeColor.Red : OfficeColor.White;
+        Assert.Equal(expected, raster.GetPixel(20 + distance, 100));
+        Assert.Equal(expected, raster.GetPixel(19 - distance, 100));
+        Assert.Equal(OfficeColor.Red, raster.GetPixel(20, 100));
+    }
+
     [Fact]
     public void SpreadShadow_OfAShapeWithoutPaintStaysFilled() {
         OfficeShape triangle = OfficeShape.Polygon(new OfficePoint(0D, 0D), new OfficePoint(100D, 0D), new OfficePoint(50D, 100D));

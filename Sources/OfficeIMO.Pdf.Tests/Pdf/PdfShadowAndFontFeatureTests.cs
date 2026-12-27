@@ -1,6 +1,7 @@
 using System.Text;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
+using OfficeIMO.TestAssets;
 using Xunit;
 
 namespace OfficeIMO.Tests.Pdf;
@@ -77,15 +78,18 @@ public class PdfShadowAndFontFeatureTests {
         var options = new PdfTableOptions { Style = new PdfTableStyle { Shadow = new OfficeShadow(OfficeColor.Red, 1, 5, 5) } };
         if (header) {
             document.Header(builder => builder.Content(content => content.Table(new[] { new[] { "Cell" } }, options), OfficeLength.Points(20)));
-            document.Content.Paragraph("Body");
         } else {
             using PdfDocument story = PdfDocument.Create();
             story.Content.Table(new[] { new[] { "Cell" } }, options);
-            document.Content.Canvas(page => page.PlacedFlow(story.Blocks.ToList(), 100, 100, 200, 100, 100, 100, 200, 100));
+            document.Content.Canvas(page => page.PlacedFlow(story.Blocks.ToList(), 100, 300, 200, 100, 100, 300, 200, 100));
         }
+        document.Content.Table(new[] { new[] { "Body" } }, options);
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes());
-        Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor!.ToRGBValues() is (1d, 0d, 0d));
+        var shadows = pdf.GetPage(1).Paths.Where(path => path.IsFilled && path.FillColor!.ToRGBValues() is (1d, 0d, 0d)).Select(path => path.GetBoundingRectangle()!.Value).ToArray();
+        Assert.Equal(2, shadows.Length);
+        // Each table has its own shadow at its own place.
+        Assert.All(pdf.GetPage(1).GetWords(), word => Assert.Single(shadows, shadow => shadow.Bottom < word.BoundingBox.Bottom && shadow.Top > word.BoundingBox.Bottom));
     }
 
     [Fact]
@@ -102,6 +106,21 @@ public class PdfShadowAndFontFeatureTests {
         // A square turned by 45 degrees in a square of the same size is an octagon.
         Assert.Equal(8, shadow.SelectMany(part => part.Commands).OfType<UglyToad.PdfPig.Core.PdfSubpath.Line>()
             .SelectMany(line => new[] { line.From, line.To }).Select(point => (Math.Round(point.X, 1), Math.Round(point.Y, 1))).Distinct().Count());
+    }
+
+    [Fact]
+    public void ANegativeSpreadShrinksTheShadowOfAPictureInARectangle() {
+        using PdfDocument document = PdfDocument.Create();
+        byte[] picture = OfficeJpegCodec.Encode(new OfficeRasterImage(16, 8, OfficeColor.Blue));
+        document.Content.Image(picture, OfficeLength.Points(100), OfficeLength.Points(100), new PdfImageStyle {
+            Fit = OfficeImageFit.Contain, ClipPath = OfficeClipPath.Rectangle(100, 100), Shadow = new OfficeShadow(OfficeColor.Red, 1, 0, 30) { SpreadRadius = -10 }
+        });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes());
+        var shadow = Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor!.ToRGBValues() is (1d, 0d, 0d)).GetBoundingRectangle()!.Value;
+        var image = Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox;
+        Assert.Equal((80D, 30D), (Math.Round(shadow.Width, 1), Math.Round(shadow.Height, 1)));
+        Assert.Equal((10D, 40D), (Math.Round(shadow.Left - image.Left, 1), Math.Round(image.Top - shadow.Top, 1)));
     }
 
     [Theory]
@@ -121,6 +140,26 @@ public class PdfShadowAndFontFeatureTests {
         var shadow = Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor!.ToRGBValues() is (1d, 0d, 0d)).GetBoundingRectangle()!.Value;
         Assert.InRange(shadow.Width, 1D, 60.1D);
         Assert.InRange(shadow.Height, 1D, 60.1D);
+    }
+
+    [Fact]
+    public void AMissingFeatureNamesTheFontsThatDrawTheText() {
+        byte[] regular = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);
+        var report = new PdfConversionReport();
+        var options = new PdfCreateOptions().ReportDiagnosticsTo(report);
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Text", regular, bold: File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!)));
+        options.RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] {
+            new PdfEmbeddedFontFallbackCandidate("Ideograph", ManagedTextShapingTestAssets.CreateSpacedFont(1000, 32, 0x4E2D))
+        }));
+        using PdfDocument document = PdfDocument.Create(options);
+        // The run takes its bold face from the header row, and no face of its family has the ideograph.
+        var run = new PdfTextRun("Text \u4E2D", fontFamily: "Text").WithFeatureSettings(OfficeTextFeatureSettings.Default.With("zzzz", 1));
+        document.Content.Table(new[] { new[] { PdfTableCell.RichTextCell(new[] { run }) } }, new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 1 } });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes());
+        string[] drawn = pdf.GetPage(1).Letters.Select(letter => letter.FontName!.Split('+').Last()).Distinct().ToArray();
+        Assert.Equal(new[] { "Text-Bold", "Ideograph-Bold" }, drawn);
+        Assert.Equal(drawn, report.Warnings.Where(warning => warning.Code == "missing-font-feature").Select(warning => warning.Details["font"]));
     }
 
     [Fact]
