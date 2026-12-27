@@ -20,7 +20,9 @@ namespace OfficeIMO.Excel {
         /// Returns the used range of the worksheet as an A1 string (e.g., "A1:C10").
         /// If the sheet is empty, returns "A1:A1".
         /// </summary>
-        public string GetUsedRangeA1(CancellationToken ct = default) {
+        /// <param name="ct">Cancellation token observed while reading the worksheet.</param>
+        /// <param name="loadedCells">The worksheet's cells when the caller has them, which saves scanning the part for its bounds.</param>
+        public string GetUsedRangeA1(CancellationToken ct = default, ExcelWorksheetGrid? loadedCells = null) {
             ct.ThrowIfCancellationRequested();
             if (_usedRangeA1 != null) {
                 return _usedRangeA1;
@@ -39,13 +41,14 @@ namespace OfficeIMO.Excel {
 
             if (_canStreamWorksheetPart
                 && !liveGridSnapshot
+                && loadedCells == null
                 && TryComputeUsedRangeReferenceFromXml(out string usedRangeReference, ct)) {
                 _usedRangeA1 = usedRangeReference;
                 return usedRangeReference;
             }
 
-            string reference = _hasLiveWorksheetPart
-                ? ComputeLiveWorksheetDimension()
+            string reference = loadedCells != null ? ComputeLoadedDimension(loadedCells)
+                : _hasLiveWorksheetPart ? ComputeLiveWorksheetDimension()
                 : ComputePackageWorksheetDimension(ct);
             string usedRange = reference.IndexOf(":", StringComparison.Ordinal) >= 0 ? reference : reference + ":" + reference;
             _usedRangeA1 = usedRange;
@@ -382,6 +385,10 @@ namespace OfficeIMO.Excel {
         [MethodImpl(MethodImplOptions.NoInlining)]
         private string ComputeLiveWorksheetDimension() {
             if (!_worksheetPart.TryGetWorksheetGrid(out ExcelWorksheetGrid grid)) return ComputePackageWorksheetDimension(_opt.CancellationToken);
+            return ComputeLoadedDimension(grid);
+        }
+
+        private static string ComputeLoadedDimension(ExcelWorksheetGrid grid) {
             using Locking.ReadScope read = grid.EnterRead();
             return ExcelSheet.ComputeSheetDimensionReference(grid);
         }
