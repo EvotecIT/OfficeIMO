@@ -49,6 +49,44 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(Below(page, "BODY") > 60D);
     }
 
+    // An inserted picture in the header is drawn on its line like an underlined one, beside a page number.
+    [Fact]
+    public void SaveAsPdf_InsertedHeaderPictureIsDrawnInItsLine() {
+        string beside = "<w:r><w:tab/></w:r><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+        string picture = "<w:r>" + InlinePicture(0D) + "</w:r>";
+        using PdfPigDocument plain = Render(Exact("BODY", 20D), "<w:p>" + picture.Replace("<w:r>", "<w:r><w:rPr><w:u w:val=\"single\"/></w:rPr>") + beside + "</w:p>" + Exact("AFTER", 20D));
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D), "<w:p><w:ins w:id=\"1\" w:author=\"A\">" + picture + "</w:ins>" + beside + "</w:p>" + Exact("AFTER", 20D));
+
+        Assert.Equal(Assert.Single(plain.GetPage(1).GetImages()).BoundingBox.Top, Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox.Top, 1);
+        Assert.Equal(Baseline(plain, "AFTER"), Baseline(pdf, "AFTER"), 1);
+    }
+
+    // A positional tab to the left margin ends the line of an underlined picture before it, like a line break. That line has the line spacing of the text.
+    [Fact]
+    public void SaveAsPdf_PictureBeforeAPositionalTabStandsOnItsOwnLine() {
+        double After(string separator) {
+            using PdfPigDocument pdf = Render(Exact("BODY", 20D), "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"480\" w:lineRule=\"auto\"/></w:pPr><w:r><w:rPr><w:u w:val=\"single\"/></w:rPr>" +
+                InlinePicture(0D) + "</w:r><w:r>" + separator + "</w:r><w:r><w:t>AFTER</w:t></w:r></w:p>");
+            return Baseline(pdf, "AFTER");
+        }
+        Assert.Equal(After("<w:br/>"), After("<w:ptab w:relativeTo=\"margin\" w:alignment=\"left\" w:leader=\"none\"/>"), 1);
+    }
+
+    // The text before a positional tab stands on the picture's line, whether the tab has a run of its own or not. Up to Word 2010 the
+    // picture's larger font adds nothing to a line with text. Later layouts make the line as high as that font asks for.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010, 23D, 1D)]
+    [InlineData(WordCompatibilityMode.Word2013, 57.3D, 2.5D)]
+    public void SaveAsPdf_TextBeforeAPositionalTabStandsOnThePictureLine(WordCompatibilityMode mode, double expected, double tolerance) {
+        const string Font = "<w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\"/>";
+        const string Tab = "<w:ptab w:relativeTo=\"margin\" w:alignment=\"left\" w:leader=\"none\"/>", Text = "<w:r><w:rPr>" + Font + "<w:sz w:val=\"20\"/></w:rPr>";
+        foreach (string tab in new[] { Tab, "</w:r>" + Text + Tab }) {
+            using PdfPigDocument pdf = RenderIn(mode, "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"480\" w:lineRule=\"auto\"/></w:pPr><w:r><w:rPr>" + Font + "<w:sz w:val=\"80\"/></w:rPr>" +
+                InlinePicture(0D) + "</w:r>" + Text + "<w:t>BESIDE</w:t>" + tab + "</w:r>" + Text + "<w:t>AFTER</w:t></w:r></w:p>");
+            Assert.Equal(expected, Baseline(pdf, "BESIDE") - Baseline(pdf, "AFTER"), tolerance);
+        }
+    }
+
     // Placed 100 points above the page's end, the 200 points tall picture moves up to the bottom margin at 805.9 points, or in
     // earlier layouts to the edge of the page at 841.9. One that no text wraps around runs off the page.
     [Theory]

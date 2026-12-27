@@ -24,6 +24,7 @@ internal static partial class PdfWriter {
             ?? new System.Collections.Generic.List<PdfTextRun>(runs);
         source = ApplyInheritedRunFontStyle(source, baseFont);
         source = ApplyImportedScriptGeometry(source, baseFont, options);
+        source = SplitKernedRunsAtOptionalHyphens(source, options);
         int layoutControls = 0;
         for (int runIndex = 0; runIndex < source.Count; runIndex++) {
             PdfTextRun run = source[runIndex];
@@ -248,34 +249,46 @@ internal static partial class PdfWriter {
             return null;
         }
 
-        PdfEmbeddedFontFallbackSet? fallbackSet =
+        PdfEmbeddedFontFallbackSet? declaredFallbacks =
             options?.GetEffectiveRenderingProfileDeclaredFallbacks(
                 run.Bold,
-                run.Italic)
-            ?? options?.EmbeddedFontFallbacksSnapshot;
+                run.Italic);
+        substituteUncovered = substituteUncovered && options?.SubstituteUncoveredText == true && run.SourceText == null;
+        // A space paints nothing, so a font that was only picked to cover characters does not change the height of its line.
+        if (substituteUncovered && declaredFallbacks == null && !options!.HasCallerFallbackFont &&
+            ReplaceUncoveredRunText(run, baseFont, options, spacesOnly: true) is { } spaced) {
+            return ResolveParts(spaced, substituteUncovered: true);
+        }
+
+        PdfEmbeddedFontFallbackSet? fallbackSet = declaredFallbacks ?? options?.EmbeddedFontFallbacksSnapshot;
         if (fallbackSet != null
             && (TryPlanFallbackRunsPreservingSelectedFont(run, baseFont, options, fallbackSet, out System.Collections.Generic.IReadOnlyList<PdfTextRun> plannedRuns)
                 || TryPlanFallbackTextRuns(fallbackSet, run.Text, run, options, ResolveFontForRun(run, baseFont), out plannedRuns))) {
             return plannedRuns;
         }
 
-        if (substituteUncovered && options?.SubstituteUncoveredText == true && run.SourceText == null &&
-            ReplaceUncoveredRunText(run, baseFont, options) is { } replaced) {
-            var resolved = new System.Collections.Generic.List<PdfTextRun>(replaced.Count);
-            foreach (PdfTextRun part in replaced) {
-                resolved.AddRange(ResolveRunFallbackExpansion(part, baseFont, options, substituteUncovered: false) ?? new[] { part });
-            }
-            return resolved;
+        if (substituteUncovered && ReplaceUncoveredRunText(run, baseFont, options!, spacesOnly: false) is { } replaced) {
+            return ResolveParts(replaced, substituteUncovered: false);
         }
 
         return null;
+
+        System.Collections.Generic.List<PdfTextRun> ResolveParts(System.Collections.Generic.List<PdfTextRun> parts, bool substituteUncovered) {
+            var resolved = new System.Collections.Generic.List<PdfTextRun>(parts.Count);
+            foreach (PdfTextRun part in parts) {
+                resolved.AddRange(ResolveRunFallbackExpansion(part, baseFont, options, substituteUncovered) ?? new[] { part });
+            }
+            return resolved;
+        }
     }
 
     // Text elements that neither the run's font nor a fallback covers are painted as a simpler glyph or a
     // missing-glyph mark, as Word draws a box for a character no font has. Each becomes a run of its own that
     // keeps the source text for extraction, and is reported. A space has nothing to paint, so it only keeps its width
-    // and is not a loss. Returns null when every element is covered.
-    private static System.Collections.Generic.List<PdfTextRun>? ReplaceUncoveredRunText(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions options) {
+    // and is not a loss. With spacesOnly, only the spaces that the run's own font lacks are replaced. Returns null when
+    // every element is covered.
+    private static System.Collections.Generic.List<PdfTextRun>? ReplaceUncoveredRunText(PdfTextRun run, PdfStandardFont baseFont, PdfCreateOptions options,
+        bool spacesOnly) {
         string text = run.Text ?? string.Empty;
         System.Collections.Generic.List<PdfTextRun>? runs = null;
         var replacements = new System.Collections.Generic.Dictionary<string, string?>(StringComparer.Ordinal);
@@ -292,7 +305,7 @@ internal static partial class PdfWriter {
                 continue;
             }
             AddBlanks(start);
-            if (element.All(IsFallbackLayoutSeparator)) continue;
+            if (spacesOnly || element.All(IsFallbackLayoutSeparator)) continue;
             if (!replacements.TryGetValue(element, out string? replacement)) {
                 replacement = IsCovered(element) ? null : PdfUncoveredText.ChooseReplacement(element, IsCovered);
                 replacements.Add(element, replacement);
@@ -322,7 +335,7 @@ internal static partial class PdfWriter {
         bool IsUncoveredBlank(string element) {
             if (!PdfBlankSpaceFont.IsBlankSpace(element)) return false;
             if (!uncoveredBlanks.TryGetValue(element, out bool uncovered)) {
-                uncovered = !IsCovered(element);
+                uncovered = spacesOnly ? !CanWriteRunWithSelectedFont(run.WithText(element), baseFont, options) : !IsCovered(element);
                 if (uncovered && blankFamily == null) {
                     uncovered = options.TryResolvePlannedNamedFallback(ResolveBlankSpaceFont(run, baseFont, options), out string familyName);
                     if (uncovered) blankFamily = familyName;
@@ -551,7 +564,7 @@ internal static partial class PdfWriter {
         ch == '\n' || ch == '\r' || ch == '\t';
 
     private static bool TryGetSelectedFontCoveredFallbackTextLength(string text, int index, PdfTextRun run, PdfStandardFont fontForRun, PdfCreateOptions? options, out int length) {
-        if (text[index] == '\u200B') {
+        if (IsOptionalBreak(text[index])) {
             length = 1;
             return true;
         }

@@ -113,10 +113,10 @@ internal static partial class PdfWriter {
             usedBoldItalic |= story.usedBoldItalic;
             double clipBottom = pageHeight - clipY - clipHeight;
             // A frame that does not grow aligns its measured content within the content rectangle. Content taller
-            // than the rectangle starts at its top whatever the alignment, as Word lays it out.
+            // than the rectangle starts at its top whatever the alignment, as Word lays it out, unless it runs over it.
             double alignedY = item.Y;
             if (item.ContentAlignment > 0D && item.GrowingBackground == null && contentHeight is { } aligned)
-                alignedY += Math.Max(0D, item.Height - aligned) * item.ContentAlignment;
+                alignedY += (item.ContentRunsOver ? item.Height - aligned : Math.Max(0D, item.Height - aligned)) * item.ContentAlignment;
             double shift = pageHeight - alignedY - moveY - virtualHeight;
             // Interactive regions and destinations were placed on the virtual page; move them into the frame.
             // Enclosing canvas effects transform rectangles afterwards, but destinations only when created.
@@ -127,16 +127,18 @@ internal static partial class PdfWriter {
             TransformCanvasRectangles(page.HighlightAnnotations, firstHighlightAnnotation, toFrame);
             TransformCanvasRectangles(page.FormFields, firstFormField, toFrame);
             // Content outside the frame is not painted, so its interactive regions must not remain either.
-            ClipFrameRectangles(page.Annotations, firstAnnotation, clipX, clipBottom, clipX + item.ClipWidth, clipBottom + clipHeight,
-                link => (link.X1, link.Y1, link.X2, link.Y2), (link, box) => { link.X1 = box.X1; link.Y1 = box.Y1; link.X2 = box.X2; link.Y2 = box.Y2; });
-            ClipFrameRectangles(page.TextAnnotations, firstTextAnnotation, clipX, clipBottom, clipX + item.ClipWidth, clipBottom + clipHeight,
-                note => (note.X1, note.Y1, note.X2, note.Y2), null);
-            ClipFrameRectangles(page.FreeTextAnnotations, firstFreeTextAnnotation, clipX, clipBottom, clipX + item.ClipWidth, clipBottom + clipHeight,
-                note => (note.X1, note.Y1, note.X2, note.Y2), null);
-            ClipFrameRectangles(page.HighlightAnnotations, firstHighlightAnnotation, clipX, clipBottom, clipX + item.ClipWidth, clipBottom + clipHeight,
-                note => (note.X1, note.Y1, note.X2, note.Y2), null);
-            ClipFrameRectangles(page.FormFields, firstFormField, clipX, clipBottom, clipX + item.ClipWidth, clipBottom + clipHeight,
-                field => (field.X1, field.Y1, field.X2, field.Y2), null);
+            if (!item.ContentRunsOver) {
+                ClipFrameRectangles(page.Annotations, firstAnnotation, clipX, clipBottom, clipX + item.ClipWidth, clipBottom + clipHeight,
+                    link => (link.X1, link.Y1, link.X2, link.Y2), (link, box) => { link.X1 = box.X1; link.Y1 = box.Y1; link.X2 = box.X2; link.Y2 = box.Y2; });
+                ClipFrameRectangles(page.TextAnnotations, firstTextAnnotation, clipX, clipBottom, clipX + item.ClipWidth, clipBottom + clipHeight,
+                    note => (note.X1, note.Y1, note.X2, note.Y2), null);
+                ClipFrameRectangles(page.FreeTextAnnotations, firstFreeTextAnnotation, clipX, clipBottom, clipX + item.ClipWidth, clipBottom + clipHeight,
+                    note => (note.X1, note.Y1, note.X2, note.Y2), null);
+                ClipFrameRectangles(page.HighlightAnnotations, firstHighlightAnnotation, clipX, clipBottom, clipX + item.ClipWidth, clipBottom + clipHeight,
+                    note => (note.X1, note.Y1, note.X2, note.Y2), null);
+                ClipFrameRectangles(page.FormFields, firstFormField, clipX, clipBottom, clipX + item.ClipWidth, clipBottom + clipHeight,
+                    field => (field.X1, field.Y1, field.X2, field.Y2), null);
+            }
             TransformCanvasPageImageBounds(page.Images, firstImage, toFrame);
             OfficeTransform toPage = toFrame.Then(_canvasEffectToPage);
             for (int index = firstBookmark; index < page.Bookmarks.Count; index++) {
@@ -149,10 +151,11 @@ internal static partial class PdfWriter {
                 page.NamedDestinations[index].X = point.X;
                 page.NamedDestinations[index].Y = point.Y;
             }
-            sb.Append("q\n")
-                .Append(Format(clipX)).Append(' ').Append(Format(clipBottom)).Append(' ')
-                .Append(Format(item.ClipWidth)).Append(' ').Append(Format(clipHeight)).Append(" re W n\n")
-                .Append("1 0 0 1 ").Append(Format(moveX)).Append(' ').Append(Format(shift)).Append(" cm\n")
+            sb.Append("q\n");
+            if (!item.ContentRunsOver)
+                sb.Append(Format(clipX)).Append(' ').Append(Format(clipBottom)).Append(' ')
+                    .Append(Format(item.ClipWidth)).Append(' ').Append(Format(clipHeight)).Append(" re W n\n");
+            sb.Append("1 0 0 1 ").Append(Format(moveX)).Append(' ').Append(Format(shift)).Append(" cm\n")
                 .Append(story.sb).Append("Q\n");
             pageDirty = true;
 

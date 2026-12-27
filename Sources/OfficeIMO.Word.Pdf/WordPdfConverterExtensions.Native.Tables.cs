@@ -8,6 +8,11 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private static void RenderNativeTable(INativePdfFlow pdf, WordTable table, Func<WordParagraph, (int Level, string Marker)?> getMarker, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, double? contentWidth, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
             RecordNativeBodyTableDiagnostics(table, options, "body table");
+            RenderNativeTableRowGroups(table, () => RenderNativeTableRows(pdf, table, getMarker, footnoteNumbersById, options,
+                contentWidth, nativeDefaults, nativeFontMap));
+        }
+
+        private static void RenderNativeTableRows(INativePdfFlow pdf, WordTable table, Func<WordParagraph, (int Level, string Marker)?> getMarker, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, double? contentWidth, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
             PdfCore.TableBlock? block = BuildNativeTableBlock(table, getMarker, footnoteNumbersById, options,
                 contentWidth, nativeDefaults, nativeFontMap, pdf.SupportsPositionedTables, flow: pdf);
             if (block == null) return;
@@ -81,6 +86,9 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfTableStyle? wordStyle = ResolveNativeWordTableStyle(table, hasExplicitDefaultTableStyle);
             bool usesConfiguredDefaultStyle = wordStyle == null && hasExplicitDefaultTableStyle;
             PdfCore.PdfTableStyle style = wordStyle ?? CreateNativeDefaultTableStyle(options);
+            // The caller sets rows and cells of the whole table.
+            if (usesConfiguredDefaultStyle && GetNativeTableRowGroup(table) is { } group)
+                style = PdfCore.DeferredTableBlock.CreateRowsStyle(style, Enumerable.Range(group.FirstRow, group.Rows.Count).ToArray());
             style.ClipTextToCellBounds = true;
             if (!usesConfiguredDefaultStyle) {
                 // Word tables do not infer a two-row first/last-fragment group from

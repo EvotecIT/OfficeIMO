@@ -22,11 +22,15 @@ internal static partial class ManagedTextShapingTestAssets {
             glyphCount: 3, vdmx: deviceMetrics);
     }
 
-    internal static byte[] CreateFontWithUniformAdvance(ushort unitsPerEm, ushort advanceWidth, params int[] scalars) {
+    internal static byte[] CreateFontWithUniformAdvance(ushort unitsPerEm, ushort advanceWidth, params int[] scalars) =>
+        CreateFontWithUniformAdvance(unitsPerEm, advanceWidth, blankSpace: false, scalars);
+
+    /// <summary>As above. With <paramref name="blankSpace"/> the space draws nothing, as in real fonts; a control such as an optional hyphen takes its glyph.</summary>
+    internal static byte[] CreateFontWithUniformAdvance(ushort unitsPerEm, ushort advanceWidth, bool blankSpace, params int[] scalars) {
         if (scalars == null || scalars.Length == 0) throw new ArgumentException("At least one scalar is required.", nameof(scalars));
         int[] ordered = new SortedSet<int>(scalars).ToArray();
         byte[] font = CreateFontFromCmap(CreateDistinctFormat12Cmap(ordered),
-            glyphCount: ordered.Length + 1, includeTrailingMetric: true);
+            glyphCount: ordered.Length + 1, includeTrailingMetric: true, blankGlyphIds: blankSpace ? new[] { Array.IndexOf(ordered, 32) + 1 } : null);
         return WithHorizontalMetrics(font, unitsPerEm, advanceWidth);
     }
 

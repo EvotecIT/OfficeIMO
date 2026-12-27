@@ -13,7 +13,7 @@ namespace OfficeIMO.Word.Pdf {
                 table,
                 nativeDefaults,
                 ignoreFallbackTableStyle: hasExplicitDefaultTableStyle);
-            bool hasNestedTables = table.Node().ModelDescendants("tbl").Any();
+            bool hasNestedTables = HasNativeNestedTables(table);
             bool preservesNestedTables = hasNestedTables &&
                 CanProjectNativeContainedTable(table, options, nativeDefaults, nativeFontMap, tableNestingDepth);
             if (hasNestedTables && !preservesNestedTables && options != null)
@@ -163,7 +163,7 @@ namespace OfficeIMO.Word.Pdf {
                 tableStyleDefaults,
                 layout,
                 nativeFontMap);
-            OfficeXmlNode tablePosition = table.PropertiesNode().WChild("tblpPr");
+            OfficeXmlNode tablePosition = GetNativeTablePosition(table);
             if (IsNativeFloatingTablePosition(tablePosition)) {
                 // A nested table floats in its cell.
                 style.ConsumesVerticalFlow = tableNestingDepth > 0;
@@ -174,8 +174,8 @@ namespace OfficeIMO.Word.Pdf {
                         "Positioned table wrapping in a flow container without positioned-table support is approximated.");
                 }
                 if (supportsPositionedTables || tableNestingDepth > 0) {
-                    style.Position = CreateNativeTablePosition(tablePosition,
-                        table.PropertiesNode().ChildVal("tblOverlap") != "never", UsesModernNativeWordLayout(table.Document));
+                    // Word draws floating tables over each other also where w:tblOverlap forbids it.
+                    style.Position = CreateNativeTablePosition(tablePosition, allowOverlap: true, UsesModernNativeWordLayout(table.Document));
                     // tblpX is a placement coordinate, not a width reservation.
                     style.IndentStart = global::OfficeIMO.OfficeLength.Points(0);
                 }

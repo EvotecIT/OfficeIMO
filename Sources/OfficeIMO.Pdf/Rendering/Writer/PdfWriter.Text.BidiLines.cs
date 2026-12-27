@@ -296,7 +296,7 @@ internal static partial class PdfWriter {
             }
             OfficeUnicodeBidi.ToScalars(segment.Text, out int[] utf16Starts);
             if (utf16Starts.Length != ends[index] - starts[index])
-                utf16Starts = Array.FindAll(utf16Starts, offset => segment.Text[offset] != '\u200B');
+                utf16Starts = Array.FindAll(utf16Starts, offset => !IsOptionalBreak(segment.Text[offset]));
             int start = starts[index];
             for (int end = start + 1; end <= ends[index]; end++) {
                 bool last = end == ends[index];

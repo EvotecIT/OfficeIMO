@@ -34,7 +34,8 @@ internal static partial class PdfWriter {
         foreach (PdfFooterSegment segment in segments) {
             string text = segment.Kind switch {
                 PdfFooterSegmentKind.Text => segment.Text ?? string.Empty,
-                PdfFooterSegmentKind.PageNumber => FormatPageNumber(page, opts.PageNumberStyle),
+                PdfFooterSegmentKind.PageNumber => opts.PageNumberInDashes && !segment.PageNumberStyle.HasValue
+                    ? PdfPageNumberFormatter.FormatInDashes(page, opts.PageNumberStyle) : FormatPageNumber(page, segment.PageNumberStyle ?? opts.PageNumberStyle),
                 PdfFooterSegmentKind.TotalPages => FormatPageNumber(pages, opts.PageNumberStyle),
                 PdfFooterSegmentKind.DocumentPages => FormatPageNumber(documentPages, opts.PageNumberStyle),
                 _ => throw new System.ArgumentOutOfRangeException(nameof(segments), segment.Kind, "PDF header/footer segment kind is not supported.")

@@ -38,6 +38,7 @@ public sealed partial class PdfTextRun {
         Hyphenation = source.Hyphenation;
         LineBreakRules = source.LineBreakRules;
         Embedding = source.Embedding;
+        IsLabel = source.IsLabel;
         Effects = source.Effects;
         FloatClearance = source.FloatClearance;
         ScriptLineBox = source.ScriptLineBox;

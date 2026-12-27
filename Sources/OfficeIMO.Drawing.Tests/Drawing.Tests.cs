@@ -2522,6 +2522,37 @@ public partial class DrawingTests {
         Assert.Equal(OfficeStrokeLineJoin.Bevel, clone.StrokeLineJoin);
     }
 
+    // A document that stores no adjustments and one that stores an empty list of them mean the same shape.
+    [Theory]
+    [InlineData("chevron", 200D, 40D)]
+    [InlineData("rightArrow", 200D, 40D)]
+    [InlineData("leftArrow", 200D, 40D)]
+    [InlineData("downArrow", 40D, 100D)]
+    [InlineData("upArrow", 40D, 100D)]
+    [InlineData("round2SameRect", 200D, 40D)]
+    [InlineData("bentConnector3", 200D, 40D)]
+    [InlineData("curvedConnector3", 200D, 40D)]
+    public void OfficeShapePresetWithoutAdjustmentsHasTheDefaultOutline(string preset, double width, double height) {
+        foreach (bool flip in new[] { false, true }) {
+            Assert.True(OfficeShapePresets.TryCreate(preset, width, height, new Dictionary<string, long>(), out OfficeShape? expected, horizontalFlip: flip, verticalFlip: flip));
+            Assert.True(OfficeShapePresets.TryCreate(preset, width, height, null, out OfficeShape? missing, horizontalFlip: flip, verticalFlip: flip));
+            Assert.True(OfficeShapePresets.TryCreate(preset, width, height, flip, flip, out OfficeShape? plain));
+            foreach (OfficeShape? shape in new[] { missing, plain }) {
+                Assert.Equal(expected!.Points, shape!.Points);
+                Assert.Equal(expected.PathCommands.Select(command => command.Point), shape.PathCommands.Select(command => command.Point));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("chevron")]
+    [InlineData("upArrow")]
+    [InlineData("round2SameRect")]
+    public void OfficeShapePresetWithAnInfiniteSizeIsNotDrawn(string preset) {
+        Assert.False(OfficeShapePresets.TryCreate(preset, double.PositiveInfinity, 40D, out _));
+        Assert.False(OfficeShapePresets.TryCreate(preset, 40D, double.PositiveInfinity, null, out _));
+    }
+
     [Fact]
     public void OfficeShapePresetsUseStoredChevronAndDownArrowAdjustments() {
         Assert.True(OfficeShapePresets.TryCreate("downArrow", 100, 50, new Dictionary<string, long> { ["adj1"] = 70000 }, out OfficeShape? arrow));
@@ -2533,6 +2564,15 @@ public partial class DrawingTests {
         // A tall arrow's head can be longer than its width.
         Assert.True(OfficeShapePresets.TryCreate("downArrow", 38, 150, new Dictionary<string, long> { ["adj2"] = 150000 }, out OfficeShape? tall));
         Assert.Equal(150 - 57, tall!.Points[2].Y, 6);
+        // Without a stored value both keep the default half of the shorter side, along whichever way the shape points.
+        Assert.True(OfficeShapePresets.TryCreate("chevron", 200, 40, new Dictionary<string, long>(), out OfficeShape? plain));
+        Assert.Equal(new OfficePoint(180, 0), plain!.Points[1]);
+        Assert.True(OfficeShapePresets.TryCreate("leftArrow", 200, 40, new Dictionary<string, long>(), out OfficeShape? left));
+        Assert.Equal(new[] { new OfficePoint(200, 10), new OfficePoint(20, 30), new OfficePoint(0, 20) }, new[] { left!.Points[0], left.Points[2], left.Points[4] });
+        // A group stretching a square twice as wide stretches its corners too.
+        Assert.True(OfficeShapePresets.TryCreate("round2SameRect", 200, 100, new Dictionary<string, long>(), out OfficeShape? rounded, scaleX: 2, scaleY: 1));
+        Assert.Equal(33.334, rounded!.PathCommands[0].Point.X, 6);
+        Assert.Equal(16.667, rounded.PathCommands[2].Point.Y, 6);
         // A group stretching a square chevron twice as wide stretches its tip too.
         Assert.True(OfficeShapePresets.TryCreate("chevron", 200, 100, new Dictionary<string, long> { ["adj"] = 28000 }, out OfficeShape? stretched, scaleX: 2, scaleY: 1));
         Assert.Equal(200 - 56, stretched!.Points[1].X, 6);

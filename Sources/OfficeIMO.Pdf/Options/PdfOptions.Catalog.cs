@@ -119,6 +119,8 @@ public sealed partial class PdfCreateOptions {
 
     internal PdfPageNumberStyle? LayoutPageNumberStyle { get; set; }
     internal bool LayoutPageNumberStyleUnsupported { get; set; }
+    /// <summary>Whether the visible page number stands between dashes, as in "- 1 -".</summary>
+    internal bool PageNumberInDashes { get; set; }
     internal const string UnsupportedLayoutPageNumberPrefix = "__officeimo_unsupported_number_style__";
     internal const string UnsupportedZeroLayoutPageNumberPrefix = "__officeimo_unsupported_number_style_page_zero__";
     internal const string ZeroLayoutPageNumberPrefix = "__officeimo_page_zero__";
