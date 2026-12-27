@@ -54,11 +54,9 @@ public sealed class WordPdfTableSourceFormattingTests {
         });
 
         using PdfPigDocument pdf = PdfPigDocument.Open(ConvertSourceTable(document));
-        var word = Assert.Single(Assert.Single(pdf.GetPages()).GetWords(), item => item.Text == "SOURCE");
-
-        // The automatic text color shows which fill is behind it.
-        byte expected = darkPages ? (byte)255 : (byte)0;
-        Assert.All(word.Letters, letter => AssertRgb(letter.Color.ToRGBValues(), expected, expected, expected));
+        // The dark color of the theme that new documents have, or its white one.
+        (byte red, byte green, byte blue) = darkPages ? ((byte)0x1B, (byte)0x24, (byte)0x33) : ((byte)255, (byte)255, (byte)255);
+        AssertRgb(Assert.Single(Assert.Single(pdf.GetPages()).Paths, path => path.IsFilled).FillColor!.ToRGBValues(), red, green, blue);
     }
 
     [Theory]
