@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 5004,
+  "packages": ["OfficeIMO.Reader.Excel", "OfficeIMO.Excel", "OfficeIMO.Word", "OfficeIMO.PowerPoint"],
+  "description": "Reading an XLSX workbook through the Reader takes about half the time from 2,000 rows and allocates 40 to 90 percent less memory, because it reads the stored worksheet instead of writing the loaded cells out again for each scan. Writing long text such as notes to XLSX uses about 25 percent less processor time, because a faster match search compresses it; Word and PowerPoint files use the same compression. File contents and sizes stay the same."
+}

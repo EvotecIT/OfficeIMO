@@ -229,10 +229,16 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
 
+        // The shadows of a group fall on the groups drawn before it.
+        var bounds = new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight);
+        int start = drawing.Elements.Count;
         AddAreaSeries(drawing, snapshot, plotLeft, plotTop, plotWidth, plotHeight, style, layout,
             range, axisGroup);
+        MoveShadowsBelow(drawing, start, bounds);
+        start = drawing.Elements.Count;
         AddBarSeries(drawing, snapshot, plotLeft, plotTop, plotWidth, plotHeight, style, layout,
             range, axisGroup);
+        MoveShadowsBelow(drawing, start, bounds);
         AddLineSeries(drawing, snapshot, plotLeft, plotTop, plotWidth, plotHeight, style, layout,
             range, axisGroup);
     }

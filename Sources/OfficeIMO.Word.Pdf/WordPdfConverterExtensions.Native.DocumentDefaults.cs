@@ -63,6 +63,11 @@ namespace OfficeIMO.Word.Pdf {
         private const string NativeMissingDefaultsFont = "Aptos";
         private const string NativeUnsetDefaultFont = "Times New Roman";
 
+        // Word's own blank document kerns its text and, from Word 2013's layout on, joins its ligatures.
+        private static NativeTextSpacing GetNativeMissingRunDefaultsSpacing(WordDocument? document) =>
+            document == null || document.SourceFormat == WordFileFormat.Doc ? default
+                : new NativeTextSpacing(null, null, 1D, UsesModernNativeWordLayout(document) ? "standardContextual" : null);
+
         private static NativeDocumentDefaults GetNativeDocumentDefaults(
             WordDocument? document,
             NativeFontMap? nativeFontMap = null) {
@@ -86,6 +91,7 @@ namespace OfficeIMO.Word.Pdf {
                     defaultTabStopWidth) {
                     FontFamilies = new NativeRunFontFamilies(missingFont, missingFont),
                     LineSpacing = wordDefaults ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto") : default,
+                    TextSpacing = GetNativeMissingRunDefaultsSpacing(document),
                     OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
                     AddsParagraphSpacing = AddsNativeParagraphSpacing(document),
                     Hyphenation = NativeHyphenation.Create(document, GetNativeDocumentLanguage(document, default)),
@@ -118,7 +124,7 @@ namespace OfficeIMO.Word.Pdf {
             return new NativeDocumentDefaults(fontFamily, language, fontSize, lineHeight, spacingBefore, spacingBeforeDeclared, spacingAfter, spacingAfterDeclared, widowControl, defaultTabStopWidth) {
                 FontFamilies = fontFamilies,
                 ComplexScript = default(NativeComplexScriptDefaults).Merge(defaultRuns),
-                TextSpacing = default(NativeTextSpacing).Merge(defaultRuns),
+                TextSpacing = defaults.WChild("rPrDefault").IsNone ? GetNativeMissingRunDefaultsSpacing(document) : default(NativeTextSpacing).Merge(defaultRuns),
                 RunStyle = new NativeCharacterStyleDefaults(null, null,
                     ReadNativeOnOff(defaultRuns.WChild("b")),
                     ReadNativeOnOff(defaultRuns.WChild("i")),

@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export draws the shading and borders of paragraphs in table cells, joined across neighbouring paragraphs and pages as in Word."
+}

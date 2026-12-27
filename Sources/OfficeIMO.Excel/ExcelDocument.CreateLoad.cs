@@ -186,6 +186,7 @@ namespace OfficeIMO.Excel {
                 bool contentTypesNormalized = Utilities.ExcelPackageUtilities.TryNormalizeContentTypes(
                     bytes, maxCharactersInPart, deferReadNeutralCorrection: true,
                     out byte[] normalizedBytes, out _, out byte[]? deferredContentTypes);
+                loadSettings = WithoutUnreachablePartLimit(loadSettings, normalizedBytes);
                 bool hasCompatibilityCarrier = OfficeCompatibilitySourceCarrier.ContainsPackageCarrier(bytes);
                 ExcelDeferredWorkbook? deferred = contentTypesNormalized && !hasCompatibilityCarrier && IsPlainLoadSettings(loadSettings)
                     ? TryReadDeferredWorkbook(normalizedBytes)
@@ -193,6 +194,7 @@ namespace OfficeIMO.Excel {
                 if (deferred != null) {
                     ExcelDocument deferredDocument = CreateDeferredDocument(deferred, normalizedBytes, loadSettings, readOnly,
                         filePath, associatedStream, leaveOriginalStreamOpen, options.PersistenceMode);
+                    deferredDocument._sourceMaxCharactersInPart = maxCharactersInPart;
                     if (deferredContentTypes != null) {
                         deferredDocument._deferredContentTypes = new DeferredContentTypes(normalizedBytes, deferredContentTypes);
                     }
@@ -242,6 +244,7 @@ namespace OfficeIMO.Excel {
                     shouldCopyBackToFilePath,
                     unchangedPackageBytes,
                     options.PersistenceMode);
+                document._sourceMaxCharactersInPart = maxCharactersInPart;
                 document._openXmlOriginalPackageBytes = hasCompatibilityCarrier
                     ? (byte[])bytes.Clone()
                     : null;

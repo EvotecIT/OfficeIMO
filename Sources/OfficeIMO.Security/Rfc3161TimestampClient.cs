@@ -18,6 +18,11 @@ public sealed class Rfc3161TimestampClient {
     /// the application/timestamp-reply body, enforcing an HTTP response-size limit before buffering it.
     /// The client checks the response again and verifies nonce, imprint, signature, TSA profile and trust.
     /// </summary>
+    /// <remarks>
+    /// On .NET Framework, Windows may download missing issuer certificates for the trust check, because the platform cannot
+    /// turn that off. Set <see cref="CertificateValidationOptions.DisableCertificateDownloads"/> to true explicitly to refuse
+    /// the timestamp there instead.
+    /// </remarks>
     public Rfc3161TimestampClient(Func<byte[], CancellationToken, Task<byte[]>> transport,
         CertificateValidationOptions? certificateValidation = null, int maxResponseBytes = 1024 * 1024) {
         _transport = transport ?? throw new ArgumentNullException(nameof(transport));
@@ -113,13 +118,17 @@ public sealed class Rfc3161TimestampClient {
             throw new CryptographicException("The TSA response is not valid: " + exception.Message, exception);
         }
         byte[] encoded = token.GetEncoded();
-        Rfc3161TimestampVerificationResult result = Rfc3161TimestampVerifier.Verify(encoded, timestampedData, _validation,
-            _maximumResponseBytes);
-        if (result.Status != SecurityValidationStatus.Valid) {
-            throw new CryptographicException("TSA token validation failed: " + string.Join("; ", result.Findings.Select(finding => finding.Message)));
-        }
-        return encoded;
+        // Building the chain can download the issuers that the token's certificates name, so the token has to be sound first.
+        var withoutChain = new CertificateValidationOptions { ValidateChain = false, VerificationTime = _validation.VerificationTime };
+        withoutChain.ExtraCertificates.AddRange(_validation.ExtraCertificates);
+        Rfc3161TimestampVerificationResult result = Rfc3161TimestampVerifier.Verify(encoded, timestampedData, withoutChain, _maximumResponseBytes);
+        if (result.Status == SecurityValidationStatus.Invalid) throw InvalidToken(result);
+        result = Rfc3161TimestampVerifier.Verify(encoded, timestampedData, _validation.ForSigning(), _maximumResponseBytes);
+        return result.Status == SecurityValidationStatus.Valid ? encoded : throw InvalidToken(result);
     }
+
+    private static CryptographicException InvalidToken(Rfc3161TimestampVerificationResult result) =>
+        new("TSA token validation failed: " + string.Join("; ", result.Findings.Select(finding => finding.Message)));
 
     /// <summary>Synchronous adapter for CMS signing's timestamp callback.</summary>
     public byte[] GetTimestamp(byte[] timestampedData) =>

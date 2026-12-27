@@ -243,7 +243,7 @@ public sealed class WordSmartArtSharedPageTests {
     [InlineData("<a:bodyPr/>", "<a:bodyPr><a:prstTxWarp prst=\"textWave1\"><a:avLst/></a:prstTxWarp></a:bodyPr>", true)]
     [InlineData("<a:bodyPr/>", "<a:bodyPr><a:sp3d><a:bevelT w=\"38100\" h=\"38100\"/></a:sp3d></a:bodyPr>", true)]
     [InlineData("<a:lstStyle/>", "<a:lstStyle><a:lvl1pPr algn=\"r\"><a:defRPr b=\"1\"/></a:lvl1pPr></a:lstStyle>", true)]
-    [InlineData("<a:p>", "<a:p><a:pPr rtl=\"1\"></a:pPr>", true)]
+    [InlineData("<a:p>", "<a:p><a:pPr rtl=\"1\"></a:pPr>", false)]
     [InlineData("<a:p>", "<a:p><a:pPr algn=\"dist\"></a:pPr>", true)]
     [InlineData("<a:p>", "<a:p><a:pPr><a:defRPr b=\"1\"/></a:pPr>", true)]
     [InlineData("<a:p>", "<a:p><a:pPr marL=\"152400\" indent=\"-152400\"><a:buClr><a:srgbClr val=\"0000FF\"/></a:buClr><a:buChar char=\"-\"/></a:pPr>", true)]
@@ -277,6 +277,32 @@ public sealed class WordSmartArtSharedPageTests {
         Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
         Assert.Contains("Node", pdf.GetPage(1).Text, StringComparison.Ordinal);
+    }
+
+    // Right-to-left text keeps its left or right alignment, but its margins and first line change sides.
+    [Theory]
+    [InlineData("rtl=\"1\"", false, 0D)]
+    [InlineData("rtl=\"1\" algn=\"r\"", true, 0D)]
+    [InlineData("rtl=\"1\" algn=\"r\" marL=\"304800\"", true, 24D)]
+    [InlineData("rtl=\"1\" algn=\"r\" marL=\"304800\" indent=\"-152400\"", true, 12D)]
+    [InlineData("rtl=\"1\" algn=\"l\" marR=\"304800\"", false, 24D)]
+    [InlineData("algn=\"l\" indent=\"-152400\"", false, 0D)]
+    public void StoredDiagramDrawsRightToLeftText(string properties, bool right, double inside) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"), $"<a:pPr {properties}/>");
+        // Neutral characters at the end show the direction of the paragraph.
+        Assert.True(ReplaceInDiagram(document, "Node0", "\u05D0\u05D1 Node0!"));
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        var page = pdf.GetPage(1);
+        var box = Assert.Single(page.Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (1D, 0D, 0D)).GetBoundingRectangle()!.Value;
+        var letters = page.Letters.Where(letter => letter.StartBaseLine.Y < box.Top && letter.StartBaseLine.Y > box.Bottom && !string.IsNullOrWhiteSpace(letter.Value)).ToList();
+        const double inset = 7.2D;
+        if (right) Assert.Equal(box.Right - inset - inside, letters.Max(letter => letter.EndBaseLine.X), 0.5D);
+        else Assert.Equal(box.Left + inset + inside, letters.Min(letter => letter.StartBaseLine.X), 0.5D);
+        double mark = letters.Single(letter => letter.Value == "!").StartBaseLine.X, name = letters.First(letter => letter.Value == "N").StartBaseLine.X;
+        Assert.Equal(properties.Contains("rtl", StringComparison.Ordinal), mark < name);
     }
 
     /// <summary>Changes the markup of a diagram's model and stored drawing, and says whether any of it was there.</summary>

@@ -245,11 +245,11 @@ public static partial class WordPdfConverterExtensions {
         drawing.DescendantsSkippingExtLst(WordXml.A, "graphicData").Any(data => data.Elements()
             .Any(child => child.NamespaceUri == NativeWordShapeNamespace && child.LocalName == "wsp"));
 
-    /// <summary>A shape without text that stands in the header or footer's text like a character.</summary>
+    /// <summary>A shape or group without text that stands in the header or footer's text like a character.</summary>
     private static bool IsNativeRunningInlineShapeDrawing(OfficeXmlNode drawing) =>
         drawing.Child(WordXml.Wp, "inline").Exists && !drawing.HasDescendant(WordXml.W, "txbxContent") &&
-        drawing.DescendantsSkippingExtLst(WordXml.A, "graphicData").Any(data => data.Elements()
-            .Any(child => child.NamespaceUri == NativeWordShapeNamespace && child.LocalName == "wsp"));
+        (IsNativeShapeGroupDrawing(drawing) || drawing.DescendantsSkippingExtLst(WordXml.A, "graphicData").Any(data => data.Elements()
+            .Any(child => child.NamespaceUri == NativeWordShapeNamespace && child.LocalName == "wsp")));
 
     private static bool IsNativeRunningInlineShapeFallback(OfficeXmlNode picture) =>
         picture.Ancestor(WordXml.Mc, "Fallback").Parent is { Exists: true } alternate &&
@@ -589,7 +589,7 @@ public static partial class WordPdfConverterExtensions {
                 OfficeXmlNode textNode = WordConverterNodes.CreateDetachedPreservedText(text, source.Node());
                 runs.Add(CreateNativeRunContentView(source, new[] { textNode }));
             } else if (item.SourceChild.Exists) {
-                runs.Add(CreateNativeRunContentView(source, new[] { GetNativeMarkupChild(item.Run, markupRun, item.SourceChild) }));
+                runs.AddRange(ProjectNativeSymbolRun(CreateNativeRunContentView(source, new[] { GetNativeMarkupChild(item.Run, markupRun, item.SourceChild) })));
             }
         }
         return runs;

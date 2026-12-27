@@ -94,4 +94,7 @@ public sealed class PdfTextRunDefaults {
 
     /// <summary>The stated direction of new text runs, or null to read it from their characters.</summary>
     internal PdfTextEmbedding? Embedding { get; set; }
+
+    /// <summary>How far an effect of new text runs, such as a shadow, makes their line box reach up and down.</summary>
+    internal (double Above, double Below) EffectReach { get; set; }
 }

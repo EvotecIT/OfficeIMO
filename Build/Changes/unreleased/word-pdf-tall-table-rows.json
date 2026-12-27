@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export no longer fails on table rows, lines or pictures taller than the page, or on floating tables with footnotes. Such rows fill one page, and a line taller than the page runs past its end, as in Word."
+}

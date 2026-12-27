@@ -311,6 +311,28 @@ public sealed class ExcelChartPlotSemanticsTests {
         Assert.True(largest >= 250D, $"The value axis reaches {largest}.");
     }
 
+    [Theory]
+    [InlineData("<a:effectLst><a:outerShdw blurRad=\"0\" dist=\"63500\" dir=\"0\"><a:srgbClr val=\"00B050\"/></a:outerShdw></a:effectLst>", true)]
+    [InlineData("<a:effectLst><a:glow rad=\"63500\"><a:srgbClr val=\"00B050\"/></a:glow></a:effectLst>", false)]
+    public void ShadowsOfASeriesAreDrawnAndOtherEffectsReported(string effects, bool drawn) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = Sheet(document);
+        sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
+        using ExcelDocument edited = EditChart(document, chartSpace => {
+            C.BarChartSeries series = chartSpace.Descendants<C.BarChartSeries>().Single();
+            series.RemoveAllChildren<C.ChartShapeProperties>();
+            series.InsertAfter(new C.ChartShapeProperties("<c:spPr xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" " +
+                "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:solidFill><a:srgbClr val=\"4472C4\"/></a:solidFill>" + effects + "</c:spPr>"),
+                series.GetFirstChild<C.SeriesText>());
+        });
+
+        OfficeImageExportResult image = Assert.Single(edited.Sheets[0].Charts).ToImage(
+            new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg });
+
+        Assert.Equal(drawn, System.Text.Encoding.UTF8.GetString(image.Bytes).IndexOf("#00B050", StringComparison.OrdinalIgnoreCase) >= 0);
+        Assert.Equal(!drawn, image.Diagnostics.Any(diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation));
+    }
+
     private static ExcelDocument EditChart(ExcelDocument document, Action<C.ChartSpace> edit) =>
         SdkPackageSnapshot.EditAndLoad(document, package => {
             ChartPart part = Assert.Single(package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts);

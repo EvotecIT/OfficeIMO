@@ -11,7 +11,8 @@ public static partial class WordPdfConverterExtensions {
         double LeftInset, double TopInset, double RightInset, double BottomInset,
         bool ParagraphRelative, double? MarginOrigin, bool BehindDocument, long ZOrder,
         PdfCore.PdfImageTextExclusion? Exclusion, double CornerRadius = 0D, double InlineHeight = 0D, double Rotation = 0D,
-        bool FirstLineRelative = false, string? VerticalAlignment = null);
+        bool FirstLineRelative = false, string? VerticalAlignment = null, bool FollowsLine = false,
+        PdfCore.PdfVerticalMarginAnchor? VerticalMargins = null);
 
     /// <summary>
     /// Lays out anchored header, footer and body text boxes as Word does: each box keeps its own position,
@@ -276,16 +277,16 @@ public static partial class WordPdfConverterExtensions {
                 // with every other drawing of the header or footer, whichever paragraph anchors it.
                 PdfCore.PdfCanvasAnchoredImageItem item = CreateNativeTurnedAnchorItem(box.ContentNode(), items, frame.Width, frame.Height,
                     new PdfCore.PdfAnchoredImagePosition(frame.X, frame.Y, frame.MarginOrigin.HasValue, frame.MarginOrigin ?? 0D,
-                        frame.ParagraphRelative, frame.FirstLineRelative), frame.Exclusion, frame.Rotation, paint => new PdfCore.PdfCanvasInFrontOfTextItem(paint, frame.ZOrder));
+                        frame.ParagraphRelative, frame.FirstLineRelative, frame.FollowsLine, frame.VerticalMargins), frame.Exclusion, frame.Rotation, paint => new PdfCore.PdfCanvasInFrontOfTextItem(paint, frame.ZOrder));
                 if (growsWithText && frame.Rotation == 0D) item.FittedContent = content.Items.OfType<PdfCore.PdfCanvasFlowItem>().FirstOrDefault();
                 anchored.AddItems(new PdfCore.PdfCanvasItem[] { item });
                 continue;
             }
             var placed = new PdfCore.PdfPageCanvas();
             placed.Effect(OfficeTransform.Translate(frame.X, frame.Y), 1D, nested => nested.AddItems(items));
-            items = placed.Items;
+            items = FollowNativeVerticalMargins(placed.Items, frame.VerticalMargins);
             if (frame.MarginOrigin is { } marginOrigin)
-                items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, marginOrigin) };
+                items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, marginOrigin) { FollowsLine = frame.FollowsLine } };
             if (frame.ParagraphRelative)
                 items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, frame.FirstLineRelative) };
             // Word stacks the box against all of the story's text: behind it, or in front of it.
@@ -499,7 +500,7 @@ public static partial class WordPdfConverterExtensions {
         if (bodyBox && layout.VerticalRelativeFrom == "line" && HasNativeLineContentBefore(box.Document, drawing)) return false;
         // In a body with several columns a column-relative position needs the column pagination chooses.
         // Headers and footers span the margins, so there the column is the margin. In a table the cell is the column.
-        if (layout.HorizontalRelativeFrom == "column" && bodyBox && drawing.Ancestor(WordXml.W, "tc").IsNone &&
+        if (layout.HorizontalRelativeFrom == "column" && bodyBox && GetNativeDrawingOwner(drawing, "tc").IsNone &&
             section.Node().WChild("cols") is { IsNone: false } columns &&
             (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
         string? horizontalReference = layout.HorizontalRelativeFrom == "column" ? "margin" : layout.HorizontalRelativeFrom;
@@ -554,7 +555,9 @@ public static partial class WordPdfConverterExtensions {
             MarginOrigin: horizontalReference == "margin" ? margins.Left.ToPoints() : null,
             BehindDocument: IsNativeBehindText(layout), ZOrder: layout.RelativeHeight, Exclusion: exclusion, CornerRadius: corner,
             InlineHeight: inlineHeight, Rotation: rotation, FirstLineRelative: inline.Exists || layout.VerticalRelativeFrom == "line",
-            VerticalAlignment: inline.Exists ? null : layout.VerticalAlignment);
+            VerticalAlignment: inline.Exists ? null : layout.VerticalAlignment,
+            FollowsLine: bodyBox && inline.IsNone && FollowsNativeLine(box.Document, drawing, layout),
+            VerticalMargins: inline.Exists ? null : CreateNativeVerticalMarginAnchor(verticalReference, layout.VerticalOffsetPoints.HasValue ? null : layout.VerticalAlignment, margins));
         // Qualify the paragraphs at the width rendering gives them, inside the insets and the outline.
         double outline = GetNativePlacedTextBoxOutlineInset(CreateNativePlacedTextBoxDecoration(box, placed));
         if (!CanLayOutNativePlacedTextBoxContent(content, GetNativeTextBoxParagraphs(box), width - left - right - 2D * outline)) return false;

@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "In Word to PDF export, drawings placed from the top or bottom margin follow the body when a tall header or footer moves it, groups of shapes in the text of a header or footer are drawn, and horizontal lines reach across the text."
+}

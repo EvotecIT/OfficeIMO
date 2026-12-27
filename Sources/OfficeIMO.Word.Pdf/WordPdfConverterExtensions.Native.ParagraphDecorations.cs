@@ -232,16 +232,6 @@ namespace OfficeIMO.Word.Pdf {
             if (flow is NativeSpacingCollapseFlow collapse) collapse.RestorePendingSpacingAfter(style.SpacingAfter.ToPoints());
         }
 
-        /// <summary>The bottom border of a paragraph in a table cell, drawn once below neighbouring paragraphs with the same borders.</summary>
-        private static PdfCore.PdfTableCellParagraphRule? CreateNativeCellParagraphBottomRule(WordParagraph paragraph) {
-            NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
-            if (!HasNativeBorder(borders.Bottom.Style) || HasNativeMatchingBorderNeighbor(paragraph, borders, next: true) || HasNativeMatchingRuleAfter(paragraph, borders)) return null;
-            // A border without a size is the thinnest line of the device and takes no room.
-            double[] strokes = borders.Bottom.Size.HasValue ? GetNativeBorderStrokes(borders.Bottom) : new[] { 0D };
-            return new PdfCore.PdfTableCellParagraphRule(Math.Min(borders.Bottom.Space ?? 0D, MaxNativeParagraphBorderSpacingPoints), strokes,
-                ParseNativeColor(NormalizeNativeBorderColor(borders.Bottom.ColorHex)) ?? global::OfficeIMO.OfficeColor.Black) { SideOutset = NativeParagraphBorderHorizontalGapPoints };
-        }
-
         private static PdfCore.PdfHorizontalRuleStyle? CreateNativeTopBorderRuleStyle(WordParagraph paragraph, PdfCore.PdfParagraphStyle paragraphStyle) {
             NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
             if (HasNativePanelOwnedRule(paragraph, paragraphStyle)) {
@@ -342,7 +332,7 @@ namespace OfficeIMO.Word.Pdf {
                 ? null
                 : color;
 
-        // A direct shading declaration, including an automatic fill, replaces the style fill.
+        // A direct shading declaration, including an automatic fill, replaces the style fill. A pattern is drawn as the mix of its colors.
         private static string? GetNativeEffectiveParagraphShadingFill(WordParagraph paragraph) =>
             paragraph.ParagraphPropertiesNode().WChild("shd") is { Exists: true } shading
                 ? WordConverterNodes.ResolveShadingFillColorHex(shading, paragraph._document)

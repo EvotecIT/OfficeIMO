@@ -394,6 +394,22 @@ namespace OfficeIMO.Excel {
         /// <summary>The part size limit the settings apply, 0 for none.</summary>
         private static long ReadMaxCharactersInPart(OfficeOpenXmlPackageOptions? settings) => settings?.MaxCharactersInPart ?? 0;
 
+        /// <summary>
+        /// The settings without a part size limit that no part of the package can reach, because a part never holds more
+        /// characters than bytes. Every read checks a part against the length its ZIP entry declares. A workbook within
+        /// the limit then loads, and reads its cells, like one loaded without a limit.
+        /// </summary>
+        private static OfficeOpenXmlPackageOptions? WithoutUnreachablePartLimit(OfficeOpenXmlPackageOptions? settings, byte[] package) {
+            if (settings == null || settings.MaxCharactersInPart <= 0) return settings;
+            // An unreadable directory keeps the limit; the load reports the damage itself.
+            if (OfficeArchiveSafety.LargestEntryLength(package, OfficePackageSecurityOptions.SecureDefaults.MaxPartCount) is not { } largest
+                || largest > settings.MaxCharactersInPart) return settings;
+            return new OfficeOpenXmlPackageOptions {
+                MarkupCompatibilityMode = settings.MarkupCompatibilityMode,
+                MarkupCompatibilityTargetVersion = settings.MarkupCompatibilityTargetVersion,
+            };
+        }
+
         /// <summary>Whether the settings read parts as written: no size limit and no markup-compatibility processing.</summary>
         private static bool IsPlainLoadSettings(OfficeOpenXmlPackageOptions? settings) =>
             settings == null || settings.MaxCharactersInPart == 0 && settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.NoProcess;

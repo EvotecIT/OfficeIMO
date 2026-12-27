@@ -8,9 +8,7 @@ public sealed class PdfParagraphStyle {
     /// <summary>Absolute page content bound to the first laid-out line, after pagination.</summary>
     internal PdfCanvasBlock? AnchoredCanvas { get; set; }
     /// <summary>The line below the text of a cell paragraph. Its room is part of the spacing after.</summary>
-    internal PdfTableCellParagraphRule? CellBottomRule { get; set; }
-    /// <summary>The color behind the whole width of a cell paragraph.</summary>
-    internal PdfTableCellParagraphFill? CellBackground { get; set; }
+    internal PdfTableCellParagraphFrame? CellFrame { get; set; }
     private readonly System.Collections.Generic.List<PdfTabStop> _tabStops = new();
     private double? _lineHeight;
     private global::OfficeIMO.OfficeLength? _fontSize;
@@ -199,8 +197,7 @@ public sealed class PdfParagraphStyle {
     public PdfParagraphStyle Clone() {
         var clone = new PdfParagraphStyle {
             AnchoredCanvas = AnchoredCanvas,
-            CellBottomRule = CellBottomRule,
-            CellBackground = CellBackground,
+            CellFrame = CellFrame,
             TextWhitespaceMode = TextWhitespaceMode,
             JustificationMode = JustificationMode,
             JustifyExplicitLineBreaks = JustifyExplicitLineBreaks,

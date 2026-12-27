@@ -16,11 +16,24 @@ namespace OfficeIMO.Word.Pdf {
         // Word knows Palatino by name, whatever the font table says about it, and draws it with an installed Palatino face.
         private static readonly string[] NativePalatinoSubstitutes = { "Book Antiqua", "Palatino Linotype" };
 
+        // Fonts Word knows by name, whatever the font table says about them.
+        private static readonly Dictionary<string, string[]> NativeKnownFontSubstitutes = new(StringComparer.OrdinalIgnoreCase) {
+            ["Palatino"] = NativePalatinoSubstitutes,
+            ["Myriad Pro"] = new[] { "Segoe UI" }, ["Lucida Grande"] = new[] { "Segoe UI" }, ["Droid Sans"] = new[] { "Segoe UI" },
+            ["Geneva"] = new[] { "Arial" }, ["Helvetica Neue"] = new[] { "Arial" }, ["Liberation Sans"] = new[] { "Arial" },
+            ["HelveticaNeueLT Pro 55 Roman"] = new[] { "Arial" }, ["Futura"] = new[] { "Century Gothic" },
+            ["New York"] = new[] { "Times New Roman" }, ["Liberation Serif"] = new[] { "Times New Roman" },
+            ["DejaVu Sans"] = new[] { "Verdana" }, ["Proxima Nova"] = new[] { "Tahoma" }
+        };
+
         /// <summary>
-        /// The fonts Word draws a missing Latin font with when its font-table entry names no alternate: the faces
-        /// closest to its PANOSE classification, or Calibri when it has no usable classification and is not recorded as a serif or decorative face.
+        /// The fonts Word draws a missing Latin font with when its font-table entry names no alternate: Cambria for a font recorded as a
+        /// serif face, and Calibri for any other. A font of a single alphabet takes the faces closest to its PANOSE classification.
         /// </summary>
         private static IReadOnlyList<string> GetNativeLatinSubstitutes(OfficeXmlNode font) {
+            // Word draws Geneva with Segoe UI Symbol, whose letters are those of Segoe UI, when the font table lists the characters it holds.
+            if (font.WAttr("name") == "Geneva" && font.WChild("sig").Exists) return new[] { "Segoe UI" };
+            if (NativeKnownFontSubstitutes.TryGetValue(font.WAttr("name")?.Trim() ?? string.Empty, out string[]? known)) return known;
             // An entry that repeats the font's own name as its alternate names none.
             string? alternate = font.WChild("altName").WVal();
             bool namesAlternate = !string.IsNullOrWhiteSpace(alternate) &&
@@ -34,6 +47,8 @@ namespace OfficeIMO.Word.Pdf {
                 return new[] { "Arial" };
             if (namesAlternate || font.WChild("pitch").WVal() == "fixed" ||
                 !IsNativeAlphabeticCharset(font.WChild("charset").WAttr("val"))) return Array.Empty<string>();
+            if (font.WChild("charset").WAttr("val") is null or "00" or "01")
+                return font.WChild("family").WVal() == "roman" ? NativeUndescribedFontSubstitutes : new[] { "Calibri" };
             if (ReadNativeTextPanose(font.WChild("panose1").WVal()) is { } panose) {
                 return NativePanoseCandidates.Where(candidate => candidate.Panose[1] >= 11 == panose[1] >= 11)
                     .OrderBy(candidate => GetNativePanoseDistance(candidate.Panose, panose))

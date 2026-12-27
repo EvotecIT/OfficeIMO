@@ -1002,7 +1002,7 @@ internal static partial class PdfWriter {
         if (border.LineStyle == PdfCellBorderLineStyle.TwoLine) {
             double length = Math.Sqrt(Math.Pow(endX - startX, 2D) + Math.Pow(endY - startY, 2D));
             if (length > 0D) {
-                double gap = GetDoubleBorderGap(border.Width.ToPoints());
+                double gap = border.PairGap;
                 double offsetX = -(endY - startY) / length * gap;
                 double offsetY = (endX - startX) / length * gap;
                 DrawStyledLine(sb, border.Color.Value, border.Width.ToPoints(), border.DashStyle, startX + offsetX, startY + offsetY, endX + offsetX, endY + offsetY, artifact);
@@ -1045,8 +1045,6 @@ internal static partial class PdfWriter {
             .RestoreState();
         AppendArtifactEnd(sb, artifact);
     }
-
-    private static double GetDoubleBorderGap(double widthStroke) => PdfCellBorderSide.DoubleTrackGap(widthStroke);
 
     private static void DrawStyledVLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle, double x, double yTop, double yBottom, bool artifact = false, double[]? dashPattern = null, PaintGrid? grid = null) {
         AppendArtifactBegin(sb, artifact);

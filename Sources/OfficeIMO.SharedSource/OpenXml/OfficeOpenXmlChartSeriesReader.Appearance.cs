@@ -22,8 +22,10 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         foreach (var child in properties.Children()) {
             bool drawing = child.NamespaceId == NsA;
             string name = child.LocalName;
-            if (drawing && name is "effectLst" or "sp3d" && !child.HasChildElements() && !child.HasAttributes) continue;
-            if (flattenThreeDimensional && drawing && name == "sp3d") continue;
+            if (drawing && name is "effectLst" or "scene3d" or "sp3d") {
+                if (!OfficeOpenXmlChartPointStyles.IsSupportedEffect(child, scheme, flattenThreeDimensional)) return false;
+                continue;
+            }
             if (drawing && name == "solidFill" && !OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms(child) &&
                 OfficeOpenXmlThemeColorResolver.ResolveColor(child, scheme).HasValue) continue;
             if (drawing && name == "noFill") continue;
