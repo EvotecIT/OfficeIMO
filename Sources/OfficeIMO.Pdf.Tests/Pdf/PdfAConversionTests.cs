@@ -1410,7 +1410,7 @@ public class PdfAConversionTests {
     }
 
     private static void AssertVeraPdfPasses(byte[] pdf, string flavour) {
-        PdfVeraPdf.AssertPasses(pdf, Enum.Parse<PdfComplianceProfile>("PdfA" + flavour, ignoreCase: true));
+        PdfVeraPdf.AssertPasses(pdf, (PdfComplianceProfile)Enum.Parse(typeof(PdfComplianceProfile), "PdfA" + flavour, ignoreCase: true));
     }
 
     /// <summary>Builds small single-page PDFs whose objects the tests control exactly.</summary>
