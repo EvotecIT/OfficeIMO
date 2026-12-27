@@ -166,6 +166,20 @@ public sealed class VisioDrawingProjectionTests {
     }
 
     [Fact]
+    public void NoMoreShadowPicturesAreDrawnOnceOneIsOverTheByteLimit() {
+        VisioPage page = VisioDocument.Create().AddPage("Shadows", OfficeLength.Inches(8), OfficeLength.Inches(4));
+        AddShapeWithShadow(page, 1D);
+        int bytes = Assert.Single(Images(page.ToDrawing())).Bytes.Length;
+        AddShapeWithShadow(page, 2D).Width = OfficeLength.Inches(0.1);
+
+        OfficeConversionReport report = null!;
+        OfficeDrawing drawing = page.ToDrawing(new VisioDrawingOptions { MaxTotalImageBytes = bytes - 1, OnReport = value => report = value });
+
+        Assert.Empty(Images(drawing));
+        Assert.EndsWith(": 2.", Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_SHADOW_LIMIT").Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ShadowsMakeRoomForAPictureThatComesAfterThem() {
         VisioDocument document = VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "angularjs-simple-scope.vdx")).Value;
         document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Second picture" });

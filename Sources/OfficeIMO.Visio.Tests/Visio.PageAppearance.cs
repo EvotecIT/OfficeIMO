@@ -126,6 +126,16 @@ public sealed partial class VisioPageAppearanceTests {
         Assert.Contains(drawing.Shapes, item => item.Shape.FillColor == OfficeColor.Parse("#334455"));
     }
 
+    [Fact]
+    public void ATransparentLineDrawsNoArrowheadButItsShadowHasOne() {
+        OfficeDrawing Scene(string arrow) => Open($"<Shape ID='1' Type='Shape'>{Frame}{Shadow}<Cell N='FillPattern' V='0'/><Cell N='LineWeight' V='0.02'/><Cell N='LinePattern' V='1'/><Cell N='LineColorTrans' V='1'/><Cell N='EndArrow' V='{arrow}'/>" +
+            "<Section N='Geometry' IX='0'><Row T='MoveTo' IX='1'><Cell N='X' V='0'/><Cell N='Y' V='0'/></Row><Row T='LineTo' IX='2'><Cell N='X' V='2'/><Cell N='Y' V='0'/></Row></Section></Shape>").Pages[0].ToDrawing();
+
+        Assert.Single(Scene("0").Shapes);
+        Assert.Equal(2, Scene("4").Shapes.Count);
+        Assert.All(Scene("4").Shapes, item => Assert.Equal(OfficeColor.Parse("#334455"), item.Shape.FillColor ?? item.Shape.StrokeColor));
+    }
+
     [Theory]
     [InlineData("2", 1)]
     [InlineData("41", 0)]

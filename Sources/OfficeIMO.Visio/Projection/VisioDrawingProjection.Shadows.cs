@@ -5,6 +5,7 @@ namespace OfficeIMO.Visio;
 internal sealed partial class VisioDrawingProjection {
     private readonly bool _withShadows;
     private bool _triedShadow;
+    private bool _shadowBytesExceeded;
     private int _omittedShadows;
     private string? _omittedShadowLocation;
 
@@ -46,10 +47,11 @@ internal sealed partial class VisioDrawingProjection {
         Func<(double X, double Y), OfficePoint> place = outlines.Shadow.Place(point => map(point.X, point.Y), pin, projection.PhysicalDensity);
         if (outlines.Blur(place, projection) is { } blurred) {
             double density = blurred.ChoosePixelsPerUnit(300D / 72D, OfficeBlurredShapeEffect.MaxRasterPixels);
-            if (blurred.GetPixelCount(density) > _options.MaxTotalImagePixels - _imagePixels) { OmitShadow(location); return; }
+            // Drawing more pictures only to refuse them would cost time for nothing.
+            if (_shadowBytesExceeded || blurred.GetPixelCount(density) > _options.MaxTotalImagePixels - _imagePixels) { OmitShadow(location); return; }
             OfficeRasterImage image = blurred.Render(density, _token);
             byte[] bytes = OfficePngWriter.Encode(image, cancellationToken: _token);
-            if (bytes.LongLength > _options.MaxTotalImageBytes - _imageBytes) { OmitShadow(location); return; }
+            if (bytes.LongLength > _options.MaxTotalImageBytes - _imageBytes) { _shadowBytesExceeded = true; OmitShadow(location); return; }
             ChargePoints((int)points);
             ChargeImagePixels(image);
             ChargeImageBytes(bytes);

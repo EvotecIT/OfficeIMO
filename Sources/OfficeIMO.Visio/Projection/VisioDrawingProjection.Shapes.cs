@@ -54,7 +54,11 @@ internal sealed partial class VisioDrawingProjection {
         element.Name.LocalName == "Section" && (string?)element.Attribute("N") == "FillGradient";
 
     private void ProjectGeometry(OfficeDrawing drawing, VisioShape shape, VisioRenderProjection projection, VisioNativeShapeTransform transform, string location) {
-        bool native = VisioLineRendering.TryGetOutlines(shape, projection.DrawingToPhysical, _inheritedGeometry, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows);
+        // The shadow is made from the same outlines, so it takes nothing more from the master.
+        bool castsShadow = _withShadows && shape.Shadow != null;
+        bool native = VisioLineRendering.TryGetOutlines(shape, projection.DrawingToPhysical, _inheritedGeometry, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows,
+            transparentLine: castsShadow);
+        _triedShadow |= castsShadow;
         if (!native) {
             string kind = VisioShapeGeometry.ResolveRenderKind(shape);
             paths.Add(kind is "ellipse" or "circle"
@@ -76,7 +80,7 @@ internal sealed partial class VisioDrawingProjection {
         }
         bool fill = shape.FillPattern != 0 && shape.FillColor.A > 0;
         bool stroke = shape.LinePattern != 0 && shape.HasLineWeight && shape.LineColor.A > 0;
-        ProjectShadow(drawing, VisioShadowOutlines.Create(shape, projection.DrawingToPhysical), Map,
+        ProjectShadow(drawing, VisioShadowOutlines.Create(shape, paths, arrows), Map,
             Map(shape.LocPinXInches, shape.LocPinYInches), projection, location);
         if (fill) {
             var commands = new List<OfficePathCommand>();
@@ -93,7 +97,7 @@ internal sealed partial class VisioDrawingProjection {
             AddPath(drawing, item.Commands, default, shape.LineColor, weight,
                 VisioLineRendering.GetDashes(shape.LinePattern, weight, roundCaps: false));
         }
-        ProjectArrows(drawing, arrows, shape.LineColor, projection, Map, location);
+        if (stroke) ProjectArrows(drawing, arrows, shape.LineColor, projection, Map, location);
     }
 
     private FillPaint ResolveFill(VisioShape shape, Func<double, double, OfficePoint> map, IEnumerable<OfficePoint> outline, string location) {
