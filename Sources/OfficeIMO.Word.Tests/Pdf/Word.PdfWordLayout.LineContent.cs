@@ -46,6 +46,23 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(Next(string.Empty), Next(box), 0.1D);
     }
 
+    // A header or footer that is too tall moves the text down or up, except when the margin is negative.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_NegativeMarginLetsATallHeaderOrFooterOverlapTheText(bool top) {
+        double Body(double height, double margin) {
+            string story = Line($"<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"{Twips(height)}\" w:lineRule=\"exact\"/>", "STORY");
+            using WordDocument document = Load(string.Concat(Enumerable.Range(1, 60).Select(line => Line(Exact20, "L" + line))), top ? story : null, top ? null : story);
+            if (top) document.Sections[0].PageSetup.Margins.Top = OfficeLength.Points(margin);
+            else document.Sections[0].PageSetup.Margins.Bottom = OfficeLength.Points(margin);
+            using PdfPigDocument pdf = Export(document);
+            return top ? Baseline(pdf, "L1") : pdf.GetPage(1).GetWords().Count(word => word.Text.StartsWith("L", StringComparison.Ordinal));
+        }
+        Assert.Equal(Body(20D, -72D), Body(200D, -72D));
+        Assert.NotEqual(Body(20D, 72D), Body(200D, 72D));
+    }
+
     // A content control bound to a property shows its tracked text as typed, not the value of the property.
     [Theory]
     [InlineData("ins", "t")]
