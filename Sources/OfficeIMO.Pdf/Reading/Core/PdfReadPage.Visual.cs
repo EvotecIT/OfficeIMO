@@ -243,7 +243,7 @@ public sealed partial class PdfReadPage {
         bool deferFontRegistration = false) {
         SplitAlternateGlyphRuns(elements, registeredFonts, pageContentBudget, cancellationToken);
         MapPaintedGlyphs(registeredFonts, elements, maps);
-        RemoveUnresolvedPlaceholders(elements, drawingScopes);
+        RemoveUnresolvedPlaceholders(elements, drawingScopes, pageContentBudget);
         if (!deferFontRegistration) ApplyPaintedGlyphMappings(drawing, registeredFonts, maps);
     }
 
@@ -355,11 +355,15 @@ public sealed partial class PdfReadPage {
         (span.DrawingFontFamily!, ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.Bold, span.Italic).Style);
 
     // A placeholder for an undecoded glyph that no embedded program could name must not be drawn.
-    private static void RemoveUnresolvedPlaceholders(List<PdfPageDrawingElement> elements, List<TextContentParser.DrawingScope> drawingScopes) {
+    private static void RemoveUnresolvedPlaceholders(List<PdfPageDrawingElement> elements, List<TextContentParser.DrawingScope> drawingScopes,
+        PageContentBudget pageContentBudget) {
         HashSet<PdfContentOrderKey>? incompleteClips = null;
         for (int index = elements.Count - 1; index >= 0; index--) {
             if (elements[index].Kind != PdfPageDrawingElementKind.Text || elements[index].TextSpan is not PdfTextSpan span ||
                 span.Text.IndexOf(PdfPaintedGlyphRuns.UndecodedGlyph) < 0) continue;
+            // The control codes of a simple font paint nothing in any viewer; a CID names a glyph that is now missing.
+            if (span.DrawingFontFamily == null && DrawsGlyphOutlines(span) && span.GlyphBytes?.Any(static code => code.Length > 1) == true)
+                pageContentBudget.RecordRenderDegradation(PdfRenderCapabilities.UnresolvedGlyphId, span.FontResource);
             if (span is { TextRenderingMode: >= 4, TextObjectOrderKey: { } textObject }) (incompleteClips ??= new()).Add(textObject);
             string text = span.Text.Replace(PdfPaintedGlyphRuns.UndecodedGlyphText, string.Empty);
             if (string.IsNullOrWhiteSpace(text)) elements.RemoveAt(index);

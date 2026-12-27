@@ -17,7 +17,10 @@ internal static partial class ResourceResolver {
         if (descendant.Items.TryGetValue("CIDSystemInfo", out PdfObject? infoObject) && ResolveDict(infoObject, objects) is PdfDictionary info) {
             string registry = ReadInfoString(info, "Registry");
             string ordering = ReadInfoString(info, "Ordering");
-            if (PdfPredefinedCMap.HasUnicodeCollection(registry, ordering)) collection = ordering;
+            // The CIDs of a predefined CMap belong to its own collection, so another one would name the wrong characters.
+            bool selectsOtherCids = font.Get<PdfName>("Encoding")?.Name is string encoding &&
+                PdfPredefinedCMap.Find(encoding, registry, ordering) == null && PdfPredefinedCMap.FindWithoutUnicode(encoding) != null;
+            if (!selectsOtherCids && PdfPredefinedCMap.HasUnicodeCollection(registry, ordering)) collection = ordering;
         }
 
         Func<Func<int, string?>?>? program = null;
