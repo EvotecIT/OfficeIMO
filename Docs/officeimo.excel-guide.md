@@ -2481,6 +2481,55 @@ template.EnsureAllMarkersBound();
 document.Save("invoice.xlsx");
 ```
 
+A marker that fills a whole cell writes its value: numbers, dates, times and
+booleans stay what they are and take the number format of the template cell.
+A marker inside other text writes text.
+
+`ApplyTemplateRows` repeats a row for each item. With `{{Name}}` and
+`{{Amount}}` in row 2 and the formula `SUM(B2)` in B3, the total covers every
+copied row:
+
+```csharp
+using var document = ExcelDocument.Load("invoice-template.xlsx");
+
+document["Invoice"].ApplyTemplateRows(2, new[] {
+    new { Name = "Desk", Amount = 420m },
+    new { Name = "Lamp", Amount = 60m },
+    new { Name = "Chair", Amount = 180m }
+});
+
+document.Save("invoice.xlsx"); // the total moved to B5 and reads SUM(B2:B4)
+```
+
+Set `RowsPerItem` to repeat several rows together. Here row 2 holds
+`Order {{Number}}`, row 3 holds `{{Lines.Product}}` and `{{Lines.Amount}}`, and
+row 4 holds `SUBTOTAL(9,B3)`. Row 3 repeats for each entry of `Lines`, and each
+total covers the lines of its own order. `SUBTOTAL(9,B2:B4)` below the block
+adds all orders without counting their totals twice.
+
+```csharp
+document["Orders"].ApplyTemplateRows(2, new[] {
+    new { Number = "SO-1001", Lines = new[] {
+        new { Product = "Desk", Amount = 420m },
+        new { Product = "Lamp", Amount = 60m } } },
+    new { Number = "SO-1002", Lines = new[] {
+        new { Product = "Chair", Amount = 180m } } }
+}, new ExcelTemplateOptions { RowsPerItem = 3 });
+```
+
+- Ranges that end on the repeated rows cover all copies, in formulas of any
+  sheet, defined names, charts, conditional formats, validations and print
+  areas. So does a single cell where the function reads a range, as in `SUM(B2)`.
+- In a block of several rows, functions such as `SUM` get a list of the
+  repeated cells. `SUMIF`, `COUNTIF`, `VLOOKUP` and similar functions read all
+  rows of the blocks, headings and totals included. A formula that can take
+  neither, such as `SUMPRODUCT` over one row of the block, throws before the
+  sheet changes.
+- Other references to one cell, such as `B2*2` or `=B2`, keep the first copy.
+- Formulas in the repeated rows use the cells of their own copy.
+- Without items, one copy of the rows stays with its marker cells empty, so
+  totals give 0. A list without entries does the same inside its block.
+
 ### Comments and conditional formatting
 
 ```csharp

@@ -1,4 +1,7 @@
 #nullable enable
+OfficeIMO.Excel.ExcelTemplateOptions.RowsPerItem.get -> int
+OfficeIMO.Excel.ExcelTemplateOptions.RowsPerItem.set -> void
+static OfficeIMO.Excel.ExcelTemplateOptionsFluent.RowsPerItem(this OfficeIMO.Excel.ExcelTemplateOptions! excelTemplateOptions, int value) -> OfficeIMO.Excel.ExcelTemplateOptions!
 *REMOVED*OfficeIMO.Excel.ExcelExecutionPolicy.UseOpenXmlValidatorInDebug.get -> bool
 *REMOVED*OfficeIMO.Excel.ExcelExecutionPolicy.UseOpenXmlValidatorInDebug.set -> void
 *REMOVED*static OfficeIMO.Excel.ExcelExecutionPolicyFluent.UseOpenXmlValidatorInDebug(this OfficeIMO.Excel.ExcelExecutionPolicy! excelExecutionPolicy, bool value = true) -> OfficeIMO.Excel.ExcelExecutionPolicy!

@@ -44,36 +44,74 @@ namespace OfficeIMO.Excel {
             return ApplyTemplateOptionalRowsCore(firstRow, rowCount, include: false, bindings: null, new ExcelTemplateOptions());
         }
 
-        private int ApplyTemplateRowsCore(int templateRow, IReadOnlyList<IReadOnlyDictionary<string, object?>> rowBindings, ExcelTemplateOptions options) {
+        private int ApplyTemplateRowsCore(
+            int templateRow,
+            IReadOnlyList<IReadOnlyDictionary<string, object?>> rowBindings,
+            ExcelTemplateOptions options,
+            Func<object?, IReadOnlyDictionary<string, object?>> bindLine) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(templateRow);
-            if (rowBindings.Count == 0) return 0;
-            if ((long)templateRow + rowBindings.Count - 1L > ExcelA1.MaxRows) {
-                throw new ArgumentOutOfRangeException(nameof(rowBindings), "Template row expansion must fit inside Excel's worksheet row limit.");
+            int rowCount = options.RowsPerItem;
+            if (rowCount <= 0) throw new ArgumentOutOfRangeException(nameof(options), "RowsPerItem must be greater than zero.");
+            if ((long)templateRow + rowCount - 1L > ExcelA1.MaxRows) {
+                throw new ArgumentOutOfRangeException(nameof(options), "The repeated rows must fit inside Excel's worksheet row limit.");
             }
 
             int replacements = 0;
-            var grownTables = new List<(string Name, string Range)>();
             WriteLockConditional(() => {
-                var bounds = GetTemplateRowBounds(templateRow);
-                if (bounds == null) {
-                    return;
+                MaterializeDeferredDataSetImportIfNeeded();
+                var bounds = new (int FirstColumn, int LastColumn)?[rowCount];
+                for (int index = 0; index < rowCount; index++) bounds[index] = GetTemplateRowBounds(templateRow + index);
+                if (bounds.All(static row => row == null)) return;
+
+                IReadOnlyList<TemplateRowGroup> groups = FindTemplateRowGroups(templateRow, rowCount, rowBindings);
+                List<IReadOnlyDictionary<string, object?>?>[][] lines = rowBindings
+                    .Select(binding => groups.Select(group => BindTemplateLines(binding, group.ListName, bindLine)).ToArray())
+                    .ToArray();
+                // Without items, one copy stays with its marker cells empty: formulas, tables and charts keep their rows.
+                bool empty = rowBindings.Count == 0;
+                int[][] lineCounts = empty
+                    ? new[] { groups.Select(static _ => 1).ToArray() }
+                    : lines.Select(static item => item.Select(static entries => entries.Count).ToArray()).ToArray();
+                var rows = new TemplateRepetition(templateRow, rowCount, groups, lineCounts);
+                if (rows.Grows) ValidateTemplateReferenceAreas(rows);
+
+                var grownTables = TablesEndingAtTemplateRow(templateRow, rows.LastRow, rows.End).ToList();
+                InsertRepeatedRows(rows);
+
+                var snapshots = new RowSnapshot[rowCount];
+                for (int index = 0; index < rowCount; index++) {
+                    (int firstColumn, int lastColumn) = bounds[index] ?? (1, 0);
+                    snapshots[index] = CaptureRow(rows.Row(0, templateRow + index), firstColumn, lastColumn, firstColumn);
+                }
+                if (rows.Grows) {
+                    ExtendReferencesToRepeatedRows(rows);
+                    CopyRepeatedMerges(rows);
                 }
 
-                var snapshot = CaptureRow(templateRow, bounds.Value.FirstColumn, bounds.Value.LastColumn, bounds.Value.FirstColumn);
-                if (rowBindings.Count > 1) {
-                    grownTables.AddRange(TablesEndingAtTemplateRow(templateRow, rowBindings.Count - 1));
-                    ShiftRowsDown(templateRow + 1, rowBindings.Count - 1);
+                for (int item = 0; item < rows.ItemCount; item++) {
+                    for (int index = 0; index < rowCount; index++) {
+                        int source = templateRow + index;
+                        int group = rows.GroupOf(source);
+                        (int firstColumn, int lastColumn) = bounds[index] ?? (1, 0);
+                        for (int line = 0; line < rows.Lines(item, source); line++) {
+                            int target = rows.Row(item, source, line);
+                            int copiedItem = item;
+                            int copiedLine = line;
+                            WriteRowSnapshot(target, firstColumn, lastColumn, snapshots[index], NoRowMap,
+                                formula => RewriteRepeatedFormula(formula, rows, copiedItem, source, copiedLine));
+                            IReadOnlyDictionary<string, object?>? values = empty ? null : rowBindings[item];
+                            string? emptyList = null;
+                            if (!empty && group >= 0) {
+                                IReadOnlyDictionary<string, object?>? entry = lines[item][group][line];
+                                if (entry != null) values = entry;
+                                else emptyList = groups[group].ListName + ".";
+                            }
+                            replacements += FillTemplateRow(target, values, emptyList, options);
+                        }
+                    }
                 }
 
-                for (int index = 0; index < rowBindings.Count; index++) {
-                    int targetRow = templateRow + index;
-                    var rowMap = targetRow == templateRow
-                        ? new Dictionary<int, int>()
-                        : new Dictionary<int, int> { [templateRow] = targetRow };
-                    WriteRowSnapshot(targetRow, bounds.Value.FirstColumn, bounds.Value.LastColumn, snapshot, rowMap, targetRow - templateRow);
-                    replacements += ApplyTemplateCellsCore(rowBindings[index], options, targetRow);
-                }
-
+                if (rows.Grows) ResetStructuralMutationCaches();
                 ExcelPartRef.SaveWorksheetElement(this);
                 foreach ((string name, string range) in grownTables) ResizeTable(name, range);
             });
@@ -81,19 +119,109 @@ namespace OfficeIMO.Excel {
             return replacements;
         }
 
+        private static readonly Dictionary<int, int> NoRowMap = new();
+
+        /// <summary>Inserts the extra lines of the first item where they belong, then the rows of all other items below it.</summary>
+        private void InsertRepeatedRows(TemplateRepetition rows) {
+            for (int row = rows.LastRow; row >= rows.FirstRow; row--) {
+                int groupRows = rows.GroupRowCount(row);
+                if (groupRows == 0) continue;
+                int lines = rows.Lines(0, row);
+                if (lines > 1) ShiftRowsDown(row + 1, (lines - 1) * groupRows);
+                row = rows.GroupFirstRow(row);
+            }
+            if (rows.End > rows.FirstItemEnd) ShiftRowsDown(rows.FirstItemEnd + 1, rows.End - rows.FirstItemEnd);
+        }
+
         /// <summary>
-        /// Tables whose last row is the repeated one. Rows are inserted below it, outside the table, so these tables have
+        /// Finds the rows that hold markers of a list, such as <c>{{Lines.Product}}</c> where <c>Lines</c> is a list of the item.
+        /// Neighbouring rows of the same list repeat together.
+        /// </summary>
+        private List<TemplateRowGroup> FindTemplateRowGroups(int templateRow, int rowCount, IReadOnlyList<IReadOnlyDictionary<string, object?>> rowBindings) {
+            var groups = new List<TemplateRowGroup>();
+            var lists = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+            for (int row = templateRow; row < templateRow + rowCount; row++) {
+                string? list = null;
+                foreach (ExcelTemplateMarkerSyntax marker in ReadTemplateRowMarkers(row)) {
+                    for (int dot = marker.Name.IndexOf('.'); dot > 0; dot = marker.Name.IndexOf('.', dot + 1)) {
+                        string name = marker.Name.Substring(0, dot);
+                        if (!lists.TryGetValue(name, out bool isList)) {
+                            isList = rowBindings.Any(binding => binding.TryGetValue(name, out object? value) && IsTemplateList(value));
+                            lists.Add(name, isList);
+                        }
+                        // {{Lines.Count}} of an object model is a value of the item itself.
+                        if (!isList || rowBindings.Any(binding => binding.ContainsKey(marker.Name))) continue;
+                        if (list != null && !string.Equals(list, name, StringComparison.OrdinalIgnoreCase)) {
+                            throw new InvalidOperationException($"Template row {row} uses the lists '{list}' and '{name}'. A row can repeat for one list only.");
+                        }
+                        list = name;
+                        break;
+                    }
+                }
+                if (list == null) continue;
+                if (groups.Count > 0 && groups[groups.Count - 1] is var previous && previous.LastRow == row - 1
+                    && string.Equals(previous.ListName, list, StringComparison.OrdinalIgnoreCase)) {
+                    groups[groups.Count - 1] = previous with { LastRow = row };
+                } else {
+                    groups.Add(new TemplateRowGroup(row, row, list));
+                }
+            }
+            return groups;
+        }
+
+        private IEnumerable<ExcelTemplateMarkerSyntax> ReadTemplateRowMarkers(int row) {
+            foreach (ExcelGridCell cell in GetOrCreateSheetData().FindRow(row)?.Cells() ?? Array.Empty<ExcelGridCell>()) {
+                if (GetCellValueSnapshot(cell).Value is not string text || text.IndexOf("{{", StringComparison.Ordinal) < 0) continue;
+                foreach (ExcelTemplateMarkerSyntax marker in ExcelTemplateSyntax.Parse(text).Markers) yield return marker;
+            }
+        }
+
+        private static bool IsTemplateList(object? value) =>
+            value is System.Collections.IEnumerable and not (string or byte[] or System.Collections.IDictionary or IDictionary<string, object?>);
+
+        /// <summary>The values of each entry of a list, added to those of the item; a single null stands for an empty list.</summary>
+        private static List<IReadOnlyDictionary<string, object?>?> BindTemplateLines(
+            IReadOnlyDictionary<string, object?> item, string listName, Func<object?, IReadOnlyDictionary<string, object?>> bindLine) {
+            var lines = new List<IReadOnlyDictionary<string, object?>?>();
+            if (item.TryGetValue(listName, out object? list) && IsTemplateList(list)) {
+                foreach (object? entry in (System.Collections.IEnumerable)list!) {
+                    var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+                    foreach (KeyValuePair<string, object?> value in item) values[value.Key] = value.Value;
+                    foreach (KeyValuePair<string, object?> value in bindLine(entry)) values[listName + "." + value.Key] = value.Value;
+                    lines.Add(values);
+                }
+            }
+            if (lines.Count == 0) lines.Add(null);
+            return lines;
+        }
+
+        /// <summary>Binds one copied row. Marker cells of an empty list, or all of them without values, become empty cells.</summary>
+        private int FillTemplateRow(int row, IReadOnlyDictionary<string, object?>? values, string? emptyList, ExcelTemplateOptions options) {
+            if (values == null || emptyList != null) {
+                foreach (ExcelGridCell cell in (GetOrCreateSheetData().FindRow(row)?.Cells() ?? Array.Empty<ExcelGridCell>()).ToList()) {
+                    if (GetCellValueSnapshot(cell).Value is not string text || text.IndexOf("{{", StringComparison.Ordinal) < 0) continue;
+                    if (ExcelTemplateSyntax.Parse(text).Markers.Any(marker => values == null
+                            || marker.Name.StartsWith(emptyList!, StringComparison.OrdinalIgnoreCase) && !values.ContainsKey(marker.Name))) {
+                        CellValueCore(row, GetColumnIndex(cell.Reference ?? string.Empty), null);
+                    }
+                }
+            }
+            return values == null ? 0 : ApplyTemplateCellsCore(values, options, row);
+        }
+
+        /// <summary>
+        /// Tables whose last row is the last repeated one. Rows are inserted below it, outside the table, so these tables have
         /// to grow to hold the copies; inserting rows already extends every other table.
         /// </summary>
-        private IEnumerable<(string Name, string Range)> TablesEndingAtTemplateRow(int templateRow, int addedRows) {
+        private IEnumerable<(string Name, string Range)> TablesEndingAtTemplateRow(int firstRepeatedRow, int lastRepeatedRow, int lastCopiedRow) {
             foreach (ExcelPartRef part in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Table)) {
                 OfficeXmlNode table = part.Root;
                 string? name = table.Attribute("name") ?? table.Attribute("displayName");
                 if (name == null || !ExcelA1.TryParseRange(table.Attribute("ref") ?? string.Empty,
                         out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) continue;
                 int headerRows = (int)(table.UInt32Attribute("headerRowCount") ?? 1U);
-                if (lastRow != templateRow || firstRow + headerRows > templateRow || HasActiveTotalsRow(table)) continue;
-                yield return (name, ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(lastRow + addedRows, lastColumn));
+                if (lastRow != lastRepeatedRow || lastCopiedRow == lastRow || firstRow + headerRows > firstRepeatedRow || HasActiveTotalsRow(table)) continue;
+                yield return (name, ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(lastCopiedRow, lastColumn));
             }
         }
 
@@ -123,7 +251,10 @@ namespace OfficeIMO.Excel {
 
         private int ApplyTemplateCellsCore(IReadOnlyDictionary<string, object?> bindings, ExcelTemplateOptions options, int? rowFilter) {
             int replacements = 0;
-            foreach (var cell in ExcelWorksheetScan.Cells(GetOrCreateSheetData()).ToList()) {
+            IEnumerable<ExcelGridCell> cells = rowFilter.HasValue
+                ? GetOrCreateSheetData().FindRow(rowFilter.Value)?.Cells() ?? Array.Empty<ExcelGridCell>()
+                : ExcelWorksheetScan.Cells(GetOrCreateSheetData());
+            foreach (var cell in cells.ToList()) {
                 var reference = ExcelA1.ParseCellRef(cell.Reference ?? string.Empty);
                 if (rowFilter.HasValue && reference.Row != rowFilter.Value) {
                     continue;
@@ -167,6 +298,15 @@ namespace OfficeIMO.Excel {
                     }
 
                     string? numberFormat = ResolveTemplateNumberFormatAlias(format, options.FormatProvider);
+                    if (numberFormat == null && IsTypedTemplateValue(replacement) && reference.Row > 0 && reference.Col > 0
+                        && (string.IsNullOrWhiteSpace(format)
+                            || !options.Formatters.ContainsKey(format!.Trim()) && TryGetTemplateNumberFormat(replacement!, format!.Trim(), options.FormatProvider, out numberFormat))) {
+                        CellValueCore(reference.Row, reference.Col, replacement);
+                        if (numberFormat != null) FormatCellCore(GetCell(reference.Row, reference.Col), reference.Row, reference.Col, numberFormat);
+                        replacements++;
+                        continue;
+                    }
+
                     if (numberFormat != null && replacement != null && reference.Row > 0 && reference.Col > 0) {
                         CellValueCore(reference.Row, reference.Col, replacement);
                         FormatCellCore(GetCell(reference.Row, reference.Col), reference.Row, reference.Col, numberFormat);

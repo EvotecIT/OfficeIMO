@@ -131,6 +131,51 @@ namespace OfficeIMO.Excel {
                 || type == typeof(decimal);
         }
 
+        /// <summary>Whether a value that fills a whole cell is written as a number, date, time or boolean instead of text.</summary>
+        private static bool IsTypedTemplateValue(object? value) => value switch {
+            null => false,
+            bool => true,
+            // Excel has no dates before 1900 and shows no negative times.
+            DateTime date => date >= CellValueExcelMinimumSupportedDate,
+            DateTimeOffset date => date.UtcDateTime >= CellValueExcelMinimumSupportedDate,
+            TimeSpan time => time >= TimeSpan.Zero,
+#if NET6_0_OR_GREATER
+            DateOnly date => date.ToDateTime(TimeOnly.MinValue) >= CellValueExcelMinimumSupportedDate,
+            TimeOnly => true,
+#endif
+            _ => IsNumericTemplateValue(value.GetType())
+        };
+
+        /// <summary>
+        /// Finds the Excel number format that shows what a .NET format string shows. Formats without a match, such as
+        /// month names of a culture, keep the formatted text.
+        /// </summary>
+        private static bool TryGetTemplateNumberFormat(object value, string format, IFormatProvider? provider, out string? numberFormat) {
+            numberFormat = null;
+            if (value is bool) return true;
+            if (IsNumericTemplateValue(value.GetType())) {
+                if (format.All(static character => character is '0' or '#' or ',' or '.' or '%') && format.Any(static character => character is '0' or '#')) {
+                    numberFormat = format;
+                    return true;
+                }
+                int decimals = 2;
+                if (format.Length > 2 || format.Length == 2 && !int.TryParse(format.Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out decimals)) return false;
+                numberFormat = char.ToUpperInvariant(format[0]) switch {
+                    'N' => ExcelNumberFormats.Get(ExcelNumberPreset.Decimal, decimals),
+                    'F' => decimals == 0 ? "0" : "0." + new string('0', decimals),
+                    'P' => ExcelNumberFormats.Get(ExcelNumberPreset.Percent, decimals),
+                    'C' => ExcelNumberFormats.Get(ExcelNumberPreset.Currency, decimals, provider as CultureInfo),
+                    _ => null
+                };
+                return numberFormat != null;
+            }
+
+            if (value is TimeSpan || format.Length < 2 || format.IndexOf("MMM", StringComparison.Ordinal) >= 0 || format.IndexOf("ddd", StringComparison.Ordinal) >= 0
+                || !format.All(static character => character is 'y' or 'M' or 'd' or 'H' or 'm' or 's' or '-' or '/' or ':' or '.' or ' ')) return false;
+            numberFormat = format.ToLowerInvariant();
+            return true;
+        }
+
         private static string FormatTemplateValue(object? value, string? format, ExcelTemplateOptions options) {
             if (!string.IsNullOrWhiteSpace(format)
                 && options.Formatters.TryGetValue(format!.Trim(), out ExcelTemplateValueFormatter? formatter)) {

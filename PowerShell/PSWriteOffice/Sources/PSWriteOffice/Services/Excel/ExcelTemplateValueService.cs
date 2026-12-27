@@ -24,7 +24,72 @@ internal static class ExcelTemplateValueService
 
     public static IReadOnlyList<IDictionary<string, object?>> ConvertRows(IEnumerable<object?> rows)
     {
-        return rows.Select(ConvertRow).ToArray();
+        var result = rows.Select(ConvertRow).ToArray();
+        var lists = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var values in result)
+        {
+            foreach (var key in values.Keys.ToArray())
+            {
+                values[key] = Unwrap(values[key]);
+                if (IsList(values[key]))
+                {
+                    values[key] = ((IEnumerable)values[key]!).Cast<object?>().Select(ConvertEntry).ToArray();
+                    lists.Add(key);
+                }
+            }
+        }
+
+        // PowerShell turns a list with one object into that object. It is an entry when other rows have a list there;
+        // otherwise its values are bound by their dotted names.
+        foreach (var values in result)
+        {
+            foreach (var key in values.Keys.ToArray())
+            {
+                if (values[key] is not (IDictionary or PSObject))
+                {
+                    continue;
+                }
+
+                var entry = (IDictionary<string, object?>)ConvertEntry(values[key])!;
+                if (lists.Contains(key))
+                {
+                    values[key] = new object?[] { entry };
+                    continue;
+                }
+
+                foreach (var pair in entry)
+                {
+                    var name = key + "." + pair.Key;
+                    if (!values.ContainsKey(name))
+                    {
+                        values[name] = pair.Value;
+                    }
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private static object? ConvertEntry(object? entry)
+    {
+        var values = ConvertRow(entry);
+        foreach (var key in values.Keys.ToArray())
+        {
+            values[key] = Unwrap(values[key]);
+        }
+
+        return values;
+    }
+
+    private static object? Unwrap(object? value)
+    {
+        return value is PSObject wrapped && wrapped.BaseObject is not PSCustomObject ? wrapped.BaseObject : value;
+    }
+
+    private static bool IsList(object? value)
+    {
+        return value is IEnumerable and not (string or byte[] or IDictionary or PSObject) && !TryConvertGenericDictionary(value, out _);
     }
 
     public static ExcelTemplateOptions CreateOptions(string? cultureName, ExcelTemplateMissingValueBehavior? missingValueBehavior, bool throwOnMissing)

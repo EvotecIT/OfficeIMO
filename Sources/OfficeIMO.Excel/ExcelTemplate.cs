@@ -37,6 +37,12 @@ namespace OfficeIMO.Excel {
         /// <summary>Behavior used when a marker is not supplied by the values/model.</summary>
         public ExcelTemplateMissingValueBehavior MissingValueBehavior { get; set; }
 
+        /// <summary>
+        /// Rows that repeat together for each item of <c>ApplyTemplateRows</c>, starting at its template row. The default is 1.
+        /// Rows of the block with markers of a list, such as {{Lines.Product}}, repeat for each entry of that list.
+        /// </summary>
+        public int RowsPerItem { get; set; } = 1;
+
         /// <summary>Named custom formatters, keyed by marker format such as "upper" in {{Name:upper}}.</summary>
         public IDictionary<string, ExcelTemplateValueFormatter> Formatters { get; } =
             new Dictionary<string, ExcelTemplateValueFormatter>(StringComparer.OrdinalIgnoreCase);

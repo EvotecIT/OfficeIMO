@@ -1,0 +1,241 @@
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel;
+using Xunit;
+using C = DocumentFormat.OpenXml.Drawing.Charts;
+
+namespace OfficeIMO.Tests {
+    public partial class Excel {
+        private static Dictionary<string, object?>[] TemplateAmounts(params int[] amounts) =>
+            amounts.Select(amount => new Dictionary<string, object?> { ["Name"] = "Item " + amount, ["Amount"] = amount }).ToArray();
+
+        private static ExcelSheet AddAmountTemplate(ExcelDocument document) {
+            ExcelSheet sheet = document.AddSheet("Invoice");
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(2, 1).Value("{{Name}}");
+            sheet.Cell(2, 2).Value("{{Amount}}");
+            return sheet;
+        }
+
+        private static void InspectTemplateOutput(ExcelDocument document, Action<WorkbookPart, Func<string, string, Cell>> inspect) {
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            stream.Position = 0;
+            using SpreadsheetDocument package = SpreadsheetDocument.Open(stream, false);
+            WorkbookPart workbook = package.WorkbookPart!;
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(package));
+            inspect(workbook, (sheet, address) => GetWorksheetPartByNameForTemplateTests(package, sheet).Worksheet!
+                .Descendants<Cell>().Single(cell => cell.CellReference == address));
+        }
+
+        [Theory]
+        [InlineData("SUM(B2)", "SUM(B2:B4)")]
+        [InlineData("SUM(B2:B2)", "SUM(B2:B4)")]
+        [InlineData("SUM(B1:B2)", "SUM(B1:B4)")]
+        [InlineData("SUM($B$2)", "SUM($B$2:$B$4)")]
+        [InlineData("SUBTOTAL(9,Invoice!B$2)", "SUBTOTAL(9,Invoice!B$2:B$4)")]
+        [InlineData("SUMIF(A2,\"Item*\",B2)", "SUMIF(A2:A4,\"Item*\",B2:B4)")]
+        public void Test_ExcelTemplate_TotalBelowRepeatedRowCoversEveryCopy(string template, string expected) {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = AddAmountTemplate(document);
+            sheet.Cell(3, 2).Formula(template);
+
+            sheet.ApplyTemplateRows(2, TemplateAmounts(1, 2, 3));
+            document.Calculate();
+
+            Assert.Equal(6d, sheet.Cell(5, 2).GetValue<double>());
+            InspectTemplateOutput(document, (_, cell) => {
+                Assert.Equal(expected, cell("Invoice", "B5").CellFormula!.Text);
+                Assert.Equal(new[] { "1", "2", "3" }, new[] { "B2", "B3", "B4" }.Select(address => cell("Invoice", address).CellValue!.Text));
+                Assert.All(new[] { "B2", "B3", "B4" }, address => Assert.True(cell("Invoice", address).DataType is null || cell("Invoice", address).DataType! == CellValues.Number));
+            });
+        }
+
+        [Theory]
+        [InlineData("B2*2")]
+        [InlineData("SUM(B2*2)")]
+        [InlineData("ROUND(B2,1)")]
+        [InlineData("IF(B2>0,B2,0)")]
+        [InlineData("SUMIF(A1:A1,B2)")]
+        [InlineData("INDEX(B2,1)")]
+        public void Test_ExcelTemplate_PlainReferenceToRepeatedRowKeepsItsCell(string formula) {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = AddAmountTemplate(document);
+            sheet.Cell(3, 2).Formula(formula);
+
+            sheet.ApplyTemplateRows(2, TemplateAmounts(1, 2, 3));
+
+            InspectTemplateOutput(document, (_, cell) => Assert.Equal(formula, cell("Invoice", "B5").CellFormula!.Text));
+        }
+
+        [Fact]
+        public void Test_ExcelTemplate_RepeatedFormulasShareTotalsAndKeepRunningRanges() {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = AddAmountTemplate(document);
+            sheet.Cell(2, 3).Formula("B2/B3");
+            sheet.Cell(2, 4).Formula("SUM(B$2:B2)");
+            sheet.Cell(2, 5).Formula("B2/SUM($B$2:$B$2)");
+            sheet.Cell(3, 2).Formula("SUM(B2)");
+
+            sheet.ApplyTemplateRows(2, TemplateAmounts(1, 2, 5));
+            document.Calculate();
+
+            Assert.Equal(0.25, sheet.Cell(3, 3).GetValue<double>());
+            Assert.Equal(3d, sheet.Cell(3, 4).GetValue<double>());
+            Assert.Equal(0.25, sheet.Cell(3, 5).GetValue<double>());
+            Assert.Equal(8d, sheet.Cell(4, 4).GetValue<double>());
+        }
+
+        [Fact]
+        public void Test_ExcelTemplate_NamesChartsRulesAndOtherSheetsCoverEveryCopy() {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = AddAmountTemplate(document);
+            ExcelSheet summary = document.AddSheet("Summary");
+            summary.Cell(1, 1).Formula("SUM(Invoice!$B$2)");
+            summary.Cell(2, 1).Formula("SUM(B2)");
+            document.SetNamedRange("Amounts", "'Invoice'!$A$2:$B$2", save: false);
+            document.SetNamedRange("FirstAmount", "'Invoice'!$B$2", save: false);
+            sheet.PageSetup.PrintArea = "A1:B2";
+            sheet.Range("B2").ConditionalFormat().Formula("$B2=MAX($B$2:$B$2)");
+            sheet.Range("B2").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 0);
+            sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new ExcelChartOptions { Row = 6, Column = 4, HasHeaders = true });
+
+            sheet.ApplyTemplateRows(2, TemplateAmounts(1, 2, 3));
+
+            InspectTemplateOutput(document, (workbook, cell) => {
+                Assert.Equal("SUM(Invoice!$B$2:$B$4)", cell("Summary", "A1").CellFormula!.Text);
+                Assert.Equal("SUM(B2)", cell("Summary", "A2").CellFormula!.Text);
+                var names = workbook.Workbook!.DefinedNames!.Elements<DefinedName>().ToDictionary(name => name.Name!.Value!, name => name.Text);
+                Assert.Equal("'Invoice'!$A$2:$B$4", names["Amounts"]);
+                Assert.Equal("'Invoice'!$B$2", names["FirstAmount"]);
+                Assert.EndsWith("$A$1:$B$4", names["_xlnm.Print_Area"]);
+                WorksheetPart part = workbook.WorksheetParts.Single(candidate => candidate.DrawingsPart != null);
+                ConditionalFormatting rule = Assert.Single(part.Worksheet!.Elements<ConditionalFormatting>());
+                Assert.Equal("B2:B4", rule.SequenceOfReferences!.InnerText);
+                Assert.Equal("$B2=MAX($B$2:$B$4)", rule.Descendants<Formula>().Single().Text);
+                Assert.Equal("B2:B4", part.Worksheet!.Descendants<DataValidation>().Single().SequenceOfReferences!.InnerText);
+                string[] data = part.DrawingsPart!.ChartParts.Single().ChartSpace!.Descendants<C.Formula>().Select(formula => formula.Text).ToArray();
+                Assert.Contains("'Invoice'!$A$2:$A$4", data);
+                Assert.Contains("'Invoice'!$B$2:$B$4", data);
+                Assert.Contains("'Invoice'!$B$1", data);
+            });
+        }
+
+        [Fact]
+        public void Test_ExcelTemplate_WholeCellValuesAreTypedAndKeepTheCellFormat() {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Values");
+            sheet.Cell(1, 1).Value("{{Amount}}").NumberFormat("0.000");
+            sheet.Cell(2, 1).Value("{{Date}}").NumberFormat("dd.mm.yyyy");
+            sheet.Cell(3, 1).Value("{{Paid}}");
+            sheet.Cell(4, 1).Value("{{Amount:0.0}}");
+            sheet.Cell(5, 1).Value("{{Date:MMMM yyyy}}");
+            sheet.Cell(6, 1).Value("Paid {{Amount}}");
+            sheet.Cell(7, 1).Value("{{Text}}");
+
+            sheet.ApplyTemplate(new Dictionary<string, object?> {
+                ["Amount"] = 12.5m, ["Date"] = new DateTime(2026, 5, 21), ["Paid"] = true, ["Text"] = "007"
+            }, System.Globalization.CultureInfo.InvariantCulture);
+
+            InspectTemplateOutput(document, (workbook, cell) => {
+                Assert.Equal("12.5", cell("Values", "A1").CellValue!.Text);
+                Assert.Equal("0.000", FormatOf("A1"));
+                Assert.Equal(new DateTime(2026, 5, 21).ToOADate(), double.Parse(cell("Values", "A2").CellValue!.Text, System.Globalization.CultureInfo.InvariantCulture));
+                Assert.Equal("dd.mm.yyyy", FormatOf("A2"));
+                Assert.Equal(CellValues.Boolean, cell("Values", "A3").DataType!.Value);
+                Assert.Equal("12.5", cell("Values", "A4").CellValue!.Text);
+                Assert.Equal("0.0", FormatOf("A4"));
+
+                string? FormatOf(string address) {
+                    Stylesheet styles = workbook.WorkbookStylesPart!.Stylesheet!;
+                    CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell("Values", address).StyleIndex!.Value);
+                    return styles.NumberingFormats!.Elements<NumberingFormat>().Single(item => item.NumberFormatId! == format.NumberFormatId!).FormatCode;
+                }
+            });
+            Assert.Equal("May 2026", sheet.Cell(5, 1).GetValue<string>());
+            Assert.Equal("Paid 12.5", sheet.Cell(6, 1).GetValue<string>());
+            Assert.Equal("007", sheet.Cell(7, 1).GetValue<string>());
+        }
+
+        [Fact]
+        public void Test_ExcelTemplate_EmptyListLeavesOneBlankRow() {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = AddAmountTemplate(document);
+            sheet.Cell(3, 2).Formula("SUM(B2)");
+
+            Assert.Equal(0, sheet.ApplyTemplateRows(2, TemplateAmounts()));
+            document.Calculate();
+
+            Assert.Null(sheet.Cell(2, 1).GetValue<string>());
+            Assert.Equal(0d, sheet.Cell(3, 2).GetValue<double>());
+        }
+
+        private sealed record TemplateOrder(string Number, List<TemplateOrderLine> Lines);
+        private sealed record TemplateOrderLine(string Product, decimal Amount);
+
+        [Fact]
+        public void Test_ExcelTemplate_RepeatsBlocksWithTheirLinesAndTotals() {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Orders");
+            sheet.Cell(1, 1).Value("Orders");
+            sheet.Cell(2, 1).Value("Order {{Number}} with {{Lines.Count}} lines");
+            sheet.Range("A2:B2").Merge();
+            sheet.Cell(3, 1).Value("{{Lines.Product}}");
+            sheet.Cell(3, 2).Value("{{Lines.Amount}}");
+            sheet.Cell(3, 3).Formula("B3/B4");
+            sheet.Cell(3, 4).Formula("SUM(B$3:B3)");
+            sheet.Cell(4, 1).Value("Total {{Number}}");
+            sheet.Cell(4, 2).Formula("SUBTOTAL(9,B3)");
+            sheet.Cell(5, 2).Formula("SUBTOTAL(9,B2:B4)");
+            sheet.Cell(6, 2).Formula("SUM(B3)");
+            sheet.Cell(7, 2).Formula("B4");
+            sheet.Cell(8, 2).Formula("SUMIF(A3,\"P*\",B3)");
+            document.SetNamedRange("LineAmounts", "'Orders'!$B$3:$C$3", save: false);
+
+            sheet.ApplyTemplateRows(2, new[] {
+                new TemplateOrder("A", new List<TemplateOrderLine> { new TemplateOrderLine("Pen", 1), new TemplateOrderLine("Ink", 3) }),
+                new TemplateOrder("B", new List<TemplateOrderLine>()),
+                new TemplateOrder("C", new List<TemplateOrderLine> { new TemplateOrderLine("Pad", 5), new TemplateOrderLine("Cap", 6), new TemplateOrderLine("Clip", 7) })
+            }, new ExcelTemplateOptions { RowsPerItem = 3 });
+            document.Calculate();
+
+            string?[] labels = Enumerable.Range(2, 12).Select(row => sheet.Cell(row, 1).GetValue<string>()).ToArray();
+            Assert.Equal(new[] {
+                "Order A with 2 lines", "Pen", "Ink", "Total A",
+                "Order B with 0 lines", null, "Total B",
+                "Order C with 3 lines", "Pad", "Cap", "Clip", "Total C"
+            }, labels);
+            Assert.Equal(new[] { 4d, 0d, 18d }, new[] { 5, 8, 13 }.Select(row => sheet.Cell(row, 2).GetValue<double>()));
+            Assert.Equal(new[] { 22d, 22d, 4d }, new[] { 14, 15, 16 }.Select(row => sheet.Cell(row, 2).GetValue<double>()));
+            Assert.Equal(6d, sheet.Cell(17, 2).GetValue<double>());
+            Assert.Equal(6d / 18d, sheet.Cell(11, 3).GetValue<double>(), 12);
+            Assert.Equal(11d, sheet.Cell(11, 4).GetValue<double>());
+            InspectTemplateOutput(document, (workbook, cell) => {
+                Assert.Equal("SUBTOTAL(9,B10:B12)", cell("Orders", "B13").CellFormula!.Text);
+                Assert.Equal("SUM(B3:B4,B7,B10:B12)", cell("Orders", "B15").CellFormula!.Text);
+                Assert.Equal("SUMIF(A3:A12,\"P*\",B3:B12)", cell("Orders", "B17").CellFormula!.Text);
+                Assert.Equal("'Orders'!$B$3:$C$4,'Orders'!$B$7:$C$7,'Orders'!$B$10:$C$12",
+                    workbook.Workbook!.DefinedNames!.Elements<DefinedName>().Single(name => name.Name == "LineAmounts").Text);
+                Assert.Equal(new[] { "A2:B2", "A6:B6", "A9:B9" },
+                    workbook.WorksheetParts.Single().Worksheet!.Descendants<MergeCell>().Select(merge => merge.Reference!.Value!));
+            });
+        }
+
+        [Theory]
+        [InlineData("SUM(B2)", 300)]
+        [InlineData("SUMPRODUCT(B2,C2)", 2)]
+        [InlineData("SUM(B2:B2*C2:C2)", 2)]
+        public void Test_ExcelTemplate_RejectsFormulasThatCannotCoverTheBlocksBeforeChangingTheSheet(string formula, int items) {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = AddAmountTemplate(document);
+            sheet.Cell(4, 2).Formula(formula);
+
+            Assert.Throws<InvalidOperationException>(() => sheet.ApplyTemplateRows(2,
+                TemplateAmounts(Enumerable.Range(1, items).ToArray()), new ExcelTemplateOptions { RowsPerItem = 2 }));
+
+            Assert.Equal("{{Amount}}", sheet.Cell(2, 2).GetValue<string>());
+            InspectTemplateOutput(document, (_, cell) => Assert.Equal(formula, cell("Invoice", "B4").CellFormula!.Text));
+        }
+    }
+}
