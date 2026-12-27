@@ -13,7 +13,9 @@ namespace OfficeIMO.Visio {
         private readonly CancellationToken _token;
         private readonly Dictionary<uint, int> _unmapped = new();
         private readonly List<OfficeCompatibilityFinding> _findings = new();
-        private int _items, _characters;
+        private readonly Dictionary<(uint Master, uint Shape), int[]> _masterRows = new();
+        private int _items, _characters, _pictureBytes;
+        private bool _embeddedObjects;
 
         internal VisioLegacyBinaryCodec(byte[] source, VsdImportOptions options, CancellationToken token) {
             _options = options; _token = token; _container = new(source, options, token);
@@ -31,15 +33,11 @@ namespace OfficeIMO.Visio {
             }
             var masters = new XElement(Ns + "Masters");
             var pages = new XElement(Ns + "Pages");
-            foreach (var node in root.Children) {
-                if (node.Type == 0x1d) {
-                    foreach (var master in node.Children.Where(child => child.Type == 0x1e))
-                        masters.Add(ReadMaster(master, "Master-" + master.Id));
-                } else if (node.Type == 0x27) {
-                    foreach (var page in node.Children.Where(child => child.Type == 0x15))
-                        pages.Add(ReadPage(page, "Page-" + (page.Id + 1)));
-                }
-            }
+            // Shapes on pages are read against the masters they come from.
+            foreach (var master in root.Children.Where(node => node.Type == 0x1d).SelectMany(node => node.Children).Where(child => child.Type == 0x1e))
+                masters.Add(ReadMaster(master, "Master-" + master.Id));
+            foreach (var page in root.Children.Where(node => node.Type == 0x27).SelectMany(node => node.Children).Where(child => child.Type == 0x15))
+                pages.Add(ReadPage(page, "Page-" + (page.Id + 1)));
             if (_items == 0) throw new InvalidDataException("Binary Visio has no shapes in the supported cached profile.");
             document.Add(masters, pages);
             return new XDocument(document);
@@ -69,14 +67,46 @@ namespace OfficeIMO.Visio {
                 if (name.IndexOf("ObjectPool", StringComparison.OrdinalIgnoreCase) >= 0)
                     inert |= LegacyInertContentKinds.EmbeddedObjects;
             }
-            if (_unmapped.ContainsKey(0x1f) || _unmapped.ContainsKey(0x0c)) inert |= LegacyInertContentKinds.EmbeddedObjects;
+            if (_unmapped.ContainsKey(0x1f) || _embeddedObjects || normalization.KeepsEmbeddedObjects) inert |= LegacyInertContentKinds.EmbeddedObjects;
             if (_unmapped.ContainsKey(0xc4)) inert |= LegacyInertContentKinds.ExternalLinks;
             return new LegacyImportReport("visio-binary-v11", LegacyImportQuality.Structured, _findings, inert, _items);
         }
 
         private List<VisioBinaryChunks.Chunk> Chunks(VisioBinaryContainer.Node node) {
-            if ((node.Format >> 4) is not (8 or 12 or 13)) throw new InvalidDataException("Binary Visio shape content is not a record stream.");
-            return VisioBinaryChunks.Read(node, _container, _options.MaxDepth).ToList();
+            var chunks = new List<VisioBinaryChunks.Chunk>();
+            if ((node.Format >> 4) == 5) AddNested(node, chunks);
+            else if ((node.Format >> 4) is 8 or 12 or 13) chunks.AddRange(VisioBinaryChunks.Read(node, _container, _options.MaxDepth));
+            else throw new InvalidDataException("Binary Visio shape content is not a record stream.");
+            return Ordered(chunks);
+        }
+
+        /// <summary>Pictures and objects keep each record in a stream of its own. Lists already have their members in order.</summary>
+        private void AddNested(VisioBinaryContainer.Node node, List<VisioBinaryChunks.Chunk> chunks) {
+            _token.ThrowIfCancellationRequested();
+            int length = node.Data.Length - node.Shift;
+            if (length > 0) {
+                // A compressed record starts with its length and may be padded.
+                if (node.Shift == 4 && (node.Format >> 4) != 5) length = Math.Min(length, VisioBinaryData.Size(node.Data, 0));
+                chunks.Add(new VisioBinaryChunks.Chunk(node.Type, node.Id, 0, node.Data, node.Shift, length));
+            }
+            foreach (var child in node.Children) AddNested(child, chunks);
+        }
+
+        /// <summary>Rows are stored in the order they were added; the list before them has the order they are drawn in.</summary>
+        private List<VisioBinaryChunks.Chunk> Ordered(List<VisioBinaryChunks.Chunk> chunks) {
+            for (int index = 0; index < chunks.Count; index++) {
+                var list = chunks[index];
+                if (list.Type is not (0x65 or 0x6c or 0x69 or 0x6a) || list.Level == 0) continue;
+                int end = index + 1;
+                while (end < chunks.Count && chunks[end].Level > list.Level) end++;
+                var positions = new Dictionary<uint, int>();
+                foreach (uint id in list.Order(_container)) if (!positions.ContainsKey(id)) positions.Add(id, positions.Count);
+                var rows = chunks.GetRange(index + 1, end - index - 1);
+                var ordered = rows.OrderBy(row => positions.TryGetValue(row.Id, out int position) ? position : int.MaxValue).ToList();
+                for (int row = 0; row < ordered.Count; row++) chunks[index + 1 + row] = ordered[row];
+                index = end - 1;
+            }
+            return chunks;
         }
         private void Item() {
             _token.ThrowIfCancellationRequested();

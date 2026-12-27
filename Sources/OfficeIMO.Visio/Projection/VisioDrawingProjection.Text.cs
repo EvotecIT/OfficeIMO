@@ -31,8 +31,21 @@ internal sealed partial class VisioDrawingProjection {
         OfficeTextVerticalAlignment anchor = VisioDrawingTextAlignment.ToOfficeTextVerticalAlignment(style?.VerticalAlignment);
         double top = anchor == OfficeTextVerticalAlignment.Top ? -height / 2D
             : anchor == OfficeTextVerticalAlignment.Bottom ? height / 2D - frameHeight : -frameHeight / 2D;
-        drawing.AddEffectDrawing(local, OfficeTransform.Translate(-width / 2D, top)
-            .Then(OfficeTransform.RotateDegrees(-angle * 180D / Math.PI)).Then(OfficeTransform.Translate(x, y)));
+        OfficeTransform placement = OfficeTransform.Translate(-width / 2D, top)
+            .Then(OfficeTransform.RotateDegrees(-angle * 180D / Math.PI)).Then(OfficeTransform.Translate(x, y));
+        if (style?.BackgroundColor is OfficeColor background && background.A > 0) {
+            // Visio paints the background behind the lines, not behind the whole text block.
+            OfficeTextBlockBackgroundBounds bounds = VisioRichTextLayout.Background(layout, style, width / 2D, frameHeight / 2D, width, frameHeight);
+            if (bounds.Width > 0D && bounds.Height > 0D) {
+                double opacity = 1D - Math.Max(0, Math.Min(100, style.BackgroundTransparency ?? 0)) / 100D;
+                OfficeShape backing = OfficeShape.Rectangle(bounds.Width, bounds.Height);
+                backing.FillColor = OfficeColor.FromRgba(background.R, background.G, background.B, (byte)Math.Round(background.A * opacity));
+                var behind = new OfficeDrawing(bounds.Width, bounds.Height);
+                behind.AddShape(backing, 0, 0);
+                drawing.AddEffectDrawing(behind, OfficeTransform.Translate(bounds.Left, bounds.Top).Then(placement));
+            }
+        }
+        drawing.AddEffectDrawing(local, placement);
         _report.Add("VISIO_DRAWING_TEXT_LAYOUT", "Supported cached text runs and paragraphs use shared font fitting and frame clipping; native fitting, exact font placement, and advanced typography are not qualified.", OfficeConversionLossKind.Approximation, location);
     }
 
@@ -44,15 +57,8 @@ internal sealed partial class VisioDrawingProjection {
         local.Fonts.AddRange(drawing.Fonts);
         local.TextShapingProvider = drawing.TextShapingProvider;
         local.TextShapingLanguage = drawing.TextShapingLanguage;
-        if (style?.BackgroundColor is OfficeColor background && background.A > 0) {
-            double opacity = 1D - Math.Max(0, Math.Min(100, style.BackgroundTransparency ?? 0)) / 100D;
-            OfficeShape backing = OfficeShape.Rectangle(width, height);
-            backing.FillColor = OfficeColor.FromRgba(background.R, background.G, background.B, (byte)Math.Round(background.A * opacity));
-            local.AddShape(backing, 0, 0);
-        }
         OfficeTextVerticalAlignment vertical = VisioDrawingTextAlignment.ToOfficeTextVerticalAlignment(style?.VerticalAlignment);
-        if (rich?.Paragraphs.Count > 0) local.AddRichTextParagraphsCore(rich.Paragraphs, 0, 0, width, height, vertical, true, null, shrinkToFit: false);
-        else if (rich != null) local.AddRichText(rich.Runs, 0, 0, width, height, rich.Alignment, verticalAlignment: vertical);
+        if (rich != null) local.AddRichTextParagraphsCore(rich.Paragraphs, 0, 0, width, height, vertical, true, null, shrinkToFit: false);
         else {
             string display = style?.SmallCaps == true || style?.Capitalization == VisioTextCapitalization.AllCaps
                 ? OfficeTextCaseTransformer.Apply(text, OfficeTextCase.Uppercase, CultureInfo.InvariantCulture)
@@ -63,8 +69,8 @@ internal sealed partial class VisioDrawingProjection {
                 style?.Strikethrough == true, underlineStyle: style?.UnderlineStyle ?? OfficeTextDecorationStyle.None,
                 strikethroughStyle: style?.StrikethroughStyle ?? OfficeTextDecorationStyle.None,
                 baseline: style?.Baseline ?? OfficeTextBaseline.Normal);
-            local.AddRichTextParagraphsCore(new[] { new OfficeRichTextParagraph(new[] { run },
-                VisioDrawingTextAlignment.ToOfficeAlignment(style?.HorizontalAlignment)) }, 0, 0, width, height, vertical, true, null, shrinkToFit: false);
+            local.AddRichTextParagraphsCore(new[] { VisioRichTextLayout.WithLineRules(new OfficeRichTextParagraph(new[] { run },
+                VisioDrawingTextAlignment.ToOfficeAlignment(style?.HorizontalAlignment))) }, 0, 0, width, height, vertical, true, null, shrinkToFit: false);
         }
         OfficeDrawingRichText positioned = local.Elements.OfType<OfficeDrawingRichText>().Single();
         OfficeDrawingTextMetrics? metrics = _options.LayoutMetrics;

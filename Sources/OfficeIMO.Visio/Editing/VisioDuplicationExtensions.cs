@@ -306,6 +306,7 @@ namespace OfficeIMO.Visio {
                 ThemeCells = source.ThemeCells, ThemeLook = source.ThemeLook,
                 InheritedBeginArrowCode = source.InheritedBeginArrowCode, InheritedEndArrowCode = source.InheritedEndArrowCode,
                 InheritedBeginArrowSize = source.InheritedBeginArrowSize, InheritedEndArrowSize = source.InheritedEndArrowSize,
+                LoadedFillColor = source.LoadedFillColor, LoadedFillPattern = source.LoadedFillPattern, NativeFillCells = source.NativeFillCells,
                 RouteStyle = source.RouteStyle,
                 RouteAppearance = source.RouteAppearance,
                 LineJumpStyle = source.LineJumpStyle,

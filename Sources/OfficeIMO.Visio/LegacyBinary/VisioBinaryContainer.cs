@@ -47,7 +47,7 @@ namespace OfficeIMO.Visio {
 
         internal void CountRecord() => CountRecords(1);
 
-        private void CountRecords(int count) {
+        internal void CountRecords(int count) {
             _token.ThrowIfCancellationRequested();
             if (count > _options.Limits.MaxRecords - _records) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxRecords", _options.Limits.MaxRecords, message: "Binary Visio record/pointer budget exceeded.");
             _records += count;

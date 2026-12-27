@@ -14,6 +14,10 @@ internal readonly struct VisioTextFramePlacement {
     internal double ContentHeight { get; }
     internal double Angle { get; }
 
+    /// <summary>Whether the shape has text and doesn't hide it.</summary>
+    internal static bool ShowsText(VisioShape shape) => !string.IsNullOrEmpty(shape.Text) &&
+        (!VisioShapeGeometry.TryParseLiteralWithoutShape(VisioFillGradient.Cell(shape, "HideText"), out double hidden) || hidden == 0D);
+
     /// <summary>
     /// Rotates the native local-pin offset and asymmetric margins in text-frame axes,
     /// then applies each containing shape's existing transform. Renderer fitting minimums
@@ -39,7 +43,11 @@ internal readonly struct VisioTextFramePlacement {
         double x = (style?.TextPinXInches ?? shape.WidthInches / 2D) + rotated.X;
         double y = (style?.TextPinYInches ?? shape.HeightInches / 2D) + rotated.Y;
         OfficePoint center = transform.PagePoint(x, y);
-        return new VisioTextFramePlacement(center.X, center.Y, width - left - right, height - top - bottom, transform.TextAngle(angle));
+        width -= left + right; height -= top + bottom;
+        // Vertical text runs down the frame, with its first line at the right.
+        return VisioFillGradient.Cell(shape, "TextDirection") == "1"
+            ? new VisioTextFramePlacement(center.X, center.Y, height, width, transform.TextAngle(angle) - Math.PI / 2D)
+            : new VisioTextFramePlacement(center.X, center.Y, width, height, transform.TextAngle(angle));
 
         // A margin the shape doesn't set comes from its text style.
         double Margin(double? own, string name, double fallback) => (own ?? (shape.ThemeCells != null && shape.ThemeCells.TryGetValue(name, out string? raw) &&
