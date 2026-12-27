@@ -28,6 +28,7 @@ public sealed partial class OdgPage {
         DrawingFieldContext fields, LineTextFrame? lineFrame = null, CancellationToken cancellationToken = default,
         OfficeDrawingTextMetrics? layoutMetrics = null) {
         string feature = "shape:" + shape.Name + ":text";
+        double canvasLeft = 0D, canvasTop = 0D, frameLeft = 0D, frameTop = 0D;
         var losses = new HashSet<string>(StringComparer.Ordinal);
         try {
             bool growHeight = ReadProjectionGrowth(shape, "auto-grow-height", losses);
@@ -48,7 +49,7 @@ public sealed partial class OdgPage {
                 losses.Add("unmapped-text-container");
             int probeBudget = OfficeTextLayoutEngine.MaximumLayoutTextCharacters;
             if (!HasDrawingText(shape.TextRoot, ref probeBudget)) { ReportLosses(); return Result(); }
-            ReportEnhancedTextArea(shape, report);
+            ReportEnhancedText(shape, report);
             var lists = new OdfDrawingListResolver(shape, losses);
             var fieldResolver = new DrawingFieldResolver(fields, report, feature);
             int remaining = OfficeTextLayoutEngine.MaximumLayoutTextCharacters, runCount = 0, visitedNodes = 0;
@@ -159,7 +160,8 @@ public sealed partial class OdgPage {
             bool autoGrow = growHeight || growWidth || losses.Contains("text-auto-size");
             bool shrinkToFit = ProjectTextFitting(shape, lineFrame.HasValue, autoGrow, losses);
             string? horizontalArea = shape.ReadGraphicProperty(OdfNamespaces.Draw + "textarea-horizontal-align");
-            bool wrapText = wrap != "no-wrap";
+            // Only custom shapes honor the option. Text boxes and basic shapes wrap at their edge, whatever they declare.
+            bool wrapText = wrap != "no-wrap" || !lineFrame.HasValue && shape.ElementName != "custom-shape";
             OfficeTextAreaAlignment areaAlignment = OfficeTextAreaAlignment.FullWidth;
             if (lineFrame.HasValue) {
                 if (horizontalArea is not (null or "justify" or "left" or "center" or "right")) losses.Add("text-area-alignment");
@@ -177,11 +179,30 @@ public sealed partial class OdgPage {
                     report.Add(feature + ":label-degenerate-area", OdfConversionMappingStatus.Approximated,
                         message: "The caption is retained near its zero-width route. Native text-area expansion can place left/right areas or noncentered justified paragraphs far off-page; that producer-specific placement is not reproduced.");
             }
+            else if (StretchesText(shape)) {
+                AddStretchedText(target, paragraphs, width, height, padding, cancellationToken, layoutMetrics);
+                report.Add(feature + ":text-fitting", OdfConversionMappingStatus.Approximated, message: "The unwrapped text is scaled to the text area of its shape.");
+            }
             else {
+                double declaredWidth = width, declaredHeight = height;
                 target = GrowTextBox(shape, target, paragraphs, ref width, ref height, padding, areaAlignment, vertical, wrapText,
                     growHeight, growWidth, losses, report, feature, cancellationToken, layoutMetrics, constraints,
                     out bool normalizeHorizontalPaint);
-                AddFixedFrameText(target, paragraphs, width, height, areaAlignment, vertical, wrapText, padding,
+                bool centered = areaAlignment == OfficeTextAreaAlignment.Center ||
+                    areaAlignment == OfficeTextAreaAlignment.FullWidth && paragraphs.All(static paragraph => paragraph.Alignment == OfficeAlignment.Center);
+                canvasLeft = frameLeft = AlignTextOverflow(declaredWidth - width, centered ? 0.5D : areaAlignment == OfficeTextAreaAlignment.Right ? 1D : 0D);
+                canvasTop = frameTop = AlignTextOverflow(declaredHeight - height, VerticalShare(vertical));
+                double textWidth = width, textHeight = height;
+                if (!shrinkToFit) {
+                    (textWidth, textHeight, padding) = MeasureTextOverflow(target, paragraphs, width, height, padding, wrapText, cancellationToken, layoutMetrics);
+                    if (textWidth > width || textHeight > height) {
+                        target = ResizeTextCanvas(target, textWidth, textHeight);
+                        canvasLeft += AlignTextOverflow(width - textWidth, areaAlignment switch {
+                            OfficeTextAreaAlignment.Left => 0D, OfficeTextAreaAlignment.Right => 1D, _ => 0.5D });
+                        canvasTop += AlignTextOverflow(height - textHeight, VerticalShare(vertical));
+                    }
+                }
+                AddFixedFrameText(target, paragraphs, textWidth, textHeight, areaAlignment, vertical, wrapText, padding,
                     shrinkToFit, report, feature, cancellationToken, layoutMetrics, reportHorizontalClipping: growWidth,
                     normalizeHorizontalPaint: normalizeHorizontalPaint);
             }
@@ -204,7 +225,7 @@ public sealed partial class OdgPage {
         }
         return Result();
 
-        TextFrameProjection Result() => new TextFrameProjection(target, width, height);
+        TextFrameProjection Result() => new TextFrameProjection(target, canvasLeft, canvasTop, frameLeft, frameTop, width, height);
     }
 
     private static bool HasDrawingText(XElement root, ref int budget) {

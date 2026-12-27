@@ -36,6 +36,25 @@ public sealed partial class OdgShape {
         }
     }
 
+    /// <summary>The route to draw: the one that fits the shapes as they are, else the one saved with the connector, else a new one.</summary>
+    internal IReadOnlyList<OfficePathCommand> ReadConnectorRoute(OdfConversionReport report, string feature) {
+        try { return ConnectorRouteCommands; }
+        catch (Exception exception) when (exception is NotSupportedException or InvalidDataException or FormatException) {
+            report.Add(feature + ":route", OdfConversionMappingStatus.Approximated, message: exception.Message + " The connector is drawn along its saved or a simple route.");
+        }
+        if ((string?)Element.Attribute(OdfNamespaces.Svg + "d") is { } data && TryReadSavedEndpoint(true, out OfficePoint savedStart) && TryReadSavedEndpoint(false, out OfficePoint savedEnd)) {
+            try {
+                OfficePathCommand[] saved = ParsePath(data).Select(command => command.Scale(72D / 2540, 72D / 2540)).ToArray();
+                ValidateConnectorPath(saved);
+                if (RouteMatches(saved, savedStart, savedEnd)) return saved;
+            } catch (Exception exception) when (exception is NotSupportedException or InvalidDataException or FormatException) { }
+        }
+        OfficePoint start = new(X1.ToPoints(), Y1.ToPoints()), end = new(X2.ToPoints(), Y2.ToPoints());
+        if (ConnectorKind != OdgConnectorKind.Standard || start.X == end.X || start.Y == end.Y) return new[] { OfficePathCommand.MoveTo(start), OfficePathCommand.LineTo(end) };
+        return OfficeGeometry.CreateOrthogonalConnectorRoute(start, end, Math.Abs(end.X - start.X) >= Math.Abs(end.Y - start.Y), 0D)
+            .Select(static (point, index) => index == 0 ? OfficePathCommand.MoveTo(point) : OfficePathCommand.LineTo(point)).ToArray();
+    }
+
     /// <summary>
     /// Replaces the saved open route with commands in connector-local points. Free endpoints follow the route;
     /// attached endpoints within 0.1 point of their glue positions are snapped to those positions before native-grid rounding.

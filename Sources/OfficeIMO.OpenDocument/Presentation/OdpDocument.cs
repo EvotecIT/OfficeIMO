@@ -66,6 +66,11 @@ public sealed partial class OdpDocument : OdfDocument {
     internal OdfLength PageWidthValue => GetPageLayoutProperties().ReadLength(OdfNamespaces.Fo + "page-width", "33.867cm");
     internal OdfLength PageHeightValue => GetPageLayoutProperties().ReadLength(OdfNamespaces.Fo + "page-height", "19.05cm");
 
+    /// <summary>The page size to show slides with. Viewers use 28 by 15.75 centimeters when the document has no page layout.</summary>
+    internal (OdfLength Width, OdfLength Height) ReadSlideSize() =>
+        GetExistingXml("styles.xml")?.Descendants(OdfNamespaces.Style + "page-layout-properties").Any(static properties => properties.Attribute(OdfNamespaces.Fo + "page-width") != null) == true
+            ? (PageWidthValue, PageHeightValue) : (OdfLength.Parse("28cm"), OdfLength.Parse("15.75cm"));
+
     /// <summary>Width of the default presentation page.</summary>
     public OfficeLength PageWidth {
         get => OdfLength.ToOfficeLength(PageWidthValue) ?? OfficeLength.Centimeters(33.867);

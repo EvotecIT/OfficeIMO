@@ -15,7 +15,7 @@ public sealed partial class OdgShape {
         XElement target = PageElement?.Descendants().FirstOrDefault(element =>
             (string?)element.Attribute(XNamespace.Xml + "id") == shapeId || (string?)element.Attribute(OdfNamespaces.Draw + "id") == shapeId)
             ?? throw new InvalidDataException("Connector target is missing: " + shapeId);
-        var shape = new OdgShape((OdgDocument)Document, target);
+        var shape = new OdgShape(Document, target);
         string? id = (string?)Element.Attribute(OdfNamespaces.Draw + (start ? "start" : "end") + "-glue-point");
         XElement? point = id == null ? null : target.Elements(OdfNamespaces.Draw + "glue-point")
             .FirstOrDefault(candidate => (string?)candidate.Attribute(OdfNamespaces.Draw + "id") == id);

@@ -369,18 +369,7 @@ public static partial class PowerPointPdfConverterExtensions {
 
     private static void RenderAutoShape(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointAutoShape autoShape, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
         if (!autoShape.ShapeType.HasValue) {
-            if (PptCore.PowerPointSlideImageRenderer
-                    .TryCreateCustomGeometryDrawing(autoShape, width, height,
-                        out OfficeDrawing? drawing, out string? reason)
-                && drawing != null) {
-                // Freeform points may lie outside the shape's frame. PowerPoint draws them there.
-                canvas.DrawingForClippedRendering(drawing, x, y, width, height,
-                    style: new PdfCore.PdfDrawingStyle {
-                        AltText = string.IsNullOrWhiteSpace(autoShape.Name)
-                            ? "PowerPoint custom geometry"
-                            : autoShape.Name
-                    });
-            } else {
+            if (!RenderCustomGeometry(canvas, autoShape, x, y, width, height, out string? reason)) {
                 AddLayoutWarning(options, slideNumber,
                     "unsupported-custom-geometry",
                     "Skipped a PowerPoint custom-geometry shape: " + reason,
@@ -391,7 +380,7 @@ public static partial class PowerPointPdfConverterExtensions {
             }
             return;
         }
-        OfficeShape? shape = CreateOfficeShape(autoShape.ShapeType, width, height);
+        OfficeShape? shape = CreateOfficeShape(autoShape, autoShape.ShapeType, width, height);
         if (shape == null) {
             AddWarning(options, slideNumber, "unsupported-auto-shape", "Skipped unsupported PowerPoint auto-shape type '" + GetShapePresetName(autoShape.ShapeType) + "'.", lossKind: OfficeConversionLossKind.Omission);
             return;
@@ -404,11 +393,12 @@ public static partial class PowerPointPdfConverterExtensions {
 
     private static bool RenderTextBoxGeometry(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointTextBox textBox, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
         OfficePresetShapeType? type = textBox.ShapeType;
+        if (!type.HasValue) return RenderCustomGeometry(canvas, textBox, x, y, width, height, out _);
         if (type == OfficePresetShapeType.Rectangle) {
             return false;
         }
 
-        OfficeShape? shape = CreateOfficeShape(type, width, height);
+        OfficeShape? shape = CreateOfficeShape(textBox, type, width, height);
         if (shape == null) {
             return false;
         }
@@ -419,9 +409,17 @@ public static partial class PowerPointPdfConverterExtensions {
         return true;
     }
 
-    private static OfficeShape? CreateOfficeShape(OfficePresetShapeType? type, double width, double height) {
+    private static bool RenderCustomGeometry(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointShape shape, double x, double y, double width, double height, out string? reason) {
+        if (!PptCore.PowerPointSlideImageRenderer.TryCreateCustomGeometryDrawing(shape, width, height, out OfficeDrawing? drawing, out reason) || drawing == null) return false;
+        // Freeform points may lie outside the shape's frame. PowerPoint draws them there.
+        canvas.DrawingForClippedRendering(drawing, x, y, width, height,
+            style: new PdfCore.PdfDrawingStyle { AltText = string.IsNullOrWhiteSpace(shape.Name) ? "PowerPoint custom geometry" : shape.Name });
+        return true;
+    }
+
+    private static OfficeShape? CreateOfficeShape(PptCore.PowerPointShape source, OfficePresetShapeType? type, double width, double height) {
         return type.HasValue &&
-               OfficeShapePresets.TryCreate(GetShapePresetName(type), width, height, false, false, out OfficeShape? shape)
+               PptCore.PowerPointSlideImageRenderer.TryCreatePresetForExport(source, GetShapePresetName(type), width, height, out OfficeShape? shape)
             ? shape
             : null;
     }

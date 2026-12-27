@@ -36,12 +36,35 @@ internal static class OdfTextStyleResolver {
         foreach (OdfStyle style in OdfInlineStyleResolver.InlineStyles(styles, element, part)) { hasTextStyle = true; yield return style; }
         XElement? paragraph = element.AncestorsAndSelf().TakeWhile(e => !ReferenceEquals(e, graphic)).FirstOrDefault(OdfTextTraversal.IsParagraph);
         if (paragraph != null) foreach (OdfStyle style in Referenced(styles, paragraph, OdfNamespaces.Text + "style-name", OdfStyleFamily.Paragraph, part)) yield return style;
-        foreach (OdfStyle style in Referenced(styles, graphic, OdfNamespaces.Draw + "text-style-name", OdfStyleFamily.Paragraph, part)) yield return style;
-        foreach (OdfStyle style in Referenced(styles, graphic, OdfNamespaces.Draw + "style-name", OdfStyleFamily.Graphic, part)) yield return style;
+        foreach (OdfStyle style in ResolveShape(styles, element, graphic, part)) yield return style;
         OdfStyle? familyDefault = styles.FindDefault(hasTextStyle ? OdfStyleFamily.Text : OdfStyleFamily.Paragraph);
         if (familyDefault != null) yield return familyDefault;
         OdfStyle? graphicDefault = styles.FindDefault(OdfStyleFamily.Graphic);
         if (graphicDefault != null) yield return graphicDefault;
+    }
+
+    /// <summary>The styles a shape or table cell gives the text inside it, nearest first and without the defaults.</summary>
+    internal static IEnumerable<OdfStyle> ResolveShape(OdfStyleRepository styles, XElement text, XElement owner, string part) {
+        if (owner.Name == OdfNamespaces.Table + "table-cell") {
+            XElement? row = owner.Parent;
+            string? cell = (string?)owner.Attribute(OdfNamespaces.Table + "style-name") ?? (string?)row?.Attribute(OdfNamespaces.Table + "default-cell-style-name");
+            OdfStyle? cellStyle = cell == null ? null : styles.FindInPart(OdfStyleFamily.TableCell, cell, part);
+            return cellStyle == null ? Array.Empty<OdfStyle>() : styles.Resolve(cellStyle);
+        }
+        IEnumerable<OdfStyle> result = Referenced(styles, owner, OdfNamespaces.Draw + "text-style-name", OdfStyleFamily.Paragraph, part);
+        if (owner.Attribute(OdfNamespaces.Draw + "style-name") != null) return result.Concat(Referenced(styles, owner, OdfNamespaces.Draw + "style-name", OdfStyleFamily.Graphic, part));
+        int level = (string?)owner.Attribute(OdfNamespaces.Presentation + "class") == "outline"
+            ? text.Ancestors(OdfNamespaces.Text + "list").Count(list => list.Ancestors().Contains(owner)) : 0;
+        return result.Concat(Referenced(styles, owner, OdfNamespaces.Presentation + "style-name", OdfStyleFamily.Presentation, part)
+            .SelectMany(style => OutlineLevel(styles, style, level)));
+    }
+
+    /// <summary>The levels of an outline have presentation styles of their own, named after the one for its first level.</summary>
+    private static IEnumerable<OdfStyle> OutlineLevel(OdfStyleRepository styles, OdfStyle style, int level) {
+        if (level > 1 && !style.IsAutomatic && style.Name.EndsWith("outline1", StringComparison.Ordinal) &&
+            styles.Find(OdfStyleFamily.Presentation, style.Name.Substring(0, style.Name.Length - 1) + level.ToString(CultureInfo.InvariantCulture)) is { } own)
+            foreach (OdfStyle inherited in styles.Resolve(own)) if (inherited.Name != style.Name) yield return inherited;
+        yield return style;
     }
 
     private static IEnumerable<OdfStyle> Referenced(OdfStyleRepository styles, XElement element, XName attribute, OdfStyleFamily family, string part) {

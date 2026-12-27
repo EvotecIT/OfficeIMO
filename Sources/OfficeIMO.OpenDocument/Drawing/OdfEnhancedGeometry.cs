@@ -1,208 +1,186 @@
 using OfficeIMO.Drawing;
-using System.Text.RegularExpressions;
 
 namespace OfficeIMO.OpenDocument;
 
-/// <summary>Reads the bounded literal, single-paint-set enhanced-path profile without evaluating ODF equations.</summary>
-internal static class OdfEnhancedGeometry {
+/// <summary>One separately painted part of a custom shape, in points from the top-left corner of the shape.</summary>
+internal sealed class OdfEnhancedPath {
+    internal OdfEnhancedPath(IReadOnlyList<OfficePathCommand> commands, bool filled, bool stroked, double luminance) {
+        Commands = commands; Filled = filled; Stroked = stroked; Luminance = luminance;
+    }
+    internal IReadOnlyList<OfficePathCommand> Commands { get; }
+    internal bool Filled { get; }
+    internal bool Stroked { get; }
+    /// <summary>How much the fill is lightened (above zero) or darkened (below zero).</summary>
+    internal double Luminance { get; }
+}
+
+/// <summary>Reads the outline, text area and glue points of a custom shape, with its equations evaluated for the size of the shape.</summary>
+internal sealed class OdfEnhancedGeometry {
     private const int MaxTextLength = 1024 * 1024;
-    private static readonly Regex TokenPattern = new Regex(@"\G[\s,]*(?:(?<number>[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)|(?<command>[A-Za-z]))", RegexOptions.CultureInvariant);
+    private const double HundredthMillimetersPerPoint = 2540D / 72D;
+    private readonly OdfEnhancedFormulas _formulas;
+    private readonly double _width, _height, _left, _top, _boxWidth, _boxHeight, _extraX, _extraY;
+    private readonly double? _stretchX, _stretchY;
+    private readonly bool _mirrorX, _mirrorY;
 
-    internal static OfficeShape Project(XElement shape, double width, double height) {
-        XElement geometry = shape.Element(OdfNamespaces.Draw + "enhanced-geometry")
-            ?? throw new NotSupportedException("Custom-shape projection requires explicit enhanced geometry.");
-        if (geometry.Attribute(OdfNamespaces.Draw + "path-stretchpoint-x") != null || geometry.Attribute(OdfNamespaces.Draw + "path-stretchpoint-y") != null)
-            throw new NotSupportedException("Enhanced path stretch points are preserved but are not projected.");
-        if (ReadBoolean(geometry, "extrusion")) throw new NotSupportedException("Extruded custom shapes are preserved but are not projected.");
-        OdfViewBox box = OdfViewBox.Parse((string?)geometry.Attribute(OdfNamespaces.Svg + "viewBox"));
-        string data = (string?)geometry.Attribute(OdfNamespaces.Draw + "enhanced-path")
-            ?? throw new NotSupportedException("Custom-shape projection requires an explicit enhanced path; named presets are not substituted.");
-        IReadOnlyList<Token> tokens = ReadTokens(data);
-        if (tokens.Count == 0 || tokens[tokens.Count - 1].Command != 'N' || tokens.Count(token => token.Command == 'N') != 1)
-            throw new NotSupportedException("Enhanced projection requires one paint set terminated by N; multiple independent paint sets are preserved but are not projected.");
-        if (tokens.Any(token => token.Command != '\0' && token.Command is not ('M' or 'L' or 'C' or 'Q' or 'Z' or 'N' or 'T' or 'U' or 'X' or 'Y')))
-            throw new NotSupportedException("Enhanced projection supports literal M, L, C, Q, T, U, X, Y and Z commands.");
-        var dataBuilder = new System.Text.StringBuilder();
-        var expanded = ExpandArcs(tokens);
-        if (tokens.Any(token => token.Command is 'X' or 'Y')) expanded = ExpandQuadrants(expanded);
-        foreach (var token in expanded) {
-            if (dataBuilder.Length != 0) dataBuilder.Append(' ');
-            dataBuilder.Append(token.ToString());
-            if (dataBuilder.Length > MaxTextLength)
-                throw new InvalidDataException("Expanded enhanced path exceeds 1 MiB.");
+    internal IReadOnlyList<OdfEnhancedPath> Paths { get; }
+    /// <summary>Where the text goes, in points from the top-left corner of the shape, or null for the whole shape.</summary>
+    internal (double Left, double Top, double Width, double Height)? TextArea { get; }
+    internal IReadOnlyList<OfficePoint> GluePoints { get; }
+
+    private OdfEnhancedGeometry(XElement geometry, double width, double height) {
+        _width = width; _height = height;
+        (_left, _top, _boxWidth, _boxHeight) = ReadViewBox((string?)geometry.Attribute(OdfNamespaces.Svg + "viewBox"));
+        // A view box without a size counts in hundredths of a millimeter of the shape itself.
+        if (_boxWidth == 0D) _boxWidth = Math.Max(1D, width * HundredthMillimetersPerPoint);
+        if (_boxHeight == 0D) _boxHeight = Math.Max(1D, height * HundredthMillimetersPerPoint);
+        _mirrorX = ReadBoolean(geometry, "mirror-horizontal"); _mirrorY = ReadBoolean(geometry, "mirror-vertical");
+        _stretchX = ReadStretchPoint(geometry, "path-stretchpoint-x"); _stretchY = ReadStretchPoint(geometry, "path-stretchpoint-y");
+        // Past a stretch point the path moves away with the edge instead of being scaled.
+        if (_stretchX.HasValue && height > 0D) _extraX = Math.Max(0D, _boxHeight * width / height - _boxWidth);
+        if (_stretchY.HasValue && width > 0D) _extraY = Math.Max(0D, _boxWidth * height / width - _boxHeight);
+        _formulas = new OdfEnhancedFormulas(geometry, new Dictionary<string, double>(StringComparer.Ordinal) {
+            ["pi"] = Math.PI, ["left"] = _left, ["top"] = _top, ["right"] = _left + _boxWidth, ["bottom"] = _top + _boxHeight,
+            ["xstretch"] = _stretchX ?? 0D, ["ystretch"] = _stretchY ?? 0D, ["hasstroke"] = 1D, ["hasfill"] = 1D,
+            ["width"] = _boxWidth, ["height"] = _boxHeight,
+            ["logwidth"] = width * HundredthMillimetersPerPoint, ["logheight"] = height * HundredthMillimetersPerPoint
+        });
+        Paths = ReadPaths((string?)geometry.Attribute(OdfNamespaces.DrawOoo + "enhanced-path") ?? (string?)geometry.Attribute(OdfNamespaces.Draw + "enhanced-path")
+            ?? throw new NotSupportedException("Custom-shape projection requires an explicit enhanced path; named presets are not substituted."),
+            _formulas.ReadParameters((string?)geometry.Attribute(OdfNamespaces.DrawOoo + "sub-view-size")));
+        List<double> area = _formulas.ReadParameters((string?)geometry.Attribute(OdfNamespaces.Draw + "text-areas"));
+        if (area.Count >= 4) {
+            OfficePoint first = Map(area[0], area[1]), second = Map(area[2], area[3]);
+            double areaWidth = Math.Abs(second.X - first.X), areaHeight = Math.Abs(second.Y - first.Y);
+            if (areaWidth > 0D && areaHeight > 0D) TextArea = (Math.Min(first.X, second.X), Math.Min(first.Y, second.Y), areaWidth, areaHeight);
         }
-        var path = OdgShape.ParsePath(dataBuilder.ToString());
-        bool mirrorX = ReadBoolean(geometry, "mirror-horizontal"), mirrorY = ReadBoolean(geometry, "mirror-vertical");
-        foreach (OfficePathCommand command in path) {
-            if (command.Kind != OfficePathCommandKind.Close) RequireInside(command.Point);
-            if (command.Kind is OfficePathCommandKind.CubicBezierTo or OfficePathCommandKind.QuadraticBezierTo) RequireInside(command.ControlPoint1);
-            if (command.Kind == OfficePathCommandKind.CubicBezierTo) RequireInside(command.ControlPoint2);
-        }
-        return OfficeShape.Path(Math.Max(width, .001), Math.Max(height, .001),
-            OdfViewBoxProjection.Project(path, box, width, height, mirrorX, mirrorY));
-        void RequireInside(OfficePoint point) {
-            if (point.X < box.X || point.Y < box.Y || point.X > (double)box.X + box.Width || point.Y > (double)box.Y + box.Height)
-                throw new NotSupportedException("Enhanced geometry with points or curve controls outside its view box is preserved but is outside the shared export profile.");
-        }
+        GluePoints = ReadGluePoints(geometry);
     }
 
-    // ODF 19.145. Expand angle ellipses into absolute path commands so mixed
-    // subpaths use the same command validation and point budget as literal paths.
-    private static IEnumerable<Token> ExpandArcs(IReadOnlyList<Token> tokens) {
-        for (int i = 0; i < tokens.Count - 1;) {
-            Token token = tokens[i++];
-            if (token.Command is not ('T' or 'U')) {
-                yield return token;
-                continue;
-            }
-            do {
-                if (i + 6 >= tokens.Count) throw new FormatException("An angle ellipse needs six coordinates.");
-                for (int j = 0; j < 6; j++)
-                    if (tokens[i + j].Command != '\0') throw new FormatException("Incomplete angle ellipse.");
-                foreach (var item in Arc(tokens, i, token.Command == 'U')) yield return item;
-                i += 6;
-            } while (tokens[i].Command == '\0');
-        }
+    internal static OdfEnhancedGeometry Read(XElement shape, double width, double height) => new(
+        shape.Element(OdfNamespaces.Draw + "enhanced-geometry") ?? throw new NotSupportedException("Custom-shape projection requires explicit enhanced geometry."),
+        width, height);
+
+    internal static bool IsExtruded(XElement shape) =>
+        shape.Element(OdfNamespaces.Draw + "enhanced-geometry") is { } geometry && ReadBoolean(geometry, "extrusion");
+
+    private List<OfficePoint> ReadGluePoints(XElement geometry) {
+        var points = new List<OfficePoint>();
+        List<double> values = _formulas.ReadParameters((string?)geometry.Attribute(OdfNamespaces.Draw + "glue-points"));
+        for (int i = 0; i + 1 < values.Count; i += 2) points.Add(Map(values[i], values[i + 1]));
+        if (points.Count == 0 && (string?)geometry.Attribute(OdfNamespaces.Draw + "glue-point-type") == "segments")
+            points.AddRange(Paths.SelectMany(static path => path.Commands).Where(static command => command.Kind != OfficePathCommandKind.Close).Select(static command => command.Point));
+        return points;
     }
 
-    // After angle expansion every operand is a coordinate pair. Track the pen
-    // and subpath origin here, leaving command arity and order to the path parser.
-    private static IEnumerable<Token> ExpandQuadrants(IEnumerable<Token> source) {
-        char command = '\0';
-        OfficePoint current = default, origin = default;
-        bool needsEndpoint = false, horizontal = false;
-        using var tokens = source.GetEnumerator();
-        while (tokens.MoveNext()) {
-            Token token = tokens.Current;
-            if (token.Command != '\0') {
-                if (needsEndpoint) throw new FormatException("A quadrant needs an endpoint.");
-                if (token.Command is 'X' or 'Y') {
-                    // Repeating the same command letter is equivalent to another coordinate pair.
-                    if (command != token.Command) horizontal = token.Command == 'X';
-                    command = token.Command;
-                    needsEndpoint = true;
-                    continue;
-                }
-                command = token.Command;
-                if (command == 'Z') current = origin;
-                yield return token;
-                continue;
-            }
-            if (!tokens.MoveNext() || tokens.Current.Command != '\0')
-                throw new FormatException("Incomplete enhanced path coordinate pair.");
-            var end = new OfficePoint(token.Number, tokens.Current.Number);
-            if (command is 'X' or 'Y') {
-                if (current.X == end.X || current.Y == end.Y)
-                    throw new NotSupportedException("A quarter ellipse needs two nonzero radii.");
-                // A quarter turn uses a cubic tangent length of 4/3 tan(pi/8).
-                const double k = 0.5522847498307936;
-                double dx = (end.X - current.X) * k, dy = (end.Y - current.Y) * k;
-                yield return new Token('C', 0);
-                yield return new Token('\0', horizontal ? current.X + dx : current.X);
-                yield return new Token('\0', horizontal ? current.Y : current.Y + dy);
-                yield return new Token('\0', horizontal ? end.X : end.X - dx);
-                yield return new Token('\0', horizontal ? end.Y - dy : end.Y);
-                horizontal = !horizontal;
-                needsEndpoint = false;
-            } else if (command == 'M') {
-                origin = end;
-                command = 'L';
-            }
-            yield return token;
-            yield return tokens.Current;
-            current = end;
-        }
-        if (needsEndpoint) throw new FormatException("A quadrant needs an endpoint.");
+    private OfficePoint Map(double x, double y) {
+        // Dividing first maps declared edges to exactly 0 and 1. Multiplying first can round a valid edge beyond the canvas.
+        if (x > _stretchX) x += _extraX;
+        if (y > _stretchY) y += _extraY;
+        x = (x - _left) / (_boxWidth + _extraX); y = (y - _top) / (_boxHeight + _extraY);
+        return new OfficePoint((_mirrorX ? 1 - x : x) * _width, (_mirrorY ? 1 - y : y) * _height);
     }
 
-    private static IEnumerable<Token> Arc(IReadOnlyList<Token> tokens, int i, bool move) {
-        double x = tokens[i].Number, y = tokens[i + 1].Number;
-        double rx = tokens[i + 2].Number, ry = tokens[i + 3].Number;
-        double start = tokens[i + 4].Number, end = tokens[i + 5].Number;
-        double turn = Math.Abs(end - start);
-        if (rx <= 0 || ry <= 0 || turn == 0 || turn > 360)
-            throw new NotSupportedException("Angle ellipses require positive radii and a nonzero sweep of at most one turn.");
-        double angle = Parameter(start);
-        double finish = turn == 360 ? angle + 2 * Math.PI : Parameter(end);
-        if (finish < angle) finish += 2 * Math.PI;
-        if (finish - angle <= 1e-12) throw new NotSupportedException("The angle ellipse is too small to resolve.");
-        var point = Endpoint(angle);
-        yield return new Token(move ? 'M' : 'L', 0);
-        yield return new Token('\0', point.X);
-        yield return new Token('\0', point.Y);
-
-        // Split at axes to keep cubic controls inside the ellipse's bounds.
-        for (int axis = (int)Math.Floor(angle / (Math.PI / 2)) + 1; angle < finish; axis++) {
-            double next = Math.Min(finish, axis * (Math.PI / 2));
-            if (next <= angle) continue;
-            var commands = OfficeGeometry.CreateEllipticalArcCubicBezierCommands(PointAt(angle), rx, ry, angle, next - angle);
-            if (commands.Count == 0) {
-                // A sweep below the curve tolerance still moves the pen.
-                var endpoint = Endpoint(next);
-                yield return new Token('L', 0);
-                yield return new Token('\0', Snap(endpoint.X, x - rx, x + rx));
-                yield return new Token('\0', Snap(endpoint.Y, y - ry, y + ry));
-            }
-            foreach (var command in commands) {
-                yield return new Token('C', 0);
-                foreach (var control in new[] { command.ControlPoint1, command.ControlPoint2, Endpoint(next) }) {
-                    yield return new Token('\0', Snap(control.X, x - rx, x + rx));
-                    yield return new Token('\0', Snap(control.Y, y - ry, y + ry));
-                }
-            }
-            angle = next;
-        }
-
-        double Parameter(double degrees) {
-            if (degrees % 90 == 0) return ((degrees % 360 + 360) % 360 / 90) * (Math.PI / 2);
-            double radians = degrees % 360 * Math.PI / 180;
-            double value = Math.Atan2(rx * Math.Sin(radians), ry * Math.Cos(radians));
-            return value < 0 ? value + 2 * Math.PI : value;
-        }
-        OfficePoint PointAt(double value) => new OfficePoint(x + rx * Math.Cos(value), y + ry * Math.Sin(value));
-        // A quadrant can occupy the entire view box. Preserve exact axis coordinates
-        // without loosening the bounds check for authored points.
-        OfficePoint Endpoint(double value) {
-            int quarter = (int)Math.Round(value / (Math.PI / 2));
-            if (value != quarter * (Math.PI / 2)) return PointAt(value);
-            return (quarter % 4) switch {
-                0 => new OfficePoint(x + rx, y),
-                1 => new OfficePoint(x, y + ry),
-                2 => new OfficePoint(x - rx, y),
-                _ => new OfficePoint(x, y - ry)
-            };
-        }
-        static double Snap(double value, double minimum, double maximum) {
-            double tolerance = 1e-12 * Math.Max(1, Math.Max(Math.Abs(minimum), Math.Abs(maximum)));
-            return Math.Abs(value - minimum) <= tolerance ? minimum : Math.Abs(value - maximum) <= tolerance ? maximum : value;
-        }
-    }
-
-    private static IReadOnlyList<Token> ReadTokens(string data) {
+    private IReadOnlyList<OdfEnhancedPath> ReadPaths(string data, List<double> sizes) {
         if (data.Length > MaxTextLength) throw new InvalidDataException("Enhanced path data exceeds 1 MiB.");
-        if (data.IndexOf('?') >= 0 || data.IndexOf('$') >= 0)
-            throw new NotSupportedException("Enhanced path equations and modifier references are preserved but are not evaluated.");
-        var tokens = new List<Token>();
-        int position = 0;
-        while (position < data.Length) {
-            Match match = TokenPattern.Match(data, position);
-            if (!match.Success) {
-                if (data.Substring(position).All(character => char.IsWhiteSpace(character) || character == ',')) break;
-                throw new FormatException("Invalid enhanced path notation.");
+        var paths = new List<OdfEnhancedPath>();
+        var pen = new Pen();
+        int position = 0, total = 0;
+        double[] values = new double[8];
+        while (true) {
+            OdfEnhancedFormulas.SkipSeparators(data, ref position);
+            if (position >= data.Length) break;
+            char command = data[position++];
+            switch (command) {
+                case 'N': Finish(); continue;
+                case 'Z': pen.Close(); continue;
+                case 'F': pen.Filled = false; continue;
+                case 'S': pen.Stroked = false; continue;
+                case 'H': pen.Luminance = -0.4; continue;
+                case 'I': pen.Luminance = -0.2; continue;
+                case 'J': pen.Luminance = 0.4; continue;
+                case 'K': pen.Luminance = 0.2; continue;
             }
-            // An explicit cubic command has one command token and six coordinates.
-            // The shared parser subsequently enforces the normalized command count.
-            if (tokens.Count >= OdgShape.MaximumGeometryItems * 7 + 1) throw new InvalidDataException("Enhanced path data exceeds the geometry command limit.");
-            if (match.Groups["command"].Success) tokens.Add(new Token(match.Groups["command"].Value[0], 0));
-            else {
-                double number = OfficeIMO.Core.Internal.OfficeRoundTripText.ParseDouble(match.Groups["number"].Value, NumberStyles.Float, CultureInfo.InvariantCulture);
-                if (double.IsNaN(number) || double.IsInfinity(number)) throw new InvalidDataException("Enhanced path coordinates must be finite.");
-                tokens.Add(new Token('\0', number));
+            int count = command switch {
+                'M' or 'L' or 'X' or 'Y' => 2, 'G' or 'Q' => 4, 'C' or 'T' or 'U' => 6, 'A' or 'B' or 'V' or 'W' => 8,
+                _ => throw new NotSupportedException("Unknown enhanced path command: " + command + ".")
+            };
+            bool horizontal = command == 'X', repeated = false;
+            while (true) {
+                OdfEnhancedFormulas.SkipSeparators(data, ref position);
+                if (position >= data.Length || data[position] is >= 'A' and <= 'Z') {
+                    if (repeated) break;
+                    throw new FormatException("Enhanced path command has no coordinates.");
+                }
+                for (int i = 0; i < count; i++) {
+                    OdfEnhancedFormulas.SkipSeparators(data, ref position);
+                    if (position >= data.Length) throw new FormatException("Incomplete enhanced path coordinates.");
+                    values[i] = _formulas.ReadParameter(data, ref position);
+                }
+                int before = pen.Commands.Count;
+                switch (command) {
+                    case 'M' when !repeated: pen.Move(values[0], values[1]); break;
+                    case 'M' or 'L': pen.Line(values[0], values[1]); break;
+                    case 'C': pen.Cubic(values[0], values[1], values[2], values[3], values[4], values[5]); break;
+                    case 'Q': pen.Quadratic(values[0], values[1], values[2], values[3]); break;
+                    case 'X' or 'Y': pen.Quadrant(values[0], values[1], horizontal); horizontal = !horizontal; break;
+                    case 'T' or 'U': pen.Ellipse(values, command == 'U'); break;
+                    case 'G': pen.ArcFromPen(values[0], values[1], values[2], values[3]); break;
+                    default: pen.BoxArc(values, command is 'B' or 'V', command is 'V' or 'W'); break;
+                }
+                repeated = true;
+                total += pen.Commands.Count - before;
+                if (total > OdgShape.MaximumGeometryItems) throw new InvalidDataException("Enhanced path data exceeds the geometry command limit.");
             }
-            position = match.Index + match.Length;
+            // The same quadrant letter again only continues the alternation.
+            while (command is 'X' or 'Y' && position < data.Length && data[position] == command) {
+                position++;
+                OdfEnhancedFormulas.SkipSeparators(data, ref position);
+                double x = _formulas.ReadParameter(data, ref position);
+                OdfEnhancedFormulas.SkipSeparators(data, ref position);
+                double y = _formulas.ReadParameter(data, ref position);
+                pen.Quadrant(x, y, horizontal); horizontal = !horizontal;
+                if (++total > OdgShape.MaximumGeometryItems) throw new InvalidDataException("Enhanced path data exceeds the geometry command limit.");
+                OdfEnhancedFormulas.SkipSeparators(data, ref position);
+            }
         }
-        return tokens;
+        Finish();
+        return paths;
+
+        void Finish() {
+            if (pen.Commands.Any(static command => command.Kind != OfficePathCommandKind.MoveTo)) {
+                int index = paths.Count * 2;
+                Func<OfficePoint, OfficePoint> map = point => Map(point.X, point.Y);
+                // Parts of a shape can count in units of their own.
+                if (index + 1 < sizes.Count && sizes[index] > 0D && sizes[index + 1] > 0D) {
+                    double width = sizes[index], height = sizes[index + 1];
+                    map = point => new OfficePoint((_mirrorX ? 1 - point.X / width : point.X / width) * _width,
+                        (_mirrorY ? 1 - point.Y / height : point.Y / height) * _height);
+                }
+                paths.Add(new OdfEnhancedPath(pen.Commands.Select(command => command.Kind switch {
+                    OfficePathCommandKind.MoveTo => OfficePathCommand.MoveTo(map(command.Point)),
+                    OfficePathCommandKind.LineTo => OfficePathCommand.LineTo(map(command.Point)),
+                    OfficePathCommandKind.QuadraticBezierTo => OfficePathCommand.QuadraticBezierTo(map(command.ControlPoint1), map(command.Point)),
+                    OfficePathCommandKind.CubicBezierTo => OfficePathCommand.CubicBezierTo(map(command.ControlPoint1), map(command.ControlPoint2), map(command.Point)),
+                    _ => command
+                }).ToArray(), pen.Filled, pen.Stroked, pen.Luminance));
+            }
+            pen = new Pen();
+        }
     }
+
+    private static (double, double, double, double) ReadViewBox(string? value) {
+        if (value == null) return (0D, 0D, 21600D, 21600D);
+        string[] parts = value.Split(new[] { ' ', ',', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        var numbers = new double[4];
+        for (int i = 0; i < 4; i++)
+            if (parts.Length != 4 || !double.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out numbers[i]) || double.IsInfinity(numbers[i]) || double.IsNaN(numbers[i]))
+                throw new FormatException("Invalid enhanced geometry view box.");
+        return numbers[2] >= 0D && numbers[3] >= 0D ? (numbers[0], numbers[1], numbers[2], numbers[3]) : throw new FormatException("Invalid enhanced geometry view box.");
+    }
+
+    private static double? ReadStretchPoint(XElement geometry, string name) =>
+        double.TryParse((string?)geometry.Attribute(OdfNamespaces.Draw + name), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : null;
 
     private static bool ReadBoolean(XElement geometry, string name) => (string?)geometry.Attribute(OdfNamespaces.Draw + name) switch {
         null or "false" or "0" => false,
@@ -210,10 +188,132 @@ internal static class OdfEnhancedGeometry {
         _ => throw new FormatException("Invalid enhanced geometry boolean: " + name + ".")
     };
 
-    private readonly struct Token {
-        internal Token(char command, double number) { Command = command; Number = number; }
-        internal char Command { get; }
-        internal double Number { get; }
-        public override string ToString() => Command == '\0' ? OfficeIMO.Core.Internal.OfficeRoundTripText.Format(Number, CultureInfo.InvariantCulture) : Command.ToString();
+    /// <summary>Collects one paint set in view-box units. Angles grow clockwise, because y grows downwards.</summary>
+    private sealed class Pen {
+        internal readonly List<OfficePathCommand> Commands = new();
+        internal bool Filled = true, Stroked = true;
+        internal double Luminance;
+        private OfficePoint _current, _origin;
+        private bool _open;
+
+        internal void Move(double x, double y) {
+            _current = _origin = new OfficePoint(x, y);
+            Commands.Add(OfficePathCommand.MoveTo(_current));
+            _open = true;
+        }
+
+        internal void Close() {
+            if (_open) Commands.Add(OfficePathCommand.Close());
+            _current = _origin;
+            _open = false;
+        }
+
+        internal void Line(double x, double y) {
+            Continue();
+            _current = new OfficePoint(x, y);
+            Commands.Add(OfficePathCommand.LineTo(_current));
+        }
+
+        internal void Quadratic(double x1, double y1, double x, double y) {
+            Continue();
+            _current = new OfficePoint(x, y);
+            Commands.Add(OfficePathCommand.QuadraticBezierTo(new OfficePoint(x1, y1), _current));
+        }
+
+        internal void Cubic(double x1, double y1, double x2, double y2, double x, double y) {
+            Continue();
+            _current = new OfficePoint(x, y);
+            Commands.Add(OfficePathCommand.CubicBezierTo(new OfficePoint(x1, y1), new OfficePoint(x2, y2), _current));
+        }
+
+        /// <summary>A quarter ellipse to a point, leaving the pen horizontally or vertically.</summary>
+        internal void Quadrant(double x, double y, bool horizontal) {
+            // A quarter turn uses a cubic tangent length of 4/3 tan(pi/8).
+            const double k = 0.5522847498307936;
+            double dx = (x - _current.X) * k, dy = (y - _current.Y) * k;
+            if (dx == 0D || dy == 0D) Line(x, y);
+            else if (horizontal) Cubic(_current.X + dx, _current.Y, x, y - dy, x, y);
+            else Cubic(_current.X, _current.Y + dy, x - dx, y, x, y);
+        }
+
+        /// <summary>Center, radii and two angles in degrees, drawn clockwise.</summary>
+        internal void Ellipse(double[] values, bool move) {
+            double radiusX = Math.Abs(values[2]), radiusY = Math.Abs(values[3]), turn = Math.Abs(values[5] - values[4]);
+            double start = Parameter(values[4], radiusX, radiusY);
+            double finish = turn >= 360D ? start + 2D * Math.PI : turn == 0D ? start : Parameter(values[5], radiusX, radiusY);
+            if (finish < start) finish += 2D * Math.PI;
+            Arc(values[0], values[1], radiusX, radiusY, start, finish - start, move, connect: true);
+        }
+
+        /// <summary>An arc that starts at the pen, with radii, a start angle and a sweep in degrees.</summary>
+        internal void ArcFromPen(double radiusX, double radiusY, double startDegrees, double sweepDegrees) {
+            radiusX = Math.Abs(radiusX); radiusY = Math.Abs(radiusY);
+            if (radiusX == 0D && radiusY == 0D || sweepDegrees == 0D) return;
+            Continue();
+            sweepDegrees = Math.Max(-360D, Math.Min(360D, sweepDegrees));
+            double start = Parameter(startDegrees, radiusX, radiusY), sweep;
+            if (Math.Abs(sweepDegrees) == 360D) sweep = Math.Sign(sweepDegrees) * 2D * Math.PI;
+            else {
+                sweep = Parameter(startDegrees + sweepDegrees, radiusX, radiusY) - start;
+                if (sweepDegrees > 0D && sweep < 0D) sweep += 2D * Math.PI;
+                if (sweepDegrees < 0D && sweep > 0D) sweep -= 2D * Math.PI;
+            }
+            Arc(_current.X - radiusX * Math.Cos(start), _current.Y - radiusY * Math.Sin(start), radiusX, radiusY, start, sweep, move: false, connect: false);
+        }
+
+        /// <summary>An arc of the ellipse in a box, between the directions from its center to two points.</summary>
+        internal void BoxArc(double[] values, bool move, bool clockwise) {
+            double x = (values[0] + values[2]) / 2D, y = (values[1] + values[3]) / 2D;
+            double radiusX = Math.Abs(values[2] - values[0]) / 2D, radiusY = Math.Abs(values[3] - values[1]) / 2D;
+            double start = Direction(values[4], values[5]), sweep = Direction(values[6], values[7]) - start;
+            if (clockwise && sweep <= 0D) sweep += 2D * Math.PI;
+            if (!clockwise && sweep >= 0D) sweep -= 2D * Math.PI;
+            Arc(x, y, radiusX, radiusY, start, sweep, move, connect: true);
+
+            double Direction(double pointX, double pointY) => Math.Atan2((pointY - y) * radiusX, (pointX - x) * radiusY);
+        }
+
+        private void Arc(double x, double y, double radiusX, double radiusY, double start, double sweep, bool move, bool connect) {
+            OfficePoint first = PointAt(start);
+            if (move) Move(first.X, first.Y);
+            else if (connect) Line(first.X, first.Y);
+            if (sweep == 0D) return;
+            if (radiusX == 0D || radiusY == 0D) {
+                OfficePoint last = PointAt(start + sweep);
+                Line(last.X, last.Y);
+                return;
+            }
+            List<OfficePathCommand> curves = OfficeGeometry.CreateEllipticalArcCubicBezierCommands(first, radiusX, radiusY, start, sweep);
+            // A sweep below the curve tolerance still moves the pen.
+            if (curves.Count == 0) {
+                OfficePoint last = PointAt(start + sweep);
+                Line(last.X, last.Y);
+            }
+            foreach (OfficePathCommand curve in curves)
+                Cubic(Snap(curve.ControlPoint1.X, x, radiusX), Snap(curve.ControlPoint1.Y, y, radiusY), Snap(curve.ControlPoint2.X, x, radiusX),
+                    Snap(curve.ControlPoint2.Y, y, radiusY), Snap(curve.Point.X, x, radiusX), Snap(curve.Point.Y, y, radiusY));
+
+            OfficePoint PointAt(double angle) => new(Snap(x + radiusX * Math.Cos(angle), x, radiusX), Snap(y + radiusY * Math.Sin(angle), y, radiusY));
+        }
+
+        /// <summary>Gives the axis points of an ellipse their exact coordinates, so an ellipse that fills its box stays inside it.</summary>
+        private static double Snap(double value, double center, double radius) {
+            double tolerance = 1e-12 * Math.Max(1D, Math.Abs(center) + radius);
+            foreach (double axis in new[] { center - radius, center, center + radius })
+                if (Math.Abs(value - axis) <= tolerance) return axis;
+            return value;
+        }
+
+        /// <summary>The ellipse parameter of a direction given in degrees.</summary>
+        private static double Parameter(double degrees, double radiusX, double radiusY) {
+            if (degrees % 90D == 0D) return (degrees % 360D + 360D) % 360D / 90D * (Math.PI / 2D);
+            double radians = degrees % 360D * Math.PI / 180D;
+            double value = Math.Atan2(radiusX * Math.Sin(radians), radiusY * Math.Cos(radians));
+            return value < 0D ? value + 2D * Math.PI : value;
+        }
+
+        private void Continue() {
+            if (!_open) Move(_current.X, _current.Y);
+        }
     }
 }

@@ -198,7 +198,10 @@ public static partial class PowerPointOdpConverterExtensions {
                         showsDate |= field.Name == OdfNamespaces.Presentation + "date-time" && !string.IsNullOrWhiteSpace(date);
                         showsNumber |= IsSlideNumber(field);
                     }
-                    if (!showsFooter && !showsDate && !showsNumber && paragraphs.All(static paragraph => string.IsNullOrWhiteSpace(paragraph.Text))) continue;
+                    if (!showsFooter && !showsDate && !showsNumber && paragraphs.All(static paragraph => string.IsNullOrWhiteSpace(paragraph.Text))) {
+                        if (role == null) yield return (shape, new List<OdpParagraph>(), static _ => null);
+                        continue;
+                    }
                     usesFooter |= showsFooter;
                     usesDate |= showsDate;
                     yield return (shape, paragraphs, name =>

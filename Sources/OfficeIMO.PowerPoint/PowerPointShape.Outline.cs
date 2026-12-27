@@ -110,6 +110,26 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        /// <summary>Draws the outline in dashes and gaps given as multiples of its width, with the caps and corners of <paramref name="style"/>.</summary>
+        internal void SetStrokePattern(OfficeShape style, IReadOnlyList<double>? dashes) {
+            OfficeXmlNode outline = GetOutline(create: true);
+            if (outline.IsNone) return;
+            PowerPointSlide.ApplyCustomGeometryLineCapAndJoin(outline, style);
+            if (dashes is { Count: > 1 }) {
+                outline.RemoveChildren(D, "prstDash");
+                outline.RemoveChildren(D, "custDash");
+                OfficeXmlNode custom = outline.InsertOrdered(outline.CreateElement(D, "custDash"), OutlineOrder);
+                for (int index = 0; index + 1 < dashes.Count; index += 2) {
+                    OfficeXmlNode stop = custom.Append(custom.CreateElement(D, "ds"));
+                    stop.SetInt32Attribute("d", Share(dashes[index]));
+                    stop.SetInt32Attribute("sp", Share(dashes[index + 1]));
+                }
+            }
+            OwnerPartRef.MarkEdited();
+
+            static int Share(double value) => (int)Math.Round(Math.Min(20000D, Math.Max(0D, value)) * 100000D);
+        }
+
         /// <summary>Gets or sets the arrowhead at the start of a line or connector. Null when the stroke sets none.</summary>
         public OfficeLineMarkerKind? StartArrow {
             get => ReadLineEnd("headEnd", "type", out OfficeLineMarkerKind kind) ? kind : null;

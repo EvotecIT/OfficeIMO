@@ -3,10 +3,10 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.OpenDocument;
 
 public sealed partial class OdgPage {
-    private static void ApplyGradientFill(OdgShape source, OfficeShape target, OdfConversionReport report, OfficeTransform transform) {
+    private static void ApplyGradientFill(OdgShape source, OfficeShape target, OdfConversionReport report, OfficeTransform transform, bool fillsOpenPaths) {
         if (!source.HasGradientFill) return;
         string feature = "shape:" + source.Name + ":fill-gradient";
-        if (!IsClosedDrawGeometry(target)) {
+        if (!fillsOpenPaths && !IsClosedDrawGeometry(target)) {
             report.Add("shape:" + source.Name + ":inactive-fill", OdfConversionMappingStatus.Converted,
                 message: "Draw open paths do not paint their declared gradient. The definition and binding remain preserved.");
             return;
@@ -28,9 +28,6 @@ public sealed partial class OdgPage {
 
     /// <summary>Projects the shared native two-color profile onto shape or background-local geometry.</summary>
     private static void ApplyNativeGradientFill(OfficeShape target, OdfGradientPattern pattern, int? stepCount) {
-        if (stepCount > 0) throw new NotSupportedException("Fixed gradient bands are preserved but not projected.");
-        if (pattern.Style is not (OdfGradientStyle.Linear or OdfGradientStyle.Axial or OdfGradientStyle.Radial))
-            throw new NotSupportedException("Ellipsoid, square and rectangular gradient fields are preserved but not projected.");
         var bounds = target.Kind == OfficeShapeKind.Path ? OfficePathGeometry.Bounds(target.PathCommands) : (0D, 0D, target.Width, target.Height);
         double width = bounds.Item3 - bounds.Item1, height = bounds.Item4 - bounds.Item2;
         if (!(width > 0) || !(height > 0) || double.IsInfinity(width) || double.IsInfinity(height))
@@ -39,16 +36,25 @@ public sealed partial class OdgPage {
         if (pattern.Style == OdfGradientStyle.Axial && pattern.Border == 1)
             throw new NotSupportedException("A 100% axial border leaves a singular center seam outside this projection profile.");
         if (pattern.Border == 1) target.FillColor = start;
-        else if (pattern.Style == OdfGradientStyle.Radial) {
+        else if (pattern.Style is not (OdfGradientStyle.Linear or OdfGradientStyle.Axial)) {
             if (pattern.CenterX < 0 || pattern.CenterX > 1 || pattern.CenterY < 0 || pattern.CenterY > 1)
                 throw new NotSupportedException("Off-area native radial centers remain preserved but are not qualified for projection.");
             double centerX = (bounds.Item1 + width * pattern.CenterX) / target.Width;
             double centerY = (bounds.Item2 + height * pattern.CenterY) / target.Height;
             double scale = Math.Max(width, height), radius = scale * Math.Sqrt(Math.Pow(width / scale, 2) + Math.Pow(height / scale, 2)) / 2;
+            double radiusX = radius, radiusY = radius;
+            if (pattern.Style == OdfGradientStyle.Ellipsoid) {
+                // The ellipse passes through the corners of the shape.
+                radiusX = width / Math.Sqrt(2D); radiusY = height / Math.Sqrt(2D);
+            } else if (pattern.Style is OdfGradientStyle.Square or OdfGradientStyle.Rectangular) {
+                // An ellipse between the one inside the shape and the one around it stands in for the nested boxes.
+                radiusX = (pattern.Style == OdfGradientStyle.Square ? scale : width) * 0.6D;
+                radiusY = (pattern.Style == OdfGradientStyle.Square ? scale : height) * 0.6D;
+            }
             // Native radial interpolation runs from the end color at the center to the start color at the border.
             target.FillRadialGradient = new OfficeRadialGradient(centerX, centerY, 0, 0, centerX, centerY,
-                radius / target.Width, radius / target.Height,
-                new[] { new OfficeGradientStop(0, end), new OfficeGradientStop(1 - pattern.Border, start), new OfficeGradientStop(1, start) });
+                radiusX / target.Width, radiusY / target.Height,
+                Band(new[] { new OfficeGradientStop(0, end), new OfficeGradientStop(1 - pattern.Border, start), new OfficeGradientStop(1, start) }, stepCount));
         } else {
             double angle = (pattern.AngleDegrees % 360) * Math.PI / 180;
             double dx = Math.Sin(angle), dy = Math.Cos(angle), span = width * Math.Abs(dx) + height * Math.Abs(dy);
@@ -59,13 +65,34 @@ public sealed partial class OdgPage {
             } : new[] { new OfficeGradientStop(0, start), new OfficeGradientStop(pattern.Border, start), new OfficeGradientStop(1, end) };
             // Preserve the physical color-field normal under the nonuniform normalization of the shape canvas.
             target.FillGradient = OfficeLinearGradient.CreateImported(centerX - dx * span / 2, centerY - dy * span / 2,
-                centerX + dx * span / 2, centerY + dy * span / 2, stops)
+                centerX + dx * span / 2, centerY + dy * span / 2, Band(stops, stepCount))
                 .TransformCoordinates(OfficeTransform.Scale(1 / target.Width, 1 / target.Height));
         }
     }
 
+    /// <summary>Turns a smooth transition into the declared number of bands. More bands than the eye tells apart stay smooth.</summary>
+    private static IReadOnlyList<OfficeGradientStop> Band(IReadOnlyList<OfficeGradientStop> stops, int? count) {
+        if (count is not (> 2 and < 64)) return stops;
+        var bands = new List<OfficeGradientStop>();
+        for (int i = 1; i < stops.Count; i++) {
+            OfficeGradientStop first = stops[i - 1], last = stops[i];
+            double length = last.Offset - first.Offset;
+            if (length <= 0D || first.Color == last.Color) { bands.Add(first); bands.Add(last); continue; }
+            for (int band = 0; band < count; band++) {
+                double share = band / (double)(count.Value - 1);
+                OfficeColor color = OfficeColor.FromRgb(Mix(first.Color.R, last.Color.R, share), Mix(first.Color.G, last.Color.G, share), Mix(first.Color.B, last.Color.B, share));
+                bands.Add(new OfficeGradientStop(first.Offset + length * band / count.Value, color));
+                bands.Add(new OfficeGradientStop(first.Offset + length * (band + 1) / count.Value, color));
+            }
+        }
+        return bands;
+
+        static byte Mix(byte from, byte to, double share) => (byte)Math.Round(from + (to - from) * share);
+    }
+
     private static string NativeGradientMessage(OdfGradientPattern pattern) => "Native two-color " + pattern.Style.ToString().ToLowerInvariant() +
-        " fill uses geometry bounds, angle, border and color intensities. Automatic native banding is represented by continuous interpolation.";
+        " fill uses geometry bounds, angle, border and color intensities. " +
+        (pattern.Style is OdfGradientStyle.Square or OdfGradientStyle.Rectangular ? "An elliptical field stands in for its nested boxes. " : "") + "Automatic native banding is represented by continuous interpolation.";
     private static bool IsClosedDrawGeometry(OfficeShape shape) => shape.Kind != OfficeShapeKind.Line &&
         (shape.Kind != OfficeShapeKind.Path || OfficePathContour.Split(shape.PathCommands).All(contour => contour.IsClosed));
     private static OfficeColor GradientColor(OdfColor color, double intensity) {

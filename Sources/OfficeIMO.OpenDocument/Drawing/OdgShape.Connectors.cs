@@ -140,8 +140,9 @@ public sealed partial class OdgShape {
         if (shapeId == null) return null;
         XElement? target = PageElement?.Descendants().FirstOrDefault(element =>
             (string?)element.Attribute(XNamespace.Xml + "id") == shapeId || (string?)element.Attribute(OdfNamespaces.Draw + "id") == shapeId);
-        if (target == null) throw new InvalidDataException("Connector target is missing: " + shapeId);
-        if (target.Name.LocalName is "connector" or "line") throw new NotSupportedException("Attachment to an unbounded shape is not projected.");
+        // A connector keeps the position its end was saved with, for targets and glue points this document does not describe.
+        if (target == null) return SavedCoordinate() ?? throw new InvalidDataException("Connector target is missing: " + shapeId);
+        if (target.Name.LocalName is "connector" or "line") return SavedCoordinate() ?? throw new NotSupportedException("Attachment to an unbounded shape is not projected.");
         string? glueId = (string?)Element.Attribute(OdfNamespaces.Draw + end + "-glue-point");
         XElement? glue = target.Elements(OdfNamespaces.Draw + "glue-point").FirstOrDefault(element => (string?)element.Attribute(OdfNamespaces.Draw + "id") == glueId);
         var shape = AttachmentShape(target);
@@ -149,8 +150,23 @@ public sealed partial class OdgShape {
         if (glue != null) position = new OdgGluePoint(shape, glue).Position;
         else if (glueId is "0" or "1" or "2" or "3") position = StandardGluePoints(shape).ElementAt(int.Parse(glueId, CultureInfo.InvariantCulture));
         else if (glueId == null) position = AutomaticGluePoint(shape, start);
-        else throw new NotSupportedException("Connector glue point is missing: " + glueId);
+        else if (EnhancedGluePoint(shape, glueId) is { } shapePoint) position = shapePoint;
+        else return SavedCoordinate() ?? throw new NotSupportedException("Connector glue point is missing: " + glueId);
         OfficePoint local = InversePageTransform().TransformPoint(position);
         return OdfLength.Points(name[0] == 'x' ? local.X : local.Y);
+
+        OdfLength? SavedCoordinate() => TryReadSavedEndpoint(start, out OfficePoint saved) ? OdfLength.Points(name[0] == 'x' ? saved.X : saved.Y) : null;
+    }
+
+    /// <summary>The glue points a custom shape defines itself follow the four standard ones.</summary>
+    private static OfficePoint? EnhancedGluePoint(OdgShape shape, string glueId) {
+        if (shape.ElementName != "custom-shape" || !int.TryParse(glueId, NumberStyles.None, CultureInfo.InvariantCulture, out int id) || id < 4) return null;
+        try {
+            OdfPointBounds bounds = shape.AttachmentBounds;
+            IReadOnlyList<OfficePoint> points = OdfEnhancedGeometry.Read(shape.Element, bounds.Width, bounds.Height).GluePoints;
+            return id - 4 < points.Count ? shape.PageTransform.TransformPoint(new OfficePoint(bounds.Left + points[id - 4].X, bounds.Top + points[id - 4].Y)) : null;
+        } catch (Exception exception) when (exception is FormatException or ArgumentException or NotSupportedException or InvalidDataException or OverflowException) {
+            return null;
+        }
     }
 }

@@ -590,6 +590,15 @@ namespace OfficeIMO.PowerPoint {
             return this;
         }
 
+        /// <summary>Gives the bullet or number a color of its own.</summary>
+        internal void SetBulletColor(global::OfficeIMO.OfficeColor color) {
+            OfficeXmlNode properties = EnsureProperties();
+            properties.RemoveChildren(OfficeXmlNamespaces.DrawingML, "buClr");
+            OfficeXmlNode bullet = properties.AddOrdered(OfficeXmlNamespaces.DrawingML, "buClr", ATextParagraphPropertiesView.Order);
+            bullet.Append(bullet.CreateElement(OfficeXmlNamespaces.DrawingML, "srgbClr")).SetAttribute("val", color.ToRgbHex().TrimStart('#'));
+            MarkEdited();
+        }
+
         /// <summary>
         /// Applies a character bullet to the paragraph.
         /// </summary>

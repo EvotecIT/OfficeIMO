@@ -3,11 +3,11 @@ namespace OfficeIMO.OpenDocument;
 /// <summary>A Draw shape backed by its original XML, including elements outside the editable profile.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed partial class OdgShape : OdfShape {
-    internal OdgShape(OdgDocument document, XElement element) : base(document, element) { }
+    internal OdgShape(OdfDocument document, XElement element) : base(document, element) { }
     /// <summary>Removes this shape, including group children. Connectors attached to it keep their current endpoints as free points.</summary>
     public override void Remove() {
         XElement parent = Element.Parent ?? throw new InvalidOperationException("The shape has already been removed.");
-        var shapes = new OdgShapes((OdgDocument)Document, parent);
+        var shapes = new OdgShapes(Document, parent);
         shapes.RemoveAt(shapes.IndexOf(Element));
     }
     /// <summary>Native element name, for example rect, ellipse, frame, line, or g.</summary>
@@ -15,7 +15,7 @@ public sealed partial class OdgShape : OdfShape {
     /// <summary>Whether this is a shape group.</summary>
     public bool IsGroup => Element.Name == OdfNamespaces.Draw + "g";
     /// <summary>Children of a group. Access on other shapes throws.</summary>
-    public OdgShapes Children => IsGroup ? new OdgShapes((OdgDocument)Document, Element) : throw new InvalidOperationException("Only a group has child shapes.");
+    public OdgShapes Children => IsGroup ? new OdgShapes(Document, Element) : throw new InvalidOperationException("Only a group has child shapes.");
     /// <summary>Whether the shape has an embedded or linked image.</summary>
     public bool IsImage => Element.Element(OdfNamespaces.Draw + "image") != null;
     /// <summary>Layer name. Layer definitions and visibility remain preserved in the document XML.</summary>

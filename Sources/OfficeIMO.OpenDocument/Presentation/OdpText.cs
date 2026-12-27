@@ -74,9 +74,9 @@ public sealed class OdpParagraph {
     internal OdfTextDecorationType? NativeLineThroughType { get => Resolve(style => style.NativeLineThroughType); set => EnsureStyle().NativeLineThroughType = value; }
     /// <summary>Whether the effective line-through uses a non-solid ODF decoration style.</summary>
     internal bool UsesNonSolidLineThroughStyle => Resolve(style => style.UsesNonSolidLineThroughStyle) == true;
-    internal OdfLength? FontSizeValue => Resolve(style => style.FontSizeValue);
+    internal OdfLength? FontSizeValue => ReadFontSize();
     /// <summary>Explicit or inherited font size.</summary>
-    public OfficeLength? FontSize { get => OdfLength.ToOfficeLength(Resolve(style => style.FontSizeValue)); set => EnsureStyle().FontSize = value; }
+    public OfficeLength? FontSize { get => OdfLength.ToOfficeLength(ReadFontSize()); set => EnsureStyle().FontSize = value; }
     /// <summary>Explicit or inherited baseline placement.</summary>
     public OfficeTextBaseline? Baseline { get => Resolve(style => style.Baseline); set => EnsureStyle().Baseline = value; }
     /// <summary>Explicit or inherited display-time case transformation.</summary>
@@ -138,12 +138,29 @@ public sealed class OdpParagraph {
     /// <summary>Materializes this paragraph and resolves its copy-on-write style for one formatting batch.</summary>
     internal OdfStyle EnsureStyle() => _presentation.Styles.EnsureAutomaticStyle(EnsureMaterialized(), OdfNamespaces.Text + "style-name", OdfStyleFamily.Paragraph, "ofPr", _presentation.GetPartPath(_element));
     private T? Resolve<T>(Func<OdfStyle, T?> selector) where T : struct {
-        OdfStyle? style = StyleName == null ? null : _presentation.Styles.FindInPart(OdfStyleFamily.Paragraph, StyleName, _presentation.GetPartPath(_element));
-        foreach (OdfStyle candidate in _presentation.Styles.ResolveWithDefault(style, OdfStyleFamily.Paragraph)) { T? value = selector(candidate); if (value.HasValue) return value; } return null;
+        foreach (OdfStyle candidate in Cascade()) { T? value = selector(candidate); if (value.HasValue) return value; } return null;
     }
     private string? ResolveReference(Func<OdfStyle, string?> selector) {
-        OdfStyle? style = StyleName == null ? null : _presentation.Styles.FindInPart(OdfStyleFamily.Paragraph, StyleName, _presentation.GetPartPath(_element));
-        foreach (OdfStyle candidate in _presentation.Styles.ResolveWithDefault(style, OdfStyleFamily.Paragraph)) { string? value = selector(candidate); if (value != null) return value; } return null;
+        foreach (OdfStyle candidate in Cascade()) { string? value = selector(candidate); if (value != null) return value; } return null;
+    }
+    /// <summary>The styles behind this paragraph, nearest first: its own, then those of its shape or table cell, then the defaults.</summary>
+    internal IEnumerable<OdfStyle> Cascade() {
+        string part = _presentation.GetPartPath(_element);
+        OdfStyle? style = StyleName == null ? null : _presentation.Styles.FindInPart(OdfStyleFamily.Paragraph, StyleName, part);
+        if (style != null) foreach (OdfStyle candidate in _presentation.Styles.Resolve(style)) yield return candidate;
+        XElement? owner = _element.Ancestors().FirstOrDefault(static element => element.Name == OdfNamespaces.Table + "table-cell" ||
+            element.Name.Namespace == OdfNamespaces.Draw && element.Name != OdfNamespaces.Draw + "text-box");
+        if (owner != null && owner.Name != OdfNamespaces.Draw + "page")
+            foreach (OdfStyle candidate in OdfTextStyleResolver.ResolveShape(_presentation.Styles, _element, owner, part)) yield return candidate;
+        if (_presentation.Styles.FindDefault(OdfStyleFamily.Paragraph) is { } paragraph) yield return paragraph;
+        if (_presentation.Styles.FindDefault(OdfStyleFamily.Graphic) is { } graphic) yield return graphic;
+    }
+    private OdfLength? ReadFontSize() {
+        OdfLength? size = Resolve(style => style.FontSizeValue);
+        if (size is not { } own || own.TryToPoints(out _)) return size;
+        // A percentage counts from the size of the next style that has one.
+        try { return OdfTextStyleResolver.ResolveFontSizeBasis(Cascade()) is { Points: { } points } basis ? OdfLength.Points(points * basis.Factor) : size; }
+        catch (Exception exception) when (exception is NotSupportedException or FormatException) { return size; }
     }
     private XElement EnsureMaterialized() {
         if (_materializeForEdit != null) { _element = _materializeForEdit(); _materializeForEdit = null; }

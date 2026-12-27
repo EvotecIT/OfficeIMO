@@ -6,7 +6,6 @@ public sealed partial class OdgShape {
     internal OfficeShape CreateDrawingGeometry(double width, double height) {
         if (double.IsNaN(width) || double.IsInfinity(width) || double.IsNaN(height) || double.IsInfinity(height) || width < 0 || height < 0)
             throw new InvalidDataException("Shape dimensions must be finite and nonnegative.");
-        if (ElementName == "custom-shape") return OdfEnhancedGeometry.Project(Element, width, height);
         if (HasLocalGeometry) {
             OdfViewBox box = ViewBox;
             IEnumerable<OfficePathCommand> commands;

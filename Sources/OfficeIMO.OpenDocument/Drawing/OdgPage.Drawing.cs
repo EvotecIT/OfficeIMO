@@ -60,11 +60,12 @@ public sealed partial class OdgPage {
                 }
                 double x, y, w, h;
                 OfficeShape? geometry = null;
+                OdfEnhancedGeometry? enhanced = null;
                 IReadOnlyList<OfficePathCommand>? linePath = null;
                 if (shape.ElementName is "line" or "connector") {
                     OdgShape routeShape = shape.IsConnector ? shape.WithProjectionBounds(fields.ProjectedFrameBounds) : shape;
                     if (shape.IsConnector && (shape.ConnectorKind != OdgConnectorKind.Line || shape.Element.Attribute(OdfNamespaces.Svg + "d") != null)) {
-                        IReadOnlyList<OfficePathCommand> path = routeShape.ConnectorRouteCommands;
+                        IReadOnlyList<OfficePathCommand> path = routeShape.ReadConnectorRoute(report, feature);
                         linePath = path;
                         var positions = OdgShape.ConnectorPathPoints(path).ToArray();
                         x = positions.Min(point => point.X); y = positions.Min(point => point.Y);
@@ -81,7 +82,7 @@ public sealed partial class OdgPage {
                 } else if (shape.ElementName == "custom-shape") {
                     OfficeRect bounds = shape.ReadDeclaredBounds();
                     x = bounds.Left.ToPoints(); y = bounds.Top.ToPoints(); w = bounds.Width.ToPoints(); h = bounds.Height.ToPoints();
-                    geometry = ProjectEnhancedGeometry(shape, w, h, report, feature);
+                    enhanced = ReadEnhancedGeometry(shape, w, h, report, feature);
                 } else if (shape.ElementName is "rect" or "ellipse" or "circle" || shape.HasLocalGeometry || shape.IsImage || shape.Element.Element(OdfNamespaces.Draw + "text-box") != null) {
                     OfficeRect bounds = shape.ReadDeclaredBounds();
                     x = bounds.Left.ToPoints(); y = bounds.Top.ToPoints(); w = bounds.Width.ToPoints(); h = bounds.Height.ToPoints();
@@ -99,18 +100,17 @@ public sealed partial class OdgPage {
                 }
                 var local = new OfficeDrawing(Math.Max(w, 0.001), Math.Max(h, 0.001));
                 CopyDrawingResources(drawing, local);
-                OfficeDrawing? preparedText = null;
-                if (fields.PreparedTextFrames.TryGetValue(shape.Element, out TextFrameProjection textProjection)) {
-                    preparedText = textProjection.Drawing;
-                    w = textProjection.Width; h = textProjection.Height;
-                    local = new OfficeDrawing(preparedText.Width, preparedText.Height);
-                    CopyDrawingResources(preparedText, local);
+                if (fields.PreparedTextFrames.TryGetValue(shape.Element, out TextFrameProjection text)) {
+                    w = text.Width; h = text.Height; x += text.FrameLeft; y += text.FrameTop;
+                    local = new OfficeDrawing(Math.Max(w, 0.001), Math.Max(h, 0.001));
+                    CopyDrawingResources(drawing, local);
                     // A zero-area ordinary frame has no rectangle paint. Keep the
                     // semantic size for clipping without inventing a tiny shape or
                     // weakening the shared positioned-shape size contract.
                     geometry = w == 0D || h == 0D ? null : shape.CreateDrawingGeometry(w, h);
                 }
                 bool imageProjected = false;
+                OfficePoint corner = default;
                 ReportUnselectedFrameText(shape, report, feature);
                 if (shape.IsImage) {
                     byte[]? data = shape.ToBytes();
@@ -126,14 +126,41 @@ public sealed partial class OdgPage {
                             imageProjected = true;
                         }
                     }
-                } else if (geometry != null) {
-                    ApplyPaint(shape, geometry!, report, transform);
-                    if (shape.ElementName == "custom-shape") geometry.FillRule = OfficeFillRule.EvenOdd;
-                    if (shape.ElementName is "line" or "connector") geometry!.FillColor = null;
-                    if (!ProjectStrokeContours(shape, geometry!, local, report)) local.AddShape(geometry!, 0, 0);
+                } else if (enhanced != null || geometry != null) {
+                    List<ShapePart> parts = enhanced != null ? CreateShapeParts(enhanced, w, h) : new List<ShapePart> { new(geometry!) };
+                    corner = FitShapeCanvas(parts);
+                    if (parts.Count > 0 && parts[0].Geometry.Kind == OfficeShapeKind.Path && (parts[0].Geometry.Width > local.Width || parts[0].Geometry.Height > local.Height)) {
+                        local = new OfficeDrawing(parts[0].Geometry.Width, parts[0].Geometry.Height);
+                        CopyDrawingResources(drawing, local);
+                    }
+                    PaintShapeParts(shape, parts, local, report, transform);
+                    geometry = parts.Select(part => part.Geometry).FirstOrDefault(part => part.StrokeColor.HasValue) ?? parts.FirstOrDefault()?.Geometry;
                 }
-                if (preparedText != null) local.AddDrawing(preparedText, 0, 0);
-                else if (shape.ElementName is not ("line" or "connector")) ProjectText(shape, local, report, w, h, fields, cancellationToken: cancellationToken, layoutMetrics: layoutMetrics);
+                if (text.Drawing == null && shape.ElementName is not ("line" or "connector")) {
+                    var area = enhanced?.TextArea ?? (0D, 0D, w, h);
+                    var canvas = new OfficeDrawing(Math.Max(area.Item3, 0.001), Math.Max(area.Item4, 0.001));
+                    CopyDrawingResources(drawing, canvas);
+                    text = ProjectText(shape, canvas, report, area.Item3, area.Item4, fields, cancellationToken: cancellationToken, layoutMetrics: layoutMetrics)
+                        .Move(area.Item1, area.Item2);
+                }
+                if (text.Drawing is { Elements.Count: > 0 } caption) {
+                    // Text can be larger than its shape. It overflows the edges its alignment leaves free.
+                    double captionLeft = text.Left - text.FrameLeft - corner.X, captionTop = text.Top - text.FrameTop - corner.Y;
+                    double left = Math.Min(0D, captionLeft), top = Math.Min(0D, captionTop);
+                    double right = Math.Max(local.Width, captionLeft + caption.Width), bottom = Math.Max(local.Height, captionTop + caption.Height);
+                    if (left < 0D || top < 0D || right > local.Width || bottom > local.Height) {
+                        // Placed content must fit after rounding too.
+                        var larger = new OfficeDrawing(Math.Max(right - left, Math.Max(-left + local.Width, captionLeft - left + caption.Width)),
+                            Math.Max(bottom - top, Math.Max(-top + local.Height, captionTop - top + caption.Height)));
+                        CopyDrawingResources(drawing, larger);
+                        larger.AddDrawing(local, -left, -top);
+                        local = larger;
+                        corner = new OfficePoint(corner.X + left, corner.Y + top);
+                        captionLeft -= left; captionTop -= top;
+                    }
+                    local.AddDrawing(caption, captionLeft, captionTop);
+                }
+                x += corner.X; y += corner.Y;
                 if (geometry != null && (transform != OfficeTransform.Identity || x < 0 || y < 0 || x + local.Width > drawing.Width || y + local.Height > drawing.Height)) {
                     local = ExpandStrokeCanvas(local, geometry, out double left, out double top);
                     x -= left; y -= top;
@@ -149,7 +176,7 @@ public sealed partial class OdgPage {
             }
         }
     }
-    private static void ApplyPaint(OdgShape source, OfficeShape target, OdfConversionReport report, OfficeTransform transform) {
+    private static void ApplyPaint(OdgShape source, OfficeShape target, OdfConversionReport report, OfficeTransform transform, bool fillsOpenPaths = false) {
         target.FillColor = ToColor(source.FillColor); target.StrokeColor = ToColor(source.StrokeColor); target.StrokeWidth = source.StrokeWidth?.ToPoints() ?? 1;
         target.FillOpacity = ReadFillOpacity(source, report); target.StrokeOpacity = source.StrokeOpacity;
         if (target.StrokeColor.HasValue && target.StrokeWidth == 0) {
@@ -157,9 +184,13 @@ public sealed partial class OdgPage {
             report.Add("hairline-stroke", OdfConversionMappingStatus.Approximated, message: "A device-dependent zero-width stroke is projected as a 0.25 point line.");
         }
         target.FillRule = source.FillRule;
-        ApplyGradientFill(source, target, report, transform);
+        ApplyGradientFill(source, target, report, transform, fillsOpenPaths);
         if (target.StrokeColor.HasValue) {
-            OdfStrokeDashPattern? dash = source.ResolveStrokeDash();
+            OdfStrokeDashPattern? dash = null;
+            try { dash = source.ResolveStrokeDash(); }
+            catch (Exception exception) when (exception is ArgumentException or InvalidDataException) {
+                report.Add("shape:" + source.Name + ":stroke-dash", OdfConversionMappingStatus.Approximated, message: "The line is drawn without dashes. " + exception.Message);
+            }
             target.StrokeLineCap = source.StrokeLineCap ?? (dash?.RoundCaps == true ? OfficeStrokeLineCap.Round : OfficeStrokeLineCap.Butt);
             target.StrokeLineJoin = source.StrokeLineJoin ?? OfficeStrokeLineJoin.Round;
             if (dash != null) target.StrokeDashArray(dash.Resolve(target.StrokeWidth));

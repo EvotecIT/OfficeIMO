@@ -91,6 +91,7 @@ public sealed partial class OdgPage {
     private OfficeImagePlacement BackgroundArea(OfficeDrawing drawing, string size) {
         if (size == "full") return new OfficeImagePlacement(0, 0, drawing.Width, drawing.Height);
         if (size != "border") throw new NotSupportedException("Unknown background-size declaration.");
+        if (!HasLayout) return new OfficeImagePlacement(0, 0, drawing.Width, drawing.Height);
         XElement properties = LayoutProperties;
         double left = Margin("left"), right = Margin("right"), top = Margin("top"), bottom = Margin("bottom");
         double width = drawing.Width - left - right, height = drawing.Height - top - bottom;

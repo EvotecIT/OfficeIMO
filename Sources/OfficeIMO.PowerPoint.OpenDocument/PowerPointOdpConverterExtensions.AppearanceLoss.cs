@@ -164,26 +164,34 @@ public static partial class PowerPointOdpConverterExtensions {
         source.Slides.Count(slide => slide.Element.Attribute(OdfNamespaces.Draw + "nav-order") != null);
 
     private static bool HasUnmappedOdpShapeAppearance(OdpDocument source, OdpShape shape) {
-        if (shape.Element.Attribute(OdfNamespaces.Presentation + "style-name") != null ||
-            HasUnmappedOdpDirectShapeGeometry(shape)) return true;
+        if (HasUnmappedOdpDirectShapeGeometry(shape)) return true;
+        if (OdgPage.ReadDrawnShape(source, shape.Element) is { HasLosses: true }) return true;
         string? styleName = (string?)shape.Element.Attribute(OdfNamespaces.Draw + "style-name");
-        XElement? properties = EffectiveOdfStyleProperties(source, OdfStyleFamily.Graphic, styleName,
-            OdfNamespaces.Style + "graphic-properties");
+        XElement? properties = styleName == null && (string?)shape.Element.Attribute(OdfNamespaces.Presentation + "style-name") is { } presentation
+            ? EffectiveOdfStyleProperties(source, OdfStyleFamily.Presentation, presentation, OdfNamespaces.Style + "graphic-properties")
+            : EffectiveOdfStyleProperties(source, OdfStyleFamily.Graphic, styleName, OdfNamespaces.Style + "graphic-properties");
         if (properties == null) return false;
         string? fill = (string?)properties.Attribute(OdfNamespaces.Draw + "fill");
         string? stroke = (string?)properties.Attribute(OdfNamespaces.Draw + "stroke");
-        if (fill is not (null or "solid" or "none") || stroke is not (null or "solid" or "none")) return true;
+        if (fill is not (null or "solid" or "none" or "gradient" or "bitmap") || stroke is not (null or "solid" or "none" or "dash")) return true;
         if (fill == "solid" && !OdfColor.TryParse((string?)properties.Attribute(OdfNamespaces.Draw + "fill-color"), out _)) return true;
         if (stroke == "solid" && !OdfColor.TryParse((string?)properties.Attribute(OdfNamespaces.Svg + "stroke-color"), out _)) return true;
         // Image clips, including malformed imported values, are handled by the crop mapper.
         bool mappedImageClip = shape is OdpImage;
-        return properties.HasElements || properties.Attributes().Any(attribute =>
-            attribute.Name != OdfNamespaces.Draw + "fill" && attribute.Name != OdfNamespaces.Draw + "fill-color" &&
-            attribute.Name != OdfNamespaces.Draw + "stroke" && attribute.Name != OdfNamespaces.Svg + "stroke-color" &&
-            attribute.Name != OdfNamespaces.Svg + "stroke-width" &&
-            !(shape is OdpTextBox && IsMappedOdpTextPlacement(attribute)) &&
+        // The list styles of a placeholder are read with its paragraphs.
+        return properties.Elements().Any(static element => element.Name != OdfNamespaces.Text + "list-style") || properties.Attributes().Any(attribute =>
+            !IsMappedOdpGraphicProperty(attribute) && !IsMappedOdpTextPlacement(attribute) &&
             (attribute.Name != OdfNamespaces.Fo + "clip" || !mappedImageClip));
     }
+
+    private static bool IsMappedOdpGraphicProperty(XAttribute attribute) =>
+        attribute.Name.Namespace == OdfNamespaces.Draw && attribute.Name.LocalName is "fill" or "fill-color" or "fill-gradient-name" or "fill-image-name" or "gradient-step-count" or "opacity" or
+            "stroke" or "stroke-dash" or "stroke-linejoin" or "marker-start" or "marker-end" or "marker-start-width" or "marker-end-width" or "marker-start-center" or "marker-end-center" or
+            "auto-grow-height" or "auto-grow-width" or "fit-to-size" ||
+        attribute.Name.Namespace == OdfNamespaces.Draw && attribute.Name.LocalName is "shadow" or "textarea-horizontal-align" && attribute.Value is "hidden" or "justify" ||
+        attribute.Name.Namespace == OdfNamespaces.Svg && attribute.Name.LocalName is "stroke-color" or "stroke-width" or "stroke-opacity" or "stroke-linecap" or "fill-rule" ||
+        attribute.Name.Namespace == OdfNamespaces.Style && attribute.Name.LocalName is "repeat" or "shrink-to-fit" ||
+        attribute.Name.Namespace == OdfNamespaces.Fo && attribute.Name.LocalName is "wrap-option" or "min-height" or "min-width";
 
     private static bool HasUnmappedOdpDirectShapeGeometry(OdpShape shape) {
         if (shape.Element.Descendants(OdfNamespaces.Draw + "glue-point").Any()) return true;
