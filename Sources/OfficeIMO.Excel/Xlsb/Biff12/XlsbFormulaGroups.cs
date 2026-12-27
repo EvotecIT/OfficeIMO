@@ -78,6 +78,14 @@ internal sealed class XlsbFormulaGroup {
         if (arrays.Any(group => arrayIndex.Intersect(group.Range.FirstRow, group.Range.FirstColumn, group.Range.LastRow, group.Range.LastColumn).Skip(1).Any()))
             throw new InvalidDataException("The XLSB array formula ranges overlap.");
         var index = CreateRangeIndex(groups);
+        // Shared ranges may have exceptions, but a sheet cannot afford an unbounded number of
+        // repeated visits to the same cells when retaining those ranges on save.
+        long remainingIntersections = 1_000_000;
+        foreach (XlsbFormulaGroup group in groups) {
+            var range = group.Range;
+            foreach (var _ in index.Intersect(range.FirstRow, range.FirstColumn, range.LastRow, range.LastColumn))
+                if (--remainingIntersections < 0) throw new InvalidDataException("Too many overlapping XLSB formula groups.");
+        }
         foreach (var cell in formulas) {
             XlsbFormulaGroup? group = FindOwner(index, cell.Row, cell.Column, cell.Payload);
             if (group != null) group.SourceMemberCount++;
