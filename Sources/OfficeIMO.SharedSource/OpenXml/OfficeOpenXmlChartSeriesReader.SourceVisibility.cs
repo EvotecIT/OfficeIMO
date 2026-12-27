@@ -4,37 +4,6 @@ using static OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWorkbookSecurity;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartSeriesReader {
-        /// <summary>The cached points a visible-cells-only chart plots, by data source (c:val, c:cat, c:xVal, c:yVal,
-        /// c:bubbleSize, and the c:plus and c:minus amounts of custom error bars).</summary>
-        internal sealed class SourceVisibility {
-            private readonly Dictionary<OfficeXmlNode, int[]> _visible;
-
-            internal SourceVisibility(Dictionary<OfficeXmlNode, int[]> visible) => _visible = visible;
-
-            /// <summary>Keeps the cached points whose source cells are visible, closing the gaps as Office does.</summary>
-            internal static IReadOnlyList<T> Select<T>(SourceVisibility? visibility, OfficeXmlNode source, IReadOnlyList<T> values) {
-                if (visibility == null || source.IsNone || !visibility._visible.TryGetValue(source, out int[]? offsets)) return values;
-                var visible = new List<T>(offsets.Length);
-                foreach (int offset in offsets) {
-                    if (offset < values.Count) visible.Add(values[offset]);
-                }
-                return visible;
-            }
-
-            /// <summary>The positions of a source's drawn points in its cache, or null when all of them are drawn.</summary>
-            internal static int[]? VisibleOffsets(SourceVisibility? visibility, OfficeXmlNode source) =>
-                visibility != null && !source.IsNone && visibility._visible.TryGetValue(source, out int[]? offsets) ? offsets : null;
-
-            /// <summary>Reads the number formats of the visible points; null when nothing is hidden.</summary>
-            internal static OfficeOpenXmlChartSourceFormats.CellReader? Formats(SourceVisibility? visibility) => visibility == null ? null
-                : new OfficeOpenXmlChartSourceFormats.CellReader(
-                    source => visibility._visible.TryGetValue(source, out int[]? offsets) ? OfficeOpenXmlChartSourceFormats.Read(source)?.Select(offsets) : null,
-                    source => visibility._visible.TryGetValue(source, out int[]? offsets) && offsets.Length == 0);
-
-            internal static bool Filters(SourceVisibility? visibility, OfficeXmlNode source) =>
-                visibility != null && !source.IsNone && visibility._visible.ContainsKey(source);
-        }
-
         /// <summary>Resolves which cached points a chart plots when it shows visible cells only. A chart that
         /// shows hidden cells, has no workbook source or has nothing hidden in its ranges plots its caches as written
         /// and returns a null <paramref name="visibility"/>.</summary>

@@ -15,6 +15,7 @@
 | 70-74 | Texts that need several lines |
 | 75 | Display units |
 | 77-78 | Scatter charts with X and Y values |
+| 79-82 | Typed text and fields in labels that show no other part |
 
 Microsoft PowerPoint 16.118 on macOS 27.2 exported the PDF reference. Its number separators follow the system's
 region (`2,000`). It shows that:
@@ -28,13 +29,15 @@ region (`2,000`). It shows that:
   `General` included, applies to X, Y and size alike.
 - `General` shows ten digits at most.
 - Y is divided by the display unit of its axis. X and size are not.
+- A legend key is a small bubble before the text.
+- A label of a single point or series has its own content, text, position and offset. The offset is a part of the chart's
+  width and height, counted from where the label would stand.
+- Typed text is shown even when the label turns all its parts off.
 - Points without a bubble have no label. Labels change neither the axes nor the size of the bubbles.
 
 Not drawn that way yet:
 
-- A legend key is left out of the label with a warning (charts 7 and 12).
-- Labels that differ between series or points are drawn alike with a warning, and refused in strict mode
-  (charts 56-59, 61 and 64).
+- Labels with fields or with text from cells are drawn with a warning, and refused in strict mode (chart 80).
 
 Run `python3 Sources/OfficeIMO.TestAssets/Documents/Charts/BubbleLabels/generate.py` from the repository root to
 recreate the presentation. To refresh the reference, open it in PowerPoint and export it as PDF.
