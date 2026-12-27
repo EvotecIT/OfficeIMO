@@ -413,28 +413,37 @@ internal static partial class TableDetector {
 
     /// <summary>
     /// A line of text that runs over a divider other rows have and this one does not stays in the cell it starts in,
-    /// also when the producer wrote it in several runs.
+    /// also when the producer wrote it in several runs. Runs that both keep to their columns are values of their own.
     /// </summary>
     private static void JoinTextAcrossUndrawnDividers(List<PdfTextSpan>?[] cells, double[] x, int rowCount,
         List<PdfTableRuling> verticals, PdfUnderstandingPageContext context) {
         int columnCount = x.Length - 1;
-        var rowRuns = new List<(PdfTextSpan Run, int Column)>();
+        var rowRuns = new List<(PdfTextSpan Run, int Column, int Line)>();
         for (int row = 0; row < rowCount; row++) {
             rowRuns.Clear();
             for (int column = 0; column < columnCount; column++) {
-                foreach (PdfTextSpan run in cells[row * columnCount + column] ?? Enumerable.Empty<PdfTextSpan>()) rowRuns.Add((run, column));
+                foreach (PdfTextSpan run in cells[row * columnCount + column] ?? Enumerable.Empty<PdfTextSpan>()) rowRuns.Add((run, column, 0));
             }
             if (rowRuns.Count < 2) continue;
             context.ConsumeWork(rowRuns.Count);
-            rowRuns.Sort(static (left, right) => {
-                int baseline = right.Run.Y.CompareTo(left.Run.Y);
-                return baseline != 0 ? baseline : left.Run.X.CompareTo(right.Run.X);
-            });
+            // Runs of one line can differ a little in height, so lines are found before their runs are ordered.
+            rowRuns.Sort(static (left, right) => right.Run.Y.CompareTo(left.Run.Y));
+            double lineY = rowRuns[0].Run.Y;
+            for (int index = 1, line = 0; index < rowRuns.Count; index++) {
+                (PdfTextSpan run, int column, _) = rowRuns[index];
+                if (lineY - run.Y > 0.5D) {
+                    line++;
+                    lineY = run.Y;
+                }
+                rowRuns[index] = (run, column, line);
+            }
+            rowRuns.Sort(static (left, right) => left.Line != right.Line ? left.Line.CompareTo(right.Line) : left.Run.X.CompareTo(right.Run.X));
             for (int index = 1; index < rowRuns.Count; index++) {
-                (PdfTextSpan previous, int target) = rowRuns[index - 1];
-                (PdfTextSpan run, int column) = rowRuns[index];
-                if (column <= target || Math.Abs(previous.Y - run.Y) > 0.5D ||
-                    VisibleExtent(run, x).Start - GetVisibleEnd(previous, x) > run.FontSize * 0.5D) continue;
+                (PdfTextSpan previous, int target, int previousLine) = rowRuns[index - 1];
+                (PdfTextSpan run, int column, int line) = rowRuns[index];
+                if (column <= target || line != previousLine) continue;
+                double previousEnd = GetVisibleEnd(previous, x);
+                if (previousEnd <= x[column] + LatticeAxisTolerance || VisibleExtent(run, x).Start - previousEnd > run.FontSize * 0.5D) continue;
                 double middle = run.Y + Math.Max(0D, run.FontSize) * 0.3D;
                 context.ConsumeWork(verticals.Count);
                 if (verticals.Any(divider => divider.Left > x[target] + LatticeMinimumCellSize && divider.Left <= x[column] + LatticeMinimumCellSize &&
@@ -443,7 +452,7 @@ internal static partial class TableDetector {
                 source.Remove(run);
                 if (source.Count == 0) cells[row * columnCount + column] = null;
                 cells[row * columnCount + target]!.Add(run);
-                rowRuns[index] = (run, target);
+                rowRuns[index] = (run, target, line);
             }
         }
     }

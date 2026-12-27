@@ -75,8 +75,11 @@ public partial class PdfUnderstandingPipelineTests {
     [InlineData("one", "two", 1.6D, "one two")]
     [InlineData("one", "two", 0.5D, "onetwo")]
     [InlineData("2019", "\u5E74\u5EA6", 1.6D, "2019\u5E74\u5EA6")]
+    [InlineData("\uD840\uDC00", ",", 1.6D, "\uD840\uDC00,")]
     public void NarrowWordGapSeparatesWords(string left, string right, double gap, string expected) {
-        Assert.Equal(expected, ReadSpans(new PdfTextSpan(left, "F1", 12, 50, 700, 20), new PdfTextSpan(right, "F1", 12, 70 + gap, 700, 20)));
+        PdfTextSpan[] spans = { new PdfTextSpan(left, "F1", 12, 50, 700, 20), new PdfTextSpan(right, "F1", 12, 70 + gap, 700, 20) };
+        Assert.Equal(expected, ReadSpans(spans));
+        Assert.Equal(expected, Assert.Single(TextLayoutEngine.BuildLines(spans.ToList(), new TextLayoutEngine.Options())).Text);
     }
 
     [Fact]
@@ -108,17 +111,20 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Equal(string.Join(" ", left.Concat(right)), Normalize(PdfDocument.Load(ContentPdf(content, page: "/Rotate 90")).Read().Text));
     }
 
-    [Fact]
-    public void TextAcrossADividerThatIsNotDrawnInItsRowStaysTogether() {
+    [Theory]
+    [InlineData(710, "Yearly results of all", 156, "the regions", "Yearly results of all the regions")]
+    [InlineData(710.2, "Yearly results of all", 156, "the regions", "Yearly results of all the regions")]
+    [InlineData(710, "Results for one yr", 151, "Regions", "Results for one yr")]
+    public void OnlyTextThatRunsOverAnUndrawnDividerStaysTogether(double rightY, string left, double rightX, string right, string expected) {
         // The heading row has no inner lines, but its second run starts past the divider of the rows below it.
         string rules = "50 640 m 350 640 l 50 670 m 350 670 l 50 700 m 350 700 l 50 730 m 350 730 l 50 640 m 50 730 l 350 640 m 350 730 l " +
             "150 640 m 150 700 l 250 640 m 250 700 l S\n";
-        string text = "BT /F1 11 Tf 1 0 0 1 60 710 Tm (Yearly results of all) Tj 1 0 0 1 156 710 Tm (the regions) Tj " +
+        string text = FormattableString.Invariant($"BT /F1 11 Tf 1 0 0 1 60 710 Tm ({left}) Tj 1 0 0 1 {rightX} {rightY} Tm ({right}) Tj ") +
             "1 0 0 1 60 680 Tm (North) Tj 1 0 0 1 160 680 Tm (12) Tj 1 0 0 1 260 680 Tm (15) Tj " +
             "1 0 0 1 60 650 Tm (South) Tj 1 0 0 1 160 650 Tm (22) Tj 1 0 0 1 260 650 Tm (25) Tj ET";
 
         PdfLogicalTable table = Assert.Single(Assert.Single(PdfDocument.Load(ContentPdf(rules + text)).Read().Pages).Tables);
 
-        Assert.Contains(table.Rows, row => row.Any(cell => cell == "Yearly results of all the regions"));
+        Assert.Contains(table.Rows, row => row.Any(cell => cell == expected));
     }
 }

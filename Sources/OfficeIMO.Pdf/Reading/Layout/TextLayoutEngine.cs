@@ -460,6 +460,7 @@ internal static partial class TextLayoutEngine {
                 double emThreshold = (options?.GapSpaceThresholdEm ?? 0.25) * s.FontSize;
                 double threshold = Math.Max(emThreshold, glyphThreshold);
                 bool isLeader = IsLeaderRun(s.Text);
+                double spaceEm = TouchesEastAsianText(prev.Text, s.Text) ? MaximumSpaceEm : minimumSpaceEm;
                 // Tight word-join rule: letters adjacent use stricter threshold (slightly more permissive)
                 if (!explicitBoundarySpace && IsWordJoin(prev.Text, s.Text)) {
                     // be less aggressive: add space whenever gap exceeds ~0.65x glyph-advance or 0.30em
@@ -470,10 +471,10 @@ internal static partial class TextLayoutEngine {
                         bool bothAlphaLong = AllWordish(prev.Text) && AllWordish(s.Text) &&
                             PdfUnicodeScalarAnalysis.CountScalars(prev.Text) >= 2 &&
                             PdfUnicodeScalarAnalysis.CountScalars(s.Text) >= 2;
-                        if ((bothAlphaLong || ShouldRespectVisibleGap(prev.Text, s.Text)) && IsVisibleWordGap(gap, s.FontSize, minimumSpaceEm) && (text.Length > 0 && text[text.Length - 1] != ' ')) text.Append(' ');
+                        if ((bothAlphaLong || ShouldRespectVisibleGap(prev.Text, s.Text)) && IsVisibleWordGap(gap, s.FontSize, spaceEm) && (text.Length > 0 && text[text.Length - 1] != ' ')) text.Append(' ');
                     }
                 } else if (!explicitBoundarySpace && !isLeader) {
-                    if (gap <= threshold && !JoinsSignToFigure(prev.Text, s.Text) && IsVisibleWordGap(gap, Math.Min(prev.FontSize, s.FontSize), TouchesEastAsianText(prev.Text, s.Text) ? MaximumSpaceEm : minimumSpaceEm) && text.Length > 0 && text[text.Length - 1] != ' ') {
+                    if (gap <= threshold && !JoinsSignToFigure(prev.Text, s.Text) && IsVisibleWordGap(gap, Math.Min(prev.FontSize, s.FontSize), spaceEm) && text.Length > 0 && text[text.Length - 1] != ' ') {
                         text.Append(' ');
                     }
                     if (gap > threshold) text.Append(' ');
@@ -672,7 +673,7 @@ internal static partial class TextLayoutEngine {
 
     // Chinese and Japanese typesetting puts a small gap beside figures and Latin letters that is not a space.
     internal static bool TouchesEastAsianText(string left, string right) =>
-        left.Length > 0 && PdfWriter.IsEastAsianText(left[left.Length - 1]) || right.Length > 0 && PdfWriter.IsEastAsianText(right[0]);
+        left.Length > 0 && PdfWriter.IsEastAsianText(left[left.Length - (left.Length > 1 && char.IsLowSurrogate(left[left.Length - 1]) ? 2 : 1)]) || right.Length > 0 && PdfWriter.IsEastAsianText(right[0]);
 
     // Tight typesetting narrows a space to about an eighth of an em. Only letter-spaced text, whose pieces are single
     // characters with a gap between nearly all of them, needs more than that before a gap separates two words.
