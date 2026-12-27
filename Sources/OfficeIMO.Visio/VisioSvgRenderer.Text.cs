@@ -58,7 +58,7 @@ namespace OfficeIMO.Visio {
             OfficeTextVerticalAlignment verticalAlignment = VisioDrawingTextAlignment.ToOfficeTextVerticalAlignment(style?.VerticalAlignment);
             OfficeTextBaseline baseline = style?.Baseline ?? OfficeTextBaseline.Normal;
             double baselineScale = baseline == OfficeTextBaseline.Normal ? 1D : 0.65D;
-            OfficeTextBlockRenderPlan plan = OfficeTextBlockRenderPlan.CreateFittedFromCenter(
+            OfficeTextBlockRenderPlan plan = VisioRichTextLayout.CreatePlan(
                 text,
                 fontSize,
                 x,
@@ -68,9 +68,7 @@ namespace OfficeIMO.Visio {
                 (candidate, candidateFontSize) => MeasureSvgTextWidth(textMeasurer, candidate, candidateFontSize * baselineScale, fontFamily, fontStyle),
                 alignment,
                 verticalAlignment,
-                lineHeightFactor: 1.2D * baselineScale,
-                minimumFontSize: 5D);
-            fontSize = plan.Layout.FontSize;
+                lineHeightFactor: 1.2D * baselineScale);
             double renderedFontSize = fontSize * baselineScale;
 
             Color? backgroundColor = ResolveTextBackground(style);
@@ -99,31 +97,26 @@ namespace OfficeIMO.Visio {
                 baseline: baseline);
         }
 
-        private static void WriteArrow(
-            XmlWriter writer,
-            VisioPage page,
-            (double X, double Y) tip,
-            (double X, double Y) from,
-            VisioRenderProjection projection,
-            Color color,
-            double strokeWidth,
-            string position) {
-            (double tipX, double tipY) = ToSvg(page, tip.X, tip.Y, projection);
-            (double fromX, double fromY) = ToSvg(page, from.X, from.Y, projection);
-            if (!OfficeGeometry.TryCreateArrowheadPoints(
-                    new OfficePoint(tipX, tipY),
-                    new OfficePoint(fromX, fromY),
-                    strokeWidth,
-                    out OfficePoint[] arrow)) {
-                return;
-            }
-
+        private static void WriteArrow(XmlWriter writer, VisioArrowOutline arrow, Color color, VisioRenderProjection projection,
+            Func<(double X, double Y), OfficePoint> map) {
             writer.WriteStartElement("path", SvgNamespace);
-            writer.WriteAttributeString("data-officeimo-connector-arrow", position);
-            writer.WriteAttributeString("d", OfficeSvgFormatting.FormatMoveLinePathData(arrow, closePath: true));
-            OfficeSvgFormatting.WriteColorAttribute(writer, "fill", color);
-            writer.WriteAttributeString("stroke", "none");
+            writer.WriteAttributeString("data-officeimo-connector-arrow", arrow.AtStart ? "start" : "end");
+            writer.WriteAttributeString("d", FormatPath(arrow.Path, map));
+            if (arrow.Filled) OfficeSvgFormatting.WriteColorAttribute(writer, "fill", color);
+            else writer.WriteAttributeString("fill", "none");
+            if (arrow.Filled) writer.WriteAttributeString("stroke", "none");
+            else {
+                OfficeSvgFormatting.WriteColorAttribute(writer, "stroke", color);
+                writer.WriteNumberAttribute("stroke-width", Math.Max(arrow.StrokeWidth * projection.GeometryDensity, VisioLineRendering.HairlineWidth));
+                writer.WriteStrokeLineCapAttribute(OfficeStrokeLineCap.Round);
+                writer.WriteStrokeLineJoinAttribute(OfficeStrokeLineJoin.Round);
+            }
             writer.WriteEndElement();
+        }
+
+        private static void WriteDashes(XmlWriter writer, int linePattern, double strokeWidth, bool roundCaps) {
+            if (VisioLineRendering.GetDashes(linePattern, strokeWidth, roundCaps) is { } dashes)
+                writer.WriteStrokeDashArrayAttribute(string.Join(" ", dashes.Select(Format)));
         }
 
         private static double MeasureSvgTextWidth(OfficeTextMeasurer measurer, string? text, double fontSize, string fontFamily, OfficeFontStyle fontStyle) =>

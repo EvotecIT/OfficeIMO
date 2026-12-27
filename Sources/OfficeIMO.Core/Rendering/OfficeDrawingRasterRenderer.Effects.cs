@@ -33,12 +33,15 @@ internal static partial class OfficeDrawingRasterRenderer {
             throw OfficeImageRasterLimit.Exceeded(layerScale, long.MaxValue, maximumRasterPixels,
                 OfficeRasterImageEncoder.GetMaximumDimension(OfficeImageExportFormat.Png));
         }
+        (double X, double Y) maskOffset = (layerPlan.Left, 0D);
         bool bounded = TryBoundPostCompositionLayer(canvas, effectGroup, ref layerPlan, ref pixelTransform,
-            width, height, out int boundedWidth, out int boundedHeight) ||
-            TryBoundBlendedShapeLayer(effectGroup, canvas, ref layerPlan, ref pixelTransform,
-                width, height, cancellationToken, out boundedWidth, out boundedHeight) ||
-            TryResolveFilledPrimitiveEffectPixelBounds(canvas, effectGroup, layerPlan, pixelTransform,
+            width, height, out int boundedWidth, out int boundedHeight);
+        if (!bounded) {
+            if (!BoundLayerToPaint(effectGroup, canvas, ref layerPlan, ref pixelTransform, width, height,
+                cancellationToken, ref maskOffset, ref boundedWidth, ref boundedHeight)) return;
+            bounded = boundedWidth > 0 || TryResolveFilledPrimitiveEffectPixelBounds(canvas, effectGroup, layerPlan, pixelTransform,
                 width, height, cancellationToken, out boundedWidth, out boundedHeight);
+        }
         if (bounded) { width = boundedWidth; height = boundedHeight; }
         canvas.ChargeIntermediateSurfacePixels((long)width * (long)height, maximumRasterPixels);
         OfficeRasterExportPlan? allocationPlan = bounded
@@ -51,7 +54,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             layer = ApplySoftMask(
                 layer,
                 effectGroup.SoftMask,
-                layerPlan.Left,
+                maskOffset,
                 canvas.Fonts,
                 scaleX, scaleY,
                 imageCodec,
@@ -331,7 +334,7 @@ internal static partial class OfficeDrawingRasterRenderer {
     private static OfficeRasterImage ApplySoftMask(
         OfficeRasterImage source,
         OfficeDrawingSoftMask softMask,
-        double sourceLeft,
+        (double X, double Y) sourceOffset,
         OfficeFontFaceCollection? fonts,
         double scaleX, double scaleY,
         IOfficeRasterImageCodec? imageCodec,
@@ -352,7 +355,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             OfficeClipPath.Rectangle(softMask.InnerDrawing.Width, softMask.InnerDrawing.Height));
         clippedMask.TextShapingProvider = softMask.InnerDrawing.TextShapingProvider;
         clippedMask.TextShapingLanguage = softMask.InnerDrawing.TextShapingLanguage;
-        maskScene.AddEffectDrawing(clippedMask, softMask.Transform.Then(OfficeTransform.Translate(-sourceLeft, 0D)));
+        maskScene.AddEffectDrawing(clippedMask, softMask.Transform.Then(OfficeTransform.Translate(-sourceOffset.X, -sourceOffset.Y)));
         // The source already fixes the mask dimensions. Reuse that exact grid
         // rather than rounding a fractional density into an extra row or column.
         OfficeRasterExportPlan maskPlan = OfficeRasterExportPlanner.Resolve(source.Width, source.Height,
@@ -388,6 +391,8 @@ internal static partial class OfficeDrawingRasterRenderer {
         }
         source.ReleaseTransientPixels();
         mask.ReleaseTransientPixels();
+        // These two surfaces are gone and no larger than the layer, whose charge stays; what the mask painted stays charged too.
+        transformedTextBudget.ReleaseIntermediateSurfacePixels(surfacePixels * 2L);
         return result;
     }
 

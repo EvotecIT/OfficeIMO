@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Core",
+    "PSWriteOffice"
+  ],
+  "description": "More existing PDFs render: fonts without a Unicode mapping are drawn through their character map, characters that nothing describes are left out and reported as `render.text.glyph-unresolved`, and pages with dozens of small transparent objects no longer reach `MaxRasterPixels`. A form that a page draws many times is kept in memory once.",
+  "pr": 4964
+}

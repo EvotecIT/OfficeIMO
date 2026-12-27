@@ -71,9 +71,8 @@ painted and searchable page content, including associated backgrounds.
 Missing or cyclic background references remain preserved in the source and
 report omissions. Native rendering acceptance for background chains with
 different page sizes or scales remains open. ShapeSheet recalculation, themes, data
-graphics, connector fill artwork, native text fitting and exact
-arrow appearance remain outside the qualified profile. Cached shape reflections
-follow the [native placement contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.visio-guide.md#cached-shape-text-frame-placement); native reflected-text appearance acceptance remains open. Shared text fitting, spline and NURBS
+graphics, connector fill artwork and exact arrow appearance remain outside the qualified profile. Cached shape reflections
+follow the [native placement contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.visio-guide.md#cached-shape-text-frame-placement); native reflected-text appearance acceptance remains open. Text keeps its size and overflows a frame that is too small, as in Visio. Spline and NURBS
 flattening and arrow proportions report approximations; content that still cannot fit a frame and
 unprojected content report omissions.
 

@@ -60,16 +60,20 @@ namespace OfficeIMO.Visio {
             internal void FillPolygonsEvenOdd(IReadOnlyList<List<(double X, double Y)>> contours, Func<double, double, Color> paint) =>
                 _canvas.FillContourPaint(contours.Select(contour => (IReadOnlyList<OfficePoint>)contour.Select(point => new OfficePoint(point.X, point.Y)).ToList()).ToList(), OfficeFillRule.EvenOdd, paint);
 
-            internal void StrokePolygon(IReadOnlyList<(double X, double Y)> points, Color color, double width, OfficeStrokeDashStyle dashStyle) {
-                _canvas.DrawStyledPolygon(points, color, width, dashStyle, resetDashPatternForEachSegment: true);
+            internal void StrokePolygon(IReadOnlyList<(double X, double Y)> points, Color color, double width, double[]? dashes) {
+                if (dashes == null || points.Count == 0) _canvas.DrawStyledPolygon(points, color, width);
+                else _canvas.DrawPatternedPolyline(points.Concat(new[] { points[0] }).ToList(), color, width, dashes);
             }
 
-            internal void StrokePolyline(IReadOnlyList<(double X, double Y)> points, Color color, double width, OfficeStrokeDashStyle dashStyle) {
-                _canvas.DrawStyledPolyline(points, color, width, dashStyle, resetDashPatternForEachSegment: true);
+            internal void StrokePolyline(IReadOnlyList<(double X, double Y)> points, Color color, double width, double[]? dashes) {
+                _canvas.DrawPatternedPolyline(points, color, width, dashes);
             }
 
-            internal void DrawEllipse(double cx, double cy, double rx, double ry, Color fill, Color stroke, double width, OfficeStrokeDashStyle dashStyle = OfficeStrokeDashStyle.Solid, double rotationRadians = 0D, double rotationCenterX = 0D, double rotationCenterY = 0D) =>
-                _canvas.DrawStyledEllipse(cx, cy, rx, ry, fill, stroke, width, dashStyle, RadiansToCanvasDegrees(rotationRadians), rotationCenterX, rotationCenterY);
+            internal void DrawEllipse(double cx, double cy, double rx, double ry, Color fill, Color stroke, double width, double[]? dashes = null, double rotationRadians = 0D, double rotationCenterX = 0D, double rotationCenterY = 0D) {
+                double degrees = RadiansToCanvasDegrees(rotationRadians);
+                _canvas.DrawStyledEllipse(cx, cy, rx, ry, fill, dashes == null ? stroke : Color.Transparent, width, OfficeStrokeDashStyle.Solid, degrees, rotationCenterX, rotationCenterY);
+                if (dashes != null) _canvas.DrawPatternedEllipse(cx, cy, rx, ry, stroke, width, dashes, degrees, rotationCenterX, rotationCenterY);
+            }
 
             internal void DrawArc(double cx, double cy, double rx, double ry, double startDegrees, double endDegrees, Color color, double width, double rotationRadians = 0D, double rotationCenterX = 0D, double rotationCenterY = 0D) {
                 _canvas.DrawArc(cx, cy, rx, ry, startDegrees, endDegrees, color, width, RadiansToCanvasDegrees(rotationRadians), rotationCenterX, rotationCenterY);

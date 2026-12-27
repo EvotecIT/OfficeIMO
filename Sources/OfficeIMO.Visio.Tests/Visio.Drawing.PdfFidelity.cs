@@ -42,8 +42,8 @@ public sealed class VisioDrawingPdfFidelityTests {
         // Kind 1 is an open line arrowhead: stroked, unfilled and not closed.
         Assert.Contains(shapes, shape => shape.FillColor == null && shape.StrokeColor != null
             && shape.PathCommands.Count == 3 && shape.PathCommands.All(command => command.Kind != OfficePathCommandKind.Close));
-        // Kind 20 is a filled dot, not the triangle every kind used to share.
-        Assert.Contains(shapes, shape => shape.FillColor != null && shape.StrokeColor == null
+        // Kind 20 is a hollow circle, not the triangle every kind used to share.
+        Assert.Contains(shapes, shape => shape.FillColor == null && shape.StrokeColor != null
             && shape.PathCommands.Count(command => command.Kind == OfficePathCommandKind.CubicBezierTo) == 4);
 
         OfficeConversionReport report = null!;

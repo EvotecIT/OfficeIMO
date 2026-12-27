@@ -31,15 +31,16 @@ internal sealed class VisioFillGradient {
             && rawDirection >= 0 && rawDirection <= 13 ? (int)rawDirection : 0;
         double angle = VisioShapeGeometry.TryParseLiteralWithoutShape(Cell(shape, "FillGradientAngle"), out double rawAngle)
             && !double.IsNaN(rawAngle) && !double.IsInfinity(rawAngle) ? rawAngle : Math.PI / 2D;
-        XElement? section = Section(shape, "FillGradient");
         var stops = new List<OfficeGradientStop>();
-        if (section != null) {
-            XNamespace ns = section.Name.Namespace;
+        SortedDictionary<int, List<XElement>> rows = Rows(shape);
+        if (rows.Count > 0) {
+            // Visio's base style has a white stop at the start; files leave out what matches it.
+            if (!rows.ContainsKey(0)) rows.Add(0, new List<XElement>());
             double previous = 0D;
-            foreach (XElement row in section.Elements(ns + "Row")) {
-                if ((string?)row.Attribute("Del") == "1") continue;
-                string? color = RowCell(row, "GradientStopColor");
-                if (color == null || !OfficeColor.TryParse(color, out OfficeColor parsed)) { unreadable = true; return false; }
+            foreach (List<XElement> row in rows.Values) {
+                if (row.Count > 0 && (string?)row[0].Attribute("Del") == "1") continue;
+                string color = RowCell(row, "GradientStopColor") ?? "1";
+                if (!VisioHelpers.TryResolveColor(color, shape.OwnerPage?.OwnerDocument, out OfficeColor parsed)) { unreadable = true; return false; }
                 double position = VisioShapeGeometry.TryParseLiteralWithoutShape(RowCell(row, "GradientStopPosition"), out double rawPosition)
                     ? rawPosition : stops.Count == 0 ? 0D : 1D;
                 position = Math.Max(previous, Math.Min(1D, Math.Max(0D, position)));
@@ -111,22 +112,33 @@ internal sealed class VisioFillGradient {
         }
     }
 
-    private static string? Cell(VisioShape shape, string name) {
+    internal static string? Cell(VisioShape shape, string name) {
         foreach (VisioShape source in Chain(shape))
             foreach (XElement cell in source.PreservedCellElements)
                 if ((string?)cell.Attribute("N") == name) return (string?)cell.Attribute("V");
         return null;
     }
 
-    private static XElement? Section(VisioShape shape, string name) {
+    // Rows by number, each with the shape's own cells before those of its masters.
+    private static SortedDictionary<int, List<XElement>> Rows(VisioShape shape) {
+        var rows = new SortedDictionary<int, List<XElement>>();
         foreach (VisioShape source in Chain(shape))
-            foreach (XElement section in source.PreservedNonGeometrySections)
-                if ((string?)section.Attribute("N") == name) return section;
-        return null;
+            foreach (XElement section in source.PreservedNonGeometrySections.Where(section => (string?)section.Attribute("N") == "FillGradient")) {
+                // A deleted section leaves out the stops of the masters as well.
+                if ((string?)section.Attribute("Del") is "1" or "true") return rows;
+                int position = 0;
+                foreach (XElement row in section.Elements(section.Name.Namespace + "Row")) {
+                    int index = int.TryParse((string?)row.Attribute("IX"), NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : position;
+                    if (!rows.TryGetValue(index, out List<XElement>? sources)) rows.Add(index, sources = new List<XElement>());
+                    sources.Add(row);
+                    position++;
+                }
+            }
+        return rows;
     }
 
-    private static string? RowCell(XElement row, string name) =>
-        row.Elements(row.Name.Namespace + "Cell").FirstOrDefault(cell => (string?)cell.Attribute("N") == name)?.Attribute("V")?.Value;
+    private static string? RowCell(List<XElement> rows, string name) => rows.SelectMany(row => row.Elements(row.Name.Namespace + "Cell"))
+        .FirstOrDefault(cell => (string?)cell.Attribute("N") == name)?.Attribute("V")?.Value;
 
     internal static string Describe(int direction) => direction switch {
         0 => "linear",

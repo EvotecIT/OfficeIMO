@@ -2,11 +2,17 @@ namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeTextLayoutEngine {
     // Paint/style boundaries do not turn part of a native word into a legal wrap point.
-    private static IEnumerable<RichTextToken> CombineContextWords(IEnumerable<RichTextToken> tokens, CancellationToken token) {
+    private static IEnumerable<RichTextToken> CombineContextWords(IEnumerable<RichTextToken> tokens, bool breakAfterHyphen, CancellationToken token) {
         var word = new List<RichTextToken>();
         foreach (var item in tokens) {
             token.ThrowIfCancellationRequested();
-            if (!item.HardBreak && !item.IsWhitespace && !item.IsTab && !item.GeneratedHyphen) { word.Add(item); continue; }
+            if (!item.HardBreak && !item.IsWhitespace && !item.IsTab && !item.GeneratedHyphen) {
+                word.Add(item);
+                if (!breakAfterHyphen || item.Text.Length + word.Count < 3 || item.Text[item.Text.Length - 1] != '-') continue;
+                yield return word.Count == 1 ? word[0] : RichTextToken.CreateWord(word.ToArray());
+                word.Clear();
+                continue;
+            }
             if (word.Count != 0) {
                 yield return word.Count == 1 ? word[0] : RichTextToken.CreateWord(word.ToArray());
                 word.Clear();

@@ -58,12 +58,12 @@ public sealed class VisioTextFramePlacementTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NativeFrameCenterDoesNotMoveWhenRendererEnlargesTinyFittingBounds(bool rich) {
+    public void NativeFrameCenterDoesNotMoveWhenTextIsTallerThanItsFrame(bool rich) {
         string shape = Shape("1", "3", "3", "4", "2", 0,
-            Frame(2, 1, 0.02, 0.04, 0, 0, Math.PI / 2) + Text(rich, segment: "X"));
+            Frame(2, 1, 0.6, 0.04, 0, 0, Math.PI / 2) + Text(rich, segment: "X"));
         VisioDocument document = Load("", shape);
         foreach (VisioDocument candidate in Reopened(document))
-            AssertPlacement(candidate.Pages[0], 2.98, 3.01, 90, rich);
+            AssertPlacement(candidate.Pages[0], 2.98, 3.3, 90, rich);
     }
 
     [Fact]

@@ -26,11 +26,15 @@ public partial class PdfPageImageRendererTests {
         Assert.Equal(OfficeColor.Red, raster.GetPixel(239, 199));
     }
 
-    [Fact]
-    public void RenderPage_FitsPageClipWhoseIntersectionRoundsPastTheRightEdge() {
+    [Theory]
+    [InlineData("0.072654 0 700 900 re W n\n1 0 0 rg\n100 100 600 50 re f")]
+    // A curved clip is cut to the page and measured again.
+    [InlineData("0.072654 0 m 700 0 l 700 900 700 900 0.072654 900 c h W n\nq 600 0 0 50 100 100 cm\n" +
+        "BI /W 1 /H 1 /CS /RGB /BPC 8 /F /AHx ID FF0000> EI Q")]
+    public void RenderPage_FitsPageClipWhoseIntersectionRoundsPastTheRightEdge(string content) {
         // 0.072654 + (595.276 - 0.072654) exceeds 595.276 by one ulp, as an InDesign page-sized clip did.
         byte[] pdf = BuildSingleStreamPdfWithPageEntries(
-            "0.072654 0 700 900 re W n\n1 0 0 rg\n100 100 600 50 re f",
+            content,
             "<< >>",
             "/MediaBox [0 0 595.276 793.701]");
 

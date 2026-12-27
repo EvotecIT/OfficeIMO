@@ -8,19 +8,19 @@ namespace OfficeIMO.Visio {
     internal static partial class VisioPngRenderer {
 
         private static void StrokeLine(RasterCanvas canvas, double x1, double y1, double x2, double y2, Color color, double width) =>
-            canvas.StrokePolyline(new[] { (x1, y1), (x2, y2) }, color, width, OfficeStrokeDashStyle.Solid);
+            canvas.StrokePolyline(new[] { (x1, y1), (x2, y2) }, color, width, null);
 
         private static void StrokeRect(RasterCanvas canvas, double x, double y, double width, double height, Color color, double stroke) =>
             StrokePolyline(canvas, new[] { (x, y), (x + width, y), (x + width, y + height), (x, y + height), (x, y) }, color, stroke);
 
         private static void StrokeEllipse(RasterCanvas canvas, double x, double y, double rx, double ry, Color color, double stroke, double rotationRadians = 0D, double rotationCenterX = 0D, double rotationCenterY = 0D) =>
-            canvas.DrawEllipse(x, y, rx, ry, Color.Transparent, color, stroke, OfficeStrokeDashStyle.Solid, rotationRadians, rotationCenterX, rotationCenterY);
+            canvas.DrawEllipse(x, y, rx, ry, Color.Transparent, color, stroke, null, rotationRadians, rotationCenterX, rotationCenterY);
 
         private static void StrokeArc(RasterCanvas canvas, double x, double y, double rx, double ry, double startDegrees, double endDegrees, Color color, double stroke, double rotationRadians = 0D, double rotationCenterX = 0D, double rotationCenterY = 0D) =>
             canvas.DrawArc(x, y, rx, ry, startDegrees, endDegrees, color, stroke, rotationRadians, rotationCenterX, rotationCenterY);
 
         private static void StrokePolyline(RasterCanvas canvas, IReadOnlyList<(double X, double Y)> points, Color color, double stroke) =>
-            canvas.StrokePolyline(points, color, stroke, OfficeStrokeDashStyle.Solid);
+            canvas.StrokePolyline(points, color, stroke, null);
 
         private static IReadOnlyList<(double X, double Y)> GetHexPoints(double x, double y, double size) {
             double r = size * 0.36D;

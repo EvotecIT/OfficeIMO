@@ -2,9 +2,10 @@ namespace OfficeIMO.Pdf {
 
     internal static partial class ResourceResolver {
         // A custom encoding stream can use an official-looking CMapName without the official semantics.
-        // Only an actual predefined name and compatible descendant ROS select bundled mappings; an embedded
+        // Only an actual predefined name and compatible descendant ROS select bundled Unicode mappings; an embedded
         // CMap contributes its own codespace and code-to-CID ranges, which the descendant's Adobe collection then
-        // maps to Unicode. Without a bundled collection the embedded CMap still splits text into its codes.
+        // maps to Unicode. Without a bundled or matching collection the CMap still splits text into its codes and
+        // selects the CIDs that an embedded program draws.
         private static Lazy<PdfPredefinedCMap>? ResolvePredefinedCMap(
             PdfDictionary font,
             Dictionary<int, PdfIndirectObject> objects) {
@@ -13,15 +14,16 @@ namespace OfficeIMO.Pdf {
                 !font.Items.TryGetValue("DescendantFonts", out PdfObject? descendantsObject) ||
                 ResolveArray(descendantsObject, objects) is not PdfArray { Items.Count: 1 } descendants ||
                 ResolveDict(descendants.Items[0], objects) is not PdfDictionary descendant ||
-                descendant.Get<PdfName>("Subtype")?.Name is not ("CIDFontType0" or "CIDFontType2") ||
-                !descendant.Items.TryGetValue("CIDSystemInfo", out PdfObject? infoObject) ||
-                ResolveDict(infoObject, objects) is not PdfDictionary info) return null;
-            string? ReadString(string key) => info.Items.TryGetValue(key, out PdfObject? value) &&
-                ResolveObject(value, objects) is PdfStringObj text ? text.Value : null;
-            string registry = ReadString("Registry") ?? string.Empty;
-            string ordering = ReadString("Ordering") ?? string.Empty;
+                descendant.Get<PdfName>("Subtype")?.Name is not ("CIDFontType0" or "CIDFontType2")) return null;
+            PdfDictionary? info = descendant.Items.TryGetValue("CIDSystemInfo", out PdfObject? infoObject) ? ResolveDict(infoObject, objects) : null;
+            string ReadString(string key) => info != null && info.Items.TryGetValue(key, out PdfObject? value) &&
+                ResolveObject(value, objects) is PdfStringObj text ? text.Value : string.Empty;
+            string registry = ReadString("Registry");
+            string ordering = ReadString("Ordering");
             PdfObject? encoding = ResolveObject(encodingObject, objects);
-            if (encoding is PdfName name) return PdfPredefinedCMap.Find(name.Name, registry, ordering);
+            if (encoding is PdfName name) {
+                return PdfPredefinedCMap.Find(name.Name, registry, ordering) ?? PdfPredefinedCMap.FindWithoutUnicode(name.Name);
+            }
             if (encoding is not PdfStream stream) return null;
             string? unicodeOrdering = PdfPredefinedCMap.HasUnicodeCollection(registry, ordering) ? ordering : null;
             return new Lazy<PdfPredefinedCMap>(() => {

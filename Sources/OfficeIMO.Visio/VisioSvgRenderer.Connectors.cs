@@ -11,32 +11,31 @@ namespace OfficeIMO.Visio {
             writer.WriteStartElement("g", SvgNamespace);
             writer.WriteAttributeString("data-visio-connector-id", connector.Id);
 
-            writer.WriteStartElement("path", SvgNamespace);
-            writer.WriteAttributeString("d", BuildConnectorPath(page, connector, points, projection));
-            writer.WriteAttributeString("fill", "none");
+            OfficePoint Map((double X, double Y) point) {
+                (double mappedX, double mappedY) = ToSvg(page, point.X, point.Y, projection);
+                return new OfficePoint(mappedX, mappedY);
+            }
             bool visibleLine = VisioConnectorGeometry.HasVisibleLine(connector);
-            double strokeWidth = Math.Max(connector.LineWeight * projection.PhysicalDensity, 0.75D);
-            if (!visibleLine) {
-                writer.WriteAttributeString("stroke", "none");
-            } else {
-                OfficeSvgFormatting.WriteColorAttribute(writer, "stroke", connector.LineColor);
-                writer.WriteNumberAttribute("stroke-width", strokeWidth);
-                writer.WriteStrokeLineCapAttribute(OfficeStrokeLineCap.Round);
-                writer.WriteStrokeLineJoinAttribute(OfficeStrokeLineJoin.Round);
-                writer.WriteStrokeDashStyleAttribute(OfficeStrokeDashStyleMapper.FromVisioLinePattern(connector.LinePattern), strokeWidth);
-            }
-
-            writer.WriteEndElement();
-
-            if (visibleLine) {
-                if (connector.StartArrow.HasValue && connector.StartArrow.Value != OfficeLineMarkerKind.None && OfficeGeometry.TryGetArrowheadSegment(points, fromStart: true, out (double X, double Y) beginTip, out (double X, double Y) beginFrom)) {
-                    WriteArrow(writer, page, beginTip, beginFrom, projection, connector.LineColor, strokeWidth, "start");
+            double strokeWidth = Math.Max(connector.LineWeight * projection.PhysicalDensity, VisioLineRendering.HairlineWidth);
+            List<VisioShapeGeometryPath> outlines = VisioLineRendering.GetOutlines(connector, projection.DrawingToPhysical, out List<VisioArrowOutline> arrows, out _);
+            foreach (VisioShapeGeometryPath path in outlines) {
+                // Hidden outlines beside the route are of no use to a reader of the SVG.
+                if (path.NoLine && outlines.Count > 1) continue;
+                writer.WriteStartElement("path", SvgNamespace);
+                writer.WriteAttributeString("d", FormatPath(path, Map));
+                writer.WriteAttributeString("fill", "none");
+                if (!visibleLine || path.NoLine) {
+                    writer.WriteAttributeString("stroke", "none");
+                } else {
+                    OfficeSvgFormatting.WriteColorAttribute(writer, "stroke", connector.LineColor);
+                    writer.WriteNumberAttribute("stroke-width", strokeWidth);
+                    writer.WriteStrokeLineCapAttribute(OfficeStrokeLineCap.Round);
+                    writer.WriteStrokeLineJoinAttribute(OfficeStrokeLineJoin.Round);
+                    WriteDashes(writer, connector.LinePattern, strokeWidth, roundCaps: true);
                 }
-
-                if (connector.EndArrow.HasValue && connector.EndArrow.Value != OfficeLineMarkerKind.None && OfficeGeometry.TryGetArrowheadSegment(points, fromStart: false, out (double X, double Y) endTip, out (double X, double Y) endFrom)) {
-                    WriteArrow(writer, page, endTip, endFrom, projection, connector.LineColor, strokeWidth, "end");
-                }
+                writer.WriteEndElement();
             }
+            if (visibleLine) foreach (VisioArrowOutline arrow in arrows) WriteArrow(writer, arrow, connector.LineColor, projection, Map);
 
             if (options.RenderConnectorLabels && !string.IsNullOrEmpty(connector.Label)) {
                 VisioRenderConnectorLabelPlacement label = labelLayout?.Resolve(connector, points) ?? VisioRenderLabelLayout.ResolveUnadjusted(connector, points, projection);

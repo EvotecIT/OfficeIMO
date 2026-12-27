@@ -32,6 +32,14 @@ namespace OfficeIMO.Pdf {
         private const int MaximumCodeLength = 4;
         private const string UnicodeEntry = "#Unicode";
 
+        // The Identity CMaps, as the parent an embedded CMap names: every two-byte code is its own CID.
+        private static readonly Lazy<PdfPredefinedCMap> Identity2Byte = new(static () => {
+            var runs = new CodeRuns?[MaximumCodeLength + 1];
+            runs[2] = new CodeRuns(new[] { 0U }, new[] { 0xFFFFU }, new[] { 0 }, false);
+            return new PdfPredefinedCMap("Identity", new[] { new CodespaceRange(2, new byte[] { 0, 0 }, new byte[] { 0xFF, 0xFF }) },
+                runs, new CodeRuns?[MaximumCodeLength + 1], null, NoUnicode);
+        });
+
         /// <summary>A map that decodes nothing, used when an embedded CMap cannot be read.</summary>
         internal static PdfPredefinedCMap Empty { get; } = new(new ushort[65536], new CidUnicodeMap(Array.Empty<int>(), null));
 
@@ -76,6 +84,16 @@ namespace OfficeIMO.Pdf {
             return Bundled.GetOrAdd(encoding, static name => new Lazy<PdfPredefinedCMap>(() => Load(name)));
         }
 
+        /// <summary>
+        /// Returns a bundled CMap for a font whose descendant names no character collection, or another one. It splits
+        /// text into codes and selects CIDs, but gives them no Unicode values.
+        /// </summary>
+        internal static Lazy<PdfPredefinedCMap>? FindWithoutUnicode(string encoding) =>
+            GetBundledOrdering(encoding) == null ? null : new Lazy<PdfPredefinedCMap>(() => {
+                PdfPredefinedCMap bundled = Bundled.GetOrAdd(encoding, static name => new Lazy<PdfPredefinedCMap>(() => Load(name))).Value;
+                return new PdfPredefinedCMap("codes:" + encoding, bundled._codespace, bundled._cidRuns, bundled._notdefRuns, bundled._parent, NoUnicode);
+            });
+
         /// <summary>True when the bundled resources map this character collection's CIDs to Unicode.</summary>
         internal static bool HasUnicodeCollection(string registry, string ordering) =>
             string.Equals(registry, "Adobe", StringComparison.Ordinal) && IsBundledOrdering(ordering);
@@ -93,8 +111,9 @@ namespace OfficeIMO.Pdf {
             Match useCMap = UseCMapRegex.Match(text);
             if (useCMap.Success) {
                 string parentName = useCMap.Groups[1].Value;
-                if (GetBundledOrdering(parentName) == null) return Empty;
-                parent = Bundled.GetOrAdd(parentName, static key => new Lazy<PdfPredefinedCMap>(() => Load(key))).Value;
+                if (parentName is "Identity-H" or "Identity-V") parent = Identity2Byte.Value;
+                else if (GetBundledOrdering(parentName) == null) return Empty;
+                else parent = Bundled.GetOrAdd(parentName, static key => new Lazy<PdfPredefinedCMap>(() => Load(key))).Value;
             }
 
             var codespace = new List<CodespaceRange>();

@@ -25,7 +25,7 @@ namespace OfficeIMO.Visio {
             bool isRawMasterGroup = isRawMasterBackedShape &&
                                     string.Equals(effectiveMaster!.Shape.Type, "Group", StringComparison.OrdinalIgnoreCase);
             bool isGroup = string.Equals(shape.Type, "Group", StringComparison.OrdinalIgnoreCase) ||
-                           shape.Children.Count > 0 ||
+                           (shape.Children.Count > 0 || shape.DeletedChildElements.Count > 0) ||
                            isRawMasterGroup;
             writer.WriteAttributeString("Type", isGroup ? "Group" : VisioForeignImage.IsForeign(shape) ? "Foreign" : "Shape");
             string? defaultStyle = isRawMasterBackedShape ? null : "0";
@@ -49,7 +49,7 @@ namespace OfficeIMO.Visio {
                 WriteStandaloneShapeBody(writer, ns, shape, effectiveMaster, isGroup, originalIdEntry, persistedIds, layerIndexes);
             }
 
-            if (!wroteChildShapesInBody && isGroup && shape.Children.Count > 0) {
+            if (!wroteChildShapesInBody && isGroup && (shape.Children.Count > 0 || shape.DeletedChildElements.Count > 0)) {
                 WriteChildShapesContainer(writer, ns, shape, persistedIds, effectiveMasters, packageMasters, layerIndexes);
             }
 
@@ -335,7 +335,7 @@ namespace OfficeIMO.Visio {
             }
 
             if (string.Equals(token, "Shapes", StringComparison.OrdinalIgnoreCase)) {
-                if (isGroup && shape.Children.Count > 0) {
+                if (isGroup && (shape.Children.Count > 0 || shape.DeletedChildElements.Count > 0)) {
                     WriteChildShapesContainer(writer, ns, shape, persistedIds, effectiveMasters, packageMasters, layerIndexes);
                 }
                 wroteChildShapes = true;
@@ -395,7 +395,7 @@ namespace OfficeIMO.Visio {
                 WriteTextElement(writer, ns, shape.Text, shape.PreservedTextElement, shape.PreservedTextValue, forceEmpty: shape.Master != null, inherited: shape.HasInheritedText);
             }
 
-            if (!wroteChildShapes && emittedTokens.Add("Shapes") && isGroup && shape.Children.Count > 0) {
+            if (!wroteChildShapes && emittedTokens.Add("Shapes") && isGroup && (shape.Children.Count > 0 || shape.DeletedChildElements.Count > 0)) {
                 WriteChildShapesContainer(writer, ns, shape, persistedIds, effectiveMasters, packageMasters, layerIndexes);
                 wroteChildShapes = true;
             }
@@ -478,6 +478,11 @@ namespace OfficeIMO.Visio {
             writer.WriteStartElement("Shapes", ns);
             foreach (VisioShape child in shape.Children) {
                 WriteShapeElement(writer, ns, child, persistedIds, effectiveMasters, packageMasters, layerIndexes);
+            }
+            for (int index = 0; index < shape.DeletedChildElements.Count; index++) {
+                var deleted = new XElement(shape.DeletedChildElements[index]);
+                if (persistedIds.TryGetValue(DeletedChildKey(shape, index), out string? id)) deleted.SetAttributeValue("ID", id);
+                deleted.WriteTo(writer);
             }
             writer.WriteEndElement();
         }

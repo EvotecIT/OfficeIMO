@@ -391,14 +391,20 @@ namespace OfficeIMO.Visio {
                 ?.Attribute("V")?.Value;
         }
 
+        internal static bool IsDeletedChild(XElement shapeElement) => (string?)shapeElement.Attribute("Del") is "1" or "true";
+
         private static void ParseChildShapes(VisioShape shape, XElement shapeElement, XNamespace ns, IReadOnlyDictionary<int, string>? faceNamesById, int depth, IReadOnlyDictionary<int, string>? textBackgroundColors, VisioNativePaintStyleResolver? paintStyles, CancellationToken cancellationToken) {
             XElement? childShapes = shapeElement.Element(ns + "Shapes");
             if (childShapes == null) {
                 return;
             }
 
-            List<XElement> childElements = childShapes.Elements(ns + "Shape").ToList();
-            foreach (XElement childElement in childElements) {
+            foreach (XElement childElement in childShapes.Elements(ns + "Shape")) {
+                // An entry marked deleted only says which shape of the master the group leaves out.
+                if (IsDeletedChild(childElement)) {
+                    shape.DeletedChildElements.Add(new XElement(childElement));
+                    continue;
+                }
                 VisioShape childShape = ParseShapeCore(childElement, ns, faceNamesById, shape, depth + 1, textBackgroundColors, paintStyles, cancellationToken);
                 shape.ChildList.Add(childShape);
             }

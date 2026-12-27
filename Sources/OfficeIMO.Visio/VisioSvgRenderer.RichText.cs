@@ -8,9 +8,10 @@ internal static partial class VisioSvgRenderer {
         double x, double y, VisioTextStyle? style, double rotationRadians, double width, double height,
         bool connectorLabel, bool labelAdjusted, CancellationToken cancellationToken) {
         OfficeTextMeasurer measurer = OfficeTextMeasurer.Create(new OfficeFontInfo("Arial", 10D));
-        OfficeRichTextBlockLayout layout = VisioRichTextLayout.Create(projection, width, height,
+        double pivotY = y;
+        OfficeRichTextBlockLayout layout = VisioRichTextLayout.Create(projection, style, width, ref y, ref height,
             (text, size, family, fontStyle) => MeasureSvgTextWidth(measurer, text, size, family ?? "Arial", fontStyle),
-            5D, cancellationToken);
+            cancellationToken);
         writer.WriteStartElement("g", SvgNamespace);
         writer.WriteAttributeString("data-officeimo-rich-text", "true");
         ConfigureSvgTextAttributes(writer, style, labelAdjusted);
@@ -24,14 +25,14 @@ internal static partial class VisioSvgRenderer {
             writer.WriteAttributeString("height", OfficeSvgFormatting.FormatNumber(bounds.Height));
             OfficeSvgFormatting.WriteColorAttribute(writer, "fill", background);
             if (Math.Abs(rotationRadians) > 0.000001D)
-                writer.WriteAttributeString("transform", FormatTextRotation(rotationRadians, x, y));
+                writer.WriteAttributeString("transform", FormatTextRotation(rotationRadians, x, pivotY));
             ConfigureTextBackgroundAttributes(writer, connectorLabel, labelAdjusted);
             writer.WriteEndElement();
         }
         var markup = new StringBuilder();
         markup.AppendSvgRichTextBlock(layout, x - width / 2D, y - height / 2D, width, height,
             projection.RenderAlignment, VisioDrawingTextAlignment.ToOfficeTextVerticalAlignment(style?.VerticalAlignment),
-            RadiansToDegrees(-rotationRadians), x, y, centerLineInLineHeight: false);
+            RadiansToDegrees(-rotationRadians), x, pivotY, centerLineInLineHeight: false);
         writer.WriteRaw(markup.ToString());
         writer.WriteEndElement();
     }

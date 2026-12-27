@@ -85,9 +85,9 @@ namespace OfficeIMO.Tests {
             Assert.Contains(arrows, arrow => (string?)arrow.Attribute("data-officeimo-connector-arrow") == "start");
             Assert.Contains(arrows, arrow => (string?)arrow.Attribute("data-officeimo-connector-arrow") == "end");
             Assert.All(arrows, arrow => {
-                Assert.Equal("#2563EB", arrow.Attribute("fill")!.Value);
-                Assert.Equal("0.502", arrow.Attribute("fill-opacity")!.Value);
-                Assert.Equal("none", arrow.Attribute("stroke")!.Value);
+                Assert.Equal("#2563EB", arrow.Attribute("stroke")!.Value);
+                Assert.Equal("0.502", arrow.Attribute("stroke-opacity")!.Value);
+                Assert.Equal("none", arrow.Attribute("fill")!.Value);
             });
         }
 
@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests {
                 .Single(g => (string?)g.Attribute("data-visio-connector-id") == connector.Id);
             XElement connectorPath = connectorGroup.Elements(ns + "path")
                 .Single(path => path.Attribute("data-officeimo-connector-arrow") == null);
-            Assert.Equal("12 6 3 6", connectorPath.Attribute("stroke-dasharray")!.Value);
+            Assert.Equal("21 15 0 15", connectorPath.Attribute("stroke-dasharray")!.Value);
             Assert.Equal("round", connectorPath.Attribute("stroke-linecap")!.Value);
         }
 
@@ -208,7 +208,7 @@ namespace OfficeIMO.Tests {
             XElement shapeGroup = parsed.Root!.Descendants(ns + "g")
                 .Single(g => (string?)g.Attribute("data-visio-shape-id") == shape.Id);
             XElement path = shapeGroup.Elements(ns + "path").Single();
-            Assert.Equal("16 8", path.Attribute("stroke-dasharray")!.Value);
+            Assert.Equal("32 16", path.Attribute("stroke-dasharray")!.Value);
             Assert.NotEqual("none", path.Attribute("stroke")!.Value);
         }
 
@@ -512,15 +512,14 @@ namespace OfficeIMO.Tests {
 
             double fontSize = 12D * 100D / 72D;
             double maxWidth = (0.76D - 0.10D) * 100D;
-            double maxHeight = (0.96D - 0.06D) * 100D;
             OfficeTextMeasurer measurer = OfficeTextMeasurer.Create(new OfficeFontInfo("Aptos", fontSize, OfficeFontStyle.Bold));
             OfficeTextBlockLayout expectedLayout = OfficeTextLayoutEngine.FitWrappedText(
                 text,
                 fontSize,
                 maxWidth,
-                maxHeight,
+                double.MaxValue,
                 lineHeightFactor: 1.2D,
-                minimumFontSize: 5D,
+                minimumFontSize: fontSize,
                 (candidate, candidateFontSize) => measurer.MeasureWidth(
                     candidate,
                     measurer.CreateStyle(new OfficeFontInfo("Aptos", candidateFontSize, OfficeFontStyle.Bold), dpi: 72D)));

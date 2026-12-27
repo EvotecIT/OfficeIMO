@@ -320,7 +320,8 @@ internal static partial class OfficeTextLayoutEngine {
 
         IEnumerable<RichTextToken> sourceTokens = CreateRichTextTokens(runs, cancellationToken, preserveTabs: tabStops != null);
         if (nativeFlowLineEnds != null) sourceTokens = ApplyNativeFlowLineEnds(sourceTokens, nativeFlowLineEnds, nativeGeneratedHyphens, cancellationToken);
-        if (measure.UsesPublisherContext || hyphenation != null) sourceTokens = CombineContextWords(sourceTokens, cancellationToken);
+        if (measure.UsesPublisherContext || measure.KeepsStyledWords || hyphenation != null)
+            sourceTokens = CombineContextWords(sourceTokens, measure.KeepsStyledWords, cancellationToken);
         IReadOnlyList<RichTextToken>? tabTokens = tabStops == null ? null : new List<RichTextToken>(sourceTokens);
         int tokenIndex = 0;
         leaderBudget ??= new OfficeTextTabLeaderLayout.Budget();

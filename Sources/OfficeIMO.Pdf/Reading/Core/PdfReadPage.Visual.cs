@@ -243,7 +243,7 @@ public sealed partial class PdfReadPage {
         bool deferFontRegistration = false) {
         SplitAlternateGlyphRuns(elements, registeredFonts, pageContentBudget, cancellationToken);
         MapPaintedGlyphs(registeredFonts, elements, maps);
-        RemoveUnresolvedPlaceholders(elements, drawingScopes);
+        RemoveUnresolvedPlaceholders(elements, drawingScopes, pageContentBudget);
         if (!deferFontRegistration) ApplyPaintedGlyphMappings(drawing, registeredFonts, maps);
     }
 
@@ -355,11 +355,15 @@ public sealed partial class PdfReadPage {
         (span.DrawingFontFamily!, ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.Bold, span.Italic).Style);
 
     // A placeholder for an undecoded glyph that no embedded program could name must not be drawn.
-    private static void RemoveUnresolvedPlaceholders(List<PdfPageDrawingElement> elements, List<TextContentParser.DrawingScope> drawingScopes) {
+    private static void RemoveUnresolvedPlaceholders(List<PdfPageDrawingElement> elements, List<TextContentParser.DrawingScope> drawingScopes,
+        PageContentBudget pageContentBudget) {
         HashSet<PdfContentOrderKey>? incompleteClips = null;
         for (int index = elements.Count - 1; index >= 0; index--) {
             if (elements[index].Kind != PdfPageDrawingElementKind.Text || elements[index].TextSpan is not PdfTextSpan span ||
                 span.Text.IndexOf(PdfPaintedGlyphRuns.UndecodedGlyph) < 0) continue;
+            // The control codes of a simple font paint nothing in any viewer; a CID names a glyph that is now missing.
+            if (span.DrawingFontFamily == null && DrawsGlyphOutlines(span) && span.HasCompositeDrawingFont)
+                pageContentBudget.RecordRenderDegradation(PdfRenderCapabilities.UnresolvedGlyphId, span.FontResource);
             if (span is { TextRenderingMode: >= 4, TextObjectOrderKey: { } textObject }) (incompleteClips ??= new()).Add(textObject);
             string text = span.Text.Replace(PdfPaintedGlyphRuns.UndecodedGlyphText, string.Empty);
             if (string.IsNullOrWhiteSpace(text)) elements.RemoveAt(index);
@@ -708,7 +712,8 @@ public sealed partial class PdfReadPage {
                 AddImagePlacement(drawing, pageHeight, element.ImagePlacement!, element.Image!, cancellationToken);
                 break;
             case PdfPageDrawingElementKind.Group:
-                drawing.AddEffectDrawing(element.GroupDrawing!, element.GroupTransform);
+                if (IsPlacedSharedForm(element.GroupDrawing!)) drawing.AddDrawing(element.GroupDrawing!, 0D, 0D);
+                else drawing.AddEffectDrawing(element.GroupDrawing!, element.GroupTransform);
                 break;
         }
     }
@@ -1647,6 +1652,14 @@ public sealed partial class PdfReadPage {
                 PdfContentSource formContent = pageContentBudget.ReadForm(formStream, contentNestingDepth);
                 if (!requireSupportedType3Content && graphicsStateVisitor == null && unrenderedPatternVisitor == null &&
                     IsRepeatedFormWithoutVisiblePaint(formStream, formResources, formTransform, pageWidth, pageHeight, pageContentBudget)) continue;
+                if (!requireSupportedType3Content && graphicsStateVisitor == null && unrenderedPatternVisitor == null &&
+                    type3GroupVisitor != null && formOrderPrefix != null && scaleStrokeWidthWithTransform && outlineStrokes &&
+                    TryPlaceSharedForm(formStream, formResources, formContent, formTransform, pageWidth, pageHeight, invocation, activeForms,
+                        type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, contentNestingDepth, formOrderPrefix, pageContentBudget,
+                        out OfficeDrawing? placedForm)) {
+                    if (placedForm != null) type3GroupVisitor(placedForm, OfficeTransform.Identity, invocation.PaintOrder, formOrderPrefix, PdfPageDrawingEffect.Default);
+                    continue;
+                }
                 // Only a transparency group is looked at as text.
                 string decodedFormContent = formDictionary.Items.ContainsKey("Group") && pageContentBudget.TryGetDecoded(formStream, out byte[] decodedForm)
                     ? PdfEncoding.Latin1GetString(decodedForm)
