@@ -193,9 +193,11 @@ internal static class PdfSignatureMutationAnalyzer {
             if (beforeDictionary.Items.Count != afterDictionary.Items.Count) return false;
             foreach (KeyValuePair<string, PdfObject> entry in beforeDictionary.Items) {
                 if (!afterDictionary.Items.TryGetValue(entry.Key, out PdfObject? afterValue)) return false;
-                if (fieldHierarchy && entry.Key == "P" && entry.Value is PdfReference pageReference && afterValue is PdfReference afterPageReference) {
-                    // The widget owns its page identity, not the page's content or attributes.
-                    if (pageReference.ObjectNumber != afterPageReference.ObjectNumber || pageReference.Generation != afterPageReference.Generation) return false;
+                if ((fieldHierarchy && entry.Key == "P" || entry.Key == "Data" && beforeDictionary.Items.ContainsKey("TransformMethod")) &&
+                    entry.Value is PdfReference target && afterValue is PdfReference afterTarget) {
+                    // The widget owns its page identity, not the page's content or attributes. A signature reference names
+                    // the catalog the same way, and what may change below it is for the permission result.
+                    if (target.ObjectNumber != afterTarget.ObjectNumber || target.Generation != afterTarget.Generation) return false;
                     continue;
                 }
                 bool childFieldHierarchy = fieldHierarchy && (entry.Key == "Kids" || entry.Key == "Parent");

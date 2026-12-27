@@ -48,7 +48,7 @@ internal static partial class PdfWriter {
 
         private static void ValidateRepeatedBlocks(IReadOnlyList<IPdfBlock> blocks) {
             foreach (IPdfBlock block in blocks.SelectMany(PdfFootnoteTraversal.Descendants)) {
-                if (block is TextFieldBlock or CheckBoxBlock or ChoiceFieldBlock or RadioButtonGroupBlock ||
+                if (block is FormFieldBlock ||
                     PdfFootnoteTraversal.HasInlineFormFields(block))
                     throw new NotSupportedException("Repeated flow content cannot contain form fields, because each field needs its own name.");
                 if (block is SectionBlock or TableOfContentsBlock)

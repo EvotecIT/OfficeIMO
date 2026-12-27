@@ -1693,15 +1693,14 @@
       "packages": [
         "OfficeIMO.Pdf"
       ],
+      "requires": "OfficeIMO.Pdf 4.1 or later",
       "operations": [
-        "create",
-        "edit"
+        "create"
       ],
-      "operation_tags": "create edit",
+      "operation_tags": "create",
       "tags": "dotnet csharp pdf contract agreement signature fields sign legal",
       "badge_tags": [
-        "Create",
-        "Edit"
+        "Create"
       ],
       "preview_kind": "image",
       "image": "/downloads/showcase/workflows/pdf-contract/preview.webp",
@@ -1759,14 +1758,14 @@
           },
           {
             "title": "Keep the signatures together",
-            "body": "The signature block moves to the next page as one piece and never splits. Each box remembers where the layout put it."
+            "body": "The signature block moves to the next page as one piece and never splits."
           },
           {
             "title": "Add the signature fields",
-            "body": "The program opens the finished document and places a signature field over each box. Readers with a certificate can click and sign."
+            "body": "Each column holds an empty signature field that is as wide as the column. Readers with a certificate can click and sign."
           }
         ],
-        "adapt": "Load the clauses from your templates. Sign for your own side with a certificate from code before you send the file.",
+        "adapt": "Load the clauses from your templates. To sign for your own side from code, pass the name of your field to the signing options before you send the file.",
         "related": [
           "pdf-business-letter",
           "pdf-application-form",
@@ -1778,7 +1777,7 @@
       "languages": [
         "csharp"
       ],
-      "source_sha256": "3e4b26ffdc75aceaa70dc3848dba40df040fc5b9b12676b7c35db9fa23d307c3"
+      "source_sha256": "4c35c6d922338be03dd8fb08971965ea337a4bbd194645d5091e15ea8b54cef3"
     },
     {
       "id": "pdf-application-form",
@@ -1788,6 +1787,7 @@
       "packages": [
         "OfficeIMO.Pdf"
       ],
+      "requires": "OfficeIMO.Pdf 4.1 or later",
       "operations": [
         "create"
       ],
@@ -1846,7 +1846,7 @@
           },
           {
             "title": "Place the fields",
-            "body": "Rows hold two text fields side by side. Checkboxes and radio buttons share the same colors."
+            "body": "Rows hold two text fields side by side, and each field fills its column. Checkboxes and radio buttons share the same colors."
           },
           {
             "title": "Mark what is required",
@@ -1865,7 +1865,7 @@
       "languages": [
         "csharp"
       ],
-      "source_sha256": "52cefa45925ea01bae5692bf8174c0a8c91377e51ead39edc2c732ced4fb80b3"
+      "source_sha256": "2418ddb8c65c8c815da1eb7b1c158c6a2906eb2c87ba3ffa2ae901fc941d1f15"
     },
     {
       "id": "pdf-price-list",

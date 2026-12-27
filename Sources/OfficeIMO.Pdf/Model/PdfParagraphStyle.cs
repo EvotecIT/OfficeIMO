@@ -73,7 +73,7 @@ public sealed class PdfParagraphStyle {
             _indentEnd = value;
         }
     }
-    /// <summary>Physical additional indent for the first line. Negative values create a hanging indent relative to <see cref="IndentStart"/>.</summary>
+    /// <summary>Physical additional indent for the first line. Negative values create a hanging indent relative to <see cref="IndentStart"/>. A tab in the hanging part of the line stops at the indent, so the text after it lines up with the wrapped lines.</summary>
     public global::OfficeIMO.OfficeLength FirstLineIndent {
         get => _firstLineIndent;
         set {

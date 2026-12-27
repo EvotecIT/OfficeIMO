@@ -626,8 +626,8 @@ internal static partial class PdfWriter {
                 return ResolveTopLevelSpacingBefore(style.SpacingBefore.ToPoints()) + style.FrameHeight + style.SpacingAfter.ToPoints();
             }
 
-            if (block is TextFieldBlock textField) {
-                return ResolveTopLevelSpacingBefore(textField.SpacingBefore) + textField.Height + textField.SpacingAfter;
+            if (block is FormFieldBlock formField) {
+                return ResolveTopLevelSpacingBefore(formField.SpacingBefore) + formField.Height + formField.SpacingAfter;
             }
 
             if (block is TextAnnotationBlock textAnnotation)
@@ -636,18 +636,6 @@ internal static partial class PdfWriter {
                 return ResolveTopLevelSpacingBefore(freeTextAnnotation.SpacingBefore) + freeTextAnnotation.Height + freeTextAnnotation.SpacingAfter;
             if (block is HighlightAnnotationBlock highlightAnnotation)
                 return ResolveTopLevelSpacingBefore(highlightAnnotation.SpacingBefore) + highlightAnnotation.Height + highlightAnnotation.SpacingAfter;
-
-            if (block is CheckBoxBlock checkBox) {
-                return ResolveTopLevelSpacingBefore(checkBox.SpacingBefore) + checkBox.Size + checkBox.SpacingAfter;
-            }
-
-            if (block is ChoiceFieldBlock choiceField) {
-                return ResolveTopLevelSpacingBefore(choiceField.SpacingBefore) + choiceField.Height + choiceField.SpacingAfter;
-            }
-
-            if (block is RadioButtonGroupBlock radioButtonGroup) {
-                return ResolveTopLevelSpacingBefore(radioButtonGroup.SpacingBefore) + radioButtonGroup.Height + radioButtonGroup.SpacingAfter;
-            }
 
             if (block is ImageBlock image) {
                 return MeasureImageBlockHeight(image, frameWidth);

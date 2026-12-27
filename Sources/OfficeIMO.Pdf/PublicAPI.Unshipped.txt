@@ -3216,3 +3216,4 @@ OfficeIMO.Pdf.PdfComplianceProfile.PdfA1B = 16 -> OfficeIMO.Pdf.PdfCompliancePro
 OfficeIMO.Pdf.PdfComplianceProfile.PdfA1A = 17 -> OfficeIMO.Pdf.PdfComplianceProfile
 OfficeIMO.Pdf.PdfComplianceProfile.PdfX3 = 18 -> OfficeIMO.Pdf.PdfComplianceProfile
 OfficeIMO.Pdf.PdfComplianceProfile.PdfX6 = 19 -> OfficeIMO.Pdf.PdfComplianceProfile
+OfficeIMO.Pdf.PdfContentBuilder.SignatureField(string! name, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.OfficeAlignment alignment = OfficeIMO.OfficeAlignment.Start, OfficeIMO.OfficeLength? spacingBefore = null, OfficeIMO.OfficeLength? spacingAfter = null, OfficeIMO.Pdf.PdfFormFieldStyle? style = null) -> OfficeIMO.Pdf.PdfContentBuilder!

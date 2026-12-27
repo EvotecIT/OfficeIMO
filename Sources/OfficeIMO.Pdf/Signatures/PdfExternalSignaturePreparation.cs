@@ -88,6 +88,9 @@ public sealed class PdfExternalSignaturePreparation {
         return PdfDocument.LoadSnapshot(completedPdf, effectiveOptions);
     }
 
+    /// <summary>Digest names that the signature field requires, or null when it leaves the choice open.</summary>
+    internal IReadOnlyList<string>? RequiredDigests { get; init; }
+
     internal byte[] PreparedBytes => _preparedPdf;
 
     internal PdfLoadOptions? PreparedReadOptions => _readOptions;

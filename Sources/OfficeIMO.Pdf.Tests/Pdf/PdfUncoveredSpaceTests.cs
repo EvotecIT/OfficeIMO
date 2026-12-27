@@ -50,8 +50,55 @@ namespace OfficeIMO.Tests.Pdf {
                 pdf.Header(header => header.Text("Alpha\u3000Beta"));
                 pdf.Footer(footer => footer.Text("Gamma\u3000Delta"));
                 pdf.Content.Paragraph("Body");
-            } }
+            } },
+            { "styled header zones", pdf => {
+                pdf.Header(header => header.StyledZones(zone => zone.Text("Alpha\u3000Beta"), null, zone => zone.Text("Gamma\u3000Delta")));
+                pdf.Content.Paragraph("Body");
+            } },
+            { "watermark", pdf => {
+                pdf.Watermark(PdfTestWatermarks.Text("Alpha\u3000Beta", rotationDegrees: 0D, font: PdfStandardFont.Helvetica));
+                pdf.Content.Paragraph("Body");
+            } },
+            { "bold watermark", pdf => {
+                pdf.Watermark(PdfTestWatermarks.Text("Alpha\u3000Beta", rotationDegrees: 0D));
+                pdf.Content.Paragraph("Body");
+            } },
+            { "list marker", pdf => pdf.Content.List(new[] { new PdfListItem("Item", marker: "A\u3000B") }) },
+            { "list marker in a column", pdf => pdf.Content.Columns(columns => columns.List(new[] { new PdfListItem("Item", marker: "A\u3000B") })) },
+            { "row column", pdf => pdf.Content.Row(row => row.Column(PdfColumnWidth.Relative(), column => column.Heading("Alpha\u3000Beta").NumberedList(new[] { "Alpha\u3000Beta" }).Paragraph("Alpha\u3000Beta"))) },
+            { "panel", pdf => pdf.Content.PanelParagraph(paragraph => paragraph.AddText("Alpha\u3000Beta")) },
+            { "table caption", pdf => pdf.Content.Table(new[] { new[] { "Cell" } }, new PdfTableOptions { Style = new PdfTableStyle { Caption = "Alpha\u3000Beta" } }) },
+            { "deferred table", pdf => pdf.Content.DeferredTable(() => new[] { new[] { "Alpha\u3000Beta" } }) },
+            { "table of contents", pdf => pdf.Content.TableOfContents().Heading("Alpha\u3000Beta") },
+            { "footnote", pdf => {
+                PdfFootnoteDefinition note = pdf.Content.DefineFootnote(content => content.Paragraph("Alpha\u3000Beta").List(new[] { new PdfListItem("Item", marker: "A\u3000B") }));
+                pdf.Content.Paragraph(paragraph => paragraph.AddRuns(new[] { new PdfTextRun("Body"), new PdfTextRun("1").WithFootnoteReference(note) }));
+            } },
+            { "canvas text", pdf => pdf.Content.Canvas(canvas => canvas.Text("Alpha\u3000Beta", X, X, Wide, X)) },
+            { "canvas text box", pdf => pdf.Content.Canvas(canvas => canvas.TextBox("Alpha\u3000Beta", X, X, Wide, X)) },
+            { "canvas table", pdf => pdf.Content.Canvas(canvas => canvas.Table(new[] { new[] { "Alpha\u3000Beta" } }, X, X, Wide, X)) },
+            { "canvas positioned text", pdf => pdf.Content.Canvas(canvas => canvas.PositionedText(new[] { new PdfTextRun("Alpha\u3000Beta") }, PdfCanvasTextStructureRole.Paragraph, 40D, 40D, 400D, 40D, fontSize: 12D)) },
+            { "drawing text", pdf => pdf.Content.Drawing(new OfficeDrawing(200D, 60D).AddText("Alpha\u3000Beta", 5D, 5D, 190D, 20D, new OfficeFontInfo("Helvetica", 12D), OfficeColor.Black)) },
+            { "canvas drawing text", pdf => pdf.Content.Canvas(canvas => canvas.Drawing(new OfficeDrawing(200D, 60D).AddText("Alpha\u3000Beta", 5D, 5D, 190D, 20D, new OfficeFontInfo("Helvetica", 12D), OfficeColor.Black), X, X, Wide, OfficeLength.Points(60D))) }
         };
+
+        private static readonly OfficeLength X = OfficeLength.Points(40D);
+        private static readonly OfficeLength Wide = OfficeLength.Points(300D);
+
+        [Theory]
+        [MemberData(nameof(Places))]
+        public void ANewDocumentKeepsAnUncoveredSpaceWhereverItsTextIsChecked(string place, Action<PdfDocument> compose) =>
+            AssertSameLayout(ExportNew(BodyFont('\u3000', '\u4E2D'), compose), ExportNew(BodyFont('\u4E2D'), compose), place);
+
+        private static byte[] ExportNew(byte[] font, Action<PdfDocument> compose) {
+            var options = new PdfCreateOptions { EmbedDefaultFonts = true, DefaultFontSize = OfficeLength.Points(Size) };
+            options.RegisterFontFamily(PdfStandardFont.Helvetica, new PdfEmbeddedFontFamily("Body", font));
+            options.DefaultFont = options.HeaderFont = options.FooterFont = PdfStandardFont.Helvetica;
+            using PdfDocument document = PdfDocument.Create(options);
+            compose(document);
+            Assert.Empty(document.AnalyzeTextEncoding());
+            return document.ToBytes();
+        }
 
         [Theory]
         [MemberData(nameof(Places))]

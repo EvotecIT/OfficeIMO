@@ -1,33 +1,21 @@
 namespace OfficeIMO.Pdf;
 
-internal sealed class ChoiceFieldBlock : IPdfBlock {
-    public string Name { get; }
+internal sealed class ChoiceFieldBlock : FormFieldBlock {
     public IReadOnlyList<string> Options { get; }
     public string Value { get; }
     public IReadOnlyList<string> Values { get; }
-    public double Width { get; }
-    public double Height { get; }
-    public OfficeAlignment Alignment { get; }
     public double FontSize { get; }
-    public double SpacingBefore { get; }
-    public double SpacingAfter { get; }
     public bool IsComboBox { get; }
     public bool AllowsMultipleSelection { get; }
-    public PdfFormFieldStyle Style { get; }
 
-    public ChoiceFieldBlock(string name, IEnumerable<string> options, string? value, double width, double height, OfficeAlignment alignment, double fontSize, double spacingBefore, double spacingAfter, bool isComboBox, PdfFormFieldStyle? style = null)
+    public ChoiceFieldBlock(string name, IEnumerable<string> options, string? value, double? width, double height, OfficeAlignment alignment, double fontSize, double spacingBefore, double spacingAfter, bool isComboBox, PdfFormFieldStyle? style = null)
         : this(name, options, value is null ? null : new[] { value }, width, height, alignment, fontSize, spacingBefore, spacingAfter, isComboBox, allowsMultipleSelection: false, style) {
     }
 
-    public ChoiceFieldBlock(string name, IEnumerable<string> options, IEnumerable<string>? values, double width, double height, OfficeAlignment alignment, double fontSize, double spacingBefore, double spacingAfter, bool isComboBox, bool allowsMultipleSelection, PdfFormFieldStyle? style = null) {
-        Guard.NotNullOrWhiteSpace(name, nameof(name));
+    public ChoiceFieldBlock(string name, IEnumerable<string> options, IEnumerable<string>? values, double? width, double height, OfficeAlignment alignment, double fontSize, double spacingBefore, double spacingAfter, bool isComboBox, bool allowsMultipleSelection, PdfFormFieldStyle? style = null)
+        : base("Choice field", name, width, height, alignment, spacingBefore, spacingAfter, style) {
         Guard.NotNull(options, nameof(options));
-        Guard.Positive(width, nameof(width));
-        Guard.Positive(height, nameof(height));
-        alignment = Guard.LeftCenterRightAlign(alignment, nameof(alignment), "Choice field");
         Guard.Positive(fontSize, nameof(fontSize));
-        Guard.NonNegative(spacingBefore, nameof(spacingBefore));
-        Guard.NonNegative(spacingAfter, nameof(spacingAfter));
         if (allowsMultipleSelection && isComboBox) {
             throw new ArgumentException("PDF multi-select choice fields must be list boxes, not combo boxes.", nameof(isComboBox));
         }
@@ -47,26 +35,18 @@ internal sealed class ChoiceFieldBlock : IPdfBlock {
             throw new ArgumentException("PDF choice field requires at least one option.", nameof(options));
         }
 
-        PdfFormFieldStyle effectiveStyle = style?.Clone() ?? new PdfFormFieldStyle();
-        bool allowsCustomScalarValue = isComboBox && !allowsMultipleSelection && effectiveStyle.IsEditableChoice;
+        bool allowsCustomScalarValue = isComboBox && !allowsMultipleSelection && Style.IsEditableChoice;
         List<string> selectedValues = NormalizeSelectedValues(values, normalizedOptions, seen, allowsMultipleSelection, allowsCustomScalarValue);
         if (!allowsMultipleSelection && selectedValues.Count != 1) {
             throw new ArgumentException("PDF scalar choice field must have exactly one selected value.", nameof(values));
         }
 
-        Name = name;
         Options = normalizedOptions.AsReadOnly();
         Values = selectedValues.AsReadOnly();
         Value = Values[0];
-        Width = width;
-        Height = height;
-        Alignment = alignment;
         FontSize = fontSize;
-        SpacingBefore = spacingBefore;
-        SpacingAfter = spacingAfter;
         IsComboBox = isComboBox;
         AllowsMultipleSelection = allowsMultipleSelection;
-        Style = effectiveStyle;
     }
 
     private static List<string> NormalizeSelectedValues(IEnumerable<string>? values, List<string> options, HashSet<string> optionSet, bool allowsMultipleSelection, bool allowsCustomScalarValue) {

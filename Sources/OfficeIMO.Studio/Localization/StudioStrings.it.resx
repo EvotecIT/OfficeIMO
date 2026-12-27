@@ -2586,6 +2586,18 @@
   <data name="Signing.Field" xml:space="preserve">
     <value>Campo firma: {0}</value>
   </data>
+  <data name="Signing.LocksAllFields" xml:space="preserve">
+    <value>La firma blocca anche tutti i campi del modulo</value>
+  </data>
+  <data name="Signing.LocksFields" xml:space="preserve">
+    <value>La firma blocca anche questi campi del modulo: {0}</value>
+  </data>
+  <data name="Signing.LocksOtherFields" xml:space="preserve">
+    <value>La firma blocca anche tutti i campi del modulo tranne: {0}</value>
+  </data>
+  <data name="Signing.LockPermission" xml:space="preserve">
+    <value>Modifiche consentite dal campo dopo la firma: {0}</value>
+  </data>
   <data name="Signing.Reason" xml:space="preserve">
     <value>Motivo: {0}</value>
   </data>
