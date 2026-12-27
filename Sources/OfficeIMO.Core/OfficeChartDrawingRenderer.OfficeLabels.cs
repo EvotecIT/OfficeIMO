@@ -244,14 +244,22 @@ public static partial class OfficeChartDrawingRenderer {
         if (lines.Count <= count) return;
         lines.RemoveRange(count, lines.Count - count);
         List<OfficeLabelText> last = lines[count - 1];
-        if (last.Count == 0) return;
-        OfficeLabelText run = last[last.Count - 1];
-        double before = GetOfficeLineWidth(last) - run.Width;
-        string text = run.Text;
-        double width;
-        while ((width = MeasureChartTextWidth(text + "…", run.FontFamily, run.FontSize, run.FontStyle)) + before > available && text.Length > (SplitsCharacter(text, 1) ? 2 : 1))
-            text = text.Substring(0, text.Length - (SplitsCharacter(text, text.Length - 1) ? 2 : 1));
-        last[last.Count - 1] = run with { Text = text + "…", Width = width };
+        double before = GetOfficeLineWidth(last);
+        for (int index = last.Count - 1; index >= 0; index--) {
+            OfficeLabelText run = last[index];
+            before -= run.Width;
+            string text = run.Text;
+            double width;
+            // At least one character of the line stays. A run without room for any of its characters goes, and the one before it is cut.
+            while ((width = MeasureChartTextWidth(text + "…", run.FontFamily, run.FontSize, run.FontStyle)) + before > available && text.Length > (SplitsCharacter(text, 1) ? 2 : 1))
+                text = text.Substring(0, text.Length - (SplitsCharacter(text, text.Length - 1) ? 2 : 1));
+            if (width + before > available && index > 0) {
+                last.RemoveAt(index);
+                continue;
+            }
+            last[index] = run with { Text = text + "…", Width = width };
+            return;
+        }
     }
 
     /// <summary>Moves a label by its stored distance, keeps it inside the chart and draws it with its leader line.</summary>

@@ -400,6 +400,39 @@ public sealed class PowerPointChartPlotDetailsTests {
             Format = OfficeImageExportFormat.Svg, ChartRendering = new OfficeChartRenderOptions { Fidelity = OfficeChartFidelity.BestEffort }
         });
         Assert.Contains(image.Diagnostics, item => item.Code == OfficeDiagnosticCodes.ChartApproximation && item.Message.Contains("not stored in the chart"));
+
+        // A deleted label needs no text, whatever it would show.
+        PowerPointPackageFixture.EditChartSpace(cells, space => {
+            foreach (var flag in space.Descendants().Where(element => element.LocalName == "showDataLabelsRange").ToArray()) {
+                C.DataLabel? point = flag.Ancestors<C.DataLabel>().FirstOrDefault();
+                if (point == null) flag.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("val", string.Empty, "0"));
+            }
+            C.DataLabels labels = space.Descendants<C.DataLabels>().First();
+            labels.RemoveAllChildren<C.DataLabel>();
+            labels.InsertAt(new C.DataLabel("<c:dLbl xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:idx val=\"0\"/><c:delete val=\"1\"/><c:extLst><c:ext uri=\"{CE6537A1-D6FC-4f65-9D91-7224C49458BB}\">" +
+                "<c15:showDataLabelsRange xmlns:c15=\"http://schemas.microsoft.com/office/drawing/2012/chart\" val=\"1\"/></c:ext></c:extLst></c:dLbl>"), 0);
+        });
+        Assert.True(cells.TryGetOfficeSnapshot(out _));
+    }
+
+    // The ellipsis takes the room of the letters before it, also when each letter is a run of its own.
+    [Fact]
+    public void CutLabelsOfManyRunsStayInsideTheirWidth() {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "DataLabels", "label-fields.pptx"));
+        PowerPointChart chart = document.Slides[38].Charts.Single();
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.DataLabel label = space.Descendants<C.DataLabel>().First();
+            label.RemoveAllChildren<C.ChartText>();
+            label.AddChild(new C.ChartText("<c:tx xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><c:rich><a:bodyPr/><a:p>" +
+                string.Concat(Enumerable.Range(0, 300).Select(index => "<a:r><a:rPr b=\"" + index % 2 + "\"/><a:t>i</a:t></a:r>")) + "</a:p></c:rich></c:tx>"), true);
+        });
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        OfficeDrawingText[] letters = OfficeChartDrawingRenderer.Render(snapshot!).Elements.OfType<OfficeDrawingText>().Where(text => text.Text.Trim('i', '…').Length == 0 && text.Text.Length > 0).ToArray();
+        OfficeDrawingText end = letters.Single(text => text.Text.EndsWith("…", StringComparison.Ordinal));
+        double[] full = letters.Where(text => text.Y < end.Y - 1D).Select(text => text.X + text.Width).ToArray();
+        Assert.NotEmpty(full);
+        Assert.True(end.X + end.Width <= full.Max() + 3D, end.X + end.Width + " > " + full.Max());
     }
 
     // Labels that break or cut a long word keep characters of two code units whole, whatever stands before them.

@@ -166,9 +166,7 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 OfficeXmlNode seriesLabels = series.Child(NsC, "dLbls");
                 LabelLayout inherited = group.WithCellTexts(ReadCellTexts(series, shown, out bool missingTexts));
                 LabelLayout effective = seriesLabels.IsNone ? inherited : ReadLabelSet(chart, seriesLabels, inherited, radial, scheme);
-                if (missingTexts && (effective.RangeText || seriesLabels.Children(NsC, "dLbl").ToList().Any(label => ReadRangeTextFlag(label) == true)))
-                    OfficeOpenXmlChartFidelityScope.Approximate("The cell texts of the data labels are not stored in the chart.",
-                        "Data labels taken from cells whose texts are not stored in the chart are drawn without them.");
+                bool needsTexts = effective.RangeText;
                 if (effective.Visible) {
                     Select(effective);
                     labeledSeries.Add(key);
@@ -190,6 +188,7 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                         continue;
                     }
                     LabelLayout own = ReadLabelSet(chart, point, effective, radial, scheme);
+                    needsTexts |= own.RangeText;
                     bool customized = ReadCustomLabel(chart, point, scheme, own);
                     if (!own.Visible) {
                         if (effective.Visible) Add(hiddenPoints, key, pointIndex);
@@ -203,6 +202,9 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                     // The text and place of a label are never those of the whole chart.
                     if (customized || own.NeedsOverride && !effective.Visible || !own.SameAs(effective.Visible ? effective : selected!)) overrides[(key, pointIndex)] = own;
                 }
+                if (missingTexts && needsTexts)
+                    OfficeOpenXmlChartFidelityScope.Approximate("The cell texts of the data labels are not stored in the chart.",
+                        "Data labels taken from cells whose texts are not stored in the chart are drawn without them.");
             }
         }
         if (selected == null) return new LabelLayout();
