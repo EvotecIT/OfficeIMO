@@ -308,6 +308,40 @@ public sealed class WordSmartArtSharedPageTests {
         Assert.Contains("Node0", pdf.GetPage(1).Text, StringComparison.Ordinal);
     }
 
+    // Each script of a label takes its own font of the text, or that of the theme fonts that the style of the shape names, although no other text uses it.
+    [Theory]
+    [InlineData("<a:latin typeface=\"Georgia\"/><a:ea typeface=\"SimSun\"/><a:cs typeface=\"Tahoma\"/>", "minor", "Georgia", "SimSun", "Tahoma")]
+    [InlineData("<a:latin typeface=\"Georgia\"/>", "minor", "Georgia", "Malgun Gothic", "Courier New")]
+    [InlineData("<a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/>", "major", "Verdana", "Malgun Gothic", "Courier New")]
+    public void StoredDiagramTextUsesTheFontOfEachScript(string fonts, string theme, string latin, string eastAsian, string complexScript) {
+        if (new[] { latin, eastAsian, complexScript }.Any(name => !PdfEmbeddedFontFamily.TryFromSystem(name, out _))) return;
+        const string label = "Latin \u6F22\u5B57 \u0639\u0631\u0628\u064A";
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        foreach (string type in new[] { DiagramDrawingRelationshipType, DiagramDataRelationshipType }) {
+            var part = Assert.Single(WordPackageXml.Parts(document, type));
+            string xml = WordPackageXml.XDocument(part).ToString(System.Xml.Linq.SaveOptions.DisableFormatting).Replace("Node0", label)
+                .Replace("<a:rPr sz=\"1200\" />", $"<a:rPr sz=\"1200\">{fonts}</a:rPr>")
+                .Replace("<dsp:txBody>", $"<dsp:style><a:lnRef idx=\"0\"/><a:fillRef idx=\"0\"/><a:effectRef idx=\"0\"/><a:fontRef idx=\"{theme}\"/></dsp:style><dsp:txBody>");
+            WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(xml));
+        }
+        var themePart = Assert.Single(WordPackageXml.Parts(document, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme"));
+        System.Xml.Linq.XDocument themeXml = WordPackageXml.XDocument(themePart);
+        System.Xml.Linq.XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        foreach (var (collection, faces) in new[] { ("majorFont", new[] { "Verdana", "SimSun", "Tahoma" }), ("minorFont", new[] { "Calibri", "Malgun Gothic", "Courier New" }) }) {
+            var element = Assert.Single(themeXml.Descendants(a + collection));
+            foreach (var (name, face) in new[] { "latin", "ea", "cs" }.Zip(faces, (name, face) => (name, face))) element.Element(a + name)!.SetAttributeValue("typeface", face);
+        }
+        WordPackageXml.Replace(themePart, Encoding.UTF8.GetBytes(themeXml.ToString(System.Xml.Linq.SaveOptions.DisableFormatting)));
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        string Font(char value) => pdf.GetPage(1).Letters.First(letter => letter.Value.Contains(value)).FontName!.Split('+').Last().Split('-')[0];
+        Assert.Equal(latin.Replace(" ", ""), Font('L'));
+        Assert.Equal(eastAsian.Replace(" ", ""), Font('\u6F22'));
+        Assert.Equal(complexScript.Replace(" ", ""), Font('\u0639'));
+    }
+
     // A bullet of a symbol font shows that font's character. When the characters of the font are not known, the diagram keeps its approximate layout.
     [Theory]
     [InlineData("Wingdings", "\u25AA")]
