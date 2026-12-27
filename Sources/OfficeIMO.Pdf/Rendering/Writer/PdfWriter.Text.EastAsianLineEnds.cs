@@ -143,7 +143,7 @@ internal static partial class PdfWriter {
     private readonly record struct EastAsianText(double Width, double Hyphen, double Compression, double Expansion, double MarkSizes, bool Compresses, bool Hangs,
         bool EndsWithCompressedMark, double EndSize, bool AnyAlignment);
 
-    private static double MeasureHyphen(RichSeg part, PdfCreateOptions options) =>
+    private static double MeasureHyphen(RichSeg part, PdfCreateOptions? options) =>
         MeasureRichText("-", part.Font, part.NamedFont, part.FontSize, part.Baseline, options, part.FeatureSettings,
             part.HorizontalTextScaling, part.CharacterSpacing, part.TextDirection);
 
