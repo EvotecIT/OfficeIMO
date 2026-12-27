@@ -150,12 +150,14 @@ internal static class WordXmlNodes {
 
     /// <summary>
     /// The properties of a run to read. Some programs write several <c>w:rPr</c> elements into one run, which Word reads as one:
-    /// each adds to those before it and replaces the settings it repeats. Such a run gives a detached copy.
+    /// each adds to those before it and replaces the settings it repeats. Such a run gives a copy in a
+    /// tree of its own, so reading does not add to the document.
     /// </summary>
     internal static OfficeXmlNode ReadRunProperties(OfficeXmlNode run) {
         OfficeXmlNode first = run.WChild("rPr");
         if (first.IsNone || first.NextSiblingNamed(WordXml.W, "rPr").IsNone) return first;
-        OfficeXmlNode merged = first.Clone();
+        OfficeXmlTree tree = OfficeXmlTree.Create(first.Tree!.Namespaces, WordXml.W, "rPr");
+        var merged = new OfficeXmlNode(tree, tree.ImportElement(first.Tree, first.Node));
         for (OfficeXmlNode next = first; !(next = next.NextSiblingNamed(WordXml.W, "rPr")).IsNone;) MergeRunProperties(merged, next);
         return merged;
     }
@@ -169,14 +171,17 @@ internal static class WordXmlNodes {
     }
 
     private static void MergeRunProperties(OfficeXmlNode target, OfficeXmlNode source) {
+        bool sameTree = ReferenceEquals(source.Tree, target.Tree);
         foreach (OfficeXmlNode property in source.Elements().ToList()) {
+            // Inserting into another tree copies the property.
+            OfficeXmlNode added = sameTree ? property.Clone() : property;
             OfficeXmlNode earlier = target.Elements().FirstOrDefault(child => child.LocalName == property.LocalName && child.NamespaceUri == property.NamespaceUri);
             if (earlier.IsNone && WRPrView.Order.RankOf(property.NamespaceId, property.LocalName) >= 0) {
-                WordXmlEdits.InsertOrderedPreservingExtensions(target, property.Clone(), WRPrView.Order);
+                WordXmlEdits.InsertOrderedPreservingExtensions(target, added, WRPrView.Order);
             } else if (earlier.IsNone) {
-                target.Append(property.Clone());
+                target.Append(added);
             } else {
-                target.InsertBefore(property.Clone(), earlier);
+                target.InsertBefore(added, earlier);
                 earlier.Remove();
             }
         }

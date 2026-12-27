@@ -509,6 +509,19 @@ public partial class Word {
         Assert.Equal(text, pdf.GetPage(1).Letters[0].StartBaseLine.X, 0.3D);
     }
 
+    // The number of a dark cell paragraph is white like its text. A color of its own stays.
+    [Theory]
+    [InlineData("", 1D)]
+    [InlineData("<w:rPr><w:color w:val=\"FF0000\"/></w:rPr>", 0D)]
+    public void SaveAsPdf_NumberOfADarkCellParagraphIsWhite(string numberFormatting, double green) {
+        using PdfPigDocument pdf = RenderTextFlow(GeometryTable("", new[] { 4000 }, "<w:tr>" + GeometryCell(4000, "",
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"000000\"/></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>") + "</w:tr>"),
+            string.Format(TextFlowDefaults, string.Empty), numberingLevel: "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>" + numberFormatting);
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal((1D, 1D, 1D), letters.First(letter => letter.Value == "I").Color.ToRGBValues());
+        Assert.Equal((1D, green, green), letters.First(letter => letter.Value == "1").Color.ToRGBValues());
+    }
+
     private static PdfPigDocument RenderTextFlow(string body, string styles,
         string numberingLevel = "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>", string? footnotes = null, int compatibilityMode = 15,
         WordPdfMarkupView? markup = null, string multiLevelType = "multilevel", string numberFormat = "decimal", string? settings = null,

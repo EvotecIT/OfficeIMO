@@ -23,7 +23,7 @@ namespace OfficeIMO.Word.Pdf {
                     flow => flow.Spacer(dimensions.Height + spacingAfter), alignToLineTop);
                 return true;
             }
-            if (paragraphSpacing != null && CreateNativeHorizontalLineStyle(shape) is { } horizontalLine) {
+            if (paragraphSpacing != null && shape.Hidden != true && CreateNativeHorizontalLineStyle(shape) is { } horizontalLine) {
                 RenderNativeFlowObject(pdf, paragraphSpacing, flow => {
                     flow.HR(style: horizontalLine);
                     flow.Spacer(NativeHorizontalLineRoom);

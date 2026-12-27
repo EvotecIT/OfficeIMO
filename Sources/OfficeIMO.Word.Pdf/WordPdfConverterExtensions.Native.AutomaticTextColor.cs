@@ -13,6 +13,10 @@ namespace OfficeIMO.Word.Pdf {
             return scope;
         }
 
+        /// <summary>Automatic text and numbers are white on dark shading of their own cell paragraph as they are in a dark cell.</summary>
+        private static NativePaintedPanelScope EnterNativeCellParagraphPanel(WordParagraph paragraph) =>
+            EnterNativePaintedPanel(paragraph, ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)));
+
         private readonly struct NativePaintedPanelScope : IDisposable {
             private readonly OfficeXmlNode _paragraph;
             private readonly global::OfficeIMO.OfficeColor? _fill;

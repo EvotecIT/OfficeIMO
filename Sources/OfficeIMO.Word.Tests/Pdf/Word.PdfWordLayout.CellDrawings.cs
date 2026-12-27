@@ -139,4 +139,16 @@ public sealed partial class WordPdfWordLayoutTests {
         }
         Assert.Equal(added, End(0D) - End(9D), 0.1D);
     }
+
+    // The borders of a spaced table stand inside its cells, and the content starts one margin past them. A drawing measured
+    // from the cell starts where they end.
+    [Fact]
+    public void SaveAsPdf_DrawingInASpacedTableStartsInsideTheBorder() {
+        string borders = "<w:tblCellSpacing w:w=\"40\" w:type=\"dxa\"/><w:tblBorders>" + string.Concat(new[] { "top", "left", "bottom", "right", "insideH", "insideV" }
+            .Select(side => $"<w:{side} w:val=\"single\" w:sz=\"48\" w:space=\"0\" w:color=\"000000\"/>")) + "</w:tblBorders>";
+        string row = Row(Cell(200D, Paragraph("TEXT", 240, CellShape("page", 0D, "paragraph", 0D, "wrapNone"))));
+        using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2013, Table(200D, row, "<w:tblBorders/>").Replace("<w:tblBorders/>", borders) + Paragraph("END", 240));
+        double text = pdf.GetPage(1).GetWords().Single(word => word.Text == "TEXT").Letters[0].StartBaseLine.X;
+        Assert.Equal(5.4D, text - RedPath(pdf).GetBoundingRectangle()!.Value.Left, 0.1D);
+    }
 }

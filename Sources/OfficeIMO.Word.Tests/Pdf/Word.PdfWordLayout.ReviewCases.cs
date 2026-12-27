@@ -447,4 +447,14 @@ public sealed partial class WordPdfWordLayoutTests {
             AnchoredShape(7, 0, 100D, "00FF00", Exact("BOX", 30D), "t") + $"</w:r></w:{change}></w:p>");
         Assert.Contains(pdf.GetPage(1).Paths, path => path.IsFilled && path.GetBoundingRectangle() is { Width: > 100D, Height: > 90D });
     }
+
+    // A hidden horizontal line is not drawn.
+    [Theory]
+    [InlineData("0")]
+    [InlineData("200pt")]
+    public void SaveAsPdf_HiddenHorizontalLineIsNotDrawn(string width) {
+        using PdfPigDocument pdf = Render(Exact("TOP", 20D) + Paragraph(null, 240, "<w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" " +
+            $"style=\"width:{width};height:3pt;visibility:hidden\" o:hralign=\"center\" o:hr=\"t\" fillcolor=\"red\" stroked=\"f\"/></w:pict>") + Exact("NEXT", 20D));
+        Assert.DoesNotContain(pdf.GetPage(1).Paths, path => (path.IsStroked ? path.StrokeColor : path.FillColor)?.ToRGBValues() == (1D, 0D, 0D));
+    }
 }

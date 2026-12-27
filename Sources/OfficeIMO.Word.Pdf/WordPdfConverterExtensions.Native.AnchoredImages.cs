@@ -98,6 +98,7 @@ public static partial class WordPdfConverterExtensions {
     /// result. Text inside another drawing belongs to that drawing.
     /// </summary>
     private static IEnumerable<(OfficeXmlNode Element, bool AfterAnchor)> EnumerateNativeLineContent(WordDocument document, OfficeXmlNode drawing) {
+        drawing = GetNativeSourceDrawing(drawing);
         OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
         if (paragraph.IsNone) yield break;
         bool deletedTextShown = ShowsNativeRevisionMarkup, after = false, shown = true;
@@ -127,6 +128,7 @@ public static partial class WordPdfConverterExtensions {
     /// results, and holds what its projection keeps.
     /// </summary>
     private static IEnumerable<(OfficeXmlNode Element, string Text, bool AfterAnchor)> EnumerateNativeAnchorLineContent(WordDocument document, OfficeXmlNode drawing) {
+        drawing = GetNativeSourceDrawing(drawing);
         OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
         var projected = new List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, PdfCore.PdfPageNumberStyle? FieldStyle)>();
         if (NativeRunningContentScope.Value is { } context && paragraph.Exists &&

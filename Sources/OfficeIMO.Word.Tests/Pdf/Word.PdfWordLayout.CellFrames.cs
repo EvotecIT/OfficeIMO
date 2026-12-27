@@ -85,4 +85,17 @@ public sealed partial class WordPdfWordLayoutTests {
         (double r, double g, double b) = pdf.GetPage(1).Letters.First(letter => letter.Value == "C").Color.ToRGBValues();
         Assert.Equal((1D, 1D, 1D), (r, g, b));
     }
+
+    // The shading of a cell without margins stays between the lines of the grid, also below a table inside the cell.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_ShadingOfACellParagraphLeavesTheGridVisible(bool nested) {
+        string grid = "<w:tblBorders>" + string.Concat(new[] { "top", "left", "bottom", "right", "insideH", "insideV" }
+            .Select(side => $"<w:{side} w:val=\"single\" w:sz=\"32\" w:space=\"0\" w:color=\"000000\"/>")) + "</w:tblBorders>";
+        string content = (nested ? Table(80D, Row(Cell(80D, Paragraph("INNER", 240)))) : null) + FramedParagraph("CELL", Shade("FF0000"));
+        string row = Row(Cell(200D, content, "<w:tcMar><w:left w:w=\"0\" w:type=\"dxa\"/><w:right w:w=\"0\" w:type=\"dxa\"/></w:tcMar>"));
+        using PdfPigDocument pdf = Render(Table(200D, row, grid) + Paragraph("END", 240));
+        Assert.Equal(200D - 4D, Assert.Single(Painted(pdf, 1, 1D, 0D, 0D)).Width, 0.05D);
+    }
 }

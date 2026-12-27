@@ -92,4 +92,31 @@ public sealed partial class WordPdfWordLayoutTests {
         if (wraps) Assert.Equal(Margin, left, 1);
         else Assert.InRange(left, Margin + 150D, Margin + 200D);
     }
+
+    [Fact]
+    public void ReadingARunWithSeveralPropertyElementsLeavesTheDocumentAlone() {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph("X");
+        paragraph.EditRun(run => {
+            run.RunProperties = new W.RunProperties(new W.Bold());
+            run.InsertAfter(new W.RunProperties(new W.Italic()), run.RunProperties);
+        });
+        Assert.True(paragraph.Bold);
+        int nodes = paragraph.ParagraphNode.Tree!.NodeCount;
+
+        Assert.True(paragraph.Bold && paragraph.Italic);
+
+        Assert.Equal(nodes, paragraph.ParagraphNode.Tree!.NodeCount);
+    }
+
+    // The stored result of a drop-down field can be a hyphen or a tab instead of text. An empty one is filled in.
+    [Theory]
+    [InlineData("<w:noBreakHyphen/>", false)]
+    [InlineData("<w:tab/>", false)]
+    [InlineData("<w:t></w:t>", true)]
+    public void SaveAsPdf_DropDownWithAStoredControlIsNotFilledIn(string result, bool filled) {
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:enabled/><w:ddList><w:listEntry w:val=\"ENTRY\"/></w:ddList></w:ffData></w:fldChar></w:r>" +
+            "<w:r><w:instrText> FORMDROPDOWN </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r>" + result + "</w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>");
+        Assert.Equal(filled, pdf.GetPage(1).Text.Contains("ENTRY", StringComparison.Ordinal));
+    }
 }

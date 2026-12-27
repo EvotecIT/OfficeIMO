@@ -412,4 +412,16 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(76D, Left(whole), 0.1D);
         Assert.Equal(Left(whole), Left(decimals), 0.01D);
     }
+
+    // Text before a drawing leaves open on which line the drawing stands, also when the drawing is a tracked insertion.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_TextBeforeAnInsertedDrawingKeepsItAtTheColumn(bool inserted) {
+        string earlier = CellShape("margin", 0D, "paragraph", 0D, "wrapSquare").Replace("FF0000", "0000FF");
+        string run = "<w:r>" + CellShape("column", 50D, "paragraph", 5D, "wrapNone") + "</w:r>";
+        if (inserted) run = "<w:ins w:id=\"1\" w:author=\"A\" w:date=\"2024-01-01T00:00:00Z\">" + run + "</w:ins>";
+        using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2010, Paragraph("FIRST", 240, earlier) + Paragraph("TEXT", 240).Replace("</w:p>", run + "</w:p>"));
+        Assert.Equal(86D, RedPath(pdf).GetBoundingRectangle()!.Value.Left, 0.1D);
+    }
 }

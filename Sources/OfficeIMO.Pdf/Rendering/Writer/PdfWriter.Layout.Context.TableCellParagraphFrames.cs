@@ -11,6 +11,9 @@ internal static partial class PdfWriter {
         // The paragraph borders of the ordered cell being painted.
         private List<CellParagraphFrameBox>? orderedCellBorders;
 
+        // Where the paragraphs of that cell can be shaded.
+        private TableCellContentFrame? orderedCellShadingClip;
+
         /// <summary>
         /// Where one page's part of a cell paragraph has its shading and borders: from the text's own edges to
         /// <see cref="Above"/> and <see cref="Below"/> it, and without a top or bottom border that another part paints.

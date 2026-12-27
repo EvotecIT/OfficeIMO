@@ -90,6 +90,17 @@ public static partial class WordPdfConverterExtensions {
         return source.Exists ? source.Ancestor(WordXml.W, name) : default;
     }
 
+    /// <summary>The drawing in the document: of one in a tracked change, whose run is a copy with its markup, the drawing in the source of that run.</summary>
+    private static OfficeXmlNode GetNativeSourceDrawing(OfficeXmlNode drawing) {
+        if (drawing.Ancestor(WordXml.W, "p").Exists || CurrentNativeReviewMarkup is not { } markup) return drawing;
+        OfficeXmlNode copy = drawing.Ancestor(WordXml.W, "r"), source = markup.GetRevisionSource(copy);
+        if (source.IsNone) return drawing;
+        bool SameName(OfficeXmlNode node) => node.NamespaceId == drawing.NamespaceId && node.LocalName == drawing.LocalName;
+        int index = copy.DescendantElements().Where(SameName).TakeWhile(node => node != drawing).Count();
+        OfficeXmlNode original = source.DescendantElements().Where(SameName).Skip(index).FirstOrDefault();
+        return original.Exists ? original : drawing;
+    }
+
     /// <summary>True when every one of these boxes of a body table's cell is placed at its anchor.</summary>
     private static bool FloatsNativeCellTextBoxes(WordParagraph paragraph, IReadOnlyList<WordTextBox> boxes, WordPdfExportOptions? options) {
         return paragraph._document.EquationOccurrences(paragraph.Node()).Count == 0 &&

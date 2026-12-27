@@ -56,6 +56,8 @@ internal static partial class PdfWriter {
             var ownCanvases = orderedCellCanvases = new();
             var borders = orderedCellBorders;
             var ownBorders = orderedCellBorders = new();
+            var shadingClip = orderedCellShadingClip;
+            orderedCellShadingClip = GetTableCellShadingClip(style, clip);
             BeginRoundedClip(sb, clip.Left, clip.Top - clip.Height, clip.Width, clip.Height, 0D, false, false, false, false);
             PaintFootnoteUnits(prepared.Units, fragment.Start, fragment.Count, ref contentTop, fragment.Height,
                 fragment.Tables, fragment.StartTable != null, left + padLeft, structure, "P");
@@ -64,6 +66,7 @@ internal static partial class PdfWriter {
             EndRoundedClip(sb);
             orderedCellCanvases = canvases;
             orderedCellBorders = borders;
+            orderedCellShadingClip = shadingClip;
             foreach (CellParagraphFrameBox box in ownBorders) PaintCellParagraphBorders(box, cut ? clip : null);
             ClipLinkAnnotations(currentPage!.Annotations, annotationStart, clip.Left, clip.Top - clip.Height,
                 clip.Width, clip.Height, imagesOnly: !cut);

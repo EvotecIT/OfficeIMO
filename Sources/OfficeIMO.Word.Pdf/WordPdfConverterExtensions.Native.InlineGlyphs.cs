@@ -91,7 +91,8 @@ public static partial class WordPdfConverterExtensions {
                 started = node == fieldBegin;
                 continue;
             }
-            if (separated && (node.IsW("t") || node.IsW("delText")) && node.InnerText.Length > 0 || separated && (node.IsW("sym") || node.IsW("drawing"))) return true;
+            if (separated && ((node.IsW("t") || node.IsW("delText")) && node.InnerText.Length > 0 || node.IsW("sym") || node.IsW("drawing") ||
+                node.Parent.IsW("r") && WordOwnedText.ReadVisibleRunControl(node) != null)) return true;
             if (!node.IsW("fldChar")) continue;
             switch (node.WAttr("fldCharType")) {
                 case "begin":

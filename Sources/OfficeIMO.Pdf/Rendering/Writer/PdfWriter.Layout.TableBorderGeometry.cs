@@ -51,6 +51,10 @@ internal static partial class PdfWriter {
             ? GetCellBorderPairInset(side) + side.Width.ToPoints() / 2D : 0D;
     }
 
+    private static double GetCellBorderInsideThickness(PdfCellBorder border, bool right) =>
+        (right ? border.Right : border.Left)
+            ? ResolveCellBorderSide(right ? border.RightBorderSnapshot : border.LeftBorderSnapshot, border)?.PaintThickness ?? 0D : 0D;
+
     private static PdfTableStyle PreparePairedTableBorders(TableBlock table, PdfTableStyle style) {
         bool addBorderInsets = style.CellPaddingFromBorderInterior;
         if (!addBorderInsets && (style.CellBorders == null || !style.CellBorders.Values.Any(HasPairedCellBorder))) return style;
@@ -117,8 +121,8 @@ internal static partial class PdfWriter {
                 if (!prepared.EditableCellPaddings.TryGetValue(entry.Key, out PdfCellPadding? padding))
                     prepared.EditableCellPaddings[entry.Key] = padding = new PdfCellPadding();
                 PdfCellPadding? authored = GetTableCellPaddingOverride(style, entry.Key.Row, entry.Key.Column);
-                padding.Left = global::OfficeIMO.OfficeLength.Points((authored?.Left?.ToPoints() ?? GetTableCellPaddingLeft(style)) + InsideThickness(entry.Value, false));
-                padding.Right = global::OfficeIMO.OfficeLength.Points((authored?.Right?.ToPoints() ?? GetTableCellPaddingRight(style)) + InsideThickness(entry.Value, true));
+                padding.Left = global::OfficeIMO.OfficeLength.Points((authored?.Left?.ToPoints() ?? GetTableCellPaddingLeft(style)) + GetCellBorderInsideThickness(entry.Value, right: false));
+                padding.Right = global::OfficeIMO.OfficeLength.Points((authored?.Right?.ToPoints() ?? GetTableCellPaddingRight(style)) + GetCellBorderInsideThickness(entry.Value, right: true));
             }
             // The prepared snapshot already includes the inset. Deferred slices
             // and nested measurements must not add it a second time.
@@ -126,10 +130,6 @@ internal static partial class PdfWriter {
             prepared.CellTextClipIncludesVerticalPadding = true;
         }
         return prepared;
-
-        static double InsideThickness(PdfCellBorder border, bool right) =>
-            (right ? border.Right : border.Left)
-                ? ResolveCellBorderSide(right ? border.RightBorderSnapshot : border.LeftBorderSnapshot, border)?.PaintThickness ?? 0D : 0D;
 
         static PdfCellBorderSide? PrepareSide(bool enabled, PdfCellBorderSide? side, PdfCellBorder border, bool internalBoundary) {
             PdfCellBorderSide? resolved = ResolveCellBorderSide(side, border);

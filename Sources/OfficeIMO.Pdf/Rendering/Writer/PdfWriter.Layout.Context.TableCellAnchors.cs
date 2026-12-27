@@ -11,8 +11,12 @@ internal static partial class PdfWriter {
         const double probe = 1000D;
         if (style == null) return default;
         TableCellContentFrame inside = GetTableCellShadingClip(style, GetTableCellInkClipFrame(style, row, column, 0D, 0D, probe, probe));
-        return (GetTableCellPaddingLeft(style, row, column) - inside.Left,
-            GetTableCellPaddingRight(style, row, column) - (probe - inside.Left - inside.Width));
+        // Margins that count from the inside of the borders get the width of those borders when the table is laid out.
+        (double left, double right) = style.CellPaddingFromBorderInterior && style.CellBorders != null &&
+            style.CellBorders.TryGetValue((row, column), out PdfCellBorder? border) && border is { PaintInsideFrame: true }
+                ? (GetCellBorderInsideThickness(border, right: false), GetCellBorderInsideThickness(border, right: true)) : (0D, 0D);
+        return (GetTableCellPaddingLeft(style, row, column) + left - inside.Left,
+            GetTableCellPaddingRight(style, row, column) + right - (probe - inside.Left - inside.Width));
     }
 
     /// <summary>

@@ -65,7 +65,7 @@ internal static partial class PdfWriter {
                 orderedCellCanvases.Add((canvas, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, top - first.Before, first.Before, first.DrawingRise, lines, heights));
             top -= first.Before;
             PdfParagraphStyle? framed = paragraph.Style is { CellFrame: not null } ? paragraph.Style : null;
-            if (framed != null) PaintCellParagraphShading(CreateCellParagraphFrameBox(framed.CellFrame!, first, last, framed, originX, top, top - advance), null);
+            if (framed != null) PaintCellParagraphShading(CreateCellParagraphFrameBox(framed.CellFrame!, first, last, framed, originX, top, top - advance), orderedCellShadingClip);
             int? markedContentId = RegisterTextStructureElement(structureType, structureParent);
             if (first.List != null && first.ListItem != null && first.ParagraphLine == 0) PaintFootnoteListMarker(first, top, originX);
             MarkRichFonts(paragraph.Runs);
