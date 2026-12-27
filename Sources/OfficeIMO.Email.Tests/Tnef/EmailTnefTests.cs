@@ -425,6 +425,25 @@ public sealed class EmailTnefTests {
         Assert.Contains("could not be serialized", exception.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(EmailFileFormat.OutlookMsg)]
+    [InlineData(EmailFileFormat.Tnef)]
+    public void AFailedWriteDoesNotReportCompletion(EmailFileFormat format) {
+        EmailDocument source = EmailDocument.Create().Subject("Old");
+        source.Date = new DateTimeOffset(20, 7, 25, 21, 0, 0, TimeSpan.Zero);
+        var progress = new RecordingProgress();
+
+        EmailSaveReport report = new EmailDocumentWriter(new EmailSaveOptions { Progress = progress }).Write(source, new MemoryStream(), format);
+
+        Assert.True(report.HasErrors);
+        Assert.DoesNotContain(OfficeProgressStage.Completed, progress.Stages);
+    }
+
+    private sealed class RecordingProgress : IProgress<OfficeProgress> {
+        internal List<OfficeProgressStage> Stages { get; } = new();
+        public void Report(OfficeProgress value) => Stages.Add(value.Stage);
+    }
+
     [Fact]
     public void FallsBackFromUnsupportedPreservedCodePagesWhenWriting() {
         var source = EmailDocument.Create()
