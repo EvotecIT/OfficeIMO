@@ -35,6 +35,11 @@ namespace OfficeIMO.OpenXml.Internal {
             return part;
         }
 
+        /// <summary>The spreadsheet namespace of a part: the one of the standard, or one that Office 2007 wrote before its release.</summary>
+        internal static int GetSpreadsheetNamespace(OfficeXmlNode root) =>
+            root.Tree is { } tree && root.NamespaceUri is "http://schemas.openxmlformats.org/spreadsheetml/2006/5/main" or
+                "http://schemas.openxmlformats.org/spreadsheetml/2006/7/main" ? tree.NamespaceOf(root.Node) : SpreadsheetNamespace;
+
         internal static OfficeXmlNode ReadRoot(OfficeOpcPackage workbook, string part, out OfficePooledBytes content) {
             content = workbook.ReadPart(part);
             try {
