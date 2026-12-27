@@ -2,7 +2,7 @@ namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         /// <summary>
         /// Reports worksheet content the PDF never draws: comments and notes, sparklines, native
-        /// in-cell pictures, embedded OLE objects and form controls. When the export covers only some cells (a print
+        /// in-cell pictures, embedded OLE objects without a stored picture and form controls. When the export covers only some cells (a print
         /// area, a row limit or hidden rows and columns), comments, sparklines and in-cell pictures count only in those cells.
         /// </summary>
         private static void ReportWorksheetContentOmissions(ExcelSheet? workbookSheet, ExcelPdfExportOptions options, string sheetName,
@@ -29,7 +29,8 @@ namespace OfficeIMO.Excel.Pdf {
                 " sparkline(s) are not drawn in the PDF.");
             ReportOmitted(options, sheetName, "worksheet-image", workbookSheet.GetInCellImageCellReferences().Count(Exported),
                 " in-cell picture(s) are not drawn in the PDF.");
-            ReportOmitted(options, sheetName, OfficeDiagnosticCodes.EmbeddedObjectsOmitted, workbookSheet.CountOleObjects(),
+            ReportOmitted(options, sheetName, OfficeDiagnosticCodes.EmbeddedObjectsOmitted,
+                workbookSheet.CountOleObjects() - (options.Uses(ExcelPdfWorksheetFeatures.Images) ? workbookSheet.GetObjectPreviews().Count : 0),
                 " embedded OLE object(s) are not drawn in the PDF.");
             ReportOmitted(options, sheetName, OfficeDiagnosticCodes.FormControlsOmitted, workbookSheet.CountFormControls(),
                 " form or ActiveX control(s) are not drawn in the PDF.");

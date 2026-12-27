@@ -562,6 +562,17 @@ namespace OfficeIMO.Excel {
             }
 
             if (options.Includes(ExcelImageExportContent.Images)) {
+                foreach (ExcelObjectPreview preview in GetObjectPreviews()) {
+                    if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || preview.HasVisibleSize && !IsHiddenAnchor(preview.RowIndex, preview.ColumnIndex, rows, defaultRowsHidden, columns)) {
+                        ExpandVisualAnchor(geometry,
+                            preview.RowIndex,
+                            preview.ColumnIndex,
+                            ExcelImageExportLimits.SaturatingAddExtent(ExcelImageExportLimits.ExtentPixels(preview.Width), ExcelImageExportLimits.OffsetPixels(preview.OffsetX)),
+                            ExcelImageExportLimits.SaturatingAddExtent(ExcelImageExportLimits.ExtentPixels(preview.Height), ExcelImageExportLimits.OffsetPixels(preview.OffsetY)),
+                            columns, rows, defaultRowsHidden, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn,
+                            preview.ToColumnIndex, preview.ToRowIndex, ExcelImageExportLimits.OffsetPixels(preview.ToOffsetX), ExcelImageExportLimits.OffsetPixels(preview.ToOffsetY));
+                    }
+                }
                 foreach (ExcelImage image in Images) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (image.TryGetAbsoluteAnchorBounds(out OfficeLength absoluteX, out OfficeLength absoluteY, out OfficeLength absoluteWidth, out OfficeLength absoluteHeight)) {

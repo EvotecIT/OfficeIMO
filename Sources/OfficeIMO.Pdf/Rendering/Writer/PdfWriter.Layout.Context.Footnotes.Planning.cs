@@ -57,7 +57,7 @@ internal static partial class PdfWriter {
         /// A reference that already starts a page leaves notes that do not fit below it to the next page, where they
         /// have all the room there is. The body text goes on in the meantime, as in Word.
         /// </summary>
-        private bool TryDeferFootnotes(IReadOnlyList<PreparedFootnote> notes, double bodyBottom, bool commit, bool mayLeaveNotes, ref double reservedHeight) {
+        private bool TryDeferFootnotes(IReadOnlyList<PreparedFootnote> notes, double bodyBottom, bool commit, bool mayLeaveNotes, double clearance, ref double reservedHeight) {
             if (currentOpts.KeepsLinesOfDeferredFootnotes && HasPageFootnotes) {
                 if (!mayLeaveNotes) return false;
                 // The notes that do fit stay with the line; the first that does not takes the rest along.
@@ -65,13 +65,13 @@ internal static partial class PdfWriter {
                 for (int last = notes.Count - 1; fits < last;) {
                     cancellationToken.ThrowIfCancellationRequested();
                     int middle = (fits + last + 1) / 2;
-                    if (TryReservePreparedFootnotes(notes.Take(middle).ToList(), bodyBottom, commit: false, out double height, mayLeaveNotes: false)) {
+                    if (TryReservePreparedFootnotes(notes.Take(middle).ToList(), bodyBottom, commit: false, out double height, mayLeaveNotes: false, clearance)) {
                         fits = middle;
                         reservedHeight = height;
                     } else last = middle - 1;
                 }
                 if (commit) {
-                    if (fits > 0) TryReservePreparedFootnotes(notes.Take(fits).ToList(), bodyBottom, commit: true, out reservedHeight, mayLeaveNotes: false);
+                    if (fits > 0) TryReservePreparedFootnotes(notes.Take(fits).ToList(), bodyBottom, commit: true, out reservedHeight, mayLeaveNotes: false, clearance);
                     DeferFootnotes(notes.Skip(fits));
                     deferredFootnoteBodyBottom = bodyBottom;
                 }

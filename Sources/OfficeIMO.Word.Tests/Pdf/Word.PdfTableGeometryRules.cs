@@ -111,19 +111,22 @@ public partial class Word {
         Assert.Equal(After(GeometryCell(3000, "", string.Concat(Enumerable.Repeat(small, 5)))), After(GeometryCell(3000, "", small)), 1);
     }
 
-    // Lines of 20 points: five rows of 100 and seven lines of the sixth fill 640 of the 648 points on the page, so
-    // the table that asks for 150 stands at 80 and three lines go to the next page.
-    [Fact]
-    public void SaveAsPdf_PageAnchoredTableRisesForThePartOfTheRowThatSplits() {
+    // Lines of 20 points: five rows of 100 and seven lines of the sixth fill 640 of the 648 points of text on a page,
+    // which fits the page below 150. Word 2013 layout then moves the lines below the text area on as well.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010, 8)]
+    [InlineData(WordCompatibilityMode.Word2013, 4)]
+    public void SaveAsPdf_PageAnchoredTableKeepsItsPlaceWhenARowSplits(WordCompatibilityMode mode, int firstLineOnNextPage) {
         string rows = string.Concat(Enumerable.Range(1, 5).Select(row =>
             "<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val=\"2000\" w:hRule=\"exact\"/></w:trPr>" + GeometryCell(9360, "", GeometryLine("ROW" + row)) + "</w:tr>"));
         using WordDocument document = LoadReviewMarkupDocument(GeometryTable(
             "<w:tblpPr w:vertAnchor=\"page\" w:horzAnchor=\"margin\" w:tblpY=\"3000\"/>", new[] { 9360 },
             rows + "<w:tr>" + GeometryCell(9360, "", string.Concat(Enumerable.Range(1, 10).Select(line => GeometryLine("LINE" + line)))) + "</w:tr>"));
+        document.CompatibilitySettings.CompatibilityMode = mode;
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
-        Assert.Equal(new[] { "LINE8", "LINE9", "LINE10" }, pdf.GetPage(2).GetWords().Select(word => word.Text));
+        Assert.Equal(Enumerable.Range(firstLineOnNextPage, 11 - firstLineOnNextPage).Select(line => "LINE" + line), pdf.GetPage(2).GetWords().Select(word => word.Text));
         // The second page starts at the top margin, 72.
-        Assert.Equal(8D, TextFlowWord(pdf, "LINE8").Y - TextFlowWord(pdf, "ROW1").Y, 0);
+        Assert.Equal(78D, TextFlowWord(pdf, "LINE" + firstLineOnNextPage).Y - TextFlowWord(pdf, "ROW1").Y, 0);
     }
 
     // The first cell's text starts where the table's edge would without its default indent; the last cell's text

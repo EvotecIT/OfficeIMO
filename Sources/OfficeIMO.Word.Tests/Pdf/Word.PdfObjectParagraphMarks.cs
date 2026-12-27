@@ -22,6 +22,37 @@ public partial class Word {
         Assert.Equal(baseline, withBlank - actual, 3);
     }
 
+    // The space after a shape at the end of a page ends there, so the next paragraph starts at the top of its page.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_SpaceAfterAShapeAtThePageEndIsNotContinuedOnTheNextPage(bool group) {
+        Assert.Equal(NextPageBaseline(0D), NextPageBaseline(20D), 3);
+
+        double NextPageBaseline(double after) {
+            using WordDocument document = WordDocument.Create();
+            SetObjectMarkNormalStyle(document);
+            // The text area is 648 points high.
+            WordPartXml.EditSectionProperties(document.Sections[0], properties => {
+                properties.RemoveAllChildren<W.PageSize>();
+                properties.RemoveAllChildren<W.PageMargin>();
+                properties.Append(new W.PageSize { Width = 12240U, Height = 15840U }, new W.PageMargin { Top = 1440, Bottom = 1440, Left = 1440U, Right = 1440U, Header = 720U, Footer = 720U, Gutter = 0U });
+            });
+            document.AddParagraph("A").Edit(p => (p.ParagraphProperties ??= new W.ParagraphProperties()).SpacingBetweenLines = new W.SpacingBetweenLines {
+                Before = "0", After = "0", Line = "11860", LineRule = W.LineSpacingRuleValues.Exact });
+            WordParagraph shape = document.AddParagraph();
+            shape.SpacingAfter = OfficeLength.Points(after);
+            if (group) shape.AddShapeGroup(new[] { new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(24), OfficeLength.Points(50)),
+                new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(24), OfficeLength.Points(0), OfficeLength.Points(24), OfficeLength.Points(50)) });
+            else WordShape.AddDrawingShape(shape, OfficePresetShapeType.Rectangle, OfficeLength.Points(48), OfficeLength.Points(50));
+            document.AddParagraph("B");
+            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
+                .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+            Assert.Equal(2, pdf.NumberOfPages);
+            return pdf.GetPage(2).Letters.Single(letter => letter.Value == "B").StartBaseLine.Y;
+        }
+    }
+
     [Fact]
     public void SaveAsPdf_ObjectWithoutFlowHeightStillRetainsItsVisibleParagraphMark() {
         double baseline = ObjectMarkGap("none", false);

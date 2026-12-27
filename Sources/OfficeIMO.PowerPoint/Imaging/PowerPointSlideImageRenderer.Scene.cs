@@ -114,9 +114,9 @@ internal static partial class PowerPointSlideImageRenderer {
                 AddAutoShape(drawing, autoShape, diagnostics, mapping, colorScheme);
             } else if (shape is PowerPointConnector connectionShape) {
                 AddAutoShape(drawing, connectionShape, diagnostics, mapping, colorScheme);
-            } else if (shape is PowerPointEmbeddedObject) {
-                AddUnsupportedShapeDiagnostic(diagnostics, shape,
-                    "Skipped a PowerPoint OLE object because embedded-object previews are not yet projected through OfficeIMO.Drawing.");
+            } else if (shape is PowerPointEmbeddedObject embedded) {
+                if (embedded.PreviewPicture is { } preview) AddImage(drawing, preview, diagnostics, mapping, imageBudget, embedded);
+                else AddUnsupportedShapeDiagnostic(diagnostics, shape, "Skipped a PowerPoint OLE object because the file has no picture of it.");
             } else if (HasUnsupportedTransform(shape)) {
                 AddUnsupportedShapeDiagnostic(diagnostics, shape, "Skipped a PowerPoint shape because rotated or flipped slide content is not yet projected through OfficeIMO.Drawing.");
                 continue;

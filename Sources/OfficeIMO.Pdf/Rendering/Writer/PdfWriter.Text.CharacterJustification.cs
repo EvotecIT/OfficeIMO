@@ -156,15 +156,17 @@ internal static partial class PdfWriter {
             RichSeg segment = segments[index];
             char character = text[indexes[boundary]], next = boundary + 1 < indexes.Count ? text[indexes[boundary + 1]] : ' ';
             if (adjustment < 0D) {
-                // A closing mark gives up its own empty half, an opening one the half in front of it. The gaps follow.
+                // A closing mark gives up its own empty half, an opening one the half in front of it. The gaps follow, and the
+                // mark at the end of the line comes last.
                 if (glyph < 0) continue;
                 if (EndsWithAutomaticGap(segment, character, next)) resources.Add(new OfficeTextSpacingResource(boundary, 1, AutomaticGap(segment) / 2D, 0D));
-                if (PauseAndClosingMarks.Contains(character) && Permits(segment, PdfPunctuationFit.Compresses)) resources.Add(new OfficeTextSpacingResource(boundary, 0, MarkCompression(segment), 0D));
+                if (PauseAndClosingMarks.Contains(character) && Permits(segment, PdfPunctuationFit.Compresses)) resources.Add(new OfficeTextSpacingResource(boundary, boundary == final ? 2 : 0, MarkCompression(segment), 0D));
                 if (OpeningMarks.Contains(next) && Permits(segments[owners[boundary + 1].Segment], PdfPunctuationFit.Compresses))
                     resources.Add(new OfficeTextSpacingResource(boundary, 0, MarkCompression(segments[owners[boundary + 1].Segment]), 0D));
                 continue;
             }
-            if (glyph == -1) {
+            if (glyph == -1 && IsWideCharacterSpace(segment)) characters.Add(boundary);
+            else if (glyph == -1) {
                 double space = segment.LeadingAdvance / segment.LeadingSpaceCount;
                 if (IsWordExpansionSpace(segment)) resources.Add(new OfficeTextSpacingResource(boundary, 0, 0D, Math.Max(0D,
                     older ? (AverageCharacterWidth(segment, options) ?? space) - space : space / 2D)));

@@ -42,6 +42,12 @@ public sealed partial class PdfTextRun {
         set { if (_rare != null || value != null) EditRare().Embedding = value; }
     }
 
+    /// <summary>Whether the paragraph's layout adds this run to the text it holds, as it does a list marker or the number of a note.</summary>
+    internal bool IsLabel {
+        get => _rare?.IsLabel == true;
+        set { if (_rare != null || value) EditRare().IsLabel = value; }
+    }
+
     /// <summary>The box, outline and shadow of the text, or null for plain text.</summary>
     internal PdfRunEffects? Effects {
         get => _rare?.Effects;

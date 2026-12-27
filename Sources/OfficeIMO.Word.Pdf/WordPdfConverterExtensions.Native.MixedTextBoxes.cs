@@ -52,7 +52,7 @@ public static partial class WordPdfConverterExtensions {
                         RenderNativeImage(pdf, view.Image, options: options, source: "mixed text-box paragraph image");
                         continue;
                     }
-                    if (HasNativeParagraphShapeGroups(new[] { view })) {
+                    if (HasNativeParagraphShapeGroups(new[] { view }) || HasNativeSmartArtGroup(paragraph, view, options)) {
                         Flush();
                         var groupStyle = CreateNativeParagraphStyle(paragraph, defaults, fontMap);
                         groupStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
@@ -70,8 +70,7 @@ public static partial class WordPdfConverterExtensions {
                     }
                     if (view.Shape is WordShape shape) {
                         Flush();
-                        if (RenderNativeShape(pdf, shape, options, ref imageCount, spacingAfter: 0D)) ReportNativeLineEnds(shape, options, child);
-                        else if (options != null)
+                        if (!RenderNativeShape(pdf, shape, options, ref imageCount, spacingAfter: 0D) && options != null)
                             AddNativeExportWarning(options, "native-mixed-drawable-unsupported", "mixed text-box paragraph",
                                 "A sibling shape could not be mapped by the shared drawing renderer.");
                         continue;

@@ -6,6 +6,8 @@ public sealed class PdfHeaderTextBuilder {
     private readonly System.Collections.Generic.List<PdfFooterSegment> _segments;
     internal PdfHeaderTextBuilder(System.Collections.Generic.List<PdfFooterSegment> segments) { _segments = segments; }
 
+    internal void AddRange(System.Collections.Generic.IEnumerable<PdfFooterSegment> segments) => _segments.AddRange(segments);
+
     /// <summary>Adds a literal text segment to the header.</summary>
     /// <param name="s">Text to render.</param>
     /// <returns>The same builder for chaining.</returns>

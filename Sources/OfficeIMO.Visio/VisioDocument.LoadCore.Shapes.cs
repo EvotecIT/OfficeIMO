@@ -98,7 +98,7 @@ namespace OfficeIMO.Visio {
                         angleFound = true;
                         break;
                     case "LineWeight":
-                        shape.LineWeight = ParseDouble(v);
+                        shape.LoadLineWeight(ParseDouble(v));
                         lineWeightFound = true;
                         break;
                     case "LinePattern":

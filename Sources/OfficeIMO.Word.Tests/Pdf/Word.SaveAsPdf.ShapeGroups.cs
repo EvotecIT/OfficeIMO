@@ -590,10 +590,12 @@ public sealed class PdfShapeGroupTests {
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-shape-group-unsupported");
     }
 
+    // Word measures the group from the top of its paragraph, also when the text starts below the table. Where the text has no
+    // room below the table, the paragraph starts the next page.
     [Theory]
     [InlineData(0, 500)]
     [InlineData(1400, 200)]
-    public void ParagraphGroupFollowsTextClearedBelowFloatingTable(int tableOffset, int pageHeight) {
+    public void ParagraphGroupKeepsItsPlaceWhenAFloatingTableMovesTheText(int tableOffset, int pageHeight) {
         using WordDocument word = WordDocument.Create();
         var table = word.AddTable(1, 1, WordTableStyle.TableGrid);
         table.LayoutMode = WordTableLayoutMode.Fixed;
@@ -626,7 +628,8 @@ public sealed class PdfShapeGroupTests {
         byte[] pixels = bitmap.GetPixels();
         int redRow = Enumerable.Range(0, bitmap.Height).First(row => pixels[(row * bitmap.Width + 15) * 4] > 250 && pixels[(row * bitmap.Width + 15) * 4 + 1] < 5);
         var span = Assert.Single(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf.ToBytes())).Pages[page.PageNumber - 1].GetTextSpans(), item => item.Text.Contains("ANCHOR"));
-        Assert.InRange(pageHeight - span.Y - redRow, 0D, span.FontSize + 5D);
+        Assert.InRange(redRow, 39, 41);
+        Assert.InRange(pageHeight - span.Y, tableOffset == 0 ? 40D + 45D + 9D : 40D, tableOffset == 0 ? 120D : 60D);
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-shape-group-unsupported");
         SaveEvidence(pdf, "floating-table-group-" + tableOffset);
     }

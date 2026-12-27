@@ -316,7 +316,9 @@ public static partial class PowerPointPdfConverterExtensions {
         };
     }
 
-    private static void RenderPicture(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointImage picture, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
+    private static void RenderPicture(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointImage picture, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options, PptCore.PowerPointShape? frame = null) {
+        // The preview of an embedded object fills the frame of the object.
+        frame ??= picture;
         try {
             PdfCore.PdfImageStyle style = new();
             OfficeImageSourceCrop crop = picture.Crop;
@@ -359,11 +361,11 @@ public static partial class PowerPointPdfConverterExtensions {
                 global::OfficeIMO.OfficeLength.Points(height),
                 style: style,
                 linkUri: linkUri,
-                linkContents: linkUri != null ? picture.AltText : null,
-                altText: picture.AltText,
-                rotation: -(picture.Rotation ?? 0D),
-                horizontalFlip: picture.HorizontalFlip == true,
-                verticalFlip: picture.VerticalFlip == true);
+                linkContents: linkUri != null ? frame.AltText : null,
+                altText: frame.AltText,
+                rotation: -(frame.Rotation ?? 0D),
+                horizontalFlip: frame.HorizontalFlip == true,
+                verticalFlip: frame.VerticalFlip == true);
             if (destination != null) RenderSlideLinkFrame(canvas, picture, destination, x, y, width, height);
         } catch (Exception ex) {
             AddLayoutWarning(

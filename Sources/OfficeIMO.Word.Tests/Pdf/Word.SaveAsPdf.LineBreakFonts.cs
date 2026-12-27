@@ -56,6 +56,21 @@ public partial class Word {
         if (placement == "own-run") Assert.Equal(plain["LINEB"], large["LINEB"], 1);
     }
 
+    // A header has no pages to break, so a page break in it ends a line like any other break.
+    [Fact]
+    public void SaveAsPdf_PageBreakInAHeaderTakesTheHeightOfItsFont() {
+        static double Gap(int halfPoints) {
+            Dictionary<string, double> lines = RenderLineBreakBaselines(paragraph => {
+                Run pageBreak = LineBreakRun(null, halfPoints);
+                pageBreak.Append(new Break { Type = BreakValues.Page });
+                paragraph.Append(LineBreakRun("LINEA", null, breakAfter: true), pageBreak, LineBreakRun("LINEC", null));
+            }, inHeader: true);
+            return lines["LINEA"] - lines["LINEC"];
+        }
+
+        Assert.InRange(Gap(22) - Gap(8), 6D, 10D);
+    }
+
     private static Run LineBreakRun(string? text, int? halfPoints, bool breakBefore = false, bool breakAfter = false) {
         var run = new Run();
         if (halfPoints.HasValue)
@@ -67,7 +82,7 @@ public partial class Word {
         return run;
     }
 
-    private static Dictionary<string, double> RenderLineBreakBaselines(Action<Paragraph> fill, bool besideFloatingTable = false) {
+    private static Dictionary<string, double> RenderLineBreakBaselines(Action<Paragraph> fill, bool besideFloatingTable = false, bool inHeader = false) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Intro.");
         if (besideFloatingTable) {
@@ -80,7 +95,7 @@ public partial class Word {
                 TablePositionXAlignment = HorizontalAlignmentValues.Left, TablePositionY = 1, RightFromText = 180
             });
         }
-        document.AddParagraph().Edit(fill);
+        (inHeader ? document.PageSetup.Header.AddParagraph() : document.AddParagraph()).Edit(fill);
         document.AddParagraph("AFTER text.");
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })

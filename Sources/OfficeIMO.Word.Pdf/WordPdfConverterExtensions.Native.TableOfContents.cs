@@ -192,7 +192,7 @@ namespace OfficeIMO.Word.Pdf {
                     current.ParagraphStyle = current.ParagraphStyle.Clone();
                     current.ParagraphStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
                 }
-                double sharedBefore = contextual ? 0D : Math.Max(0D, before - declaredAfter);
+                double sharedBefore = contextual ? 0D : nativeDefaults.AddsParagraphSpacing ? before : Math.Max(0D, before - declaredAfter);
                 if (sharedBefore != before) {
                     next.ParagraphStyle = next.ParagraphStyle.Clone();
                     next.ParagraphStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(sharedBefore);

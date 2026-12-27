@@ -231,7 +231,7 @@ namespace OfficeIMO.Visio {
                 OfficeSvgFormatting.WriteColorAttribute(writer, "fill", shape.FillColor);
             }
 
-            if (noLine || shape.LinePattern == 0 || shape.LineWeight <= 0D || shape.LineColor.A == 0) {
+            if (noLine || shape.LinePattern == 0 || !shape.HasLineWeight || shape.LineColor.A == 0) {
                 writer.WriteAttributeString("stroke", "none");
             } else {
                 OfficeSvgFormatting.WriteColorAttribute(writer, "stroke", shape.LineColor);

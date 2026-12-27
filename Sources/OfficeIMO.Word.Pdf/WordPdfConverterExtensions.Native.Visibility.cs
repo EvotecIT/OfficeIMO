@@ -41,6 +41,7 @@ public static partial class WordPdfConverterExtensions {
     /// A table with no row left disappears.
     /// </summary>
     internal static IReadOnlyList<WordTableRow> GetNativeVisibleTableRows(WordTable table) {
+        if (GetNativeTableRowGroup(table) is { } group) return group.Rows;
         IReadOnlyList<WordTableRow> rows = table.Rows;
         if (!rows.Any(IsNativeMarkedHidden) || FormatsNativeRowsByPosition(table)) return rows;
         List<WordTableRow>? visible = null;

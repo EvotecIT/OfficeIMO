@@ -46,9 +46,13 @@ internal static partial class PdfWriter {
         segment.LeadingSpaceIsExpandable && segment.LeadingAdvance > 0D
             ? SpaceCompression(segment, segment.LeadingAdvance, segment.LeadingSpaceCount, options) : 0D;
 
-    /// <summary>What ordinary spaces can give up: a quarter of their width, or all above the least width of an older layout.</summary>
+    /// <summary>
+    /// What ordinary spaces can give up: a quarter of their width, or all above the least width of an older layout. A space as
+    /// wide as half of an East Asian character keeps its width.
+    /// </summary>
     private static double SpaceCompression(RichSeg source, double advance, int count, PdfCreateOptions? options) {
         PdfPunctuationFit punctuation = source.LineBreakRules?.Punctuation ?? PdfPunctuationFit.None;
+        if (punctuation.HasFlag(PdfPunctuationFit.WideSpaces)) return 0D;
         if (!punctuation.HasFlag(PdfPunctuationFit.Spaces) || options == null) return advance / 4D;
         double? least = punctuation.HasFlag(PdfPunctuationFit.BalancedSpaces)
             ? EffectiveRichFontSize(source.FontSize, source.Baseline) / 4D : AverageCharacterWidth(source, options) / 2D;

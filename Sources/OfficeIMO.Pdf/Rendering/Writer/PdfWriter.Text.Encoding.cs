@@ -308,7 +308,7 @@ internal static partial class PdfWriter {
 
     // The usual run has no diagnostics; the remapping (and its closure) is made only when one needs it.
     internal static IReadOnlyList<PdfTextEncodingDiagnostic> RestoreOptionalBreakDiagnosticIndices(string source, IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics) =>
-        diagnostics.Count == 0 || source.IndexOf('\u200B') < 0 ? diagnostics
+        diagnostics.Count == 0 || !source.Any(IsOptionalBreak) ? diagnostics
             : RestoreEachOptionalBreakDiagnosticIndex(source, diagnostics);
 
     private static PdfTextEncodingDiagnostic[] RestoreEachOptionalBreakDiagnosticIndex(string source, IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics) =>
@@ -316,11 +316,11 @@ internal static partial class PdfWriter {
 
     // Glyph indices use normalized text; diagnostics describe the caller's original UTF-16 text.
     private static PdfTextEncodingDiagnostic? RestoreOptionalBreakDiagnosticIndex(string source, PdfTextEncodingDiagnostic? diagnostic) {
-        if (diagnostic == null || source.IndexOf('\u200B') < 0) return diagnostic;
+        if (diagnostic == null || !source.Any(IsOptionalBreak)) return diagnostic;
         int normalizedIndex = 0;
         int sourceIndex = 0;
         while (sourceIndex < source.Length) {
-            if (source[sourceIndex] != '\u200B') {
+            if (!IsOptionalBreak(source[sourceIndex])) {
                 if (normalizedIndex == diagnostic.Index) break;
                 normalizedIndex++;
             }

@@ -897,7 +897,8 @@ internal static partial class PdfWriter {
             containerX += currentOpts.MarginLeft.ToPoints() - frameMarginLeft;
             RecordFlowPlacement(y);
             double yLine = y - ruleStyle.LeadingOffset - ruleStyle.Thickness.ToPoints() * 0.5;
-            DrawHLine(sb, ruleStyle.Color, ruleStyle.Thickness.ToPoints(), containerX, containerX + containerWidth, yLine, emitGeneratedStructure);
+            DrawHLine(sb, ruleStyle.Color, ruleStyle.Thickness.ToPoints(), containerX - ruleStyle.SideOutset,
+                containerX + containerWidth + ruleStyle.SideOutset, yLine, emitGeneratedStructure);
             pageDirty = true;
             y -= ruleStyle.FrameHeight;
             if (ruleStyle.LeadsParagraph is { } leads) AddLineSpace(top, y - spacingAfter, aboveLine: leads);

@@ -75,6 +75,8 @@ public sealed class WordSmartArtSharedPageTests {
 
     private const string DiagramLayoutRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramLayout";
     private const string DiagramDrawingRelationshipType = "http://schemas.microsoft.com/office/2007/relationships/diagramDrawing";
+    private const string DiagramDataRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramData";
+    private const string DiagramColorsRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramColors";
 
     [Fact]
     public void UnknownDiagramLayoutRetainsAllNodeTextInAnExplicitFallback() {
@@ -102,6 +104,421 @@ public sealed class WordSmartArtSharedPageTests {
         var conversion = document.ConvertToPdfWithEvidence();
         Assert.Contains(conversion.Warnings, warning => warning.Code == "native-smart-art-layout-approximated");
         AssertSharedSvgPages(document, conversion, labels, "native-smart-art-layout-approximated");
+    }
+
+    // The drawing that Word stores with a diagram has its shapes, colors and text at their places. A shape can be turned while its
+    // text stays upright. The space after the last paragraph is not used, the end of an empty paragraph sets its height, a bullet hangs
+    // before its text, text takes the color set's color, and the diagram stands inside its effect extent. A diagram whose text was changed after that, or changed places, keeps the approximate layout.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Other", "Node1")]
+    [InlineData("Node1", "Node0")]
+    public void StoredDiagramDrawingIsDrawnAsItIs(params string[]? changes) {
+        bool changed = changes != null;
+        const string Namespaces = "xmlns:dsp=\"http://schemas.microsoft.com/office/drawing/2008/diagram\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
+        var models = new Dictionary<string, string>();
+        string Shape(string name, string color, string turn, int x, int y, int width, int height, string textTurn, int textX, int textY, int textWidth, int textHeight, string paragraph = "") =>
+            $"<dsp:sp modelId=\"{models[name]}\"><dsp:nvSpPr><dsp:cNvPr id=\"0\" name=\"\"/><dsp:cNvSpPr/></dsp:nvSpPr><dsp:spPr><a:xfrm{turn}><a:off x=\"{x * 12700}\" y=\"{y * 12700}\"/><a:ext cx=\"{width * 12700}\" cy=\"{height * 12700}\"/></a:xfrm>" +
+            $"<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"{color}\"/></a:solidFill></dsp:spPr><dsp:txBody><a:bodyPr lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"ctr\"/><a:lstStyle/><a:p><a:endParaRPr sz=\"100\"/></a:p><a:p>{(paragraph.Length > 0 ? paragraph : "<a:pPr algn=\"ctr\"><a:spcAft><a:spcPct val=\"200000\"/></a:spcAft></a:pPr>")}<a:r><a:rPr sz=\"1200\"/><a:t>{name}</a:t></a:r></a:p></dsp:txBody>" +
+            $"<dsp:txXfrm{textTurn}><a:off x=\"{textX * 12700}\" y=\"{textY * 12700}\"/><a:ext cx=\"{textWidth * 12700}\" cy=\"{textHeight * 12700}\"/></dsp:txXfrm></dsp:sp>";
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.CustomSmartArt1);
+        for (int index = 0; index < smartArt.NodeCount; index++) smartArt.SetNodeText(index, index switch { 0 => "Node0", 1 => "Node1", 2 => "Alpha Gamma", _ => string.Empty });
+        foreach (var shape in smartArt.GetPersistedLayoutShapes().Where(shape => shape.Text.Length > 0)) models[shape.Text] = shape.ModelId;
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, smartArt.DrawingNode, drawing => {
+            drawing.Inline!.Extent!.Cx = 300L * 12700L;
+            drawing.Inline.Extent.Cy = 200L * 12700L;
+            drawing.Inline.EffectExtent = new DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent { LeftEdge = 20L * 12700L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L };
+        });
+        WordPackageXml.Replace(Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType)), Encoding.UTF8.GetBytes($"<dsp:drawing {Namespaces}><dsp:spTree><dsp:nvGrpSpPr/><dsp:grpSpPr/>" +
+            // 40 points wide and 100 high on the page, reaching past the diagram only before the turn.
+            Shape("Node0", "FF0000", " rot=\"5400000\"", -30, 50, 100, 40, " rot=\"-5400000\"", 0, 20, 40, 100) +
+            Shape("Node1", "0000FF", string.Empty, 200, 100, 80, 60, string.Empty, 200, 100, 80, 60) +
+            Shape("Alpha Gamma", "FFFF00", string.Empty, 100, 0, 60, 60, string.Empty, 100, 0, 60, 60,
+                "<a:pPr marL=\"152400\" indent=\"-152400\"><a:buChar char=\"-\"/></a:pPr>") + "</dsp:spTree></dsp:drawing>"));
+        WordPackageXml.Replace(Assert.Single(WordPackageXml.Parts(document, DiagramColorsRelationshipType)), Encoding.UTF8.GetBytes(
+            "<dgm:colorsDef xmlns:dgm=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
+            "<dgm:styleLbl name=\"node1\"><dgm:txFillClrLst><a:srgbClr val=\"00FF00\"/></dgm:txFillClrLst></dgm:styleLbl></dgm:colorsDef>"));
+        for (int index = 0; index < changes?.Length; index++) smartArt.SetNodeText(index, changes[index]);
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(changed, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        var page = pdf.GetPage(1);
+        Assert.All(changes ?? new[] { "Node1" }, text => Assert.Contains(text, page.GetWords().Select(word => word.Text)));
+        if (changed) return;
+        UglyToad.PdfPig.Core.PdfRectangle Box(double red, double blue) => Assert.Single(page.Paths,
+            path => path.IsFilled && path.FillColor?.ToRGBValues() == (red, 0D, blue)).GetBoundingRectangle()!.Value;
+        var turned = Box(1D, 0D);
+        var upright = Box(0D, 1D);
+        Assert.Equal((40D, 100D), (Math.Round(turned.Width, 1), Math.Round(turned.Height, 1)));
+        Assert.Equal((200D, 40D), (Math.Round(upright.Left - turned.Left, 1), Math.Round(turned.Bottom - upright.Bottom, 1)));
+        Assert.Equal(document.PageSetup.Margins.Left.GetValueOrDefault().ToPoints() + 20D, turned.Left, 1D);
+        UglyToad.PdfPig.Content.Word Word(string text) => Assert.Single(page.GetWords(), candidate => candidate.Text == text);
+        Assert.Equal(Word("Alpha").Letters[0].StartBaseLine.X, Word("Gamma").Letters[0].StartBaseLine.X, 1);
+        Assert.True(Word("Alpha").Letters[0].StartBaseLine.Y - Word("Gamma").Letters[0].StartBaseLine.Y > 10D);
+        Assert.Equal((0D, 1D, 0D), Word("Alpha").Letters[0].Color!.ToRGBValues());
+        foreach (var (name, box) in new[] { ("Node0", turned), ("Node1", upright) }) {
+            var word = Word(name);
+            Assert.Equal(UglyToad.PdfPig.Content.TextOrientation.Horizontal, word.TextOrientation);
+            Assert.Equal(box.Centroid.X, word.BoundingBox.Centroid.X, 1D);
+            Assert.Equal(box.Centroid.Y, word.BoundingBox.Centroid.Y, 3D);
+        }
+    }
+
+    private const string DiagramNamespaces = "xmlns:dsp=\"http://schemas.microsoft.com/office/drawing/2008/diagram\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
+
+    /// <summary>Adds a diagram of 200 by 100 points whose stored drawing is one red box around the only text.</summary>
+    private static WordSmartArt AddStoredDiagram(WordDocument document, WordParagraph paragraph, string paragraphProperties = "", string more = "") {
+        WordSmartArt smartArt = paragraph.AddSmartArt(WordSmartArtType.CustomSmartArt1);
+        for (int index = 0; index < smartArt.NodeCount; index++) smartArt.SetNodeText(index, index == 0 ? "Node0" : string.Empty);
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, smartArt.DrawingNode, drawing => {
+            drawing.Inline!.Extent!.Cx = 200L * 12700L;
+            drawing.Inline.Extent.Cy = 100L * 12700L;
+        });
+        string model = smartArt.GetPersistedLayoutShapes().Single(shape => shape.Text == "Node0").ModelId;
+        string extent = $"cx=\"{200 * 12700}\" cy=\"{100 * 12700}\"";
+        WordPackageXml.Replace(Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType)), Encoding.UTF8.GetBytes(
+            $"<dsp:drawing {DiagramNamespaces}><dsp:spTree><dsp:nvGrpSpPr/><dsp:grpSpPr/><dsp:sp modelId=\"{model}\"><dsp:nvSpPr><dsp:cNvPr id=\"0\" name=\"\"/><dsp:cNvSpPr/></dsp:nvSpPr>" +
+            $"<dsp:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext {extent}/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></dsp:spPr>" +
+            $"<dsp:txBody><a:bodyPr/><a:lstStyle/><a:p>{paragraphProperties}<a:r><a:rPr sz=\"1200\"/><a:t>Node0</a:t></a:r></a:p>{more}</dsp:txBody>" +
+            $"<dsp:txXfrm><a:off x=\"0\" y=\"0\"/><a:ext {extent}/></dsp:txXfrm></dsp:sp></dsp:spTree></dsp:drawing>"));
+        return smartArt;
+    }
+
+    // Text of the stored drawing that is not in the paragraphs of a shape is not drawn from it: the diagram keeps the approximate layout.
+    [Theory]
+    [InlineData("<a:r><a:t>Node0</a:t></a:r>")]
+    [InlineData("<a:p><a:r><a:t>Node</a:t></a:r></a:p><a:r><a:t>0</a:t></a:r>")]
+    [InlineData("<a:p><a:r><a:t>Node</a:t><a:t>0</a:t></a:r></a:p>")]
+    [InlineData("<a:p><a:br><a:t>Node0</a:t></a:br></a:p>")]
+    public void StoredDiagramWithTextOutsideItsParagraphsIsApproximated(string text) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        var part = Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType));
+        string stored = WordPackageXml.XDocument(part).ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+        int start = stored.IndexOf("<a:p>", StringComparison.Ordinal), end = stored.IndexOf("</dsp:txBody>", StringComparison.Ordinal);
+        WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(stored.Substring(0, start) + text + stored.Substring(end)));
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Contains(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        Assert.Contains("Node0", pdf.GetPage(1).Text);
+    }
+
+    // A size that nothing can be drawn at does not stop the export.
+    [Theory]
+    [InlineData("<a:ext cx=\"2540000\"", "<a:ext cx=\"9223372036854775807\"")]
+    [InlineData("blurRad=\"40000\"", "blurRad=\"2147483647\"")]
+    public void StoredDiagramWithAnImpossibleSizeIsApproximated(string size, string impossible) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        var part = Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType));
+        string stored = WordPackageXml.XDocument(part).ToString(System.Xml.Linq.SaveOptions.DisableFormatting)
+            .Replace("</dsp:spPr>", "<a:effectLst><a:outerShdw blurRad=\"40000\" dist=\"20000\" dir=\"5400000\"><a:srgbClr val=\"000000\"/></a:outerShdw></a:effectLst></dsp:spPr>");
+        foreach (bool changed in new[] { false, true }) {
+            WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(changed ? stored.Replace(size, impossible) : stored));
+            var conversion = document.ConvertToPdfWithEvidence();
+            Assert.Equal(changed, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+            Assert.Contains("Node0", pdf.GetPage(1).Text);
+        }
+    }
+
+    // Formatting that Word shows and the shape group cannot leaves the diagram its approximate layout, with its warning. Settings that change nothing do not.
+    [Theory]
+    [InlineData("</dsp:spPr>", "<a:effectLst><a:glow rad=\"127000\"><a:srgbClr val=\"0000FF\"/></a:glow></a:effectLst></dsp:spPr>", true)]
+    [InlineData("</dsp:spPr>", "<a:effectLst><a:softEdge rad=\"127000\"/></a:effectLst></dsp:spPr>", true)]
+    [InlineData("</dsp:spPr>", "<a:effectLst><a:reflection stA=\"50000\" endPos=\"90000\"/></a:effectLst></dsp:spPr>", true)]
+    [InlineData("</dsp:spPr>", "<a:scene3d><a:camera prst=\"orthographicFront\"/><a:lightRig rig=\"threePt\" dir=\"t\"/></a:scene3d><a:sp3d><a:bevelT w=\"139700\" h=\"139700\"/></a:sp3d></dsp:spPr>", true)]
+    [InlineData("</dsp:spPr>", "<a:scene3d><a:camera prst=\"isometricOffAxis1Right\"/><a:lightRig rig=\"threePt\" dir=\"t\"/></a:scene3d></dsp:spPr>", true)]
+    [InlineData("<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:pattFill prst=\"wdUpDiag\"><a:fgClr><a:srgbClr val=\"FF0000\"/></a:fgClr><a:bgClr><a:srgbClr val=\"FFFFFF\"/></a:bgClr></a:pattFill>", true)]
+    [InlineData("<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:gradFill><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"FF0000\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"0000FF\"/></a:gs></a:gsLst><a:path path=\"rect\"/></a:gradFill>", true)]
+    [InlineData("</dsp:spPr>", "<a:ln w=\"76200\" cmpd=\"dbl\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:ln></dsp:spPr>", true)]
+    [InlineData("</dsp:spPr>", "<a:ln w=\"76200\" algn=\"in\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:ln></dsp:spPr>", true)]
+    [InlineData("</dsp:spPr>", "<a:ln w=\"76200\"><a:gradFill><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"FF0000\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"0000FF\"/></a:gs></a:gsLst></a:gradFill></a:ln></dsp:spPr>", true)]
+    [InlineData("<a:xfrm>", "<a:xfrm flipV=\"1\">", true)]
+    [InlineData("<a:bodyPr/>", "<a:bodyPr anchorCtr=\"1\"></a:bodyPr>", true)]
+    [InlineData("<a:bodyPr/>", "<a:bodyPr vertOverflow=\"clip\"></a:bodyPr>", true)]
+    [InlineData("<a:bodyPr/>", "<a:bodyPr vertOverflow=\"ellipsis\"></a:bodyPr>", true)]
+    [InlineData("<a:bodyPr/>", "<a:bodyPr><a:normAutofit fontScale=\"50000\"/></a:bodyPr>", true)]
+    [InlineData("<a:bodyPr/>", "<a:bodyPr><a:prstTxWarp prst=\"textWave1\"><a:avLst/></a:prstTxWarp></a:bodyPr>", true)]
+    [InlineData("<a:bodyPr/>", "<a:bodyPr><a:sp3d><a:bevelT w=\"38100\" h=\"38100\"/></a:sp3d></a:bodyPr>", true)]
+    [InlineData("<a:lstStyle/>", "<a:lstStyle><a:lvl1pPr algn=\"r\"><a:defRPr b=\"1\"/></a:lvl1pPr></a:lstStyle>", true)]
+    [InlineData("<a:p>", "<a:p><a:pPr rtl=\"1\"></a:pPr>", true)]
+    [InlineData("<a:p>", "<a:p><a:pPr algn=\"dist\"></a:pPr>", true)]
+    [InlineData("<a:p>", "<a:p><a:pPr><a:defRPr b=\"1\"/></a:pPr>", true)]
+    [InlineData("<a:p>", "<a:p><a:pPr marL=\"152400\" indent=\"-152400\"><a:buClr><a:srgbClr val=\"0000FF\"/></a:buClr><a:buChar char=\"-\"/></a:pPr>", true)]
+    [InlineData("<a:p>", "<a:p><a:pPr marL=\"152400\" indent=\"-152400\"><a:buSzPct val=\"200000\"/><a:buChar char=\"-\"/></a:pPr>", true)]
+    [InlineData("Node0", "Node&#9;0", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\" spc=\"600\"/>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\" u=\"dbl\"/>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\" baseline=\"90000\"/>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\" baseline=\"30000\"/>", false)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\" baseline=\"-25000\"/>", false)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\" strike=\"dblStrike\"/>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\"><a:solidFill><a:srgbClr val=\"0000FF\"><a:alpha val=\"30000\"/></a:srgbClr></a:solidFill></a:rPr>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\"><a:noFill/></a:rPr>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\"><a:gradFill><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"FF0000\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"0000FF\"/></a:gs></a:gsLst></a:gradFill></a:rPr>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\"><a:ln w=\"12700\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:ln></a:rPr>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\"><a:effectLst><a:glow rad=\"127000\"><a:srgbClr val=\"0000FF\"/></a:glow></a:effectLst></a:rPr>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\"><a:highlight><a:srgbClr val=\"0000FF\"/></a:highlight></a:rPr>", true)]
+    [InlineData("<dgm:bg/>", "<dgm:bg><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></dgm:bg>", true)]
+    [InlineData("<dgm:whole/>", "<dgm:whole><a:ln w=\"38100\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:ln></dgm:whole>", true)]
+    [InlineData("</dsp:spPr>", "<a:ln w=\"12700\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill><a:prstDash val=\"solid\"/></a:ln><a:effectLst/></dsp:spPr>", false)]
+    [InlineData("</dsp:spPr>", "<a:scene3d><a:camera prst=\"orthographicFront\"/><a:lightRig rig=\"threePt\" dir=\"t\"/></a:scene3d><a:sp3d extrusionH=\"57150\" prstMaterial=\"plastic\"/></dsp:spPr>", false)]
+    [InlineData("<a:bodyPr/>", "<a:bodyPr spcFirstLastPara=\"0\" vert=\"horz\" wrap=\"square\" numCol=\"1\" spcCol=\"1270\" anchor=\"ctr\" anchorCtr=\"0\" vertOverflow=\"overflow\"><a:normAutofit/></a:bodyPr>", false)]
+    [InlineData("<a:p>", "<a:p><a:pPr algn=\"l\" defTabSz=\"1066800\" lvl=\"0\" rtl=\"0\"><a:buClr><a:srgbClr val=\"0000FF\"/></a:buClr><a:buNone/></a:pPr>", false)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr lang=\"en-US\" sz=\"1200\" kern=\"1200\" spc=\"0\" u=\"none\" strike=\"noStrike\"><a:ln><a:noFill/></a:ln><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill><a:effectLst/></a:rPr>", false)]
+    [InlineData("<dgm:bg/>", "<dgm:bg><a:noFill/></dgm:bg>", false)]
+    public void StoredDiagramWithFormattingItCannotShowIsApproximated(string setting, string changed, bool approximated) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        Assert.True(ReplaceInDiagram(document, setting, changed), "No " + setting);
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        Assert.Contains("Node", pdf.GetPage(1).Text, StringComparison.Ordinal);
+    }
+
+    /// <summary>Changes the markup of a diagram's model and stored drawing, and says whether any of it was there.</summary>
+    private static bool ReplaceInDiagram(WordDocument document, string text, string changed) {
+        bool found = false;
+        foreach (string type in new[] { DiagramDrawingRelationshipType, DiagramDataRelationshipType }) {
+            var part = Assert.Single(WordPackageXml.Parts(document, type));
+            string xml = WordPackageXml.XDocument(part).ToString(System.Xml.Linq.SaveOptions.DisableFormatting).Replace(" />", "/>");
+            if (!xml.Contains(text)) continue;
+            found = true;
+            WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(xml.Replace(text, changed)));
+        }
+        return found;
+    }
+
+    // Text that stays upright in a turned shape has a frame of its own in Word, which the shape group does not lay out.
+    [Theory]
+    [InlineData("5400000", "upright=\"1\"", true)]
+    [InlineData("5400000", "upright=\"0\"", false)]
+    [InlineData("0", "upright=\"1\"", false)]
+    public void StoredDiagramWithUprightTextInATurnedShapeIsApproximated(string turn, string upright, bool approximated) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        Assert.True(ReplaceInDiagram(document, "<a:xfrm>", $"<a:xfrm rot=\"{turn}\">") && ReplaceInDiagram(document, "<a:bodyPr/>", $"<a:bodyPr {upright}/>"));
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+    }
+
+    // Text that is taller than its frame in the diagram runs over it, on the sides that its anchor gives.
+    [Theory]
+    [InlineData("t", 0D)]
+    [InlineData("ctr", 0.5D)]
+    [InlineData("b", 1D)]
+    public void StoredDiagramTextRunsOverAFrameThatIsTooSmall(string anchor, double share) {
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        const string lines = "<a:t>Node0</a:t></a:r></a:p><a:p><a:r><a:rPr sz=\"1200\"/><a:t>Middle</a:t></a:r></a:p><a:p><a:r><a:rPr sz=\"1200\"/><a:t>Last</a:t>";
+        smartArt.SetNodeText(0, "Node0 Middle Last");
+        Assert.True(ReplaceInDiagram(document, "<a:t>Node0</a:t>", lines));
+        Assert.True(ReplaceInDiagram(document, "<a:bodyPr/>", $"<a:bodyPr lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"{anchor}\"/>"));
+        // The frame is 10 points high and starts 40 points below the upper edge of the box.
+        string extent = $"cx=\"{200 * 12700}\" cy=\"{100 * 12700}\"";
+        Assert.True(ReplaceInDiagram(document, $"<dsp:txXfrm><a:off x=\"0\" y=\"0\"/><a:ext {extent}/>", $"<dsp:txXfrm><a:off x=\"0\" y=\"{40 * 12700}\"/><a:ext cx=\"{200 * 12700}\" cy=\"{10 * 12700}\"/>"));
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        var page = pdf.GetPage(1);
+        double top = Assert.Single(page.Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (1D, 0D, 0D)).GetBoundingRectangle()!.Value.Top;
+        double[] baselines = new[] { "Node0", "Middle", "Last" }.Select(text => top - Assert.Single(page.GetWords(), word => word.Text == text).Letters[0].StartBaseLine.Y).ToArray();
+        double height = (baselines[2] - baselines[0]) / 2D * 3D;
+        Assert.True(height > 30D);
+        // The first baseline lies about three quarters of its line below the top of the text.
+        Assert.Equal(40D + (10D - height) * share + height / 4D, baselines[0], 3D);
+        Assert.DoesNotContain(page.Operations, operation => operation is UglyToad.PdfPig.Graphics.Operations.PathConstruction.AppendRectangle { Height: > 9.9 and < 10.1 });
+    }
+
+    // A scaled or skewed shadow is reported for a diagram that is drawn from its stored drawing, and not for one that keeps its approximate layout.
+    [Theory]
+    [InlineData("", false, false)]
+    [InlineData(" sx=\"50000\"", false, true)]
+    [InlineData(" sx=\"50000\"", true, false)]
+    public void StoredDiagramReportsAReshapedShadowItDraws(string attributes, bool edited, bool reported) {
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        Assert.True(ReplaceInDiagram(document, "</dsp:spPr>", $"<a:effectLst><a:outerShdw dist=\"20000\" dir=\"5400000\"{attributes}><a:srgbClr val=\"000000\"/></a:outerShdw></a:effectLst></dsp:spPr>"));
+        if (edited) smartArt.SetNodeText(0, "Other");
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(edited, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+        Assert.Equal(reported ? 1 : 0, conversion.Warnings.Count(warning => warning.Code == "content-approximated" && warning.Source == "shape shadows"));
+    }
+
+    // One shape can show several nodes, in the order in which the diagram connects them to it.
+    [Theory]
+    [InlineData("Node0", "Node1", false)]
+    [InlineData("Node1", "Node0", true)]
+    public void StoredDiagramShapeShowsItsNodesInTheirOrder(string first, string second, bool approximated) {
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"), more: "<a:p><a:r><a:rPr sz=\"1200\"/><a:t>Node1</a:t></a:r></a:p>");
+        var part = Assert.Single(WordPackageXml.Parts(document, DiagramDataRelationshipType));
+        System.Xml.Linq.XDocument data = WordPackageXml.XDocument(part);
+        var connections = data.Descendants().Where(element => element.Name.LocalName == "cxn").ToList();
+        // The nodes in their order, with the connection of each to the shape that shows it.
+        var shown = connections.Where(connection => connection.Attribute("type") == null)
+            .Select(node => connections.Single(connection => (string?)connection.Attribute("type") == "presOf" && (string?)connection.Attribute("srcId") == (string?)node.Attribute("destId"))).ToList();
+        shown[1].SetAttributeValue("destId", (string?)shown[0].Attribute("destId"));
+        shown[1].SetAttributeValue("destOrd", 1);
+        shown[1].Remove();
+        shown[0].AddBeforeSelf(shown[1]);
+        WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(data.ToString(System.Xml.Linq.SaveOptions.DisableFormatting)));
+        smartArt.SetNodeText(0, first);
+        smartArt.SetNodeText(1, second);
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+    }
+
+    // The stored drawing can end its lines elsewhere than the node does. Any other space tells an edited label from the stored one.
+    [Theory]
+    [InlineData("Node0", "Node 0", null, true)]
+    [InlineData("Node 0", "Node0", null, true)]
+    [InlineData("Node 0", "Node  0", null, true)]
+    [InlineData("Node 0", "Node 0", "<a:t>No</a:t></a:r><a:r><a:rPr sz=\"1200\"/><a:t>de 0</a:t>", false)]
+    [InlineData("Node0", "Node 0", "<a:t>No</a:t></a:r><a:r><a:rPr sz=\"1200\"/><a:t>de0</a:t>", true)]
+    [InlineData("Node 0", "Node 0", "<a:t>Node</a:t></a:r></a:p><a:p><a:r><a:rPr sz=\"1200\"/><a:t>0</a:t>", false)]
+    [InlineData("Node 0", "Node 0", "<a:t>Node </a:t></a:r></a:p><a:p><a:r><a:rPr sz=\"1200\"/><a:t>0</a:t>", false)]
+    public void StoredDiagramIsDrawnWhileItsLabelsKeepTheirSpaces(string stored, string label, string? runs, bool approximated) {
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        var part = Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType));
+        string drawing = WordPackageXml.XDocument(part).ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+        WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(drawing.Replace("<a:t>Node0</a:t>", runs ?? $"<a:t>{stored}</a:t>")));
+        smartArt.SetNodeText(0, label);
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        if (approximated) Assert.Contains(label, string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)) + pdf.GetPage(1).Text, StringComparison.Ordinal);
+    }
+
+    // Word gives a space between two differently formatted words a run of its own. It is part of the label and stays when another node is edited.
+    [Fact]
+    public void StoredDiagramLabelKeepsARunOfOneSpace() {
+        const string runs = "<a:t>Two</a:t></a:r><a:r><a:t> </a:t></a:r><a:r><a:t>words</a:t>";
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        foreach (string type in new[] { DiagramDrawingRelationshipType, DiagramDataRelationshipType }) {
+            var part = Assert.Single(WordPackageXml.Parts(document, type));
+            string xml = WordPackageXml.XDocument(part).ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+            WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(System.Text.RegularExpressions.Regex.Replace(xml, "<a:t[^>]*>Node0</a:t>", runs)));
+        }
+        smartArt.SetNodeText(1, string.Empty);
+        Assert.Equal("Two words", smartArt.GetNodeText(0));
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+    }
+
+    // A diagram does without a color set. One that cannot be read leaves the colors of the text unknown, and the diagram its approximate layout.
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("<dgm:colorsDef", true)]
+    [InlineData("", true)]
+    public void StoredDiagramColorsAreOptional(string? colors, bool approximated) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        var part = Assert.Single(WordPackageXml.Parts(document, DiagramColorsRelationshipType));
+        if (colors == null) WordPackageXml.DeletePart(document, part);
+        else WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(colors));
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        Assert.Contains("Node0", pdf.GetPage(1).Text, StringComparison.Ordinal);
+    }
+
+    // A diagram whose paragraph also holds a text box is drawn from its stored drawing, once.
+    [Theory]
+    [InlineData(WordTextWrapping.InFrontOfText)]
+    [InlineData(WordTextWrapping.InLineWithText)]
+    public void StoredDiagramBesideATextBoxIsDrawnOnce(WordTextWrapping wrapping) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        document.Paragraphs.Last(paragraph => paragraph.IsSmartArt).AddTextBox("Boxed", new WordTextBoxOptions { Wrapping = wrapping });
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        var page = pdf.GetPage(1);
+        Assert.Single(page.Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (1D, 0D, 0D));
+        Assert.Single(page.GetWords(), word => word.Text == "Node0");
+        Assert.Single(page.GetWords(), word => word.Text == "Boxed");
+    }
+
+    // A floating diagram in a column has no place of its own here, so it keeps its approximate layout instead of disappearing.
+    [Fact]
+    public void FloatingDiagramWithoutAKnownPlaceKeepsItsText() {
+        using WordDocument document = WordDocument.Create();
+        document.Sections[0].ColumnCount = 2;
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, smartArt.DrawingNode, drawing => {
+            DW.Inline inline = drawing.Inline!;
+            var anchor = new DW.Anchor(new DW.SimplePosition { X = 0L, Y = 0L },
+                new DW.HorizontalPosition(new DW.PositionOffset("0")) { RelativeFrom = DW.HorizontalRelativePositionValues.Column },
+                new DW.VerticalPosition(new DW.PositionOffset("0")) { RelativeFrom = DW.VerticalRelativePositionValues.Paragraph },
+                inline.Extent!.CloneNode(true), new DW.EffectExtent { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L }, new DW.WrapTopBottom(),
+                inline.DocProperties!.CloneNode(true), inline.GetFirstChild<DW.NonVisualGraphicFrameDrawingProperties>()?.CloneNode(true) ?? new DW.NonVisualGraphicFrameDrawingProperties(),
+                inline.Graphic!.CloneNode(true)) {
+                DistanceFromTop = 0U, DistanceFromBottom = 0U, DistanceFromLeft = 0U, DistanceFromRight = 0U, SimplePos = false,
+                RelativeHeight = 1U, BehindDoc = false, Locked = false, LayoutInCell = true, AllowOverlap = true
+            };
+            inline.Remove();
+            drawing.Append(anchor);
+        });
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Contains(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        Assert.Contains("Node0", pdf.GetPage(1).Text, StringComparison.Ordinal);
+    }
+
+    // Each script of a label takes its own font of the text, or that of the theme fonts that the style of the shape names, although no other text uses it.
+    [Theory]
+    [InlineData("<a:latin typeface=\"Georgia\"/><a:ea typeface=\"SimSun\"/><a:cs typeface=\"Tahoma\"/>", "minor", "Georgia", "SimSun", "Tahoma")]
+    [InlineData("<a:latin typeface=\"Georgia\"/>", "minor", "Georgia", "Malgun Gothic", "Courier New")]
+    [InlineData("<a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/>", "major", "Verdana", "Malgun Gothic", "Courier New")]
+    public void StoredDiagramTextUsesTheFontOfEachScript(string fonts, string theme, string latin, string eastAsian, string complexScript) {
+        if (new[] { latin, eastAsian, complexScript }.Any(name => !PdfEmbeddedFontFamily.TryFromSystem(name, out _))) return;
+        const string label = "Latin \u6F22\u5B57 \u0639\u0631\u0628\u064A";
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        foreach (string type in new[] { DiagramDrawingRelationshipType, DiagramDataRelationshipType }) {
+            var part = Assert.Single(WordPackageXml.Parts(document, type));
+            string xml = WordPackageXml.XDocument(part).ToString(System.Xml.Linq.SaveOptions.DisableFormatting).Replace("Node0", label)
+                .Replace("<a:rPr sz=\"1200\" />", $"<a:rPr sz=\"1200\">{fonts}</a:rPr>")
+                .Replace("<dsp:txBody>", $"<dsp:style><a:lnRef idx=\"0\"/><a:fillRef idx=\"0\"/><a:effectRef idx=\"0\"/><a:fontRef idx=\"{theme}\"/></dsp:style><dsp:txBody>");
+            WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(xml));
+        }
+        var themePart = Assert.Single(WordPackageXml.Parts(document, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme"));
+        System.Xml.Linq.XDocument themeXml = WordPackageXml.XDocument(themePart);
+        System.Xml.Linq.XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        foreach (var (collection, faces) in new[] { ("majorFont", new[] { "Verdana", "SimSun", "Tahoma" }), ("minorFont", new[] { "Calibri", "Malgun Gothic", "Courier New" }) }) {
+            var element = Assert.Single(themeXml.Descendants(a + collection));
+            foreach (var (name, face) in new[] { "latin", "ea", "cs" }.Zip(faces, (name, face) => (name, face))) element.Element(a + name)!.SetAttributeValue("typeface", face);
+        }
+        WordPackageXml.Replace(themePart, Encoding.UTF8.GetBytes(themeXml.ToString(System.Xml.Linq.SaveOptions.DisableFormatting)));
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        string Font(char value) => pdf.GetPage(1).Letters.First(letter => letter.Value.Contains(value)).FontName!.Split('+').Last().Split('-')[0];
+        Assert.Equal(latin.Replace(" ", ""), Font('L'));
+        Assert.Equal(eastAsian.Replace(" ", ""), Font('\u6F22'));
+        Assert.Equal(complexScript.Replace(" ", ""), Font('\u0639'));
+    }
+
+    // A bullet of a symbol font shows that font's character. When the characters of the font are not known, the diagram keeps its approximate layout.
+    [Theory]
+    [InlineData("Wingdings", "\u25AA")]
+    [InlineData("Wingdings 2", null)]
+    public void StoredDiagramBulletShowsTheCharacterOfItsSymbolFont(string font, string? expected) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"),
+            $"<a:pPr marL=\"152400\" indent=\"-152400\"><a:buFont typeface=\"{font}\"/><a:buChar char=\"\u00A7\"/></a:pPr>");
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(expected == null, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        string text = pdf.GetPage(1).Text;
+        Assert.DoesNotContain("\u00A7", text, StringComparison.Ordinal);
+        if (expected != null) Assert.Contains(expected, text, StringComparison.Ordinal);
     }
 
     [Fact]

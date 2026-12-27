@@ -47,9 +47,11 @@ internal static partial class PdfWriter {
         PdfPanelBorder? right = ResolvePanelSideBorder(style.RightBorderSnapshot, style);
         PdfPanelBorder? bottom = drawBottom ? ResolvePanelSideBorder(style.BottomBorderSnapshot, style) : null;
         PdfPanelBorder? left = ResolvePanelSideBorder(style.LeftBorderSnapshot, style);
-        x -= IsRenderablePanelBorderSide(left) ? left!.Offset.ToPoints() : 0D;
+        double leftOutset = IsRenderablePanelBorderSide(left) ? left!.Offset.ToPoints() : style.OpenSideOutset;
+        double rightOutset = IsRenderablePanelBorderSide(right) ? right!.Offset.ToPoints() : style.OpenSideOutset;
+        x -= leftOutset;
         y -= IsRenderablePanelBorderSide(bottom) ? bottom!.Offset.ToPoints() : 0D;
-        w += (IsRenderablePanelBorderSide(left) ? left!.Offset.ToPoints() : 0D) + (IsRenderablePanelBorderSide(right) ? right!.Offset.ToPoints() : 0D);
+        w += leftOutset + rightOutset;
         h += (IsRenderablePanelBorderSide(top) ? top!.Offset.ToPoints() : 0D) + (IsRenderablePanelBorderSide(bottom) ? bottom!.Offset.ToPoints() : 0D);
         if (w <= 0D || h <= 0D) throw new ArgumentException("Panel border offsets must leave positive border dimensions.");
         double x2 = x + w;

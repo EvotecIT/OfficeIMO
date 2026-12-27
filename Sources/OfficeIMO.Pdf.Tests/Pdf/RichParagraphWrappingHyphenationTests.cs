@@ -64,6 +64,24 @@ public class RichParagraphWrappingHyphenationTests {
         Assert.Contains("stone", extracted, StringComparison.Ordinal);
     }
 
+    // The standard fonts draw a hyphen for U+00AD, but it shows only where a line ends at it.
+    [Theory]
+    [InlineData(118, "typography-milestone")]
+    [InlineData(400, "typographymilestone")]
+    public void OptionalHyphenIsDrawnOnlyAtTheEndOfALine(double pageWidth, string expected) {
+        byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
+                PageSetup = {
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(pageWidth), global::OfficeIMO.OfficeLength.Points(180)),
+                    Margins = { Left = global::OfficeIMO.OfficeLength.Points(18), Right = global::OfficeIMO.OfficeLength.Points(18), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
+                },
+                TextLineBreakCallback = token => new[] { token.IndexOf('\u00AD') + 1 }
+            })
+            .Paragraph(paragraph => paragraph.AddText("typography\u00ADmilestone")).ToBytes();
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        Assert.Equal(expected, string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)).Replace('\u00AD', '-'));
+    }
+
     [Fact]
     public void PdfOptions_ClonePreservesTextHyphenationCallback() {
         OfficeIMO.Drawing.OfficeTextHyphenationCallback callback = token => token == "typographymilestone"

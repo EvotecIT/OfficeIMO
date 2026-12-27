@@ -69,7 +69,10 @@ namespace OfficeIMO.Tests {
             using var image = new MemoryStream(PictureDrawing(Bitmap()));
             Assert.False(VisioLegacyRoutes.LoadBinary(image).Report.InertContent.HasFlag(LegacyInertContentKinds.EmbeddedObjects));
             var options = new VsdImportOptions();
-            options.Limits.MaxResourceBytes = 40;
+            // A bitmap of 44 bytes becomes a file of 58.
+            options.Limits.MaxResourceBytes = 44 + 58;
+            new VisioLegacyBinaryCodec(PictureDrawing(Bitmap()), options, CancellationToken.None).Read();
+            options.Limits.MaxResourceBytes--;
             Assert.Throws<OfficeLimitExceededException>(() => new VisioLegacyBinaryCodec(PictureDrawing(Bitmap()), options, CancellationToken.None).Read());
         }
 
@@ -184,6 +187,8 @@ namespace OfficeIMO.Tests {
         private static void Compare(XElement original, XElement row, string location, HashSet<string> compared) {
             foreach (XElement cell in row.Elements()) {
                 XElement? source = original.Elements(cell.Name).FirstOrDefault(other => (string?)other.Attribute("IX") == (string?)cell.Attribute("IX"));
+                // Every outline row must have the kind the XML gives it.
+                if (cell.HasElements && location.EndsWith(" Geom", StringComparison.Ordinal)) Assert.True(source != null, location + " " + cell.Name.LocalName + " " + (string?)cell.Attribute("IX"));
                 // The XML names palette colors that the binary drawing also stores as red, green and blue.
                 if (source == null || cell.Value.StartsWith("#", StringComparison.Ordinal)) continue;
                 string at = location + " " + cell.Name.LocalName;

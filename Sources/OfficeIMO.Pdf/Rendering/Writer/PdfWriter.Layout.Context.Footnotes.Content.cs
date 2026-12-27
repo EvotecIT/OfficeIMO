@@ -138,8 +138,8 @@ internal static partial class PdfWriter {
                 }
             } else if (unit.Block is HorizontalRuleBlock rule) {
                 PdfHorizontalRuleStyle style = ResolveHorizontalRuleStyle(rule, currentOpts);
-                DrawHLine(sb, style.Color, style.Thickness.ToPoints(), (originX ?? currentOpts.MarginLeft.ToPoints()) + unit.X,
-                    (originX ?? currentOpts.MarginLeft.ToPoints()) + unit.X + unit.Width, top - style.LeadingOffset - style.Thickness.ToPoints() / 2D, emitGeneratedStructure);
+                DrawHLine(sb, style.Color, style.Thickness.ToPoints(), (originX ?? currentOpts.MarginLeft.ToPoints()) + unit.X - style.SideOutset,
+                    (originX ?? currentOpts.MarginLeft.ToPoints()) + unit.X + unit.Width + style.SideOutset, top - style.LeadingOffset - style.Thickness.ToPoints() / 2D, emitGeneratedStructure);
             }
             pageDirty = true;
             top -= unit.Advance + unit.After;

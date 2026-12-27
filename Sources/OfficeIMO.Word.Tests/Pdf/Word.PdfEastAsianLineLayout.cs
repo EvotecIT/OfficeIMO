@@ -9,7 +9,8 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed class WordPdfEastAsianLineLayoutTests {
-    private const string Family = "OfficeIMO Asian";
+    // Word asks whether the default font is an East Asian one, which a name in an East Asian script tells.
+    private const string Family = "OfficeIMO \u6F22";
 
     [Theory]
     [InlineData(true, null, 5D, 5D)]
@@ -55,15 +56,17 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(18D, starts[1] - starts[0], 1);
     }
 
-    // Without East Asian layout an unspaced stretch of ideographs is one word, so it starts on the next line.
+    // Up to Word 2007 an unspaced stretch of ideographs is one word without an East Asian default font, so it starts on the next line.
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void LinesBreakBetweenIdeographsOnlyInEastAsianLayout(bool eastAsian) {
+    [InlineData(true, null, true)]
+    [InlineData(false, null, false)]
+    [InlineData(false, "14", true)]
+    [InlineData(false, "15", true)]
+    public void LinesBreakBetweenIdeographsUnlessAnOlderDocumentHasALatinDefaultFont(bool eastAsian, string? mode, bool breaks) {
         string text = new string('A', 15) + " " + new string('\u6F22', 20);
-        var letters = Letters(text, eastAsian, null);
+        var letters = Letters(text, eastAsian, null, mode: mode);
         double firstLine = letters.Max(letter => letter.StartBaseLine.Y);
-        Assert.Equal(eastAsian, letters.Any(letter => letter.Value == "\u6F22" && letter.StartBaseLine.Y > firstLine - 1D));
+        Assert.Equal(breaks, letters.Any(letter => letter.Value == "\u6F22" && letter.StartBaseLine.Y > firstLine - 1D));
         Assert.Equal(20, letters.Count(letter => letter.Value == "\u6F22"));
     }
 
@@ -198,6 +201,154 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         }
     }
 
+    // A balanced space beside East Asian text is half as wide as a character, whatever the font's space is.
+    [Theory]
+    [InlineData(true, 30D)]
+    [InlineData(false, 40D)]
+    public void BalancedSpaceBesideIdeographsIsHalfACharacterWide(bool balanced, double advance) {
+        double[] starts = Letters("\u6F22 \u6F22", true, null, balanced: balanced).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(advance, starts[1] - starts[0], 1);
+    }
+
+    // The space between the last ideograph and the Latin word that moves to the next line takes no room.
+    [Fact]
+    public void LineEndsWithoutTheSpaceBesideLatinText() {
+        var line = FirstLine(Letters("\u6F22\u6F22\u6F22\u6F22\u6F22AAAA", true, null, justified: (100, false, true), modern: true));
+        Assert.Equal(new[] { 0D, 20D, 40D, 60D, 80D }, line.Select(x => Math.Round(x - line[0], 1)));
+    }
+
+    // The same characters end the same line whether they are in one run or in two.
+    [Theory]
+    [InlineData("\u6F22\u6F22\u3001", "\u6F22\u6F22\u6F22\u6F22\u6F22", 118, true)]
+    [InlineData("\u6F22\u6F22\u6F22", "\u6F22\u6F22\u3002\u6F22\u6F22", 100, false)]
+    [InlineData("\u6F22\u6F22\u6F22\u6F22\u6F22", "\u3002\u6F22\u6F22", 100, false)]
+    public void MarksFitALineAcrossRuns(string first, string second, int width, bool compress) {
+        var joined = FirstLine(Letters(first + second, true, null, justified: (width, compress, true), modern: true));
+        var split = FirstLine(Letters(first, true, null, justified: (width, compress, true), modern: true, afterEmptyRun: second));
+        Assert.Equal(6, joined.Count);
+        Assert.Equal(joined.Select(x => Math.Round(x, 1)), split.Select(x => Math.Round(x, 1)));
+    }
+
+    // A full stop hangs past the edge together with the ideographic space after it.
+    [Fact]
+    public void MarkBeforeAnIdeographicSpaceHangs() {
+        var line = FirstLine(Letters("\u6F22\u6F22\u6F22\u6F22\u6F22\u3002\u3000\u6F22\u6F22", true, null, justified: (100, false, true), modern: true)
+            .Where(letter => !string.IsNullOrWhiteSpace(letter.Value)));
+        Assert.Equal(new[] { 0D, 20D, 40D, 60D, 80D, 100D }, line.Select(x => Math.Round(x - line[0], 1)));
+    }
+
+
+    // Wide spaces at the line end take no room there, also when a run ends between them.
+    [Theory]
+    [InlineData("\u6F22\u6F22\u6F22\u6F22\u6F22\u3000", "\u3000\u6F22\u6F22", 5)]
+    [InlineData("\u6F22\u6F22\u6F22\u6F22\u6F22\u3002\u3000", "\u3000\u6F22\u6F22", 6)]
+    public void WideSpacesAcrossRunsEndTheLine(string first, string second, int drawn) {
+        double[] Line(string text, string? next) => FirstLine(Letters(text, true, null, justified: (100, false, true), modern: true, afterEmptyRun: next)
+            .Where(letter => !string.IsNullOrWhiteSpace(letter.Value))).Select(x => Math.Round(x, 1)).ToArray();
+        double[] joined = Line(first + second, null);
+        Assert.Equal(drawn, joined.Length);
+        Assert.Equal(joined, Line(first, second));
+    }
+
+    // The pair that meets at the end of the first run is kerned, so the line holds as much as it does in one run.
+    [Fact]
+    public void LineEndsCountTheKerningBetweenRuns() {
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithFontUnitKerning(1000, 0x6F22, 0x8A9E, -300);
+        double[] Line(int width, string text, string? next) => FirstLine(Letters(text, true, null, afterEmptyRun: next, justified: (width, false, false),
+            modern: true, left: true, font: font, kerned: true)).Select(x => Math.Round(x, 1)).ToArray();
+        for (int width = 30; width <= 60; width += 3)
+            Assert.Equal(Line(width, "\u6F22\u6F22\u6F22\u8A9E\u6F22\u6F22\u6F22\u6F22", null), Line(width, "\u6F22\u6F22\u6F22", "\u8A9E\u6F22\u6F22\u6F22\u6F22"));
+    }
+
+    // Word does not know this default font, so its character set in the font table tells whether it is an East Asian one.
+    [Theory]
+    [InlineData("86", 5D)]
+    [InlineData("00", 0D)]
+    public void FontTableTellsWhetherAnUnknownDefaultFontIsEastAsian(string charset, double gap) {
+        double Step(string text) {
+            double[] starts = Letters(text, false, null, defaultFont: ("Contoso Kaiti", charset)).Select(letter => letter.StartBaseLine.X).ToArray();
+            return starts[1] - starts[0];
+        }
+        Assert.Equal(gap, Step("\u6F22A") - Step("\u6F22\u6F22"), 1);
+    }
+
+    // Each font has its own character width, which tells the one that drew the ideographs.
+    [Fact]
+    public void CharactersTheirFontsLackUseYuGothicBeforeJhengHei() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("\u6F22\u6F22").EditRun(run => run.RunProperties = new W.RunProperties(
+            new W.RunFonts { Ascii = "Contoso Kaiti", HighAnsi = "Contoso Kaiti", EastAsia = "Contoso Kaiti" }, new W.FontSize { Val = "40" }));
+        var options = new PdfCreateOptions();
+        foreach ((string name, ushort width, int character) in new[] { ("MS Mincho", (ushort)1000, 0x3042), ("Yu Gothic", (ushort)900, 0x6F22), ("Microsoft JhengHei", (ushort)800, 0x6F22) })
+            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(name, ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, width, ' ', character)));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        double[] starts = pdf.GetPage(1).Letters.Where(letter => letter.Value == "\u6F22").Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(18D, starts[1] - starts[0], 1);
+    }
+
+    // Languages without rules for these marks let them start a line, and so does a paragraph that turns the rules off, from Word 2013 on.
+    [Theory]
+    [InlineData("zh-CN", null, "15", 4)]
+    [InlineData("en-US", null, "15", 5)]
+    [InlineData("en-US", null, "14", 5)]
+    [InlineData("zh-CN", false, "15", 5)]
+    [InlineData("zh-CN", false, "14", 4)]
+    public void MarksStartALineWhenTheLanguageHasNoRulesForThem(string language, bool? kinsoku, string mode, int characters) {
+        var line = FirstLine(Letters("\u6F22\u6F22\u6F22\u6F22\u6F22\u3002\u6F22\u6F22", true, null, justified: (100, false, false),
+            left: true, mode: mode, language: language, kinsoku: kinsoku));
+        Assert.Equal(characters, line.Count);
+    }
+
+    // The hyphen needs room of its own: an ideograph, the space beside Latin text and two letters are 65 points wide, 85 with it.
+    // A part of a word that fills the line by itself shows no hyphen, as in Word.
+    [Theory]
+    [InlineData("\u6F22AA\u00ADAA", 70, "\u6F22|AA-|AA")]
+    [InlineData("\u6F22AA\u00ADAA", 90, "\u6F22AA-|AA")]
+    [InlineData("AA\u00ADAA", 50, "AA|AA")]
+    [InlineData("AA\u00ADAA", 70, "AA-|AA")]
+    public void LineEndsAtAnOptionalHyphenOnlyWithRoomForIt(string text, int width, string expected) {
+        var letters = Letters(text, true, null, justified: (width, false, false), modern: true, left: true);
+        Assert.Equal(expected, string.Join("|", letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).OrderByDescending(line => line.Key)
+            .Select(line => string.Concat(line.OrderBy(letter => letter.StartBaseLine.X).Select(letter => letter.Value)).Replace('\u00AD', '-'))));
+        Assert.All(letters, letter => Assert.True(letter.StartBaseLine.X < 50D + width - 19D, $"{letter.Value} starts at {letter.StartBaseLine.X}."));
+    }
+
+    // Two ideographs, the space beside Latin text and two letters are 85 points wide, 105 with the hyphen, but 89 with the narrow letter
+    // after it instead. The line takes that letter although it has no room for the hyphen before it.
+    [Fact]
+    public void LineEndsAfterAnOptionalHyphenItHasNoRoomToShow() {
+        const string Text = "\u6F22\u6F22AA\u00ADi\u6F22";
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithScalarAdvances(new Dictionary<int, ushort> {
+            [' '] = 1000, ['-'] = 1000, ['A'] = 1000, ['i'] = 200, [0x00AD] = 1000, [0x6F22] = 1000
+        }, blankScalars: new[] { (int)' ' });
+        var letters = Letters(Text, true, null, justified: (97, false, false), modern: true, left: true, font: font);
+        Assert.Equal("\u6F22\u6F22AAi|\u6F22", string.Join("|", letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).OrderByDescending(line => line.Key)
+            .Select(line => string.Concat(line.OrderBy(letter => letter.StartBaseLine.X).Select(letter => letter.Value)))));
+    }
+
+    // The space after a line that the ideographs fill to its end takes no line of its own.
+    [Fact]
+    public void SpaceAfterAFullLineLeavesNoEmptyLine() {
+        Assert.Equal(Below("\u6F22\u6F22\u6F22\u6F22"), Below("\u6F22\u6F22 \u6F22\u6F22"), 1);
+
+        static double Below(string text) {
+            var letters = Letters(text, true, null, justified: (40, false, false), modern: true, left: true);
+            return letters.Max(letter => letter.StartBaseLine.Y) - letters.Min(letter => letter.StartBaseLine.Y);
+        }
+    }
+
+    // Balanced documents space Latin words apart with wide spaces where two stand together, and a justified line shares its room among them.
+    [Theory]
+    [InlineData("A  A  A  AAAAAAA", true)]
+    [InlineData("A  A A  AAAAAAA", true)]
+    [InlineData("A  A  A  AAAAAAA", false)]
+    public void JustifiedLatinLineStretchesItsWideSpaces(string text, bool balanced) {
+        var line = FirstLine(Letters(text, true, null, balanced: balanced, justified: (170, false, false), modern: true));
+        Assert.Equal(3, line.Count);
+        Assert.Equal(150D, line[2] - line[0], 1);
+    }
+
     private static List<double> FirstLine(IEnumerable<UglyToad.PdfPig.Content.Letter> letters) {
         var all = letters.ToList();
         double first = all.Max(letter => letter.StartBaseLine.Y);
@@ -207,7 +358,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
     private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing,
         bool condensed = false, bool balanced = false, string? afterEmptyRun = null,
         (int Width, bool Compress, bool Overflow)? justified = null, bool wordPerfect = false, string? larger = null,
-        bool modern = false, bool distributed = false, bool tracked = false) {
+        bool modern = false, bool distributed = false, bool left = false, string? mode = null, string language = "zh-CN", bool? kinsoku = null, (string Name, string Charset)? defaultFont = null, bool tracked = false, byte[]? font = null, bool kerned = false) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
@@ -216,17 +367,23 @@ public sealed class WordPdfEastAsianLineLayoutTests {
                 settings.RemoveAllChildren<W.CharacterSpacingControl>();
                 settings.AddChild(new W.CharacterSpacingControl { Val = marks.Compress ? W.CharacterSpacingValues.CompressPunctuation : W.CharacterSpacingValues.DoNotCompress });
             }
-            if (eastAsian) settings.AddChild(balanced
-                ? new W.Compatibility(new W.BalanceSingleByteDoubleByteWidth(), new W.UseFarEastLayout())
-                : new W.Compatibility(new W.UseFarEastLayout()));
-            if (modern) settings.GetFirstChild<W.Compatibility>()!.AppendChild(new W.CompatibilitySetting {
-                Name = W.CompatSettingNameValues.CompatibilityMode, Uri = "http://schemas.microsoft.com/office/word", Val = "15"
+            settings.AddChild(balanced ? new W.Compatibility(new W.BalanceSingleByteDoubleByteWidth()) : new W.Compatibility());
+            if (modern || mode is not null) settings.GetFirstChild<W.Compatibility>()!.AppendChild(new W.CompatibilitySetting {
+                Name = W.CompatSettingNameValues.CompatibilityMode, Uri = "http://schemas.microsoft.com/office/word", Val = mode ?? "15"
             });
             if (wordPerfect) settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.WordPerfectJustification());
         });
+        WordPartXml.EditStyles(document, styles => {
+            W.RunPropertiesBaseStyle defaults = styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!;
+            defaults.RunFonts = new W.RunFonts { Ascii = Family, HighAnsi = Family, EastAsia = defaultFont?.Name ?? (eastAsian ? Family : "Arial") };
+            defaults.Languages = new W.Languages { Val = "en-US", EastAsia = language };
+        });
+        if (defaultFont is { } unknown) WordPartXml.EditFonts(document, fonts =>
+            fonts.AppendChild(new W.Font(new W.FontCharSet { Val = unknown.Charset }) { Name = unknown.Name }));
         WordParagraph paragraph = document.AddParagraph(text);
         paragraph.EditRun(run => run.RunProperties = new W.RunProperties(
             new W.RunFonts { Ascii = Family, HighAnsi = Family, EastAsia = Family }, new W.FontSize { Val = "40" }));
+        if (kerned) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Kern { Val = 2U }, run.RunProperties.GetFirstChild<W.FontSize>()));
         if (condensed) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Spacing { Val = -40 }, run.RunProperties.GetFirstChild<W.FontSize>()));
         if (tracked) {
             paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Spacing { Val = 20 }, run.RunProperties.GetFirstChild<W.FontSize>()));
@@ -240,8 +397,18 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         }
         if (justified is { } frame) paragraph.Edit(p => {
             W.ParagraphProperties properties = p.ParagraphProperties ??= new W.ParagraphProperties();
+            if (kinsoku is { } keepsMarks) properties.AddChild(new W.Kinsoku { Val = keepsMarks });
             properties.AddChild(new W.OverflowPunctuation { Val = frame.Overflow });
-            properties.AddChild(new W.Justification { Val = distributed ? W.JustificationValues.Distribute : W.JustificationValues.Both });
+            properties.AddChild(new W.Justification { Val = left ? W.JustificationValues.Left : distributed ? W.JustificationValues.Distribute : W.JustificationValues.Both });
+        });
+        // An optional hyphen is an element of its own; the character is drawn like an ordinary hyphen.
+        if (text.IndexOf('\u00AD') >= 0) paragraph.EditRun(run => {
+            run.RemoveAllChildren<W.Text>();
+            string[] parts = text.Split('\u00AD');
+            for (int index = 0; index < parts.Length; index++) {
+                if (index > 0) run.Append(new W.SoftHyphen());
+                run.Append(new W.Text(parts[index]));
+            }
         });
         if (afterEmptyRun != null) paragraph.Edit(p => {
             W.Run first = p.GetFirstChild<W.Run>()!;
@@ -255,7 +422,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         });
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family,
-            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x0301, 0x2002, 0x2019, 0x3000, 0x3001, 0x3002, 0x300C, 0x6F22, 0xF900, 0x20000)));
+            font ?? ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', '-', '1', 'A', 0x00AD, 0x0301, 0x2002, 0x2019, 0x3000, 0x3001, 0x3002, 0x300C, 0x6F22, 0xF900, 0x20000)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();

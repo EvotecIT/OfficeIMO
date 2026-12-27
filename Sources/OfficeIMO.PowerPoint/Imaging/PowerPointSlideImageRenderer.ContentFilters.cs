@@ -5,6 +5,7 @@ namespace OfficeIMO.PowerPoint {
             switch (shape.ShapeContentType) {
                 case PowerPointShapeContentType.Picture:
                 case PowerPointShapeContentType.Media:
+                case PowerPointShapeContentType.OleObject:
                     return options.Includes(PowerPointSlideImageContent.Pictures);
                 case PowerPointShapeContentType.Table:
                     return options.Includes(PowerPointSlideImageContent.Tables);
@@ -16,7 +17,6 @@ namespace OfficeIMO.PowerPoint {
                     return options.Includes(PowerPointSlideImageContent.TextBoxes);
                 case PowerPointShapeContentType.AutoShape:
                 case PowerPointShapeContentType.Connector:
-                case PowerPointShapeContentType.OleObject:
                 case PowerPointShapeContentType.Unknown:
                     return options.Includes(PowerPointSlideImageContent.AutoShapes);
                 default:
