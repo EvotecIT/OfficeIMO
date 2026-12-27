@@ -9,8 +9,8 @@ namespace OfficeIMO.Tests {
     public partial class Word {
         [Theory]
         [InlineData("", 612D, 792D)]
-        // Fractional twips are read as the nearest twip, as Word reads them: this is A4, not a missing size.
-        [InlineData("<w:pgSz w:w=\"11905.511811023622\" w:h=\"16837.79527559055\"/>", 595.3D, 841.9D)]
+        // Word drops the fraction of a twip, which makes this page a twip smaller than A4 both ways.
+        [InlineData("<w:pgSz w:w=\"11905.511811023622\" w:h=\"16837.79527559055\"/>", 595.25D, 841.85D)]
         public void SaveAsPdf_SectionWithoutPageSizeUsesWordsLetterDefault(string pageSize, double width, double height) {
             using var package = new MemoryStream();
             using (WordDocument document = WordDocument.Create(package)) {
@@ -32,8 +32,8 @@ namespace OfficeIMO.Tests {
             loaded.SaveAsPdf(pdf);
 
             using PdfPigDocument output = PdfPigDocument.Open(pdf.ToArray());
-            Assert.Equal(width, output.GetPage(1).Width, 0);
-            Assert.Equal(height, output.GetPage(1).Height, 0);
+            Assert.Equal(width, output.GetPage(1).Width, 2);
+            Assert.Equal(height, output.GetPage(1).Height, 2);
         }
     }
 }
