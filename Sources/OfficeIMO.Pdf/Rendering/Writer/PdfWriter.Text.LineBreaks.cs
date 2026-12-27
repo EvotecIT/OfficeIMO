@@ -209,7 +209,7 @@ internal static partial class PdfWriter {
 
     // CJK symbols, kana, ideographs, compatibility and full-width forms, and the surrogates of supplementary ideographs.
     // Hangul separates words with spaces, so its words stay whole.
-    private static bool IsEastAsianText(char value) =>
+    internal static bool IsEastAsianText(char value) =>
         value >= '\u2E80' && value <= '\uA4CF' ||
         value >= '\uD840' && value <= '\uD8BF' || value >= '\uF900' && value <= '\uFAFF' ||
         value >= '\uFE30' && value <= '\uFE6F' || value >= '\uFF00' && value <= '\uFFEF';
