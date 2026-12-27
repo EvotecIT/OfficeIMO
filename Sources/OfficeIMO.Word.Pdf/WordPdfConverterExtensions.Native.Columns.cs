@@ -51,8 +51,10 @@ public static partial class WordPdfConverterExtensions {
         double firstColumnWidth = definitions.Count > 0
             ? definitions[0].Width.ToPoints()
             : (sectionContentWidth - totalGap) / count;
+        // Word takes a table's percentage of the narrowest column, whichever column the table stands in.
+        double narrowestColumnWidth = definitions.Count > 0 ? definitions.Min(column => column.Width.ToPoints()) : firstColumnWidth;
         page.Content(content => content.Columns(column => {
-            var collapseFlow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(page, column, pageSize));
+            var collapseFlow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(page, column, pageSize), nativeDefaults);
             if (preserveSpacingBefore) collapseFlow.PreserveNextSpacingBefore(incomingSpacingAfter);
             INativePdfFlow flow = collapseFlow;
             int rejectedJoinUntil = -1;
@@ -66,7 +68,9 @@ public static partial class WordPdfConverterExtensions {
                 RenderNativeElement(flow, element, section,
                     paragraph => listMarkers.TryGetValue(paragraph, out var marker) ? marker : null,
                     GetNativeFootnoteNumbersForElement(elements, index, footnoteNumbersById), footnoteNumbersById,
-                    options, tableOfContentsEntries, headingDestinations, firstColumnWidth, nativeDefaults, nativeFontMap,
+                    options, tableOfContentsEntries, headingDestinations,
+                    element is WordTable table && ResolveNativeTablePreferredWidthType(table.PropertiesNode().WChild("tblW")) == "pct" ? narrowestColumnWidth : firstColumnWidth,
+                    nativeDefaults, nativeFontMap,
                     nextElement: GetNextNativeRenderableElement(elements, index));
             }
             RenderNativeImplicitTerminalBodyBarParagraph(flow, section, options, nativeDefaults, nativeFontMap);

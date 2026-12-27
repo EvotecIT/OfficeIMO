@@ -26,7 +26,7 @@ namespace OfficeIMO.Visio {
         }
 
         private static bool HasVisibleLine(VisioShape shape) =>
-            shape.LinePattern != 0 && shape.LineWeight > 0D && shape.LineColor.A > 0;
+            shape.LinePattern != 0 && shape.HasLineWeight && shape.LineColor.A > 0;
         private static void WriteText(
             XmlWriter writer,
             string text,
@@ -68,12 +68,9 @@ namespace OfficeIMO.Visio {
                 (candidate, candidateFontSize) => MeasureSvgTextWidth(textMeasurer, candidate, candidateFontSize * baselineScale, fontFamily, fontStyle),
                 alignment,
                 verticalAlignment,
-                lineHeightFactor: 1.2D * baselineScale);
-            double renderedFontSize = fontSize * baselineScale;
+                baselineScale);
 
             Color? backgroundColor = ResolveTextBackground(style);
-            double padX = Math.Max(3D, renderedFontSize * 0.22D);
-            double padY = Math.Max(2D, renderedFontSize * 0.16D);
             OfficeTextBlockRenderer.WriteSvgTextBox(
                 writer,
                 plan,
@@ -87,8 +84,8 @@ namespace OfficeIMO.Visio {
                 y,
                 SvgNamespace,
                 backgroundColor,
-                padX,
-                padY,
+                0D,
+                0D,
                 textWriter => ConfigureSvgTextAttributes(textWriter, style, labelAdjusted),
                 backgroundWriter => ConfigureTextBackgroundAttributes(backgroundWriter, connectorLabel, labelAdjusted),
                 strikethrough: style?.Strikethrough == true,

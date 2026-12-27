@@ -157,9 +157,20 @@ public sealed partial class PdfDocument {
         Guard.NotNullOrEmpty(data, nameof(data));
         cancellationToken.ThrowIfCancellationRequested();
         // Windows metafiles are drawn as vectors through their SVG form.
-        if (OfficeMetafileSvgConverter.TryConvert(data, out byte[] metafileSvg, cancellationToken)) data = metafileSvg;
-        if (!IsSvgImage(data, out OfficeImageInfo svgInfo)) return PrepareImageBytes(data, keepDeepSamples, cancellationToken);
+        if (OfficeMetafileSvgConverter.TryConvert(data, out byte[] metafileSvg, cancellationToken)) {
+            try {
+                return PrepareSvgImage(metafileSvg, new OfficeImageInfo(OfficeImageFormat.Svg, 0, 0), cancellationToken);
+            } catch (NotSupportedException) {
+                // A picture beyond the vector limits is still drawn, as pixels.
+                return PrepareImageBytes(data, keepDeepSamples, cancellationToken);
+            }
+        }
+        return IsSvgImage(data, out OfficeImageInfo svgInfo)
+            ? PrepareSvgImage(data, svgInfo, cancellationToken)
+            : PrepareImageBytes(data, keepDeepSamples, cancellationToken);
+    }
 
+    private static PreparedImage PrepareSvgImage(byte[] data, OfficeImageInfo svgInfo, CancellationToken cancellationToken) {
         // A caller that passes back a snapshot returned here (validation, then admission) reuses its parse.
         OfficeDrawing drawing = PdfSvgImageReader.Read(data, cancellationToken: cancellationToken);
         byte[] snapshot = CloneWithCancellation(data, cancellationToken);
@@ -420,7 +431,11 @@ public sealed partial class PdfDocument {
                 CancellationToken = cancellationToken
             });
         } else if (!OfficeImagePngConverter.TryConvertToPng(data,
-                new OfficeRasterDecodeOptions { ApplyExifOrientation = false, KeepDeepSamples = keepDeepSamples },
+                new OfficeRasterDecodeOptions {
+                    ApplyExifOrientation = false, KeepDeepSamples = keepDeepSamples,
+                    MaxDecodedPixels = sourceInfo.Format is OfficeImageFormat.Emf or OfficeImageFormat.Wmf
+                        ? OfficeImagePdfCompatibility.DefaultMaxTranscodePixels : OfficeRasterGuards.MaxPixels
+                },
                 out normalizedPng, out decodeInfo, cancellationToken)) {
             throw new NotSupportedException(
                 $"{SupportedImageMessage} Detected {sourceInfo.Format} ({sourceInfo.ContentType}), but it could not be normalized.");
@@ -434,6 +449,7 @@ public sealed partial class PdfDocument {
 
         if (decodeInfo != null) {
             normalizedImage.HdrToneMapped = decodeInfo.HdrToneMapped;
+            normalizedImage.OmittedContent = decodeInfo.OmittedContent;
             normalizedImage.DeepSourceBits = decodeInfo.DeepSourceBits;
         }
         OfficeImageInfo normalizedInfo = OfficeImageReader.TryIdentify(

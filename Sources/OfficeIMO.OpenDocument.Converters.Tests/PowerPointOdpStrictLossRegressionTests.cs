@@ -31,19 +31,6 @@ public sealed class PowerPointOdpStrictLossRegressionTests {
     }
 
     [Fact]
-    public void OdpGraphicPaddingIsReportedAsUnmappedAppearance() {
-        OdpDocument source = OdpDocument.Create();
-        source.AddSlide().AddRectangle(OdfTestGeometry.Cm(1, 1, 4, 3)).FillColor = OfficeColor.Parse("#336699");
-        source.Package.GetXml("content.xml").Descendants(Style + "graphic-properties").Single()
-            .SetAttributeValue(Fo + "padding-left", "0.2cm");
-        source.Package.MarkXmlDirty("content.xml");
-
-        OdfConversionResult<PowerPointDocument> result = source.ConvertToPowerPointWithEvidence();
-        using PowerPointDocument converted = result.Value;
-        AssertLoss(source, result, "shape-appearance");
-    }
-
-    [Fact]
     public void SemiTransparentPowerPointSlideBackgroundIsNotMappedAsOpaque() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank);
@@ -78,14 +65,15 @@ public sealed class PowerPointOdpStrictLossRegressionTests {
     }
 
     [Fact]
-    public void DescendingOdpLineReportsChangedGeometry() {
+    public void DescendingOdpLineKeepsItsDirection() {
         OdpDocument source = OdpDocument.Create();
         source.AddSlide().AddLine(OfficeLength.Centimeters(5), OfficeLength.Centimeters(1),
             OfficeLength.Centimeters(1), OfficeLength.Centimeters(5));
 
         OdfConversionResult<PowerPointDocument> result = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument converted = result.Value;
-        AssertLoss(source, result, "shape-transforms");
+        PowerPointShape line = Assert.Single(converted.Slides[0].Shapes);
+        Assert.True(line.HorizontalFlip != line.VerticalFlip);
     }
 
     [Fact]

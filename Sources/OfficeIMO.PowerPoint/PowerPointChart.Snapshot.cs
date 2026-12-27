@@ -250,7 +250,7 @@ namespace OfficeIMO.PowerPoint {
                 .Where(element => element.LocalName == "ser"), kind, colorScheme, forDataUpdate: forDataUpdate, visibility: visibility);
             if (data == null) return false;
             snapshot = CreateSnapshot(chart, kind, data, forDataUpdate: forDataUpdate, colorScheme: colorScheme, visibility: visibility);
-            snapshot.ProjectionNotice = OfficeOpenXmlChartSeriesReader.DescribeProjection(groups[0]);
+            if (snapshot.Layout.PlotDetails?.ThreeD == null) snapshot.ProjectionNotice = OfficeOpenXmlChartSeriesReader.DescribeFlatProjection(groups[0]);
             return true;
         }
 
@@ -437,9 +437,14 @@ namespace OfficeIMO.PowerPoint {
             if (!forDataUpdate && kind == PowerPointChartSnapshotKind.Bubble)
                 style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(SharedChartPart, chart, OfficeChartType.Bubble,
                     colorScheme, style, data.Categories.Count, presentation: true, visibility: visibility);
+            // A 3-D pie keeps drawing when only a part of its formatting can be expressed, and reports it.
+            if (!forDataUpdate && kind == PowerPointChartSnapshotKind.Pie && plot.Child(CNs, "pie3DChart").Exists)
+                style = OfficeOpenXmlChartFidelityScope.ReadApproximately(() => OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(
+                    SharedChartPart, chart, OfficeChartType.Pie, colorScheme, style, data.Categories.Count, presentation: true, visibility: visibility));
             if (!forDataUpdate &&
                 (plot.Child(CNs, "radarChart").Exists ||
                  plot.Child(CNs, "pieChart").Exists ||
+                 plot.Child(CNs, "ofPieChart").Exists ||
                  plot.Child(CNs, "doughnutChart").Exists) &&
                 kind is PowerPointChartSnapshotKind.Radar or PowerPointChartSnapshotKind.Pie or
                     PowerPointChartSnapshotKind.Doughnut)
@@ -630,7 +635,7 @@ namespace OfficeIMO.PowerPoint {
                     return default;
                 }
             }
-            OfficeXmlNode[] logicalAxes = new[] { logicalCategoryAxis, logicalValueAxis }.Where(axis => axis.Exists).ToArray();
+            OfficeXmlNode[] logicalAxes = new[] { logicalCategoryAxis, logicalValueAxis }.Where(axis => axis.Exists && !IsHiddenAxis(axis)).ToArray();
             var legendText = ReadText(() => OfficeOpenXmlChartTextReader.ReadNativeText(
                 chart, legend, OwnerColorScheme, allowMultiline: true), "legend");
             var axisText = ReadText(() => OfficeOpenXmlChartTextReader.ReadUniformNativeText(
@@ -686,6 +691,7 @@ namespace OfficeIMO.PowerPoint {
             };
             return (radialLabels?.ApplyTo(layout, seriesSourceIndexes) ?? layout with { ShowDataLabelLeaderLines = false })
                 .WithCategoryGeometry(plotArea, OwnerColorScheme, visibleFormats)
+                .WithSecondaryAxisLook(plotArea, OwnerColorScheme)
                 .WithPlotSemantics(chart);
         }
 

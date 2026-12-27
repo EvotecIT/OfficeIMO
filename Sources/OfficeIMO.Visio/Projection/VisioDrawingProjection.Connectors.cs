@@ -10,11 +10,11 @@ internal sealed partial class VisioDrawingProjection {
         List<OfficePoint> points = cached.Select(point => {
             (double x, double y) = projection.PagePoint(point.X, point.Y); return new OfficePoint(x, y);
         }).ToList();
-        double weight = connector.LineWeight * projection.PhysicalDensity;
+        double weight = Math.Max(connector.LineWeight * projection.PhysicalDensity, VisioLineRendering.HairlineWidth);
         ProjectConnectorOutlines(drawing, connector, projection, weight, location);
         if (!string.IsNullOrEmpty(connector.Label)) {
             VisioRenderConnectorLabelPlacement label = VisioRenderLabelLayout.ResolveUnadjusted(connector, cached, projection);
-            (double cx, double cy) = VisioConnectorGeometry.GetLabelCenter(connector, label.X, label.Y, label.Width, label.Height);
+            (double cx, double cy) = VisioConnectorGeometry.GetLabelCenter(connector, label.X, label.Y, label.Width, label.Height, projection.DrawingToPhysical);
             (double x, double y) = projection.PagePoint(cx, cy);
             ProjectText(drawing, connector.Label!, VisioTextBackground.Effective(connector),
                 VisioRichTextProjection.Create(page, connector, 72D, _token, styles), x, y,
@@ -39,13 +39,22 @@ internal sealed partial class VisioDrawingProjection {
         List<VisioShapeGeometryPath> paths = VisioLineRendering.GetOutlines(connector, projection.DrawingToPhysical, out List<VisioArrowOutline> arrows, out bool native);
         if (!native && connector.NativeGeometry?.AppliesTo(connector) == true)
             _report.Add("VISIO_DRAWING_CONNECTOR_GEOMETRY", "Cached endpoints replace native connector geometry that the shared geometry owner cannot project.", OfficeConversionLossKind.Approximation, location);
-        if (paths.Any(path => path.CanFill))
-            _report.Add("VISIO_DRAWING_CONNECTOR_FILL", "Native connector fill artwork is retained in the source but is not projected.", OfficeConversionLossKind.Omission, location);
         if (paths.Any(path => path.HasFlattenedCurves))
             _report.Add("VISIO_DRAWING_CURVES", "Connector spline and NURBS rows are flattened by the shared Visio geometry owner; arcs and Bezier rows remain exact curves.", OfficeConversionLossKind.Approximation, location);
         OfficePoint Map(double x, double y) {
             (double px, double py) = projection.PagePoint(x, y);
             return new OfficePoint(px, py);
+        }
+        List<VisioShapeGeometryPath> filled = VisioConnectorGeometry.GetFilledOutlines(connector, paths);
+        if (filled.Count > 0) {
+            if (connector.LoadedFillPattern != 1)
+                _report.Add("VISIO_DRAWING_CONNECTOR_FILL", "The cached foreground color replaces a non-solid connector fill.", OfficeConversionLossKind.Approximation, location);
+            var commands = new List<OfficePathCommand>();
+            foreach (VisioShapeGeometryPath path in filled) {
+                ChargePoints(path.Points.Count);
+                AppendFillContour(commands, path, CreateCommands(path, Map, path.IsClosed));
+            }
+            AddPath(drawing, commands, new FillPaint(connector.LoadedFillColor, null, null, default), null, 0, null);
         }
         bool visible = VisioConnectorGeometry.HasVisibleLine(connector);
         foreach (VisioShapeGeometryPath path in paths.Where(path => !path.NoLine)) {
@@ -62,7 +71,7 @@ internal sealed partial class VisioDrawingProjection {
             ChargePoints(arrow.Path.Points.Count);
             List<OfficePathCommand> commands = CreateCommands(arrow.Path, map, arrow.Path.IsClosed);
             if (arrow.Filled) AddPath(drawing, commands, new FillPaint(color, null, null, default), null, 0, null);
-            else AddPath(drawing, commands, default, color, arrow.StrokeWidth * projection.GeometryDensity, null, rounded: true);
+            else AddPath(drawing, commands, default, color, Math.Max(arrow.StrokeWidth * projection.GeometryDensity, VisioLineRendering.HairlineWidth), null, rounded: true);
             if (!arrow.IsNative)
                 _report.Add("VISIO_DRAWING_ARROW_KIND", $"Arrow kind {arrow.Kind} is drawn as a filled triangle.", OfficeConversionLossKind.Approximation, location);
         }

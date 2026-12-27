@@ -8,7 +8,7 @@ using NativeText = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartTextReader.Nativ
 
 namespace OfficeIMO.Excel {
     public sealed partial class ExcelChart {
-        private OfficeChartStyle? CreateImageExportStyle(int radialPointCount, BubbleLabels? bubbleLabels) {
+        private OfficeChartStyle? CreateImageExportStyle(int radialPointCount, ChartLabels? labels) {
             OfficeXmlNode chartSpace = ChartSpaceNode();
             if (chartSpace.IsNone) {
                 return null;
@@ -53,11 +53,6 @@ namespace OfficeIMO.Excel {
             double? titleFontSize = TryGetImageExportTitleFontSize(chart, workbookPart, out double resolvedTitleFontSize) ? resolvedTitleFontSize : null;
             OfficeFontStyle? titleFontStyle = TryGetImageExportTitleFontStyle(chart, workbookPart, out OfficeFontStyle resolvedTitleFontStyle) ? resolvedTitleFontStyle : null;
             OfficeColor? legendTextColor = TryGetImageExportLegendTextColor(chart, workbookPart, out OfficeColor resolvedLegendTextColor) ? resolvedLegendTextColor : null;
-            OfficeColor? dataLabelTextColor = TryGetImageExportDataLabelTextColor(plotArea, workbookPart, out OfficeColor resolvedDataLabelTextColor) ? resolvedDataLabelTextColor : null;
-            OfficeColor? dataLabelFill = TryGetImageExportDataLabelFillColor(plotArea, workbookPart, out OfficeColor resolvedDataLabelFill) ? resolvedDataLabelFill : null;
-            OfficeColor? dataLabelLine = TryGetImageExportDataLabelLineColor(plotArea, workbookPart, out OfficeColor resolvedDataLabelLine) ? resolvedDataLabelLine : null;
-            double? dataLabelLineWidth = TryGetImageExportDataLabelLineWidth(plotArea, out double resolvedDataLabelLineWidth) ? resolvedDataLabelLineWidth : null;
-            OfficeStrokeDashStyle? dataLabelLineDashStyle = TryGetImageExportDataLabelLineDashStyle(plotArea, out OfficeStrokeDashStyle resolvedDataLabelLineDashStyle) ? resolvedDataLabelLineDashStyle : null;
             OfficeColor? mutedTextColor = TryGetImageExportAxisTextColor(plotArea, workbookPart, out OfficeColor resolvedMutedTextColor) ? resolvedMutedTextColor : null;
             OfficeColor? axisTitleColor = TryGetImageExportAxisTitleTextColor(chart, plotArea, workbookPart, out OfficeColor resolvedAxisTitleColor) ? resolvedAxisTitleColor : null;
             bool hasNoChartFill = HasNoFill(chartAreaProperties);
@@ -93,7 +88,6 @@ namespace OfficeIMO.Excel {
                 PlotAreaBorderDashStyle = plotLineDashStyle,
                 ShowGridlines = showValueGridLines,
                 LegendTextColor = legendTextColor,
-                DataLabelTextColor = dataLabelTextColor ?? chartText.Color ?? automatic.Text,
                 CategoryAxisColor = categoryAxisLine ?? automatic.Line,
                 ValueAxisColor = valueAxisLine ?? automatic.Line,
                 CategoryAxisLineWidth = OfficeChartValues.Points(categoryAxisLineWidth ?? OfficeOpenXmlChartAutomaticFrame.LineWidth),
@@ -116,39 +110,20 @@ namespace OfficeIMO.Excel {
                 ValueMinorGridlineDashStyle = valueMinorGridLineDashStyle,
                 ShowCategoryMinorGridlines = showCategoryMinorGridLines,
                 ShowValueMinorGridlines = showValueMinorGridLines,
-                DataLabelFillColor = dataLabelFill,
-                DataLabelBorderColor = dataLabelLine,
-                DataLabelBorderWidth = OfficeChartValues.Points(dataLabelLineWidth),
-                DataLabelBorderDashStyle = dataLabelLineDashStyle,
                 ShowBorder = !hasNoChartLine && (automatic.ShowBorder || chartLine.HasValue),
                 ShowBackground = !hasNoChartFill
             };
 
-            return bubbleLabels?.Labels.ApplyTo(style) ?? style;
+            return labels?.Labels.ApplyTo(style) ?? style;
         }
 
-        private OfficeChartLayout? CreateImageExportLayout(SourceFormatReader cells, BubbleLabels? bubbleLabels) {
+        private OfficeChartLayout? CreateImageExportLayout(SourceFormatReader cells, ChartLabels? labels) {
             OfficeXmlNode chart = ChartSpaceNode().Child(C, "chart");
             OfficeXmlNode plotArea = chart.Child(C, "plotArea");
             if (chart.IsNone || plotArea.IsNone) {
                 return null;
             }
 
-            OfficeXmlNode[] visibleLabels = plotArea.Descendants(C, "dLbls")
-                .Where(labels => IsImageExportSchemaPlaced(labels) && HasAnyVisibleDataLabelPart(labels)).ToArray();
-            OfficeXmlNode dataLabels = visibleLabels.FirstOrDefault();
-            int[]? labeledSeriesIndexes = null;
-            OfficeXmlNode radialChart = plotArea.Child(C, "pieChart");
-            if (radialChart.IsNone) radialChart = plotArea.Child(C, "doughnutChart");
-            // Pies label only the series that have labels.
-            if (radialChart.Exists && ReadLabeledSeries(radialChart, cells.HiddenSeries) is var labeled && labeled.Contains(false))
-                labeledSeriesIndexes = Enumerable.Range(0, labeled.Length).Where(index => labeled[index]).ToArray();
-            byte[]? firstLabelsXml = radialChart.Exists && visibleLabels.Length > 1 ? dataLabels.OuterXml() : null;
-            if (radialChart.Exists && visibleLabels.Skip(1).Any(labels =>
-                !labels.OuterXml().AsSpan().SequenceEqual(firstLabelsXml)))
-                OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.Approximate(
-                    "Different radial data-label layouts cannot be projected by one shared layout.",
-                    "Radial data labels with different layouts per series are drawn with the first labelled series' layout.");
             OfficeXmlNode legend = chart.Child(C, "legend");
             OfficeXmlNode title = chart.Child(C, "title");
             OfficeChartValueAxisLayout? secondaryValueAxis = ImageExportReadSecondaryAxis(plotArea, cells);
@@ -174,9 +149,6 @@ namespace OfficeIMO.Excel {
             double? legendFontSize = TryGetImageExportLegendFontSize(chart, out double resolvedLegendFontSize) ? resolvedLegendFontSize : null;
             string? legendFontFamily = TryGetImageExportLegendFontFamily(chart, out string? resolvedLegendFontFamily) ? resolvedLegendFontFamily : null;
             OfficeFontStyle? legendFontStyle = TryGetImageExportLegendFontStyle(chart, out OfficeFontStyle resolvedLegendFontStyle) ? resolvedLegendFontStyle : null;
-            double? dataLabelFontSize = TryGetImageExportDataLabelFontSize(plotArea, out double resolvedDataLabelFontSize) ? resolvedDataLabelFontSize : null;
-            string? dataLabelFontFamily = TryGetImageExportDataLabelFontFamily(plotArea, out string? resolvedDataLabelFontFamily) ? resolvedDataLabelFontFamily : null;
-            OfficeFontStyle? dataLabelFontStyle = TryGetImageExportDataLabelFontStyle(plotArea, out OfficeFontStyle resolvedDataLabelFontStyle) ? resolvedDataLabelFontStyle : null;
             double? axisLabelFontSize = TryGetImageExportAxisLabelFontSize(plotArea, out double resolvedAxisLabelFontSize) ? resolvedAxisLabelFontSize : null;
             double? axisTitleFontSize = TryGetImageExportAxisTitleFontSize(chart, plotArea, out double resolvedAxisTitleFontSize) ? resolvedAxisTitleFontSize : null;
             string? axisTextFontFamily = TryGetImageExportAxisTextFontFamily(plotArea, out string? resolvedAxisTextFontFamily) ? resolvedAxisTextFontFamily : null;
@@ -214,19 +186,13 @@ namespace OfficeIMO.Excel {
             NativeText chartText = ReadImageExportChartText(chart, ExcelPartRef.Workbook(_document));
             legendFontSize ??= chartText.Size;
             axisLabelFontSize ??= chartText.Size;
-            dataLabelFontSize ??= chartText.Size;
             legendFontFamily ??= chartText.Family;
             axisTextFontFamily ??= chartText.Family;
-            dataLabelFontFamily ??= chartText.Family;
             legendFontStyle ??= chartText.Style;
             axisTextFontStyle ??= chartText.Style;
-            dataLabelFontStyle ??= chartText.Style;
             bool hasTextFont = legendFontSize != null ||
                 legendFontFamily != null ||
                 legendFontStyle != null ||
-                dataLabelFontSize != null ||
-                dataLabelFontFamily != null ||
-                dataLabelFontStyle != null ||
                 axisLabelFontSize != null ||
                 axisTitleFontSize != null ||
                 axisTextFontFamily != null ||
@@ -235,8 +201,7 @@ namespace OfficeIMO.Excel {
                 axisTitleFontStyle != null;
             bool hasLayout =
                 secondaryValueAxis != null ||
-                dataLabels.Exists ||
-                bubbleLabels?.Labels.Visible == true ||
+                labels?.Labels.Visible == true ||
                 hasLegendLayout ||
                 title.Child(C, "overlay").Exists ||
                 categoryAxisTitle != null ||
@@ -266,7 +231,6 @@ namespace OfficeIMO.Excel {
             bool showLegend = legend.Exists;
             OfficeChartLegendPosition legendPosition = MapLegendPosition(legend.Child(C, "legendPos").Val());
             bool overlayLegend = IsEnabled(legend.Child(C, "overlay"));
-            bool showDataLabels = dataLabels.Exists;
             OfficeChartLayout layout = new OfficeChartLayout() {
                 LegendFontSize = OfficeChartValues.Points(legendFontSize) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 LegendFontFamily = legendFontFamily,
@@ -274,18 +238,9 @@ namespace OfficeIMO.Excel {
                 AxisTextFontFamily = axisTextFontFamily,
                 ShowLegend = showLegend,
                 LegendPosition = legendPosition,
-                ShowDataLabels = showDataLabels,
-                ShowDataLabelValues = IsEnabled(dataLabels.Child(C, "showVal")),
-                ShowDataLabelPercentages = IsEnabled(dataLabels.Child(C, "showPercent")),
-                ShowDataLabelCategoryNames = IsEnabled(dataLabels.Child(C, "showCatName")),
-                ShowDataLabelSeriesNames = IsEnabled(dataLabels.Child(C, "showSerName")),
-                DataLabelSeparator = dataLabels.Child(C, "separator") is { Exists: true } separator ? separator.InnerText : null,
-                DataLabelFontSize = OfficeChartValues.Points(dataLabelFontSize) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
-                DataLabelFontFamily = dataLabelFontFamily,
-                DataLabelPosition = MapDataLabelPosition(dataLabels.Child(C, "dLblPos").Val()),
-                // Labels linked to their cells have no format of their own.
-                DataLabelNumberFormat = OfficeOpenXmlChartSourceFormats.FollowsCells(dataLabels) ? null
-                    : OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(dataLabels, "data label") ?? "General",
+                ShowDataLabels = false,
+                DataLabelFontSize = OfficeChartValues.Points(chartText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
+                DataLabelFontFamily = chartText.Family,
                 CategoryAxisTitle = categoryAxisTitle,
                 ValueAxisTitle = valueAxisTitle,
                 HorizontalAxisNumberFormat = horizontalAxisNumberFormat,
@@ -303,7 +258,7 @@ namespace OfficeIMO.Excel {
                 OverlayTitle = IsEnabled(title.Child(C, "overlay")),
                 LegendFontStyle = legendFontStyle,
                 AxisTextFontStyle = axisTextFontStyle,
-                DataLabelFontStyle = dataLabelFontStyle,
+                DataLabelFontStyle = chartText.Style,
                 AxisTitleFontSize = OfficeChartValues.Points(axisTitleFontSize),
                 AxisTitleFontFamily = axisTitleFontFamily,
                 AxisTitleFontStyle = axisTitleFontStyle,
@@ -325,18 +280,17 @@ namespace OfficeIMO.Excel {
                 VerticalAxisMinorTickMark = verticalAxisMinorTickMark,
                 CategoryAxisNumberFormat = categoryAxisNumberFormat,
                 CategoryAxisOrientationSpecified = categoryAxisOrientationSpecified,
-                DataLabelSeriesIndexes = labeledSeriesIndexes,
                 OverlayLegend = overlayLegend,
                 SecondaryValueAxis = secondaryValueAxis
             };
-            layout = layout with { ShowDataLabelLeaderLines = IsEnabled(dataLabels.Child(C, "showLeaderLines")) };
-            layout = ImageExportWithCategoryGeometry(bubbleLabels?.Labels.ApplyTo(layout, bubbleLabels.Series) ?? layout,
+            layout = ImageExportWithCategoryGeometry(labels?.Labels.ApplyTo(layout, labels.Series) ?? layout,
                 plotArea, ImageExportColorScheme(ExcelPartRef.Workbook(_document)), cells);
             return ImageExportWithPlotSemantics(layout, chart);
         }
 
         private static ExcelChartData ApplyImageExportSeriesStyles(ExcelPartRef chartPart, ExcelChartData data, ExcelPartRef workbookPart,
-            Func<OfficeXmlNode, IReadOnlyList<double>, IReadOnlyList<double>>? selectVisibleAmounts = null, OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
+            Func<OfficeXmlNode, IReadOnlyList<double>, IReadOnlyList<double>>? selectVisibleAmounts = null, OfficeOpenXmlChartSourceFormats.CellReader? cells = null,
+            Func<OfficeXmlNode, int[]?>? findVisible = null) {
             OfficeXmlNode plotArea = chartPart.Root
                 .Child(C, "chart")
                 .Child(C, "plotArea");
@@ -344,7 +298,7 @@ namespace OfficeIMO.Excel {
                 return data;
             }
 
-            Dictionary<int, ImageExportSeriesStyle> styles = GetImageExportSeriesStyles(plotArea, data, workbookPart, selectVisibleAmounts, cells);
+            Dictionary<int, ImageExportSeriesStyle> styles = GetImageExportSeriesStyles(plotArea, data, workbookPart, selectVisibleAmounts, cells, findVisible);
             if (styles.Count == 0) {
                 return data;
             }
@@ -367,7 +321,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static Dictionary<int, ImageExportSeriesStyle> GetImageExportSeriesStyles(OfficeXmlNode plotArea, ExcelChartData data, ExcelPartRef workbookPart,
-            Func<OfficeXmlNode, IReadOnlyList<double>, IReadOnlyList<double>>? selectVisibleAmounts, OfficeOpenXmlChartSourceFormats.CellReader? cells) {
+            Func<OfficeXmlNode, IReadOnlyList<double>, IReadOnlyList<double>>? selectVisibleAmounts, OfficeOpenXmlChartSourceFormats.CellReader? cells, Func<OfficeXmlNode, int[]?>? findVisible) {
             var styles = new Dictionary<int, ImageExportSeriesStyle>();
             var automaticColors = new OfficeOpenXmlChartAutomaticColors.SeriesResolutionContext();
             OfficeXmlNode scheme = ImageExportColorScheme(workbookPart);
@@ -401,8 +355,12 @@ namespace OfficeIMO.Excel {
                 style.Trendline = ReadImageExportTrendline(series, workbookPart, data.Series[index].Name);
                 style.ErrorBars = ImageExportReadErrorBars(series, scheme, 100000,
                     selectVisibleAmounts);
-                style.LineDetails = OfficeOpenXmlChartPlotDetails.ReadLineDetails(series, cells);
+                style.LineDetails = OfficeOpenXmlChartPlotDetails.ReadLineDetails(series, cells, scheme);
                 int valueCount = data.Series[index].Values.Count;
+                // Points are stored by their place among all cells, and drawn by their place among the visible ones.
+                OfficeXmlNode pointSource = series.Child(C, "val") is { Exists: true } values ? values : series.Child(C, "yVal");
+                int[]? shown = findVisible?.Invoke(pointSource);
+                int storedCount = shown == null ? valueCount : shown.Length == 0 ? 0 : shown[shown.Length - 1] + 1;
                 OfficeXmlNode marker = ImageExportSeriesChild(series, "marker");
                 OfficeXmlNode seriesParent = series.Parent;
                 // Office gives scatter series markers and lines whatever the scatter style says.
@@ -414,22 +372,22 @@ namespace OfficeIMO.Excel {
                 ApplyImageExportAutomaticAppearance(series, marker, style,
                     scheme, automaticColors);
                 string? markerFill = GetImageExportMarkerFillColor(marker, workbookPart);
-                style.PointColorArgb = GetImageExportPointColors(series, valueCount, markerFill, workbookPart);
+                style.PointColorArgb = SelectShown(GetImageExportPointColors(series, storedCount, markerFill, workbookPart));
                 IReadOnlyList<OfficeXmlNode> pointOverrides = ImageExportBoundedPoints(series);
                 style.PointStyles = ImageExportApplyNegativeFill(series, data.Series[index],
-                    ImageExportReadPointStyles(pointOverrides, valueCount, scheme), scheme);
+                    SelectShown(ImageExportReadPointStyles(pointOverrides, storedCount, scheme)), scheme);
                 style.PointStyles = OfficeOpenXmlChartPlotDetails.ApplySliceOutlines(series, valueCount, style.PointStyles, scheme, useSpreadsheetDefaultTheme: true);
                 style.SeriesStyle = OfficeChartPointStyle.Inherit(style.SeriesStyle, OfficeOpenXmlChartPlotDetails.ReadAutomaticOutline(series, scheme,
                     OfficeColor.TryParse(style.SeriesColorArgb ?? string.Empty, out OfficeColor seriesColor) ? seriesColor : null));
                 if (IsImageExportPieSeries(series)) {
-                    if (!ImageExportTryReadExplosions(series, pointOverrides, valueCount,
+                    if (!ImageExportTryReadExplosions(series, pointOverrides, storedCount,
                         out int[]? explosions)) {
                         OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.Approximate(
                             "The native pie or doughnut point explosion cannot be rendered.",
                             "Pie or doughnut slice explosions that cannot be reproduced are drawn without separation.");
                         explosions = null;
                     }
-                    style.PointExplosions = explosions;
+                    style.PointExplosions = SelectShown(explosions);
                 }
                 if (seriesParent.Is(C, "line3DChart")) {
                     var ribbon = ImageExportReadRibbonPaint(series, scheme, automaticColors);
@@ -443,6 +401,9 @@ namespace OfficeIMO.Excel {
                 if (style.HasAny && !styles.ContainsKey(index)) {
                     styles.Add(index, style);
                 }
+
+                IReadOnlyList<T>? SelectShown<T>(IReadOnlyList<T>? stored) => stored == null || shown == null ? stored
+                    : shown.Take(valueCount).Where(position => position < stored.Count).Select(position => stored[position]).ToArray();
             }
 
             return styles;
@@ -773,24 +734,6 @@ namespace OfficeIMO.Excel {
                     source));
             }
 
-            // The labels of single bubbles are drawn as stored.
-            if (chartSpace.Descendants(C, "dLbl").Any(label => IsImageExportSchemaPlaced(label) && label.Ancestor(C, "bubbleChart").IsNone)) {
-                diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeDiagnosticSeverity.Warning,
-                    ExcelImageExportDiagnosticCodes.ChartDataLabelPointOverridesApproximated,
-                    "Worksheet chart point-level data-label overrides are approximated as chart-level data labels in image export.",
-                    source));
-            }
-
-            // Outside-end and best-fit pie labels draw their leader lines in the default line style.
-            if (chartSpace.Descendants(C, "leaderLines").Any(lines => IsImageExportSchemaPlaced(lines) && HasUnsupportedImageExportLeaderLines(lines))) {
-                diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeDiagnosticSeverity.Warning,
-                    ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported,
-                    "Worksheet chart data-label leader lines are not rendered by the shared image renderer yet.",
-                    source));
-            }
-
             if (HasUnsupportedImageExportGridlineStyle(chartSpace, workbookPart)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeDiagnosticSeverity.Warning,
@@ -885,42 +828,6 @@ namespace OfficeIMO.Excel {
 
         private string GetImageExportSource() =>
             _sheetName + "!" + (string.IsNullOrWhiteSpace(Name) ? ChartType.ToString() : Name);
-
-        // Pie and doughnut labels at the outside end or best fit draw their leader lines in the default line style.
-        private static bool HasUnsupportedImageExportLeaderLines(OfficeXmlNode lines) {
-            if (lines.FirstChild.Exists || ImageExportHasAttributes(lines)) return true;
-            if (lines.Ancestor(C, "pieChart").IsNone && lines.Ancestor(C, "doughnutChart").IsNone) return true;
-            OfficeXmlNode labels = lines.Parent;
-            if (!labels.Is(C, "dLbls")) return true;
-            string? position = labels.Child(C, "dLblPos").Val();
-            if (position != null && position != "outEnd" && position != "bestFit") return true;
-            OfficeXmlNode showLeaderLines = labels.Child(C, "showLeaderLines");
-            return showLeaderLines.IsNone || showLeaderLines.BoolVal() == false;
-        }
-
-        private static bool HasAnyVisibleDataLabelPart(OfficeXmlNode labels) =>
-            IsEnabled(labels.Child(C, "showVal")) ||
-            IsEnabled(labels.Child(C, "showPercent")) ||
-            IsEnabled(labels.Child(C, "showCatName")) ||
-            IsEnabled(labels.Child(C, "showSerName")) ||
-            IsEnabled(labels.Child(C, "showBubbleSize")) && labels.Ancestor(C, "bubbleChart").Exists;
-
-        // Whether each drawn series of a chart has labels, in the order of the chart data.
-        private static bool[] ReadLabeledSeries(OfficeXmlNode chart, bool[]? hidden) {
-            OfficeXmlNode[] series = chart.Children(C, "ser").ToList()
-                .OrderBy(item => item.Child(C, "idx").UInt32Val() ?? uint.MaxValue).ToArray();
-            // Hidden series have no place in the drawn data.
-            if (hidden?.Length == series.Length) series = series.Where((_, index) => !hidden[index]).ToArray();
-            // Each setting a series does not store comes from the chart, unless its labels are deleted.
-            OfficeXmlNode chartLabels = chart.Child(C, "dLbls");
-            return series.Select(item => item.Child(C, "dLbls")).Select(labels =>
-                !IsEnabled(labels.Child(C, "delete")) && HasAnyVisibleDataLabelPart(labels, chartLabels)).ToArray();
-        }
-
-        private static bool HasAnyVisibleDataLabelPart(OfficeXmlNode labels, OfficeXmlNode inherited) =>
-            new[] { "showVal", "showPercent", "showCatName", "showSerName", "showBubbleSize" }.Any(part =>
-                IsEnabled(labels.Child(C, part) is { Exists: true } own ? own : inherited.Child(C, part)) &&
-                (part != "showBubbleSize" || (labels.Exists ? labels : inherited).Ancestor(C, "bubbleChart").Exists));
 
         private static bool IsEnabled(OfficeXmlNode value) =>
             value.Exists && (value.BoolVal() ?? true);
@@ -1343,11 +1250,11 @@ namespace OfficeIMO.Excel {
                 return !IsSimpleSupportedDataPoint(parent, workbookPart);
             }
 
-            if (parent.Is(C, "dLbls") || parent.Is(C, "dLbl") && parent.Ancestor(C, "bubbleChart").Exists) {
+            if (parent.Is(C, "dLbls") || parent.Is(C, "dLbl")) {
                 return !IsSimpleSupportedSeriesShapeProperties(properties, workbookPart);
             }
 
-            if (parent.Is(C, "dLbl") || parent.Is(C, "trendline")) {
+            if (parent.Is(C, "trendline")) {
                 return true;
             }
 
@@ -1486,18 +1393,6 @@ namespace OfficeIMO.Excel {
             "b" => OfficeChartLegendPosition.Bottom,
             "tr" => OfficeChartLegendPosition.TopRight,
             _ => OfficeChartLegendPosition.Right
-        };
-
-        private static OfficeChartDataLabelPosition MapDataLabelPosition(string? position) => position switch {
-            "ctr" => OfficeChartDataLabelPosition.Center,
-            "inBase" => OfficeChartDataLabelPosition.InsideBase,
-            "inEnd" => OfficeChartDataLabelPosition.InsideEnd,
-            "outEnd" => OfficeChartDataLabelPosition.OutsideEnd,
-            "l" => OfficeChartDataLabelPosition.Left,
-            "r" => OfficeChartDataLabelPosition.Right,
-            "t" => OfficeChartDataLabelPosition.Top,
-            "b" => OfficeChartDataLabelPosition.Bottom,
-            _ => OfficeChartDataLabelPosition.BestFit
         };
 
         // The child sequence a series of this chart group allows, or null for a parent that is not a chart group.

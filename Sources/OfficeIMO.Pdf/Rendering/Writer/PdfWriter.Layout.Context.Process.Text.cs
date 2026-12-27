@@ -342,7 +342,7 @@ internal static partial class PdfWriter {
                 bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex,
                     IsKeptInCurrentFrame() ? lines.Count - lineIndex : paragraphStyle == null ? 1 : ResolveMinimumOrphanLines(paragraphStyle),
                     paragraphStyle == null ? 0 : ResolveMinimumWidowLines(paragraphStyle), segmentSpacingBefore,
-                    GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), ref take, ref heightSum);
+                    GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), spacingAfter, ref take, ref heightSum);
                 if (!noteSliceFits && TryLayPageOverPictures()) { WrapForCurrentFrame(); continue; }
                 if (!noteSliceFits && !HasCurrentPageBodyContent())
                     throw new ArgumentException("The paragraph reference and first footnote fragment exceed the available page body height.");
@@ -379,7 +379,8 @@ internal static partial class PdfWriter {
                     y -= segmentSpacingBefore;
                 }
                 bool admittedNewFootnote = HasUnscheduledFootnote(lines.Skip(lineIndex).Take(take).SelectMany(line => line));
-                RequireFootnoteSlice(lines, lineHeights, lineIndex, take, y - heightSum - (lineIndex + take == lines.Count ? GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter) : 0D));
+                RequireFootnoteSlice(lines, lineHeights, lineIndex, take, y - heightSum,
+                    GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), spacingAfter);
 
                 var sliceLines = new System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>>();
                 var sliceHeights = new System.Collections.Generic.List<double>();
@@ -395,7 +396,7 @@ internal static partial class PdfWriter {
                 double firstLineTop = y - (paintedGaps?[0] ?? 0D);
                 RecordFlowPlacement(firstLineTop);
                 if (sliceStartsAtFirstLine && paragraphStyle?.AnchoredCanvas is { } paragraphCanvas)
-                    RenderPictureParagraphCanvas(paragraphCanvas, y, firstLineTop, segmentSpacingBefore);
+                    RenderParagraphCanvasBesideLines(sliceLines, sliceHeights, () => RenderParagraphCanvas(paragraphCanvas, firstLineTop, segmentSpacingBefore, y));
                 pageDirty = true;
                 var paragraphFont = ChooseNormal(currentOpts.DefaultFont);
                 int? markedContentId = RegisterTextStructureElement(rpb.StructureType);

@@ -76,8 +76,8 @@ public partial class Word {
         var word = page.GetWords().Single(candidate => candidate.Text == "FillMarker");
         var fill = Assert.Single(page.Paths, path => path.IsFilled && path.FillColor.ToRGBValues() == (1D, 1D, 0D))
             .GetBoundingRectangle()!.Value;
-        // The fill starts at the heading indent (margin 40 + indent 18) and covers the heading line.
-        Assert.Equal(58D, fill.Left, 1);
+        // The fill starts 1.5 points before the heading indent (margin 40 + indent 18) and covers the heading line.
+        Assert.Equal(56.5D, fill.Left, 1);
         Assert.InRange(word.BoundingBox.Bottom, fill.Bottom, fill.Top);
         Assert.InRange(word.BoundingBox.Top, fill.Bottom, fill.Top);
         Assert.Equal("FillMarker", Assert.Single(PdfInspector.Inspect(bytes).Bookmarks).Title);

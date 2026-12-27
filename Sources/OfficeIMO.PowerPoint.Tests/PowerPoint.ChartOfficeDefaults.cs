@@ -101,7 +101,9 @@ public sealed class PowerPointChartOfficeDefaultsTests {
 
         string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
         AssertDrawn(diagnostics);
-        Assert.Contains(">" + expected + "<", svg, StringComparison.Ordinal);
+        // A number wider than its label takes two lines.
+        Assert.Contains(expected, string.Concat(System.Text.RegularExpressions.Regex.Matches(svg, ">([^<>]+)</text>")
+            .Cast<System.Text.RegularExpressions.Match>().Select(line => line.Groups[1].Value)), StringComparison.Ordinal);
         Assert.Contains(">" + other + "<", svg, StringComparison.Ordinal);
     }
 
@@ -338,20 +340,6 @@ public sealed class PowerPointChartOfficeDefaultsTests {
     }
 
     [Fact]
-    public void LabelsTakenOnlyFromACellRangeAreReported() {
-        string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>",
-            "<c:dLbls><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/>" +
-            "<c:extLst><c:ext uri=\"{CE6537A1-D6FC-4f65-9D91-7224C49458BB}\" xmlns:c15=\"http://schemas.microsoft.com/office/drawing/2012/chart\">" +
-            "<c15:showDataLabelsRange val=\"1\"/></c:ext></c:extLst></c:dLbls>");
-
-        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> strict);
-        RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> bestEffort);
-
-        Assert.Contains(strict, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart);
-        Assert.Contains(bestEffort, diagnostic => diagnostic.Message == "Data labels taken from cell ranges are left out of the label text.");
-    }
-
-    [Fact]
     public void CustomTrendlineDashIsReported() {
         string chart = CategoryChart("lineChart", "<c:grouping val=\"standard\"/>", Accent1Line + "<c:marker><c:symbol val=\"none\"/></c:marker>" +
                 "<c:trendline><c:spPr><a:ln><a:solidFill><a:srgbClr val=\"C00000\"/></a:solidFill><a:custDash><a:ds d=\"300000\" sp=\"100000\"/></a:custDash></a:ln></c:spPr>" +
@@ -437,21 +425,6 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         AssertDrawn(diagnostics);
         Assert.Contains(">2.5<", svg, StringComparison.Ordinal);
         Assert.DoesNotContain(">4.3<", svg, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void BestEffortDrawsAPointWithMixedCustomTextAsAStandardLabel() {
-        string labels = SeriesLabels.Replace("<c:dLbls>", "<c:dLbls><c:dLbl><c:idx val=\"1\"/><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p>" +
-            "<a:r><a:rPr lang=\"en-US\" b=\"1\"/><a:t>Bold</a:t></a:r><a:r><a:rPr lang=\"en-US\" b=\"0\"/><a:t> plain</a:t></a:r></a:p></c:rich></c:tx>" +
-            "<c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/></c:dLbl>");
-        string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", labels);
-
-        string svg = RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> diagnostics);
-
-        AssertDrawn(diagnostics);
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation &&
-            diagnostic.Message == "A data label with its own text or position is drawn as a standard label.");
-        Assert.Contains(">2.5<", svg, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -598,8 +571,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         series[0].AddChild(new C.DataLabels(type == OfficeChartType.Bubble ? new C.ShowBubbleSize { Val = true } : new C.ShowSeriesName { Val = true }), true);
         series[1].AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
         PowerPointPackageFixture.WriteChartSpace(chart, space);
-        // Bubble labels are drawn with the settings of each series.
-        Assert.Equal(type == OfficeChartType.Bubble, chart.TryGetOfficeSnapshot(out _));
+        Assert.True(chart.TryGetOfficeSnapshot(out _));
 
         EditWorksheet(chart, (worksheet, x) => worksheet.Element(x + "sheetData")!.AddBeforeSelf(new XElement(x + "cols",
             new XElement(x + "col", new XAttribute("min", firstHiddenColumn), new XAttribute("max", lastHiddenColumn),

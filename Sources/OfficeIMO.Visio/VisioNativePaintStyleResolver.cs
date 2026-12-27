@@ -24,7 +24,7 @@ namespace OfficeIMO.Visio {
 
         internal void Apply(VisioShape shape, XElement source) {
             var cells = Cells(source, "LineStyle", "FillStyle");
-            if (Number(cells, "LineWeight", out double weight) && weight >= 0) shape.LineWeight = weight;
+            if (Number(cells, "LineWeight", out double weight) && weight >= 0) shape.LoadLineWeight(weight);
             if (Number(cells, "LinePattern", out double linePattern) && linePattern >= 0 && linePattern <= 255) shape.LinePattern = (int)linePattern;
             if (Number(cells, "FillPattern", out double fillPattern) && fillPattern >= 0 && fillPattern <= 255) shape.FillPattern = (int)fillPattern;
             shape.LineColor = Transparency(cells, "LineColorTrans", Color(cells, "LineColor", shape.LineColor));
@@ -43,16 +43,23 @@ namespace OfficeIMO.Visio {
 
         internal void Apply(VisioConnector connector, XElement source, VisioShape? inherited = null) {
             if (inherited != null) {
-                connector.LineWeight = inherited.LineWeight;
+                connector.LoadLineWeight(inherited.LineWeight, inherited.IsHairline);
                 connector.LinePattern = inherited.LinePattern;
                 connector.LineColor = inherited.LineColor;
+                connector.LoadedFillColor = inherited.FillColor;
+                connector.LoadedFillPattern = inherited.FillPattern;
             }
             var cells = Cells(source, "LineStyle");
-            if (Number(cells, "LineWeight", out double weight) && weight >= 0) connector.LineWeight = weight;
+            if (Number(cells, "LineWeight", out double weight) && weight >= 0) connector.LoadLineWeight(weight);
             if (Number(cells, "LinePattern", out double pattern) && pattern >= 0 && pattern <= 255) connector.LinePattern = (int)pattern;
             OfficeColor color = Color(cells, "LineColor", connector.LineColor);
             if (inherited != null) color = InheritTransparency(color, inherited.LineColor);
             connector.LineColor = Transparency(cells, "LineColorTrans", color);
+            var fill = Cells(source, "FillStyle");
+            OfficeColor fillColor = Color(fill, "FillForegnd", connector.LoadedFillColor);
+            if (inherited != null) fillColor = InheritTransparency(fillColor, inherited.FillColor);
+            connector.LoadedFillColor = Transparency(fill, "FillForegndTrans", fillColor);
+            if (Number(fill, "FillPattern", out double fillPattern) && fillPattern >= 0 && fillPattern <= 255) connector.LoadedFillPattern = (int)fillPattern;
             // A connector without its own text style reference uses its master's.
             connector.StyleSheetTextBackground = source.Attribute("TextStyle") != null || inherited == null
                 ? TextBackground(source) : inherited.StyleSheetTextBackground;

@@ -490,7 +490,9 @@ public static partial class OfficeChartDrawingRenderer {
             explicitUnit = null;
         return ResolveNiceScale(min, max, !explicitMin && !range.IsFixed, !explicitMax && !range.IsFixed, explicitUnit, range.IsFixed,
             horizontal ? layout.PlotDetails?.MaximumHorizontalIntervals : layout.PlotDetails?.MaximumVerticalIntervals,
-            layout.PlotDetails?.BubbleAxisMargin, range.MayStartAtZero, layout.PlotDetails?.OfficeAxisSteps == true);
+            layout.PlotDetails?.BubbleAxisMargin, range.MayStartAtZero, layout.PlotDetails?.OfficeAxisSteps == true,
+            // The highest value of a 3-D chart may touch the end of its axis.
+            layout.PlotDetails?.ThreeD != null ? 0D : AutomaticAxisHeadroom);
     }
 
     // Automatic value-axis bounds follow the chart contract: round steps of 1, 2, 2.5 or 5
@@ -501,7 +503,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static ValueRange ResolveNiceScale(double min, double max, bool automaticMin, bool automaticMax,
         double? majorUnit, bool isFixed, int? maximumIntervals = null, double? bubbleMargin = null,
-        bool mayStartAtZero = false, bool office = false) {
+        bool mayStartAtZero = false, bool office = false, double headroom = AutomaticAxisHeadroom) {
         double span = max - min;
         bool single = bubbleMargin.HasValue && span == 0D && min != 0D;
         if (!(span > 0D || single) || double.IsInfinity(span))
@@ -511,7 +513,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (automaticMin) {
             // Positive data starts at zero unless the values sit in a narrow band far from it.
             if (min > 0D && (single || span / max > 1D / 6D)) paddedMin = 0D;
-            else if (min < 0D || min > 0D) paddedMin = min - span * AutomaticAxisHeadroom;
+            else if (min < 0D || min > 0D) paddedMin = min - span * headroom;
             // Bars, areas and lines keep half their spread below the lowest value.
             if (mayStartAtZero && min > 0D && paddedMin != 0D) paddedMin = min - span / 2D;
             if (min >= 0D && paddedMin < 0D) paddedMin = 0D;
@@ -519,9 +521,9 @@ public static partial class OfficeChartDrawingRenderer {
         if (automaticMax) {
             if (max < 0D && (single || span / -min > 1D / 6D)) paddedMax = 0D;
             else if (mayStartAtZero && max < 0D) paddedMax = max + span / 2D;
-            else if (max > 0D || max < 0D) paddedMax = max + (mayStartAtZero && paddedMin == 0D ? max : span) * AutomaticAxisHeadroom;
+            else if (max > 0D || max < 0D) paddedMax = max + (mayStartAtZero && paddedMin == 0D ? max : span) * headroom;
             if (max <= 0D && paddedMax > 0D) paddedMax = 0D;
-            if (mayStartAtZero && automaticMin && paddedMax == 0D && min < 0D) paddedMin = min + min * AutomaticAxisHeadroom;
+            if (mayStartAtZero && automaticMin && paddedMax == 0D && min < 0D) paddedMin = min + min * headroom;
         }
         if (bubbleMargin.HasValue) {
             // Bubbles need their radius on both sides, counted from zero where the axis starts there.
@@ -635,7 +637,7 @@ public static partial class OfficeChartDrawingRenderer {
                 VerticalAxisMaximum = secondary.Maximum
             };
             ValueRange secondaryRange = ApplyValueAxisScale(
-                GetMixedCartesianValueRange(snapshot, OfficeChartAxisGroup.Secondary),
+                GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Secondary),
                 secondaryLayout, horizontal: barChart);
             if (ExceedsAxisUnitBudget(secondaryRange, secondary.MajorUnit, 32) ||
                 ExceedsMinorAxisUnitBudget(secondaryRange, secondary.MajorUnit,

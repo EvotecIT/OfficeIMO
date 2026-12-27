@@ -407,6 +407,7 @@ public static partial class ExcelHtmlConverterExtensions {
         AppendCommentInventory(body, FilterComments(sheet.GetDisplayedComments(), rowWindow));
         AppendChartInventory(body, FilterCharts(sheet.ClassicCharts, rowWindow), options, diagnostics);
         AppendImageInventory(body, FilterImages(sheet.Images, rowWindow), options.IncludeObjectMetadata, diagnostics);
+        AppendObjectInventory(body, sheet, rowWindow);
         if (options.IncludePivotInventory) AppendPivotInventory(body, sheet.GetPivotTables(), diagnostics);
         AppendShapeInventory(body, sheet, rowWindow);
         AppendHeaderFooterInventory(body, sheet);
@@ -825,6 +826,24 @@ public static partial class ExcelHtmlConverterExtensions {
         body.Append(' ')
             .Append(name)
             .Append("=\"true\"");
+    }
+
+    // Objects are not marked as image layers, so importing the page does not turn them into pictures.
+    private static void AppendObjectInventory(StringBuilder body, ExcelSheet sheet, ExportedRowWindow? rowWindow) {
+        bool open = false;
+        long remainingBytes = ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes;
+        foreach (ExcelObjectPreview preview in sheet.GetObjectPreviews()) {
+            if (rowWindow is { } window && !window.ContainsRow(preview.RowIndex)
+                || !preview.TryReadBytes(remainingBytes, out byte[] bytes)) continue;
+            remainingBytes -= bytes.LongLength;
+            if (!OfficeSvgImageRenderer.TryCreateDataUri(preview.ContentType, bytes, preview.Name, null, out string source)) continue;
+            if (!open) body.Append("<section class=\"officeimo-feature officeimo-objects\"><h3>Embedded objects</h3><ul class=\"officeimo-feature-list\">");
+            open = true;
+            body.Append("<li class=\"officeimo-feature-item\"><span class=\"officeimo-feature-label\">").Append(OfficeHtmlText.Escape(preview.Name))
+                .Append("</span><img class=\"officeimo-inline-image\" alt=\"").Append(OfficeHtmlText.EscapeAttribute(preview.Name))
+                .Append("\" src=\"").Append(OfficeHtmlText.EscapeAttribute(source)).Append("\"></li>");
+        }
+        if (open) body.Append("</ul></section>");
     }
 
     private static void AppendImagePreview(StringBuilder body, byte[] bytes, string contentType, string label) {

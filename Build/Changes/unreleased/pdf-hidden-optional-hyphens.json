@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Word.Pdf"],
+  "description": "PDF text no longer shows an empty box or a stray hyphen for an optional hyphen inside a line, for example with Courier New, and text with kerning and optional hyphens no longer stops the conversion. The hyphen is drawn only where a line ends at it.",
+  "pr": 4948
+}

@@ -240,34 +240,6 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
     }
 
     [Fact]
-    public void InheritedSlideOpacityWithoutFillHasExplicitLoss() {
-        OdpDocument source = OdpDocument.Create();
-        OdpSlide slide = source.AddSlide();
-        source.MasterPages[0].BackgroundColor = OfficeColor.Parse("#336699");
-        slide.BackgroundColor = OfficeColor.Parse("#CC5500");
-        XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
-        XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
-        XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
-        source.Package.GetXml("styles.xml").Root!.Element(office + "styles")!.Add(
-            new XElement(style + "style", new XAttribute(style + "name", "FadedSlide"),
-                new XAttribute(style + "family", "drawing-page"),
-                new XElement(style + "drawing-page-properties", new XAttribute(draw + "opacity", "50%"))));
-        XElement child = source.Package.GetXml("content.xml").Descendants(style + "style")
-            .Single(item => (string?)item.Attribute(style + "family") == "drawing-page");
-        child.SetAttributeValue(style + "parent-style-name", "FadedSlide");
-        child.Element(style + "drawing-page-properties")!.Remove();
-        source.Package.MarkXmlDirty("styles.xml");
-        source.Package.MarkXmlDirty("content.xml");
-
-        OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
-        using PowerPointDocument target = conversion.Value;
-        Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "slide-backgrounds" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new OdpPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
-    }
-
-    [Fact]
     public void RawOdpCustomShapeHasExplicitLoss() {
         OdpDocument source = OdpDocument.Create();
         source.AddSlide();

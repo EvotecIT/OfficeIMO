@@ -11,6 +11,9 @@
     A block marked <!-- docs-picture: <id> <file> --> also runs, because the page shows a
     picture of the file it writes. Build/Update-DocsPictures.ps1 renders those pictures.
 
+    The PDF gallery programs in Build/DocumentationExamples/PdfGallery run as they are and write
+    a PDF named after the file. Website/scripts/Build-PdfSamples.ps1 publishes those PDFs.
+
     Blocks compile as standalone programs with the SDK's implicit usings. Put
     <!-- docs-check: skip --> on the line before a fence that is deliberately partial.
 
@@ -41,6 +44,7 @@ if (-not $Path) {
         'Website/content/docs'
         'Website/content/products/email.md'
         'Website/content/comparisons/officeimo-email-vs-mimekit.md'
+        'Build/DocumentationExamples/PdfGallery'
         'Website/content/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib.md'
         'Sources/OfficeIMO.Archives/README.md'
         'Sources/OfficeIMO.Email/README.md'
@@ -57,13 +61,13 @@ New-Item -ItemType Directory -Path $WorkRoot -Force | Out-Null
 # Map every imported OfficeIMO namespace to the closest project folder that owns it.
 $namespaces = [System.Collections.Generic.HashSet[string]]::new()
 foreach ($item in $Path) {
-    $files = if (Test-Path -LiteralPath $item -PathType Leaf) { Get-Item -LiteralPath $item } else { Get-ChildItem -LiteralPath $item -Filter '*.md' -Recurse -File }
+    $files = if (Test-Path -LiteralPath $item -PathType Leaf) { Get-Item -LiteralPath $item } else { Get-ChildItem -LiteralPath $item -Include '*.md', '*.cs' -Recurse -File }
     foreach ($file in $files) {
         foreach ($match in [regex]::Matches((Get-Content -LiteralPath $file.FullName -Raw), '(?m)^\s*using\s+(?:static\s+)?(OfficeIMO(?:\.[A-Za-z0-9]+)*)\s*;')) {
             [void] $namespaces.Add($match.Groups[1].Value)
         }
         # Some packages extend a namespace another package owns, so the install line names them.
-        foreach ($match in [regex]::Matches((Get-Content -LiteralPath $file.FullName -Raw), '(?m)^\s*dotnet add package (OfficeIMO(?:\.[A-Za-z0-9]+)*)')) {
+        foreach ($match in [regex]::Matches((Get-Content -LiteralPath $file.FullName -Raw), '(?m)^\s*(?://\s*)?dotnet add package (OfficeIMO(?:\.[A-Za-z0-9]+)*)')) {
             [void] $namespaces.Add($match.Groups[1].Value)
         }
     }

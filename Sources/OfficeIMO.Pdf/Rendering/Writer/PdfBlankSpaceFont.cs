@@ -36,9 +36,6 @@ internal static class PdfBlankSpaceFont {
     /// <summary>Whether the text element is one space that paints nothing in any font.</summary>
     internal static bool IsBlankSpace(string element) => element.Length == 1 && Advances.ContainsKey(element[0]);
 
-    /// <summary>Whether the character is a blank space other than the ordinary and the no-break space, which nearly every font has.</summary>
-    internal static bool IsFixedWidthSpace(char character) => character > '\u00A0' && Advances.ContainsKey(character);
-
     /// <summary>The companion of an embedded font. An automatic fallback has no East Asian leading, so neither has its companion.</summary>
     internal static PdfEmbeddedFontFallbackCandidate For(PdfTrueTypeFontProgram font, bool isAutomaticFallback) =>
         (isAutomaticFallback ? FallbackCompanions : Companions).GetValue(font.SharedIdentity, _ => Create(font.FontName, font.FontDataForInspection,

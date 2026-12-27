@@ -261,14 +261,14 @@ namespace OfficeIMO.Visio {
                 case "LineWeight":
                     return !connector.HasExplicitLineWeight;
                 case "LinePattern":
-                    return !connector.HasExplicitLinePattern;
+                    return !connector.HasExplicitLinePattern && connector.SavedLinePattern == connector.LinePattern;
                 case "LineColor":
                     return !connector.HasExplicitLineColor;
                 case "LineColorTrans":
                     return !connector.HasExplicitLineColorTrans;
                 case "FillPattern":
                 case "FillForegnd":
-                    return true;
+                    return connector.NativeFillCell(cellName) == null;
                 default:
                     return false;
             }
@@ -294,13 +294,16 @@ namespace OfficeIMO.Visio {
                     WriteCell(writer, ns, "LineWeight", connector.LineWeight);
                     return true;
                 case "LinePattern":
-                    WriteCell(writer, ns, "LinePattern", connector.LinePattern);
+                    WriteCell(writer, ns, "LinePattern", connector.SavedLinePattern);
                     return true;
                 case "LineColor":
                     WriteCellValue(writer, ns, "LineColor", connector.LineColor.ToVisioHex());
                     return true;
                 case "LineColorTrans":
                     WriteConnectorLineTransparency(writer, ns, connector);
+                    return true;
+                case "FillPattern" or "FillForegnd" when connector.NativeFillCell(cellName) is XElement fill:
+                    fill.WriteTo(writer);
                     return true;
                 case "FillPattern":
                     WriteCell(writer, ns, "FillPattern", 0);

@@ -4,13 +4,54 @@ internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private readonly List<(long ZOrder, string Content)> behindTextCanvases = new();
         private readonly List<(long ZOrder, string Content)> inFrontOfTextCanvases = new();
-        private double? paragraphCanvasTop, paragraphCanvasLeft;
+        private double? paragraphCanvasTop, paragraphCanvasLineTop, paragraphCanvasLeft;
 
-        private void RenderParagraphCanvas(PdfCanvasBlock canvas, double top, double spaceBefore) {
-            (double? previous, double previousSpace) = (paragraphCanvasTop, paragraphCanvasSpaceAbove);
-            (paragraphCanvasTop, paragraphCanvasSpaceAbove) = (top, spaceBefore + canvas.SpaceAbove);
+        /// <summary>
+        /// Paints the drawings of a paragraph whose first line starts at <paramref name="lineTop"/>. Beside a float that line can be
+        /// below <paramref name="paragraphTop"/>, from which Word measures the drawings that are not placed from their line.
+        /// </summary>
+        private void RenderParagraphCanvas(PdfCanvasBlock canvas, double lineTop, double spaceBefore, double? paragraphTop = null) {
+            var previous = (paragraphCanvasTop, paragraphCanvasLineTop, paragraphCanvasSpaceAbove);
+            double top = paragraphTop ?? lineTop;
+            (paragraphCanvasTop, paragraphCanvasLineTop, paragraphCanvasSpaceAbove) = (top, lineTop, GetParagraphCanvasSpaceAbove(canvas, top, spaceBefore));
             try { RenderCanvasItems(canvas.Items); }
-            finally { (paragraphCanvasTop, paragraphCanvasSpaceAbove) = (previous, previousSpace); }
+            finally { (paragraphCanvasTop, paragraphCanvasLineTop, paragraphCanvasSpaceAbove) = previous; }
+        }
+
+        /// <summary>The space between the top a paragraph's drawings are measured from and its text. A frame drops the space at its own top.</summary>
+        private double GetParagraphCanvasSpaceAbove(PdfCanvasBlock canvas, double top, double spaceBefore) {
+            double space = spaceBefore + canvas.SpaceAbove, frameTop = GetCurrentFramePageStartY();
+            return canvas.SpaceAbove > 0D && top <= frameTop ? Math.Min(space, frameTop - top) : space;
+        }
+
+        private (IReadOnlyList<List<RichSeg>> Lines, IReadOnlyList<double> Heights)? paragraphCanvasLines;
+
+        /// <summary>Paints a paragraph's drawings while its own lines are known, so that a drawing can stand beside the line holding its anchor.</summary>
+        private void RenderParagraphCanvasBesideLines(IReadOnlyList<List<RichSeg>> lines, IReadOnlyList<double> heights, Action render) {
+            var previous = paragraphCanvasLines;
+            paragraphCanvasLines = (lines, heights);
+            try { render(); }
+            finally { paragraphCanvasLines = previous; }
+        }
+
+        /// <summary>
+        /// How far the line that holds this character lies below the paragraph's first line; a line on a later page counts as the
+        /// last one here. Only what the paragraph itself holds counts, not its list marker, note numbers or added hyphens. A surrogate pair is one character.
+        /// </summary>
+        private double GetParagraphCanvasLineDepth(int character) {
+            if (character <= 0 || paragraphCanvasLines is not { } text) return 0D;
+            double depth = 0D;
+            for (int line = 0; line < text.Lines.Count - 1; line++) {
+                foreach (RichSeg segment in text.Lines[line]) {
+                    if (segment.IsLabel) continue;
+                    if (segment.InlineElement != null) character--;
+                    else foreach (char value in segment.AuthoredText) if (!char.IsWhiteSpace(value) && !char.IsLowSurrogate(value)) character--;
+                    if (segment.EndsWithHardBreak) character--;
+                }
+                if (character <= 0) break;
+                depth += text.Heights[line];
+            }
+            return depth;
         }
 
         /// <summary>
@@ -32,7 +73,13 @@ internal static partial class PdfWriter {
                 if (range.Paragraph.AnchoredCanvas is not { } canvas || range.StartLine < startLine || range.StartLine >= startLine + Math.Max(1, lineCount)) continue;
                 double? previous = paragraphCanvasLeft;
                 paragraphCanvasLeft = left;
-                try { RenderParagraphCanvas(canvas, LineTop(range.StartLine), range.Paragraph.SpacingBefore.ToPoints()); }
+                // The paragraph's lines on this page: the cell can go on to the next one.
+                int count = Math.Min(range.LineCount, startLine + Math.Max(1, lineCount) - range.StartLine);
+                try {
+                    RenderParagraphCanvasBesideLines(lines.Lines.Skip(range.StartLine).Take(count).ToArray(),
+                        lines.LineHeights.Skip(range.StartLine).Take(count).ToArray(),
+                        () => RenderParagraphCanvas(canvas, LineTop(range.StartLine), range.Paragraph.SpacingBefore.ToPoints()));
+                }
                 finally { paragraphCanvasLeft = previous; }
             }
         }
@@ -40,7 +87,7 @@ internal static partial class PdfWriter {
         // The start of a right-to-left paragraph is on the right.
         private void RenderTableCellParagraphRule(PdfTableCellParagraphRule rule, double frameLeft, double frameWidth, OfficeLength indentStart,
             OfficeLength firstLineIndent, OfficeLength indentEnd, bool indentsFromRight, double textBottom) {
-            double start = indentStart.ToPoints() + Math.Min(0D, firstLineIndent.ToPoints()) - rule.Hanging, end = indentEnd.ToPoints();
+            double start = indentStart.ToPoints() + Math.Min(0D, firstLineIndent.ToPoints()) - rule.Hanging - rule.SideOutset, end = indentEnd.ToPoints() - rule.SideOutset;
             double left = frameLeft + (indentsFromRight ? end : start), right = frameLeft + frameWidth - (indentsFromRight ? start : end);
             double y = textBottom - rule.Space;
             if (right <= left) return;

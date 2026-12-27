@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using A = DocumentFormat.OpenXml.Drawing;
 using Xunit;
@@ -5,6 +6,26 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public class PowerPointBackgroundSnapshotTests {
+    [Fact]
+    public void TilesShareOnePictureAndFollowADeclaredResolution() {
+        byte[] picture = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+        using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+        PowerPointSlide slide = presentation.AddSlide();
+        slide.SetBackgroundImage(new MemoryStream(picture));
+        Assert.True(OfficeImageReader.TryIdentifyByContent(picture, null, out OfficeImageInfo info));
+        slide.TileBackgroundImage(info, 200D, 200D, "tl", 0D, 0D);
+
+        OfficeDrawingImage[] tiles = slide.CreateVisualSnapshot().Drawing.Elements.OfType<OfficeDrawingGroup>().SelectMany(group => group.InnerDrawing.Elements).OfType<OfficeDrawingImage>().ToArray();
+        Assert.Equal(15, tiles.Length);
+        Assert.All(tiles, tile => Assert.Same(tiles[0].EncodedBytes, tile.EncodedBytes));
+
+        var fill = slide.PartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "cSld").Child(OfficeXmlNamespaces.PresentationML, "bg")
+            .Child(OfficeXmlNamespaces.PresentationML, "bgPr").Child(OfficeXmlNamespaces.DrawingML, "blipFill");
+        fill.SetInt32Attribute("dpi", (int)Math.Round(info.DpiX / 2D));
+        Assert.Equal(400D, slide.GetBackground().Tiles!.Width, 0);
+        Assert.Empty(slide.GetBackground().Tiles!.Place(0.005D, 540D)!);
+    }
+
     [Fact]
     public void GetBackground_ReturnsReusableSolidGradientAndImageSnapshots() {
         using var stream = new MemoryStream();

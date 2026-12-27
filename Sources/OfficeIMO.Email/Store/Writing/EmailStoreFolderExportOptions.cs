@@ -39,9 +39,6 @@ public sealed class EmailStoreFolderExportOptions : OfficeOutputOptions {
 
     internal EmailSaveOptions CreateMessageOptions() => new EmailSaveOptions {
         LossPolicy = LossPolicy,
-        SignatureMutationPolicy = LossPolicy == OfficeLossPolicy.Fail
-            ? OfficeSignatureMutationPolicy.BlockSave
-            : OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures,
         // An archive keeps Bcc recipients (sent items carry them); dropping them is a transport default.
         IncludeBccHeader = true
     };

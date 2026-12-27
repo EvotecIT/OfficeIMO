@@ -5,9 +5,9 @@ namespace OfficeIMO.Pdf;
 /// The cache is owned by one parsed document, so entries cannot cross document object graphs.
 /// </summary>
 internal sealed class PdfFontResourceCache {
-    private const int MaxFontResources = 64;
+    private const int MaxFontResources = 512;
     private const long MaxEstimatedRetainedFontBytes = 64L * 1024 * 1024;
-    private static readonly PdfFontResourceSet Empty = new(
+    internal static readonly PdfFontResourceSet Empty = new(
         new Dictionary<string, PdfFontResource>(StringComparer.Ordinal),
         new Dictionary<string, Func<byte[], int, string>>(StringComparer.Ordinal),
         new Dictionary<string, Func<byte[], double>>(StringComparer.Ordinal));

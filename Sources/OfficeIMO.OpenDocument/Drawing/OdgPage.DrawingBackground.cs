@@ -12,7 +12,7 @@ public sealed partial class OdgPage {
         OdfNamespaces.Draw + "fill-image-ref-point-x", OdfNamespaces.Draw + "fill-image-ref-point-y", OdfNamespaces.Draw + "tile-repeat-offset"
     };
 
-    private void ProjectBackground(OfficeDrawing drawing, OdfConversionReport report) {
+    private void ProjectBackground(OfficeDrawing drawing, OdfConversionReport report, CancellationToken cancellationToken) {
         XElement[] page = DrawingPageProperties(Element, "content.xml", report, "page-style");
         XElement[] master = Master is XElement source ? DrawingPageProperties(source, "styles.xml", report, "master-page-style") : Array.Empty<XElement>();
         // Native Draw uses the master's paint area, and a page no-fill keeps the master fill.
@@ -58,6 +58,11 @@ public sealed partial class OdgPage {
                 byte[] bytes = _document.Styles.ReadFillImage(name);
                 if (!OfficeImageReader.TryValidateContent(bytes, null, out OfficeImageInfo image) || !IsWithinRasterProjectionProfile(image))
                     throw new NotSupportedException("The embedded background is unavailable or outside the supported raster image profile.");
+                if (image.Format is OfficeImageFormat.Emf or OfficeImageFormat.Wmf) {
+                    if (!OfficeMetafileSvgConverter.TryConvert(bytes, out _, out string? omitted, cancellationToken))
+                        throw new NotSupportedException("The metafile background has nothing that can be drawn.");
+                    if (omitted != null) report.Add(feature + ":metafile-content", OdfConversionMappingStatus.Unsupported, message: OfficeMetafileSvgConverter.DescribeOmission(omitted));
+                }
                 drawing.AddImage(bytes, image.ContentType, new OfficeImageProjection(area), new OfficeDrawingImageOptions { Interpolate = false, Opacity = opacity });
             }
             report.Add(feature, gradient == null ? OdfConversionMappingStatus.Converted : OdfConversionMappingStatus.Approximated,
@@ -91,6 +96,7 @@ public sealed partial class OdgPage {
     private OfficeImagePlacement BackgroundArea(OfficeDrawing drawing, string size) {
         if (size == "full") return new OfficeImagePlacement(0, 0, drawing.Width, drawing.Height);
         if (size != "border") throw new NotSupportedException("Unknown background-size declaration.");
+        if (!HasLayout) return new OfficeImagePlacement(0, 0, drawing.Width, drawing.Height);
         XElement properties = LayoutProperties;
         double left = Margin("left"), right = Margin("right"), top = Margin("top"), bottom = Margin("bottom");
         double width = drawing.Width - left - right, height = drawing.Height - top - bottom;

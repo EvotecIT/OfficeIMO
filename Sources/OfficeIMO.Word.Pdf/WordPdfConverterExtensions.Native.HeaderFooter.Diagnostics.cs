@@ -18,6 +18,7 @@ namespace OfficeIMO.Word.Pdf {
             page.Options.LayoutPageNumberStyle = style ?? PdfCore.PdfPageNumberStyle.Arabic;
             page.Options.LayoutPageNumberStyleUnsupported = format != null
                 && (!style.HasValue || format == "decimalZero");
+            page.Options.PageNumberInDashes = format == "numberInDash";
             if (style.HasValue) {
                 page.PageNumberStyle(style.Value);
             }

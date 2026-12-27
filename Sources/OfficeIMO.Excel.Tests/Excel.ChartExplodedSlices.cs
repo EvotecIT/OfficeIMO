@@ -173,6 +173,22 @@ public sealed class ExcelChartExplodedSlicesTests {
         Assert.True(CountPixels(styled.Bytes, red) > 0);
     }
 
+    // The front of a column has the colour of its series; its side and its top are darker.
+    [Fact]
+    public void ThreeDimensionalColumnsAreDrawnWithDepth() {
+        using var document = ExcelDocument.Create();
+        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Column3DClustered, new OfficeChartData(new[] { "A", "B" }, new[] {
+                new OfficeSeries("Values", new[] { 3d, 5d }) { Color = OfficeColor.Parse("#4472C4") }
+            }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
+
+        OfficeImageExportResult image = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg });
+        Assert.DoesNotContain(image.Diagnostics, item => item.Code == OfficeDiagnosticCodes.ChartFlattened);
+        string[] fills = System.Xml.Linq.XElement.Parse(System.Text.Encoding.UTF8.GetString(image.Bytes)).Descendants()
+            .Select(element => element.Attribute("fill")?.Value).OfType<string>().Distinct().ToArray();
+        Assert.Contains("#4472C4", fills);
+        Assert.True(fills.Count(fill => fill.StartsWith("#", StringComparison.Ordinal) && OfficeColor.Parse(fill) is var color && color.B > color.R + 20) >= 3);
+    }
+
     [Fact]
     public void ChartSvgUsesTheSharedSizeUnitAndResourcePrefix() {
         using var document = ExcelDocument.Create();

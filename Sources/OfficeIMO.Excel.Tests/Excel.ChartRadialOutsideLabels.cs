@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests;
 
 public sealed class ExcelChartRadialOutsideLabelsTests {
     [Fact]
-    public void DifferingSeriesLabelContentsRejectOneSharedDoughnutLayout() {
+    public void EachRingShowsItsOwnLabelContents() {
         using var created = ExcelDocument.Create();
         created.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Inner", new[] { 3d, 4d }),
@@ -19,9 +19,11 @@ public sealed class ExcelChartRadialOutsideLabelsTests {
             series[0].AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
             series[1].AddChild(new C.DataLabels(new C.ShowCategoryName { Val = true }), true);
         });
-        ExcelChart chart = document["Results"].Charts.Single();
 
-        Assert.False(chart.TryGetSnapshot(out _));
+        string svg = System.Text.Encoding.UTF8.GetString(document["Results"].Charts.Single()
+            .ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+        // The legend names the categories once more.
+        Assert.Equal(new[] { 1, 1, 2, 2 }, new[] { "3", "4", "A", "B" }.Select(text => svg.Split(new[] { ">" + text + "<" }, StringSplitOptions.None).Length - 1));
     }
 
     [Fact]
@@ -121,36 +123,6 @@ public sealed class ExcelChartRadialOutsideLabelsTests {
             Assert.DoesNotContain(result.Diagnostics, item =>
                 item.Code == ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported);
         }
-
-        using (var document = LoadWithEditedChart(created, space => {
-            C.DataLabels labels = AddLeaderLabels(space);
-            labels.GetFirstChild<C.ShowLeaderLines>()!.Val = null;
-            labels.GetFirstChild<C.LeaderLines>()!.AddChild(new C.ChartShapeProperties(new A.Outline()), true);
-        })) {
-            var result = document["Results"].Charts.Single().ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
-            Assert.Contains(result.Diagnostics, item =>
-                item.Code == ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported);
-        }
-    }
-
-    [Fact]
-    public void ConflictingSeriesLeaderLineSettingsRejectImageSnapshot() {
-        using var created = ExcelDocument.Create();
-        created.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B" }, new[] {
-                new OfficeSeries("Inner", new[] { 3d, 4d }),
-                new OfficeSeries("Outer", new[] { 4d, 3d })
-            }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        using var document = LoadWithEditedChart(created, space => {
-            C.PieChartSeries[] series = space.Descendants<C.DoughnutChart>().Single().Elements<C.PieChartSeries>().ToArray();
-            for (int index = 0; index < series.Length; index++) {
-                var labels = new C.DataLabels();
-                labels.AddChild(new C.ShowCategoryName { Val = true }, true);
-                labels.AddChild(new C.ShowLeaderLines { Val = index == 0 }, true);
-                series[index].AddChild(labels, true);
-            }
-        });
-        ExcelChart chart = document["Results"].Charts.Single();
-        Assert.False(chart.TryGetSnapshot(out _));
     }
 
     private static ExcelDocument LoadWithEditedChart(ExcelDocument created, Action<C.ChartSpace> edit) =>

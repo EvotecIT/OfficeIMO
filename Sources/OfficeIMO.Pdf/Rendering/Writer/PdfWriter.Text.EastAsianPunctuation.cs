@@ -18,8 +18,12 @@ internal enum PdfPunctuationFit {
     Spaces = 16,
     /// <summary>With <see cref="Spaces"/>, a space keeps a quarter of the character size instead.</summary>
     BalancedSpaces = 32,
+    /// <summary>Symbols that East Asian and other text share take the East Asian font.</summary>
+    EastAsianSymbols = 64,
+    /// <summary>A space is as wide as half of the character size, whatever the font's own space is.</summary>
+    WideSpaces = 128,
     /// <summary>The run's last character carries the space that separates East Asian from Latin text.</summary>
-    EndsWithGap = 64
+    EndsWithGap = 256
 }
 
 internal static partial class PdfWriter {
@@ -55,6 +59,8 @@ internal static partial class PdfWriter {
         CountCompressibleMarks(line[index].Text, !line[index].LeadingSpace && EndsWithCharacter(line, index)) * MarkCompression(line[index]);
 
     /// <summary>Whether a segment ends with the space Word adds where East Asian and Latin text meet.</summary>
+    private static bool EndsWithAutomaticGap(RichSeg segment, char next) => EndsWithAutomaticGap(segment, next, segment.LineBreakRules?.Punctuation ?? PdfPunctuationFit.None);
+
     private static bool EndsWithAutomaticGap(RichSeg segment, char next, PdfPunctuationFit rules) => segment.InlineElement == null && segment.Text.Length > 0 &&
         rules.HasFlag(PdfPunctuationFit.EndsWithGap) && MeetsOtherScript(LastCharacter(segment.Text), next);
 
@@ -147,7 +153,7 @@ internal static partial class PdfWriter {
             last = segment;
             if (Permits(segment, PdfPunctuationFit.Compresses))
                 marks += MarkCompression(line, index);
-            if (PermitsGap(line, index) && EndsWithAutomaticGap(segment, FirstCharacter(line, index + 1), segment.LineBreakRules?.Punctuation ?? PdfPunctuationFit.None))
+            if (PermitsGap(line, index) && EndsWithAutomaticGap(segment, FirstCharacter(line, index + 1)))
                 marks += AutomaticGap(segment) / 2D;
         }
         if (last == null) return false;

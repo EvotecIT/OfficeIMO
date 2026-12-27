@@ -223,6 +223,8 @@ internal static partial class OfficeDrawingTextLayout {
             : OfficeTextBlockRenderer.ResolveRichTextRenderLineHeight(line, measured.Layout.LineHeight));
         if (index == 0 && label != null && !line.ContentHeight.HasValue && !paragraph.LineHeight.HasValue)
             advance = Math.Max(advance, paragraph.KeepsFractionalAdvances ? Fractional(label.Line) : label.Height);
+        if (paragraph.EndMarkFontSize > 0D && index == measured.LineCount - 1 && !paragraph.LineHeight.HasValue)
+            advance = Math.Max(advance, paragraph.EndMarkFontSize * scale * (paragraph.LineHeightFactor ?? 1.2D));
         return paragraph.MinimumLineHeight is double minimum ? Math.Max(advance, minimum * scale) : advance;
 
         double Fractional(OfficeRichTextLine source) {
@@ -254,6 +256,7 @@ internal static partial class OfficeDrawingTextLayout {
             result.RenderTokens = OfficeTextBlockRenderer.CreateRichTextRenderTokens(result, measure);
         result.SourceTextEnd = line.SourceTextEnd;
         result.CompletesSource = line.CompletesSource;
+        if (paragraph.BaselineRatio is double ratio) result.BaselineOffset = lineHeight * ratio;
         return result;
     }
 

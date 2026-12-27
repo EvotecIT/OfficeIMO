@@ -41,9 +41,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         // The p:oleObj a graphic frame carries, or none.
         private static OfficeXmlNode OleObjectElement(OfficeXmlNode frame) =>
             frame.Is(LegacyPptXml.P, "graphicFrame")
-                ? frame.Child(LegacyPptXml.A, "graphic")
-                    .Child(LegacyPptXml.A, "graphicData")
-                    .Child(LegacyPptXml.P, "oleObj")
+                ? PowerPointOleMarkup.Find(frame)
                 : default;
 
         private static bool TryReadOleObject(LegacyPptPackageView view,

@@ -16,16 +16,22 @@ internal sealed partial class VisioDrawingProjection {
         try {
             if (VisioForeignImage.IsForeign(shape)) {
                 if (VisioForeignImage.TryGetProjection(shape, page, projection.GeometryDensity, imageDiagnostics, location, out OfficeImageProjection image)) {
-                    OfficeRasterImage raster = VisioForeignImage.Decode(shape, null, imageDiagnostics, location, _token);
-                    ChargeImagePixels(raster);
-                    byte[] bytes = OfficePngWriter.Encode(raster, cancellationToken: _token);
+                    string contentType = "image/png";
+                    if (VisioForeignImage.TryGetMetafile(shape, _token, out byte[] bytes, out string? omitted)) {
+                        if (omitted != null) imageDiagnostics.Add(OfficeMetafileSvgConverter.CreateOmissionDiagnostic(omitted, location));
+                        contentType = OfficeImageInfo.GetContentType(OfficeMetafileSvgConverter.GetFormat(bytes));
+                    } else {
+                        OfficeRasterImage raster = VisioForeignImage.Decode(shape, null, imageDiagnostics, location, _token);
+                        ChargeImagePixels(raster);
+                        bytes = OfficePngWriter.Encode(raster, cancellationToken: _token);
+                    }
                     ChargeImageBytes(bytes);
-                    drawing.AddImage(bytes, "image/png", image.Translate(0, projection.ContentOffsetY), new OfficeDrawingImageOptions { ClipX = 0, ClipY = 0, ClipPath = OfficeClipPath.Rectangle(drawing.Width, drawing.Height) });
+                    drawing.AddImage(bytes, contentType, image.Translate(0, projection.ContentOffsetY), new OfficeDrawingImageOptions { ClipX = 0, ClipY = 0, ClipPath = OfficeClipPath.Rectangle(drawing.Width, drawing.Height) });
                 }
             } else {
                 ProjectGeometry(drawing, shape, projection, transform, location);
             }
-            if (!string.IsNullOrEmpty(shape.Text)) {
+            if (VisioTextFramePlacement.ShowsText(shape)) {
                 VisioTextFramePlacement frame = VisioTextFramePlacement.Resolve(shape, projection.DrawingToPhysical, transform);
                 (double x, double y) = projection.PagePoint(frame.PageX, frame.PageY);
                 ProjectText(drawing, shape.Text!, VisioTextBackground.Effective(shape),
@@ -69,16 +75,17 @@ internal sealed partial class VisioDrawingProjection {
             rendered.Add((path, CreateCommands(path, Map, path.IsClosed)));
         }
         bool fill = shape.FillPattern != 0 && shape.FillColor.A > 0;
-        bool stroke = shape.LinePattern != 0 && shape.LineWeight > 0 && shape.LineColor.A > 0;
+        bool stroke = shape.LinePattern != 0 && shape.HasLineWeight && shape.LineColor.A > 0;
         FillPaint paint = fill ? ResolveFill(shape, Map, location) : default;
         if (fill) {
             var commands = new List<OfficePathCommand>();
             foreach (var item in rendered.Where(item => item.Path.CanFill)) AppendFillContour(commands, item.Path, item.Commands);
             if (commands.Count > 0) AddPath(drawing, commands, paint, null, 0, null);
         }
+        double weight = Math.Max(shape.LineWeight * projection.PhysicalDensity, VisioLineRendering.HairlineWidth);
         if (stroke) foreach (var item in rendered.Where(item => !item.Path.NoLine && item.Path.Points.Count >= 2)) {
-            AddPath(drawing, item.Commands, default, shape.LineColor, shape.LineWeight * projection.PhysicalDensity,
-                VisioLineRendering.GetDashes(shape.LinePattern, shape.LineWeight * projection.PhysicalDensity, roundCaps: false));
+            AddPath(drawing, item.Commands, default, shape.LineColor, weight,
+                VisioLineRendering.GetDashes(shape.LinePattern, weight, roundCaps: false));
         }
         ProjectArrows(drawing, arrows, shape.LineColor, projection, Map, location);
     }

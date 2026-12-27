@@ -22,6 +22,7 @@ internal static partial class VisioLegacyXmlCodec {
             bool recognizedImage = OfficeImageReader.TryIdentifyByContent(VisioForeignImage.PrepareBitmap(bytes), null, out OfficeImageInfo info);
             bool image = claimedImage && recognizedImage;
             // Unknown bytes remain opaque embedded payloads even if the source labels them an image.
+            if (!image) report.KeepsEmbeddedObjects = true;
             string contentType = image ? info.ContentType : "application/vnd.openxmlformats-officedocument.oleObject";
             string directory = image ? "media" : "embeddings";
             string name;

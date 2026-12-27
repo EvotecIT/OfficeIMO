@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using System.Globalization;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
@@ -136,7 +137,11 @@ public static partial class PowerPointOdpConverterExtensions {
         ref int unsupportedMeasurements,
         ref int approximatedFontFamilyLists,
         ref int unsupportedFontFamilies,
-        Func<string?, string?>? readField = null) {
+        Func<string?, string?>? readField = null,
+        OdpShape? owner = null) {
+        Dictionary<XElement, OdfParagraphPlacement>? placements = owner == null || !options.IncludeBasicFormatting ? null : OdgPage.ReadParagraphPlacements(owner.Document, owner.Element);
+        bool placeholder = owner?.Element.Attribute(OdfNamespaces.Presentation + "class") != null;
+        var numbering = new Dictionary<int, (long Number, int Start, PowerPointNumberingScheme Scheme)>();
         OdpInlineLeaf[][] sourceInlineNodes = sourceParagraphs
             .Select(paragraph => FlattenOdpInlineNodes(paragraph.InlineNodes).ToArray())
             .ToArray();
@@ -154,6 +159,9 @@ public static partial class PowerPointOdpConverterExtensions {
                 targetParagraph,
                 ref unsupportedWritingModes,
                 ref approximatedParagraphAlignments);
+            if (placements != null && placements.TryGetValue(sourceParagraph.Element, out OdfParagraphPlacement? placement))
+                ApplyOdpPlacement(sourceParagraph, placement, targetParagraph, placeholder, numbering);
+            if (placeholder) targetParagraph.Alignment ??= OfficeAlignment.Left;
             OdpInlineLeaf[] inlineNodes = sourceInlineNodes[index];
             var convertedLinks = new HashSet<OdpHyperlink>();
             var linkedTargets = new HashSet<OdpHyperlink>();
@@ -330,7 +338,7 @@ public static partial class PowerPointOdpConverterExtensions {
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
         OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
-        int unsupported = ApplyOdpFontSize(fontSize, target);
+        int unsupported = ApplyOdpFontSize(fontSize, target, paragraph);
         string? fontFamily = SelectOdfFontFamily(source.FontFamily ?? paragraph.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
         if (fontFamily != null) target.FontFamily = fontFamily;
@@ -360,7 +368,7 @@ public static partial class PowerPointOdpConverterExtensions {
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
         OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
-        int unsupported = ApplyOdpFontSize(fontSize, target);
+        int unsupported = ApplyOdpFontSize(fontSize, target, paragraph);
         string? fontFamily = SelectOdfFontFamily(source.FontFamily ?? paragraph.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
         if (fontFamily != null) target.FontFamily = fontFamily;
@@ -389,7 +397,7 @@ public static partial class PowerPointOdpConverterExtensions {
             source.TextCase,
             source.SmallCaps,
             target);
-        int unsupported = ApplyOdpFontSize(source.FontSizeValue, target);
+        int unsupported = ApplyOdpFontSize(source.FontSizeValue, target, source);
         string? fontFamily = SelectOdfFontFamily(source.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
         if (fontFamily != null) target.FontFamily = fontFamily;
@@ -398,9 +406,14 @@ public static partial class PowerPointOdpConverterExtensions {
         return unsupported;
     }
 
-    private static int ApplyOdpFontSize(OdfLength? fontSize, PowerPointTextRun target) {
+    private static int ApplyOdpFontSize(OdfLength? fontSize, PowerPointTextRun target, OdpParagraph paragraph) {
         if (!fontSize.HasValue) return 0;
-        if (!fontSize.Value.TryToPoints(out double points)) return 1;
+        if (!fontSize.Value.TryToPoints(out double points)) {
+            string size = fontSize.Value.ToString();
+            if (paragraph.FontSizeValue is not { } basis || !basis.TryToPoints(out points) || !size.EndsWith("%", StringComparison.Ordinal) ||
+                !double.TryParse(size.Substring(0, size.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out double percent) || percent <= 0D) return 1;
+            points *= percent / 100D;
+        }
         target.FontSize = global::OfficeIMO.OfficeLength.Points(points);
         return 0;
     }

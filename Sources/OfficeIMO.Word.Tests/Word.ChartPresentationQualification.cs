@@ -248,12 +248,14 @@ public sealed class WordChartPresentationQualificationTests {
     }
 
     [Fact]
-    public void Snapshot_RejectsLabelsWithOnlyALegendKey() {
+    public void Snapshot_DrawsLabelsWithOnlyALegendKey() {
         using var document = WordDocument.Create();
         var chart = Create(document, OfficeChartType.Pie);
         WordChartXml.Edit(document, chart, space => space.Descendants<C.PieChart>().Single()
             .AddChild(new C.DataLabels(new C.ShowLegendKey { Val = true }), true));
-        Assert.False(chart.TryGetOfficeSnapshot(out _));
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        int Shapes(OfficeChartSnapshot source) => OfficeChartDrawingRenderer.Render(source).Shapes.Count();
+        Assert.Equal(snapshot.Data.Categories.Count, Shapes(snapshot) - Shapes(snapshot with { Layout = snapshot.Layout with { ShowDataLabels = false } }));
     }
 
     [Fact]

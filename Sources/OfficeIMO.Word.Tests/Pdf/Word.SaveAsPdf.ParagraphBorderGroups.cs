@@ -7,12 +7,14 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class Word {
+    // Word joins a numbered paragraph with a plain one that has the same borders and left edge,
+    // while a paragraph with a text box is drawn in parts, and its neighbour keeps a box of its own.
     [Theory]
-    [InlineData("text-box", false)]
-    [InlineData("text-box", true)]
-    [InlineData("numbered", false)]
-    [InlineData("numbered", true)]
-    public void SaveAsPdf_ParagraphBorderGroupDoesNotRemoveEdgesBesideAlternateRenderers(string route, bool specialFirst) {
+    [InlineData("text-box", false, 2)]
+    [InlineData("text-box", true, 2)]
+    [InlineData("numbered", false, 1)]
+    [InlineData("numbered", true, 1)]
+    public void SaveAsPdf_ParagraphBorderGroupKeepsTheEdgesOfItsBox(string route, bool specialFirst, int edges) {
         using WordDocument document = WordDocument.Create();
         WordParagraph special;
         if (route == "numbered") {
@@ -50,8 +52,9 @@ public partial class Word {
         var horizontal = page.Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle())
             .Where(bounds => bounds.HasValue && bounds.Value.Width > 300D && bounds.Value.Height < .01D)
             .Select(bounds => bounds!.Value.Bottom).ToArray();
-        Assert.Contains(horizontal, y => y > baseline && y < baseline + 20D);
-        Assert.Contains(horizontal, y => y < baseline && y > baseline - 20D);
+        bool above = horizontal.Any(y => y > baseline && y < baseline + 20D), below = horizontal.Any(y => y < baseline && y > baseline - 20D);
+        Assert.Equal(edges == 2 || !specialFirst, above);
+        Assert.Equal(edges == 2 || specialFirst, below);
     }
 
     public static IEnumerable<object[]> MatchingParagraphBorderCases() {

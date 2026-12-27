@@ -296,8 +296,9 @@ internal static partial class MimeWriter {
                 WriteTransportAddressHeader(output, document, "Bcc", null, EmailRecipientKind.Bcc);
             }
             WriteTransportAddressHeader(output, document, "Reply-To", null, EmailRecipientKind.ReplyTo);
+            bool hasArcSignature = EmailTransportIntegrity.HasArcSignature(document.Headers);
             foreach (EmailHeader header in document.Headers) {
-                if (IsAddressHeader(header.Name) || EmailTransportIntegrity.ShouldOmit(header.Name, options)) continue;
+                if (IsAddressHeader(header.Name) || EmailTransportIntegrity.ShouldOmit(header.Name, hasArcSignature, options, writesMime: false)) continue;
                 WriteLine(output, string.Concat(MimeHeaderSafety.SanitizeName(header.Name), ": ",
                     MimeHeaderSafety.SanitizeValue(header.RawValue ?? header.Value)));
             }

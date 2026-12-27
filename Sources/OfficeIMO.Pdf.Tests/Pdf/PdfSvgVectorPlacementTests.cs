@@ -89,6 +89,22 @@ public sealed class PdfSvgVectorPlacementTests {
     }
 
     [Fact]
+    public void SvgPictureWithABitmapKeepsItsTextAndShapesAsVectors() {
+        string bitmap = System.Convert.ToBase64String(OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Red)));
+        byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='400' height='200'><rect width='400' height='200' fill='blue'/>" +
+            "<image x='200' y='0' width='200' height='200' href='data:image/png;base64," + bitmap + "'/><text x='20' y='80' font-size='40' fill='white'>Label</text></svg>");
+
+        // Saving with the default policy refuses any loss, so the picture is complete.
+        byte[] pdf = PdfDocument.Create(PageOptions(100D, 50D)).Image(svg, 100D, 50D).ToBytes();
+
+        Assert.Single(PdfDocument.Load(pdf).Reader.Images());
+        Assert.Contains("Label", PdfReadDocument.Open(pdf).ExtractText());
+        OfficeRasterImage page = OfficeDrawingRasterRenderer.Render(PdfReadDocument.Open(pdf).Pages[0].ToDrawing(), background: OfficeColor.White);
+        Assert.Equal(OfficeColor.Blue, page.GetPixel(25, 40));
+        Assert.Equal(OfficeColor.Red, page.GetPixel(75, 25));
+    }
+
+    [Fact]
     public void SvgTextInAnEmbeddedFontKeepsItsRasterAppearance() {
         byte[] font = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources/OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf"));
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='80' height='30'><style>" +

@@ -108,6 +108,7 @@ internal readonly struct OdfLength : IEquatable<OdfLength> {
             case "cm": factor = 72D / 2.54D; break;
             case "mm": factor = 72D / 25.4D; break;
             case "pc": factor = 12D; break;
+            case "" when value == 0D: factor = 1D; break; // Zero needs no unit.
             default: points = 0D; return false;
         }
         points = value * factor;

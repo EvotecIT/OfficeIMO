@@ -24,18 +24,20 @@ public sealed class WordPdfMissingFontSelectionTests {
     // Some programs repeat the name as its own alternate, which names no other font.
     [InlineData("020B0503030403020204", "swiss", "Segoe UI", "00", Missing)]
     [InlineData("00000000000000000000", "swiss", "Calibri", "00", Missing)]
-    public void MissingFontTakesTheAvailableFaceItsDescriptionMatches(string? panose, string? family, string expected, string charset = "00", string? alternate = null) {
+    // Word knows Palatino by its name, whatever the font table says.
+    [InlineData("00000000000000000000", "auto", "Book Antiqua", "4D", null, "Palatino")]
+    public void MissingFontTakesTheAvailableFaceItsDescriptionMatches(string? panose, string? family, string expected, string charset = "00", string? alternate = null, string name = Missing) {
         using WordDocument document = WordDocument.Create();
         if (panose != null) WordPartXml.EditFonts(document, fonts => fonts.Append(new W.Font(
             new W.Panose1Number { Val = panose }, new W.FontCharSet { Val = charset },
             new W.FontFamily { Val = family switch { "swiss" => W.FontFamilyValues.Swiss, "roman" => W.FontFamilyValues.Roman, _ => W.FontFamilyValues.Auto } }) {
-            Name = Missing, AltName = alternate == null ? null : new W.AltName { Val = alternate }
+            Name = name, AltName = alternate == null ? null : new W.AltName { Val = alternate }
         }));
         document.AddParagraph("Sample").EditRun(run => run.RunProperties =
-            new W.RunProperties(new W.RunFonts { Ascii = Missing, HighAnsi = Missing }));
+            new W.RunProperties(new W.RunFonts { Ascii = name, HighAnsi = name }));
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        foreach (string name in new[] { "Arial", "Calibri", "Cambria", "Segoe UI", "Times New Roman" })
-            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(name, ManagedTextShapingTestAssets.CreateFont('S', 'a', 'm', 'p', 'l', 'e')));
+        foreach (string available in new[] { "Arial", "Book Antiqua", "Calibri", "Cambria", "Segoe UI", "Times New Roman" })
+            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(available, ManagedTextShapingTestAssets.CreateFont('S', 'a', 'm', 'p', 'l', 'e')));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;

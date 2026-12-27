@@ -1,8 +1,6 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfFormFiller {
-    private const int MaximumFieldInheritanceDepth = 32;
-
     /// <summary>
     /// Builds a transient normal appearance for a text, choice or button widget from its inherited field value,
     /// default appearance and /MK colours, as viewers do for widgets without an appearance or when the AcroForm
@@ -24,18 +22,22 @@ internal static partial class PdfFormFiller {
         PdfArray? choiceOptions = null, choiceIndices = null;
         int? choiceTopIndex = null;
         PdfDictionary? defaultResources = null;
+        var resourceOwners = new Stack<PdfDictionary>();
         int? flags = null, quadding = null, maxLength = null;
         var visited = new HashSet<PdfDictionary>();
         PdfDictionary? field = widget;
-        for (int depth = 0; field != null && depth < MaximumFieldInheritanceDepth && visited.Add(field); depth++) {
+        // The selected rows and the scroll position of a list belong to the field itself, not to its parents.
+        bool isOwnField = true;
+        while (field != null && visited.Add(field)) {
             fieldType ??= TryReadName(objects, field, "FT");
             choiceOptions ??= TryReadChoiceOptions(objects, field);
-            choiceIndices ??= ResolveObject(objects, field.Items.TryGetValue("I", out PdfObject? indicesObject) ? indicesObject : null) as PdfArray;
-            if (choiceTopIndex == null && TryReadNonNegativeFiniteNumber(objects,
+            if (isOwnField) choiceIndices ??= ResolveObject(objects, field.Items.TryGetValue("I", out PdfObject? indicesObject) ? indicesObject : null) as PdfArray;
+            if (isOwnField && choiceTopIndex == null && TryReadNonNegativeFiniteNumber(objects,
                     field.Items.TryGetValue("TI", out PdfObject? topObject) ? topObject : new PdfNumber(-1), out double top) &&
                     top <= int.MaxValue && top == Math.Truncate(top)) choiceTopIndex = (int)top;
             defaultAppearance ??= TryReadText(objects, field, "DA");
-            defaultResources ??= TryReadDefaultResources(objects, field);
+            isOwnField &= !field.Items.ContainsKey("T");
+            if (field.Items.ContainsKey("DR")) resourceOwners.Push(field);
             if (value == null && field.Items.TryGetValue("V", out PdfObject? valueObject)) value = ResolveObject(objects, valueObject);
             if (flags == null && ResolveObject(objects, field.Items.TryGetValue("Ff", out PdfObject? flagsObject) ? flagsObject : null) is PdfNumber flagNumber) {
                 flags = (int)flagNumber.Value;
@@ -46,17 +48,17 @@ internal static partial class PdfFormFiller {
         }
         if (acroForm != null) {
             defaultAppearance ??= TryReadText(objects, acroForm, "DA");
-            defaultResources ??= TryReadDefaultResources(objects, acroForm);
+            defaultResources = TryReadDefaultResources(objects, acroForm);
             if (quadding == null && TryReadQuadding(objects, acroForm, out int formQuadding)) quadding = formQuadding;
         }
 
+        foreach (PdfDictionary owner in resourceOwners) defaultResources = ReadDefaultResources(objects, owner, defaultResources);
+
+        PdfDictionary?[] fontResources = { defaultResources, TryReadNormalAppearanceResources(objects, widget), TryReadWidgetPageResources(objects, widget) };
         int fieldFlags = flags ?? 0;
         int turn = ReadWidgetRotation(objects, widget, ref width, ref height);
         PdfFormFieldStyle style = ReadWidgetAppearanceStyle(objects, widget, fieldFlags, quadding, maxLength, defaultAppearance);
-        // Authoring defaults do not apply: without /MK colours a viewer paints no background or border.
         PdfDictionary? characteristics = ResolveDictionary(objects, widget.Items.TryGetValue("MK", out PdfObject? characteristicsObject) ? characteristicsObject : null);
-        if (characteristics == null || !TryReadColor(objects, characteristics, "BG", out _)) style.BackgroundColor = null;
-        if (characteristics == null || !TryReadColor(objects, characteristics, "BC", out _)) style.BorderColor = null;
         string content;
         PdfDictionary? resources = null;
         try {
@@ -64,8 +66,8 @@ internal static partial class PdfFormFiller {
                 case "Tx":
                 case "Ch":
                     if (fieldType == "Ch" && (fieldFlags & ComboChoiceFlag) == 0 && choiceOptions != null) {
-                        if (!TryBuildTransientChoiceAppearance(objects, defaultAppearance, defaultResources, width, height,
-                                choiceOptions, value, choiceIndices, choiceTopIndex ?? 0, fieldFlags, style,
+                        if (!TryBuildTransientChoiceAppearance(objects, defaultAppearance, fontResources, width, height,
+                                choiceOptions, value, choiceIndices, choiceTopIndex, fieldFlags, style,
                                 out content, out resources, maximumDecodedBytes, maximumVisibleTextCharacters, cancellationToken)) return false;
                         break;
                     }
@@ -74,14 +76,14 @@ internal static partial class PdfFormFiller {
                         var lookup = ChoiceOptionLookup.Create(objects, choiceOptions);
                         text = lookup.ResolveDisplayValue(text) ?? text;
                     }
-                    if (!TryBuildTransientTextAppearance(objects, defaultAppearance, defaultResources, width, height,
+                    if (!TryBuildTransientTextAppearance(objects, defaultAppearance, fontResources, width, height,
                             text, style, out content, out resources, maximumDecodedBytes, maximumVisibleTextCharacters, cancellationToken)) return false;
                     break;
                 case "Btn":
                     if ((fieldFlags & PushButtonFlag) != 0) {
                         string caption = characteristics == null ? string.Empty : TryReadText(objects, characteristics, "CA") ?? string.Empty;
                         style.TextAlignment = PdfFormFieldTextAlignment.Center;
-                        if (!TryBuildTransientTextAppearance(objects, defaultAppearance, defaultResources, width, height,
+                        if (!TryBuildTransientTextAppearance(objects, defaultAppearance, fontResources, width, height,
                                 caption, style, out content, out resources, maximumDecodedBytes, maximumVisibleTextCharacters, cancellationToken)) return false;
                         break;
                     }
@@ -98,7 +100,7 @@ internal static partial class PdfFormFiller {
             }
         } catch (ArgumentException) {
             return false;
-        } catch (Exception exception) when (exception is NotSupportedException or InvalidDataException || exception is IOException && exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
+        } catch (Exception exception) when (exception is NotSupportedException or InvalidDataException or InvalidOperationException || exception is IOException && exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
             return false;
         }
 
@@ -116,7 +118,7 @@ internal static partial class PdfFormFiller {
         if (!IsWidget(widget)) return false;
         var visited = new HashSet<PdfDictionary>();
         PdfDictionary? field = widget;
-        for (int depth = 0; field != null && depth < MaximumFieldInheritanceDepth && visited.Add(field); depth++) {
+        while (field != null && visited.Add(field)) {
             string? fieldType = TryReadName(objects, field, "FT");
             if (fieldType != null) return fieldType is "Tx" or "Ch";
             field = ResolveDictionary(objects, field.Items.TryGetValue("Parent", out PdfObject? parentObject) ? parentObject : null);

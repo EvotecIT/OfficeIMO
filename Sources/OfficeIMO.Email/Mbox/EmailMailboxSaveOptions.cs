@@ -9,7 +9,7 @@ namespace OfficeIMO.Email;
 [PowerForge.Fluent.Fluent]
 public sealed class EmailMailboxSaveOptions : OfficeOutputOptions {
     /// <summary>Creates mailbox writer options with the defaults.</summary>
-    public EmailMailboxSaveOptions() => LossPolicy = OfficeLossPolicy.Fail;
+    public EmailMailboxSaveOptions() => UseDefaultLossPolicy(OfficeLossPolicy.Fail);
 
     /// <summary>EML settings for each message.</summary>
     public EmailSaveOptions MessageOptions { get; set; } = new EmailSaveOptions();

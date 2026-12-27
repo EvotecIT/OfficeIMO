@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
             return CompoundStream(native);
         }
 
-        private static byte[] CompoundStream(byte[] native) {
+        internal static byte[] CompoundStream(byte[] native) {
             var cfb = new byte[11 * 512]; // Header, eight data sectors, directory, FAT.
             new byte[] { 0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1 }.CopyTo(cfb, 0);
             U16(cfb, 24, 0x3e); U16(cfb, 26, 3); U16(cfb, 28, 0xfffe);
@@ -115,10 +115,10 @@ namespace OfficeIMO.Tests {
             return cfb;
         }
 
-        private static void U16(byte[] data, int offset, ushort value) {
+        internal static void U16(byte[] data, int offset, ushort value) {
             data[offset] = (byte)value; data[offset + 1] = (byte)(value >> 8);
         }
-        private static void U32(byte[] data, int offset, uint value) {
+        internal static void U32(byte[] data, int offset, uint value) {
             for (int index = 0; index < 4; index++) data[offset + index] = (byte)(value >> (index * 8));
         }
     }

@@ -28,14 +28,14 @@ internal sealed class MimeSubjectEditSource {
         if (!TryFindSubjectRange(source, document.HeaderList, out int start, out int end)) return null;
         byte[]? modelFingerprint = EmailDocumentStateFingerprint.TryCompute(document, ignoreRootSubject: true);
         if (modelFingerprint == null) return null;
-        return new MimeSubjectEditSource(document.Subject, start, end, RequiresIncludingBcc(document),
+        return new MimeSubjectEditSource(document.Subject, start, end, RequiresIncludingBcc(document, EmailLoadOptions.Defaults.MaxNestedMessageDepth),
             modelFingerprint, ComputeHash(source));
     }
 
     internal static MimeSubjectEditSource? FindEligible(EmailDocument document, EmailFileFormat format, EmailSaveOptions options) {
         MimeSubjectEditSource? baseline = document.MimeSubjectEditSource;
         byte[]? source = document.RawSource;
-        if (format != EmailFileFormat.Eml || document.Format != EmailFileFormat.Eml || !options.PreserveRawSource ||
+        if (format != EmailFileFormat.Eml || document.Format != EmailFileFormat.Eml || !options.PreserveRawSource || options.IgnoresSource ||
             baseline == null || source == null || baseline._requiresIncludingBcc && !options.IncludeBccHeader ||
             string.Equals(document.Subject, baseline._originalSubject, StringComparison.Ordinal) ||
             !EmailDocumentStateFingerprint.Matches(document, baseline._modelFingerprint, ignoreRootSubject: true) ||
@@ -47,23 +47,31 @@ internal sealed class MimeSubjectEditSource {
     internal MimeSubjectEdit CreateEdit(EmailDocument document) => new MimeSubjectEdit(document.RawSource!,
         _subjectStart, _subjectEnd, MimeWriter.SerializeSubjectHeader(document.Subject));
 
-    private static bool RequiresIncludingBcc(EmailDocument document) {
-        if (document.Headers.Any(header => string.Equals(header.Name, "Bcc", StringComparison.OrdinalIgnoreCase)))
-            return true;
-        return EmbeddedMessagesMayHoldBcc(document);
-    }
+    internal static bool RequiresIncludingBcc(EmailDocument document, int maxDepth) =>
+        HasBcc(document) || EmbeddedMessagesMayHoldBcc(document, maxDepth);
 
-    internal static bool EmbeddedMessagesMayHoldBcc(EmailDocument document) {
-        foreach (EmailAttachment attachment in document.Attachments) {
-            if (attachment.EmbeddedDocument != null) {
-                if (RequiresIncludingBcc(attachment.EmbeddedDocument)) return true;
-            } else if (attachment.MapiAttachMethod == 5) {
-                // The caller's read options or parser limits kept the embedded message opaque.
-                return true;
+    /// <summary>Looks at the messages in the message without recursion. Nesting beyond the limit is not searched and counts as a yes.</summary>
+    internal static bool EmbeddedMessagesMayHoldBcc(EmailDocument root, int maxDepth) {
+        var visited = new HashSet<EmailDocument> { root };
+        var pending = new Stack<(EmailDocument Document, int Depth)>();
+        pending.Push((root, 0));
+        while (pending.Count > 0) {
+            (EmailDocument document, int depth) = pending.Pop();
+            foreach (EmailAttachment attachment in document.Attachments) {
+                if (attachment.EmbeddedDocument is { } embedded) {
+                    if (depth >= maxDepth || HasBcc(embedded)) return true;
+                    if (visited.Add(embedded)) pending.Push((embedded, depth + 1));
+                } else if (attachment.MapiAttachMethod == 5) {
+                    // The caller's read options or parser limits kept the embedded message opaque.
+                    return true;
+                }
             }
         }
         return false;
     }
+
+    private static bool HasBcc(EmailDocument document) =>
+        document.Headers.Any(static header => string.Equals(header.Name, "Bcc", StringComparison.OrdinalIgnoreCase));
 
     private static byte[] ComputeHash(byte[] source) {
         using SHA256 hash = SHA256.Create();

@@ -54,7 +54,8 @@ public sealed partial class VisioRichTextBulletTests {
             for (int y = 0; y < image.Height; y++) {
                 for (int x = 0; x < image.Width; x++) {
                     OfficeColor pixel = image.GetPixel(x, y);
-                    if (pixel.R <= 100 || pixel.G >= 90 || pixel.B >= 100) continue;
+                    // Thin outlines between two pixel rows are lighter than the text.
+                    if (pixel.R - pixel.G < 40 || pixel.R - pixel.B < 40) continue;
                     if (x < bodyX) markerPixels++;
                     else bodyPixels++;
                 }

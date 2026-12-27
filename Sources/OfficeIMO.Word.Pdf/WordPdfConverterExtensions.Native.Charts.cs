@@ -49,9 +49,9 @@ namespace OfficeIMO.Word.Pdf {
                     AddNativeExportWarning(options, OfficeDiagnosticCodes.ChartApproximation, source, approximation);
                 OfficeXmlNode nativePlotArea = GetNativeWordChartPlotArea(GetNativeWordChartElement(chart.ChartSpaceNode()));
                 bool emittedProjection = false;
-                if (nativePlotArea.Exists) {
+                if (nativePlotArea.Exists && snapshot!.Layout.PlotDetails?.ThreeD == null) {
                     foreach (OfficeXmlNode group in nativePlotArea.Elements()) {
-                        string? projection = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSeriesReader.DescribeProjection(group);
+                        string? projection = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSeriesReader.DescribeFlatProjection(group);
                         if (projection == null) continue;
                         bool flattened = group.LocalName.EndsWith("3DChart", StringComparison.Ordinal);
                         AddNativeExportWarning(options,
@@ -156,9 +156,9 @@ namespace OfficeIMO.Word.Pdf {
                  (HasNativeExplicitValueAxisScale(plotArea) || HasMaterialNativeChartAreaShape(chartSpace)))) {
                 return TryCreateSharedNativeWordChartSnapshot(chart, out snapshot, out warning);
             }
-            // The shared reader knows Office's automatic look, so other flat charts use it too. The simple projection below
+            // The shared reader knows Office's automatic look and the view of 3-D charts, so other charts use it too. The simple projection below
             // stays for the ones it cannot read and for a chart area stored inside c:chart.
-            if (flat && openXmlChart.Child(C, "spPr").IsNone) {
+            if (openXmlChart.Child(C, "spPr").IsNone) {
                 int checkpoint = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.Checkpoint;
                 if (TryCreateSharedNativeWordChartSnapshot(chart, out snapshot, out warning)) return true;
                 OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
@@ -224,7 +224,7 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
-            warning = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSeriesReader.DescribeProjection(chartElement);
+            warning = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartSeriesReader.DescribeFlatProjection(chartElement);
             return true;
         }
 

@@ -24,10 +24,12 @@ internal sealed partial class VisioRichTextProjection {
         if (text == null || text.Length > 4096 || text.Length > remainingCharacters
             || text.IndexOfAny(new[] { '\r', '\n', '\t' }) >= 0) return false;
         if (!Finite(position) || position < 0D) return false;
-        double distance = .25D;
+        // By default the text starts where its other lines do, or a quarter of an inch after the bullet.
+        double hanging = TryParagraphNumber(row, "IndFirst", out double first) && first < 0D ? -first : .25D;
+        double distance = hanging;
         if (Cell(row, "TextPosAfterBullet") != null) {
             if (!TryParagraphNumber(row, "TextPosAfterBullet", out distance) || distance < 0D) return false;
-            if (distance == 0D) distance = .25D;
+            if (distance == 0D) distance = hanging;
         }
         distance *= scale;
         if (!Finite(distance) || !Finite(position + distance)) return false;

@@ -38,7 +38,7 @@ public partial class VisioDocument {
         if (!cells.Contains("PinY")) shape.PinYInches = source.PinYInches * scaleY;
         if (!cells.Contains("Angle")) shape.Angle = source.Angle;
         if (string.IsNullOrEmpty(shape.NativeStyleReferences?.LineStyle)) {
-            if (!cells.Contains("LineWeight")) shape.LineWeight = source.LineWeight;
+            if (!cells.Contains("LineWeight")) shape.LoadLineWeight(source.LineWeight, source.IsHairline);
             if (!cells.Contains("LineColor")) shape.LineColor = source.LineColor;
             else if (!cells.Contains("LineColorTrans")) shape.LineColor = VisioNativePaintStyleResolver.InheritTransparency(shape.LineColor, source.LineColor);
             if (!cells.Contains("LinePattern")) shape.LinePattern = source.LinePattern;

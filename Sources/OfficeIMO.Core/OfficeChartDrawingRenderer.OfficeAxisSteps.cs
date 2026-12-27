@@ -43,6 +43,8 @@ public static partial class OfficeChartDrawingRenderer {
                 MaximumVerticalIntervals = FitIntervals(plotHeight / interval)
             }
         };
+        if (layout.SecondaryValueAxis?.Look is { } look && snapshot.Data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary))
+            layout = WithSecondaryAxisSteps(snapshot, layout, IsBarChart(snapshot.ChartType), plotWidth, plotHeight, look.FontSize);
 
         bool scatter = IsScatterChart(snapshot.ChartType);
         if (!scatter && !IsBarChart(snapshot.ChartType)) return layout;
@@ -55,6 +57,20 @@ public static partial class OfficeChartDrawingRenderer {
                 : GetPrimaryValueAxisRange(snapshot, layout, barChart: true, snapshot.Data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary));
             IReadOnlyList<double> ticks = GetValueAxisMajorTicks(range, layout.HorizontalAxisMajorUnit);
             if ((ticks.Count - 1) * GetHorizontalValueAxisLabelWidth(range, ticks, layout, percentDefaults && !scatter, minimumWidth: 0D) <= plotWidth) break;
+        }
+        return layout;
+    }
+
+    private static OfficeChartLayout WithSecondaryAxisSteps(OfficeChartSnapshot snapshot, OfficeChartLayout layout, bool barChart, double plotWidth, double plotHeight, double fontSize) {
+        // Two horizontal value axes leave their labels as much room as the one of a bubble chart.
+        if (barChart) layout = layout with { PlotDetails = layout.PlotDetails! with { MaximumHorizontalIntervals = FitIntervals(plotWidth / (layout.AxisLabelFontSize.ToPoints() * BubbleIntervalFontHeights)) } };
+        // The series of a deleted axis follow the steps of the other one.
+        if (GetOnlyValueAxis(layout) == OfficeChartAxisGroup.Primary) return layout;
+        for (int limit = FitIntervals(barChart ? plotWidth / (fontSize * BubbleIntervalFontHeights) : plotHeight / (fontSize * AxisIntervalFontHeights)); limit >= 2; limit--) {
+            layout = layout with { PlotDetails = layout.PlotDetails! with { MaximumSecondaryIntervals = limit } };
+            if (!barChart) break;
+            SecondaryAxisRenderContext axis = CreateSecondaryAxisRenderContext(snapshot, layout, barChart, showLabels: false);
+            if ((axis.MajorTicks.Count - 1) * GetHorizontalValueAxisLabelWidth(axis.Range, axis.MajorTicks, axis.Layout, axis.UsesPercentDefaults, minimumWidth: 0D) <= plotWidth) break;
         }
         return layout;
     }

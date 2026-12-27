@@ -31,7 +31,7 @@ public static partial class WordPdfConverterExtensions {
             }, new OfficeIMO.Pdf.PdfPanelStyle {
                 Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)), BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
                 SpacingBefore = _style.SpacingBefore ?? global::OfficeIMO.OfficeLength.Zero, SpacingAfter = global::OfficeIMO.OfficeLength.Points((_style.SpacingAfter?.ToPoints()) ?? 0D),
-                KeepTogether = true, KeepTogetherOnlyWhenItFits = true, KeepWithNext = _style.KeepWithNext,
+                KeepTogether = true, KeepTogetherOnlyWhenItFits = true, ClipSpacingAfterAtFrameEnd = true, KeepWithNext = _style.KeepWithNext,
                 AnchoredCanvas = _style.AnchoredCanvas,
                 MinimumContentHeight = _minimumHeight,
                 // Inline objects align with the line's baseline. VML and anchored
@@ -65,7 +65,7 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>
     /// The lines that the pictures, shape groups and inline text boxes of a paragraph stand on, by source node. The text of a line carries
     /// the line's leading, and so does the break that ends it. Only a line of pictures, plain spaces and tabs has nothing
-    /// to carry it. Before Word 2013 the paragraph mark stands on that line as well, so its text line already makes room
+    /// to carry it, and since Word 2013 a line whose picture has a larger font than its text. Before Word 2013 the paragraph mark stands on that line as well, so its text line already makes room
     /// for a picture that is lower.
     /// </summary>
     private static Dictionary<OfficeXmlNode, NativeInlineObjectLine> MeasureNativePictureLines(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs,
@@ -73,9 +73,26 @@ public static partial class WordPdfConverterExtensions {
         var lines = new Dictionary<OfficeXmlNode, NativeInlineObjectLine>();
         var pictures = new List<OfficeXmlNode>();
         NativeInlineObjectLine line = default;
-        bool hasText = false, modern = UsesModernNativeWordLayout(paragraph._document);
+        var texts = new List<WordParagraph>();
+        bool modern = UsesModernNativeWordLayout(paragraph._document);
         foreach (WordParagraph run in runs) {
             if (IsNativeHiddenTextRun(run, paragraph)) continue;
+            List<OfficeXmlNode> children = run.EffectiveRunContentNodes().Where(child => !child.IsW("rPr")).ToList();
+            int start = 0;
+            // What follows a positional tab to the left margin stands on the next line, what is before it in the run does not.
+            for (int index = 0; index < children.Count; index++) {
+                if (!children[index].IsW("ptab") || children[index].WAttr("alignment") != "left" || children[index].WAttr("relativeTo") != "margin") continue;
+                if (index > start) AddContent(CreateNativeRunContentView(run, children.GetRange(start, index - start)));
+                EndLine();
+                start = index + 1;
+            }
+            if (start == 0) AddContent(run);
+            else if (start < children.Count) AddContent(CreateNativeRunContentView(run, children.GetRange(start, children.Count - start)));
+        }
+        EndLine();
+        return lines;
+
+        void AddContent(WordParagraph run) {
             int count = pictures.Count;
             pictures.AddRange(run.EnumerateImages().Select(image => image.OccurrenceNode()));
             pictures.AddRange(EnumerateNativeInlineGroups(run));
@@ -90,19 +107,17 @@ public static partial class WordPdfConverterExtensions {
             string text = boxes.Count == 0 ? run.Text : string.Concat(run.EffectiveRunContentNodes().Where(child => !child.IsW("rPr"))
                 .Select(child => CreateNativeRunContentView(run, new[] { child })).Where(view => !view.GetTextBoxes().Any()).Select(view => view.Text));
             foreach (char character in text) {
-                if (character is not (' ' or '\t')) hasText = true;
+                if (character is not (' ' or '\t') && (texts.Count == 0 || !ReferenceEquals(texts[texts.Count - 1], run))) texts.Add(run);
                 if (character is '\n' or '\u2028') EndLine();
             }
         }
-        EndLine();
-        return lines;
 
         void EndLine() {
-            if (!hasText)
+            if (texts.Count == 0 || modern && pictures.Count > 0 && texts.All(text => MeasureNativeInlineObjectLine(text, paragraph, defaults, fontMap, table).Height < line.Height - 0.01D))
                 foreach (OfficeXmlNode picture in pictures) lines[picture] = modern ? line : line with { Height = 0D };
             pictures.Clear();
             line = default;
-            hasText = false;
+            texts.Clear();
         }
     }
 

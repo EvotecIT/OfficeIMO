@@ -71,7 +71,7 @@ public sealed partial class OdgShape {
         string id = (start ? StartShapeId : EndShapeId)!;
         XElement target = PageElement!.Descendants().First(element =>
             (string?)element.Attribute(XNamespace.Xml + "id") == id || (string?)element.Attribute(OdfNamespaces.Draw + "id") == id);
-        OdgShape shape = additions.Keys.FirstOrDefault(candidate => ReferenceEquals(candidate.Element, target)) ?? new OdgShape((OdgDocument)Document, target);
+        OdgShape shape = additions.Keys.FirstOrDefault(candidate => ReferenceEquals(candidate.Element, target)) ?? new OdgShape(Document, target);
         if (shape.ElementName is not ("rect" or "ellipse" or "circle" or "frame") ||
             ((string?)target.Attribute(OdfNamespaces.Draw + "kind") is string kind && kind != "full") ||
             target.Attribute(OdfNamespaces.Svg + "width") == null || target.Attribute(OdfNamespaces.Svg + "height") == null ||

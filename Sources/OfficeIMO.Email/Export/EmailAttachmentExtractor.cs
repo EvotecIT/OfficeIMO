@@ -99,6 +99,11 @@ internal static class EmailAttachmentExtractor {
                                     if (remainingDepth < 0 && attachment.EmbeddedDocument!.Attachments.Count > 0)
                                         throw EmailLimit.Exceeded(nameof(effective.MaxNestedMessageDepth), depth + 1, effective.MaxNestedMessageDepth);
                                     remainingDepth = Math.Max(0, remainingDepth);
+                                    EmailSaveOptions MessageOptions(long limit) {
+                                        var options = new EmailSaveOptions { PreserveRawSource = true, MaxNestedMessageDepth = remainingDepth, MaxOutputBytes = limit };
+                                        if (effective.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
+                                        return options;
+                                    }
                                     int stagingLimit = effective.MaxAttachments - visitedAttachments;
                                     ReserveEmbeddedVisits(attachment.EmbeddedDocument!, depth + 1, effective.MaxNestedMessageDepth, () => {
                                         cancellationToken.ThrowIfCancellationRequested();
@@ -106,9 +111,7 @@ internal static class EmailAttachmentExtractor {
                                             throw EmailLimit.Exceeded(nameof(effective.MaxAttachments), visitedAttachments + 1, effective.MaxAttachments);
                                         visitedAttachments++;
                                     });
-                                    var preflightWriter = new EmailDocumentWriter(new EmailSaveOptions {
-                                        PreserveRawSource = true, MaxNestedMessageDepth = remainingDepth, MaxOutputBytes = maximum
-                                    });
+                                    var preflightWriter = new EmailDocumentWriter(MessageOptions(maximum));
                                     EmailConversionReport conversion = preflightWriter.AnalyzeConversion(attachment.EmbeddedDocument!);
                                     if (!conversion.CanWrite) {
                                         itemDiagnostics.AddRange(conversion.NativeDiagnostics);
@@ -119,9 +122,7 @@ internal static class EmailAttachmentExtractor {
                                     using var scope = staging.EnterScope();
                                     long outputMaximum = Math.Min(effective.MaxAttachmentBytes, effective.MaxOutputBytes - consumed);
                                     if (outputMaximum <= 0) throw EmailLimit.Exceeded(nameof(effective.MaxOutputBytes), consumed + 1, effective.MaxOutputBytes);
-                                    var writer = new EmailDocumentWriter(new EmailSaveOptions {
-                                        PreserveRawSource = true, MaxNestedMessageDepth = remainingDepth, MaxOutputBytes = outputMaximum
-                                    });
+                                    var writer = new EmailDocumentWriter(MessageOptions(outputMaximum));
                                     using var observed = new EmailExtractionWriteStream(output, cancellationToken, count => {
                                         consumed += count; written += count;
                                     }, hash);

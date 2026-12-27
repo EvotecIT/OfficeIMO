@@ -423,8 +423,8 @@ Names, addresses and subjects of the original are added as text on one line, wit
   apply to the forward.
 - The content is shared with the original, so save the forward before you dispose the original.
 - An attached message that was read from EML and not changed keeps its original bytes, so its signatures stay valid. One that
-  was edited, has a Bcc field or comes from an Outlook file is written again. A signed message cannot be written again without
-  breaking the signature, so `Save` then throws unless you set `EmailSaveOptions.SignatureMutationPolicy`.
+  was edited, has a Bcc field or comes from an Outlook file is written again. Its DKIM and ARC signatures are then removed with
+  a warning. An S/MIME or PGP message cannot be written again without breaking its signature, so `Save` refuses it.
 - A mail part cannot carry some messages unchanged, for example one with LF line endings. A signed one is then attached as a
   plain `.eml` file with its original bytes, and any other is written again.
 - `Save` refuses an attached message whose `Content` you changed after `Forward`, because it no longer matches its
@@ -725,12 +725,12 @@ and Resource. `EMAIL_NATIVE_ADDRESS_UNRESOLVED_FOR_EML` stops the write when an 
 lacks a resolved SMTP mailbox. Use the resolved address or choose a native output format to retain it.
 
 Outlook formats have no place where a DKIM, DomainKey, or ARC signature stays valid, so saving as MSG, OFT or TNEF only
-reports it as information. Regenerating EML with these signatures is blocked by default because serialization can
-invalidate them. Set
-`SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures`
-to remove the signature chain from the output, or `PreserveSignatureMarkup` to retain it with an invalidation warning.
-The enum is in the `OfficeIMO` namespace. Neither option verifies signatures or overrides the separate S/MIME loss
-policy. Unchanged raw-source output preserves the original bytes and headers. Regenerated output omits retained
+reports it as information. In EML, EMLX, mbox and every mail store export, a signature that no longer matches is removed with a
+warning, unless you chose `LossPolicy = OfficeLossPolicy.Fail` or a `SignatureMutationPolicy` yourself. A chosen `Fail` refuses
+the message. `SignatureMutationPolicy` counts under every loss policy: `BlockSave` refuses, `RemoveInvalidatedSignatures`
+removes, and `PreserveSignatureMarkup` keeps the signature with a warning. The enum is in the `OfficeIMO` namespace. No setting
+verifies signatures or overrides the separate S/MIME and PGP loss policy. `ToBytes` returns no report, so read the warnings with
+`OnReport` or use `Save`. Unchanged raw-source output preserves the original bytes and headers. Regenerated output omits retained
 `Content-Length`, `Content-MD5`, `Content-Digest`, `Repr-Digest`, and `Digest` headers and reports their removal.
 These policies also cover embedded messages and do not mutate the input model's header collection.
 
@@ -1501,8 +1501,8 @@ the file time, which `EMAIL_STORE_MAILDIR_RECEIVED_TIME_FROM_DATE` lists when th
 file is from 1970, which OfficeIMO reads as no time. When a directory comes from another program, a `Received` header
 in the message goes first, then the file time, but never later than the delivery time in the file name. By default the
 conversion commits what the destination can hold and lists every loss in the report. With `OfficeLossPolicy.Fail`, any loss discards the staged output and throws
-`OfficeConversionException` with that report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
-invalid.
+`OfficeConversionException` with that report. A store that has the original messages gets them copied. From other stores messages are
+written again, so their DKIM and ARC signatures are removed and reported rather than left invalid.
 
 Directories keep the folder names, except for characters that Windows, macOS or Linux does not allow, reserved device
 names, dots and spaces at the ends, and names over 80 characters. `EMAIL_STORE_EXPORT_FOLDER_RENAMED` lists each folder

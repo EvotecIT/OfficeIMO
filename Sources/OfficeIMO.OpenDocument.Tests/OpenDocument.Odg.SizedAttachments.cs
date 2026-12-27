@@ -63,7 +63,7 @@ public sealed class OpenDocumentOdgSizedAttachmentTests {
     }
 
     [Fact]
-    public void SavedRouteThatNoLongerMatchesSizedAttachmentsReportsLossInsteadOfSilentlyDetaching() {
+    public void SavedRouteThatNoLongerMatchesSizedAttachmentsIsDrawnAndReported() {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var target = page.Shapes.AddTextBox(Rect(20, 30, 120, 48), "", "Target");
         target.AutoGrowHeight = false; target.AutoGrowWidth = false;
@@ -72,9 +72,8 @@ public sealed class OpenDocumentOdgSizedAttachmentTests {
         connector.AttachStart(target.AddGluePoint(OdgGluePointAlignment.Right));
         connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(140, 54), OfficePathCommand.LineTo(300, 42) });
         string[] before = XmlState(document); var result = page.ProjectDrawing();
-        Assert.Contains(result.Report.Mappings, m => m.Status == OdfConversionMappingStatus.Skipped &&
-            m.Feature == "shape:" + connector.Name);
-        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
+        Assert.Contains(result.Report.Mappings, m => m.Status == OdfConversionMappingStatus.Approximated &&
+            m.Feature == "shape:" + connector.Name + ":route");
         Assert.Equal(before, XmlState(document));
     }
 

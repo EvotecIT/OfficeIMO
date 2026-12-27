@@ -4,9 +4,9 @@ namespace OfficeIMO.OpenDocument;
 
 /// <summary>An editable drawing-page, master or group collection. Unknown drawing elements remain visible and preserved.</summary>
 public sealed partial class OdgShapes : IReadOnlyList<OdgShape> {
-    private readonly OdgDocument _document;
+    private readonly OdfDocument _document;
     private readonly XElement _parent;
-    internal OdgShapes(OdgDocument document, XElement parent) { _document = document; _parent = parent; }
+    internal OdgShapes(OdfDocument document, XElement parent) { _document = document; _parent = parent; }
     private string PartPath => _document.GetPartPath(_parent);
     private XElement? DrawingContext => _parent.AncestorsAndSelf().FirstOrDefault(element =>
         element.Name == OdfNamespaces.Draw + "page" || element.Name == OdfNamespaces.Style + "master-page");
