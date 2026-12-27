@@ -269,7 +269,8 @@ public static partial class OfficeSvgDrawingReader {
         double viewY,
         ICollection<SvgTextRun> runs,
         ref SvgTextCursor cursor,
-        ref int unsupported) {
+        ref int unsupported,
+        double trailingSpace = 0D) {
         double fontSize = Math.Max(0.1D, style.FontSize);
         double letterSpacing = style.LetterSpacing.Value, wordSpacing = style.WordSpacing.Value;
         if (positioning?.RequiresPerCharacterRuns != true && letterSpacing == 0D && wordSpacing != 0D && text.IndexOf(' ') >= 0) {
@@ -280,8 +281,9 @@ public static partial class OfficeSvgDrawingReader {
             double rotation = positioning?.Apply(ref cursor, viewX, viewY) ?? 0D;
             double width = MeasureSvgText(text, fontSize, style, fonts, out IOfficeFontProgram? fontProgram, references.CancellationToken);
             double baseline = ResolveTextBaseline(cursor.Baseline, fontSize, style.AlignmentBaseline ?? style.DominantBaseline) - baselineShift;
-            runs.Add(new SvgTextRun(text, cursor.X, baseline, width, fontSize, cursor.Chunk, style.TextAnchor, style, transform, fontProgram, rotation));
-            cursor.X += width;
+            runs.Add(new SvgTextRun(text, cursor.X, baseline, width, fontSize, cursor.Chunk, style.TextAnchor, style, transform, fontProgram, rotation,
+                inlineAdvance: width + trailingSpace));
+            cursor.X += width + trailingSpace;
             cursor.HasText = true;
             positioning?.Advance(OfficeTextElements.Split(text).Count);
             return;
