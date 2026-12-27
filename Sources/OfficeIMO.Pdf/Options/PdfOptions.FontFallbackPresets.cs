@@ -205,6 +205,9 @@ public sealed partial class PdfCreateOptions {
         AddShapedScriptFallbacks(runs, existing, reservedFontSlots, CancellationToken.None);
     }
 
+    /// <summary>Whether the caller chose a fallback font, alone or beside those of the preset.</summary>
+    internal bool HasCallerFallbackFont => _embeddedFontFallbacks != null && HasCallerFallback(_embeddedFontFallbacks.Candidates);
+
     // Fallback fonts the caller chose keep their place, alone or beside the preset's.
     private bool HasCallerFallback(IReadOnlyList<PdfEmbeddedFontFallbackCandidate> candidates) =>
         candidates.Any(candidate => _presetRunFonts?.Contains(candidate.FontName) != true);
