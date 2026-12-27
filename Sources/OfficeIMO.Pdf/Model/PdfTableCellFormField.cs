@@ -62,7 +62,10 @@ public sealed class PdfTableCellFormField {
     /// <summary>Available choice options. Empty for text fields.</summary>
     public System.Collections.Generic.IReadOnlyList<string> Options { get; }
 
-    /// <summary>Preferred visual width. Rendering clamps this to the available cell width.</summary>
+    /// <summary>Whether the field was created without a width.</summary>
+    internal bool FillsCell { get; private set; }
+
+    /// <summary>Preferred visual width, limited to the width of the cell. A field created without one asks for 120 points and then fills its cell.</summary>
     public OfficeLength Width { get; }
 
     /// <summary>Visual height.</summary>
@@ -77,16 +80,16 @@ public sealed class PdfTableCellFormField {
     /// <summary>Visual style for the generated field appearance stream.</summary>
     public PdfFormFieldStyle Style => _style.Clone();
 
-    /// <summary>Creates a table-cell text field.</summary>
+    /// <summary>Creates a table-cell text field. Without a width, the field fills its cell.</summary>
     public static PdfTableCellFormField TextField(string name, string? value = null, OfficeLength? width = null, OfficeLength? height = null, OfficeLength? fontSize = null, PdfFormFieldStyle? style = null) =>
-        new PdfTableCellFormField(PdfTableCellFormFieldKind.Text, name, (width ?? OfficeLength.Points(120)).ToPoints(), (height ?? OfficeLength.Points(18)).ToPoints(), (fontSize ?? OfficeLength.Points(10)).ToPoints(), value, null, isComboBox: false, style);
+        new PdfTableCellFormField(PdfTableCellFormFieldKind.Text, name, (width ?? OfficeLength.Points(120)).ToPoints(), (height ?? OfficeLength.Points(18)).ToPoints(), (fontSize ?? OfficeLength.Points(10)).ToPoints(), value, null, isComboBox: false, style) { FillsCell = !width.HasValue };
 
-    /// <summary>Creates a table-cell scalar choice field.</summary>
+    /// <summary>Creates a table-cell scalar choice field. Without a width, the field fills its cell.</summary>
     public static PdfTableCellFormField ChoiceField(string name, System.Collections.Generic.IEnumerable<string> options, string? value = null, global::OfficeIMO.OfficeLength? width = null, global::OfficeIMO.OfficeLength? height = null, global::OfficeIMO.OfficeLength? fontSize = null, bool isComboBox = true, PdfFormFieldStyle? style = null) =>
-        new PdfTableCellFormField(PdfTableCellFormFieldKind.Choice, name, (width?.ToPoints() ?? 120), (height?.ToPoints() ?? 18), (fontSize?.ToPoints() ?? 10), value, options, isComboBox, style);
+        new PdfTableCellFormField(PdfTableCellFormFieldKind.Choice, name, (width?.ToPoints() ?? 120), (height?.ToPoints() ?? 18), (fontSize?.ToPoints() ?? 10), value, options, isComboBox, style) { FillsCell = !width.HasValue };
 
     internal PdfTableCellFormField Clone() =>
-        new PdfTableCellFormField(Kind, Name, Width.ToPoints(), Height.ToPoints(), FontSize.ToPoints(), Value, Options, IsComboBox, _style);
+        new PdfTableCellFormField(Kind, Name, Width.ToPoints(), Height.ToPoints(), FontSize.ToPoints(), Value, Options, IsComboBox, _style) { FillsCell = FillsCell };
 
     private static System.Collections.Generic.List<string> NormalizeOptions(System.Collections.Generic.IEnumerable<string>? options) {
         Guard.NotNull(options, nameof(options));
