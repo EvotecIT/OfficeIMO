@@ -191,6 +191,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(6, 2).Formula("SUM(B3)");
             sheet.Cell(7, 2).Formula("B4");
             sheet.Cell(8, 2).Formula("SUMIF(A3,\"P*\",B3)");
+            sheet.Cell(9, 2).Formula("AGGREGATE(9,6,B3)");
+            sheet.PageSetup.PrintArea = "A1:B3";
             document.SetNamedRange("LineAmounts", "'Orders'!$B$3:$C$3", save: false);
 
             sheet.ApplyTemplateRows(2, new[] {
@@ -215,6 +217,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("SUBTOTAL(9,B10:B12)", cell("Orders", "B13").CellFormula!.Text);
                 Assert.Equal("SUM(B3:B4,B7,B10:B12)", cell("Orders", "B15").CellFormula!.Text);
                 Assert.Equal("SUMIF(A3:A12,\"P*\",B3:B12)", cell("Orders", "B17").CellFormula!.Text);
+                Assert.Equal("_xlfn.AGGREGATE(9,6,B3:B4,B7,B10:B12)", cell("Orders", "B18").CellFormula!.Text);
+                Assert.EndsWith("$A$1:$B$12", workbook.Workbook!.DefinedNames!.Elements<DefinedName>().Single(name => name.Name == "_xlnm.Print_Area").Text);
                 Assert.Equal("'Orders'!$B$3:$C$4,'Orders'!$B$7:$C$7,'Orders'!$B$10:$C$12",
                     workbook.Workbook!.DefinedNames!.Elements<DefinedName>().Single(name => name.Name == "LineAmounts").Text);
                 Assert.Equal(new[] { "A2:B2", "A6:B6", "A9:B9" },
@@ -257,10 +261,13 @@ namespace OfficeIMO.Tests {
         [InlineData("SUM(B2)", 300)]
         [InlineData("SUMPRODUCT(B2,C2)", 2)]
         [InlineData("SUM(B2:B2*C2:C2)", 2)]
-        public void Test_ExcelTemplate_RejectsFormulasThatCannotCoverTheBlocksBeforeChangingTheSheet(string formula, int items) {
+        [InlineData("_xlfn.AGGREGATE(14,6,B2,1)", 2)]
+        [InlineData("B2*2", 2, true)]
+        public void Test_ExcelTemplate_RejectsFormulasThatCannotCoverTheBlocksBeforeChangingTheSheet(string formula, int items, bool withChart = false) {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = AddAmountTemplate(document);
             sheet.Cell(4, 2).Formula(formula);
+            if (withChart) sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new ExcelChartOptions { Row = 6, Column = 4, HasHeaders = true });
 
             Assert.Throws<InvalidOperationException>(() => sheet.ApplyTemplateRows(2,
                 TemplateAmounts(Enumerable.Range(1, items).ToArray()), new ExcelTemplateOptions { RowsPerItem = 2 }));

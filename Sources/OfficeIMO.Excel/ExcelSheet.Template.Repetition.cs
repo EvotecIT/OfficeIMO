@@ -41,6 +41,10 @@ namespace OfficeIMO.Excel {
             internal int End => _itemStarts[ItemCount] - 1;
             internal bool Grows => End > LastRow;
 
+            /// <summary>Whether the copies have their rows. Until then, references still count in rows of the template.</summary>
+            internal bool Inserted { get; set; }
+            internal int LastBlockRow => Inserted ? End : LastRow;
+
             internal int GroupOf(int templateRow) {
                 for (int group = 0; group < _groups.Count; group++) {
                     if (templateRow >= _groups[group].FirstRow && templateRow <= _groups[group].LastRow) return group;
@@ -64,10 +68,11 @@ namespace OfficeIMO.Excel {
                 return row;
             }
 
-            internal bool Contains(int row) => row >= FirstRow && row <= FirstItemEnd;
+            internal bool Contains(int row) => row >= FirstRow && row <= (Inserted ? FirstItemEnd : LastRow);
 
             /// <summary>The template row that a row of the first item was copied from.</summary>
             internal int TemplateRowAt(int row) {
+                if (!Inserted) return row;
                 for (int templateRow = LastRow; templateRow >= FirstRow; templateRow--) {
                     int first = Row(0, templateRow);
                     if (row < first) continue;

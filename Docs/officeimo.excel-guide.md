@@ -2520,12 +2520,17 @@ document["Orders"].ApplyTemplateRows(2, new[] {
 - Ranges that end on the repeated rows cover all copies, in formulas of any
   sheet, defined names, charts, conditional formats, validations and print
   areas. So does a single cell where the function reads a range, as in `SUM(B2)`.
-- In a block of several rows, functions such as `SUM` get a list of the
-  repeated cells. `SUMIF`, `COUNTIF`, `VLOOKUP` and similar functions read all
-  rows of the blocks, headings and totals included. A formula that can take
-  neither, such as `SUMPRODUCT` over one row of the block, throws before the
-  sheet changes.
-- Other references to one cell, such as `B2*2` or `=B2`, keep the first copy.
+- When a reference covers only some rows of a block, functions such as `SUM`
+  and defined names get a list of the repeated cells. `SUMIF`, `COUNTIF`,
+  `VLOOKUP` and similar functions, print areas and filters cover everything
+  from the first to the last copy, headings and totals included.
+- Whatever takes a single range, such as `SUMPRODUCT`, `AGGREGATE` with
+  function 14 to 19, chart data, sparklines and pivot sources, has to cover all
+  rows of a block. With only some of them, `ApplyTemplateRows` throws before it
+  changes the sheet.
+- These keep the first copy: other references to one cell, such as `B2*2` or
+  `=B2`, names for one cell, series names, chart titles, and chart data that
+  runs along a row.
 - Formulas in the repeated rows use the cells of their own copy.
 - Without items, one copy of the rows stays with its marker cells empty, so
   totals give 0. A list without entries does the same inside its block.

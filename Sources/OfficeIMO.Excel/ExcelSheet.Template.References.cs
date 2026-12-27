@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
@@ -12,7 +13,10 @@ namespace OfficeIMO.Excel {
         /// <summary>Excel allows 255 arguments in a function; one is left for the function number of SUBTOTAL.</summary>
         private const int MaximumTemplateReferenceAreas = 254;
 
-        /// <summary>Extends the references outside the repeated rows, in every sheet and part that can refer to them.</summary>
+        /// <summary>
+        /// Extends the references outside the repeated rows, in every sheet and part that can refer to them. Before the rows
+        /// are inserted, this changes nothing and only rejects references that cannot cover all copies.
+        /// </summary>
         private void ExtendReferencesToRepeatedRows(TemplateRepetition rows) {
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
             ExcelPartRef mutatedPart = ExcelPartRef.WorksheetForMetadata(this);
@@ -22,7 +26,7 @@ namespace OfficeIMO.Excel {
                 ExcelSheet owner = ownSheet ? this : _excelDocument.GetWorksheetForPart(part);
                 bool changed = false;
                 foreach (ExcelGridRow row in owner.GetOrCreateSheetData().Rows) {
-                    if (ownSheet && row.RowIndex is uint index && index >= rows.FirstRow && index <= rows.End) continue;
+                    if (ownSheet && row.RowIndex is uint index && index >= rows.FirstRow && index <= rows.LastBlockRow) continue;
                     foreach (ExcelGridCell cell in row.MarkupCells) {
                         if (cell.CellFormula is not { Text: { Length: > 0 } text } formula) continue;
                         string updated = ExtendFormula(text, rows, ownSheet);
@@ -60,43 +64,27 @@ namespace OfficeIMO.Excel {
             ExtendWorksheetAreas(rows);
         }
 
-        /// <summary>Rejects a block that no formula could total, before any row is inserted.</summary>
+        /// <summary>Rejects references that would lose copies, before any row is inserted.</summary>
         private void ValidateTemplateReferenceAreas(TemplateRepetition rows) {
-            // References to a whole block stay one range; only a part of it becomes a list.
+            // References to a whole block stay one range; only a part of it becomes several areas.
             if (rows.RowCount == 1) return;
-            var firstItem = new TemplateRepetition(rows.FirstRow, rows.RowCount, Array.Empty<TemplateRowGroup>(), new[] { Array.Empty<int>() });
-            ExcelPartRef mutatedPart = ExcelPartRef.WorksheetForMetadata(this);
-            foreach (ExcelSheet owner in ReadStructuralWorksheetOwners()) {
-                bool ownSheet = ExcelPartRef.WorksheetForMetadata(owner) == mutatedPart;
-                foreach (ExcelGridRow row in owner.GetOrCreateSheetData().Rows) {
-                    bool repeated = ownSheet && row.RowIndex is uint index && index >= rows.FirstRow && index <= rows.LastRow;
-                    if (repeated && rows.GroupOf((int)row.RowIndex!.Value) >= 0) continue;
-                    foreach (ExcelGridCell cell in row.MarkupCells) {
-                        if (cell.CellFormula is not { Text: { Length: > 0 } text }) continue;
-                        RewriteTemplateReferences(text, (match, use) => {
-                            if ((use != TemplateReferenceUse.Value || match.Reference.Kind != ExcelReferenceKind.Cell)
-                                && TryReadTemplateRows(match, firstItem, ownSheet, out int low, out int high)) {
-                                low = Math.Max(low, rows.FirstRow);
-                                int areas = repeated
-                                    ? Enumerable.Range(0, rows.ItemCount).Max(item => rows.ItemAreas(item, low, high).Count)
-                                    : rows.Areas(low, high).Count;
-                                ValidateTemplateAreaCount(areas, use, match);
-                            }
-                            return match.Text;
-                        });
-                    }
+            ExtendReferencesToRepeatedRows(rows);
+            for (int templateRow = rows.FirstRow; templateRow <= rows.LastRow; templateRow++) {
+                foreach (ExcelGridCell cell in GetOrCreateSheetData().FindRow(templateRow)?.Cells() ?? Array.Empty<ExcelGridCell>()) {
+                    if (cell.CellFormula is not { Text: { Length: > 0 } text }) continue;
+                    for (int item = 0; item < rows.ItemCount; item++) RewriteRepeatedFormula(text, rows, item, templateRow, line: 0);
                 }
             }
         }
 
-        private static void ValidateTemplateAreaCount(int count, TemplateReferenceUse use, ExcelFormulaReferenceCandidate match) {
+        private static void ValidateTemplateAreaCount(int count, TemplateReferenceUse use, string reference) {
             if (count > 1 && use is (TemplateReferenceUse.Value or TemplateReferenceUse.Range)) {
                 throw new InvalidOperationException(
-                    $"A formula takes '{match.Text}' from {count} separate areas of the repeated rows, where Excel accepts one range. Refer to all rows of the block, or calculate the value in the block and total it with SUM.");
+                    $"'{reference}' covers {count} separate areas of the repeated rows, where its formula, chart or pivot table accepts one range. Refer to all rows of the block, or calculate the value in the block and total it with SUM.");
             }
             if (count > MaximumTemplateReferenceAreas && use == TemplateReferenceUse.List) {
                 throw new InvalidOperationException(
-                    $"A formula takes '{match.Text}' from each of {count} repeated blocks, more than Excel accepts. Use SUBTOTAL in the block and SUBTOTAL over all of its rows for the total.");
+                    $"A formula takes '{reference}' from each of {count} repeated blocks, more than Excel accepts. Use SUBTOTAL in the block and SUBTOTAL over all of its rows for the total.");
             }
         }
 
@@ -111,7 +99,7 @@ namespace OfficeIMO.Excel {
         private string ExtendReference(ExcelFormulaReferenceCandidate match, TemplateRepetition rows, bool ownSheet, TemplateReferenceUse use) {
             if (match.Reference.Kind == ExcelReferenceKind.Cell && use == TemplateReferenceUse.Value) return match.Text;
             if (!TryReadTemplateRows(match, rows, ownSheet, out int low, out int high)) return match.Text;
-            return FormatTemplateAreas(match, ExtendAreas(rows, low, high), use);
+            return FormatTemplateAreas(match, rows, ExtendAreas(rows, low, high), use);
         }
 
         /// <summary>Reads the rows of a reference that ends on the first copy of the repeated rows.</summary>
@@ -132,9 +120,12 @@ namespace OfficeIMO.Excel {
             return areas;
         }
 
-        private static string FormatTemplateAreas(ExcelFormulaReferenceCandidate match, List<(int First, int Last)> areas, TemplateReferenceUse use) {
-            if (areas.Count > 1 && use == TemplateReferenceUse.Lookup) return FormatTemplateArea(match, (areas[0].First, areas[areas.Count - 1].Last));
-            if (areas.Count == 1 || areas.Count > MaximumTemplateReferenceAreas || use != TemplateReferenceUse.List) return FormatTemplateArea(match, areas[0]);
+        private static string FormatTemplateAreas(ExcelFormulaReferenceCandidate match, TemplateRepetition rows, List<(int First, int Last)> areas, TemplateReferenceUse use) {
+            if (!rows.Inserted) {
+                ValidateTemplateAreaCount(areas.Count, use, match.Text);
+                return match.Text;
+            }
+            if (use == TemplateReferenceUse.Lookup) return FormatTemplateArea(match, (areas[0].First, areas[areas.Count - 1].Last));
             return string.Join(",", areas.Select(area => FormatTemplateArea(match, area)));
         }
 
@@ -188,7 +179,7 @@ namespace OfficeIMO.Excel {
                     }
                     bool readsOwnLine = ownGroup >= 0 && (rows.GroupOf(lowTemplate) == ownGroup || rows.GroupOf(highTemplate) == ownGroup);
                     if (!startsBefore && low.RowAbsolute == high.RowAbsolute && (fixedRows || !readsOwnLine)) {
-                        return FormatTemplateAreas(match, rows.ItemAreas(item, lowTemplate, highTemplate), use);
+                        return FormatTemplateAreas(match, rows, rows.ItemAreas(item, lowTemplate, highTemplate), use);
                     }
                 }
 
@@ -236,7 +227,7 @@ namespace OfficeIMO.Excel {
         private string RewriteTemplateReferences(string formula, Func<ExcelFormulaReferenceCandidate, TemplateReferenceUse, string> rewrite) {
             if (string.IsNullOrEmpty(formula)) return formula;
             var output = new StringBuilder(formula.Length);
-            var calls = new Stack<(string? Function, int Argument)>();
+            var calls = new Stack<(string? Function, int Argument, int Start)>();
             string? function = null;
             char previous = '\0';
             int position = 0;
@@ -248,7 +239,7 @@ namespace OfficeIMO.Excel {
                     bool isArgument = !isFunction && calls.Count > 0 && previous is ('(' or ',')
                         && NextCharacter(formula, position + text.Length) is (',' or ')');
                     TemplateReferenceUse use = isArgument
-                        ? ReadArgumentUse(calls.Peek().Function, calls.Peek().Argument, match.Reference.Kind == ExcelReferenceKind.Cell)
+                        ? ReadArgumentUse(formula, calls.Peek(), match.Reference.Kind == ExcelReferenceKind.Cell)
                         : TemplateReferenceUse.Value;
                     output.Append(isFunction ? text : rewrite(match, use));
                     function = isFunction ? text : null;
@@ -270,15 +261,16 @@ namespace OfficeIMO.Excel {
             return output.ToString();
 
             void ReadCalls(string text) {
-                foreach (char character in text) {
+                for (int index = 0; index < text.Length; index++) {
+                    char character = text[index];
                     if (char.IsWhiteSpace(character)) continue;
                     if (character is '(' or '{') {
-                        calls.Push((character == '(' ? function : null, 0));
+                        calls.Push((character == '(' ? function : null, 0, position + index + 1));
                     } else if (character is ')' or '}') {
                         if (calls.Count > 0) calls.Pop();
                     } else if (character == ',' && calls.Count > 0) {
-                        (string? name, int argument) = calls.Pop();
-                        calls.Push((name, argument + 1));
+                        (string? name, int argument, int start) = calls.Pop();
+                        calls.Push((name, argument + 1, start));
                     }
                     function = null;
                     previous = character;
@@ -291,7 +283,8 @@ namespace OfficeIMO.Excel {
             return index < text.Length ? text[index] : '\0';
         }
 
-        private static TemplateReferenceUse ReadArgumentUse(string? function, int argument, bool isCell) {
+        private static TemplateReferenceUse ReadArgumentUse(string formula, (string? Function, int Argument, int Start) call, bool isCell) {
+            (string? function, int argument, int start) = call;
             if (function == null) return TemplateReferenceUse.Value;
             string name = function.ToUpperInvariant();
             if (name.StartsWith("_XLFN.", StringComparison.Ordinal)) name = name.Substring(6);
@@ -302,7 +295,12 @@ namespace OfficeIMO.Excel {
                 case "OFFSET": case "CELL": case "AREAS": case "ISREF": case "GETPIVOTDATA": case "PHONETIC":
                     return TemplateReferenceUse.Value;
                 case "AGGREGATE":
-                    return argument >= 2 ? TemplateReferenceUse.List : TemplateReferenceUse.Value;
+                    if (argument < 2) return TemplateReferenceUse.Value;
+                    // Functions 1 to 13 take any number of ranges; 14 to 19, such as LARGE, take one range and a position in it.
+                    int end = formula.IndexOf(',', start);
+                    if (int.TryParse(formula.Substring(start, end - start).Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int number)
+                        && number is >= 1 and <= 13) return TemplateReferenceUse.List;
+                    return argument == 2 ? TemplateReferenceUse.Range : TemplateReferenceUse.Value;
             }
             if (!ReducesRange(name, argument)) return TemplateReferenceUse.Value;
             switch (name) {
@@ -369,9 +367,9 @@ namespace OfficeIMO.Excel {
                 bool ownSheet = sheetIndex >= 0 && name.UInt32Attribute("localSheetId") == (uint)sheetIndex;
                 bool isPrintArea = string.Equals(name.Attribute("name"), "_xlnm.Print_Area", StringComparison.OrdinalIgnoreCase);
                 changed |= RewriteTemplateReferenceText(name, text => RewriteTemplateReferences(text, (match, use) =>
-                    // A name can stand for several areas; as a print area, each would get its own page.
-                    ExtendReference(match, rows, ownSheet, !isPrintArea && match.Text.Length == text.Length && match.Reference.Kind != ExcelReferenceKind.Cell
-                        ? TemplateReferenceUse.List : use)));
+                    // A name can stand for several areas. As a print area, each would get its own page, so that one spans all copies.
+                    ExtendReference(match, rows, ownSheet, isPrintArea ? TemplateReferenceUse.Lookup
+                        : match.Text.Length == text.Length && match.Reference.Kind != ExcelReferenceKind.Cell ? TemplateReferenceUse.List : use)));
             }
             if (changed) workbook.SaveRoot();
         }
@@ -386,7 +384,7 @@ namespace OfficeIMO.Excel {
                 if (source?.Reference is not string reference
                     || !string.IsNullOrWhiteSpace(source.Id)
                     || !string.Equals(source.Sheet, Name, StringComparison.OrdinalIgnoreCase)) continue;
-                string updated = ExtendReferenceList(reference, rows, allowList: false);
+                string updated = ExtendReferenceList(reference, rows, TemplateReferenceUse.Range);
                 if (string.Equals(reference, updated, StringComparison.Ordinal)) continue;
                 source.Reference = updated;
                 InvalidatePivotCacheAfterStructuralEdit(cachePart, recordCount: null);
@@ -398,11 +396,12 @@ namespace OfficeIMO.Excel {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             OfficeXmlNode worksheet = WorksheetMetadataRoot;
             foreach (OfficeXmlNode formatting in SelectedWorksheetMetadataChildren(worksheet, "conditionalFormatting")) {
-                bool repeated = ExtendAreaAttribute(formatting, "sqref", rows, allowList: true);
+                bool repeated = ExtendAreaAttribute(formatting, "sqref", rows, TemplateReferenceUse.List);
                 foreach (OfficeXmlNode formula in ReadConditionalFormattingFormulas(formatting)) ExtendRuleFormula(formula, repeated);
                 foreach (OfficeXmlNode threshold in ReadConditionalFormattingFormulaThresholds(formatting)) {
-                    if (threshold.Attribute("val") is { Length: > 0 } value)
-                        threshold.SetAttribute("val", ExtendFormula(value, rows, ownSheet: true, onlyFixedRows: repeated));
+                    if (threshold.Attribute("val") is not { Length: > 0 } value) continue;
+                    string updated = ExtendFormula(value, rows, ownSheet: true, onlyFixedRows: repeated);
+                    if (!string.Equals(value, updated, StringComparison.Ordinal)) threshold.SetAttribute("val", updated);
                 }
             }
             foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Office2010ConditionalFormattingExtensionUri, "conditionalFormattings")) {
@@ -414,7 +413,7 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (OfficeXmlNode validation in worksheet.Child(spreadsheet, "dataValidations").Children(spreadsheet, "dataValidation")) {
-                bool repeated = ExtendAreaAttribute(validation, "sqref", rows, allowList: true);
+                bool repeated = ExtendAreaAttribute(validation, "sqref", rows, TemplateReferenceUse.List);
                 ExtendRuleFormula(validation.Child(spreadsheet, "formula1"), repeated);
                 ExtendRuleFormula(validation.Child(spreadsheet, "formula2"), repeated);
             }
@@ -427,20 +426,20 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach (OfficeXmlNode filter in WorksheetAutoFilters(worksheet)) ExtendAreaAttribute(filter, "ref", rows, allowList: false);
+            foreach (OfficeXmlNode filter in WorksheetAutoFilters(worksheet)) ExtendAreaAttribute(filter, "ref", rows, TemplateReferenceUse.Lookup);
             foreach (OfficeXmlNode range in worksheet.Child(spreadsheet, "protectedRanges").Children(spreadsheet, "protectedRange"))
-                ExtendAreaAttribute(range, "sqref", rows, allowList: true);
+                ExtendAreaAttribute(range, "sqref", rows, TemplateReferenceUse.List);
             foreach (OfficeXmlNode ignored in worksheet.Child(spreadsheet, "ignoredErrors").Children(spreadsheet, "ignoredError"))
-                ExtendAreaAttribute(ignored, "sqref", rows, allowList: true);
+                ExtendAreaAttribute(ignored, "sqref", rows, TemplateReferenceUse.List);
 
             // Relative references of a rule count from its first cell, so in a rule on the repeated rows they already fit every copy.
             void ExtendRuleFormula(OfficeXmlNode formula, bool repeated) =>
                 RewriteTemplateReferenceText(formula, text => ExtendFormula(text, rows, ownSheet: true, onlyFixedRows: repeated));
         }
 
-        private bool ExtendAreaAttribute(OfficeXmlNode node, string attribute, TemplateRepetition rows, bool allowList) {
+        private bool ExtendAreaAttribute(OfficeXmlNode node, string attribute, TemplateRepetition rows, TemplateReferenceUse use) {
             if (node.Attribute(attribute) is not { Length: > 0 } references) return false;
-            string updated = ExtendReferenceList(references, rows, allowList);
+            string updated = ExtendReferenceList(references, rows, use);
             if (!string.Equals(references, updated, StringComparison.Ordinal)) node.SetAttribute(attribute, updated);
             return TryGetReferenceListAnchorRow(references, out int anchor) && rows.Contains(anchor);
         }
@@ -448,12 +447,12 @@ namespace OfficeIMO.Excel {
         private bool ExtendAreaText(OfficeXmlNode node, TemplateRepetition rows) {
             string references = node.Exists ? node.InnerText : string.Empty;
             if (references.Length == 0) return false;
-            string updated = ExtendReferenceList(references, rows, allowList: true);
+            string updated = ExtendReferenceList(references, rows, TemplateReferenceUse.List);
             if (!string.Equals(references, updated, StringComparison.Ordinal)) node.SetInnerText(updated);
             return TryGetReferenceListAnchorRow(references, out int anchor) && rows.Contains(anchor);
         }
 
-        private static string ExtendReferenceList(string references, TemplateRepetition rows, bool allowList) {
+        private static string ExtendReferenceList(string references, TemplateRepetition rows, TemplateReferenceUse use) {
             var updated = new List<string>();
             bool changed = false;
             foreach (ReferenceListPart part in SplitReferenceList(references)) {
@@ -462,7 +461,9 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
                 List<(int First, int Last)> areas = ExtendAreas(rows, bounds.r1, bounds.r2);
-                if (areas.Count == 1 && areas[0] == (bounds.r1, bounds.r2) || areas.Count > 1 && !allowList) {
+                if (!rows.Inserted && use != TemplateReferenceUse.List) ValidateTemplateAreaCount(areas.Count, use, part.ToString());
+                if (use == TemplateReferenceUse.Lookup) areas = new List<(int First, int Last)> { (areas[0].First, areas[areas.Count - 1].Last) };
+                if (!rows.Inserted || areas.Count == 1 && areas[0] == (bounds.r1, bounds.r2)) {
                     updated.Add(part.ToString());
                     continue;
                 }

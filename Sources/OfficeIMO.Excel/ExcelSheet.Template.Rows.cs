@@ -133,6 +133,7 @@ namespace OfficeIMO.Excel {
                 row = rows.GroupFirstRow(row);
             }
             if (rows.End > rows.FirstItemEnd) ShiftRowsDown(rows.FirstItemEnd + 1, rows.End - rows.FirstItemEnd);
+            rows.Inserted = true;
         }
 
         /// <summary>
