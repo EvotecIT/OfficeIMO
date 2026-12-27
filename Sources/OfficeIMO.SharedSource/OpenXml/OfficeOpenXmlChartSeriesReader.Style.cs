@@ -68,8 +68,9 @@ namespace OfficeIMO.OpenXml.Internal {
                 categoryAxis = (numeric ? axes?.FirstOrDefault() : axes?.FirstOrDefault(axis => axis.IsChart("catAx") || axis.IsChart("dateAx"))) ?? OfficeXmlNode.None;
                 valueAxis = (numeric ? axes?.Skip(1).FirstOrDefault() : axes?.FirstOrDefault(axis => axis.IsChart("valAx"))) ?? OfficeXmlNode.None;
             }
-            var category = ReadSurface(categoryAxis.Child(NsC, "spPr"), scheme, colorMap);
-            var value = ReadSurface(valueAxis.Child(NsC, "spPr"), scheme, colorMap);
+            // The line of a deleted axis is never drawn.
+            var category = OfficeOpenXmlChartSecondaryAxis.IsDeleted(categoryAxis) ? default : ReadSurface(categoryAxis.Child(NsC, "spPr"), scheme, colorMap);
+            var value = OfficeOpenXmlChartSecondaryAxis.IsDeleted(valueAxis) ? default : ReadSurface(valueAxis.Child(NsC, "spPr"), scheme, colorMap);
             var categoryMajor = categoryAxis.Child(NsC, "majorGridlines");
             var valueMajor = valueAxis.Child(NsC, "majorGridlines");
             var categoryMinor = categoryAxis.Child(NsC, "minorGridlines");

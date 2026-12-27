@@ -19,7 +19,8 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             List<OfficeXmlNode> bodyTextAreas = chart.DescendantsWhere(IsRelevantBodyTextArea);
             // The labels of the secondary value axis have a font of their own.
             OfficeXmlNode secondary = OfficeOpenXmlChartSecondaryAxis.Resolve(chart.Child(NsC, "plotArea"));
-            if (!secondary.IsNone) bodyTextAreas.RemoveAll(area => area == secondary);
+            // A deleted axis shows no text.
+            bodyTextAreas.RemoveAll(area => !secondary.IsNone && area == secondary || IsAxis(area) && OfficeOpenXmlChartSecondaryAxis.IsDeleted(area));
             string?[] bodyFonts = bodyTextAreas
                 .Select(textArea => ReadBodyTypeface(textArea,
                     chartDefaultTypeface))

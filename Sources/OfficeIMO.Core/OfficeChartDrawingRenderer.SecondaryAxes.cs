@@ -119,9 +119,9 @@ public static partial class OfficeChartDrawingRenderer {
             ReverseHorizontalValueAxis = barChart && axis?.IsReversed == true,
             ReverseVerticalValueAxis = !barChart && axis?.IsReversed == true
         };
-        ValueRange range = ApplyValueAxisScale(
-            GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Secondary), axisLayout,
-            horizontal: barChart);
+        ValueRange range = GetOnlyValueAxis(layout) == OfficeChartAxisGroup.Primary
+            ? GetPrimaryValueAxisRange(snapshot, layout, barChart, hasSecondaryAxis: true)
+            : ApplyValueAxisScale(GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Secondary), axisLayout, horizontal: barChart);
         // A shared secondary scale may include ordinary and percent-stacked
         // layers. Only use percent labels when every contributing layer is percent.
         bool usesPercentDefaults = snapshot.Data.Series
@@ -136,10 +136,10 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static ValueRange GetPrimaryValueAxisRange(OfficeChartSnapshot snapshot,
-        OfficeChartLayout layout, bool barChart, bool hasSecondaryAxis) => hasSecondaryAxis
-        ? ApplyValueAxisScale(GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Primary), layout,
-            horizontal: barChart)
-        : GetCartesianValueRange(snapshot, layout, horizontalValueAxis: barChart);
+        OfficeChartLayout layout, bool barChart, bool hasSecondaryAxis) =>
+        !hasSecondaryAxis ? GetCartesianValueRange(snapshot, layout, horizontalValueAxis: barChart)
+        : GetOnlyValueAxis(layout) == OfficeChartAxisGroup.Secondary ? CreateSecondaryAxisRenderContext(snapshot, layout, barChart, showLabels: false).Range
+        : ApplyValueAxisScale(GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Primary), layout, horizontal: barChart);
 
     private static bool IsPercentKind(OfficeChartType kind) =>
         IsPercentStackedBarOrColumnChart(kind) || IsPercentStackedLineChart(kind) ||

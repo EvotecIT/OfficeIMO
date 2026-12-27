@@ -341,7 +341,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (layout.PlotAreaLayout != null || !barChart && lowSecondaryBand > 0D || verticalAxisLabelBandReserve > plainLabelBandReserve) {
             // A placed plot carries its left labels and axis title with it.
             axisLabelLeft = plotLeft - 6D - axisLabelWidth;
-            verticalAxisTitleLeft = axisLabelLeft - verticalAxisTitleBand + 2D;
+            verticalAxisTitleLeft = axisLabelLeft - (barChart ? 0D : lowSecondaryBand) - verticalAxisTitleBand + 2D;
         }
         double axisLabelRight = plotLeft + plotWidth + 4D;
         double axisLabelRightWidth = Math.Max(12D,

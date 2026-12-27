@@ -163,7 +163,7 @@ public static partial class OfficeChartDrawingRenderer {
             : FormatAxisValue(series.BubbleSizes[pointIndex], layout, percentDefault: false,
                 layout.DataLabelNumberFormat ?? series.LineDetails?.SizeFormats?[pointIndex] ?? "General");
 
-        string GetPercentage() => FormatDataLabelPercent(ratio.GetValueOrDefault(), layout.DataLabelNumberFormat ?? "0%");
+        string GetPercentage() => FormatDataLabelPercent(ratio.GetValueOrDefault(), layout.DataLabelNumberFormat ?? (IsOfficeChart(layout) ? "0%" : null));
 
         string Resolve(OfficeChartLabelRun run) => run.Field switch {
             OfficeChartLabelField.Value => FormatSourceLabelValue(layout with { ShowDataLabelPercentages = false }, series, value, pointIndex),

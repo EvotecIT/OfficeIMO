@@ -126,29 +126,32 @@ namespace OfficeIMO.OpenXml.Internal {
         internal static OfficeChartLayout WithSecondaryAxisLook(this OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme, bool tolerant = false) {
             int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
             try {
-                return ReadSecondaryAxisLook(layout, plot, scheme);
+                return ReadSecondaryAxisLook(layout, plot, scheme, plain: false);
             } catch (NotSupportedException exception) when (tolerant || OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
                 OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
-                OfficeOpenXmlChartFidelityScope.Record("The secondary value axis is drawn like the primary one: " + exception.Message);
-                return layout;
+                // Without a primary axis there is no look to follow, and its series still need the scale of this one.
+                OfficeOpenXmlChartFidelityScope.Record("The secondary value axis is drawn " + (layout.ShowValueAxis ? "like the primary one: " : "with its automatic look: ") + exception.Message);
+                return layout.ShowValueAxis ? layout : ReadSecondaryAxisLook(layout, plot, scheme, plain: true);
             }
         }
 
-        private static OfficeChartLayout ReadSecondaryAxisLook(OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme) {
+        private static OfficeChartLayout ReadSecondaryAxisLook(OfficeChartLayout layout, OfficeXmlNode plot, OfficeXmlNode scheme, bool plain) {
             OfficeXmlNode axis = OfficeOpenXmlChartSecondaryAxis.Resolve(plot);
             if (layout.SecondaryValueAxis is not { } secondary || axis.IsNone) return layout;
             OfficeXmlNode chart = plot.Parent;
             IOfficeChartPart? part = ChartPartOf(chart);
             OfficeXmlNode colorMap = part == null ? default : OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part);
             OfficeOpenXmlChartAutomaticFrame automatic = OfficeOpenXmlChartAutomaticFrame.Read(chart.Parent, scheme, colorMap);
-            NativeText text = ReadTextOrApproximate(() => ReadNativeText(chart, axis, scheme), "secondary axis label");
+            // Nothing of a deleted axis is seen, so what its look stores does not matter.
+            bool deleted = OfficeOpenXmlChartSecondaryAxis.IsDeleted(axis);
+            plain |= deleted;
+            NativeText text = plain ? default : ReadTextOrApproximate(() => ReadNativeText(chart, axis, scheme), "secondary axis label");
             OfficeChartAxisLine Read(OfficeXmlNode properties, OfficeColor color) {
-                Surface surface = ReadSurface(properties, scheme, colorMap);
+                Surface surface = plain ? default : ReadSurface(properties, scheme, colorMap);
                 return new OfficeChartAxisLine(surface.NoOutline ? OfficeColor.Transparent : surface.Stroke ?? color,
                     surface.Width ?? OfficeOpenXmlChartAutomaticFrame.LineWidth, surface.Dash ?? OfficeStrokeDashStyle.Solid);
             }
             OfficeXmlNode major = axis.Child(NsC, "majorGridlines"), minor = axis.Child(NsC, "minorGridlines");
-            bool deleted = OfficeOpenXmlChartSecondaryAxis.IsDeleted(axis);
             OfficeChartValueAxisLayout own = secondary.WithLook(new OfficeChartSecondaryAxisLook(Read(axis.Child(NsC, "spPr"), automatic.Line),
                 text.Color ?? automatic.Text, text.Size ?? OfficeOpenXmlChartAutomaticFrame.TextSize, text.Family, text.Style) {
                 Deleted = deleted,

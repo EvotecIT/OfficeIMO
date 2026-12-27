@@ -89,6 +89,23 @@ public sealed class DrawingChartPlotDetailsTests {
     }
 
     [Fact]
+    public void LabelsOfASecondPlotKeepTheValueFormatBesideAPercentage() {
+        var second = new OfficeChartSecondPlot(Bars: true, OfficeChartSecondPlotSplit.Position, 1D, Array.Empty<int>(), 100, 75, ShowConnectors: false, Connector: null);
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Pie,
+            new OfficeChartData(new[] { "Large", "Small" }, new[] { new OfficeSeries("S", new[] { 10D, 5D }) })) {
+            Name = "Formats",
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ShowLegend = false, ShowDataLabels = true, ShowDataLabelValues = true, ShowDataLabelPercentages = true,
+                DataLabelNumberFormat = "0.00", PlotDetails = new OfficeChartPlotDetails { SecondPlot = second } }
+        });
+
+        string text = string.Join("|", drawing.Elements.OfType<OfficeDrawingText>().Select(item => item.Text));
+        Assert.Contains("10.00", text, StringComparison.Ordinal);
+        Assert.Contains("5.00", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void UpAndDownBarsSpanTheFirstAndLastSeries() {
         var details = new OfficeChartPlotDetails {
             UpDownBars = new OfficeChartUpDownBars(100, new OfficeChartPointStyle(Up), new OfficeChartPointStyle(Down))

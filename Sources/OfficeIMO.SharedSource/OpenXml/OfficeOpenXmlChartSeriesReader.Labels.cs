@@ -164,8 +164,11 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 bool countsPoints = bubble && !CachePoints(series.Child(NsC, "xVal"), numeric: true).Any();
                 if (new[] { "val", "xVal", "yVal", "bubbleSize" }.Any(name => (name != "xVal" || !countsPoints) && SourceVisibility.VisibleOffsets(visibility, series.Child(NsC, name))?.Length == 0)) continue;
                 OfficeXmlNode seriesLabels = series.Child(NsC, "dLbls");
-                LabelLayout inherited = group.WithCellTexts(ReadCellTexts(series, shown));
+                LabelLayout inherited = group.WithCellTexts(ReadCellTexts(series, shown, out bool missingTexts));
                 LabelLayout effective = seriesLabels.IsNone ? inherited : ReadLabelSet(chart, seriesLabels, inherited, radial, scheme);
+                if (missingTexts && (effective.RangeText || seriesLabels.Children(NsC, "dLbl").ToList().Any(label => ReadRangeTextFlag(label) == true)))
+                    OfficeOpenXmlChartFidelityScope.Approximate("The cell texts of the data labels are not stored in the chart.",
+                        "Data labels taken from cells whose texts are not stored in the chart are drawn without them.");
                 if (effective.Visible) {
                     Select(effective);
                     labeledSeries.Add(key);
@@ -230,7 +233,7 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 foreach (OfficeXmlNode run in paragraph.Children()) {
                     if (run.Is(NsA, "br")) runs.Add(new OfficeChartLabelRun("\n"));
                     if (!run.Is(NsA, "r") && !run.Is(NsA, "fld")) continue;
-                    NativeText format = formats?.FirstOrDefault(item => item.Run == run).Text ?? inherited;
+                    NativeText format = formats?.Where(item => item.Run == run).Select(item => (NativeText?)item.Text).FirstOrDefault() ?? inherited;
                     runs.Add(ReadLabelRun(label, run) with { FontSize = format.Size, FontFamily = format.Family, FontStyle = format.Style, Color = format.Color });
                 }
             }
@@ -280,10 +283,11 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
     private static IEnumerable<OfficeXmlNode> LabelExtensions(OfficeXmlNode owner) =>
         owner.Children(NsC, "extLst").ToList().SelectMany(list => list.DescendantsWhere(_ => true, includeExtensionMarkup: true));
 
-    // The texts a series stores for labels that show cells, by drawn point; null when it stores no range.
-    private static IReadOnlyDictionary<int, string>? ReadCellTexts(OfficeXmlNode series, int[]? shown) {
+    // The texts a series stores for labels that show cells, by drawn point; null when it stores no range, or one without its texts.
+    private static IReadOnlyDictionary<int, string>? ReadCellTexts(OfficeXmlNode series, int[]? shown, out bool missing) {
         OfficeXmlNode range = LabelExtensions(series).FirstOrDefault(element => element.LocalName == "datalabelsRange");
-        if (range.IsNone) return null;
+        missing = !range.IsNone && !range.DescendantsWhere(element => element.LocalName == "dlblRangeCache", includeExtensionMarkup: true).Any();
+        if (range.IsNone || missing) return null;
         var texts = new Dictionary<int, string>();
         foreach (OfficeXmlNode point in range.DescendantsWhere(element => element.Is(NsC, "pt"), includeExtensionMarkup: true)) {
             if (point.Attribute("idx") is not string index || !int.TryParse(index, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int source)) continue;

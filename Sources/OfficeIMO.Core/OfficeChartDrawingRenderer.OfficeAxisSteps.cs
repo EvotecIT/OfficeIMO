@@ -64,6 +64,8 @@ public static partial class OfficeChartDrawingRenderer {
     private static OfficeChartLayout WithSecondaryAxisSteps(OfficeChartSnapshot snapshot, OfficeChartLayout layout, bool barChart, double plotWidth, double plotHeight, double fontSize) {
         // Two horizontal value axes leave their labels as much room as the one of a bubble chart.
         if (barChart) layout = layout with { PlotDetails = layout.PlotDetails! with { MaximumHorizontalIntervals = FitIntervals(plotWidth / (layout.AxisLabelFontSize.ToPoints() * BubbleIntervalFontHeights)) } };
+        // The series of a deleted axis follow the steps of the other one.
+        if (GetOnlyValueAxis(layout) == OfficeChartAxisGroup.Primary) return layout;
         for (int limit = FitIntervals(barChart ? plotWidth / (fontSize * BubbleIntervalFontHeights) : plotHeight / (fontSize * AxisIntervalFontHeights)); limit >= 2; limit--) {
             layout = layout with { PlotDetails = layout.PlotDetails! with { MaximumSecondaryIntervals = limit } };
             if (!barChart) break;

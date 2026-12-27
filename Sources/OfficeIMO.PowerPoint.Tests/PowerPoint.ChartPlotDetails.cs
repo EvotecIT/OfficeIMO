@@ -292,6 +292,116 @@ public sealed class PowerPointChartPlotDetailsTests {
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
+    // Nothing of a deleted axis is seen, whatever its look stores.
+    [Theory]
+    [InlineData(12, "r")]
+    [InlineData(13, "l")]
+    public void TheLookOfADeletedAxisDoesNotMatter(int number, string position) {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "SecondaryAxes", "secondary-axes.pptx"));
+        PowerPointChart chart = document.Slides[number - 1].Charts.Single();
+        string plain = Draw(chart);
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.ValueAxis axis = space.Descendants<C.ValueAxis>().Single(item => item.AxisPosition!.Val!.InnerText == position);
+            Assert.True(axis.GetFirstChild<C.Delete>()!.Val!.Value);
+            axis.RemoveAllChildren<C.TextProperties>();
+            axis.RemoveAllChildren<C.ChartShapeProperties>();
+            axis.AddChild(new C.TextProperties("<c:txPr xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
+                "<a:bodyPr/><a:p><a:pPr><a:defRPr sz=\"4000\"><a:latin typeface=\"Georgia\"/></a:defRPr></a:pPr></a:p></c:txPr>"), true);
+            axis.AddChild(new C.ChartShapeProperties("<c:spPr xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
+                "<a:ln w=\"9525\" cmpd=\"dbl\"/></c:spPr>"), true);
+        });
+
+        Assert.Equal(plain, Draw(chart));
+
+        static string Draw(PowerPointChart chart) {
+            Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+            return OfficeDrawingSvgExporter.ToSvg(OfficeChartDrawingRenderer.Render(snapshot!));
+        }
+    }
+
+    // Both groups follow the steps of the axis that is left, also when its text is much larger than that of the other one.
+    [Fact]
+    public void EqualValuesHaveEqualHeightsWhenOneValueAxisIsDeleted() {
+        using PowerPointDocument document = PowerPointDocument.Create();
+        PowerPointChart chart = document.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] {
+            new OfficeSeries("First", new[] { 7D }) { Color = OfficeColor.FromRgb(1, 1, 1) },
+            new OfficeSeries("Second", new[] { 7D }) { Color = OfficeColor.FromRgb(2, 2, 2), ChartType = OfficeChartType.ColumnClustered, AxisGroup = OfficeChartAxisGroup.Secondary }
+        }));
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            foreach (C.ValueAxis axis in space.Descendants<C.ValueAxis>()) {
+                bool primary = axis.AxisPosition!.Val!.InnerText == "l";
+                if (primary) axis.GetFirstChild<C.Delete>()!.Val = true;
+                axis.RemoveAllChildren<C.TextProperties>();
+                if (!primary) axis.AddChild(new C.TextProperties("<c:txPr xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
+                    "<a:bodyPr/><a:p><a:pPr><a:defRPr sz=\"6000\"/></a:pPr></a:p></c:txPr>"), true);
+            }
+        });
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot!);
+        double Height(byte color) => drawing.Shapes.Where(shape => shape.Shape.FillColor == OfficeColor.FromRgb(color, color, color)).Max(shape => shape.Shape.Height);
+        Assert.Equal(Height(1), Height(2), 3);
+        // The scale has fewer steps than one with ordinary text.
+        Assert.InRange(drawing.Elements.OfType<OfficeDrawingText>().Count(text => double.TryParse(text.Text, out _)), 2, 6);
+    }
+
+    // The title of the primary axis stands outside the low labels of the secondary one.
+    [Fact]
+    public void LowSecondaryLabelsLeaveRoomForThePrimaryTitle() {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "SecondaryAxes", "secondary-axes.pptx"));
+        Assert.True(document.Slides[10].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+
+        OfficeDrawingText[] texts = OfficeChartDrawingRenderer.Render(snapshot! with { Layout = snapshot.Layout with { ValueAxisTitle = "Primary" } })
+            .Elements.OfType<OfficeDrawingText>().ToArray();
+        OfficeDrawingText title = texts.Single(text => text.Text == "Primary");
+        OfficeDrawingText label = texts.Single(text => text.Text == "100");
+        // A quarter turn about the centre of rotation.
+        double right = title.RotationCenterX + title.Y + title.Height - title.RotationCenterY;
+        Assert.True(right <= label.X + 1D, right + " > " + label.X);
+    }
+
+    // Two small slices are one pair, also when the pie starts between them.
+    [Theory]
+    [InlineData(1, 1, 98)]
+    [InlineData(1, 98, 1)]
+    public void LabelsOfTwoSmallSlicesKeepApart(double first, double second, double third) {
+        using PowerPointDocument document = PowerPointDocument.Create();
+        PowerPointChart chart = document.AddSlide().AddChart(OfficeChartType.Pie,
+            new OfficeChartData(new[] { "Label one", "Label two", "Label three" }, new[] { new OfficeSeries("Share", new[] { first, second, third }) }));
+        chart.DataLabels(showValue: false, showCategoryName: true).DataLabelPosition(OfficeChartDataLabelPosition.BestFit);
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot! with { Layout = snapshot.Layout with { ShowLegend = false } });
+        string large = second > 1D ? "Label two" : "Label three";
+        OfficeDrawingText[] small = drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text.StartsWith("Label", StringComparison.Ordinal) && text.Text != large).ToArray();
+        Assert.Equal(2, small.Length);
+        double across = Math.Abs(small[0].X + small[0].Width / 2D - small[1].X - small[1].Width / 2D), down = Math.Abs(small[0].Y - small[1].Y);
+        double width = snapshot.Layout.DataLabelFontSize.ToPoints() * 3.5D, height = snapshot.Layout.DataLabelFontSize.ToPoints() * .9D;
+        Assert.True(across >= width || down >= height, across + ", " + down);
+    }
+
+    // A range without its texts is reported, and a field whose stored text is empty keeps its own colour.
+    [Fact]
+    public void CellRangesWithoutTextsAreReportedAndEmptyFieldsKeepTheirFormat() {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "DataLabels", "label-fields.pptx"));
+        PowerPointChart field = document.Slides[0].Charts.Single();
+        PowerPointPackageFixture.EditChartSpace(field, space => {
+            DocumentFormat.OpenXml.Drawing.Field value = space.Descendants<DocumentFormat.OpenXml.Drawing.Field>().Single(item => item.Type!.Value == "VALUE");
+            value.Text!.Text = string.Empty;
+            value.RunProperties!.InnerXml = "<a:solidFill xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:srgbClr val=\"123456\"/></a:solidFill>";
+        });
+        Assert.True(field.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        Assert.Contains(OfficeChartDrawingRenderer.Render(snapshot!).Elements.OfType<OfficeDrawingText>(), text => text.Text == "4" && text.Color == OfficeColor.Parse("#123456"));
+
+        PowerPointChart cells = document.Slides[7].Charts.Single();
+        PowerPointPackageFixture.EditChartSpace(cells, space => space.Descendants().Single(element => element.LocalName == "dlblRangeCache").Remove());
+        Assert.False(cells.TryGetOfficeSnapshot(out _));
+        OfficeImageExportResult image = cells.ToImage(new OfficeChartImageExportOptions {
+            Format = OfficeImageExportFormat.Svg, ChartRendering = new OfficeChartRenderOptions { Fidelity = OfficeChartFidelity.BestEffort }
+        });
+        Assert.Contains(image.Diagnostics, item => item.Code == OfficeDiagnosticCodes.ChartApproximation && item.Message.Contains("not stored in the chart"));
+    }
+
     // The box of a label belongs to that label, also when only its typed text shows it.
     [Theory]
     [InlineData(58)]

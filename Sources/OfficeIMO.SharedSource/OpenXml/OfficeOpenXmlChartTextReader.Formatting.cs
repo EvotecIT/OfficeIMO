@@ -96,7 +96,7 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
     internal static IReadOnlyList<(OfficeXmlNode Run, NativeText Text)> ReadLabelRuns(OfficeXmlNode label, OfficeXmlNode scheme, OfficeXmlNode colorMap, NativeText inherited) {
         var runs = new List<(OfficeXmlNode, NativeText)>();
         ReadRuns(label.Child(NsC, "tx").Child(NsC, "rich"), scheme, colorMap,
-            ReadTextPropertyDefaults(inherited, label.Child(NsC, "txPr"), scheme, colorMap), allowMultiline: true, (run, text) => runs.Add((run, text)));
+            ReadTextPropertyDefaults(inherited, label.Child(NsC, "txPr"), scheme, colorMap), allowMultiline: true, (run, text) => runs.Add((run, text)), emptyFields: true);
         return runs;
     }
 
@@ -115,7 +115,7 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
     }
 
     private static void ReadRuns(OfficeXmlNode rich, OfficeXmlNode scheme, OfficeXmlNode colorMap, NativeText inherited, bool allowMultiline,
-        Action<OfficeXmlNode, NativeText> found) {
+        Action<OfficeXmlNode, NativeText> found, bool emptyFields = false) {
         QualifyTextLayout(rich, allowMultiline);
         Dictionary<string, OfficeXmlNode> listLevels = ReadListLevels(rich);
         foreach (OfficeXmlNode paragraph in rich.Children(NsA, "p")) {
@@ -126,7 +126,7 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             paragraphText = ApplyNativeText(paragraphText, paragraphProperties.Child(NsA, "defRPr"), scheme, colorMap);
             foreach (OfficeXmlNode run in paragraph.Children()) {
                 if (!(run.NamespaceId == NsA && run.LocalName is "r" or "fld")) continue;
-                if (string.IsNullOrEmpty(run.Child(NsA, "t").InnerText)) continue;
+                if (string.IsNullOrEmpty(run.Child(NsA, "t").InnerText) && !(emptyFields && run.LocalName == "fld")) continue;
                 found(run, ApplyNativeText(paragraphText, run.Child(NsA, "rPr"), scheme, colorMap));
             }
         }

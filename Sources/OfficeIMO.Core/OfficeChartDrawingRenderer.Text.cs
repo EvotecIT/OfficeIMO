@@ -825,6 +825,9 @@ public static partial class OfficeChartDrawingRenderer {
 
     // A label of a chart read from a file shows the format of its cell unless it has its own, and counts in the display units of its axis.
     private static string FormatSourceLabelValue(OfficeChartLayout layout, OfficeSeries series, double value, int pointIndex) {
+        if (!IsOfficeChart(layout))
+            return TryFormatDataLabelValue(value, layout.DataLabelNumberFormat, out string? text, layout.PlotDetails?.Date1904 == true)
+                ? text! : FormatDataLabelValue(value, layout.DataLabelNumberFormat);
         double? divisor = series.AxisGroup == OfficeChartAxisGroup.Secondary ? null
             : layout.VerticalAxisDisplayUnitDivisor ?? (series.XValues == null ? layout.HorizontalAxisDisplayUnitDivisor : null);
         // Beside a percentage the label's own format belongs to that percentage.
@@ -845,9 +848,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         if (layout.ShowDataLabelValues) {
-            if (layout.PlotDetails?.OfficeAxisSteps == true) parts.Add(FormatSourceLabelValue(layout, series, value, pointIndex));
-            else parts.Add(TryFormatDataLabelValue(value, layout.DataLabelNumberFormat, out string? text, layout.PlotDetails?.Date1904 == true)
-                ? text! : FormatDataLabelValue(value, layout.DataLabelNumberFormat));
+            parts.Add(FormatSourceLabelValue(layout, series, value, pointIndex));
         }
 
         if (layout.ShowDataLabelBubbleSizes && series.BubbleSizes != null && pointIndex >= 0 && pointIndex < series.BubbleSizes.Count) {
