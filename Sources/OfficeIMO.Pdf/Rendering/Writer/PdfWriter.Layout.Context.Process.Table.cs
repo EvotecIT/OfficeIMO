@@ -266,7 +266,12 @@ internal static partial class PdfWriter {
                 return true;
             }
             if (logicalTopBoundary && style.Position is { } verticalPosition) {
-                if (CoversEarlierParagraphs(verticalPosition, GetPrecedingFlowBlock(blockList, blockIndex), xOrigin, tableWidth, tableContentHeight) ||
+                EarlierTextTable? earlierText = TakeEarlierTextTable(tb);
+                bool clearsEarlierText = earlierText is { State: EarlierTextTableState.Clears };
+                double textYBeforeTable = flowYBeforeTable;
+                if (clearsEarlierText && SplitsAtWordTextBottom(verticalPosition)) flowYBeforeTable = earlierText!.Value.FlowTop;
+                if (!clearsEarlierText && (CoversEarlierParagraphs(verticalPosition, GetPrecedingFlowBlock(blockList, blockIndex), xOrigin, tableWidth, tableContentHeight) ||
+                    earlierText is { State: EarlierTextTableState.NoRoom } && SplitsAtWordTextBottom(verticalPosition)) ||
                     !PlaceTableOnPage(verticalPosition, canAdvance: IsBelowFrameTop(flowYBeforeTable))) {
                     NewBlockFrame(forcePhysicalPage: true);
                     flowYBeforeTable = y;
@@ -276,7 +281,9 @@ internal static partial class PdfWriter {
                     xOrigin = PositionTableX(verticalPosition, tableWidth, tb, style) + style.HorizontalOffset.ToPoints();
                     PlaceTableOnPage(verticalPosition);
                 }
+                if (ReferenceEquals(currentPage, pageBeforeTable) && clearsEarlierText) flowYBeforeTable = textYBeforeTable;
                 AvoidFloatingTable(verticalPosition, xOrigin, tableWidth, tableContentHeight);
+                ClearEarlierTextOfTable(tb, verticalPosition, style, earlierText, xOrigin, tableWidth, tableContentHeight, flowYBeforeTable);
             }
             (double[] Tops, double[] Bottoms)? borderOutsets = null;
             double pictureIndent = 0D;

@@ -57,4 +57,15 @@ public sealed partial class WordPdfWordLayoutTests {
             Table(300D, row, "<w:tblpPr w:vertAnchor=\"text\" w:horzAnchor=\"margin\" w:tblpY=\"1\"/>") + Exact("ANCHOR", 20D));
         Assert.Equal((1, 2), (PageOf(pdf, "L1"), PageOf(pdf, "L12")));
     }
+
+    // Lines before the anchor stand above and below a table placed over them on the page.
+    [Fact]
+    public void SaveAsPdf_EarlierLinesKeepClearOfAPageAnchoredTable() {
+        using PdfPigDocument pdf = Render(Lines("T", 12) + Table(523D, Row(Cell(523D, Exact("CELL", 20D)), 60D), string.Format(PageAnchored, "2800")) + Exact("ANCHOR", 20D));
+        Page page = Assert.Single(pdf.GetPages());
+        Assert.True(Below(page, "T5") < 140D);
+        Assert.InRange(Below(page, "CELL"), 140D, 160D);
+        Assert.InRange(Below(page, "T6"), 200D, 222D);
+        Assert.Equal(140D, Below(page, "ANCHOR") - Below(page, "T6"), 0.2D);
+    }
 }
