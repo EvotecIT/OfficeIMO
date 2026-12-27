@@ -17,9 +17,11 @@ namespace OfficeIMO.Word.Pdf {
             private double? _pendingSpacingAfter;
             private bool _preserveInitialSpacingBefore;
             private double _preservedSpacingAfter;
+            private readonly bool _addsSpacing;
 
-            public NativeSpacingCollapseFlow(INativePdfFlow inner, bool preserveInitialSpacingBefore = false) {
+            public NativeSpacingCollapseFlow(INativePdfFlow inner, WordDocument document, bool preserveInitialSpacingBefore = false) {
                 _inner = inner;
+                _addsSpacing = AddsNativeParagraphSpacing(document);
                 _preserveInitialSpacingBefore = preserveInitialSpacingBefore;
             }
 
@@ -226,11 +228,11 @@ namespace OfficeIMO.Word.Pdf {
                 _preserveInitialSpacingBefore = false;
                 _preservedSpacingAfter = 0D;
                 if (preserve) {
-                    double preservedSpacingBefore = spacingBefore - preservedSpacingAfter;
+                    double preservedSpacingBefore = spacingBefore - (_addsSpacing ? 0D : preservedSpacingAfter);
                     if (preservedSpacingBefore > 0D) _inner.Spacer(preservedSpacingBefore, leadsLine: true);
                     return 0D;
                 }
-                return _pendingSpacingAfter.HasValue
+                return _pendingSpacingAfter.HasValue && !_addsSpacing
                     ? Math.Max(0D, spacingBefore - _pendingSpacingAfter.Value)
                     : spacingBefore;
             }

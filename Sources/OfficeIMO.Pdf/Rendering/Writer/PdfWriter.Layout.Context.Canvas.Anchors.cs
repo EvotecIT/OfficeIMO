@@ -37,6 +37,32 @@ internal static partial class PdfWriter {
             }
         }
 
+        /// <summary>Paints the color behind the cell paragraphs in these lines. Neighbours of one color leave no gap between them.</summary>
+        private void RenderTableCellParagraphBackgrounds(TableCellTextLayout lines, int startLine, int lineCount, double left, double width, double top,
+            TableCellContentFrame? clip) {
+            if (lines.ParagraphRanges is not { } ranges || !ranges.Any(static range => range.Paragraph.Background.HasValue)) return;
+            if (clip is { } frame) BeginRoundedClip(sb, frame.Left, frame.Top - frame.Height, frame.Width, frame.Height, 0D, false, false, false, false);
+            double LineTop(int line) => top - (startLine == 0 ? lines.TopSpacing : 0D) - (lines.LineHeightPrefix[line] - lines.LineHeightPrefix[startLine]);
+            for (int index = 0; index < ranges.Count; index++) {
+                TableCellParagraphRange range = ranges[index];
+                int first = Math.Max(range.StartLine, startLine), last = Math.Min(range.StartLine + range.LineCount, startLine + lineCount) - 1;
+                if (range.Paragraph.Background is not { } color || last < first) continue;
+                bool joined = last == range.StartLine + range.LineCount - 1 && last + 1 < startLine + lineCount && index + 1 < ranges.Count &&
+                    ranges[index + 1].Paragraph is { } next && next.Background == color && next.LeftIndent.ToPoints() == range.Paragraph.LeftIndent.ToPoints() &&
+                    next.RightIndent.ToPoints() == range.Paragraph.RightIndent.ToPoints();
+                RenderTableCellParagraphBackground(color, left, width, range.Paragraph.LeftIndent, range.Paragraph.FirstLineIndent, range.Paragraph.RightIndent,
+                    range.Paragraph.IndentsFromRight, LineTop(first), joined ? LineTop(last + 1) : LineTop(last) - lines.LineBoxHeights[last]);
+            }
+            if (clip.HasValue) EndRoundedClip(sb);
+        }
+
+        private void RenderTableCellParagraphBackground(OfficeColor color, double frameLeft, double frameWidth, OfficeLength indentStart,
+            OfficeLength firstLineIndent, OfficeLength indentEnd, bool indentsFromRight, double top, double bottom) {
+            double start = indentStart.ToPoints() + Math.Min(0D, firstLineIndent.ToPoints()), end = indentEnd.ToPoints();
+            double left = frameLeft + (indentsFromRight ? end : start), right = frameLeft + frameWidth - (indentsFromRight ? start : end);
+            if (right > left && top > bottom) DrawRowFill(sb, color, left, bottom, right - left, top - bottom, emitGeneratedStructure);
+        }
+
         // The start of a right-to-left paragraph is on the right.
         private void RenderTableCellParagraphRule(PdfTableCellParagraphRule rule, double frameLeft, double frameWidth, OfficeLength indentStart,
             OfficeLength firstLineIndent, OfficeLength indentEnd, bool indentsFromRight, double textBottom) {

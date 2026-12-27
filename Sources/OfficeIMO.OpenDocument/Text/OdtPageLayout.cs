@@ -220,6 +220,15 @@ public sealed class OdtPageLayout {
         string? Read(string name) => (string?)_properties.Attribute(OdfNamespaces.Fo + (name + "-" + side)) ?? (string?)_properties.Attribute(OdfNamespaces.Fo + name);
     }
 
+    /// <summary>The line above or below the header or footer area, and its distance from the text in points.</summary>
+    internal (OfficeBorderSide Line, double Padding)? ReadStoryBorder(bool header, string side) {
+        XElement? area = StoryArea(header, create: false);
+        return OdfBorder.Parse(Read("border")) is { } line && line.Width.ToPoints() > 0D
+            ? (line, Math.Max(0D, OdfLength.ReadPoints(Read("padding")) ?? 0D)) : null;
+
+        string? Read(string name) => (string?)area?.Attribute(OdfNamespaces.Fo + (name + "-" + side)) ?? (string?)area?.Attribute(OdfNamespaces.Fo + name);
+    }
+
     private XElement? StoryArea(bool header, bool create) {
         XName name = OdfNamespaces.Style + (header ? "header-style" : "footer-style"), propertiesName = OdfNamespaces.Style + "header-footer-properties";
         XElement? style = _layout.Element(name);

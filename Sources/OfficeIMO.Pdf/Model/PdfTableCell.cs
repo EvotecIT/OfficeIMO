@@ -419,6 +419,9 @@ internal sealed class PdfTableCellParagraph {
     /// <summary>The line drawn below the paragraph's text. Its room is part of <see cref="SpacingAfter"/>.</summary>
     internal PdfTableCellParagraphRule? BottomRule { get; init; }
 
+    /// <summary>The color behind the paragraph from its start to its end, also where no text is.</summary>
+    internal OfficeColor? Background { get; init; }
+
     internal RichParagraphBlock ToBlock() {
         var style = new PdfParagraphStyle {
             FontSize = FontSize, LayoutLineSpacing = LineSpacing, LineHeight = LineHeight,
@@ -428,12 +431,12 @@ internal sealed class PdfTableCellParagraph {
             KeepTogether = KeepTogether, KeepWithNext = KeepWithNext,
             JustificationMode = JustificationMode, JustifyExplicitLineBreaks = JustifyExplicitLineBreaks,
             JustifyLastLine = JustifyLastLine, AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, IndentsFromRight = IndentsFromRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces,
-            UseWordJustificationSpacing = UseWordJustificationSpacing, AnchoredCanvas = AnchoredCanvas, CellBottomRule = BottomRule
+            UseWordJustificationSpacing = UseWordJustificationSpacing, AnchoredCanvas = AnchoredCanvas, CellBottomRule = BottomRule, CellBackground = Background
         };
         foreach (PdfTabStop stop in TabStops) style.AddTabStop(stop.Clone());
         return new RichParagraphBlock(Runs, Alignment ?? OfficeAlignment.Left, null, style);
     }
 
-    internal PdfTableCellParagraph WithRuns(System.Collections.Generic.IEnumerable<PdfTextRun> runs) => new PdfTableCellParagraph(runs, SpacingAfter, Alignment, SpacingBefore, LeftIndent, RightIndent, FirstLineIndent, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, IndentsFromRight = IndentsFromRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces, AnchoredCanvas = AnchoredCanvas, BottomRule = BottomRule };
-    internal PdfTableCellParagraph Clone() => new PdfTableCellParagraph(Runs, SpacingAfter, Alignment, SpacingBefore, LeftIndent, RightIndent, FirstLineIndent, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, IndentsFromRight = IndentsFromRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces, AnchoredCanvas = AnchoredCanvas, BottomRule = BottomRule };
+    internal PdfTableCellParagraph WithRuns(System.Collections.Generic.IEnumerable<PdfTextRun> runs) => new PdfTableCellParagraph(runs, SpacingAfter, Alignment, SpacingBefore, LeftIndent, RightIndent, FirstLineIndent, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, IndentsFromRight = IndentsFromRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces, AnchoredCanvas = AnchoredCanvas, BottomRule = BottomRule, Background = Background };
+    internal PdfTableCellParagraph Clone() => new PdfTableCellParagraph(Runs, SpacingAfter, Alignment, SpacingBefore, LeftIndent, RightIndent, FirstLineIndent, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, IndentsFromRight = IndentsFromRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces, AnchoredCanvas = AnchoredCanvas, BottomRule = BottomRule, Background = Background };
 }

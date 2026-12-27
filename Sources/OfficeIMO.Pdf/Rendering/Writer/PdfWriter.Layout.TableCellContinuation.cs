@@ -31,7 +31,7 @@ internal static partial class PdfWriter {
                     AnchoredCanvas = continued ? null : paragraph.AnchoredCanvas,
                     // Its bottom border still starts where the first line did.
                     BottomRule = continued && paragraph.FirstLineIndent.ToPoints() < 0D && paragraph.BottomRule is { } rule
-                        ? rule with { Hanging = -paragraph.FirstLineIndent.ToPoints() } : paragraph.BottomRule });
+                        ? rule with { Hanging = -paragraph.FirstLineIndent.ToPoints() } : paragraph.BottomRule, Background = paragraph.Background });
             }
             remainder = CreateTableCellTextLayout(CreateContinuationCell(cell,
                 paragraphs.SelectMany(paragraph => paragraph.Runs).ToArray(), paragraphs),

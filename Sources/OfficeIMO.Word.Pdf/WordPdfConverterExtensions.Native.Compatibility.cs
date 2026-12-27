@@ -75,6 +75,12 @@ public static partial class WordPdfConverterExtensions {
     private static bool UsesNativeWord2007Layout(WordDocument document) =>
         document.SourceFormat != WordFileFormat.Doc && (GetNativeCompatibilityMode(document) ?? 12) <= 12;
 
+    /// <summary>
+    /// Whether the space after a paragraph and the space before the next one add up. Word otherwise shows the larger one, as web pages do.
+    /// </summary>
+    private static bool AddsNativeParagraphSpacing(WordDocument document) =>
+        document.SettingsNode().WChild("compat").WChild("doNotUseHTMLParagraphAutoSpacing").IsOn();
+
     private static int? GetNativeCompatibilityMode(WordDocument document) {
         // Word also accepts the setting directly under settings, where some generators write it.
         OfficeXmlNode settings = document.SettingsNode();

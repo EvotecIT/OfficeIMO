@@ -18,16 +18,20 @@ public static partial class WordOdtConverterExtensions {
             internal OdtPageLayout Main => Following ?? First;
         }
 
-        internal readonly record struct Story(OdtHeaderFooter? Content, OfficeHeaderFooterKind Kind, bool IsHeader);
+        internal readonly record struct Story(OdtHeaderFooter? Content, OfficeHeaderFooterKind Kind, bool IsHeader, OdtPageLayout Layout);
 
         private readonly OdtDocument _document;
         private readonly Dictionary<string, OdtPageLayout?> _layouts = new(StringComparer.Ordinal);
         private readonly Dictionary<XElement, Start> _starts = new();
+        private readonly OdtPageLayout? _withoutStories;
 
         internal OdtPageStyles(OdtDocument document) {
             _document = document;
             bool first = true;
             Initial = CreateStart(FindLayout("Standard") ?? document.PageLayout, null);
+            // A page style that is only there for notes does not give the text its header.
+            if (Initial.First.MasterPageName is { } usual && document.GetExistingXml("styles.xml")?.Descendants(OdfNamespaces.Text + "notes-configuration")
+                .Any(notes => (string?)notes.Attribute(OdfNamespaces.Text + "master-page-name") == usual) == true) _withoutStories = Initial.First;
             foreach (OdtContentBlock block in document.EnumerateStoryBlocks(document.TextBody)) {
                 XElement element = block.Paragraph?.Element ?? block.Table!.Element;
                 Start? start = ReadStart(element, block.Paragraph != null ? OdfStyleFamily.Paragraph : OdfStyleFamily.Table);
@@ -61,13 +65,13 @@ public static partial class WordOdtConverterExtensions {
             OdtPageLayout main = start.Main, first = start.First;
             foreach (bool header in new[] { true, false }) {
                 OdtHeaderFooter? usual = Usual(main, header);
-                yield return new(usual, OfficeHeaderFooterKind.Default, header);
-                if (HasFirstPage(start)) yield return new((header ? first.FirstHeader : first.FirstFooter) ?? Usual(first, header), OfficeHeaderFooterKind.First, header);
-                if (HasLeftPages) yield return new((header ? main.LeftHeader : main.LeftFooter) ?? usual, OfficeHeaderFooterKind.Even, header);
+                yield return new(usual, OfficeHeaderFooterKind.Default, header, main);
+                if (HasFirstPage(start)) yield return new((header ? first.FirstHeader : first.FirstFooter) ?? Usual(first, header), OfficeHeaderFooterKind.First, header, first);
+                if (HasLeftPages) yield return new((header ? main.LeftHeader : main.LeftFooter) ?? usual, OfficeHeaderFooterKind.Even, header, main);
             }
 
-            static OdtHeaderFooter? Usual(OdtPageLayout layout, bool header) =>
-                header ? layout.HasHeader ? layout.Header : null : layout.HasFooter ? layout.Footer : null;
+            OdtHeaderFooter? Usual(OdtPageLayout layout, bool header) =>
+                layout == _withoutStories ? null : header ? layout.HasHeader ? layout.Header : null : layout.HasFooter ? layout.Footer : null;
         }
 
         internal static bool HasFirstPage(Start start) => start.Following != null || start.First.FirstHeader != null || start.First.FirstFooter != null;
@@ -176,9 +180,46 @@ public static partial class WordOdtConverterExtensions {
                 if (story.Content?.IsDisplayed != true) continue;
                 if (written.Add(story.Content.Element)) CopyBlocks(story.Content.Element, OdtWordTarget.For(destination), context);
                 else skippedImages += CopyRepeatedHeaderFooter(story.Content, destination, context);
+                ApplyStoryBorders(story, destination, context);
             }
         }
         return skippedImages;
+    }
+
+    /// <summary>Draws the lines around a header or footer area at its first and last paragraph or table row, as Word has no such area.</summary>
+    private static void ApplyStoryBorders(OdtPageStyles.Story story, WordHeaderFooter target, OdtImportContext context) {
+        const int W = WordXml.W;
+        foreach (string side in new[] { "top", "bottom" }) {
+            if (story.Layout.ReadStoryBorder(story.IsHeader, side) is not { } border) continue;
+            List<OfficeXmlNode> blocks = WordConverterNodes.Node(target).Elements().Where(static node => node.Is(WordXml.W, "p") || node.Is(WordXml.W, "tbl")).ToList();
+            if (blocks.Count == 0) continue;
+            OfficeXmlNode block = side == "top" ? blocks[0] : blocks[blocks.Count - 1];
+            if (block.Is(W, "p")) {
+                OfficeXmlNode properties = block.GetOrPrependChild(W, "pPr");
+                OfficeXmlNode lines = properties.WChild("pBdr");
+                if (lines.WChild(side).Exists || context.PropertiesOfStyle(properties.WChild("pStyle").WVal()).WChild("pBdr").WChild(side).Exists) continue;
+                if (lines.IsNone) lines = WordXmlEdits.ReplaceChild(properties, "pBdr", WPPrView.Order);
+                OfficeXmlNode line = lines.CreateElement(W, side);
+                // The order in the list is top, left, bottom, right.
+                OfficeXmlNode after = side == "top" ? lines.FirstChild : lines.WChild("right");
+                if (after.IsNone) line = lines.Append(line);
+                else line = lines.InsertBefore(line, after);
+                WriteWordBorder(line, border.Line, border.Padding);
+            } else {
+                List<OfficeXmlNode> rows = block.Elements(W, "tr").ToList();
+                if (rows.Count == 0) continue;
+                foreach (OfficeXmlNode cell in (side == "top" ? rows[0] : rows[rows.Count - 1]).Elements(W, "tc").ToList()) {
+                    OfficeXmlNode properties = cell.GetOrPrependChild(W, "tcPr"), lines = properties.WChild("tcBorders");
+                    if (lines.WChild(side).Exists) continue;
+                    if (lines.IsNone) lines = WordXmlEdits.ReplaceChild(properties, "tcBorders", WTcPrView.Order);
+                    OfficeXmlNode line = lines.CreateElement(W, side);
+                    OfficeXmlNode after = side == "top" ? lines.FirstChild : lines.WChild("right");
+                    if (after.IsNone) line = lines.Append(line);
+                    else line = lines.InsertBefore(line, after);
+                    WriteWordBorder(line, border.Line, 0D);
+                }
+            }
+        }
     }
 
     /// <summary>Lets a section show the headers and footers that an earlier one already has.</summary>

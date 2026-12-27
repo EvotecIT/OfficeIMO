@@ -340,7 +340,7 @@ public static partial class WordOdtConverterExtensions {
                             ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);
                     } else if (leaf.StyleLink != null) {
                         context.UnsupportedMeasurements += ApplyOdtHyperlinkFormatting(leaf.StyleLink, source, output,
-                            ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);
+                            ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies, plain: link != null && LinkOptions(link, context).ApplyStyle);
                     } else {
                         context.UnsupportedMeasurements += ApplyOdtParagraphTextFormatting(source, output,
                             ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);

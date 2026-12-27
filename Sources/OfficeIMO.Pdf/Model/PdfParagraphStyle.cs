@@ -9,6 +9,7 @@ public sealed class PdfParagraphStyle {
     internal PdfCanvasBlock? AnchoredCanvas { get; set; }
     /// <summary>The line below the text of a cell paragraph. Its room is part of the spacing after.</summary>
     internal PdfTableCellParagraphRule? CellBottomRule { get; set; }
+    internal global::OfficeIMO.OfficeColor? CellBackground { get; set; }
     private readonly System.Collections.Generic.List<PdfTabStop> _tabStops = new();
     private double? _lineHeight;
     private global::OfficeIMO.OfficeLength? _fontSize;
@@ -198,6 +199,7 @@ public sealed class PdfParagraphStyle {
         var clone = new PdfParagraphStyle {
             AnchoredCanvas = AnchoredCanvas,
             CellBottomRule = CellBottomRule,
+            CellBackground = CellBackground,
             TextWhitespaceMode = TextWhitespaceMode,
             JustificationMode = JustificationMode,
             JustifyExplicitLineBreaks = JustifyExplicitLineBreaks,

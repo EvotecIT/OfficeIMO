@@ -286,7 +286,7 @@ namespace OfficeIMO.Word.Pdf {
                     ConfigureNativePageNumbering(page, firstSection);
                     ConfigureNativeHeaderFooter(page, firstSection, options, headerFooterMarginExpansion.Header, headerFooterMarginExpansion.Footer, nativeFontMap, listMarkers);
                     ConfigureNativeRunningHeaderFooter(page, firstSection, options, nativeFontMap, listMarkers, nativeDefaults);
-                    var collapseFlow = new NativeSpacingCollapseFlow(new NativePdfDocumentFlow(pdf, sectionPageSize));
+                    var collapseFlow = new NativeSpacingCollapseFlow(new NativePdfDocumentFlow(pdf, sectionPageSize), sections[sectionIndex]._document);
                     // Every section group starts a fresh PDF section, where the top of the frame
                     // would otherwise drop the space before. New-page sections keep it, and so do
                     // continuous sections that cannot share the previous group, whether Word

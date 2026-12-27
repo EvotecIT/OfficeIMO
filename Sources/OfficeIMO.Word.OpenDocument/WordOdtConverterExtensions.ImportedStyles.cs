@@ -52,9 +52,14 @@ public static partial class WordOdtConverterExtensions {
             return style == null ? null : document.Styles.Resolve(style).FirstOrDefault(candidate => candidate.Element.Parent?.Name == OdfNamespaces.Office + "styles");
         }
 
+        /// <summary>Whether the spaces between two paragraphs add up. Only the larger one counts otherwise.</summary>
+        internal bool AddsParagraphSpacing => ReadSetting("AddParaTableSpacing") != "false";
+
+        private string? ReadSetting(string name) => document.GetExistingXml("settings.xml")?.Descendants(OdfNamespaces.Config + "config-item")
+            .FirstOrDefault(item => (string?)item.Attribute(OdfNamespaces.Config + "name") == name)?.Value;
+
         /// <summary>Whether tab stops count from the paragraph's indent. Programs that follow Word store that they do not.</summary>
-        internal bool TabsFromIndent => _tabsFromIndent ??= document.GetExistingXml("settings.xml")?.Descendants(OdfNamespaces.Config + "config-item")
-            .FirstOrDefault(item => (string?)item.Attribute(OdfNamespaces.Config + "name") == "TabsRelativeToIndent")?.Value != "false";
+        internal bool TabsFromIndent => _tabsFromIndent ??= ReadSetting("TabsRelativeToIndent") != "false";
     }
 
     /// <summary>A link that states no style looks the way programs show links; another one looks as it states.</summary>
@@ -79,19 +84,23 @@ public static partial class WordOdtConverterExtensions {
         OfficeXmlNode run = defaults.WChild("rPrDefault").WChild("rPr");
         WordXmlEdits.RemoveChild(run, "color");
         DescribeFonts(context.Document, target);
+        // ODF programs add up the space below a paragraph and that above the next one unless the file says otherwise.
+        if (context.Styles.AddsParagraphSpacing) WordSettingsXml.EnsureChild(
+            WordSettingsXml.EnsureChild(target.GetSettingsRoot(), "compat", WordSettingsXml.SettingsOrder), "doNotUseHTMLParagraphAutoSpacing", WordSettingsXml.CompatibilityOrder);
         OdfStyle? stated = context.Document.Styles.FindDefault(OdfStyleFamily.Paragraph);
-        if (run.IsNone || stated == null) return;
+        if (run.IsNone) return;
         int lists = 0, malformed = 0;
-        if (SelectOdfFontFamily(stated.FontFamily, ref lists, ref malformed) is { } family) {
+        // Without a stated font, ODF programs take a serif one and not that of new Word documents.
+        if ((SelectOdfFontFamily(stated?.FontFamily, ref lists, ref malformed) ?? "Times New Roman") is { } family) {
             OfficeXmlNode fonts = WordXmlEdits.ReplaceChild(run, "rFonts", WRPrView.Order);
             foreach (string script in new[] { "ascii", "hAnsi", "eastAsia", "cs" }) fonts.SetAttribute(WordXml.W, script, family);
         }
-        XElement? text = stated.Element.Element(OdfNamespaces.Style + "text-properties");
-        double? size = ReadPoints((string?)text?.Attribute(OdfNamespaces.Fo + "font-size"));
+        XElement? text = stated?.Element.Element(OdfNamespaces.Style + "text-properties");
+        double? size = ReadPoints((string?)text?.Attribute(OdfNamespaces.Fo + "font-size")) ?? 12D;
         double? complex = ReadPoints((string?)text?.Attribute(OdfNamespaces.Style + "font-size-complex")) ?? size;
         if (size > 0D) WordXmlEdits.ReplaceChild(run, "sz", WRPrView.Order, Math.Round(size.Value * 2D).ToString(CultureInfo.InvariantCulture));
         if (complex > 0D) WordXmlEdits.ReplaceChild(run, "szCs", WRPrView.Order, Math.Round(complex.Value * 2D).ToString(CultureInfo.InvariantCulture));
-        double? tab = ReadPoints((string?)stated.Element.Element(OdfNamespaces.Style + "paragraph-properties")?.Attribute(OdfNamespaces.Style + "tab-stop-distance"));
+        double? tab = ReadPoints((string?)stated?.Element.Element(OdfNamespaces.Style + "paragraph-properties")?.Attribute(OdfNamespaces.Style + "tab-stop-distance"));
         if (tab > 0D) target.Settings.DefaultTabStop = OfficeLength.Points(tab.Value);
     }
 

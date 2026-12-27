@@ -8,17 +8,18 @@ namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOdtConverterExtensions {
     private static int ApplyOdtHyperlinkFormatting(OdtHyperlink source, OdtParagraph paragraph,
-        WordParagraph target, ref int approximatedFontFamilyLists, ref int unsupportedFontFamilies) {
+        WordParagraph target, ref int approximatedFontFamilyLists, ref int unsupportedFontFamilies, bool plain = false) {
         target.Bold = source.Bold ?? paragraph.Bold ?? false;
         target.Italic = source.Italic ?? paragraph.Italic ?? false;
-        target.UnderlineToken = (source.Underline ?? paragraph.Underline) == true
+        bool? underlined = source.Underline ?? (plain && paragraph.Underline != true ? null : paragraph.Underline);
+        target.UnderlineToken = underlined == true
             ? WordUnderlineStyle.Single
             : (WordUnderlineStyle?)null;
         target.Strikethrough = (source.Strikethrough ?? paragraph.Strikethrough) == true;
         ApplyOdfRunSemantics(
-            source.Underline ?? paragraph.Underline,
-            source.NativeUnderlineStyle ?? paragraph.NativeUnderlineStyle,
-            source.NativeUnderlineType ?? paragraph.NativeUnderlineType,
+            underlined,
+            source.NativeUnderlineStyle ?? (plain && underlined == null ? null : paragraph.NativeUnderlineStyle),
+            source.NativeUnderlineType ?? (plain && underlined == null ? null : paragraph.NativeUnderlineType),
             source.Strikethrough ?? paragraph.Strikethrough,
             source.NativeLineThroughStyle ?? paragraph.NativeLineThroughStyle,
             source.NativeLineThroughType ?? paragraph.NativeLineThroughType,
@@ -32,17 +33,22 @@ public static partial class WordOdtConverterExtensions {
         string? selectedFontFamily = SelectOdfFontFamily(source.FontFamily ?? paragraph.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
         if (selectedFontFamily != null) target.FontFamily = selectedFontFamily;
-        OdfColor? color = source.Color ?? paragraph.Color;
+        // A link without a style of its own keeps the look of links instead of that of the paragraph.
+        if (plain && underlined == null) target.UnderlineToken = WordUnderlineStyle.Single;
+        OdfColor? color = source.Color ?? (plain ? null : paragraph.Color);
         if (color.HasValue) target.RunColorValue = color.Value.ToString();
         ApplyOdfTextBackground(source.HasTextBackgroundOverride
             ? source.BackgroundColor : paragraph.TextBackgroundColor, target);
         return unsupported;
     }
 
-    /// <summary>The height of a line without text follows the font of the paragraph mark in Word.</summary>
+    /// <summary>
+    /// The height of a line without text follows the font of the paragraph mark in Word, and so does the number of a list item.
+    /// </summary>
     private static void SizeParagraphWithoutText(OdtParagraph source, WordParagraph target, OdtImportContext context) {
         OfficeXmlNode paragraph = target.Node();
-        if (paragraph.Elements(WordXml.W, "r").Any(run => run.WChild("t").Exists)) return;
+        bool listItem = target.IsListItem;
+        if (!listItem && paragraph.Elements(WordXml.W, "r").Any(run => run.WChild("t").Exists)) return;
         int approximated = 0, unsupported = 0;
         string? font = SelectOdfFontFamily(source.FontFamily, ref approximated, ref unsupported);
         double size = source.FontSizeValue is { } value && value.TryToPoints(out double points) && points is >= 0.5D and <= 1638D ? points : 0D;
@@ -55,11 +61,16 @@ public static partial class WordOdtConverterExtensions {
             (namedFont == null || font == SelectOdfFontFamily(namedFont, ref approximated, ref unsupported))) font = null;
         if (size > 0D && defaults?.FontSize is { } usual && Math.Abs(usual.ToPoints() - size) < 0.01D &&
             (namedSize == null || namedSize.Value.TryToPoints(out double namedPoints) && Math.Abs(namedPoints - size) < 0.01D)) size = 0D;
-        if (font == null && size == 0D) return;
+        if (font == null && size == 0D && !(listItem && (source.Bold == true || source.Italic == true || source.Color.HasValue))) return;
         OfficeXmlNode mark = paragraph.GetOrPrependChild(WordXml.W, "pPr").GetOrAddChild(WordXml.W, "rPr", WPPrView.Order);
         if (font != null) {
             OfficeXmlNode fonts = WordXmlEdits.ReplaceChild(mark, "rFonts", WRPrView.Order);
             foreach (string script in new[] { "ascii", "hAnsi", "eastAsia", "cs" }) fonts.SetAttribute(WordXml.W, script, font);
+        }
+        if (listItem) {
+            if (source.Bold == true) WordXmlEdits.ReplaceChild(mark, "b", WRPrView.Order);
+            if (source.Italic == true) WordXmlEdits.ReplaceChild(mark, "i", WRPrView.Order);
+            if (source.Color is { } color) WordXmlEdits.ReplaceChild(mark, "color", WRPrView.Order, OfficeColor.FromRgb(color.R, color.G, color.B).ToRgbHex());
         }
         if (size > 0D) WordXmlEdits.ReplaceChild(mark, "sz", WRPrView.Order).SetAttribute(WordXml.W, "val",
             ((int)Math.Round(size * 2D)).ToString(System.Globalization.CultureInfo.InvariantCulture));

@@ -64,6 +64,9 @@ internal static partial class PdfWriter {
             if (first.ParagraphLine == 0 && orderedCellCanvases != null && EffectiveParagraphStyle(paragraph)?.AnchoredCanvas is { } canvas)
                 orderedCellCanvases.Add((canvas, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, top - first.Before, first.Before));
             top -= first.Before;
+            if (paragraph.Style is { CellBackground: { } background } shaded)
+                RenderTableCellParagraphBackground(background, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, first.FrameWidth,
+                    shaded.IndentStart, shaded.FirstLineIndent, shaded.IndentEnd, shaded.IndentsFromRight, top, top - advance);
             int? markedContentId = RegisterTextStructureElement(structureType, structureParent);
             if (first.List != null && first.ListItem != null && first.ParagraphLine == 0) PaintFootnoteListMarker(first, top, originX);
             MarkRichFonts(paragraph.Runs);
