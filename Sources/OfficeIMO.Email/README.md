@@ -1029,6 +1029,9 @@ foreach (EmailDocument item in items)
 
 - A series and its changed occurrences become one item. `METHOD` decides whether an event is an appointment, a meeting
   request, a cancellation or a response. Journal entries and free/busy data are reported and not imported.
+- If copying the calendar header for every item would dominate the output, the first successfully imported item keeps
+  the full header. Later items keep only `METHOD` and `CALSCALE` from that header. Each item retains its event or task
+  and the time zones it uses. The report includes `EMAIL_ICALENDAR_SHARED_HEADER` when the header is reduced.
 - The `UID` is kept in the meeting identifiers Outlook uses, so a request, its updates, its cancellation and the
   responses stay together in both directions.
 - `OutlookAppointment.Organizer` names the organizer when somebody else sent the message, such as a calendar service or

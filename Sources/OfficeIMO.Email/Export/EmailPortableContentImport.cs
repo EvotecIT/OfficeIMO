@@ -9,9 +9,11 @@ public sealed partial class IcsDocument {
     /// request, cancellation or response.
     /// </summary>
     /// <remarks>
-    /// Each item keeps the calendar text it was read from, and <see cref="EmailDocument.ToCalendar"/> returns it while the item
-    /// is unchanged. The report goes to <see cref="OfficeOutputOptions.OnReport"/>. It names values that could not be read as
-    /// written, those the item has no field for, and components that are not items.
+    /// Each item keeps its event or task text. If copying the shared calendar header would dominate the output, the first
+    /// successfully imported item keeps the full header. Later items keep only the calendar method and scale from it.
+    /// <see cref="EmailDocument.ToCalendar"/> returns the retained text while the item is unchanged.
+    /// <see cref="OfficeOutputOptions.OnReport"/> receives a warning when the header is reduced, along with details of
+    /// unreadable values, properties without a matching field and components that are not items.
     /// </remarks>
     /// <param name="options">Item limit, loss policy and report callback, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the import.</param>
@@ -45,7 +47,7 @@ internal static class EmailPortableContentImport {
     /// decides whether an event becomes an appointment, or a meeting request, cancellation or response.
     /// </summary>
     /// <remarks>
-    /// Each item keeps its event or task text. If copying shared metadata would dominate the output, the first item
+    /// Each item keeps its event or task text. If copying shared metadata would dominate the output, the first successfully imported item
     /// keeps the full calendar header and the others keep the method and calendar scale. The report records this.
     /// Saving it to an Outlook format reports what that format cannot hold,
     /// and <see cref="EmailPortableContentExport.ToCalendar"/> returns the text while the item is unchanged. The report names the
@@ -64,10 +66,10 @@ internal static class EmailPortableContentImport {
         void ReducedMetadata() => diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_SHARED_HEADER",
             "The first item keeps the full calendar header. Other items keep the calendar method and scale.",
             OfficeDiagnosticSeverity.Warning, "calendar", OfficeConversionLossKind.Approximation));
-        foreach (KeyValuePair<OutlookItemKind, Func<string>> item in IcsCalendarItems.Split(calendar, ReducedMetadata)) {
+        foreach (var item in IcsCalendarItems.Series(calendar, ReducedMetadata)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (documents.Count == maxItems) throw EmailLimit.Exceeded(nameof(EmailItemImportOptions.MaxItems), documents.Count + 1, maxItems);
-            string text = item.Value();
+            string text = item.Text();
             var document = new EmailDocument();
             var found = new List<EmailDiagnostic>();
             if (!IcsCalendarCodec.TryProject(text, document, found, "calendar",
@@ -79,7 +81,7 @@ internal static class EmailPortableContentImport {
                 continue;
             }
             IcsCalendarCodec.CompleteProjection(document);
-            IcsCalendarItems.AddSource(document, text, "text/calendar");
+            IcsCalendarItems.AddSource(document, item.RetainSource(text), "text/calendar");
             document.MimeSemanticSourceModelFingerprint = EmailDocumentStateFingerprint.TryCompute(document);
             string location = "items/" + documents.Count.ToString(CultureInfo.InvariantCulture) + "/";
             diagnostics.AddRange(found.Select(diagnostic => new EmailDiagnostic(diagnostic.Code, diagnostic.Message,
