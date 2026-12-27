@@ -25,14 +25,16 @@ internal sealed partial class VisioRichTextProjection {
         var runs = new List<OfficeRichTextRun>();
         int projectedCharacters = 0;
         string characterIndex = "0", paragraphIndex = "0";
-        IReadOnlyList<OfficeTextTabStop> tabStops = TabStops(tabs, "0", scale);
+        string tabIndex = "0";
+        Dictionary<string, XElement>? tabRows = null;
+        var tabStops = new Dictionary<string, IReadOnlyList<OfficeTextTabStop>>(StringComparer.Ordinal);
         XElement fallbackCharacter = new(ns + "Row");
         bool afterReturn = false;
         foreach (XNode node in text.DescendantNodes()) {
             cancellationToken.ThrowIfCancellationRequested();
             if (node is XElement marker) {
                 if (marker.Name == ns + "cp") characterIndex = VisioNativeTextStyleResolver.RowIndex((string?)marker.Attribute("IX"));
-                if (marker.Name == ns + "tp") tabStops = TabStops(tabs, VisioNativeTextStyleResolver.RowIndex((string?)marker.Attribute("IX")), scale);
+                if (marker.Name == ns + "tp") tabIndex = VisioNativeTextStyleResolver.RowIndex((string?)marker.Attribute("IX"));
                 if (marker.Name == ns + "pp") {
                     // Native paragraph property runs start at a paragraph boundary.
                     if (paragraphRuns.Count > 0 && section != null) return null;
@@ -59,6 +61,15 @@ internal sealed partial class VisioRichTextProjection {
         if ((paragraphRuns.Count > 0 || paragraphs.Count == 0) && !FinishParagraph(endMark: false)) return null;
         return new VisioRichTextProjection(runs, alignment, paragraphs);
 
+        // Rows are indexed and read once, however many markers name them.
+        IReadOnlyList<OfficeTextTabStop> CurrentTabStops() {
+            if (tabStops.TryGetValue(tabIndex, out IReadOnlyList<OfficeTextTabStop>? stops)) return stops;
+            tabRows ??= TabRows(tabs);
+            stops = tabRows.TryGetValue(tabIndex, out XElement? row) ? TabStops(row, scale) : Array.Empty<OfficeTextTabStop>();
+            tabStops.Add(tabIndex, stops);
+            return stops;
+        }
+
         bool AddRun(string value) {
             if (runs.Count >= OfficeTextLayoutEngine.MaximumLayoutTextRuns) return false;
             XElement row = fallbackCharacter;
@@ -77,7 +88,7 @@ internal sealed partial class VisioRichTextProjection {
             // Empty paragraphs retain their current character size without emitting a glyph.
             if (paragraphRuns.Count == 0 && !AddRun(string.Empty)) return false;
             OfficeRichTextParagraph? paragraph = CreateParagraph(paragraphRuns, row!, document, scale, alignment,
-                OfficeTextLayoutEngine.MaximumLayoutTextCharacters - projectedCharacters, isFirst: paragraphs.Count == 0, tabStops);
+                OfficeTextLayoutEngine.MaximumLayoutTextCharacters - projectedCharacters, isFirst: paragraphs.Count == 0, CurrentTabStops());
             if (paragraph == null) return false;
             if (endMark && characters.TryGetValue(characterIndex, out XElement? mark)) paragraph.EndMarkFontSize = FontSize(mark, style, defaultSize) * scale / 72D;
             if (paragraph.Label != null) {
@@ -145,11 +156,19 @@ internal sealed partial class VisioRichTextProjection {
 
     private const int MaximumTabStops = 64;
 
-    private static IReadOnlyList<OfficeTextTabStop> TabStops(XElement? section, string index, double scale) {
+    /// <summary>The rows by index; the first of several rows with the same index counts.</summary>
+    private static Dictionary<string, XElement> TabRows(XElement? section) {
+        var rows = new Dictionary<string, XElement>(StringComparer.Ordinal);
+        if (section == null) return rows;
         int position = 0;
-        XElement? row = section?.Elements(section.Name.Namespace + "Row").Take(OfficeTextLayoutEngine.MaximumLayoutTextRuns)
-            .FirstOrDefault(candidate => VisioNativeTextStyleResolver.RowIndex((string?)candidate.Attribute("IX"), position++) == index);
-        if (row == null) return Array.Empty<OfficeTextTabStop>();
+        foreach (XElement row in section.Elements(section.Name.Namespace + "Row").Take(OfficeTextLayoutEngine.MaximumLayoutTextRuns)) {
+            string index = VisioNativeTextStyleResolver.RowIndex((string?)row.Attribute("IX"), position++);
+            if (!rows.ContainsKey(index)) rows.Add(index, row);
+        }
+        return rows;
+    }
+
+    private static IReadOnlyList<OfficeTextTabStop> TabStops(XElement row, double scale) {
         var stops = new List<OfficeTextTabStop>();
         for (int stop = 0; stop < MaximumTabStops; stop++) {
             string number = stop.ToString(CultureInfo.InvariantCulture);
