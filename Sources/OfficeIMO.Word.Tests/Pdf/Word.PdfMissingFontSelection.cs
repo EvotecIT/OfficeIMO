@@ -11,20 +11,22 @@ namespace OfficeIMO.Tests;
 public sealed class WordPdfMissingFontSelectionTests {
     private const string Missing = "OfficeIMO Not Installed";
 
-    // Word matches a missing font by the classification its font table keeps, and draws an undescribed one with Cambria.
+    // Word draws a missing font by the family its font table keeps, one of a single alphabet by its classification, and an undescribed one with Cambria.
     [Theory]
-    [InlineData("020B0503030403020204", "swiss", "Segoe UI")]
+    [InlineData("020B0503030403020204", "swiss", "Calibri")]
     [InlineData("020F0502020204030203", "swiss", "Calibri")]
-    [InlineData("02020505000000020003", "roman", "Times New Roman")]
+    [InlineData("02020505000000020003", "roman", "Cambria")]
     [InlineData("02020603050405020304", "roman", "Times New Roman", "CC")]
     [InlineData("020B0504020202020204", "swiss", "Calibri", "4D")]
     [InlineData("00000000000000000000", "auto", "Calibri")]
     [InlineData("00000700000000000000", "auto", "Arial", "B2")]
     [InlineData(null, null, "Cambria")]
     // Some programs repeat the name as its own alternate, which names no other font.
-    [InlineData("020B0503030403020204", "swiss", "Segoe UI", "00", Missing)]
+    [InlineData("020B0503030403020204", "swiss", "Calibri", "00", Missing)]
     [InlineData("00000000000000000000", "swiss", "Calibri", "00", Missing)]
-    // Word knows Palatino by its name, whatever the font table says.
+    // Word knows some fonts by their names, whatever the font table says.
+    [InlineData("020B0503030403020204", "swiss", "Segoe UI", "00", null, "Myriad Pro")]
+    [InlineData(null, null, "Arial", "00", null, "Helvetica Neue")]
     [InlineData("00000000000000000000", "auto", "Book Antiqua", "4D", null, "Palatino")]
     public void MissingFontTakesTheAvailableFaceItsDescriptionMatches(string? panose, string? family, string expected, string charset = "00", string? alternate = null, string name = Missing) {
         using WordDocument document = WordDocument.Create();

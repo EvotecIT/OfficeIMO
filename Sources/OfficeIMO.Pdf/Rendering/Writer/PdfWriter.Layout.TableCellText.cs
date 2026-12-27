@@ -15,7 +15,7 @@ internal static partial class PdfWriter {
     }
 
     private static TableCellTextLayout CreateTableCellTextLayout(TableCellLayout cell, double innerWidth, PdfStandardFont baseFont, double fontSize, double leading, PdfCreateOptions? options, double runFontSizeScale = 1D, double minimumShrinkFontSize = 0D, bool wrapOversizedNoWrap = false, RichWrapPurpose purpose = RichWrapPurpose.Layout, System.Threading.CancellationToken cancellationToken = default) {
-        if (cell.SuppressEmptyLine) return CreateHiddenMarkCellLayout(cell);
+        if (cell.SuppressEmptyLine) return CreateHiddenMarkCellLayout(cell, innerWidth, options);
         if (cell.ShrinkTextToFit && fontSize > 0D) {
             minimumShrinkFontSize = minimumShrinkFontSize > 0D ? minimumShrinkFontSize : 6D;
             TableRowTextSizing sizing = ResolveTableCellsTextSizing(new[] { cell }, fontSize,
@@ -27,7 +27,7 @@ internal static partial class PdfWriter {
         }
         double wrapWidth = ResolveImportedTableCellWrapWidth(cell, innerWidth, baseFont, fontSize, options, runFontSizeScale, minimumShrinkFontSize, wrapOversizedNoWrap);
         if (cell.Paragraphs.Count > 0) {
-            return CreateTableCellParagraphTextLayout(ScaleTableCellParagraphsForShrink(cell.Paragraphs, runFontSizeScale, minimumShrinkFontSize), wrapWidth, innerWidth, baseFont, fontSize, leading, options, purpose, cancellationToken);
+            return CreateTableCellParagraphTextLayout(ScaleTableCellParagraphsForShrink(cell.Paragraphs, runFontSizeScale, minimumShrinkFontSize), wrapWidth, GetTableCellAnchorArea(cell, innerWidth), baseFont, fontSize, leading, options, purpose, cancellationToken);
         }
 
         var wrap = WrapRichRunsCoreWithFirstLineOrigin(ScaleTableRunsForShrink(cell.Runs, runFontSizeScale, minimumShrinkFontSize),
@@ -84,6 +84,7 @@ internal static partial class PdfWriter {
                 scaledRun.ScriptLineBox = run.ScriptLineBox with {
                     FontSize = ScaleTableFontSizeForShrink(run.ScriptLineBox.FontSize, runFontSizeScale, minimumShrinkFontSize)!.Value
                 };
+            else scaledRun.ScriptLineBox = run.ScriptLineBox;
             scaledRuns.Add(run.InlineElement is PdfInlineRule rule ? PdfTextRun.Inline(rule, scaledRun) : scaledRun);
         }
 
@@ -117,7 +118,7 @@ internal static partial class PdfWriter {
                 paragraph.LineSpacing, paragraph.WidowControl, paragraph.KeepTogether, paragraph.KeepWithNext,
                 paragraph.JustificationMode, paragraph.JustifyExplicitLineBreaks, paragraph.JustifyLastLine, paragraph.UseWordJustificationSpacing, paragraph.FitText) {
                 AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, IndentsFromRight = paragraph.IndentsFromRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
-                AnchoredCanvas = paragraph.AnchoredCanvas, BottomRule = paragraph.BottomRule, Background = paragraph.Background
+                AnchoredCanvas = paragraph.AnchoredCanvas, Frame = paragraph.Frame
             });
         }
 
@@ -127,24 +128,22 @@ internal static partial class PdfWriter {
     private static double GetTableCellWrapWidth(double innerWidth, bool noWrap) =>
         noWrap ? TableCellNoWrapWidth : innerWidth;
 
-    private static TableCellTextLayout CreateTableCellParagraphTextLayout(System.Collections.Generic.IReadOnlyList<PdfTableCellParagraph> paragraphs, double wrapWidth, double cellInnerWidth, PdfStandardFont baseFont, double fontSize, double leading, PdfCreateOptions? options, RichWrapPurpose purpose = RichWrapPurpose.Layout, System.Threading.CancellationToken cancellationToken = default) {
+    private static TableCellTextLayout CreateTableCellParagraphTextLayout(System.Collections.Generic.IReadOnlyList<PdfTableCellParagraph> paragraphs, double wrapWidth, CellAnchorArea area, PdfStandardFont baseFont, double fontSize, double leading, PdfCreateOptions? options, RichWrapPurpose purpose = RichWrapPurpose.Layout, System.Threading.CancellationToken cancellationToken = default) {
+        double cellInnerWidth = area.Width;
         LayoutContext.TableCellTextExclusions? exclusions = purpose == RichWrapPurpose.Layout && wrapWidth <= cellInnerWidth &&
-            paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null) ? new() : null;
+            paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null) ? new(area, options?.UsesWord2010PictureLayout == true) : null;
         TableCellTextLayout Compose() => ComposeTableCellParagraphs(paragraphs, wrapWidth, cellInnerWidth, baseFont, fontSize, leading, options, purpose, exclusions, cancellationToken);
         TableCellTextLayout layout = Compose();
-        // A drawing can rise over the paragraphs before its own, which then go around it and move it in turn.
-        while (exclusions is { IsSettled: false } && exclusions.NextPass() is { } next) {
-            exclusions = next;
-            layout = Compose();
-        }
+        // A drawing can rise over the paragraphs before its own, which then go around it.
+        while (exclusions?.StartNextPass() == true) layout = Compose();
         return layout;
     }
 
     /// <summary>The hidden mark of an empty cell takes no line, but the drawings its paragraph anchors keep their room.</summary>
-    private static TableCellTextLayout CreateHiddenMarkCellLayout(TableCellLayout cell) {
+    private static TableCellTextLayout CreateHiddenMarkCellLayout(TableCellLayout cell, double innerWidth, PdfCreateOptions? options) {
         PdfTableCellParagraph? paragraph = cell.Paragraphs.FirstOrDefault(item => item.AnchoredCanvas != null);
         if (paragraph == null) return new TableCellTextLayout(new() { new() }, new() { 0D });
-        var drawings = new LayoutContext.TableCellTextExclusions();
+        var drawings = new LayoutContext.TableCellTextExclusions(GetTableCellAnchorArea(cell, innerWidth), options?.UsesWord2010PictureLayout == true);
         drawings.Add(paragraph, 0, paragraph.SpacingBefore.ToPoints());
         double topSpacing = paragraph.SpacingBefore.ToPoints();
         return new TableCellTextLayout(new() { new() }, new() { Math.Max(0D, drawings.Depth - topSpacing) },
@@ -175,7 +174,7 @@ internal static partial class PdfWriter {
                 ? FitTableCellParagraphText(paragraph.Runs, alignmentFrame.FirstLineWidth, alignmentFrame.Width, baseFont, paragraphFontSize, options)
                 : paragraph.Runs;
             double lineDepth = exclusions == null ? 0D : paragraph.SpacingBefore.ToPoints() + topSpacing + lineHeights.Sum();
-            exclusions?.Add(paragraph, paragraphIndex, lineDepth);
+            double drawingRise = exclusions?.Add(paragraph, paragraphIndex, lineDepth) ?? 0D;
             var wrap = WrapRichRunsCoreWithFirstLineOrigin(
                 paragraphRuns,
                 paragraphFrame.Width,
@@ -217,7 +216,7 @@ internal static partial class PdfWriter {
             if (wrap.Lines.Count > 0 && wrap.Lines[wrap.Lines.Count - 1] is RichLine lastBarLine)
                 lastBarLine.BarSpacingAfter = paragraph.SpacingAfter.ToPoints();
             lines.AddRange(wrap.Lines);
-            paragraphRanges.Add(new TableCellParagraphRange(paragraph, firstNewLineIndex, wrap.Lines.Count));
+            paragraphRanges.Add(new TableCellParagraphRange(paragraph, firstNewLineIndex, wrap.Lines.Count, drawingRise));
             lineHeights.AddRange(wrap.LineHeights);
             lineBoxHeights.AddRange(wrap.LineHeights);
             for (int lineIndex = firstNewLineIndex; lineIndex < lines.Count; lineIndex++) {

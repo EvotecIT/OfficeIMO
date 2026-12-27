@@ -460,10 +460,72 @@ public partial class Word {
         Assert.All(rules, rule => Assert.InRange(rule.Left, 123D, 125D));
     }
 
+    // Without default run formatting in the document, Word takes that of its blank document, which kerns text.
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("<w:docDefaults><w:pPrDefault/></w:docDefaults>", true)]
+    [InlineData("<w:docDefaults><w:rPrDefault><w:rPr/></w:rPrDefault></w:docDefaults>", false)]
+    public void SaveAsPdf_TextIsKernedWhereTheDocumentHasNoRunDefaults(string defaults, bool kerned) {
+        double Distance(string properties) {
+            using PdfPigDocument pdf = RenderTextFlow("<w:p><w:r><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/>" + properties + "<w:sz w:val=\"40\"/></w:rPr><w:t>To</w:t></w:r></w:p>", defaults);
+            var letters = pdf.GetPage(1).Letters;
+            return letters[1].StartBaseLine.X - letters[0].StartBaseLine.X;
+        }
+        double plain = Distance("<w:kern w:val=\"0\"/>");
+        Assert.True(plain - Distance("<w:kern w:val=\"2\"/>") > 0.5D, "The font has no kerning pair to test with.");
+        Assert.Equal(kerned, plain - Distance(string.Empty) > 0.5D);
+    }
+
+    // A list definition can hold no levels of its own and only name a numbering style. Its levels are those of the definition
+    // that belongs to the style.
+    [Fact]
+    public void SaveAsPdf_ListThatNamesANumberingStyleLooksLikeThatStyle() {
+        string Item(int list, string text) => $"<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"{list}\"/></w:numPr></w:pPr><w:r><w:t>{text}</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow(Item(1, "Direct") + Item(2, "Linked"),
+            "<w:style w:type=\"numbering\" w:styleId=\"ListLook\"><w:name w:val=\"ListLook\"/><w:pPr><w:numPr><w:numId w:val=\"1\"/></w:numPr></w:pPr></w:style>",
+            "<w:lvlText w:val=\"Note\"/><w:pPr><w:ind w:left=\"1440\" w:hanging=\"720\"/></w:pPr>", numberingStyle: "ListLook");
+        var words = pdf.GetPage(1).GetWords().ToList();
+        Assert.Equal(new[] { "Note", "Direct", "Note", "Linked" }, words.Select(word => word.Text));
+        Assert.Equal(words[0].Letters[0].StartBaseLine.X, words[2].Letters[0].StartBaseLine.X, 1);
+        Assert.Equal(words[1].Letters[0].StartBaseLine.X, words[3].Letters[0].StartBaseLine.X, 1);
+    }
+
+    // Up to Word 2010's layout the grid of a table without an indent starts at the margin, however thick its border is, and
+    // the text of a floating table starts at its position. The text stays inside the border.
+    [Theory]
+    [InlineData(4, 0, 72D, 72.25D)]
+    [InlineData(36, 0, 72D, 74.25D)]
+    [InlineData(36, 108, 72D, 77.4D)]
+    [InlineData(12, 0, 71.25D, 72D, true)]
+    [InlineData(36, 30, 69.75D, 72D, true)]
+    public void SaveAsPdf_ThickTableBorderBeforeWord2013MovesTheTextInsteadOfTheGrid(int size, int margin, double border, double text, bool floating = false) {
+        string sides = string.Concat(new[] { "top", "left", "bottom", "right" }.Select(side => $"<w:{side} w:val=\"single\" w:sz=\"{size}\" w:space=\"0\" w:color=\"000000\"/>"));
+        using PdfPigDocument pdf = RenderTextFlow("<w:tbl><w:tblPr>" + (floating ? "<w:tblpPr w:vertAnchor=\"text\" w:horzAnchor=\"margin\" w:tblpY=\"1\"/>" : null) +
+            $"<w:tblW w:w=\"6000\" w:type=\"dxa\"/><w:tblBorders>{sides}</w:tblBorders><w:tblLayout w:type=\"fixed\"/><w:tblCellMar><w:left w:w=\"{margin}\" w:type=\"dxa\"/><w:right w:w=\"{margin}\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr>" +
+            "<w:tblGrid><w:gridCol w:w=\"6000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"6000\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>",
+            string.Format(TextFlowDefaults, string.Empty), compatibilityMode: 14);
+        var left = pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle()!.Value).Where(box => box.Height > 10D && box.Width < 6D).OrderBy(box => box.Left).First();
+        Assert.Equal(border, (left.Left + left.Right) / 2D, 0.3D);
+        Assert.Equal(text, pdf.GetPage(1).Letters[0].StartBaseLine.X, 0.3D);
+    }
+
+    // The number of a dark cell paragraph is white like its text. A color of its own stays.
+    [Theory]
+    [InlineData("", 1D)]
+    [InlineData("<w:rPr><w:color w:val=\"FF0000\"/></w:rPr>", 0D)]
+    public void SaveAsPdf_NumberOfADarkCellParagraphIsWhite(string numberFormatting, double green) {
+        using PdfPigDocument pdf = RenderTextFlow(GeometryTable("", new[] { 4000 }, "<w:tr>" + GeometryCell(4000, "",
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"000000\"/></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>") + "</w:tr>"),
+            string.Format(TextFlowDefaults, string.Empty), numberingLevel: "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>" + numberFormatting);
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal((1D, 1D, 1D), letters.First(letter => letter.Value == "I").Color.ToRGBValues());
+        Assert.Equal((1D, green, green), letters.First(letter => letter.Value == "1").Color.ToRGBValues());
+    }
+
     private static PdfPigDocument RenderTextFlow(string body, string styles,
         string numberingLevel = "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>", string? footnotes = null, int compatibilityMode = 15,
         WordPdfMarkupView? markup = null, string multiLevelType = "multilevel", string numberFormat = "decimal", string? settings = null,
-        OfficeIMO.Pdf.PdfTableStyle? tableStyle = null, string? compatibility = null) {
+        OfficeIMO.Pdf.PdfTableStyle? tableStyle = null, string? compatibility = null, string? numberingStyle = null) {
         const string ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
         const string relations = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
         const string types = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
@@ -480,7 +542,9 @@ public partial class Word {
             Add("word/styles.xml", $"<w:styles {ns}>{styles}</w:styles>");
             Add("word/footnotes.xml", $"<w:footnotes {ns}><w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>{footnotes}</w:footnotes>");
             Add("word/settings.xml", $"<w:settings {ns}>{settings}<w:compat>{compatibility}<w:compatSetting w:name=\"compatibilityMode\" w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"{compatibilityMode}\"/></w:compat></w:settings>");
-            Add("word/numbering.xml", $"<w:numbering {ns}><w:abstractNum w:abstractNumId=\"0\"><w:multiLevelType w:val=\"{multiLevelType}\"/><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"{numberFormat}\"/>{(numberingLevel.Contains("<w:lvlText") ? string.Empty : "<w:lvlText w:val=\"%1.\"/>")}{numberingLevel}</w:lvl></w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num></w:numbering>");
+            Add("word/numbering.xml", $"<w:numbering {ns}><w:abstractNum w:abstractNumId=\"0\"><w:multiLevelType w:val=\"{multiLevelType}\"/>{(numberingStyle == null ? null : $"<w:styleLink w:val=\"{numberingStyle}\"/>")}<w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"{numberFormat}\"/>{(numberingLevel.Contains("<w:lvlText") ? string.Empty : "<w:lvlText w:val=\"%1.\"/>")}{numberingLevel}</w:lvl></w:abstractNum>" +
+                (numberingStyle == null ? null : $"<w:abstractNum w:abstractNumId=\"1\"><w:multiLevelType w:val=\"multilevel\"/><w:numStyleLink w:val=\"{numberingStyle}\"/></w:abstractNum>") +
+                "<w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num>" + (numberingStyle == null ? null : "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1\"/></w:num>") + "</w:numbering>");
             Add("word/document.xml", $"<w:document {ns}><w:body>{body}<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>");
         }
         stream.Position = 0;

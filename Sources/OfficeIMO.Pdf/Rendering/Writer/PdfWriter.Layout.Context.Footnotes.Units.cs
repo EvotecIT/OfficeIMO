@@ -17,6 +17,8 @@ internal static partial class PdfWriter {
             public List<RichSeg>? Line { get; init; }
             public double Advance { get; init; }
             public double Before { get; init; }
+            /// <summary>How far the paragraph has moved down since the drawings it anchors were placed in its cell.</summary>
+            public double DrawingRise { get; init; }
             public double After { get; init; }
             public double Size { get; init; }
             public double Leading { get; init; }

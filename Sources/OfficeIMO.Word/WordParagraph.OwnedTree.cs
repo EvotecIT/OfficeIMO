@@ -313,7 +313,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private OfficeLength? GetParagraphTwips(string element, string attribute) {
             string? text = ParagraphPropertiesNode.Child(W, element).Attribute(W, attribute);
-            return !string.IsNullOrEmpty(text) && int.TryParse(text, out int twips) ? OfficeLength.Points(twips / 20D) : null;
+            return WordXml.ParseWholeTwips(text) is int twips ? OfficeLength.Points(twips / 20D) : null;
         }
 
         /// <summary>Sets or clears a twips attribute of a paragraph property element, adding the element when missing even to clear it.</summary>

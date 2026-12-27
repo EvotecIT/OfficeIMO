@@ -128,7 +128,8 @@ internal static partial class WordConverterNodes {
     internal static OfficeXmlNode RunNode(this WordParagraph paragraph) => paragraph.InlineRunNode;
 
     /// <summary>The run properties this paragraph object reads, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode RunPropertiesNode(this WordParagraph paragraph) => paragraph.InlineRunNode.Child(WordXml.W, "rPr");
+    internal static OfficeXmlNode RunPropertiesNode(this WordParagraph paragraph) =>
+        WordXmlNodes.ReadRunProperties(paragraph.InlineRunNode);
 
     /// <summary>The hyperlink this paragraph object stands in, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode HyperlinkNode(this WordParagraph paragraph) => paragraph.InlineHyperlinkNode;

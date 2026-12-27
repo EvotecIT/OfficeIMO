@@ -7,12 +7,13 @@ using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 namespace OfficeIMO.Tests;
 
 public partial class Word {
-    // Word lets a line stand beside a picture when the column has an inch free there. The paragraph's indents do not
-    // count against that inch, so empty indented paragraphs stay beside a centered picture instead of moving below it.
+    // An empty line stands beside a picture when the column has a quarter of an inch free there. The paragraph's indents
+    // do not count against that room, so empty indented paragraphs stay beside a centered picture.
     [Theory]
     [InlineData(90D, true)]
-    [InlineData(60D, false)]
-    public void SaveAsPdf_EmptyIndentedParagraphsStayBesideAPictureWithAnInchFree(double free, bool beside) {
+    [InlineData(50D, true)]
+    [InlineData(15D, false)]
+    public void SaveAsPdf_EmptyIndentedParagraphsStayBesideAPictureWithRoomInTheColumn(double free, bool beside) {
         double Text(bool picture) {
             using WordDocument document = WordDocument.Create();
             double column = document.Sections[0].PageSetup.Size.Width!.Value.ToPoints() - 144D;

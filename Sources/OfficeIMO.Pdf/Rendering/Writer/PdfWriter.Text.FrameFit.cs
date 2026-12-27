@@ -31,7 +31,7 @@ internal static partial class PdfWriter {
             } else if (segment.ContributesLineBoxDescent) {
                 GetRichRunLineMetrics(segment.Font, segment.NamedFont,
                     ResolveScriptLineBoxSize(segment.FontSize, segment.ScriptLineBox, spacing), segment.Baseline,
-                    options, spacing, out _, out double runDescent);
+                    options, spacing, out _, out double runDescent, segment.ScriptLineBox);
                 descent = Math.Max(descent, runDescent);
                 raised.Add(0D, runDescent, segment.BaselineShift - segment.ScriptLineBox.Rise, spacing);
                 hasDescent = true;

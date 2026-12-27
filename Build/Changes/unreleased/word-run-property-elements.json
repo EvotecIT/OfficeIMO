@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word", "OfficeIMO.Word.Pdf"],
+  "description": "A Word run that stores its formatting in several property elements takes all of them, where only the first was read. Editing such a run joins them."
+}

@@ -246,6 +246,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static void AddClippedPlotGeometry(OfficeDrawing drawing, OfficeDrawing geometry,
         ChartPlotBounds bounds) {
+        MoveShadowsBelow(geometry, 0);
         drawing.AddClippedDrawing(geometry, bounds.Left, bounds.Top,
             OfficeClipPath.Rectangle(bounds.Width, bounds.Height), -bounds.Left, -bounds.Top);
     }

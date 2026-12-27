@@ -133,6 +133,7 @@ public static partial class OfficeChartDrawingRenderer {
         int zeroLabelIndex = 0;
         OfficeColor zeroLabelColor = GetPointDataLabelColor(style, values,
             Enumerable.Range(0, categories.Count).First(index => TryGetSeriesValue(values, index, out double firstValue) && firstValue > 0));
+        int slicesStart = drawing.Elements.Count;
         if (secondPlot != null)
             AddPieWithSecondPlot(drawing, snapshot, secondPlot, movedPoints, values, total, scale, centerX, centerY, radius, visualWidth, officeLabelsBeside ? OfficeRadialLabelScale : 1D, style, layout);
         for (int i = 0; i < categories.Count && secondPlot == null; i++) {
@@ -177,6 +178,7 @@ public static partial class OfficeChartDrawingRenderer {
             }
         }
         foreach ((_, Action draw) in solidSlices.OrderBy(slice => slice.Nearness)) draw();
+        MoveShadowsBelow(drawing, slicesStart);
         DrawOfficeSliceLabels(drawing, officeLabels);
         if (outside.Count > 0) AddRadialOutsideLabels(drawing, outside, layout, style, snapshot.Name,
             labelLeftBound, labelRightBound, contentTop, height - categoryBottomLegendHeight, centerX,
@@ -265,6 +267,7 @@ public static partial class OfficeChartDrawingRenderer {
         var outside = new List<RadialOutsideLabel>();
         double holeRadius = radius * snapshot.RadialLayout.DoughnutHolePercent / 100D;
         double ringThickness = (radius - holeRadius) / renderableSeries.Count;
+        int slicesStart = drawing.Elements.Count;
         for (int s = 0; s < renderableSeries.Count; s++) {
             OfficeSeries values = renderableSeries[s].Series;
             int sourceSeriesIndex = renderableSeries[s].SourceIndex;
@@ -315,6 +318,7 @@ public static partial class OfficeChartDrawingRenderer {
                 }
             }
         }
+        MoveShadowsBelow(drawing, slicesStart);
         DrawOfficeSliceLabels(drawing, officeLabels);
         if (outsideLabels) AddRadialOutsideLabels(drawing, outside, layout, style, snapshot.Name,
             labelLeftBound, labelRightBound, contentTop, height - categoryBottomLegendHeight, centerX,

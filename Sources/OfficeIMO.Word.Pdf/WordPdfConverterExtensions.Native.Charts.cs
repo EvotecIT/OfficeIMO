@@ -428,7 +428,7 @@ namespace OfficeIMO.Word.Pdf {
                         throw new NativeWordChartLimitException("Word chart contains unsupported slice explosion metadata.");
                     projected = projected with { PointExplosions = explosions };
                 }
-                OfficeSeriesLineDetails? lineDetails = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartPlotDetails.ReadLineDetails(seriesElement);
+                OfficeSeriesLineDetails? lineDetails = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartPlotDetails.ReadLineDetails(seriesElement, scheme: pointColorScheme);
                 projected = (projected with {
                     PointStyles = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartPlotDetails.ApplyNegativeFill(seriesElement, values,
                         projected.PointStyles, pointColorScheme, projected.Name)
