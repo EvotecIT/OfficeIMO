@@ -86,8 +86,8 @@ public class PowerPointOleObjectRoundTripTests {
             Assert.Equal(payload, ole.ToBytes());
             Assert.Equal(red, ole.PreviewImage);
             OfficeDrawingImage drawn = Assert.Single(slide.CreateVisualSnapshot().Drawing.Elements.OfType<OfficeDrawingImage>());
-            Assert.Equal(100D, drawn.X, 1);
-            Assert.Equal(200D, drawn.Width, 1);
+            Assert.Equal(100D, drawn.Projection.X, 1);
+            Assert.Equal(200D, drawn.Projection.Width, 1);
 
             Assert.IsType<PowerPointEmbeddedObject>(ole.Duplicate());
             ole.ProgId = "Excel.Sheet.12";
