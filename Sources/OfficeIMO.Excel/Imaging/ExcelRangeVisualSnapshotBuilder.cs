@@ -708,6 +708,29 @@ namespace OfficeIMO.Excel {
                     image.Hyperlink));
             }
 
+            // Objects lie over the drawing layer.
+            int order = int.MaxValue / 2;
+            foreach (ExcelObjectPreview preview in sheet.GetObjectPreviews()) {
+                if (!options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(preview.RowIndex, preview.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)
+                    || !TryGetImageAnchor(geometry, options, firstRow, firstColumn, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex,
+                        preview.ColumnIndex, preview.RowIndex, ExcelImageExportLimits.OffsetPixels(preview.OffsetX), ExcelImageExportLimits.OffsetPixels(preview.OffsetY),
+                        ExcelImageExportLimits.ExtentPixels(preview.Width), ExcelImageExportLimits.ExtentPixels(preview.Height),
+                        preview.ToColumnIndex, preview.ToRowIndex, ExcelImageExportLimits.OffsetPixels(preview.ToOffsetX), ExcelImageExportLimits.OffsetPixels(preview.ToOffsetY),
+                        out double x, out double y, out double width, out double height)) continue;
+                string source = sheet.Name + "!" + preview.Name;
+                if (!preview.TryReadBytes(sourceImageBudget.RemainingBytes, out byte[] bytes)) {
+                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(OfficeDiagnosticSeverity.Warning, ExcelImageExportDiagnosticCodes.ImageBytesMissing,
+                        "The picture of an embedded object was omitted because its bytes could not be read within the remaining aggregate source-image budget.", source));
+                    continue;
+                }
+                sourceImageBudget.Consume(bytes.LongLength);
+                bool identified = OfficeImageReader.TryIdentify(bytes, preview.Name, out OfficeImageInfo info);
+                OfficeImageFormat format = identified ? info.Format : OfficeImageFormat.Unknown;
+                images.Add(new ExcelVisualImage(preview.Name, order++, preview.ContentType, format, bytes, identified ? info.Width : 0D, identified ? info.Height : 0D,
+                    x, y, width, height, preview.Crop.Left, preview.Crop.Top, preview.Crop.Right, preview.Crop.Bottom, 0D, false, false,
+                    IsProvenFullyOpaqueImage(bytes, format), source, null));
+            }
+
             return images;
         }
 

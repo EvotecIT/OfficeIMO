@@ -147,6 +147,26 @@ namespace OfficeIMO.Excel.Pdf {
                     ReadWorksheetImageLink(image, options, sheetName)) { Absolute = absolute });
             }
 
+            foreach (ExcelObjectPreview preview in workbookSheet.GetObjectPreviews()) {
+                options.CancellationToken.ThrowIfCancellationRequested();
+                string cell = ExcelA1.CellReference(preview.RowIndex, preview.ColumnIndex);
+                if (exportsAnchor?.Invoke(cell) == false) continue;
+                byte[] prepared = Array.Empty<byte>();
+                string? reason = "it could not be read within the remaining image budget.";
+                if (!preview.TryReadBytes(budget.RemainingBytes, out byte[] bytes)
+                    || !(OfficeImageInfo.FromContentType(preview.ContentType) is OfficeImageFormat.Svg or OfficeImageFormat.Emf or OfficeImageFormat.Wmf
+                        ? PdfCore.PdfDocument.TryPrepareImageKeepingSvg(bytes, default, out prepared, out _, out reason)
+                        : TryPreparePdfImageBytes(bytes, preview.ContentType, out prepared, out reason))
+                    || Math.Max(bytes.LongLength, prepared.LongLength) > budget.RemainingBytes) {
+                    AddWarning(options, sheetName, OfficeDiagnosticCodes.EmbeddedObjectsOmitted,
+                        $"The picture of the embedded object at {cell} is not drawn in the PDF: {reason}", OfficeConversionLossKind.Omission);
+                    continue;
+                }
+                budget.Consume(Math.Max(bytes.LongLength, prepared.LongLength));
+                images.Add(new WorksheetImageExportData(prepared, preview.Width.ToPoints(), preview.Height.ToPoints(), cell, preview.RowIndex, preview.ColumnIndex,
+                    preview.OffsetX.ToPoints(), preview.OffsetY.ToPoints(), 0D, false, false, null, preview.Crop.HasCrop ? preview.Crop : null, null));
+            }
+
             return images;
         }
 

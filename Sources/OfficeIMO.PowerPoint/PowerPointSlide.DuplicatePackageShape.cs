@@ -39,6 +39,7 @@ namespace OfficeIMO.PowerPoint {
 
             OfficeXmlTree tree = original.Tree!;
             OfficeXmlNode clone = new(tree, tree.ImportFragment(tree, original.Node));
+            if (ole) PowerPointOleMarkup.FindForEdit(clone);
             PowerPointShape duplicate = WrapSlideShape(clone, part)
                 ?? throw new InvalidOperationException("Duplicated shape type is not supported.");
             // Adding missing nonvisual properties must not change the reserved drawing ID range.
@@ -72,7 +73,7 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeXmlNode DrawingPayloadReference(OfficeXmlNode frame, bool chart, bool ole) {
             if (!chart && !ole) return default;
             OfficeXmlNode data = frame.Child(OfficeXmlNamespaces.DrawingML, "graphic").Child(OfficeXmlNamespaces.DrawingML, "graphicData");
-            return chart ? data.Child(OfficeXmlNamespaces.Chart, "chart") : data.Child(OfficeXmlNamespaces.PresentationML, "oleObj");
+            return chart ? data.Child(OfficeXmlNamespaces.Chart, "chart") : PowerPointOleMarkup.FindIn(data);
         }
 
         private static IEnumerable<OfficeXmlNode> ShapeNodesToRenumber(OfficeXmlNode clone) {

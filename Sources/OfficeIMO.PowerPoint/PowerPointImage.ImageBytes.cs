@@ -8,6 +8,8 @@ namespace OfficeIMO.PowerPoint {
         private OfficeXmlNode PictureBlipFill => XmlElement.Child(OfficeXmlNamespaces.PresentationML, "blipFill");
         private OfficeXmlNode ImageBlip => PictureBlipFill.Child(OfficeXmlNamespaces.DrawingML, "blip");
 
+        internal bool HasImage => !GetImagePartRef().IsNone;
+
         /// <summary>Returns a copy of the embedded image bytes; for an SVG picture, the SVG source.</summary>
         public byte[] ToBytes() => GetImageBytes(maximumBytes: null);
 

@@ -106,8 +106,14 @@ public static partial class PowerPointPdfConverterExtensions {
             return;
         }
 
-        if (shape is PptCore.PowerPointEmbeddedObject) {
-            AddWarning(options, slideNumber, "unsupported-shape", "Skipped a PowerPoint OLE object because an embedded-object preview is unavailable.",
+        if (shape is PptCore.PowerPointEmbeddedObject embedded) {
+            if (!options.Includes(PowerPointPdfContent.Pictures)) return;
+            if (embedded.PreviewPicture is { } preview) {
+                RenderPicture(canvas, preview, x, y, width, height, slideNumber, options, embedded);
+                RenderShapeSlideLink(canvas, shape, x, y, width, height, slideNumber, options);
+                return;
+            }
+            AddWarning(options, slideNumber, "unsupported-shape", "Skipped a PowerPoint OLE object because the file has no picture of it.",
                 lossKind: OfficeConversionLossKind.Omission);
             return;
         }

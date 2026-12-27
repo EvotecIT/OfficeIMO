@@ -9,6 +9,10 @@ namespace OfficeIMO.Excel {
         /// <summary>Counts the embedded OLE objects declared by the worksheet.</summary>
         internal int CountOleObjects() => _excelDocument.ExecuteReadWithoutMaterializing(() => CountOleObjects(ViewWorksheetRoot));
 
+        /// <summary>The pictures of the embedded objects, for outputs that draw the worksheet.</summary>
+        internal IReadOnlyList<ExcelObjectPreview> GetObjectPreviews() =>
+            _excelDocument.ExecuteReadWithoutMaterializing(() => ExcelObjectPreview.Read(this, ExcelPartRef.WorksheetForMetadata(this)));
+
         /// <summary>
         /// Counts the form and ActiveX controls of the worksheet. Older workbooks describe their buttons and check boxes
         /// only in the sheet's VML drawing, captions included.
@@ -41,14 +45,13 @@ namespace OfficeIMO.Excel {
             EnumerateFormulaCells().Count(cell => !cell.HasValue && !cell.HasInlineString && (includesRow == null
                 || ExcelA1.TryParseCellReferenceFast(cell.Reference, out int row, out _) && includesRow(row)));
 
-        internal static int CountOleObjects(OfficeXmlNode worksheet) => CountMarkupElements(worksheet, "oleObject");
+        internal static int CountOleObjects(OfficeXmlNode worksheet) => MarkupElements(worksheet, "oleObject").Count();
 
         internal static int CountFormControls(OfficeXmlNode worksheet) =>
-            CountMarkupElements(worksheet, "control") + CountMarkupElements(worksheet, "formControl");
+            MarkupElements(worksheet, "control").Count() + MarkupElements(worksheet, "formControl").Count();
 
-        private static int CountMarkupElements(OfficeXmlNode worksheet, string localName) {
-            if (worksheet.IsNone) return 0;
-            int count = 0;
+        internal static IEnumerable<OfficeXmlNode> MarkupElements(OfficeXmlNode worksheet, string localName) {
+            if (worksheet.IsNone) yield break;
             var pending = new Stack<(OfficeXmlNode Node, int Depth)>();
             pending.Push((worksheet, 0));
             while (pending.Count > 0) {
@@ -62,11 +65,10 @@ namespace OfficeIMO.Excel {
                         if (branch.Exists && depth < 64) pending.Push((branch, depth + 1));
                         continue;
                     }
-                    if (string.Equals(child.LocalName, localName, StringComparison.OrdinalIgnoreCase)) count++;
+                    if (string.Equals(child.LocalName, localName, StringComparison.OrdinalIgnoreCase)) yield return child;
                     if (depth < 64) pending.Push((child, depth + 1));
                 }
             }
-            return count;
         }
     }
 }
