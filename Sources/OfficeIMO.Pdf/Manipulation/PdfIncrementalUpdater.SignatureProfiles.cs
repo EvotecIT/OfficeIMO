@@ -42,6 +42,7 @@ internal static partial class PdfIncrementalUpdater {
         Dictionary<int, PdfIndirectObject> objects,
         PdfDictionary catalog,
         PdfDictionary signatureField,
+        ExistingSignatureField? existingField,
         int signatureObjectNumber,
         PdfExternalSignatureOptions options,
         PdfSignatureProfile profile,
@@ -68,6 +69,7 @@ internal static partial class PdfIncrementalUpdater {
                 sourcePdf,
                 objects,
                 signatureField,
+                existingField,
                 options.FieldName,
                 options.VisibleAppearance,
                 readOptions,
@@ -106,6 +108,7 @@ internal static partial class PdfIncrementalUpdater {
         byte[] sourcePdf,
         Dictionary<int, PdfIndirectObject> objects,
         PdfDictionary signatureField,
+        ExistingSignatureField? existingField,
         string fieldName,
         PdfVisibleSignatureAppearanceOptions options,
         PdfLoadOptions readOptions,
@@ -115,11 +118,16 @@ internal static partial class PdfIncrementalUpdater {
         cancellationToken.ThrowIfCancellationRequested();
         ValidateVisibleAppearance(options);
         PdfReadDocument document = PdfReadDocument.Open(sourcePdf, readOptions, cancellationToken);
-        if (options.PageNumber > document.Pages.Count) {
+        // A field that is already on a page keeps its place.
+        PdfDictionary? existingWidget = existingField?.Widget;
+        (int pageNumber, double fieldWidth, double fieldHeight) = existingWidget is null
+            ? (options.PageNumber, options.Width, options.Height)
+            : ReadSignatureWidgetPlace(objects, document, existingWidget, existingField!.WidgetReference!, fieldName, options);
+        if (pageNumber > document.Pages.Count) {
             throw new ArgumentOutOfRangeException(nameof(options), "Visible signature page exceeds the document page count.");
         }
 
-        PdfReadPage page = document.Pages[options.PageNumber - 1];
+        PdfReadPage page = document.Pages[pageNumber - 1];
         int pageObjectNumber = page.ObjectNumber;
         if (!objects.TryGetValue(pageObjectNumber, out PdfIndirectObject? pageObject) ||
             pageObject.Value is not PdfDictionary pageDictionary) {
@@ -130,8 +138,8 @@ internal static partial class PdfIncrementalUpdater {
         // The appearance is laid out as the page is displayed, so text and image stay upright on a rotated page.
         int rotation = page.RotationDegrees;
         bool sideways = rotation == 90 || rotation == 270;
-        double width = sideways ? options.Height : options.Width;
-        double height = sideways ? options.Width : options.Height;
+        double width = sideways ? fieldHeight : fieldWidth;
+        double height = sideways ? fieldWidth : fieldHeight;
         double imageWidth = options.TextBesideImage && options.ShowText ? width * 0.4D : width;
 
         PdfWriter.PdfImageStream? imageStream = null;
@@ -178,6 +186,14 @@ internal static partial class PdfIncrementalUpdater {
             BuildVisibleAppearanceStream(options, width, height, rotation, imageWidth, imageStream, imageObjectNumber, text));
         changedObjects.Add(appearanceObjectNumber);
 
+        var appearanceDictionary = new PdfDictionary();
+        appearanceDictionary.Items["N"] = new PdfReference(appearanceObjectNumber, 0);
+        if (existingWidget is not null) {
+            existingWidget.Items["AP"] = appearanceDictionary;
+            changedObjects.Add(existingField!.WidgetReference!.ObjectNumber);
+            return;
+        }
+
         PdfArray annotations = EnsurePageAnnotations(objects, pageDictionary, changedObjects);
         PdfReference signatureFieldReference = FindSignatureFieldReference(signatureField, objects, changedObjects);
         annotations.Items.Add(signatureFieldReference);
@@ -188,8 +204,6 @@ internal static partial class PdfIncrementalUpdater {
         signatureField.Items["Rect"] = CreateRectangle(options.X, options.Y, options.Width, options.Height);
         signatureField.Items["P"] = new PdfReference(pageObjectNumber, pageObject.Generation);
         signatureField.Items["F"] = new PdfNumber(4);
-        var appearanceDictionary = new PdfDictionary();
-        appearanceDictionary.Items["N"] = new PdfReference(appearanceObjectNumber, 0);
         signatureField.Items["AP"] = appearanceDictionary;
     }
 

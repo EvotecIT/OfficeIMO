@@ -5,8 +5,17 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
-        // What a text or choice field without a width asks for where its column takes the size of its content.
+        // The width of a field without one at page level, and what it asks for where a column takes the size of its content.
         private const double DefaultFormFieldWidth = 180D;
+        private bool fieldsFillIsolatedFrame;
+
+        /// <summary>
+        /// Whether a field without a width fills the current frame: a text column, an element narrower than its surroundings, or
+        /// content of its own inside a row column. Padding alone does not count, so a panel across the page keeps the default width.
+        /// </summary>
+        private bool FieldsFillFrame => activeColumnFlow != null || fieldsFillIsolatedFrame ||
+            activeContainerScopes.Exists(static scope => scope.Style.MaxWidth?.ToPoints() is double limit && scope.OuterWidth >= limit - .001D &&
+                limit < scope.ParentOptions.PageWidth.ToPoints() - scope.ParentOptions.MarginLeft.ToPoints() - scope.ParentOptions.MarginRight.ToPoints() - .001D);
 
         private void RenderFormFieldBlock(FormFieldBlock block, double containerX, double containerWidth) {
             double frameMarginLeft = currentOpts.MarginLeft.ToPoints();
@@ -17,19 +26,19 @@ internal static partial class PdfWriter {
                 y -= spacingBefore;
             }
 
-            double width = GetFormFieldWidth(block, containerWidth);
+            double width = GetFormFieldWidth(block, FieldsFillFrame ? containerWidth : Math.Min(containerWidth, DefaultFormFieldWidth));
             double x = GetAlignedObjectX(containerX + currentOpts.MarginLeft.ToPoints() - frameMarginLeft, containerWidth, width, block.Alignment);
             AddFormFieldAnnotation(block, x, y, width);
             pageDirty = true;
             y -= block.Height + block.SpacingAfter;
         }
 
-        /// <summary>The width a field needs, or zero for a field that takes the width of its container.</summary>
+        /// <summary>The width a field needs, or zero for a field without a width of its own.</summary>
         private double GetFormFieldFixedWidth(FormFieldBlock block) =>
             block is RadioButtonGroupBlock radioButtonGroup ? GetRadioButtonGroupWidth(radioButtonGroup) : block.Width ?? 0D;
 
-        private double GetFormFieldWidth(FormFieldBlock block, double containerWidth) =>
-            block.Width.HasValue ? GetFormFieldFixedWidth(block) : containerWidth;
+        private double GetFormFieldWidth(FormFieldBlock block, double defaultWidth) =>
+            block.Width.HasValue ? GetFormFieldFixedWidth(block) : defaultWidth;
 
         private void AddFormFieldAnnotation(FormFieldBlock block, double x, double topY, double width) {
             var field = new FormFieldAnnotation {

@@ -1897,7 +1897,9 @@ PdfDocument.Create()
     .Save("application-form.pdf");
 ```
 
-Text, choice and signature fields without a `width` are as wide as the column or page content around them. `SignatureField` adds an empty field that a person signs in a PDF viewer. To sign a finished file from code, use the signing operations, which add a signature field of their own.
+Text, choice and signature fields without a `width` fill the row column, text column or narrower panel (one with a `MaxWidth`) they are in, and text and choice fields fill their table cell. Placed directly on the page they are 180 points wide, or as wide as the page content when that is less.
+
+`SignatureField` adds an empty field that a person signs in a PDF viewer. To sign it from code, pass its name as `PdfExternalSignatureOptions.FieldName`; a visible appearance then takes the page, position and size of the field. Signing applies the field's lock, checks its seed values and refuses a field that is already signed or that asks for something the signature does not provide. A name that the document does not have yet adds a new field.
 
 ### Form data files and filling from many records
 

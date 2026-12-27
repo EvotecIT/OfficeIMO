@@ -1071,7 +1071,7 @@ public class PdfFormCreationTests {
     }
 
     [Fact]
-    public void FieldsWithoutAWidthFillTheirColumnOrPage() {
+    public void FieldsWithoutAWidthFillAColumnOrNarrowPanel() {
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
                 Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420D), global::OfficeIMO.OfficeLength.Points(400D)),
@@ -1083,14 +1083,18 @@ public class PdfFormCreationTests {
             row.RelativeColumn(column => column.TextField("Text"));
             row.RelativeColumn(column => column.ChoiceField("Choice", new[] { "A", "B" }));
             row.RelativeColumn(column => column.SignatureField("Sign"));
-        }).TextField("Page").SignatureField("Fixed", width: global::OfficeIMO.OfficeLength.Points(120D));
+        }).Panel(narrow => narrow.TextField("Narrow"), new PdfPanelStyle { MaxWidth = OfficeLength.Points(240D), Padding = OfficeInsets.Uniform(OfficeLength.Points(10D)) })
+          .Panel(panel => panel.TextField("Panel"), new PdfPanelStyle { Padding = OfficeInsets.Uniform(OfficeLength.Points(10D)) })
+          .TextField("Page").SignatureField("Fixed", width: global::OfficeIMO.OfficeLength.Points(120D));
 
         IReadOnlyList<PdfFormField> fields = PdfInspector.Inspect(document.ToBytes()).FormFields;
         double Width(string name) => Assert.Single(Assert.Single(fields, field => field.Name == name).Widgets).Width;
         Assert.Equal(100D, Width("Text"), 2);
         Assert.Equal(100D, Width("Choice"), 2);
         Assert.Equal(100D, Width("Sign"), 2);
-        Assert.Equal(300D, Width("Page"), 2);
+        Assert.Equal(220D, Width("Narrow"), 2);
+        Assert.Equal(180D, Width("Panel"), 2);
+        Assert.Equal(180D, Width("Page"), 2);
         Assert.Equal(120D, Width("Fixed"), 2);
     }
 

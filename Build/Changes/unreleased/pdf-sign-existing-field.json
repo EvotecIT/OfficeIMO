@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Signing a PDF fills an empty signature field that has the requested name, in its own place on the page, instead of refusing the name. The signature applies the field's lock and follows its seed values, and a field that is already signed is still refused."
+}
