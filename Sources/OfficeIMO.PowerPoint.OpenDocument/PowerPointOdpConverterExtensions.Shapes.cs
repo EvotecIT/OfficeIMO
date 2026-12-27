@@ -26,14 +26,17 @@ public static partial class PowerPointOdpConverterExtensions {
                 _ => OfficePresetShapeType.Rectangle
             };
             PowerPointShape target;
-            if (!text && group.Count == 1 && IsOdpStraightLine(first, out OfficePoint start, out OfficePoint end)) {
-                target = slide.AddLine(OfficeLength.Points(box.Left.ToPoints() + start.X), OfficeLength.Points(box.Top.ToPoints() + start.Y),
-                    OfficeLength.Points(box.Left.ToPoints() + end.X), OfficeLength.Points(box.Top.ToPoints() + end.Y));
+            if (!text && group.Count == 1 && IsOdpStraightLine(drawn, first, out OfficePoint start, out OfficePoint end)) {
+                // The line runs between corners of its frame, which already has the size its transforms give it.
+                OfficeLength right = drawn.Width > 0D ? box.Right : box.Left, bottom = drawn.Height > 0D ? box.Bottom : box.Top;
+                target = slide.AddLine(start.X <= end.X ? box.Left : right, start.Y <= end.Y ? box.Top : bottom,
+                    start.X <= end.X ? right : box.Left, start.Y <= end.Y ? bottom : box.Top);
             } else {
                 target = text ? slide.AddTextShape(preset, string.Empty, box.Left, box.Top, box.Width, box.Height)
                     : slide.AddShape(preset, box.Left, box.Top, box.Width, box.Height);
                 if (group.Count > 1 || first.Kind is OfficeShapeKind.Path or OfficeShapeKind.Polygon) {
-                    var paths = group.Select(static part => (Commands: OrientOdpContours(part), Filled: HasOdpFill(part), Stroked: part.StrokeColor.HasValue))
+                    var paths = group.Select(part => (Part: part, Filled: HasOdpFill(part) || drawn.ImageParts.Contains(part)))
+                        .Select(static item => (Commands: OrientOdpContours(item.Part, item.Filled), item.Filled, Stroked: item.Part.StrokeColor.HasValue))
                         .Where(static path => path.Commands.Any(static command => command.Kind is not (OfficePathCommandKind.MoveTo or OfficePathCommandKind.Close))).ToList();
                     if (paths.Count > 0 && paths.Sum(static path => path.Commands.Count) <= PowerPointSlide.MaximumCustomGeometryCommands)
                         PowerPointSlide.SetCustomGeometry(target, first.Width, first.Height, paths);
@@ -118,7 +121,7 @@ public static partial class PowerPointOdpConverterExtensions {
                         }
                         target.SetBackgroundImage(stream);
                     }
-                    if (repeat != "stretch" && !(tileWidth >= width && tileHeight >= height))
+                    if (repeat != "stretch")
                         target.TileBackgroundImage(info, tileWidth, tileHeight, alignment, tileWidth * Share("fill-image-ref-point-x"), tileHeight * Share("fill-image-ref-point-y"));
                     return opacity == 1D;
 
@@ -175,13 +178,16 @@ public static partial class PowerPointOdpConverterExtensions {
         return true;
     }
 
-    private static bool IsOdpStraightLine(OfficeShape shape, out OfficePoint start, out OfficePoint end) {
+    private static bool IsOdpStraightLine(OdfDrawnShape drawn, OfficeShape shape, out OfficePoint start, out OfficePoint end) {
         start = end = default;
         if (shape.Kind != OfficeShapeKind.Path || shape.PathCommands.Count != 2 || shape.PathCommands[0].Kind != OfficePathCommandKind.MoveTo ||
             shape.PathCommands[1].Kind != OfficePathCommandKind.LineTo) return false;
         start = shape.PathCommands[0].Point;
         end = shape.PathCommands[1].Point;
-        return true;
+        // A custom shape can draw a line that covers only a part of its frame.
+        return Spans(start.X, end.X, drawn.Width) && Spans(start.Y, end.Y, drawn.Height);
+
+        static bool Spans(double from, double to, double size) => Math.Abs(Math.Min(from, to)) < 0.01D && Math.Abs(Math.Max(from, to) - size) < 0.01D;
     }
 
     private static void SetOdpCornerRadius(PowerPointShape target, OfficeShape shape) {
@@ -195,10 +201,42 @@ public static partial class PowerPointOdpConverterExtensions {
         guide.SetAttribute("fmla", "val " + ((int)Math.Round(Math.Min(0.5D, share) * 100000D)).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
+    /// <summary>Whether outlines cross, so that ODF leaves an overlap empty that PowerPoint fills. Shapes too large to check count as crossing.</summary>
+    private static bool HasCrossingOdpOutlines(OdfDrawnShape drawn) {
+        int budget = 4_000_000;
+        foreach (OfficeShape part in drawn.Parts) {
+            if (part.Kind != OfficeShapeKind.Path || part.FillRule != OfficeFillRule.EvenOdd || !HasOdpFill(part) && !drawn.ImageParts.Contains(part)) continue;
+            var segments = new List<(OfficePoint From, OfficePoint To)>();
+            foreach (var contour in OfficePathContour.Split(part.PathCommands)) {
+                List<OfficePoint> outline = PowerPointSlide.FlattenContour(contour.Commands);
+                for (int point = 0; point < outline.Count; point++) {
+                    OfficePoint a = outline[point], b = outline[(point + 1) % outline.Count];
+                    segments.Add(a.X <= b.X ? (a, b) : (b, a));
+                }
+            }
+            segments.Sort(static (a, b) => a.From.X.CompareTo(b.From.X));
+            for (int first = 0; first < segments.Count; first++)
+                for (int second = first + 1; second < segments.Count && segments[second].From.X < segments[first].To.X; second++) {
+                    if (--budget < 0) return true;
+                    if (Apart(segments[first], segments[second]) && Apart(segments[second], segments[first])) return true;
+                }
+        }
+        return false;
+
+        // A thousandth of a square point keeps outlines that only touch from counting.
+        static bool Apart((OfficePoint From, OfficePoint To) line, (OfficePoint From, OfficePoint To) other) {
+            double from = Side(line, other.From), to = Side(line, other.To);
+            return from > 0.001D && to < -0.001D || from < -0.001D && to > 0.001D;
+        }
+
+        static double Side((OfficePoint From, OfficePoint To) line, OfficePoint point) =>
+            (line.To.X - line.From.X) * (point.Y - line.From.Y) - (line.To.Y - line.From.Y) * (point.X - line.From.X);
+    }
+
     /// <summary>Turns the holes of a shape against its outside, because PowerPoint and ODF fill crossing outlines differently.</summary>
-    private static IReadOnlyList<OfficePathCommand> OrientOdpContours(OfficeShape shape) {
+    private static IReadOnlyList<OfficePathCommand> OrientOdpContours(OfficeShape shape, bool filled) {
         IReadOnlyList<OfficePathCommand> commands = shape.PathCommands;
-        if (!HasOdpFill(shape) || shape.FillRule != OfficeFillRule.EvenOdd || PowerPointSlide.ContourCount(commands) is < 2 or > MaximumOrientedContours) return commands;
+        if (!filled || shape.FillRule != OfficeFillRule.EvenOdd || PowerPointSlide.ContourCount(commands) is < 2 or > MaximumOrientedContours) return commands;
         IReadOnlyList<OfficePathCommand>[] contours = OfficePathContour.Split(commands).Select(static contour => contour.Commands).ToArray();
         List<OfficePoint>[] outlines = contours.Select(PowerPointSlide.FlattenContour).ToArray();
         var result = new List<OfficePathCommand>(commands.Count);
@@ -334,6 +372,8 @@ public static partial class PowerPointOdpConverterExtensions {
         if (placeholder || placement.After > 0D) target.SpacingAfter = OfficeLength.Points(Math.Min(1584D, placement.After));
         XElement? level = placement.ListLevel;
         if (level == null || string.IsNullOrEmpty(placement.Label)) {
+            // A paragraph without a label ends a PowerPoint list, so the next item needs its own start value.
+            numbering.Clear();
             if (placeholder) target.ClearBullet();
             return;
         }

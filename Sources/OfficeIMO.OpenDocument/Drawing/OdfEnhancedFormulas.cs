@@ -2,13 +2,14 @@ namespace OfficeIMO.OpenDocument;
 
 /// <summary>Evaluates the modifiers and equations a custom shape uses in its path, text areas and glue points (ODF 1.3, 19.144 and 19.171).</summary>
 internal sealed class OdfEnhancedFormulas {
-    private const int MaximumEquations = 4096, MaximumFormulaLength = 16384, MaximumDepth = 128;
+    private const int MaximumEquations = 4096, MaximumFormulaLength = 16384, MaximumDepth = 128, MaximumHyphenatedNameLength = 256;
     private readonly Dictionary<string, string> _formulas = new(StringComparer.Ordinal);
     private readonly Dictionary<string, double> _values = new(StringComparer.Ordinal);
     private readonly HashSet<string> _active = new(StringComparer.Ordinal);
     private readonly Dictionary<string, double> _constants;
     private readonly double[] _modifiers;
     private int _depth;
+    private bool _hyphenatedNames;
 
     internal OdfEnhancedFormulas(XElement geometry, Dictionary<string, double> constants) {
         _constants = constants;
@@ -20,6 +21,7 @@ internal sealed class OdfEnhancedFormulas {
             if (name == null) continue;
             if (_formulas.Count >= MaximumEquations) throw new InvalidDataException("Enhanced geometry exceeds 4096 equations.");
             _formulas[name] = (string?)equation.Attribute(OdfNamespaces.Draw + "formula") ?? "0";
+            _hyphenatedNames |= name.IndexOf('-') >= 0;
         }
     }
 
@@ -103,7 +105,7 @@ internal sealed class OdfEnhancedFormulas {
         char first = text[position];
         if (first == '?') {
             position++;
-            return Equation(ReadName(text, ref position));
+            return Equation(ReadEquationName(text, ref position));
         }
         if (first == '$') {
             position++;
@@ -178,6 +180,24 @@ internal sealed class OdfEnhancedFormulas {
         int start = position;
         while (position < text.Length && (text[position] is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '_')) position++;
         return position > start ? text.Substring(start, position - start) : throw new FormatException("Enhanced geometry reference has no name.");
+    }
+
+    /// <summary>A hyphen belongs to the name when an equation is called that. Otherwise it subtracts.</summary>
+    private string ReadEquationName(string text, ref int position) {
+        int start = position;
+        string name = ReadName(text, ref position);
+        if (!_hyphenatedNames) return name;
+        int end = position;
+        while (end + 1 < text.Length && text[end] == '-' && end - start < MaximumHyphenatedNameLength &&
+            text[end + 1] is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '_') {
+            end++;
+            ReadName(text, ref end);
+            string longer = text.Substring(start, end - start);
+            if (!_formulas.ContainsKey(longer)) continue;
+            name = longer;
+            position = end;
+        }
+        return name;
     }
 
     private static void Expect(string text, ref int position, char expected) {

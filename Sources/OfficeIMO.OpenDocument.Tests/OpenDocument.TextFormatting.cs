@@ -26,6 +26,31 @@ public class OpenDocumentTextFormattingTests {
     }
 
     [Fact]
+    public void AWidthWithoutALineChangesTheLineOfTheParentStyle() {
+        OdtDocument document = OdtDocument.Create();
+        XName text = OdfNamespaces.Style + "text-properties", width = OdfNamespaces.Style + "text-underline-width";
+        document.Styles.CreateNamed("Lined", OdfStyleFamily.Text).UnderlineStyle = OfficeTextDecorationStyle.Single;
+        OdfStyle bold = document.Styles.CreateNamed("LinedBold", OdfStyleFamily.Text, "Lined"), alone = document.Styles.CreateNamed("Bold", OdfStyleFamily.Text);
+        bold.SetProperty(text, width, "bold"); alone.SetProperty(text, width, "bold");
+
+        Assert.Equal(OfficeTextDecorationStyle.Thick, bold.UnderlineStyle);
+        Assert.Null(alone.UnderlineStyle);
+    }
+
+    [Fact]
+    public void AnOutlineLevelTakesItsSizeFromTheNearestStyle() {
+        OdpDocument document = OdpDocument.Create();
+        document.Styles.CreateNamed("Base", OdfStyleFamily.Presentation).FontSize = OfficeLength.Points(20);
+        document.Styles.CreateNamed("Deck-outline1", OdfStyleFamily.Presentation, "Base").FontSize = OfficeLength.Points(32);
+        document.Styles.CreateNamed("Deck-outline2", OdfStyleFamily.Presentation, "Deck-outline1");
+        var paragraph = new XElement(OdfNamespaces.Text + "p");
+        var frame = new XElement(OdfNamespaces.Draw + "frame", new XAttribute(OdfNamespaces.Presentation + "class", "outline"), new XAttribute(OdfNamespaces.Presentation + "style-name", "Deck-outline1"),
+            new XElement(OdfNamespaces.Text + "list", new XElement(OdfNamespaces.Text + "list-item", new XElement(OdfNamespaces.Text + "list", new XElement(OdfNamespaces.Text + "list-item", paragraph)))));
+
+        Assert.Equal(OfficeLength.Points(32), OdfTextStyleResolver.ResolveShape(document.Styles, paragraph, frame, "content.xml").Select(style => style.FontSize).First(size => size != null));
+    }
+
+    [Fact]
     public void AccountingDecorationsHaveNoOpenDocumentForm() {
         OdtSpan span = OdtDocument.Create().AddParagraph().AddRun("Total");
 

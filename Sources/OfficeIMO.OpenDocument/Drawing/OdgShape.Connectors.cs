@@ -163,7 +163,7 @@ public sealed partial class OdgShape {
         if (shape.ElementName != "custom-shape" || !int.TryParse(glueId, NumberStyles.None, CultureInfo.InvariantCulture, out int id) || id < 4) return null;
         try {
             OdfPointBounds bounds = shape.AttachmentBounds;
-            IReadOnlyList<OfficePoint> points = OdfEnhancedGeometry.Read(shape.Element, bounds.Width, bounds.Height).GluePoints;
+            IReadOnlyList<OfficePoint> points = OdfEnhancedGeometry.Read(shape, bounds.Width, bounds.Height).GluePoints;
             return id - 4 < points.Count ? shape.PageTransform.TransformPoint(new OfficePoint(bounds.Left + points[id - 4].X, bounds.Top + points[id - 4].Y)) : null;
         } catch (Exception exception) when (exception is FormatException or ArgumentException or NotSupportedException or InvalidDataException or OverflowException) {
             return null;

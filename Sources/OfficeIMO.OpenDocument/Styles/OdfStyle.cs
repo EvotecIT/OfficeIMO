@@ -92,7 +92,7 @@ public sealed class OdfStyle {
     /// ODF form; setting them throws <see cref="ArgumentOutOfRangeException"/>. Null removes the underline settings from this style.
     /// </summary>
     public OfficeTextDecorationStyle? UnderlineStyle {
-        get => ReadDecoration(TextProperties, "underline");
+        get => ResolveDecoration("underline");
         set => WriteDecoration("underline", value);
     }
     /// <summary>Whether this style explicitly uses an underline variant other than <c>solid</c> or <c>none</c>.</summary>
@@ -124,7 +124,7 @@ public sealed class OdfStyle {
     /// strike-through settings from this style.
     /// </summary>
     public OfficeTextDecorationStyle? StrikethroughStyle {
-        get => ReadDecoration(TextProperties, "line-through");
+        get => ResolveDecoration("line-through");
         set => WriteDecoration("line-through", value);
     }
     /// <summary>Whether this style explicitly uses a line-through variant other than <c>solid</c> or <c>none</c>.</summary>
@@ -399,8 +399,20 @@ public sealed class OdfStyle {
         SetAttribute(element, attribute, value.HasValue ? (value.Value ? trueValue : falseValue) : null);
     }
 
-    private static OfficeTextDecorationStyle? ReadDecoration(XElement? properties, string kind, bool enabling = false) {
-        string? Attribute(string suffix) => ((string?)properties?.Attribute(OdfNamespaces.Style + ("text-" + kind + "-" + suffix)))?.Trim().ToLowerInvariant();
+    /// <summary>A style that names only the width or mode changes the line of its nearest parent that has one.</summary>
+    private OfficeTextDecorationStyle? ResolveDecoration(string kind) {
+        if (ReadDecoration(TextProperties, kind) is { } own) return own;
+        if (TextProperties is not { } properties || string.IsNullOrEmpty(ParentStyleName) || !Declares("width") && !Declares("mode")) return null;
+        foreach (OdfStyle parent in _document.Styles.Resolve(this).Skip(1))
+            if (ReadDecoration(parent.TextProperties, kind) != null) return ReadDecoration(properties, kind, inherited: parent.TextProperties);
+        return null;
+
+        bool Declares(string suffix) => properties.Attribute(OdfNamespaces.Style + ("text-" + kind + "-" + suffix)) != null;
+    }
+
+    private static OfficeTextDecorationStyle? ReadDecoration(XElement? properties, string kind, bool enabling = false, XElement? inherited = null) {
+        string? Attribute(string suffix) => (Declared(properties, suffix) ?? Declared(inherited, suffix))?.Trim().ToLowerInvariant();
+        string? Declared(XElement? owner, string suffix) => (string?)owner?.Attribute(OdfNamespaces.Style + ("text-" + kind + "-" + suffix));
         string? style = Attribute("style"), type = Attribute("type"), width = Attribute("width"), mode = Attribute("mode");
         // A width or mode without a line describes a line that is not there.
         if (style == null && type == null && !enabling) return null;

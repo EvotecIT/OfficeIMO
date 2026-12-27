@@ -28,7 +28,7 @@ internal sealed class OdfEnhancedGeometry {
     internal (double Left, double Top, double Width, double Height)? TextArea { get; }
     internal IReadOnlyList<OfficePoint> GluePoints { get; }
 
-    private OdfEnhancedGeometry(XElement geometry, double width, double height) {
+    private OdfEnhancedGeometry(XElement geometry, double width, double height, bool filled, bool stroked) {
         _width = width; _height = height;
         (_left, _top, _boxWidth, _boxHeight) = ReadViewBox((string?)geometry.Attribute(OdfNamespaces.Svg + "viewBox"));
         // A view box without a size counts in hundredths of a millimeter of the shape itself.
@@ -41,7 +41,7 @@ internal sealed class OdfEnhancedGeometry {
         if (_stretchY.HasValue && width > 0D) _extraY = Math.Max(0D, _boxWidth * height / width - _boxHeight);
         _formulas = new OdfEnhancedFormulas(geometry, new Dictionary<string, double>(StringComparer.Ordinal) {
             ["pi"] = Math.PI, ["left"] = _left, ["top"] = _top, ["right"] = _left + _boxWidth, ["bottom"] = _top + _boxHeight,
-            ["xstretch"] = _stretchX ?? 0D, ["ystretch"] = _stretchY ?? 0D, ["hasstroke"] = 1D, ["hasfill"] = 1D,
+            ["xstretch"] = _stretchX ?? 0D, ["ystretch"] = _stretchY ?? 0D, ["hasstroke"] = stroked ? 1D : 0D, ["hasfill"] = filled ? 1D : 0D,
             ["width"] = _boxWidth, ["height"] = _boxHeight,
             ["logwidth"] = width * HundredthMillimetersPerPoint, ["logheight"] = height * HundredthMillimetersPerPoint
         });
@@ -57,9 +57,9 @@ internal sealed class OdfEnhancedGeometry {
         GluePoints = ReadGluePoints(geometry);
     }
 
-    internal static OdfEnhancedGeometry Read(XElement shape, double width, double height) => new(
-        shape.Element(OdfNamespaces.Draw + "enhanced-geometry") ?? throw new NotSupportedException("Custom-shape projection requires explicit enhanced geometry."),
-        width, height);
+    internal static OdfEnhancedGeometry Read(OdfShape shape, double width, double height) => new(
+        shape.Element.Element(OdfNamespaces.Draw + "enhanced-geometry") ?? throw new NotSupportedException("Custom-shape projection requires explicit enhanced geometry."),
+        width, height, shape.ReadGraphicProperty(OdfNamespaces.Draw + "fill") != "none", shape.ReadGraphicProperty(OdfNamespaces.Draw + "stroke") != "none");
 
     internal static bool IsExtruded(XElement shape) =>
         shape.Element(OdfNamespaces.Draw + "enhanced-geometry") is { } geometry && ReadBoolean(geometry, "extrusion");
@@ -109,8 +109,12 @@ internal sealed class OdfEnhancedGeometry {
             while (true) {
                 OdfEnhancedFormulas.SkipSeparators(data, ref position);
                 if (position >= data.Length || data[position] is >= 'A' and <= 'Z') {
-                    if (repeated) break;
-                    throw new FormatException("Enhanced path command has no coordinates.");
+                    if (!repeated) throw new FormatException("Enhanced path command has no coordinates.");
+                    if (command is not ('X' or 'Y') || position >= data.Length || data[position] != command) break;
+                    // The same quadrant letter again only continues the alternation.
+                    position++;
+                    repeated = false;
+                    continue;
                 }
                 for (int i = 0; i < count; i++) {
                     OdfEnhancedFormulas.SkipSeparators(data, ref position);
@@ -131,17 +135,6 @@ internal sealed class OdfEnhancedGeometry {
                 repeated = true;
                 total += pen.Commands.Count - before;
                 if (total > OdgShape.MaximumGeometryItems) throw new InvalidDataException("Enhanced path data exceeds the geometry command limit.");
-            }
-            // The same quadrant letter again only continues the alternation.
-            while (command is 'X' or 'Y' && position < data.Length && data[position] == command) {
-                position++;
-                OdfEnhancedFormulas.SkipSeparators(data, ref position);
-                double x = _formulas.ReadParameter(data, ref position);
-                OdfEnhancedFormulas.SkipSeparators(data, ref position);
-                double y = _formulas.ReadParameter(data, ref position);
-                pen.Quadrant(x, y, horizontal); horizontal = !horizontal;
-                if (++total > OdgShape.MaximumGeometryItems) throw new InvalidDataException("Enhanced path data exceeds the geometry command limit.");
-                OdfEnhancedFormulas.SkipSeparators(data, ref position);
             }
         }
         Finish();

@@ -91,7 +91,8 @@ public sealed partial class OdgPage {
     }
 
     private static string NativeGradientMessage(OdfGradientPattern pattern) => "Native two-color " + pattern.Style.ToString().ToLowerInvariant() +
-        " fill uses geometry bounds, angle, border and color intensities. " +
+        (pattern.Style is OdfGradientStyle.Linear or OdfGradientStyle.Axial ? " fill uses geometry bounds, angle, border and color intensities. "
+            : " fill uses geometry bounds, border and color intensities. " + (pattern.Style != OdfGradientStyle.Radial && pattern.AngleDegrees % 360D != 0D ? "Its angle is not applied. " : "")) +
         (pattern.Style is OdfGradientStyle.Square or OdfGradientStyle.Rectangular ? "An elliptical field stands in for its nested boxes. " : "") + "Automatic native banding is represented by continuous interpolation.";
     private static bool IsClosedDrawGeometry(OfficeShape shape) => shape.Kind != OfficeShapeKind.Line &&
         (shape.Kind != OfficeShapeKind.Path || OfficePathContour.Split(shape.PathCommands).All(contour => contour.IsClosed));

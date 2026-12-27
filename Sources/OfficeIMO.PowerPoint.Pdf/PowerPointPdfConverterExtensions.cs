@@ -231,9 +231,10 @@ public static partial class PowerPointPdfConverterExtensions {
         } else if (background.Tiles is { } tiles && tiles.Place(pageWidth, pageHeight) is { } corners) {
             RenderFallbackBackground(canvas, pageWidth, pageHeight);
             try {
+                PdfCore.PdfCanvasImageResource image = PdfCore.PdfCanvasImageResource.Create(tiles.Image);
                 canvas.Clip(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(pageWidth), OfficeLength.Points(pageHeight), target => {
                     foreach (OfficePoint corner in corners) {
-                        target.Image(tiles.Image, OfficeLength.Points(corner.X), OfficeLength.Points(corner.Y), OfficeLength.Points(tiles.Width), OfficeLength.Points(tiles.Height),
+                        target.ImageShared(image, corner.X, corner.Y, tiles.Width, tiles.Height,
                             style: new PdfCore.PdfImageStyle { Fit = OfficeImageFit.Stretch }, altText: "PowerPoint slide background");
                     }
                 });

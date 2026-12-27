@@ -165,7 +165,7 @@ public static partial class PowerPointOdpConverterExtensions {
 
     private static bool HasUnmappedOdpShapeAppearance(OdpDocument source, OdpShape shape) {
         if (HasUnmappedOdpDirectShapeGeometry(shape)) return true;
-        if (OdgPage.ReadDrawnShape(source, shape.Element) is { HasLosses: true }) return true;
+        if (OdgPage.ReadDrawnShape(source, shape.Element) is { } drawn && (drawn.HasLosses || HasCrossingOdpOutlines(drawn))) return true;
         string? styleName = (string?)shape.Element.Attribute(OdfNamespaces.Draw + "style-name");
         XElement? properties = styleName == null && (string?)shape.Element.Attribute(OdfNamespaces.Presentation + "style-name") is { } presentation
             ? EffectiveOdfStyleProperties(source, OdfStyleFamily.Presentation, presentation, OdfNamespaces.Style + "graphic-properties")

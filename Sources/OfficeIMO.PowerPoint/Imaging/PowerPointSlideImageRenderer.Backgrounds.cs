@@ -53,8 +53,12 @@ internal static partial class PowerPointSlideImageRenderer {
                 return;
             case PowerPointSlideBackgroundKind.Unsupported when background.Tiles is { } tiles && tiles.Place(drawing.Width, drawing.Height) is { } corners:
                 foreach (OfficePoint corner in corners) {
-                    TryAddImage(drawing, tiles.Image, tiles.ContentType, CreateImageProjection(corner.X, corner.Y, tiles.Width, tiles.Height, 0D, 0D, 0D, 0D,
-                        rotationDegrees: 0D, flipHorizontal: false, flipVertical: false), "PowerPoint slide background image", diagnostics, null);
+                    // Tiles that run over an edge are cut off there. All of them share the bytes of the picture.
+                    double left = Math.Max(0D, corner.X), top = Math.Max(0D, corner.Y);
+                    double width = Math.Min(drawing.Width, corner.X + tiles.Width) - left, height = Math.Min(drawing.Height, corner.Y + tiles.Height) - top;
+                    if (width <= 0D || height <= 0D) continue;
+                    drawing.AddClippedImageSharedWithInterpolation(tiles.Image, tiles.ContentType, CreateImageProjection(corner.X, corner.Y, tiles.Width, tiles.Height, 0D, 0D, 0D, 0D,
+                        rotationDegrees: 0D, flipHorizontal: false, flipVertical: false), interpolate: true, left, top, OfficeClipPath.Rectangle(width, height), "PowerPoint slide background image");
                 }
                 return;
             case PowerPointSlideBackgroundKind.Unsupported:

@@ -19,6 +19,8 @@ internal sealed class OdfDrawnShape {
     internal (double Left, double Top, double Width, double Height)? TextArea { get; set; }
     internal OdfGradientPattern? Gradient { get; set; }
     internal byte[]? FillImage { get; set; }
+    /// <summary>The parts that <see cref="FillImage"/> fills.</summary>
+    internal HashSet<OfficeShape> ImageParts { get; } = new();
     internal bool TilesFillImage { get; set; }
     /// <summary>Whether something about the look of the shape could not be read.</summary>
     internal bool HasLosses { get; set; }
@@ -82,6 +84,7 @@ public sealed partial class OdgPage {
                 try {
                     result.FillImage = document.Styles.ReadFillImage(image);
                     result.TilesFillImage = shape.ReadGraphicProperty(OdfNamespaces.Style + "repeat") is null or "repeat";
+                    foreach (ShapePart part in parts) if (part.Source?.Filled ?? IsClosedDrawGeometry(part.Geometry)) result.ImageParts.Add(part.Geometry);
                 } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or OfficeLimitExceededException) { result.HasLosses = true; }
             }
             result.HasLosses |= report.Mappings.Any(static mapping => mapping.Status is OdfConversionMappingStatus.Unsupported or OdfConversionMappingStatus.Skipped);

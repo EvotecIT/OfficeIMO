@@ -17,7 +17,7 @@ Open work for ODT, ODS, ODP and Draw files. The [OpenDocument guide](../officeim
 
 - **Connector routing**: Extend [connector routing](../officeimo.opendocument-guide.md#connector-routing) to groups that contain connectors, custom glue points on groups, and paths through gaps between group members.
 - **Captions and transforms**: Match other producers for [wrapped captions](../officeimo.opendocument-guide.md#draw-line-and-connector-labels), combined list, tab and rotation insets, stored routes, automatic end attachments, skewed or matrix-transformed frames, and which layers print.
-- **Custom shapes**: Draw extruded shapes with their depth, text on a path and turned text of [enhanced geometry](../officeimo.opendocument-guide.md#draw-enhanced-geometry), and add 3-D scenes and measure lines.
+- **Custom shapes**: Leave the overlap of crossing outlines empty in PowerPoint files, as ODF does, turn square and elliptical gradients by their angle, and draw extruded shapes with their depth, text on a path and turned text of [enhanced geometry](../officeimo.opendocument-guide.md#draw-enhanced-geometry), and add 3-D scenes and measure lines.
 - **Lines and markers**: Check line markers on unevenly scaled shapes, so caps and marker positions match LibreOffice.
 - **Gradients and transparency**: Draw square and rectangular gradients as nested boxes, and extended and SVG gradients. Add group opacity, opacity gradients and shadows, and keep gradients correct when a shape is transformed.
 - **Images**: Crop vector images, draw the SVG pictures that the PDF export still refuses, open flat files that hold one damaged picture, and keep image density when other applications resave the file.

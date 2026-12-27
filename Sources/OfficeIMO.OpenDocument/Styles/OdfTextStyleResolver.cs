@@ -63,7 +63,7 @@ internal static class OdfTextStyleResolver {
     private static IEnumerable<OdfStyle> OutlineLevel(OdfStyleRepository styles, OdfStyle style, int level) {
         if (level > 1 && !style.IsAutomatic && style.Name.EndsWith("outline1", StringComparison.Ordinal) &&
             styles.Find(OdfStyleFamily.Presentation, style.Name.Substring(0, style.Name.Length - 1) + level.ToString(CultureInfo.InvariantCulture)) is { } own)
-            foreach (OdfStyle inherited in styles.Resolve(own)) if (inherited.Name != style.Name) yield return inherited;
+            foreach (OdfStyle inherited in styles.Resolve(own)) yield return inherited;
         yield return style;
     }
 

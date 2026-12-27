@@ -39,7 +39,9 @@ public sealed class OpenDocumentOdgTextClippingTests {
         var shape = page.Shapes.AddTextBox(Bounds(40, 30), "A long complete unwrapped caption", "Overhang");
         Configure(shape, OdfTextAreaVerticalAlignment.Top); shape.Paragraphs[0].Alignment = (OfficeAlignment)Enum.Parse(typeof(OfficeAlignment), alignment, true);
         var result = page.ProjectDrawing().RequireSupported();
-        Assert.False(IsClipped(result.Report)); Assert.Contains(shape.Text, SvgText(result.Value));
+        Assert.False(IsClipped(result.Report));
+        // Each wrapped line is an element of its own, and which spaces end a line depends on the font.
+        Assert.Equal(shape.Text.Replace(" ", string.Empty), SvgText(result.Value).Replace(" ", string.Empty));
     }
 
     [Theory]

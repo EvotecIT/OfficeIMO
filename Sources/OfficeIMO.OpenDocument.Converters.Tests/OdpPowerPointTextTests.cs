@@ -44,6 +44,7 @@ public sealed class OdpPowerPointTextTests {
     public void HiddenTextStaysHiddenAndLongCommentsAreShortened() {
         using PowerPointDocument target = Convert(string.Empty, string.Empty,
             "<draw:line presentation:visibility=\"hidden\" svg:x1=\"1cm\" svg:y1=\"1cm\" svg:x2=\"9cm\" svg:y2=\"1cm\"><text:p>Secret</text:p></draw:line>" +
+            "<draw:frame presentation:visibility=\"hidden\" " + Box + "><draw:text-box><text:p>Hidden box</text:p></draw:text-box></draw:frame>" +
             "<draw:frame presentation:visibility=\"hidden\" " + Box + "><draw:object><math:math><math:mi>x</math:mi></math:math></draw:object></draw:frame>" +
             "<draw:frame " + Box + "><draw:object><office:document><office:body><office:chart><chart:chart><chart:title><text:p>Sales</text:p></chart:title></chart:chart></office:chart></office:body></office:document></draw:object>" +
             "<draw:image draw:mime-type=\"image/png\"><office:binary-data>AAAA</office:binary-data></draw:image></draw:frame>" +
@@ -55,7 +56,7 @@ public sealed class OdpPowerPointTextTests {
             "<office:annotation><dc:creator>" + new string('n', 60) + "</dc:creator><dc:date>2026-01-02T03:04:05</dc:date><text:p>" + new string('t', 32001) + "</text:p></office:annotation>", out OdfConversionReport report);
         PowerPointSlide slide = target.Slides.Single();
 
-        Assert.Equal(new[] { ("Secret", true), ("x", true), ("Sales", false), ("Member", true), ("Slide 1", false), ("1", false), ("789iv", false) }, slide.TextBoxes.Select(box => (box.Text, box.Hidden)));
+        Assert.Equal(new[] { ("Secret", true), ("Hidden box", true), ("x", true), ("Sales", false), ("Member", true), ("Slide 1", false), ("1", false), ("789iv", false) }, slide.TextBoxes.Select(box => (box.Text, box.Hidden)));
         PowerPointClassicComment comment = Assert.Single(slide.ClassicComments);
         Assert.Equal((32000, 52), (comment.Text.Length, comment.Author.Name.Length));
         Assert.Contains(report.Mappings, mapping => mapping.Feature == "annotations" && mapping.Status == OdfConversionMappingStatus.Approximated);
@@ -136,6 +137,44 @@ public sealed class OdpPowerPointTextTests {
         XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
         XElement geometry = Assert.Single(XDocument.Load(part).Descendants(a + "custGeom"));
         Assert.Equal((2, 2), (geometry.Descendants(a + "moveTo").Count(), geometry.Descendants(a + "lnTo").Count()));
+    }
+
+    [Fact]
+    public void LinesInScaledGroupsAndPictureFilledShapesAreDrawnWhole() {
+        using PowerPointDocument target = Convert("<style:style style:name=\"picture\" style:family=\"graphic\"><style:graphic-properties draw:fill=\"bitmap\" draw:fill-image-name=\"Dot\" draw:stroke=\"none\"/></style:style>", string.Empty,
+            "<draw:g draw:transform=\"scale (2 2)\"><draw:line svg:x1=\"1cm\" svg:y1=\"3cm\" svg:x2=\"5cm\" svg:y2=\"1cm\"/></draw:g>" +
+            "<draw:custom-shape draw:style-name=\"picture\" " + Box + "><draw:enhanced-geometry svg:viewBox=\"0 0 100 100\" draw:enhanced-path=\"M 0 0 L 100 50 0 100 Z N\"/></draw:custom-shape>", out _,
+            styleDefinitions: "<draw:fill-image draw:name=\"Dot\"><office:binary-data>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==</office:binary-data></draw:fill-image>");
+        PowerPointShape line = target.Slides[0].Shapes[0];
+        Assert.Equal((2D, 2D, 8D, 4D), (Math.Round(line.Left.ToCentimeters(), 3), Math.Round(line.Top.ToCentimeters(), 3), Math.Round(line.Width.ToCentimeters(), 3), Math.Round(line.Height.ToCentimeters(), 3)));
+        using var saved = new MemoryStream(); target.Save(saved);
+        using var package = new ZipArchive(new MemoryStream(saved.ToArray()));
+        using Stream part = package.GetEntry("ppt/slides/slide1.xml")!.Open();
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement geometry = Assert.Single(XDocument.Load(part).Descendants(a + "custGeom"));
+        Assert.Single(geometry.Parent!.Elements(a + "blipFill"));
+        Assert.Null(Assert.Single(geometry.Descendants(a + "path")).Attribute("fill"));
+    }
+
+    [Theory]
+    [InlineData("M 0 0 L 60 0 60 60 0 60 Z M 40 40 L 100 40 100 100 40 100 Z N", true)]
+    [InlineData("M 0 0 L 100 0 100 100 0 100 Z M 20 20 L 80 20 80 80 20 80 Z N", false)]
+    public void OutlinesThatCrossAreReportedAndHolesAreNot(string path, bool reported) {
+        using PowerPointDocument target = Convert("<style:style style:name=\"red\" style:family=\"graphic\"><style:graphic-properties draw:fill=\"solid\" draw:fill-color=\"#ff0000\" draw:stroke=\"none\"/></style:style>", string.Empty,
+            "<draw:custom-shape draw:style-name=\"red\" " + Box + "><draw:enhanced-geometry svg:viewBox=\"0 0 100 100\" draw:enhanced-path=\"" + path + "\"/></draw:custom-shape>", out OdfConversionReport report);
+        Assert.Equal(reported, report.HasSkippedOrUnsupported);
+    }
+
+    [Fact]
+    public void NumberedItemsCountOnThroughParagraphsWithoutALabel() {
+        const string list = "<text:list-style style:name=\"steps\"><text:list-level-style-number text:level=\"1\" style:num-format=\"1\" style:num-suffix=\".\" text:start-value=\"3\"/></text:list-style>";
+        using PowerPointDocument target = Convert(list, string.Empty, "<draw:frame " + Box + "><draw:text-box><text:list text:style-name=\"steps\"><text:list-item><text:p>One</text:p></text:list-item>" +
+            "<text:list-item><text:p>Two</text:p><text:p>More</text:p></text:list-item><text:list-item><text:p>Three</text:p></text:list-item></text:list></draw:text-box></draw:frame>", out _);
+        // PowerPoint counts on while the start value stays the same, and starts again after a paragraph without a number.
+        Assert.Equal(new int?[] { 3, 3, null, 5 }, target.Slides[0].TextBoxes.Single().Paragraphs.Select(paragraph => paragraph.NumberingStartAt));
+        string svg = Encoding.UTF8.GetString(target.ToImages(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg })[0].Bytes);
+        string text = string.Join(" ", XDocument.Parse(svg).Descendants(XNamespace.Get("http://www.w3.org/2000/svg") + "text").Select(element => element.Value));
+        Assert.Equal(new[] { "3.", "4.", "5." }, text.Split(' ').Where(word => word.EndsWith('.')));
     }
 
     [Theory]

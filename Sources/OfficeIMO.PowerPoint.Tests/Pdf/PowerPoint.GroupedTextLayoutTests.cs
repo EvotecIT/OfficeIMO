@@ -36,6 +36,23 @@ public sealed class PowerPointGroupedTextLayoutTests {
         Assert.Contains("0 0 320 220 re W", operators, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void TextThatGrowsInARotatedGroupIsCutOffOnlyAtTheSlide() {
+        using var presentation = PowerPointDocument.Create(new MemoryStream());
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320), OfficeIMO.OfficeLength.Points(220));
+        var slide = presentation.AddSlide();
+        var bounds = new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(150), OfficeIMO.OfficeLength.Points(180), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(20));
+        var box = slide.AddTextBox("A\nB\nC\nD\nE\nF", bounds);
+        box.TextAutoFit = PowerPointTextAutoFit.Shape;
+        var group = slide.GroupShapes(new PowerPointShape[] { slide.AddRectangle(bounds.Left, bounds.Top, bounds.Width, bounds.Height), box });
+        group.Rotation = 90;
+        string operators = PdfOperatorSearchText.From(presentation.ToPdf(new PowerPointPdfExportOptions {
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        // The group sets this clip on the page. Set again inside its rotation, it would cut the text.
+        Assert.Equal(2, operators.Split(new[] { "0 0 320 220 re W" }, StringSplitOptions.None).Length);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

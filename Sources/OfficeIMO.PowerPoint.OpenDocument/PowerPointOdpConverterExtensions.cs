@@ -489,6 +489,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 PowerPointTextBox converted = targetSlide.AddTextBox(string.Empty,textBoxBounds);
                 OdfDrawnShape? frame = OdgPage.ReadDrawnShape(source, textBox.Element);
                 converted.Name = textBox.Name;
+                converted.Hidden = textBox.Hidden;
                 if (textBox.PresentationClass != null) {
                     PowerPointPlaceholderType? placeholderType = GetPowerPointPlaceholderType(textBox.PresentationClass);
                     if (placeholderType.HasValue) {

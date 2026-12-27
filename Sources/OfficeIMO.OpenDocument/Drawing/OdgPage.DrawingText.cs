@@ -196,11 +196,17 @@ public sealed partial class OdgPage {
                 canvasTop = frameTop = AlignTextOverflow(declaredHeight - height, VerticalShare(vertical));
                 double textWidth = width, textHeight = height;
                 if (!shrinkToFit) {
-                    (textWidth, textHeight, padding) = MeasureTextOverflow(target, paragraphs, width, height, padding, wrapText, cancellationToken, layoutMetrics);
+                    (textWidth, textHeight, padding, double textOverflow) = MeasureTextOverflow(target, paragraphs, width, height, padding, wrapText, cancellationToken, layoutMetrics);
                     if (textWidth > width || textHeight > height) {
                         target = ResizeTextCanvas(target, textWidth, textHeight);
                         canvasLeft += AlignTextOverflow(width - textWidth, areaAlignment switch {
-                            OfficeTextAreaAlignment.Left => 0D, OfficeTextAreaAlignment.Right => 1D, _ => 0.5D });
+                            OfficeTextAreaAlignment.Center => 0.5D, OfficeTextAreaAlignment.Right => 1D, _ => 0D });
+                        // Native producers center wide text in an area without a side of its own, unless its shape is told not to grow in height.
+                        // Room that only the ink may need lies on both sides of the line, where its paragraph puts it.
+                        if (areaAlignment == OfficeTextAreaAlignment.FullWidth && textWidth > width) {
+                            double side = paragraphs[0].Alignment switch { OfficeAlignment.Center => 0.5D, OfficeAlignment.Right => 1D, _ => 0D };
+                            canvasLeft -= textOverflow * (shape.ReadGraphicProperty(OdfNamespaces.Draw + "auto-grow-height") == "false" ? 0D : 0.5D) + (textWidth - width - textOverflow) * side;
+                        }
                         canvasTop += AlignTextOverflow(height - textHeight, VerticalShare(vertical));
                     }
                 }

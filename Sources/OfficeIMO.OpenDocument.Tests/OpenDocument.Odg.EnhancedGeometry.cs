@@ -32,6 +32,22 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
     }
 
     [Theory]
+    [InlineData("M0 0 L ?right-edge 0 N", 80, 0)]
+    [InlineData("M0 0 L ?a-1 0 N", 49, 0)]
+    [InlineData("M0 0 L ?paint 0 N", 25, 0)]
+    [InlineData("M0 0 X100 50 X0 100 100 50 N", 100, 50)]
+    public void EquationNamesPaintConstantsAndRepeatedQuadrantsAreRead(string path, double x, double y) {
+        var page = OdgDocument.Create().AddPage();
+        var shape = Custom(page, path.Replace("?a-1", "?sum"), new OdfViewBox(0, 0, 100, 100));
+        shape.Bounds = new OfficeRect(P(0), P(0), P(100), P(100));
+        shape.FillColor = null; shape.StrokeColor = OfficeColor.Black;
+        foreach (var (name, formula) in new[] { ("right-edge", "80"), ("a", "50"), ("sum", "?a-1"), ("paint", "if(hasfill,75,25*hasstroke)") })
+            shape.Element.Elements().Last().Add(new XElement(OdfNamespaces.Draw + "equation", new XAttribute(OdfNamespaces.Draw + "name", name), new XAttribute(OdfNamespaces.Draw + "formula", formula)));
+        var drawing = page.ProjectDrawing().Value;
+        Assert.Equal(new OfficePoint(x, y), Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands.Last().Point);
+    }
+
+    [Theory]
     [InlineData("U0 50 100 50 270 360 N", 0, 0, 100, 50)]
     [InlineData("M0 0 T100 0 100 50 90 180 N", 100, 50, 0, 0)]
     public void QuarterEllipseFitsItsOwnCanvas(string path, double x, double y, double endX, double endY) {

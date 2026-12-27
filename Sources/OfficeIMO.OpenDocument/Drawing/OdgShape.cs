@@ -72,8 +72,9 @@ public sealed partial class OdgShape : OdfShape {
     private static bool IsTextContainer(XElement element) => IsParagraph(element) || element.Name == OdfNamespaces.Text + "list";
     private IEnumerable<OdfStyle> TextStyles {
         get {
-            string? name = (string?)Element.Attribute(OdfNamespaces.Draw + "style-name");
-            OdfStyle? style = name == null ? null : Document.Styles.FindInPart(OdfStyleFamily.Graphic, name, PartPath);
+            string? name = (string?)Element.Attribute(OdfNamespaces.Draw + "style-name"), presentation = name == null ? (string?)Element.Attribute(OdfNamespaces.Presentation + "style-name") : null;
+            OdfStyle? style = name != null ? Document.Styles.FindInPart(OdfStyleFamily.Graphic, name, PartPath)
+                : presentation != null ? Document.Styles.FindInPart(OdfStyleFamily.Presentation, presentation, PartPath) : null;
             return Document.Styles.ResolveWithDefault(style, OdfStyleFamily.Graphic);
         }
     }

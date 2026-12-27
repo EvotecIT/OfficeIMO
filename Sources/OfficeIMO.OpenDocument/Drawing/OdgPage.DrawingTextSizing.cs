@@ -26,18 +26,21 @@ public sealed partial class OdgPage {
     /// <summary>How far text or a frame that grew by <paramref name="room"/> below zero moves back, for the share of the growth on the near side.</summary>
     private static double AlignTextOverflow(double room, double share) => room < 0D ? room * share : 0D;
 
-    /// <summary>The size text needs when its frame does not grow with it. Viewers let such text run over the edges of the shape.</summary>
-    private static (double Width, double Height, OfficeTextPadding Padding) MeasureTextOverflow(OfficeDrawing target, IReadOnlyList<OfficeRichTextParagraph> paragraphs,
+    /// <summary>The size text needs when its frame does not grow with it, and how much of the added width is text and not room for its ink. Viewers let such text run over the edges of the shape.</summary>
+    private static (double Width, double Height, OfficeTextPadding Padding, double TextOverflow) MeasureTextOverflow(OfficeDrawing target, IReadOnlyList<OfficeRichTextParagraph> paragraphs,
         double width, double height, OfficeTextPadding padding, bool wrapText, CancellationToken cancellationToken, OfficeDrawingTextMetrics? layoutMetrics) {
-        if (width <= 0D || height < 0D) return (width, height, padding);
+        if (width <= 0D || height < 0D) return (width, height, padding, 0D);
         // Padding never takes the whole width of a small shape.
         if (width - padding.Horizontal <= 0D) padding = new OfficeTextPadding(0D, padding.Top, 0D, padding.Bottom);
         OfficeDrawingTextMetrics metrics = ResolveTextMetrics(target, layoutMetrics, cancellationToken);
-        double contentWidth = width - padding.Horizontal;
-        if (!wrapText) contentWidth = Math.Max(contentWidth, OfficeDrawingTextLayout.RequiredParagraphFrameWidth(paragraphs, metrics, cancellationToken));
+        double contentWidth = width - padding.Horizontal, textOverflow = 0D;
+        if (!wrapText) {
+            textOverflow = Math.Max(0D, OfficeDrawingTextLayout.NaturalParagraphWidth(paragraphs, metrics, cancellationToken) - contentWidth);
+            contentWidth = Math.Max(contentWidth, OfficeDrawingTextLayout.RequiredParagraphFrameWidth(paragraphs, metrics, cancellationToken));
+        }
         OfficeRichTextBlockLayout layout = OfficeDrawingTextLayout.CreateParagraphsWithMetrics(paragraphs, contentWidth, double.MaxValue, metrics, wrapText, cancellationToken: cancellationToken);
         double needed = OfficeDrawingTextLayout.RequiredFrameHeight(layout, metrics.MeasurePaintBounds, metrics.MeasureSegmentPaintBounds) + padding.Vertical;
-        return (Math.Max(width, contentWidth + padding.Horizontal), needed > height + 0.01D ? needed : height, padding);
+        return (Math.Max(width, contentWidth + padding.Horizontal), needed > height + 0.01D ? needed : height, padding, textOverflow);
     }
 
     private static bool HasInstanceTextBoxSize(OdgShape shape) => shape.TextRoot.Name == OdfNamespaces.Draw + "text-box" &&

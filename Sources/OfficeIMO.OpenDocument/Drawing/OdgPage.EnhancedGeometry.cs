@@ -5,7 +5,7 @@ namespace OfficeIMO.OpenDocument;
 public sealed partial class OdgPage {
     private static OdfEnhancedGeometry? ReadEnhancedGeometry(OdgShape shape, double width, double height, OdfConversionReport report, string feature) {
         try {
-            OdfEnhancedGeometry geometry = OdfEnhancedGeometry.Read(shape.Element, width, height);
+            OdfEnhancedGeometry geometry = OdfEnhancedGeometry.Read(shape, width, height);
             if (OdfEnhancedGeometry.IsExtruded(shape.Element))
                 report.Add(feature + ":extrusion", OdfConversionMappingStatus.Unsupported, message: "The front of an extruded custom shape is drawn without its depth.");
             return geometry;

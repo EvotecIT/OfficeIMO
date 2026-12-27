@@ -32,7 +32,7 @@ public static partial class PowerPointPdfConverterExtensions {
         if (shape is PptCore.PowerPointTextBox textBox) {
             bool renderedGeometry = false;
             if (options.Includes(PowerPointPdfContent.TextBoxes)) {
-                RenderTextBox(canvas, textBox, x, y, width, height, slideNumber, pageWidth, pageHeight, options);
+                RenderTextBox(canvas, textBox, x, y, width, height, slideNumber, pageWidth, pageHeight, options, grouped: groupDepth > 0);
             } else if (options.Includes(PowerPointPdfContent.AutoShapes)) {
                 renderedGeometry = RenderTextBoxGeometry(canvas, textBox, x, y, width, height, slideNumber, options);
             }
