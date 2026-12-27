@@ -59,6 +59,11 @@ public static partial class OfficeSvgDrawingReader {
                     shape.Shape.Width + stroke * 2D, shape.Shape.Height + stroke * 2D);
                 if (bounds.Left < 0D || bounds.Top < 0D || bounds.Right > width || bounds.Bottom > height) return true;
             }
+            if (includeShapes && element is OfficeDrawingImage image) {
+                (double left, double top, double right, double bottom) = image.Projection.GetDestinationBounds();
+                var bounds = parent.TransformRectangleBounds(left, top, right - left, bottom - top);
+                if (bounds.Left < 0D || bounds.Top < 0D || bounds.Right > width || bounds.Bottom > height) return true;
+            }
             if (element is OfficeDrawingText text) {
                 var bounds = parent.TransformRectangleBounds(text.X, text.Y, text.Width, text.Height);
                 if (bounds.Left < 0D || bounds.Top < 0D || bounds.Right > width || bounds.Bottom > height) return true;
@@ -184,13 +189,18 @@ public static partial class OfficeSvgDrawingReader {
         string? clipValue = ReadPresentationProperty(element, "clip-path");
         if (!string.IsNullOrWhiteSpace(clipValue) && !clipValue!.Trim().Equals("none", StringComparison.OrdinalIgnoreCase)) {
             if (TryApplySvgClip(scene, clipValue!, references, paintServers, childTransform, childViewX, childViewY,
-                    maximumElements, ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported,
+                    maximumElements, maximumViewportDimension, maximumViewportPixels, depth, ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported,
                     out OfficeDrawing? clippedScene)) scene = clippedScene!;
             else unsupported++;
         }
 
         OfficeTransform viewportTransform = ResolveViewportTransform(
             childViewWidth, childViewHeight, width, height, alignment, slice);
+        if (!hasEffects && viewportOpacity >= 1D && IsSvgOverflowVisible(element)) {
+            AddOverflowingSvgScene(drawing, scene, viewportTransform.Then(OfficeTransform.Translate(x, y)).Then(transform),
+                references, maximumViewportDimension, maximumViewportPixels, ref unsupported);
+            return true;
+        }
         OfficeDrawing viewport = FitSvgViewport(scene, width, height, viewportTransform,
             maximumViewportDimension, maximumViewportPixels, ref unsupported, out double additionalSurfacePixels);
         if (!references.TryChargeNestedViewportExpansion(additionalSurfacePixels)) {

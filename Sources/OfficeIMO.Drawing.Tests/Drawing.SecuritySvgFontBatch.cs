@@ -462,7 +462,7 @@ public partial class DrawingTests {
     [Fact]
     public void OffsetFiltersChargeOnlyTheAdditionalIntermediateSurface() {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'><defs>" +
-            "<filter id='offset'><feOffset dx='1' dy='1'/></filter></defs>" +
+            "<filter id='offset' x='0' y='0' width='3' height='3'><feOffset dx='1' dy='1'/></filter></defs>" +
             string.Concat(Enumerable.Repeat("<rect width='1' height='1' filter='url(#offset)'/>", 24)) + "</svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
@@ -480,7 +480,7 @@ public partial class DrawingTests {
 
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
-        Assert.Equal(6, drawing!.Elements.Count);
+        Assert.Equal(6, FilterGraphElements(drawing!).OfType<OfficeDrawingImage>().Count());
     }
 
     [Theory]
@@ -489,7 +489,7 @@ public partial class DrawingTests {
     public void InvisibleDropShadowsDoNotConsumeSurfacesNeededByVisibleEffects(string invisiblePaint) {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2000 2000'><defs>" +
             "<filter id='invisible'><feDropShadow stdDeviation='1' " + invisiblePaint + "/></filter>" +
-            "<filter id='visible'><feOffset dx='1' dy='1'/></filter></defs>" +
+            "<filter id='visible' x='0' y='0' width='3' height='3'><feOffset dx='1' dy='1'/></filter></defs>" +
             "<rect width='1' height='1' filter='url(#invisible)'/>" +
             string.Concat(Enumerable.Repeat("<rect width='1' height='1' filter='url(#visible)'/>", 4)) +
             "</svg>";
@@ -686,14 +686,42 @@ public partial class DrawingTests {
         Assert.True(unsupported > 0);
     }
 
-    [Fact]
-    public void BlurSamplesChargeTheirFullCanvasIntermediateSurfaces() {
-        string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4096 4096'><defs>" +
-            "<filter id='blur'><feGaussianBlur stdDeviation='2'/></filter></defs>" +
-            "<rect width='1' height='1' filter='url(#blur)'/></svg>";
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(400, true)]
+    public void RepeatedFiltersExhaustTheSharedFilterWork(int count, bool exhausted) {
+        // One filter keeps little of its surface but does much work, so only the sum of the work can run out.
+        string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><defs><filter id='blur' x='0' y='0' width='1' height='1'>" +
+            string.Concat(Enumerable.Repeat("<feGaussianBlur stdDeviation='4'/>", 100)) + "</filter></defs>" +
+            string.Concat(Enumerable.Repeat("<rect width='64' height='64' filter='url(#blur)'/>", count)) + "</svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out _, out int unsupported));
-        Assert.True(unsupported > 0);
+        Assert.Equal(exhausted, unsupported > 0);
+    }
+
+    [Fact]
+    public void FilterPicturesChargeTheirContentToTheSharedFilterWork() {
+        // The content of one step is cheap, so only the sum over all filters can run out.
+        string Svg(int count) => "<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128'><defs><g id='g'>" +
+            string.Concat(Enumerable.Repeat("<path d='M0 0L128 128L0 128L128 0Z'/>", 20)) + "</g><filter id='f' x='0' y='0' width='1' height='1'><feImage href='#g'/></filter></defs>" +
+            string.Concat(Enumerable.Repeat("<rect width='128' height='128' filter='url(#f)'/>", count)) + "</svg>";
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Svg(1)), null, out _, out int one));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Svg(150)), null, out _, out int many));
+
+        Assert.Equal(0, one);
+        Assert.True(many > 0);
+    }
+
+    [Theory]
+    [InlineData(128, 0)]
+    [InlineData(129, 1)]
+    public void MergesBeyondTheLimitAreReported(int inputs, int expected) {
+        string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><filter id='f'><feMerge>" +
+            string.Concat(Enumerable.Repeat("<feMergeNode in='SourceAlpha'/>", inputs)) + "</feMerge></filter><rect width='8' height='8' filter='url(#f)'/></svg>";
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out _, out int unsupported));
+        Assert.Equal(expected, unsupported);
     }
 
     [Fact]

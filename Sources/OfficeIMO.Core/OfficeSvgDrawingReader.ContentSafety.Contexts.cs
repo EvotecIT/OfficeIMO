@@ -255,7 +255,7 @@ public static partial class OfficeSvgDrawingReader {
             string? transform = ReadPresentationProperty(current, "transform");
             if (!string.IsNullOrWhiteSpace(transform) &&
                 (transform!.Any(character => char.IsWhiteSpace(character) && !IsSvgCssWhitespace(character)) ||
-                 !IsSvgIdentityTransformValue(transform!) && !OfficeSvgTransformParser.TryParse(transform, out _))) {
+                 !IsSvgIdentityTransformValue(transform!) && !OfficeSvgTransformParser.TryParse(transform, ReadPresentationProperty(current, "transform", styleOnly: true) != null, out _, out _))) {
                 evidence = "SVG transform syntax is outside the bounded browser grammar and is therefore report-only.";
                 return true;
             }

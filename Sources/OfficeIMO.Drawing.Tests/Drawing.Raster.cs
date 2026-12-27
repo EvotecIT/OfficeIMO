@@ -246,7 +246,7 @@ namespace OfficeIMO.Tests {
         public void OfficeDrawingRasterRenderer_KeepsUnsupportedSvgMediaOnTheVisibleFallbackPath() {
             byte[] svg = System.Text.Encoding.UTF8.GetBytes(
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\">" +
-                "<foreignObject x=\"0\" y=\"0\" width=\"10\" height=\"10\"/>" +
+                "<image width=\"10\" height=\"10\" href=\"https://example.com/a.png\"/>" +
                 "</svg>");
             var diagnostics = new List<OfficeDiagnostic>();
             var fallback = new OfficeRasterImageFallbackCodec(

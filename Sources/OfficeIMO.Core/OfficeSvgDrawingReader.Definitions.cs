@@ -18,7 +18,7 @@ public static partial class OfficeSvgDrawingReader {
 
         internal XNamespace NativeNamespace { get; }
 
-        internal static SvgDefinitionRegistry Create(XElement root, bool useProjectedIds = false) {
+        internal static SvgDefinitionRegistry Create(XElement root, bool useProjectedIds = false, bool useFirstDuplicate = false) {
             var definitions = new Dictionary<string, XElement>(StringComparer.Ordinal);
             var ambiguousIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (XElement element in root.Descendants()) {
@@ -28,13 +28,16 @@ public static partial class OfficeSvgDrawingReader {
                     : ReadRasterElementId(element);
                 if (string.IsNullOrEmpty(id)) continue;
                 if (definitions.ContainsKey(id!)) {
-                    ambiguousIds.Add(id!);
+                    // A picture shows the first of several elements with one id. Checks treat the id as ambiguous.
+                    if (!useFirstDuplicate) ambiguousIds.Add(id!);
                     continue;
                 }
                 definitions.Add(id!, element);
             }
             return new SvgDefinitionRegistry(root.Name.Namespace, definitions, ambiguousIds);
         }
+
+        internal bool IsAmbiguous(string id) => _ambiguousIds.Contains(id);
 
         internal bool TryGetUnique(string id, out XElement? element) {
             element = null;
