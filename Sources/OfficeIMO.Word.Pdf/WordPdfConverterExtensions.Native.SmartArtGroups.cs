@@ -7,6 +7,7 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
+    private const long MaximumNativeDiagramLength = 1584L * 12700L;
     private const string NativeDiagramDrawingNamespace = "http://schemas.microsoft.com/office/drawing/2008/diagram";
 
     /// <summary>
@@ -51,6 +52,8 @@ public static partial class WordPdfConverterExtensions {
             OfficeXmlNode properties = child.Child(NativeDiagramDrawingNamespace, "spPr");
             // Pictures are related to the diagram's own part.
             if (properties.IsNone || properties.HasDescendant(A, "blip")) return default;
+            // Word allows no shape over 22 inches. Its effects cannot be painted at just any size, so such a drawing is not used.
+            if (properties.DescendantElements().Any(node => new[] { "cx", "cy", "blurRad", "dist" }.Any(name => node.Int64Attr(name) > MaximumNativeDiagramLength))) return default;
             OfficeXmlNode shape = AddShape();
             OfficeXmlNode copied = shape.Append(shape.CreateElement(Wps, "spPr", "wps"));
             foreach (OfficeXmlNode property in properties.Elements()) copied.Append(property.Clone());
@@ -62,6 +65,8 @@ public static partial class WordPdfConverterExtensions {
 
             OfficeXmlNode text = child.Child(NativeDiagramDrawingNamespace, "txBody");
             if (!text.Descendants(A, "t").Any(node => !string.IsNullOrWhiteSpace(node.InnerText))) continue;
+            // Only the first text of a run directly in a paragraph is drawn.
+            if (text.Descendants(A, "t").Any(node => node.Parent.Parent.Parent != text || !node.Parent.Parent.Is(A, "p") || node.Parent.Child(A, "t") != node)) return default;
             // The text has a frame of its own in the diagram.
             OfficeXmlNode textTransform = child.Child(NativeDiagramDrawingNamespace, "txXfrm");
             if (textTransform.IsNone) textTransform = properties.Child(A, "xfrm");
