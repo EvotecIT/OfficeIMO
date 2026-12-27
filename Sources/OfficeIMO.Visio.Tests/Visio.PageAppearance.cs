@@ -112,6 +112,20 @@ public sealed partial class VisioPageAppearanceTests {
         document.Pages[0].ToDrawing(new VisioDrawingOptions { MaxGeometryPoints = 100 });
     }
 
+    [Fact]
+    public void AShadowDoesNotCountTheOutlinesOfAMasterAgain() {
+        string cells = "<Cell N='NoFill' V='0'/><Cell N='NoLine' V='0'/><Cell N='NoShow' V='0'/><Cell N='NoSnap' V='0'/><Cell N='NoQuickDrag' V='0'/>";
+        VisioDocument document = Open($"<Shape ID='1' Type='Shape' Master='7'>{Frame}{Shadow}<Cell N='FillPattern' V='1'/><Cell N='FillForegnd' V='#112233'/><Cell N='LinePattern' V='0'/></Shape>",
+            $"<Shape ID='5' Type='Shape'>{Frame}{Outline.Replace("<Section N='Geometry' IX='0'>", "<Section N='Geometry' IX='0'>" + cells)}</Shape>");
+
+        // The master has nine rows and cells. The shape and its shadow draw at most five points each.
+        OfficeConversionReport? report = null;
+        OfficeDrawing drawing = document.Pages[0].ToDrawing(new VisioDrawingOptions { MaxGeometryPoints = 12, OnReport = value => report = value });
+
+        Assert.DoesNotContain(report!.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_SHADOW_LIMIT");
+        Assert.Contains(drawing.Shapes, item => item.Shape.FillColor == OfficeColor.Parse("#334455"));
+    }
+
     [Theory]
     [InlineData("2", 1)]
     [InlineData("41", 0)]

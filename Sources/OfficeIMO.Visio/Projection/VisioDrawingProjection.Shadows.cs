@@ -19,7 +19,8 @@ internal sealed partial class VisioDrawingProjection {
         T result;
         try {
             result = project(projection);
-        } catch (OfficeLimitExceededException) when (projection._triedShadow) {
+        } catch (OfficeLimitExceededException exception) when (projection._triedShadow &&
+            exception.LimitName is "MaxGeometryPoints" or "MaxTotalImagePixels" or "MaxTotalImageBytes") {
             report = new VisioDrawingConversionReport(sourceName);
             projection = new VisioDrawingProjection(options, report, token, withShadows: false);
             result = project(projection);
@@ -30,12 +31,6 @@ internal sealed partial class VisioDrawingProjection {
         return result;
     }
 
-    private bool CastsShadow(VisioShadow? shadow, string location) {
-        if (shadow == null) return false;
-        if (!_withShadows) { OmitShadow(location); return false; }
-        return _triedShadow = true;
-    }
-
     private void OmitShadow(string location) {
         _omittedShadows++;
         _omittedShadowLocation ??= location;
@@ -44,9 +39,10 @@ internal sealed partial class VisioDrawingProjection {
     private void ProjectShadow(OfficeDrawing drawing, VisioShadowOutlines? outlines, Func<double, double, OfficePoint> map, OfficePoint pin,
         VisioRenderProjection projection, string location) {
         if (outlines == null) return;
+        if (!_withShadows) { OmitShadow(location); return; }
+        _triedShadow = true;
         long points = outlines.Filled.Concat(outlines.Stroked).Concat(outlines.Arrows.Select(arrow => arrow.Path)).Sum(path => (long)path.Points.Count);
         if (points > _options.MaxGeometryPoints - _points) { OmitShadow(location); return; }
-        ChargePoints((int)points);
         Func<(double X, double Y), OfficePoint> place = outlines.Shadow.Place(point => map(point.X, point.Y), pin, projection.PhysicalDensity);
         if (outlines.Blur(place, projection) is { } blurred) {
             double density = blurred.ChoosePixelsPerUnit(300D / 72D, OfficeBlurredShapeEffect.MaxRasterPixels);
@@ -54,6 +50,7 @@ internal sealed partial class VisioDrawingProjection {
             OfficeRasterImage image = blurred.Render(density, _token);
             byte[] bytes = OfficePngWriter.Encode(image, cancellationToken: _token);
             if (bytes.LongLength > _options.MaxTotalImageBytes - _imageBytes) { OmitShadow(location); return; }
+            ChargePoints((int)points);
             ChargeImagePixels(image);
             ChargeImageBytes(bytes);
             OfficeTransform toDrawing = blurred.CreateImageTransform(density, 0D, 0D);
@@ -62,6 +59,7 @@ internal sealed partial class VisioDrawingProjection {
                 new OfficeDrawingImageOptions { ClipX = 0, ClipY = 0, ClipPath = OfficeClipPath.Rectangle(drawing.Width, drawing.Height), Opacity = blurred.Opacity });
             return;
         }
+        ChargePoints((int)points);
         OfficeColor color = outlines.Shadow.Color;
         OfficePoint Place(double x, double y) => place((x, y));
         var commands = new List<OfficePathCommand>();

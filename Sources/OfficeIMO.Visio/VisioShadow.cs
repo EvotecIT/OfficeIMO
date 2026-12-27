@@ -73,9 +73,10 @@ internal sealed class VisioShadowOutlines {
     internal double Weight { get; }
     internal int LinePattern { get; }
 
-    internal static VisioShadowOutlines? Create(VisioShape shape, double drawingToPhysical, VisioInheritedGeometryBudget budget) {
+    internal static VisioShadowOutlines? Create(VisioShape shape, double drawingToPhysical) {
         if (shape.Shadow == null) return null;
-        if (!VisioLineRendering.TryGetOutlines(shape, drawingToPhysical, budget, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows, transparentLine: true)) {
+        // The outlines a shape takes from its master count where the shape itself is drawn, not again for its shadow.
+        if (!VisioLineRendering.TryGetOutlines(shape, drawingToPhysical, new VisioInheritedGeometryBudget(), out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows, transparentLine: true)) {
             string kind = VisioShapeGeometry.ResolveRenderKind(shape);
             paths = new List<VisioShapeGeometryPath> { kind is "ellipse" or "circle"
                 ? VisioShapeGeometry.CreateBuiltinEllipsePath(shape) : VisioShapeGeometry.GetBuiltinClosedGeometry(shape, kind) };
