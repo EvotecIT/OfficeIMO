@@ -94,4 +94,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { 150D, 150D, 150D, 150D }, lines.Skip(2).Zip(lines, (right, left) => Math.Round(right - left)));
         Assert.Equal(size / 4D, lines[1] - lines[0], 0.15D);
     }
+
+    // Bold given by two kinds of style cancels out; bold set on the run itself always counts.
+    [Theory]
+    [InlineData("", "", false)]
+    [InlineData("Strongly", "", true)]
+    [InlineData("Strongly", "Heavy", false)]
+    [InlineData("", "Heavy", true)]
+    public void SaveAsPdf_BoldOfParagraphAndCharacterStylesCancelsOut(string paragraph, string run, bool bold) {
+        const string styles = "<w:style w:type=\"paragraph\" w:styleId=\"Strongly\"><w:name w:val=\"Strongly\"/><w:rPr><w:b/></w:rPr></w:style>" +
+            "<w:style w:type=\"character\" w:styleId=\"Heavy\"><w:name w:val=\"Heavy\"/><w:rPr><w:b/></w:rPr></w:style>";
+        string Text(string text, string direct) => $"<w:p><w:pPr>{(paragraph.Length > 0 ? $"<w:pStyle w:val=\"{paragraph}\"/>" : null)}</w:pPr>" +
+            $"<w:r><w:rPr>{(run.Length > 0 ? $"<w:rStyle w:val=\"{run}\"/>" : null)}{direct}</w:rPr><w:t>{text}</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = Render(Text("STYLED", string.Empty) + Text("DIRECT", "<w:b/>"), styles: styles);
+        bool Bold(string text) => Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == text).Letters[0].FontName!.Contains("Bold", StringComparison.OrdinalIgnoreCase);
+        Assert.Equal((bold, true), (Bold("STYLED"), Bold("DIRECT")));
+    }
 }
