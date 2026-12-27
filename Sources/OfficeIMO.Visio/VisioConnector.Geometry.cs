@@ -103,59 +103,6 @@ internal sealed class VisioConnectorNativeGeometry {
         return true;
     }
 
-    /// <summary>
-    /// Completes the connector's geometry with the rows and cells it leaves to its master, or returns null when it
-    /// needs none. Visio stores only what differs, such as the X of a bend but not its row type or start.
-    /// </summary>
-    internal static IReadOnlyList<XElement>? Complete(IList<XElement> own, VisioShape? master) {
-        if (own.Count == 0 || master == null || master.PreservedGeometrySections.Count == 0) return null;
-        XNamespace ns = own[0].Name.Namespace;
-        var sections = new List<XElement>();
-        foreach (XElement inherited in master.PreservedGeometrySections) {
-            XElement? local = own.FirstOrDefault(section => Key(section, "0") == Key(inherited, "0"));
-            if (local != null && VisioShapeGeometry.IsDeleted(local)) {
-                sections.Add(new XElement(local));
-                continue;
-            }
-            var complete = new XElement(ns + "Section", (local ?? inherited).Attributes());
-            AddCells(complete, local, inherited);
-            foreach (XElement row in inherited.Elements(ns + "Row")) {
-                XElement? change = local?.Elements(ns + "Row").FirstOrDefault(candidate => Key(candidate, "") == Key(row, ""));
-                var copy = new XElement(ns + "Row", row.Attributes());
-                foreach (XAttribute attribute in change?.Attributes() ?? Enumerable.Empty<XAttribute>()) copy.SetAttributeValue(attribute.Name, attribute.Value);
-                // A row of another type shares no cells with the master's.
-                bool sameType = change?.Attribute("T") == null || (string?)change.Attribute("T") == (string?)row.Attribute("T");
-                AddCells(copy, change, sameType ? row : null);
-                complete.Add(copy);
-            }
-            foreach (XElement row in local?.Elements(ns + "Row") ?? Enumerable.Empty<XElement>())
-                if (!inherited.Elements(ns + "Row").Any(candidate => Key(candidate, "") == Key(row, ""))) {
-                    // Rows draw in the order of their numbers.
-                    XElement? next = int.TryParse(Key(row, ""), out int number)
-                        ? complete.Elements(ns + "Row").FirstOrDefault(candidate => int.TryParse(Key(candidate, ""), out int other) && other > number) : null;
-                    if (next != null) next.AddBeforeSelf(new XElement(row));
-                    else complete.Add(new XElement(row));
-                }
-            sections.Add(complete);
-        }
-        sections.AddRange(own.Where(section => !master.PreservedGeometrySections.Any(candidate => Key(candidate, "0") == Key(section, "0")))
-            .Select(section => new XElement(section)));
-        return sections;
-
-        static string Key(XElement element, string fallback) => (string?)element.Attribute("IX") ?? fallback;
-
-        // The master's cached values belong to its own size, and Visio stores every value that differs on the connector.
-        void AddCells(XElement target, XElement? local, XElement? inherited) {
-            foreach (XElement cell in local?.Elements(ns + "Cell") ?? Enumerable.Empty<XElement>()) target.Add(new XElement(cell));
-            foreach (XElement cell in inherited?.Elements(ns + "Cell") ?? Enumerable.Empty<XElement>()) {
-                if (target.Elements(ns + "Cell").Any(own => (string?)own.Attribute("N") == (string?)cell.Attribute("N"))) continue;
-                var copy = new XElement(cell);
-                copy.Attribute("F")?.Remove();
-                target.Add(copy);
-            }
-        }
-    }
-
     internal bool TryHasVisibleLine(VisioConnector connector, out bool visible) {
         visible = true;
         if (!AppliesTo(connector)) return false;

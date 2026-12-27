@@ -52,7 +52,7 @@ internal sealed class VisioNativeCellMetadata {
 
     internal static void BindTree(VisioShape model, XElement source, string scope, IReadOnlyDictionary<string, XElement?> entries) {
         model.NativeCellMetadata = Bind(source, scope, entries);
-        XElement[] children = source.Element(Modern + "Shapes")?.Elements(Modern + "Shape").ToArray() ?? Array.Empty<XElement>();
+        XElement[] children = source.Element(Modern + "Shapes")?.Elements(Modern + "Shape").Where(child => !VisioDocument.IsDeletedChild(child)).ToArray() ?? Array.Empty<XElement>();
         for (int i = 0; i < model.Children.Count && i < children.Length; i++) BindTree(model.Children[i], children[i], scope, entries);
     }
 

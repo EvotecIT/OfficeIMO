@@ -627,6 +627,9 @@ internal static partial class TextContentParser {
         Matrix2D textMatrix = Matrix2D.Identity;
         Matrix2D lineMatrix = Matrix2D.Identity;
         (PdfUnsupportedTextMappingException Failure, int? Stream)? unknownTextPosition = null;
+        // Paint selects glyphs by code. Reading text and redaction need the text and refuse a code without it.
+        const double DefaultCompositeAdvance = 1000D;
+        bool drawsUnmappedCodes = !useLogicalTextFilters && !requireMappedText;
         // Graphics state (CTM) and stack
         Matrix2D ctm = Matrix2D.Identity; TextGraphicsStateStack gstack = buffers.GraphicsStates;
         // Operand buffer for the current operator.
@@ -1334,13 +1337,21 @@ internal static partial class TextContentParser {
             memo.Text = text;
             memos[key] = memo;
         }
+        double MeasureCode(byte[] code) {
+            try {
+                return sumWidth1000ForFont(font, code);
+            } catch (PdfUnsupportedTextMappingException) when (drawsUnmappedCodes) {
+                // A code outside the font's codespace selects no CID, so nothing declares its advance.
+                return DefaultCompositeAdvance;
+            }
+        }
         double GetGlyphWidth1000(byte[] code) {
-            if (code.Length is not (1 or 2)) return sumWidth1000ForFont(font, code);
+            if (code.Length is not (1 or 2)) return MeasureCode(code);
             Dictionary<int, GlyphMemo> memos = GetGlyphMemo();
             int key = GetGlyphMemoKey(code);
             bool known = memos.TryGetValue(key, out GlyphMemo memo);
             if (memo.HasWidth) return memo.Width;
-            double width = sumWidth1000ForFont(font, code);
+            double width = MeasureCode(code);
             if (known || memos.Count < MaximumGlyphMemosPerFont) {
                 memo.Width = width;
                 memo.HasWidth = true;
@@ -1375,6 +1386,11 @@ internal static partial class TextContentParser {
                         : decodeWithFont(font, value);
                     if (memoize && decoded != null) RememberGlyphText(value, decoded);
                     return decoded!;
+                } catch (PdfUnsupportedTextMappingException) when (drawsUnmappedCodes) {
+                    // Paint needs the glyph a code selects, not its text. The empty text keeps the code as an undecoded
+                    // glyph; a run with one is then read code by code, so its other glyphs keep their text.
+                    if (memoize) RememberGlyphText(value, string.Empty);
+                    return string.Empty;
                 } catch (PdfUnsupportedTextMappingException error) when (probe || recoverRun ||
                     (useLogicalTextFilters && !requireMappedText && (isArtifact || isHidden || actualTextState is not null))) {
                     // Width probes may supply only a prefix of a composite code. Logical

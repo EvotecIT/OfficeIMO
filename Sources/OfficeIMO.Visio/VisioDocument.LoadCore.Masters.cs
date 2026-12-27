@@ -40,7 +40,7 @@ namespace OfficeIMO.Visio {
 
             XElement? childShapes = shapeElement.Element(ns + "Shapes");
             if (childShapes != null && shape.Children.Count > 0) {
-                List<XElement> childElements = childShapes.Elements(ns + "Shape").ToList();
+                List<XElement> childElements = childShapes.Elements(ns + "Shape").Where(child => !IsDeletedChild(child)).ToList();
                 int count = Math.Min(childElements.Count, shape.Children.Count);
                 for (int i = 0; i < count; i++) {
                     VisioShape? inheritedChildMasterShape = null;

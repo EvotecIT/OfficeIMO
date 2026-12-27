@@ -210,11 +210,9 @@ public abstract partial class OdfDocument {
                 }
                 break;
             case OdsDocument spreadsheet:
-                HashSet<string> hiddenTableStyles = HiddenTableStyles(content);
                 foreach (OdsSheet sheet in spreadsheet.Sheets) {
-                    bool hidden = sheet.Hidden || hiddenTableStyles.Contains((string?)sheet.Element.Attribute(OdfNamespaces.Table + "style-name") ?? string.Empty);
                     string location = "Sheet '" + sheet.Name + "'";
-                    if (hidden) {
+                    if (sheet.Hidden) {
                         bool last = spreadsheet.Sheets.Count == 1;
                         collector.Add(kind, location, "Hidden sheet", null, last ? null : () => spreadsheet.RemoveSheet(sheet.Name),
                             "A spreadsheet must keep at least one sheet.");
@@ -287,11 +285,6 @@ public abstract partial class OdfDocument {
         }
         return hidden;
     }
-
-    private static HashSet<string> HiddenTableStyles(XDocument content) => new(content.Descendants(OdfNamespaces.Style + "style")
-        .Where(style => (string?)style.Attribute(OdfNamespaces.Style + "family") == "table" &&
-            (string?)style.Element(OdfNamespaces.Style + "table-properties")?.Attribute(OdfNamespaces.Table + "display") == "false")
-        .Select(style => (string?)style.Attribute(OdfNamespaces.Style + "name") ?? string.Empty), StringComparer.Ordinal);
 
     private void CollectOdfSpeakerNotes(OfficeHiddenDataCollector collector) {
         if (this is not OdpDocument presentation) return;

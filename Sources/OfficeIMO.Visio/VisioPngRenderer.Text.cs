@@ -33,7 +33,7 @@ namespace OfficeIMO.Visio {
             OfficeTextVerticalAlignment verticalAlignment = VisioDrawingTextAlignment.ToOfficeTextVerticalAlignment(style?.VerticalAlignment);
             OfficeTextBaseline baseline = style?.Baseline ?? OfficeTextBaseline.Normal;
             double baselineScale = baseline == OfficeTextBaseline.Normal ? 1D : 0.65D;
-            OfficeTextBlockRenderPlan plan = OfficeTextBlockRenderPlan.CreateFittedFromCenter(
+            OfficeTextBlockRenderPlan plan = VisioRichTextLayout.CreatePlan(
                 text,
                 pixelHeight,
                 centerX,
@@ -43,9 +43,7 @@ namespace OfficeIMO.Visio {
                 (value, size) => canvas.MeasureText(value, size * baselineScale, fontFamily, fontStyle),
                 alignment,
                 verticalAlignment,
-                lineHeightFactor: 1.25D * baselineScale,
-                minimumFontSize: canvas.Supersampling * 5D);
-            pixelHeight = plan.Layout.FontSize;
+                lineHeightFactor: 1.25D * baselineScale);
             double renderedPixelHeight = pixelHeight * baselineScale;
 
             Color? backgroundColor = ResolveTextBackground(style);

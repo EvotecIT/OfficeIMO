@@ -48,7 +48,7 @@ internal sealed partial class VisioDrawingProjection {
         element.Name.LocalName == "Section" && (string?)element.Attribute("N") == "FillGradient";
 
     private void ProjectGeometry(OfficeDrawing drawing, VisioShape shape, VisioRenderProjection projection, VisioNativeShapeTransform transform, string location) {
-        bool native = VisioShapeGeometry.TryGetRenderClosedPaths(shape, out List<VisioShapeGeometryPath> paths);
+        bool native = VisioLineRendering.TryGetOutlines(shape, projection.DrawingToPhysical, _inheritedGeometry, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows);
         if (!native) {
             string kind = VisioShapeGeometry.ResolveRenderKind(shape);
             paths.Add(kind is "ellipse" or "circle"
@@ -74,12 +74,13 @@ internal sealed partial class VisioDrawingProjection {
         if (fill) {
             var commands = new List<OfficePathCommand>();
             foreach (var item in rendered.Where(item => item.Path.CanFill)) AppendFillContour(commands, item.Path, item.Commands);
-            if (commands.Count > 0) AddPath(drawing, commands, paint, null, 0, OfficeStrokeDashStyle.Solid);
+            if (commands.Count > 0) AddPath(drawing, commands, paint, null, 0, null);
         }
         if (stroke) foreach (var item in rendered.Where(item => !item.Path.NoLine && item.Path.Points.Count >= 2)) {
             AddPath(drawing, item.Commands, default, shape.LineColor, shape.LineWeight * projection.PhysicalDensity,
-                OfficeStrokeDashStyleMapper.FromVisioLinePattern(shape.LinePattern));
+                VisioLineRendering.GetDashes(shape.LinePattern, shape.LineWeight * projection.PhysicalDensity, roundCaps: false));
         }
+        ProjectArrows(drawing, arrows, shape.LineColor, projection, Map, location);
     }
 
     private FillPaint ResolveFill(VisioShape shape, Func<double, double, OfficePoint> map, string location) {
@@ -142,7 +143,7 @@ internal sealed partial class VisioDrawingProjection {
     }
 
     private static void AddPath(OfficeDrawing drawing, List<OfficePathCommand> commands, FillPaint fill,
-        OfficeColor? stroke, double weight, OfficeStrokeDashStyle dash, bool rounded = false) {
+        OfficeColor? stroke, double weight, double[]? dashes, bool rounded = false) {
         if (commands.Count == 0) return;
         // Keep off-page coordinates in the placement transform so each path has valid, non-negative local
         // bounds. A curve lies inside its control polygon, so control points bound it too.
@@ -160,8 +161,12 @@ internal sealed partial class VisioDrawingProjection {
             geometry.FillGradient = fill.Linear?.TransformCoordinates(pageToBox);
             geometry.FillRadialGradient = fill.Radial?.TransformCoordinates(fill.RadialFrame.Then(pageToBox));
         }
-        geometry.StrokeDashStyle = dash; geometry.FillRule = OfficeFillRule.EvenOdd;
+        geometry.FillRule = OfficeFillRule.EvenOdd;
         if (rounded) { geometry.StrokeLineCap = OfficeStrokeLineCap.Round; geometry.StrokeLineJoin = OfficeStrokeLineJoin.Round; }
+        if (dashes != null) {
+            geometry.SetStrokeDashArray(dashes);
+            if (!rounded) geometry.StrokeLineCap = OfficeStrokeLineCap.Butt;
+        }
         if (overflow) {
             // Raster effect groups have local image bounds. Include the stroke's paint
             // envelope so translating a route cannot crop its visible half at an edge.

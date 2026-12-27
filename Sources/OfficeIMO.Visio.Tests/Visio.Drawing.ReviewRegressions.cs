@@ -46,12 +46,12 @@ public sealed class VisioDrawingReviewRegressionTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void PdfFontOverridesUseTheSameResourcesForReportedClippingAndPaintedText(bool widePdf) {
+    public void PdfFontOverridesUseTheSameResourcesForWrappingAndPaintedText(bool widePdf) {
         byte[] narrow = ManagedTextShapingTestAssets.CreateFont('A');
         byte[] wide = WithWideAdvances(narrow);
         VisioDocument document = VisioDocument.Create(); document.UseMastersByDefault = false;
         var shape = document.AddPage("Font override").AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.0025, VisioMeasurementUnit.Inches)), "AAAAAAAAAA");
-        // Overflow grows the .0025in block at most 64 times, to the .16in that one narrow line needs.
+        // The block is as wide as the word in the narrow font, and the wide font needs several lines for it.
         shape.TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(6), FontFamily = "Arial", LeftMargin = OfficeLength.Inches(0), RightMargin = OfficeLength.Inches(0), TopMargin = OfficeLength.Inches(0), BottomMargin = OfficeLength.Inches(0) };
         var drawingOptions = new VisioDrawingOptions(); drawingOptions.Fonts.Add("Arial", widePdf ? narrow : wide);
         var pdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial", widePdf ? wide : narrow));
@@ -62,7 +62,8 @@ public sealed class VisioDrawingReviewRegressionTests {
         });
         string text = PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).ExtractText();
         Assert.Equal(!widePdf, text.Contains("AAAAAAAAAA"));
-        Assert.Equal(widePdf, resultReport.Diagnostics.Any(d => d.Code == "VISIO_DRAWING_TEXT_CLIPPED" && d.LossKind == OfficeConversionLossKind.Omission));
+        Assert.Equal(10, text.Count(character => character == 'A'));
+        Assert.DoesNotContain(resultReport.Diagnostics, d => d.Code == "VISIO_DRAWING_TEXT_CLIPPED");
     }
 
     [Theory]

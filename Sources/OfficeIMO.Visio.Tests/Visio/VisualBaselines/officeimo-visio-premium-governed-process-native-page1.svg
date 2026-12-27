@@ -114,35 +114,35 @@
       </text>
     </g>
     <g data-visio-connector-id="1">
-      <path d="M 412.032 271.2 L 458.736 271.2 L 458.736 420 L 505.44 420" fill="none" stroke="#4169E1" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 505.44 420 L 498.232 423.471 L 498.232 416.529 Z" fill="#4169E1" stroke="none" />
+      <path d="M 412.032 271.2 L 458.736 271.2 L 458.736 420 L 490.176 420" fill="none" stroke="#4169E1" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 505.44 420 L 490.176 414.912 L 490.176 425.088 Z" fill="#4169E1" stroke="none" />
       <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="435.876" y="321.04" width="45.72" height="18.4" fill="#FFFFFF" />
       <text x="458.736" y="329.04" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2A4BB1">
         <tspan x="458.736" dy="0">handoff</tspan>
       </text>
     </g>
     <g data-visio-connector-id="2">
-      <path d="M 588 455.52 L 588 558.744 L 588 558.744 L 588 669.648" fill="none" stroke="#267E74" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 588 669.648 L 584.529 662.44 L 591.471 662.44 Z" fill="#267E74" stroke="none" />
+      <path d="M 588 455.52 L 588 558.744 L 588 558.744 L 588 654.384" fill="none" stroke="#267E74" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 588 669.648 L 593.088 654.384 L 582.912 654.384 Z" fill="#267E74" stroke="none" />
     </g>
     <g data-visio-connector-id="3">
-      <path d="M 588 669.648 L 588 554.904 L 588 554.904 L 588 455.52" fill="none" stroke="#7E57C2" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6.912 3.456" />
-      <path data-officeimo-connector-arrow="end" d="M 588 455.52 L 591.471 462.728 L 584.529 462.728 Z" fill="#7E57C2" stroke="none" />
+      <path d="M 588 669.648 L 588 554.904 L 588 554.904 L 588 470.784" fill="none" stroke="#7E57C2" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="12.096 8.64" />
+      <path data-officeimo-connector-arrow="end" d="M 588 455.52 L 582.912 470.784 L 593.088 470.784 Z" fill="#7E57C2" stroke="none" />
     </g>
     <g data-visio-connector-id="4">
-      <path d="M 662.304 717.6 L 711.072 717.6 L 711.072 568.8 L 759.84 568.8" fill="none" stroke="#4169E1" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 759.84 568.8 L 752.632 572.271 L 752.632 565.329 Z" fill="#4169E1" stroke="none" />
+      <path d="M 662.304 717.6 L 711.072 717.6 L 711.072 568.8 L 744.576 568.8" fill="none" stroke="#4169E1" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 759.84 568.8 L 744.576 563.712 L 744.576 573.888 Z" fill="#4169E1" stroke="none" />
     </g>
     <g data-visio-connector-id="5">
-      <path d="M 924.96 568.8 L 973.44 568.8 L 973.44 568.8 L 1014.24 568.8" fill="none" stroke="#267E74" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 1014.24 568.8 L 1007.032 572.271 L 1007.032 565.329 Z" fill="#267E74" stroke="none" />
+      <path d="M 924.96 568.8 L 973.44 568.8 L 973.44 568.8 L 998.976 568.8" fill="none" stroke="#267E74" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 1014.24 568.8 L 998.976 563.712 L 998.976 573.888 Z" fill="#267E74" stroke="none" />
     </g>
     <g data-visio-connector-id="6">
-      <path d="M 1096.8 533.28 L 1096.8 412.32 L 1096.8 412.32 L 1096.8 306.72" fill="none" stroke="#267E74" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
-      <path data-officeimo-connector-arrow="end" d="M 1096.8 306.72 L 1100.271 313.928 L 1093.329 313.928 Z" fill="#267E74" stroke="none" />
+      <path d="M 1096.8 533.28 L 1096.8 412.32 L 1096.8 412.32 L 1096.8 321.984" fill="none" stroke="#267E74" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" />
+      <path data-officeimo-connector-arrow="end" d="M 1096.8 306.72 L 1091.712 321.984 L 1101.888 321.984 Z" fill="#267E74" stroke="none" />
     </g>
     <g data-visio-connector-id="7">
-      <path d="M 1096.8 637.92 L 1096.8 613.44 L 1096.8 613.44 L 1096.8 604.32" fill="none" stroke="#267E74" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6.912 3.456" />
+      <path d="M 1096.8 637.92 L 1096.8 613.44 L 1096.8 613.44 L 1096.8 604.32" fill="none" stroke="#267E74" stroke-width="1.728" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="12.096 8.64" />
     </g>
   </g>
 </svg>

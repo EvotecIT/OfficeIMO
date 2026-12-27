@@ -29,6 +29,8 @@ public partial class VisioDocument {
         return ids;
     }
 
+    private static string DeletedChildKey(VisioShape group, int index) => group.Id + "\ndeleted:" + index.ToString(CultureInfo.InvariantCulture);
+
     private static Dictionary<string, string> BuildPersistedIdMap(IEnumerable<VisioShape> shapes,
         IEnumerable<VisioConnector> connectors, IReadOnlyDictionary<string, VisioMaster> effectiveMasters,
         IEnumerable<string>? reservedIds = null) {
@@ -38,11 +40,15 @@ public partial class VisioDocument {
         foreach (string id in reservedIds ?? Array.Empty<string>())
             if (uint.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint numeric)) used.Add(numeric);
 
+        // Shapes and connectors keep their own IDs first; an entry for a deleted member gets another one when it must.
+        var deleted = new List<(string Key, string? Id)>();
         void Visit(VisioShape shape) {
             if (candidates.ContainsKey(shape.Id)) throw new InvalidOperationException("Duplicate shape identifier: " + shape.Id);
             candidates.Add(shape.Id, shape.PersistedId);
             if (effectiveMasters.TryGetValue(shape.Id, out VisioMaster? master) && UsesRawMasterInstanceChildren(shape, master))
                 ReserveRawMasterInstanceChildIds(shape, master, id => { if (!candidates.ContainsKey(id)) candidates.Add(id, null); });
+            for (int index = 0; index < shape.DeletedChildElements.Count; index++)
+                deleted.Add((DeletedChildKey(shape, index), (string?)shape.DeletedChildElements[index].Attribute("ID")));
             foreach (VisioShape child in shape.Children) Visit(child);
         }
         foreach (VisioShape shape in shapes) Visit(shape);
@@ -50,6 +56,7 @@ public partial class VisioDocument {
             if (candidates.ContainsKey(connector.Id)) throw new InvalidOperationException("Duplicate shape identifier: " + connector.Id);
             candidates.Add(connector.Id, connector.PersistedId);
         }
+        foreach (var entry in deleted) if (!candidates.ContainsKey(entry.Key)) candidates.Add(entry.Key, entry.Id);
 
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         // Loaded native IDs have priority over new API IDs, regardless of collection order.

@@ -62,7 +62,9 @@ public partial class VisioDocument {
         }
         if (source.TextStyle != null) {
             var style = source.TextStyle.Clone();
-            style.ScaleTextBlock(source.WidthInches > 0 ? shape.WidthInches / source.WidthInches : 1, source.HeightInches > 0 ? shape.HeightInches / source.HeightInches : 1);
+            // Visio marks the values it derived for this shape as inherited. Beside those, a missing one equals the master's.
+            bool derived = element.Elements(ns + "Cell").Any(cell => (string?)cell.Attribute("F") == "Inh");
+            if (!derived) style.ScaleTextBlock(source.WidthInches > 0 ? shape.WidthInches / source.WidthInches : 1, source.HeightInches > 0 ? shape.HeightInches / source.HeightInches : 1);
             bool preservedCharacter = shape.PreservedNonGeometrySections.Any(section => IsCharacterSection((string?)section.Attribute("N")));
             bool preservedParagraph = shape.PreservedNonGeometrySections.Any(section => IsParagraphSection((string?)section.Attribute("N")));
             bool explicitTextStyle = !string.IsNullOrEmpty(shape.NativeStyleReferences?.TextStyle);

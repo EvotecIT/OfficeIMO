@@ -60,7 +60,7 @@ public sealed class VisioThemedDrawingsTests {
 
         VisioShape Complete(XElement own) {
             var shape = new VisioShape("connector") { WidthInches = 2, HeightInches = 1 };
-            foreach (XElement section in VisioConnectorNativeGeometry.Complete(new[] { own }, master)!) shape.PreservedGeometrySections.Add(section);
+            foreach (XElement section in VisioShapeGeometry.CompleteSections(new[] { own }, master, new VisioInheritedGeometryBudget())!) shape.PreservedGeometrySections.Add(section);
             return shape;
         }
 
@@ -74,7 +74,7 @@ public sealed class VisioThemedDrawingsTests {
 
         VisioShape own = Complete(deleted);
         own.MasterShape = master;
-        Assert.True(VisioShapeGeometry.TryGetRenderClosedPaths(own, out var rendered));
+        Assert.True(VisioShapeGeometry.TryGetRenderClosedPaths(own, new VisioInheritedGeometryBudget(), out var rendered));
         Assert.Empty(rendered);
     }
 

@@ -150,6 +150,7 @@ namespace OfficeIMO.Excel {
                 DisqualifyDirectDataSetFastSaveState();
                 target.SetAttribute("name", validatedName);
                 UpdateSheetNameReferences(currentName, validatedName);
+                SourceLayout?.Rename(currentName, validatedName);
                 workbook.SaveRoot();
                 MarkRequiresSavePreflight();
             });

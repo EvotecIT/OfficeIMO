@@ -45,15 +45,13 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 
 ## Rendering
 
-- **Fonts and text**: Draw CID fonts without a Unicode mapping, and apply the character maps of embedded CIDFontType0C fonts. A Korean font without a Unicode mapping stops the whole page today.
 - **Colors and patterns**: Draw ICC profiles with more channels, output-profile shadings, more alternate-color transforms and advanced patterns, checked against producer files and reference pixels.
 - **Default color spaces**: Check device color defaults in nested patterns, shadings and inline images and with more ICC profiles against independent files, and fix the differences.
 - **Transparency and layers**: Draw groups in other blending color spaces, masks and layer interactions, and draw non-isolated and knockout groups in SVG output. SVG simplifies knockout groups today and reports `render.resource.knockout-group-simplified`.
+- **Many large transparent layers**: Render pages that stack more page-sized transparent layers than the raster limit of one page allows. Layers that paint only part of the page are already limited to that part.
 - **Stroke scaling**: Keep the true pen shape of outlined text drawn under uneven scaling. One averaged width approximates it today.
 - **Patterns on text outlines**: Draw patterns on the outlines of text (rendering modes 1, 2, 5 and 6), and paint nothing when the Pattern color space is selected without a pattern.
 - **Very large progressive scans**: Reduce progressive JPEG, JPEG 2000 and arithmetic-coded images above 50 million pixels while decoding, as baseline JPEG and PNG are. They are left out with a diagnostic today.
-- **Forms used many times**: Share the geometry of a form between its uses. A form with 4,200 rectangles used 1,500 times needs about 4 GB today.
-- **Scanned page layers**: Combine JBIG2 masks with JPEG layers correctly, and stop nested clips beyond the drawing area from failing InDesign pages.
 - **Form field appearances**: Draw missing rich-text field appearances and the ZapfDingbats check styles a button names in `/MK /CA`. Surveyed official and public forms store their own drawings for both.
 - **JPEG 2000 and JBIG2**: Decode Part 2 extensions, high-throughput JPEG 2000 (Part 15) and JBIG2 `EXTTEMPLATE` and color extensions, with output identical to an independent decoder. Keep explicit failures for unsupported content.
 - **CCITT fax images**: Recover uncompressed modes and damaged rows within output limits, and open large inline 600-dpi scans from Ghostscript, which exceed the raster limits today.

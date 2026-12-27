@@ -4,6 +4,7 @@ using Color = OfficeIMO.OfficeColor;
 namespace OfficeIMO.Visio {
     /// <summary>Resolved per-page settings the native raster renderer works with, built from a validated export snapshot.</summary>
     internal sealed class VisioRasterRenderSettings {
+        internal VisioInheritedGeometryBudget InheritedGeometry { get; } = new VisioInheritedGeometryBudget();
         internal double PixelsPerInch { get; set; } = 96D;
         internal Color? BackgroundColor { get; set; } = Color.White;
         internal bool RenderText { get; set; } = true;
@@ -23,6 +24,7 @@ namespace OfficeIMO.Visio {
 
     /// <summary>Resolved per-page settings the SVG renderer works with, built from a validated export snapshot.</summary>
     internal sealed class VisioSvgRenderSettings {
+        internal VisioInheritedGeometryBudget InheritedGeometry { get; } = new VisioInheritedGeometryBudget();
         internal double PixelsPerInch { get; set; } = 96D;
         internal Color? BackgroundColor { get; set; } = Color.White;
         internal bool RenderText { get; set; } = true;

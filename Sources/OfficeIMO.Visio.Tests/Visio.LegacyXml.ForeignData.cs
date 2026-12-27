@@ -62,6 +62,8 @@ public class VisioLegacyForeignDataTests {
                 XElement entry = root.Elements().Single(element => (string?)element.Attribute("PartName") == "/" + imagePart);
                 entry.AddAfterSelf(new XElement(entry.Name, new XAttribute("PartName", "/" + embedded), new XAttribute("ContentType", documentType)));
             });
+            PackageEntries.RewriteXml(archive, "visio/pages/page1.xml", root =>
+                root.Descendants().Single(element => element.Name.LocalName == "ForeignData").SetAttributeValue("ForeignType", "Object"));
             PackageEntries.RewriteXml(archive, "visio/pages/_rels/page1.xml.rels", root => {
                 XElement relationship = root.Elements().Single(element => ((string?)element.Attribute("Type"))!.EndsWith("/image", StringComparison.Ordinal));
                 relationship.SetAttributeValue("Type", packageRelationship);
@@ -71,6 +73,9 @@ public class VisioLegacyForeignDataTests {
 
         var document = VisioDocument.Load(new MemoryStream(edited.ToArray()));
         document.Pages[0].Shapes[0].Text = "Edited";
+        // The page shows the picture stored with the object.
+        Assert.DoesNotContain(document.Pages[0].ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg }).Diagnostics,
+            diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
 
         using var saved = new ZipArchive(new MemoryStream(document.ToBytes()));
         ZipArchiveEntry kept = Assert.Single(saved.Entries, entry => entry.FullName.StartsWith("visio/embeddings/foreign", StringComparison.Ordinal));

@@ -121,6 +121,52 @@ public class OpenDocumentPackageKernelTests {
     }
 
     [Fact]
+    public void ReadsTheFirstNamespacesAndWindowsFolderSeparators() {
+        OdtDocument document = OdtDocument.Create();
+        document.AddParagraph("Early file").Element.SetAttributeValue(OdfNamespaces.Text + "style-name", "P");
+        document.GetXml("content.xml").Root!.Element(OdfNamespaces.Office + "automatic-styles")!.Add(new XElement(OdfNamespaces.Style + "style",
+            new XAttribute(OdfNamespaces.Style + "name", "P"), new XAttribute(OdfNamespaces.Style + "family", "paragraph"),
+            new XElement(OdfNamespaces.Style + "text-properties", new XAttribute(OdfNamespaces.Fo + "font-weight", "bold"))));
+        document.Package.MarkXmlDirty("content.xml");
+        byte[] early = Rename(document.ToBytes(), name => name.Replace('/', '\\'), xml => xml
+            .Replace(OdfNamespaces.Manifest.NamespaceName, "http://openoffice.org/2001/manifest")
+            .Replace(OdfNamespaces.Fo.NamespaceName, "http://www.w3.org/1999/XSL/Format"));
+
+        OdtDocument loaded = OdtDocument.Load(new MemoryStream(early));
+
+        Assert.Equal("Early file", loaded.Paragraphs.Single().Text);
+        Assert.Equal("bold", (string?)loaded.GetXml("content.xml").Descendants(OdfNamespaces.Style + "text-properties")
+            .Attributes(OdfNamespaces.Fo + "font-weight").Single());
+        Assert.Equal(loaded.ToBytes(), OdtDocument.Load(new MemoryStream(loaded.ToBytes())).ToBytes());
+        loaded.AddParagraph("Added");
+        Assert.True(OdtDocument.Load(new MemoryStream(loaded.ToBytes())).Validate().IsValid);
+        loaded.Save(new MemoryStream());
+        loaded.AddParagraph("Added after saving");
+        using (var saved = new ZipArchive(new MemoryStream(loaded.ToBytes()), ZipArchiveMode.Read))
+            foreach (ZipArchiveEntry entry in saved.Entries) {
+                using var reader = new StreamReader(entry.Open());
+                string xml = reader.ReadToEnd();
+                Assert.DoesNotContain("openoffice.org/2001", xml);
+                if (entry.FullName is "content.xml" or "styles.xml") Assert.DoesNotContain("1999/XSL/Format", xml);
+            }
+        byte[] escaping = Rename(document.ToBytes(), name => name == "meta.xml" ? "..\\meta.xml" : name, xml => xml);
+        Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.Load(new MemoryStream(escaping)));
+
+        static byte[] Rename(byte[] package, Func<string, string> name, Func<string, string> xml) {
+            var output = new MemoryStream();
+            using (var source = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read))
+            using (var target = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
+                foreach (ZipArchiveEntry entry in source.Entries) {
+                    using var reader = new StreamReader(entry.Open());
+                    using var writer = new StreamWriter(target.CreateEntry(name(entry.FullName), CompressionLevel.NoCompression).Open());
+                    writer.Write(xml(reader.ReadToEnd()));
+                }
+            }
+            return output.ToArray();
+        }
+    }
+
+    [Fact]
     public void RejectsPackageBeyondConfiguredBudget() {
         OdtDocument document = OdtDocument.Create();
         byte[] bytes = document.ToBytes();

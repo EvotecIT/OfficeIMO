@@ -443,6 +443,9 @@ namespace OfficeIMO.Visio {
 
         internal IList<XElement> PreservedCellElements { get; } = new List<XElement>();
 
+        /// <summary>Entries for shapes of the master this group leaves out.</summary>
+        internal IList<XElement> DeletedChildElements { get; } = new List<XElement>();
+
         internal IList<XElement> PreservedNonGeometrySections { get; } = new List<XElement>();
 
         internal IList<PreservedShapeChildEntry> PreservedShapeChildren { get; } = new List<PreservedShapeChildEntry>();
