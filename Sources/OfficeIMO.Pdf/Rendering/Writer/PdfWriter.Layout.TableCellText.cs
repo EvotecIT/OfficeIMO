@@ -15,7 +15,7 @@ internal static partial class PdfWriter {
     }
 
     private static TableCellTextLayout CreateTableCellTextLayout(TableCellLayout cell, double innerWidth, PdfStandardFont baseFont, double fontSize, double leading, PdfCreateOptions? options, double runFontSizeScale = 1D, double minimumShrinkFontSize = 0D, bool wrapOversizedNoWrap = false, RichWrapPurpose purpose = RichWrapPurpose.Layout, System.Threading.CancellationToken cancellationToken = default) {
-        if (cell.SuppressEmptyLine) return CreateHiddenMarkCellLayout(cell, innerWidth);
+        if (cell.SuppressEmptyLine) return CreateHiddenMarkCellLayout(cell, innerWidth, options);
         if (cell.ShrinkTextToFit && fontSize > 0D) {
             minimumShrinkFontSize = minimumShrinkFontSize > 0D ? minimumShrinkFontSize : 6D;
             TableRowTextSizing sizing = ResolveTableCellsTextSizing(new[] { cell }, fontSize,
@@ -130,7 +130,7 @@ internal static partial class PdfWriter {
     private static TableCellTextLayout CreateTableCellParagraphTextLayout(System.Collections.Generic.IReadOnlyList<PdfTableCellParagraph> paragraphs, double wrapWidth, CellAnchorArea area, PdfStandardFont baseFont, double fontSize, double leading, PdfCreateOptions? options, RichWrapPurpose purpose = RichWrapPurpose.Layout, System.Threading.CancellationToken cancellationToken = default) {
         double cellInnerWidth = area.Width;
         LayoutContext.TableCellTextExclusions? exclusions = purpose == RichWrapPurpose.Layout && wrapWidth <= cellInnerWidth &&
-            paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null) ? new(area) : null;
+            paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null) ? new(area, options?.UsesWord2010PictureLayout == true) : null;
         TableCellTextLayout Compose() => ComposeTableCellParagraphs(paragraphs, wrapWidth, cellInnerWidth, baseFont, fontSize, leading, options, purpose, exclusions, cancellationToken);
         TableCellTextLayout layout = Compose();
         // A drawing can rise over the paragraphs before its own, which then go around it.
@@ -139,10 +139,10 @@ internal static partial class PdfWriter {
     }
 
     /// <summary>The hidden mark of an empty cell takes no line, but the drawings its paragraph anchors keep their room.</summary>
-    private static TableCellTextLayout CreateHiddenMarkCellLayout(TableCellLayout cell, double innerWidth) {
+    private static TableCellTextLayout CreateHiddenMarkCellLayout(TableCellLayout cell, double innerWidth, PdfCreateOptions? options) {
         PdfTableCellParagraph? paragraph = cell.Paragraphs.FirstOrDefault(item => item.AnchoredCanvas != null);
         if (paragraph == null) return new TableCellTextLayout(new() { new() }, new() { 0D });
-        var drawings = new LayoutContext.TableCellTextExclusions(GetTableCellAnchorArea(cell, innerWidth));
+        var drawings = new LayoutContext.TableCellTextExclusions(GetTableCellAnchorArea(cell, innerWidth), options?.UsesWord2010PictureLayout == true);
         drawings.Add(paragraph, 0, paragraph.SpacingBefore.ToPoints());
         double topSpacing = paragraph.SpacingBefore.ToPoints();
         return new TableCellTextLayout(new() { new() }, new() { Math.Max(0D, drawings.Depth - topSpacing) },

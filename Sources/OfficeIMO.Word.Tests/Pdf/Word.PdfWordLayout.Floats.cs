@@ -337,7 +337,7 @@ public sealed partial class WordPdfWordLayoutTests {
     }
 
     // A box that leaves this much of the text's width free on its left. Its own paragraph starts at the top of the page.
-    private static string BoxBesideGap(double gap, double height) => AnchoredShape("rect", 523.3D - gap, height)
+    private static string BoxBesideGap(double gap, double height, double textWidth = 523.3D) => AnchoredShape("rect", textWidth - gap, height)
         .Replace($"<wp:positionH relativeFrom=\"page\"><wp:posOffset>{Emus(100D)}", $"<wp:positionH relativeFrom=\"column\"><wp:posOffset>{Emus(gap)}")
         .Replace($"<wp:positionV relativeFrom=\"page\"><wp:posOffset>{Emus(150D)}", "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0")
         .Replace("<wp:wrapNone/>", "<wp:wrapSquare wrapText=\"bothSides\"/>");
@@ -367,6 +367,37 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument pdf = Render(Paragraph(null, 240, BoxBesideGap(gap, 50D)) + Paragraph("INCOMPREHENSIBLE", 240));
         double line = Baseline(plain, "FIRST") - Baseline(plain, "INCOMPREHENSIBLE");
         Assert.Equal(used ? 50D : 50D + line, Baseline(plain, "FIRST") - Baseline(pdf, "INCOMPREHENSIBLE"), 0.1D);
+    }
+
+    // In the only room beside a drawing, documents of Word 2010 and before break a word that is wider than the room. Later ones
+    // start it below the drawing. Between two rooms a line of the older ones moves down in steps of its own height.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010, false, "WIDE", 0D)]
+    [InlineData(WordCompatibilityMode.Word2010, false, "a WIDE", 0D)]
+    [InlineData(WordCompatibilityMode.Word2010, true, "WIDE", 0D)]
+    [InlineData(WordCompatibilityMode.Word2013, false, "WIDE", 50D)]
+    [InlineData(WordCompatibilityMode.Word2013, true, "WIDE", 50D)]
+    public void SaveAsPdf_OlderDocumentsBreakWordsBesideADrawing(WordCompatibilityMode mode, bool inCell, string text, double down) {
+        const string wide = "INCOMPREHENSIBILITIES";
+        // The content of the cell is 189.2 points wide.
+        string box = BoxBesideGap(40D, 50D, inCell ? 189.2D : 523.3D);
+        using PdfPigDocument pdf = RenderIn(mode, inCell ? ShapeInCell(Paragraph(text.Replace("WIDE", wide), 240, box)) : Paragraph(text.Replace("WIDE", wide), 240, box));
+        using PdfPigDocument plain = RenderIn(mode, inCell ? ShapeInCell(Paragraph("FIRST", 240) + Paragraph("SECOND", 240)) : Paragraph("FIRST", 240) + Paragraph("SECOND", 240));
+        double first = Baseline(plain, "FIRST"), line = first - Baseline(plain, "SECOND");
+        var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "I" && letter.StartBaseLine.X > (inCell ? 130D : 0D)).ToList();
+        Assert.Equal(first - down - (text.StartsWith("a", StringComparison.Ordinal) ? line : 0D), letters.Max(letter => letter.StartBaseLine.Y), 0.1D);
+        Assert.Equal(down > 0D, pdf.GetPage(1).GetWords().Any(word => word.Text == wide));
+    }
+
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010, true)]
+    [InlineData(WordCompatibilityMode.Word2013, false)]
+    public void SaveAsPdf_OlderLinesStepDownBetweenTwoRooms(WordCompatibilityMode mode, bool steps) {
+        string box = BoxBesideGap(40D, 50D, 483.3D);
+        using PdfPigDocument pdf = RenderIn(mode, Paragraph("INCOMPREHENSIBILITIES", 240, box));
+        using PdfPigDocument plain = RenderIn(mode, Paragraph("FIRST", 240) + Paragraph("SECOND", 240));
+        double line = Baseline(plain, "FIRST") - Baseline(plain, "SECOND");
+        Assert.Equal(steps ? Math.Ceiling(50D / line) * line : 50D, Baseline(plain, "FIRST") - Baseline(pdf, "INCOMPREHENSIBILITIES"), 0.1D);
     }
 
     // Some producers write measurements with decimals. Word uses their whole part.

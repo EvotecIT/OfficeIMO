@@ -35,7 +35,7 @@ internal static partial class PdfWriter {
             double? outerNoWrapWidth = orderedCellNoWrapWidth;
             orderedCellNoWrapWidth = noWrapWidth;
             TableCellTextExclusions? exclusions = blocks.Any(block => block is TableBlock { Style.Position: not null } ||
-                block is RichParagraphBlock paragraph && paragraph.Style?.AnchoredCanvas != null) ? new(area) : null;
+                block is RichParagraphBlock paragraph && paragraph.Style?.AnchoredCanvas != null) ? new(area, currentOpts.UsesWord2010PictureLayout) : null;
             try {
                 while (true) {
                     orderedCellFloats = exclusions == null ? null : new OrderedCellFloats(exclusions, leftPadding, rightPadding);

@@ -18,10 +18,12 @@ internal static partial class PdfWriter {
             private readonly List<TextExclusionBounds> regions = new();
             // The depth of the paragraphs whose drawings are placed, by the paragraph's index.
             private readonly Dictionary<int, double> placed = new();
+            // The layout of Word 2010 and earlier.
+            private readonly bool olderLayout;
             private int pass = 1;
             private bool startsAgain;
 
-            internal TableCellTextExclusions(CellAnchorArea area) => this.area = area;
+            internal TableCellTextExclusions(CellAnchorArea area, bool olderLayout) => (this.area, this.olderLayout) = (area, olderLayout);
 
             /// <summary>Prepares the next pass, or returns false when the last one laid all text out around the drawings.</summary>
             internal bool StartNextPass() {
@@ -83,7 +85,7 @@ internal static partial class PdfWriter {
                     double flowTop = -lineDepth - completed;
                     double top = clearance == PdfFloatClearance.None ? flowTop : ClearTextRowOfFloats(left, width, flowTop, height, clearance, regions);
                     RichTextRowFrame free = IndentFirstRow(ResolveTextRowFrame(left, width, top, height,
-                        minimumWidth > 0D ? minimumWidth : MinimumTextGapWidth, regions, minimumWidth > 0D ? indent : 0D), indent);
+                        minimumWidth > 0D ? minimumWidth : MinimumTextGapWidth, regions, minimumWidth > 0D ? indent : 0D, olderLayout), indent);
                     return new RichTextRowFrame(free.Intervals.Select(slot => new RichTextInterval(slot.X - frame.X, slot.Width)).ToArray(), free.Gap + flowTop - top);
                 };
         }
