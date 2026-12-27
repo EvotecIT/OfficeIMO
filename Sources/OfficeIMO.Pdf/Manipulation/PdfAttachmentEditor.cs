@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Pdf;
 
@@ -561,7 +562,7 @@ internal static class PdfAttachmentEditor {
             if (foundIndex >= 0) unmatched.RemoveAt(foundIndex);
             bool payload = found != null && found.Bytes.SequenceEqual(data);
             bool metadata = found != null && string.Equals(found.ContentType, expected.ContentType, StringComparison.Ordinal) && string.Equals(found.Description, expected.Description, StringComparison.Ordinal) && found.Relationship == expected.Relationship && DatesMatch(found.CreationDate, expected.CreationDate) && DatesMatch(found.ModificationDate, expected.ModificationDate);
-            result.Add(new PdfAttachmentValidation(expected.FileName, ToHex(ComputeChecksum(data)), payload, metadata));
+            result.Add(new PdfAttachmentValidation(expected.FileName, OfficeRuntimeCompatibility.ToLowerHexString(ComputeChecksum(data)), payload, metadata));
         }
         if (actual.Count != target.Length) throw new InvalidOperationException("PDF attachment post-save validation found an unexpected attachment count.");
         return result.AsReadOnly();
@@ -579,5 +580,4 @@ internal static class PdfAttachmentEditor {
     #pragma warning disable CA5351, CA1850 // PDF embedded-file /CheckSum is an MD5 file identifier mandated by the format; use Create for net472.
     private static byte[] ComputeChecksum(byte[] data) { using (MD5 md5 = MD5.Create()) return md5.ComputeHash(data); }
     #pragma warning restore CA5351, CA1850
-    private static string ToHex(byte[] bytes) { var builder = new System.Text.StringBuilder(bytes.Length * 2); for (int i = 0; i < bytes.Length; i++) builder.Append(bytes[i].ToString("x2", System.Globalization.CultureInfo.InvariantCulture)); return builder.ToString(); }
 }

@@ -1,0 +1,85 @@
+using Xunit;
+
+namespace OfficeIMO.Shared.Tests;
+
+public sealed class OfficeFileReadTests : IDisposable {
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "officeimo-read-" + Guid.NewGuid().ToString("N"));
+    private readonly string _path;
+
+    public OfficeFileReadTests() {
+        Directory.CreateDirectory(_root);
+        _path = Path.Combine(_root, "state.bin");
+    }
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFileIsReadUpToTheLimit(bool asynchronous) {
+        byte[] content = Enumerable.Range(0, 100_000).Select(value => (byte)value).ToArray();
+        File.WriteAllBytes(_path, content);
+        Task<byte[]> Read(long limit) => asynchronous ? OfficeFile.ReadAllBytesAsync(_path, limit) : Task.Run(() => OfficeFile.ReadAllBytes(_path, limit));
+
+        Assert.Equal(content, await Read(content.Length));
+        OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => Read(content.Length - 1));
+        Assert.Equal(content.Length - 1, error.Limit);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Read(0));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AStreamWithoutALengthStopsAtTheLimit(bool asynchronous) {
+        Task<byte[]> Read(Stream stream, long limit) => asynchronous
+            ? OfficeFile.ReadAllBytesAsync(stream, limit) : Task.Run(() => OfficeFile.ReadAllBytes(stream, limit));
+        using var exact = new ForwardStream(5000);
+        Assert.Equal(5000, (await Read(exact, 5000)).Length);
+        using var endless = new ForwardStream(long.MaxValue);
+
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => Read(endless, 200_000));
+
+        Assert.Equal(200_001, endless.Delivered);
+        Assert.True(endless.CanRead);
+    }
+
+    [Fact]
+    public void AStreamIsReadFromItsCurrentPosition() {
+        using var stream = new MemoryStream(new byte[] { 1, 2, 3, 4 }) { Position = 2 };
+
+        Assert.Equal(new byte[] { 3, 4 }, OfficeFile.ReadAllBytes(stream, 2));
+    }
+
+    [Theory]
+    [InlineData("docs", true)]
+    [InlineData("docs/missing/image.png", true)]
+    [InlineData("docs/../other/image.png", false)]
+    [InlineData("docs-old/image.png", false)]
+    public void AFolderContainsOnlyItsOwnPaths(string path, bool expected) {
+        string docs = Path.Combine(_root, "docs");
+        Directory.CreateDirectory(docs);
+
+        Assert.Equal(expected, OfficeFile.IsSameOrInside(Path.Combine(_root, path), docs));
+        Assert.Equal(expected, OfficeFile.IsSameOrInside(Path.Combine(_root, path), docs + Path.DirectorySeparatorChar));
+    }
+
+    private sealed class ForwardStream(long length) : Stream {
+        private bool _open = true;
+        internal long Delivered { get; private set; }
+        public override bool CanRead => _open;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = (int)Math.Min(count, length - Delivered);
+            Delivered += read;
+            return read;
+        }
+        protected override void Dispose(bool disposing) { _open = false; base.Dispose(disposing); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+}

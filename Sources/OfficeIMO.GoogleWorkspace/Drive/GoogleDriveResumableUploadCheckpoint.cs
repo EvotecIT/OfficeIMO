@@ -2,6 +2,7 @@ using OfficeIMO.GoogleWorkspace;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.GoogleWorkspace.Drive {
     internal static class GoogleDriveResumableSessionUri {
@@ -195,9 +196,9 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
         }
 
         private static string ComputeFingerprint(Stream stream, long length, CancellationToken cancellationToken) {
-            long position = stream.Position; try { stream.Position = 0; using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256); var buffer = new byte[64 * 1024]; long remaining = length; while (remaining > 0) { cancellationToken.ThrowIfCancellationRequested(); int read = stream.Read(buffer, 0, (int)Math.Min(buffer.Length, remaining)); if (read == 0) throw new EndOfStreamException(); hash.AppendData(buffer, 0, read); remaining -= read; } return ToHex(hash.GetHashAndReset()); } finally { stream.Position = position; }
+            long position = stream.Position; try { stream.Position = 0; using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256); var buffer = new byte[64 * 1024]; long remaining = length; while (remaining > 0) { cancellationToken.ThrowIfCancellationRequested(); int read = stream.Read(buffer, 0, (int)Math.Min(buffer.Length, remaining)); if (read == 0) throw new EndOfStreamException(); hash.AppendData(buffer, 0, read); remaining -= read; } return OfficeRuntimeCompatibility.ToLowerHexString(hash.GetHashAndReset()); } finally { stream.Position = position; }
         }
-        private static string ComputeFingerprint(byte[] bytes) { using var hash = SHA256.Create(); return ToHex(hash.ComputeHash(bytes)); }
+        private static string ComputeFingerprint(byte[] bytes) { using var hash = SHA256.Create(); return OfficeRuntimeCompatibility.ToLowerHexString(hash.ComputeHash(bytes)); }
         private static string CreateUploadMetadataFingerprint(string metadataJson, string contentType) {
             using var stream = new MemoryStream();
             using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true)) {
@@ -212,6 +213,5 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 throw new InvalidOperationException("The upload source changed during transfer; the remote outcome must be reconciled before retrying.");
             }
         }
-        private static string ToHex(byte[] bytes) => BitConverter.ToString(bytes).Replace("-", string.Empty).ToLowerInvariant();
     }
 }

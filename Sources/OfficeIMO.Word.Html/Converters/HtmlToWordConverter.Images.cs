@@ -878,13 +878,11 @@ namespace OfficeIMO.Word.Html {
                 string root = Path.GetFullPath(options.BasePath);
                 string relative = source.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
                 string candidate = Path.GetFullPath(Path.Combine(root, relative));
-                string rootPrefix = root.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
-                    ? root
-                    : root + Path.DirectorySeparatorChar;
-                if (!candidate.StartsWith(rootPrefix, StringComparison.Ordinal)) {
+                try {
+                    return OfficeFile.IsSameOrInside(candidate, root) ? candidate : string.Empty;
+                } catch (Exception error) when (error is IOException or UnauthorizedAccessException) {
                     return string.Empty;
                 }
-                return candidate;
             }
 
             if (TryGetUsableDocumentBaseUri(img.BaseUrl?.Href, out var baseUri)) {

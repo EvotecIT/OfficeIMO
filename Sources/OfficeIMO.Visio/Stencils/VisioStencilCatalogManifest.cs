@@ -235,7 +235,7 @@ namespace OfficeIMO.Visio.Stencils {
                 string fullPath = Path.GetFullPath(candidate);
                 if (hasBaseDirectory &&
                     !options.AllowExternalSourcePackagePaths &&
-                    !IsPathWithinDirectory(fullPath, Path.GetFullPath(options.BaseDirectory!))) {
+                    !OfficeFile.IsSameOrInside(fullPath, options.BaseDirectory!)) {
                     return null;
                 }
 
@@ -246,23 +246,9 @@ namespace OfficeIMO.Visio.Stencils {
                 }
 
                 return fullPath;
-            } catch (ArgumentException) {
-                return null;
-            } catch (NotSupportedException) {
-                return null;
-            } catch (PathTooLongException) {
+            } catch (Exception error) when (error is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException) {
                 return null;
             }
-        }
-
-        private static bool IsPathWithinDirectory(string path, string directory) {
-            string normalizedDirectory = directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                + Path.DirectorySeparatorChar;
-            string normalizedPath = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            StringComparison comparison = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-                ? StringComparison.OrdinalIgnoreCase
-                : StringComparison.Ordinal;
-            return normalizedPath.StartsWith(normalizedDirectory, comparison);
         }
 
         private static XElement Values(string name, IEnumerable<string> values) {

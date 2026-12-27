@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "`OfficeFile.IsSameOrInside` compares the full paths on Android and in browsers, which can't follow links, instead of throwing `PlatformNotSupportedException`."
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Markup.Word",
+    "OfficeIMO.Markup.PowerPoint",
+    "OfficeIMO.Visio",
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Images and stencil packages are no longer read through a link in the base folder that points outside it. On Linux, a folder whose name differs from the Markup base folder only in letter case is no longer accepted either."
+}

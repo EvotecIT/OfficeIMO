@@ -550,6 +550,35 @@ Without `OwnerOnly`, a replaced file keeps its permissions, and a new file gets 
 
 `OfficeFile.WriteViaPath` does the same for a writer that takes a path, and `OfficeFile.Publish` puts a finished file in place.
 
+### Read a file you don't trust
+
+`OfficeFile.ReadAllBytes` and `ReadAllBytesAsync` read a file or a stream, but never keep more than the size you allow. The limit also holds for a file that grows while it is read, and for a stream that doesn't know its length, such as a network response.
+
+```csharp
+using OfficeIMO;
+
+try {
+    byte[] content = OfficeFile.ReadAllBytes("upload.json", maxBytes: 10 * 1024 * 1024);
+} catch (OfficeLimitExceededException error) {
+    Console.WriteLine($"The file is larger than {error.Limit} bytes.");
+}
+```
+
+A stream is read from its current position and stays open.
+
+When the path or name comes from a document, check it first:
+
+```csharp
+string path = Path.Combine(folder, nameFromDocument);
+if (!OfficeFile.IsSameOrInside(path, folder)) {
+    throw new InvalidDataException("The document names a file outside its folder.");
+}
+
+string safeName = OfficeFile.ToSafeFileName(titleFromDocument);
+```
+
+`IsSameOrInside` follows links, so a link in the folder that points somewhere else is outside. `ToSafeFileName` turns any text into a name that Windows, Linux and macOS accept.
+
 ### Document lifecycle policy
 
 ```csharp

@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal;
 using System.Globalization;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Pdf;
 
@@ -501,19 +502,10 @@ internal static partial class PdfIncrementalUpdater {
         }
 
         byte[] output = (byte[])preparedPdf.Clone();
-        string signatureHex = ToHex(signatureContents);
+        string signatureHex = OfficeRuntimeCompatibility.ToHexString(signatureContents);
         byte[] signatureHexBytes = PdfEncoding.Latin1GetBytes(signatureHex);
         Buffer.BlockCopy(signatureHexBytes, 0, output, contentsHexOffset, signatureHexBytes.Length);
         return output;
-    }
-
-    private static string ToHex(byte[] bytes) {
-        var builder = new StringBuilder(bytes.Length * 2);
-        for (int i = 0; i < bytes.Length; i++) {
-            builder.Append(bytes[i].ToString("X2", CultureInfo.InvariantCulture));
-        }
-
-        return builder.ToString();
     }
 
     private static int FindZeroFilledSignatureContents(
@@ -1100,5 +1092,4 @@ internal static partial class PdfIncrementalUpdater {
 
         return -1;
     }
-
 }

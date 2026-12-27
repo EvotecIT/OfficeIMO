@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Access {
     internal static partial class AccessAudit {
@@ -132,7 +133,7 @@ namespace OfficeIMO.Access {
                     }
                 }
                 hashed.FlushFinalBlock();
-                results.Add(rowKey, FormatHash(hash.Hash!));
+                results.Add(rowKey, OfficeRuntimeCompatibility.ToLowerHexString(hash.Hash!));
             }
             return results;
         }
