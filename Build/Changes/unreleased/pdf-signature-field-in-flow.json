@@ -1,8 +1,0 @@
-{
-  "kind": "added",
-  "pr": 4985,
-  "packages": [
-    "OfficeIMO.Pdf"
-  ],
-  "description": "`SignatureField` places an empty signature field in the content of a new PDF, beside the other form fields, so a contract no longer has to be saved and loaded again to get one."
-}

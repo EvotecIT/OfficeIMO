@@ -1,12 +1,13 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Tile-owned Main-8 coefficient grammar, transform types and evolving border contexts.</summary>
+/// <summary>Tile-owned coefficient grammar, transform types and evolving border contexts.</summary>
 /// <remarks>BeginBlock receives already parsed geometry and modes; intra-copy motion precedes it.
 /// CompleteBlock publishes one successful leaf. Pixel reconstruction and tile traversal remain separate.</remarks>
 internal sealed partial class OfficeAv1CoefficientReader {
     private readonly OfficeAv1TileGeometry _geometry;
     private readonly CancellationToken _cancellation;
     private readonly int _baseQ;
+    private readonly int[] _subX, _subY;
     private readonly bool _reduced;
     private readonly int[] _segmentQ=new int[8];
     private readonly int[][] _skipCdf, _dc, _extra, _base, _br, _last, _intra, _inter;
@@ -40,6 +41,7 @@ internal sealed partial class OfficeAv1CoefficientReader {
         _geometry.EnsurePixelBudget(options.MaxDecodedPixels);
         if ((uint)frame.BaseQIndex>255) throw new FormatException("Invalid AV1 coefficient quantizer.");
         _baseQ=frame.BaseQIndex; _reduced=frame.ReducedTransformSet; _cancellation=options.CancellationToken;
+        _subX=new[] {0,frame.SubsamplingX,frame.SubsamplingX}; _subY=new[] {0,frame.SubsamplingY,frame.SubsamplingY};
         for (int i=0;i<8;i++) {
             bool active=frame.SegmentationEnabled && frame.SegmentFeatures[i,0];
             if(active && (frame.SegmentData[i,0]<-255 || frame.SegmentData[i,0]>255))
@@ -52,9 +54,8 @@ internal sealed partial class OfficeAv1CoefficientReader {
         if (options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-fixedBytes) throw new FormatException(limit);
         long retained=options.RetainedManagedBytes+fixedBytes;
         for (int p=0;p<3;p++) {
-            int sub=p==0?0:1;
-            _above[p]=new byte[OfficeRasterGuards.EnsureByteArrayLength(((tile.MiColEnd-tile.MiColStart)>>sub)*2,ref retained,limit)];
-            _left[p]=new byte[OfficeRasterGuards.EnsureByteArrayLength(((tile.MiRowEnd-tile.MiRowStart)>>sub)*2,ref retained,limit)];
+            _above[p]=new byte[OfficeRasterGuards.EnsureByteArrayLength(((tile.MiColEnd-tile.MiColStart)>>_subX[p])*2,ref retained,limit)];
+            _left[p]=new byte[OfficeRasterGuards.EnsureByteArrayLength(((tile.MiRowEnd-tile.MiRowStart)>>_subY[p])*2,ref retained,limit)];
             _localAbove[p]=new byte[32*3]; _localLeft[p]=new byte[32*3];
         }
         int q=_baseQ<=20?0:_baseQ<=60?1:_baseQ<=120?2:3;
@@ -74,14 +75,16 @@ internal sealed partial class OfficeAv1CoefficientReader {
         ArgumentNullException.ThrowIfNull(layout);
         if (_pending) throw new InvalidOperationException("Complete the current AV1 coefficient leaf first.");
         if ((uint)prelude.SegmentId>=8 || (uint)modes.YMode>12 || (uint)modes.UvMode>13 ||
-            palette.FilterMode < -1 || palette.FilterMode>4 || layout.Count<1 || layout.Count>1536)
+            palette.FilterMode < -1 || palette.FilterMode>4 || layout.Count<1 || layout.Count>3072)
             throw new FormatException("Invalid AV1 coefficient leaf inputs.");
         for(int i=0;i<layout.Count;i++) {
-            var b=layout.Block(i); int sub=b.Plane==0?0:1;
-            if ((uint)b.Plane>2 || (b.Plane>0 && !modes.HasChroma) ||
-                b.X<((block.MiCol>>sub)*4) || b.Y<((block.MiRow>>sub)*4) ||
-                b.X+b.Width>((block.MiCol>>sub)*4+Math.Max(4,block.Width>>sub)) ||
-                b.Y+b.Height>((block.MiRow>>sub)*4+Math.Max(4,block.Height>>sub)) || (b.X&3)!=0 || (b.Y&3)!=0)
+            var b=layout.Block(i);
+            if ((uint)b.Plane>2) throw new FormatException("Invalid AV1 residual coefficient geometry.");
+            int subX=_subX[b.Plane], subY=_subY[b.Plane];
+            if ((b.Plane>0 && !modes.HasChroma) ||
+                b.X<((block.MiCol>>subX)*4) || b.Y<((block.MiRow>>subY)*4) ||
+                b.X+b.Width>((block.MiCol>>subX)*4+Math.Max(4,block.Width>>subX)) ||
+                b.Y+b.Height>((block.MiRow>>subY)*4+Math.Max(4,block.Height>>subY)) || (b.X&3)!=0 || (b.Y&3)!=0)
                 throw new FormatException("Invalid AV1 residual coefficient geometry.");
         }
         _block=block; _prelude=prelude; _modes=modes; _filter=palette.FilterMode; _layout=layout; _index=0;
@@ -107,8 +110,8 @@ internal sealed partial class OfficeAv1CoefficientReader {
         Check();
         if (!_pending || _index!=_layout!.Count) throw new InvalidOperationException("AV1 residual leaf is incomplete.");
         for(int p=0;p<(_modes.HasChroma?3:1);p++) {
-            Publish(_above[p],_localAbove[p],(_block.MiCol- _geometry.Tile.MiColStart)>>(p==0?0:1));
-            Publish(_left[p],_localLeft[p],(_block.MiRow- _geometry.Tile.MiRowStart)>>(p==0?0:1));
+            Publish(_above[p],_localAbove[p],(_block.MiCol- _geometry.Tile.MiColStart)>>_subX[p]);
+            Publish(_left[p],_localLeft[p],(_block.MiRow- _geometry.Tile.MiRowStart)>>_subY[p]);
         }
         _pending=false; _layout=null;
     }

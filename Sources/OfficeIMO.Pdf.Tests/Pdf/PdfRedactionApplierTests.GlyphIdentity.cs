@@ -358,6 +358,76 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.DoesNotContain("secret", result.ToDocument().Read().Text, StringComparison.Ordinal);
         }
 
+        [Fact]
+        public void WholeBlockSearchTakesTheShadowOfItsText() {
+            // Each word is painted on its own, and its shadow twice, each copy a little further from the text.
+            string words = string.Concat("the secret word one two six ten".Split(' ').SelectMany((word, index) => new[] { 2.8D, 1.4D, 0D }.Select(offset =>
+                FormattableString.Invariant($"BT /F1 12 Tf {72 + index * 40 + offset} {720 - offset} Td ({word}) Tj ET "))));
+            byte[] bytes = BuildTextContentRedactionSource(words + "BT /F1 12 Tf 72 700 Td (Kept text) Tj ET");
+            PdfDocument source = PdfDocument.Load(bytes);
+            PdfRedactionPlan plan = source.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("secret"));
+            Assert.True(plan.IsReviewable, DescribeFindings(plan));
+            Assert.All(plan.Areas, static area => Assert.InRange(area.Height, 1D, 20D));
+
+            PdfRedactionApplyResult result = source.Redactions.Apply(plan);
+
+            Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
+            Assert.Equal("Kept text", result.ToDocument().ExtractText().Trim());
+        }
+
+        [Theory]
+        [InlineData(0D, 2D)]
+        [InlineData(2D, 0D)]
+        [InlineData(0D, 4D, 2D)]
+        [InlineData(0D, 2D, 4D, 6D, 8D, 10D, 12D)]
+        public void WholeBlockSearchTakesEveryCopyShiftedAlongTheLine(params double[] offsets) {
+            // The narrow letters of a shifted copy end behind the block that reading keeps.
+            byte[] bytes = BuildTextContentRedactionSource(string.Concat(offsets.Select(static offset =>
+                FormattableString.Invariant($"BT /F1 12 Tf 20 Tz {72 + offset} 720 Td (secret) Tj ET "))) + "BT /F1 12 Tf 100 Tz 72 690 Td (Kept) Tj ET");
+            PdfDocument source = PdfDocument.Load(bytes);
+            Assert.Equal(new[] { "secret", "Kept" }, source.Read().Pages[0].TextBlocks.Select(static block => block.Text));
+            PdfRedactionPlan plan = source.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("secret"));
+            Assert.True(plan.IsReviewable, DescribeFindings(plan));
+
+            PdfDocument output = source.Redactions.Apply(plan).ToDocument();
+
+            Assert.Equal("Kept", output.ExtractText().Trim());
+        }
+
+        [Theory]
+        [InlineData("/F1 1 Tf 12 0 0 12 72 720 Tm (secret word) Tj", "/F1 1 Tf 12 0 0 12 73.6 718.4 Tm (secret word) Tj")]
+        [InlineData("/F1 1 Tf 12 0 0 12 72 720 Tm (secret word) Tj", "/F1 12 Tf 73.6 718.4 Td (secret word) Tj")]
+        [InlineData("/F1 12 Tf 72 720 Td (secret word) Tj", "/F1 12 Tf 73.6 718.4 Td (secret  word) Tj")]
+        public void WholeBlockSearchFindsTheSameCopiesAsReading(string text, string shadow) {
+            PdfDocument source = PdfDocument.Load(BuildTextContentRedactionSource($"BT {text} ET BT {shadow} ET BT /F1 12 Tf 72 690 Td (Kept) Tj ET"));
+            Assert.Equal(new[] { "secret word", "Kept" }, source.Read().Pages[0].TextBlocks.Select(static block => block.Text));
+            PdfRedactionPlan plan = source.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("secret"));
+            Assert.True(plan.IsReviewable, DescribeFindings(plan));
+
+            Assert.Equal("Kept", source.Redactions.Apply(plan).ToDocument().ExtractText().Trim());
+        }
+
+        [Theory]
+        [InlineData(2D)]
+        [InlineData(-2D)]
+        public void ABlockThatEndsInsideARunEndsThereInEveryCopy(double shift) {
+            int Select(params double[] offsets) {
+                byte[] bytes = BuildTextContentRedactionSource(string.Concat(offsets.Select(static offset =>
+                    FormattableString.Invariant($"BT /F1 12 Tf 50 Tz {72 + offset} 720 Td (kept secret kept) Tj ET "))));
+                PdfReadDocument document = PdfReadDocument.Open(bytes);
+                PdfTextSpan run = document.Pages[0].GetGlyphTextSpans()[0];
+                // The narrow spaces around the word are smaller than the shift.
+                var word = new PdfTextSpanBounds(run.X + 13.1D, run.Y - 3D, run.X + 29.2D, run.Y + 10D);
+                PdfRedactionArea area = Assert.Single(PdfTextEditor.SelectBlockGlyphs(new PdfRedactionSearchReading(document),
+                    new[] { new PdfRedactionBlockCandidate(1, word, "word", new[] { run }) }, new PdfRedactionSearchOptions(),
+                    new PdfRedactionSearchWorkBudget("test"), out _));
+                return area.GlyphSelection!.Count;
+            }
+
+            Assert.Equal(6, Select(0D));
+            Assert.Equal(12, Select(0D, shift));
+        }
+
         [Theory]
         [InlineData("(hidden secret words)")]
         [InlineData("<FEFF00730065006300720065007400>")]

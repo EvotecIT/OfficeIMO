@@ -3,6 +3,16 @@ namespace OfficeIMO.Drawing;
 /// <summary>Shown still-key-frame syntax retained for tile reconstruction, without allocating pixel planes.</summary>
 internal sealed class OfficeAv1StillFrame {
     internal int BitDepth { get; set; } = 8;
+    /// <summary>Chroma halvings per axis; 1/1 is 4:2:0 (and monochrome), 1/0 is 4:2:2 and 0/0 is 4:4:4.</summary>
+    internal int SubsamplingX { get; set; } = 1;
+    internal int SubsamplingY { get; set; } = 1;
+    internal int SubX(int plane) => plane == 0 ? 0 : SubsamplingX;
+    internal int SubY(int plane) => plane == 0 ? 0 : SubsamplingY;
+    /// <summary>4:2:2 and 4:4:4 leaves carry larger chroma maps and more transforms than 4:2:0.</summary>
+    internal bool WideChroma => SubsamplingX == 0 || SubsamplingY == 0;
+    /// <summary>Samples in every plane of a picture with this many luma samples, whose sides are even.</summary>
+    internal long PlaneSamples(long luma, bool monochrome) =>
+        monochrome ? luma : luma + 2 * (luma >> (SubsamplingX + SubsamplingY));
     internal int Width { get; set; }
     internal int UpscaledWidth { get; set; }
     internal int Height { get; set; }

@@ -147,7 +147,7 @@ namespace OfficeIMO.Excel {
                         formulaValue = cachedNumber;
                     }
                 }
-                return new ExcelCellData(ExcelCellDataKind.Formula, formulaValue, ExcelWorksheetScan.FindFormula(cell)!.Text, cached);
+                return ExcelCellData.ForFormula(formulaValue, type, ExcelWorksheetScan.FindFormula(cell)!.Text, cached);
             }
 
             if (cell.ValueText == null && cell.InlineString.IsNone) {

@@ -1,9 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4944,
-  "packages": [
-    "OfficeIMO.Core",
-    "OfficeIMO.Pdf"
-  ],
-  "description": "An image inside the page content of a PDF, and everything drawn after it, no longer disappears when a string longer than about 128 characters follows the image."
-}

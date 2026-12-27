@@ -30,6 +30,7 @@ public static partial class OfficeSvgDrawingReader {
                 cancellationToken: references.CancellationToken);
             measure.ShareCffOperationBudget(references.CffOperationBudget);
             using var faceScope = measure.PushTextFace(font.Face);
+            using var shapingScope = measure.PushPreparedShaping(run.Shaping);
             double size = Math.Max(1D, run.FontSize);
             double advance = run.HasExplicitAdvance ? width :
                 measure.MeasurePositionedText(run.Text, size, font.FamilyName, font.Style, OfficeTextFeatureSettings.Default, run.TextDirection);
@@ -53,6 +54,7 @@ public static partial class OfficeSvgDrawingReader {
             OfficeColor color = OfficeColor.FromRgba(fill.R, fill.G, fill.B, (byte)Math.Round(fill.A * opacity));
             local.AddPositionedTextWithResolvedDirection(run.Text, -left, -top, width, height,
                 font, color, height, run.HasExplicitAdvance ? width : (double?)null, run.TextDirection);
+            if (run.Shaping != null) local.MarkLastTextWithPreparedShaping(run.Shaping);
             drawing.AddEffectDrawing(local, OfficeTransform.Translate(left, top).Then(OfficeTransform.Scale(run.GlyphScale, 1D))
                 .Then(OfficeTransform.Translate(run.X, run.Baseline - run.FontSize)).Then(transform));
             ((OfficeDrawingEffectGroup)drawing.Elements[drawing.Elements.Count - 1]).HasCompleteLocalPaintBounds = true;

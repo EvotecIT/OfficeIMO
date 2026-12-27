@@ -53,7 +53,7 @@ public sealed class DrawingAv1PredictionTests {
     public void InvalidPredictionInputsMemoryPixelsAndCancellationFailBeforePublishingOutput(int bitDepth) {
         var edges=new OfficeAv1PredictionEdges(new ushort[4],new ushort[4],0,4,4);
         Assert.Throws<FormatException>(()=>new OfficeAv1IntraPredictor(bitDepth,new OfficeRasterDecodeOptions {RetainedManagedBytes=long.MaxValue}));
-        Assert.Throws<FormatException>(()=>new OfficeAv1IntraPredictor(12,new OfficeRasterDecodeOptions()));
+        Assert.Throws<FormatException>(()=>new OfficeAv1IntraPredictor(14,new OfficeRasterDecodeOptions()));
         var pixelBound=new OfficeAv1IntraPredictor(bitDepth,new OfficeRasterDecodeOptions {MaxDecodedPixels=15});
         Assert.Throws<FormatException>(()=>pixelBound.Predict(0,OfficeAv1IntraMode.Dc,0,edges,false,false));
         var near=new OfficeAv1IntraPredictor(bitDepth,new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaxDecodedBytes-12384});

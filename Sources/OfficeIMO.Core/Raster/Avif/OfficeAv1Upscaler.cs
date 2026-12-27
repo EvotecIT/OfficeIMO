@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Normative Main-8/Main10 horizontal superresolution with immutable input and bounded owned output.</summary>
+/// <summary>Normative horizontal superresolution with immutable input and bounded owned output.</summary>
 /// <remarks>AV1 section 7.16. Samples clamp to the reconstructed MI extent, including its coded-edge padding.</remarks>
 internal sealed class OfficeAv1Upscaler {
     private static readonly int[,] Filters = {
@@ -69,6 +69,7 @@ internal sealed class OfficeAv1Upscaler {
         { 0, 1, -2, 4, 127, -3, 1, 0 },
         { 0, 0, -1, 2, 128, -1, 0, 0 }
     };
+    private readonly OfficeAv1StillFrame _frame;
     private readonly int _width, _upscaledWidth, _height, _miWidth, _planes, _maximumSample;
     private readonly CancellationToken _cancellation;
     private readonly long _workLimit;
@@ -79,13 +80,13 @@ internal sealed class OfficeAv1Upscaler {
     internal static long ContextBytes(OfficeAv1StillFrame frame, bool monochrome, int sb) {
         if (frame.UpscaledWidth < 1 || frame.UpscaledWidth > 65536 || frame.Height < 1 || frame.Height > 65536 ||
             (sb != 64 && sb != 128)) throw new FormatException("Invalid AV1 upscaled storage dimensions.");
-        return (long)((frame.UpscaledWidth + sb - 1) / sb * sb) * ((frame.Height + sb - 1) / sb * sb) *
-            (monochrome ? 2 : 3) + 4096;
+        return frame.PlaneSamples((long)((frame.UpscaledWidth + sb - 1) / sb * sb) * ((frame.Height + sb - 1) / sb * sb),
+            monochrome) * 2 + 4096;
     }
     internal OfficeAv1Upscaler(OfficeAv1StillFrame frame, OfficeAv1StillSequence sequence, int sb,
         OfficeRasterDecodeOptions options) {
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
-        if((sequence.BitDepth!=8 && sequence.BitDepth!=10) || frame.BitDepth!=sequence.BitDepth)
+        if(sequence.BitDepth is not (8 or 10 or 12) || frame.BitDepth!=sequence.BitDepth)
             throw new FormatException("Invalid or inconsistent AV1 superresolution bit depth.");
         if (!sequence.SuperResolution || frame.Width < 1 || frame.Width >= frame.UpscaledWidth ||
             frame.SuperResolutionDenominator < 9 || frame.SuperResolutionDenominator > 16 ||
@@ -94,7 +95,7 @@ internal sealed class OfficeAv1Upscaler {
             (long)frame.UpscaledWidth * frame.Height > options.MaxDecodedPixels ||
             options.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes - ContextBytes(frame, sequence.Monochrome, sb))
             throw new FormatException("Invalid or unbounded AV1 superresolution dimensions.");
-        _width = frame.Width; _upscaledWidth = frame.UpscaledWidth; _height = frame.Height;
+        _frame = frame; _width = frame.Width; _upscaledWidth = frame.UpscaledWidth; _height = frame.Height;
         _miWidth = frame.MiCols * 4; _planes = sequence.Monochrome ? 1 : 3;
         _maximumSample = (1 << sequence.BitDepth) - 1;
         Stride = (_upscaledWidth + sb - 1) / sb * sb; Rows = (_height + sb - 1) / sb * sb;
@@ -107,21 +108,21 @@ internal sealed class OfficeAv1Upscaler {
         if (input.Length != _planes || stride < _miWidth || (stride & 1) != 0)
             throw new FormatException("Invalid AV1 superresolution source planes.");
         long pixels = (long)_upscaledWidth * _height;
-        if (_planes == 3) pixels += 2L * ((_upscaledWidth + 1) / 2) * ((_height + 1) / 2);
+        if (_planes == 3) pixels += 2L * ((_upscaledWidth + _frame.SubsamplingX) >> _frame.SubsamplingX) * ((_height + _frame.SubsamplingY) >> _frame.SubsamplingY);
         if (_work > _workLimit - pixels) throw new FormatException("AV1 superresolution exceeds filter work.");
         _work += pixels;
         for (int p = 0; p < _planes; p++) {
-            int sub = p == 0 ? 0 : 1, height = (_height + (1 << sub) - 1) >> sub;
-            if (input[p] == null || (long)(stride >> sub) * height > input[p].Length)
+            int subY = _frame.SubY(p), height = (_height + subY) >> subY;
+            if (input[p] == null || (long)(stride >> _frame.SubX(p)) * height > input[p].Length)
                 throw new FormatException("Incomplete AV1 superresolution source plane.");
         }
         var output = new ushort[_planes][];
         for (int p = 0; p < _planes; p++) {
             _cancellation.ThrowIfCancellationRequested();
-            int sub = p == 0 ? 0 : 1, width = (_width + (1 << sub) - 1) >> sub;
-            int upscaled = (_upscaledWidth + (1 << sub) - 1) >> sub, height = (_height + (1 << sub) - 1) >> sub;
-            int pitch = stride >> sub, outPitch = Stride >> sub, maximumX = (_miWidth >> sub) - 1;
-            output[p] = new ushort[checked(outPitch * (Rows >> sub))];
+            int subX = _frame.SubX(p), subY = _frame.SubY(p), width = (_width + subX) >> subX;
+            int upscaled = (_upscaledWidth + subX) >> subX, height = (_height + subY) >> subY;
+            int pitch = stride >> subX, outPitch = Stride >> subX, maximumX = (_miWidth >> subX) - 1;
+            output[p] = new ushort[checked(outPitch * (Rows >> subY))];
             int step = (int)(((long)width * 16384 + upscaled / 2) / upscaled);
             int error = upscaled * step - width * 16384;
             int initial = (int)((-((long)(upscaled - width) * 8192) + upscaled / 2) / upscaled) + 128 - error / 2;

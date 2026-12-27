@@ -97,7 +97,7 @@ internal static partial class OfficeAv1StillFrameReader {
                 int shift = bits.Read(1);
                 if (sequence.Use128Superblock) shift++;
                 else if (shift != 0) shift += bits.Read(1);
-                int uvShift = usesChroma ? bits.Read(1) : 0; // This sequence path is always 4:2:0 or monochrome.
+                int uvShift = usesChroma && !frame.WideChroma ? bits.Read(1) : 0;
                 frame.RestorationUnitSizes[0] = 256 >> (2 - shift);
                 frame.RestorationUnitSizes[1] = frame.RestorationUnitSizes[0] >> uvShift;
                 frame.RestorationUnitSizes[2] = frame.RestorationUnitSizes[1];
