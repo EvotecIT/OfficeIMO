@@ -521,6 +521,7 @@ public static partial class HtmlExcelConverterExtensions {
                     chart = sheet.AddChart(type, range, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = chartWidth, Height = chartHeight, Title = title.Length == 0 ? null : title });
                 }
                 if (isRadial) chart.RadialLayout(radialLayout);
+                if (hasSemanticData && type == OfficeChartType.Waterfall) chart.WaterfallTotals = ReadWaterfallTotals(item, chartData!.Categories.Count);
 
                 reservation.Commit();
                 result.Charts++;
@@ -547,6 +548,12 @@ public static partial class HtmlExcelConverterExtensions {
             ? 1
             : Math.Max(1, rows[0].Children.Count(child => IsElement(child, "th") || IsElement(child, "td")) - 1);
     }
+
+    private static IReadOnlyList<IReadOnlyList<int>> ReadWaterfallTotals(IElement item, int points) =>
+        item.QuerySelectorAll("table.officeimo-chart-data tr").Skip(1).Select(row => (IReadOnlyList<int>)(row.GetAttribute("data-officeimo-chart-totals") ?? string.Empty)
+            .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(text => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int point) ? point : -1)
+            .Where(point => point >= 0 && point < points).Distinct().ToArray()).ToArray();
 
     private static bool TryReadChartData(IElement item, out OfficeChartData? chartData) {
         chartData = null;

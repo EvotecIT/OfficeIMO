@@ -188,4 +188,12 @@ internal sealed class OfficeAv1ReconstructedFrame {
         if((uint)x>=(uint)stride || (uint)y>=(uint)rows) throw new ArgumentOutOfRangeException();
         return _planes[plane][y*stride+x];
     }
+    /// <summary>Copies the picture, without its padding, into a larger one of the same layout; what lies beyond that one is left out.</summary>
+    internal void CopyTo(OfficeAv1ReconstructedFrame target,int left,int top) {
+        for(int plane=0;plane<_planes.Length;plane++) {
+            int subX=plane==0?0:SubsamplingX,subY=plane==0?0:SubsamplingY,stride=plane==0?_stride:_chromaStride,targetStride=plane==0?target._stride:target._chromaStride;
+            int width=(Math.Min(Width,target.Width-left)+subX)>>subX,height=(Math.Min(Height,target.Height-top)+subY)>>subY;
+            for(int y=0;y<height;y++) Array.Copy(_planes[plane],y*stride,target._planes[plane],((top>>subY)+y)*targetStride+(left>>subX),width);
+        }
+    }
 }

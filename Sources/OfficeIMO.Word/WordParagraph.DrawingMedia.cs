@@ -141,7 +141,7 @@ namespace OfficeIMO.Word {
         /// <summary>Whether the <c>w:drawing</c> holds a chart reference of its own, not one of a nested drawing.</summary>
         internal static bool DrawingNodeOwnsChart(OfficeXmlNode drawing) =>
             drawing.DescendantsSkippingExtLst(WordXml.C, "chart").Any(reference => reference.IsModelElement() &&
-                IsChartReference(reference) && reference.Ancestor(W, "drawing") == drawing);
+                IsChartReference(reference) && reference.Ancestor(W, "drawing") == drawing) || WordChart.IsDrawnChartEx(drawing);
 
         // A c:chart is a chart reference only under a:graphicData, through any compatibility branches; under
         // c:chartSpace it is embedded chart content.

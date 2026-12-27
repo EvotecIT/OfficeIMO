@@ -1,0 +1,14 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.Excel.Html",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Images, PDF and HTML now include the waterfall charts of Word, Excel and PowerPoint 2016 and later, with their totals, increases and decreases, connector lines, data labels and legend. They were left out before, or replaced by the picture stored for older versions of Office."
+}

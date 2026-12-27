@@ -30,4 +30,6 @@ internal sealed class OfficeAv1StillSequence {
     internal OfficeAvifColorDescription Color { get; set; } = null!;
     internal int FrameOffset { get; set; }
     internal int FrameLength { get; set; }
+    /// <summary>Tile groups stored apart from a frame header; null when one frame OBU holds both.</summary>
+    internal List<(int Offset, int Length)>? TileGroups { get; set; }
 }

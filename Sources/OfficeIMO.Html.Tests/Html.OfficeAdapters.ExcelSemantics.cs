@@ -118,4 +118,18 @@ public class HtmlOfficeAdaptersExcelSemantics {
         Assert.Contains("href=\"#sheet-g\"", namespaced, StringComparison.Ordinal);
         Assert.Contains("xlink:href='#sheet-c'", namespaced, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void ExcelWaterfallChartsSurviveTheSemanticRoundTrip() {
+        using var workbook = OfficeIMO.Excel.ExcelDocument.Create();
+        workbook.AddSheet("Steps").AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "Start", "Costs", "End" }, new[] { new OfficeSeries("Amount", new[] { 90D, -40D, 50D }), new OfficeSeries("Plan", new[] { 80D, -30D, 50D }) }))
+            .WaterfallTotals = new[] { new[] { 0, 2 }, Array.Empty<int>() };
+
+        HtmlToExcelResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(workbook.ToHtml()).ConvertToExcelWithEvidence();
+
+        using OfficeIMO.Excel.ExcelDocument imported = result.RequireValue();
+        OfficeIMO.Excel.ExcelChart chart = Assert.Single(imported.Sheets.SelectMany(sheet => sheet.Charts));
+        Assert.Equal(OfficeChartType.Waterfall, chart.ChartType);
+        Assert.Equal(new[] { new[] { 0, 2 }, Array.Empty<int>() }, chart.WaterfallTotals);
+    }
 }

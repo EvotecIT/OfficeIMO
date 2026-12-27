@@ -11,6 +11,7 @@ namespace OfficeIMO.Excel {
         private ExcelPartRef ChartPartRef() {
             if (_chartEx != null)
                 throw new NotSupportedException("This member needs a classic chart; Excel 2016 charts support the name, placement, title, data and accessibility members.");
+            if (_waterfall != null) return RestateWaterfall();
             string? relationshipId = FrameNode.Child(A, "graphic").Child(A, "graphicData").Child(C, "chart").RelationshipAttribute("id");
             if (relationshipId == null) {
                 throw new InvalidDataException("The drawing has a chart frame without a chart reference.");

@@ -464,7 +464,7 @@ namespace OfficeIMO.Excel {
                         $"{sheetName}!{reference}: native in-cell images are not rendered by the first-party PDF writer."));
                 }
 
-                var charts = excelSheet.ClassicCharts.ToList();
+                var charts = excelSheet.DrawnCharts.ToList();
                 chartCount += charts.Count;
                 foreach (ExcelChart chart in charts.Where(_ => isVisibleForDefaultPdfExport)) {
                     if (!chart.TryGetSnapshot(out ExcelChartInfo snapshot)) {
@@ -487,7 +487,7 @@ namespace OfficeIMO.Excel {
                         }
                     }
                 }
-                var modernCharts = excelSheet.ChartExCharts;
+                List<ExcelChart> modernCharts = excelSheet.ChartExCharts.Where(chart => !chart.IsDrawn).ToList();
                 chartCount += modernCharts.Count;
                 if (isVisibleForDefaultPdfExport) {
                     pdfUnsupportedChartCount += modernCharts.Count;

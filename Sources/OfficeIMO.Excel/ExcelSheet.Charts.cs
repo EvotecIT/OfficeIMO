@@ -28,7 +28,10 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>The classic (<c>c:chartSpace</c>) charts on the worksheet, which the renderers and converters read.</summary>
+        /// <summary>The charts on the worksheet that images, PDF and HTML show.</summary>
+        internal IEnumerable<ExcelChart> DrawnCharts => Charts.Where(chart => chart.IsDrawn);
+
+        /// <summary>The classic (<c>c:chartSpace</c>) charts on the worksheet, which the converters to other workbook formats read.</summary>
         internal IEnumerable<ExcelChart> ClassicCharts {
             get {
                 ExcelPartRef drawingPart = ExcelPartRef.WorksheetForMetadata(this).Drawings;
