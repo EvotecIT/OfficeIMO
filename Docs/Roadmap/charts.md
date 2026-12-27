@@ -5,7 +5,7 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 ## Chart types
 
 - **Details of 3-D charts**: Draw thick walls and floors, the title of a series axis, error bars, trendlines, drop lines and nested category names in 3-D charts. They are left out or simplified and reported today. Confirm the views and legends with Excel exports; the [3-D exports](../../Sources/OfficeIMO.TestAssets/Documents/Charts/ThreeD/PROVENANCE.md) come from PowerPoint.
-- **Charts of older files**: Read charts whose embedded workbook is binary (`.xlsb`) or whose axis numbers are negative, as PowerPoint 2007 and 2011 saved them. Such PowerPoint charts are skipped with a reported reason today.
+- **Charts of older files**: Read PowerPoint charts whose axis numbers are negative, and charts whose embedded workbook uses the namespaces of Office 2007 before its release (`spreadsheetml/2006/5/main` and `2006/7/main`). They are skipped with a reported reason today.
 - **Radar chart size**: Measure category labels in a radar chart with a manual outer plot area, so its web has the same size as in Excel. Fixed-size label boxes reserve the room today.
 
 ## Fills and point styles
