@@ -220,6 +220,7 @@ internal static partial class PdfWriter {
             bool roundTop = cornerRadius > 0D && rowIndex == 0 && startLine == 0;
             bool roundBottom = cornerRadius > 0D && rowIndex == tbColumn.Rows.Count - 1 && startLine + lineCount >= table.RowLineCounts[rowIndex];
             bool roundedRow = roundTop || roundBottom;
+            AddTableShadowRow(tableStyle.Shadow, xTable, table.Width, state.Y, rowHeight, columnTableRowGap, roundedRow ? cornerRadius : 0D);
             if (roundedRow) { BeginRoundedClip(sb, xTable, rowBottom, table.Width, rowHeight, cornerRadius, roundTop, roundTop, roundBottom, roundBottom); }
             if (tableStyle.HeaderFill is not null && renderAsHeader) { pageDirty = true; DrawTableRowFill(sb, tableStyle.HeaderFill.Value, xTable, table.ColumnWidths, columnGap, rowBottom, rowHeight, rowFillSkips, emitGeneratedStructure); }
             else if (tableStyle.FooterFill is not null && renderAsFooter) { pageDirty = true; DrawTableRowFill(sb, tableStyle.FooterFill.Value, xTable, table.ColumnWidths, columnGap, rowBottom, rowHeight, rowFillSkips, emitGeneratedStructure); }

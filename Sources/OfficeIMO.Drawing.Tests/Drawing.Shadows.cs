@@ -4,6 +4,24 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class DrawingTests {
+    [Theory]
+    [InlineData(5D, 0D, 42, true)]
+    [InlineData(0D, 0D, 42, false)]
+    [InlineData(-5D, 10D, 42, true)]
+    [InlineData(-5D, 10D, 47, false)]
+    public void ShadowSpreadMovesTheShadowEdge(double spread, double offsetY, int y, bool shadowed) {
+        OfficeShape box = OfficeShape.Rectangle(40D, 20D);
+        box.FillColor = OfficeColor.White;
+        box.StrokeWidth = 0D;
+        box.Shadow = new OfficeShadow(OfficeColor.Red, 1D, 0D, offsetY, 0D) { SpreadRadius = spread };
+        var drawing = new OfficeDrawing(80D, 80D);
+        drawing.AddShape(box, 20D, 20D);
+
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, background: OfficeColor.White);
+
+        Assert.Equal(shadowed ? OfficeColor.Red : OfficeColor.White, raster.GetPixel(40, y));
+    }
+
     [Fact]
     public void OfficeShadowLayerPlanner_PublishedCallerSignaturePreservesUninsetShadowCore() {
         IReadOnlyList<OfficeShadowLayer> layers = OfficeShadowLayerPlanner.Create(

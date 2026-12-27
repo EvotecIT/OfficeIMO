@@ -91,6 +91,7 @@ internal static partial class PdfWriter {
                     image.InlineDrawToken = AllocateInlineImageDrawToken(currentPage);
                     sb.Append(image.InlineDrawToken);
                 }
+                CompleteTableShadows();
                 ApplyDeferredTextLayers();
                 outer.Append(sb);
             } finally {

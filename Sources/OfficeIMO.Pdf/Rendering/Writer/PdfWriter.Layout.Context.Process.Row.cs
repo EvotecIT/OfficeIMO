@@ -573,6 +573,7 @@ internal static partial class PdfWriter {
                             PageImage pageImage = CreatePageImage(ib2, imageStyle, xImg, yCol - ciimg.Height, ciimg.Width, ciimg.Height);
                             RecordFlowPlacement(yCol);
                             ReserveImageNavigationTarget(pageImage);
+                            DrawImageShadow(pageImage, imageStyle.Shadow);
                             currentPage!.Images.Add(pageImage);
                             if (activeContainerScopes.Count > 0 || activeGroups.Any(group => group.Decoration != null)) {
                                 pageImage.InlineDrawToken = AllocateInlineImageDrawToken(currentPage!);

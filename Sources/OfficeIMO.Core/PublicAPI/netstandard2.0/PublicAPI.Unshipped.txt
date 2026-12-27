@@ -4,3 +4,5 @@
 *REMOVED*OfficeIMO.OfficeVbaWriteResult.GetBytes() -> byte[]!
 *REMOVED*OfficeIMO.Provenance.OfficeProvenanceRemovalResult.ToArray() -> byte[]!
 *REMOVED*OfficeIMO.Drawing.OfficeInkStroke.RecognitionAlternatives.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.Drawing.OfficeShadow.SpreadRadius.init -> void
+OfficeIMO.Drawing.OfficeShadow.SpreadRadius.get -> double

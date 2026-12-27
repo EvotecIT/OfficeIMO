@@ -55,6 +55,7 @@ internal static partial class PdfWriter {
         private void RenderBehindTextCanvas(PdfCanvasBehindTextItem item) {
             int start = sb.Length;
             RenderCanvasItems(item.Items);
+            CompleteTableShadows(start);
             string content = sb.ToString(start, sb.Length - start);
             sb.Length = start;
             behindTextCanvases.Add((item.ZOrder, content));
@@ -63,6 +64,7 @@ internal static partial class PdfWriter {
         private void RenderInFrontOfTextCanvas(PdfCanvasInFrontOfTextItem item) {
             int start = sb.Length;
             RenderCanvasItems(item.Items);
+            CompleteTableShadows(start);
             string content = sb.ToString(start, sb.Length - start);
             sb.Length = start;
             inFrontOfTextCanvases.Add((item.ZOrder, content));

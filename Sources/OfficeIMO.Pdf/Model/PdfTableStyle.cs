@@ -735,6 +735,12 @@ public sealed partial class PdfTableStyle {
     /// </summary>
     internal System.Func<int, int, PdfTableCellDiagnosticAddress?>? DiagnosticCellAddress { get; set; }
 
+    /// <summary>
+    /// Shadow behind the table rows, or null for none. Each page or column part of a split table has its own, and it never shows through the table.
+    /// Offsets, blur and spread are in points; positive offsets move the shadow right and down. It takes no room in the layout.
+    /// </summary>
+    public OfficeIMO.Drawing.OfficeShadow? Shadow { get; set; }
+
     /// <summary>Creates a deep copy of this style.</summary>
     public PdfTableStyle Clone() {
         var clone = new PdfTableStyle {
@@ -752,6 +758,7 @@ public sealed partial class PdfTableStyle {
             Position = Position,
             BorderWidth = BorderWidth,
             CornerRadius = CornerRadius,
+            Shadow = Shadow,
             HeaderFill = HeaderFill,
             FooterFill = FooterFill,
             BandedRowFill = BandedRowFill,

@@ -298,9 +298,10 @@ internal static partial class PdfWriter {
 
             bool top = scope.Style.RepeatFragmentDecoration || !scope.IsContinuation;
             bool end = scope.Style.RepeatFragmentDecoration || !continues;
-            if (scope.Style.Background.HasValue) {
+            if (scope.Style.Background.HasValue || scope.Style.Shadow != null) {
                 var background = new StringBuilder();
-                DrawRoundedRowFill(background, scope.Style.Background.Value, scope.OuterX, bottom, scope.OuterWidth, fragmentHeight, scope.Style.CornerRadius.ToPoints(), top, top, end, end, emitGeneratedStructure);
+                DrawPanelShadow(background, scope.Style, scope.OuterX, bottom, scope.OuterWidth, fragmentHeight, rounded: top || end);
+                if (scope.Style.Background.HasValue) DrawRoundedRowFill(background, scope.Style.Background.Value, scope.OuterX, bottom, scope.OuterWidth, fragmentHeight, scope.Style.CornerRadius.ToPoints(), top, top, end, end, emitGeneratedStructure);
                 sb.Insert(scope.InsertionIndex, background.ToString());
                 pageDirty = true;
             }

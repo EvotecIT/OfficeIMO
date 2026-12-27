@@ -694,6 +694,7 @@ internal static partial class PdfWriter {
             pageImage.HorizontalFlip ^= item.HorizontalFlip;
             pageImage.VerticalFlip ^= item.VerticalFlip;
             ReserveImageNavigationTarget(pageImage);
+            DrawImageShadow(pageImage, imageStyle.Shadow, onCanvas: true);
             currentPage!.Images.Add(pageImage);
             pageImage.IsForeground = item.Foreground;
             if (item.Foreground) pageImage.ForegroundTransform = _canvasEffectToPage;

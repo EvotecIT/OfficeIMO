@@ -45,6 +45,10 @@ internal static partial class PdfWriter {
         }
 
         private void DrawShapeShadowAt(OfficeIMO.Drawing.OfficeShape shape, double xShape, double bottomY) {
+            // The grown shape keeps the top-left corner of the original, not its bottom edge.
+            double shapeHeight = shape.Height;
+            shape = OfficeShadowLayerPlanner.ApplySpread(shape);
+            bottomY += shapeHeight - shape.Height;
             var shadow = shape.Shadow;
             if (shadow == null || shadow.Opacity <= 0D || shadow.Color.A == 0) return;
             // The silhouette miters like the vector shape, whose compact painter keeps PDF's implicit limit of ten.

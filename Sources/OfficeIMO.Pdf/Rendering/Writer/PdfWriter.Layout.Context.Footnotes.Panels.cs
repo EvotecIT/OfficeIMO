@@ -148,6 +148,7 @@ internal static partial class PdfWriter {
             bool first = panel.Style.RepeatFragmentDecoration || !paint.IsContinuation;
             bool final = panel.Style.RepeatFragmentDecoration || !continues;
             var decoration = new StringBuilder();
+            DrawPanelShadow(decoration, panel.Style, (originX ?? currentOpts.MarginLeft.ToPoints()) + panel.X, bottom, panel.Width, height, rounded: first || final);
             if (panel.Style.Background is { } background)
                 DrawRoundedRowFill(decoration, background, (originX ?? currentOpts.MarginLeft.ToPoints()) + panel.X, bottom, panel.Width,
                     height, panel.Style.CornerRadius.ToPoints(), first, first, final, final, emitGeneratedStructure);

@@ -1,0 +1,201 @@
+using System.Globalization;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO.Pdf;
+
+internal static partial class PdfWriter {
+    private sealed partial class LayoutContext {
+        private readonly List<TableShadow> _tableShadows = new();
+        private int _tableShadowCount;
+
+        /// <summary>The rows of one table part on one page or column, which cast one shadow together.</summary>
+        private sealed class TableShadow {
+            public TableShadow(OfficeShadow shadow, StringBuilder content, string token) {
+                Shadow = shadow;
+                Content = content;
+                Token = token;
+            }
+
+            public OfficeShadow Shadow { get; }
+            public StringBuilder Content { get; }
+            public string Token { get; }
+            public double Left { get; set; }
+            public double Width { get; set; }
+            public double Top { get; set; }
+            public double Bottom { get; set; }
+            public double CornerRadius { get; set; }
+        }
+
+        private static bool CastsShadow(OfficeShadow? shadow) => shadow != null && shadow.Opacity > 0D && shadow.Color.A > 0;
+
+        /// <summary>Paints the shadow of a block's box at the current place, which must be below the block itself.</summary>
+        /// <param name="shadow">The shadow, or null for none.</param>
+        /// <param name="outline">The unpainted outline of the block.</param>
+        /// <param name="x">Left edge of the outline.</param>
+        /// <param name="bottom">Bottom edge of the outline.</param>
+        /// <param name="opaque">Whether the block hides everything below it. The shadow is cut out of any other box.</param>
+        /// <param name="onCanvas">Whether the block has its place in a canvas, whose items keep their order.</param>
+        private void DrawBlockShadow(OfficeShadow? shadow, OfficeShape outline, double x, double bottom, bool opaque, bool onCanvas = false) {
+            if (!CastsShadow(shadow) || outline.Width <= 0D || outline.Height <= 0D) return;
+            outline.FillColor = global::OfficeIMO.OfficeColor.Black;
+            outline.StrokeColor = null;
+            outline.StrokeWidth = 0D;
+            outline.Shadow = shadow;
+            outline = PdfThemeColors.WithLiteralEffects(outline);
+            // Without transparency a soft shadow is an opaque picture whose light edge would cover the text and fills around
+            // it. In the page flow it goes below them all instead.
+            if (currentOpts.WritesOpaqueArtwork && !_drawingIsOpacityData && !onCanvas && _canvasEffectToPage.Equals(OfficeTransform.Identity)) {
+                StringBuilder page = sb;
+                sb = new StringBuilder();
+                try {
+                    PaintBlockShadow(shadow!, outline, x, bottom, opaque);
+                    behindTextCanvases.Add((long.MinValue, sb.ToString()));
+                } finally {
+                    sb = page;
+                }
+                return;
+            }
+            PaintBlockShadow(shadow!, outline, x, bottom, opaque);
+        }
+
+        private void PaintBlockShadow(OfficeShadow shadow, OfficeShape outline, double x, double bottom, bool opaque) {
+            bool artifact = emitGeneratedStructure && !_suppressCanvasAccessibilityWrappers;
+            AppendArtifactBegin(sb, artifact);
+            if (!opaque) {
+                var content = new ContentStreamBuilder(sb).SaveState();
+                double reach = Math.Abs(shadow.OffsetX) + Math.Abs(shadow.OffsetY) + shadow.BlurRadius * 2D + Math.Abs(shadow.SpreadRadius) + 2D;
+                // The outline turns around its center, while the cut-out is written in page space.
+                OfficeTransform? turn = outline.Transform is { } local
+                    ? new OfficeTransform(local.M11, -local.M12, -local.M21, local.M22,
+                        x + local.OffsetX + local.M21 * outline.Height,
+                        bottom + outline.Height - local.OffsetY - local.M22 * outline.Height)
+                    : null;
+                if (turn.HasValue) content.TransformMatrix(turn.Value);
+                double left = turn.HasValue ? 0D : x, low = turn.HasValue ? 0D : bottom;
+                content.Rectangle(left - reach, low - reach, outline.Width + reach * 2D, outline.Height + reach * 2D);
+                sb.Append('\n');
+                AppendCornerRoundedPath(content, left, low, outline.Width, outline.Height, outline.CornerRadius, true, true, true, true);
+                content.ClosePath().ClipPath(OfficeFillRule.EvenOdd).EndPath();
+                if (turn.HasValue && turn.Value.TryInvert(out OfficeTransform back)) content.TransformMatrix(back);
+            }
+            DrawShapeShadowAt(outline, x, bottom);
+            if (!opaque) new ContentStreamBuilder(sb).RestoreState();
+            AppendArtifactEnd(sb, artifact);
+            pageDirty = true;
+        }
+
+        private static OfficeShape CreateBoxOutline(double boxWidth, double boxHeight, double cornerRadius) => cornerRadius > 0D
+            ? OfficeShape.RoundedRectangle(boxWidth, boxHeight, Math.Min(cornerRadius, Math.Min(boxWidth, boxHeight) / 2D))
+            : OfficeShape.Rectangle(boxWidth, boxHeight);
+
+        /// <summary>Writes a panel's shadow into <paramref name="target"/>, which goes below the panel's background.</summary>
+        private void DrawPanelShadow(StringBuilder target, PdfPanelStyle style, double x, double bottom, double boxWidth, double boxHeight, bool rounded) {
+            if (!CastsShadow(style.Shadow)) return;
+            StringBuilder page = sb;
+            sb = target;
+            try {
+                DrawBlockShadow(style.Shadow, CreateBoxOutline(boxWidth, boxHeight, rounded ? style.CornerRadius.ToPoints() : 0D), x, bottom,
+                    opaque: style.Background is { } background && PdfThemeColors.Literal(background).A == 255);
+            } finally {
+                sb = page;
+            }
+        }
+
+        private void DrawImageShadow(PageImage image, OfficeShadow? shadow) => DrawImageShadow(image, shadow, onCanvas: false);
+
+        /// <summary>Paints the shadow of a placed picture around the area it shows.</summary>
+        private void DrawImageShadow(PageImage image, OfficeShadow? shadow, bool onCanvas) {
+            if (!CastsShadow(shadow)) return;
+            OfficeImageSourceCrop crop = image.SourceCrop;
+            double left = image.X + image.W * (image.HorizontalFlip ? crop.Right : crop.Left);
+            double right = image.X + image.W * (1D - (image.HorizontalFlip ? crop.Left : crop.Right));
+            double low = image.Y + image.H * (image.VerticalFlip ? crop.Top : crop.Bottom);
+            double high = image.Y + image.H * (1D - (image.VerticalFlip ? crop.Bottom : crop.Top));
+            bool opaque = image.Info.Format == OfficeImageFormat.Jpeg || image.PreparedStream is { SoftMask: null };
+            OfficeShape outline;
+            if (image.ClipPath is { } clip) {
+                // A clip belongs to the frame and does not turn with the picture.
+                if (clip.Kind == OfficeClipPathKind.Empty) return;
+                double clipLow = image.ClipY + image.ClipHeight - clip.Height;
+                if (clip.Kind == OfficeClipPathKind.Path && clip.Commands.Count > 0) {
+                    outline = OfficeShape.Path(clip.Width, clip.Height, clip.Commands);
+                    outline.FillRule = clip.FillRule;
+                    DrawBlockShadow(shadow, outline, image.ClipX, clipLow, opaque: true, onCanvas);
+                    return;
+                }
+                if (image.RotationAngle == 0D) {
+                    left = Math.Max(left, image.ClipX);
+                    right = Math.Min(right, image.ClipX + clip.Width);
+                    low = Math.Max(low, clipLow);
+                    high = Math.Min(high, clipLow + clip.Height);
+                } else {
+                    (left, right, low, high) = (image.ClipX, image.ClipX + clip.Width, clipLow, clipLow + clip.Height);
+                }
+                if (right <= left || high <= low) return;
+                DrawBlockShadow(shadow, CreateBoxOutline(right - left, high - low, clip.CornerRadius), left, low, opaque, onCanvas);
+                return;
+            }
+            if (right <= left || high <= low) return;
+            outline = CreateBoxOutline(right - left, high - low, 0D);
+            // Picture angles count in page space, where y points up; outlines have y pointing down.
+            if (image.RotationAngle != 0D)
+                outline.Transform = OfficeTransform.RotateDegrees(-image.RotationAngle, (image.RotationCenterX ?? left) - left, high - (image.RotationCenterY ?? low));
+            DrawBlockShadow(shadow, outline, left, low, opaque, onCanvas);
+        }
+
+        /// <summary>
+        /// Adds a painted row to its table's shadow. The first row of a page or column marks the place below the table;
+        /// the shadow is drawn there once the height of the part is known.
+        /// </summary>
+        private void AddTableShadowRow(OfficeShadow? shadow, double left, double tableWidth, double top, double rowHeight,
+            double gap, double cornerRadius) {
+            if (!CastsShadow(shadow) || rowHeight <= 0D) return;
+            for (int index = _tableShadows.Count - 1; index >= 0; index--) {
+                TableShadow open = _tableShadows[index];
+                // Page summary rows are a table of their own that shares the style.
+                if (!ReferenceEquals(open.Shadow, shadow) || !ReferenceEquals(open.Content, sb) ||
+                    Math.Abs(open.Left - left) > .001D || Math.Abs(open.Bottom - gap - top) > .01D) continue;
+                open.Bottom = top - rowHeight;
+                open.CornerRadius = Math.Max(open.CornerRadius, cornerRadius);
+                return;
+            }
+            // A comment, so a place that is never filled still leaves valid content.
+            string token = "%OfficeIMO-table-shadow-" + (++_tableShadowCount).ToString("D6", CultureInfo.InvariantCulture) + "\n";
+            _tableShadows.Add(new TableShadow(shadow!, sb, token) {
+                Left = left, Width = tableWidth, Top = top, Bottom = top - rowHeight, CornerRadius = cornerRadius
+            });
+            sb.Append(token);
+            pageDirty = true;
+        }
+
+        /// <summary>
+        /// Draws the shadows of the tables painted since <paramref name="start"/>. Runs before content is stored or moved,
+        /// so that no place is left open in it.
+        /// </summary>
+        private void CompleteTableShadows(int start = 0) {
+            if (_tableShadows.Count == 0) return;
+            string content = sb.ToString(start, sb.Length - start);
+            for (int index = _tableShadows.Count - 1; index >= 0; index--) {
+                TableShadow open = _tableShadows[index];
+                if (!ReferenceEquals(open.Content, sb)) continue;
+                int at = content.IndexOf(open.Token, StringComparison.Ordinal);
+                if (at < 0) {
+                    // Discarded content takes its shadow with it. A place before the start belongs to an outer part.
+                    if (start == 0) _tableShadows.RemoveAt(index);
+                    continue;
+                }
+                _tableShadows.RemoveAt(index);
+                StringBuilder page = sb;
+                var paint = new StringBuilder();
+                sb = paint;
+                try {
+                    DrawBlockShadow(open.Shadow, CreateBoxOutline(open.Width, open.Top - open.Bottom, open.CornerRadius), open.Left, open.Bottom, opaque: false);
+                } finally {
+                    sb = page;
+                }
+                // Later places come first, so the positions of the remaining ones stay as they are.
+                sb.Remove(start + at, open.Token.Length).Insert(start + at, paint.ToString());
+            }
+        }
+    }
+}

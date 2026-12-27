@@ -780,6 +780,28 @@ public sealed partial class PdfDocument {
             PdfTextDiagnostics.AnalyzeAdvancedTextLayoutPart(run.Text, source, indexOffset),
             run.Text,
             ShouldDeferProviderCoveredTextShapingDiagnostics(options, runFont, run.Text, run));
+        if (options.ReportsMissingFontFeatures && OfficeOpenTypeSubstitution.SelectsOptionalFeature(run.FeatureSettings) && !string.IsNullOrWhiteSpace(run.Text))
+            AddMissingFontFeatureDiagnostics(run, options, runFont, source);
+    }
+
+    private static void AddMissingFontFeatureDiagnostics(PdfTextRun run, PdfCreateOptions options, PdfStandardFont runFont, string source) {
+        PdfTrueTypeFontProgram? trueType = null;
+        PdfOpenTypeCffFontProgram? cff = null;
+        if (!options.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace face) ||
+            !(options.TryGetNamedFontProgram(face, out trueType) && trueType != null) &&
+            !(options.TryGetNamedOpenTypeCffFontProgram(face, out cff) && cff != null)) {
+            if (!(options.TryGetEmbeddedStandardFontProgram(runFont, out trueType) && trueType != null))
+                options.TryGetEmbeddedStandardOpenTypeCffFontProgram(runFont, out cff);
+        }
+        // Fallback fonts are chosen per character later on.
+        if (trueType == null && cff == null && options.EmbeddedFontFallbacksSnapshot != null) return;
+        PdfOpenTypeFontInfo? info = PdfTextDiagnostics.GetLayoutInfo(trueType, cff);
+        string fontName = info?.FontName ?? runFont.ToString();
+        foreach (KeyValuePair<string, int> feature in run.FeatureSettings.Features) {
+            if (feature.Value <= 0 || OfficeOpenTypeSubstitution.IsUsualFeature(feature.Key) || info != null &&
+                (info.GlyphSubstitutionFeatureTags.Contains(feature.Key) || info.GlyphPositioningFeatureTags.Contains(feature.Key))) continue;
+            options.ReportMissingFontFeature(feature.Key, fontName, source);
+        }
     }
 
     private static bool ShouldDeferProviderCoveredTextShapingDiagnostics(

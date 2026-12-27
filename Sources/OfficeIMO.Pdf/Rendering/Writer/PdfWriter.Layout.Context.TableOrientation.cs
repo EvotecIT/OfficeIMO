@@ -77,7 +77,7 @@ internal static partial class PdfWriter {
                     if (includeCellObjects && objectsHeight > 0D)
                         RenderTableCellObjects(currentPage!, cell, MapCellAlignment(paragraph.Alignment), left, width,
                             frame.Width - top - offset - (string.IsNullOrEmpty(cell.Text) ? 0D : textHeight + TableCellCheckBoxGap),
-                            pageImage => WriteTableCellViewportImage(pageImage, null));
+                            pageImage => WriteTableCellViewportImage(pageImage, null), drawShadow: DrawImageShadow);
                 });
             } finally {
                 new ContentStreamBuilder(sb).RestoreState();

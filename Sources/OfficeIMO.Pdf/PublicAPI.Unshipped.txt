@@ -3215,3 +3215,12 @@ OfficeIMO.Pdf.PdfComplianceProfile.PdfA1B = 16 -> OfficeIMO.Pdf.PdfCompliancePro
 OfficeIMO.Pdf.PdfComplianceProfile.PdfA1A = 17 -> OfficeIMO.Pdf.PdfComplianceProfile
 OfficeIMO.Pdf.PdfComplianceProfile.PdfX3 = 18 -> OfficeIMO.Pdf.PdfComplianceProfile
 OfficeIMO.Pdf.PdfComplianceProfile.PdfX6 = 19 -> OfficeIMO.Pdf.PdfComplianceProfile
+OfficeIMO.Pdf.PdfImageStyle.Shadow.get -> OfficeIMO.Drawing.OfficeShadow?
+OfficeIMO.Pdf.PdfImageStyle.Shadow.set -> void
+static OfficeIMO.Pdf.PdfImageStyleFluent.Shadow(this OfficeIMO.Pdf.PdfImageStyle! pdfImageStyle, OfficeIMO.Drawing.OfficeShadow? value) -> OfficeIMO.Pdf.PdfImageStyle!
+OfficeIMO.Pdf.PdfPanelStyle.Shadow.get -> OfficeIMO.Drawing.OfficeShadow?
+OfficeIMO.Pdf.PdfPanelStyle.Shadow.set -> void
+static OfficeIMO.Pdf.PdfPanelStyleFluent.Shadow(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.Drawing.OfficeShadow? value) -> OfficeIMO.Pdf.PdfPanelStyle!
+OfficeIMO.Pdf.PdfTableStyle.Shadow.get -> OfficeIMO.Drawing.OfficeShadow?
+OfficeIMO.Pdf.PdfTableStyle.Shadow.set -> void
+static OfficeIMO.Pdf.PdfTableStyleFluent.Shadow(this OfficeIMO.Pdf.PdfTableStyle! pdfTableStyle, OfficeIMO.Drawing.OfficeShadow? value) -> OfficeIMO.Pdf.PdfTableStyle!

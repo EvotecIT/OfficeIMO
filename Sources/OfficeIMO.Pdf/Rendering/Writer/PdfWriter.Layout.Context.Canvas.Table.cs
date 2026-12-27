@@ -73,6 +73,7 @@ internal static partial class PdfWriter {
                 alternativeText: style.AltText);
             _canvasStructureParentElement = tableStructure ?? previousStructureParent;
             try {
+                if (tableHeight > 0D) DrawBlockShadow(style.Shadow, CreateBoxOutline(tableWidth, tableHeight, tableCornerRadius), xOrigin, topY - tableHeight, opaque: false, onCanvas: true);
                 for (int rowIndex = 0; rowIndex < rows; rowIndex++) {
                     PageStructElement? tableParent = _canvasStructureParentElement;
                     PageStructElement? rowStructure = RegisterStructureContainer("TR", tableParent);
@@ -470,7 +471,8 @@ internal static partial class PdfWriter {
                         contentFrame.Left + padLeft,
                         innerWidth,
                         formFieldTop,
-                        pageImage => WriteTableCellViewportImage(pageImage, clip), clip);
+                        pageImage => WriteTableCellViewportImage(pageImage, clip), clip,
+                        (pageImage, shadow) => DrawImageShadow(pageImage, shadow, onCanvas: true));
                 }
             }
 

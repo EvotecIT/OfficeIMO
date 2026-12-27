@@ -33,8 +33,7 @@ internal static class PdfThemeColors {
         if (!shadowRole && !glowRole) return shape;
         OfficeShape copy = shape.Clone();
         if (shadowRole) {
-            OfficeShadow shadow = shape.Shadow!;
-            copy.Shadow = new OfficeShadow(Literal(shadow.Color), shadow.Opacity, shadow.OffsetX, shadow.OffsetY, shadow.BlurRadius);
+            copy.Shadow = shape.Shadow!.WithColor(Literal(shape.Shadow.Color));
         }
         if (glowRole) copy.Glow = new OfficeGlow(Literal(shape.Glow!.Color), shape.Glow.Opacity, shape.Glow.Radius);
         return copy;

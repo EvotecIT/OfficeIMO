@@ -124,11 +124,12 @@ internal static partial class PdfWriter {
             top -= unit.Before;
             if (unit.Block is BookmarkBlock bookmark) AddNamedDestination(bookmark, top);
             if (unit.ObjectCell != null)
-                RenderTableCellObjects(currentPage!, unit.ObjectCell, unit.ObjectAlignment, originX ?? currentOpts.MarginLeft.ToPoints(), unit.Width, top);
+                RenderTableCellObjects(currentPage!, unit.ObjectCell, unit.ObjectAlignment, originX ?? currentOpts.MarginLeft.ToPoints(), unit.Width, top, drawShadow: DrawImageShadow);
             if (unit.Block is ImageBlock image) {
                 PdfImageStyle style = ResolveImageStyle(image, currentOpts);
                 double left = GetAlignedObjectX((originX ?? currentOpts.MarginLeft.ToPoints()) + unit.FrameX, unit.FrameWidth, unit.Width, style.Alignment);
                 PageImage placed = CreatePageImage(image, style, left, top - unit.Advance, unit.Width, unit.Advance);
+                DrawImageShadow(placed, style.Shadow);
                 currentPage!.Images.Add(placed);
                 AddImageLinkAnnotation(image, style, placed, left, top - unit.Advance, unit.Width, unit.Advance);
                 if (!string.IsNullOrWhiteSpace(placed.AlternativeText)) {

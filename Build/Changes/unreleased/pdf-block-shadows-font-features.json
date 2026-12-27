@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Core"
+  ],
+  "description": "Panels, pictures and tables in PDFs created in code can have a shadow with a colour, offset, blur and spread, through `Shadow` on `PdfPanelStyle`, `PdfImageStyle` and `PdfTableStyle`. `OfficeShadow.SpreadRadius` also applies to the shadows of shapes in PDF, SVG and images. Number features such as `onum`, `tnum`, `pnum` and `frac` now work with the built-in text shaping, also for text made only of digits, and the conversion report names an OpenType feature that a run asks for and its font lacks."
+}
