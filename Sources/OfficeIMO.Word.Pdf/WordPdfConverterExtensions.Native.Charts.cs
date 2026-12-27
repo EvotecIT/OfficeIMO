@@ -129,6 +129,7 @@ namespace OfficeIMO.Word.Pdf {
         private static bool TryReadNativeWordChart(WordChart chart, out OfficeChartSnapshot? snapshot, out string? warning) {
             snapshot = null;
             warning = null;
+            if (chart.IsChartEx) return TryCreateSharedNativeWordChartSnapshot(chart, out snapshot, out warning);
 
             OfficeXmlNode chartSpace = chart.ChartSpaceNode();
             OfficeXmlNode openXmlChart = GetNativeWordChartElement(chartSpace);

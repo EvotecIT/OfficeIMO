@@ -202,8 +202,8 @@ public static partial class OfficeChartDrawingRenderer {
                 }
 
                 if (series[s].StackBases is { } bases) {
-                    if (bases[category] + value >= 0D) positive = bases[category] + value;
-                    else negative = bases[category] + value;
+                    if (bases[category] + value >= 0D) positive = Math.Max(positive, bases[category] + value);
+                    else negative = Math.Min(negative, bases[category] + value);
                 } else if (value >= 0D) {
                     positive += value;
                 } else {
@@ -615,6 +615,7 @@ public static partial class OfficeChartDrawingRenderer {
         horizontal ? layout.HorizontalAxisMinorUnit : layout.VerticalAxisMinorUnit;
 
     internal static bool HasUnsupportedAxisUnitBudget(OfficeChartSnapshot snapshot) {
+        snapshot = ApplyWaterfall(snapshot);
         if (IsRadarChart(snapshot.ChartType))
             return snapshot.Layout.HorizontalAxisMajorUnit.HasValue || snapshot.Layout.HorizontalAxisMinorUnit.HasValue ||
                 snapshot.Layout.VerticalAxisMajorUnit.HasValue || snapshot.Layout.VerticalAxisMinorUnit.HasValue;

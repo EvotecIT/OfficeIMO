@@ -608,7 +608,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (options.Includes(ExcelImageExportContent.Charts)) {
-                foreach (ExcelChart chart in ClassicCharts) {
+                foreach (ExcelChart chart in DrawnCharts) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (chart.TryGetSnapshot(out ExcelChartInfo snapshot)) {
                         if (chart.TryGetAbsoluteAnchorBounds(out int absoluteX, out int absoluteY, out int absoluteWidth, out int absoluteHeight)) {
