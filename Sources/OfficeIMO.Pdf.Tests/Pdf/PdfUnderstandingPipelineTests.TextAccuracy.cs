@@ -8,11 +8,15 @@ namespace OfficeIMO.Tests.Pdf;
 public partial class PdfUnderstandingPipelineTests {
     private static string ReadSpans(params PdfTextSpan[] spans) => ReadSpans(null, spans);
 
-    private static string ReadSpans(PdfTextLayoutOptions? layout, params PdfTextSpan[] spans) {
+    private static string ReadSpans(PdfTextLayoutOptions? layout, params PdfTextSpan[] spans) => Normalize(ReadResult(layout, spans).Text);
+
+    private static IEnumerable<PdfLogicalPage> ReadPages(params PdfTextSpan[] spans) => ReadResult(null, spans).Pages;
+
+    private static PdfDocumentReadResult ReadResult(PdfTextLayoutOptions? layout, PdfTextSpan[] spans) {
         PdfUnderstandingPipelineOptions options = PdfUnderstandingPipelineOptions.Structured();
         options.GlyphDecoding = new FixedGlyphStage(spans);
         byte[] pdf = PdfDocument.Create().Paragraph(p => p.AddText("placeholder")).ToBytes();
-        return Normalize(Read(pdf, options, layoutOptions: layout).Text);
+        return Read(pdf, options, layoutOptions: layout);
     }
 
     private static string Normalize(string text) =>
@@ -76,6 +80,7 @@ public partial class PdfUnderstandingPipelineTests {
     [InlineData("one", "two", 0.5D, "onetwo")]
     [InlineData("2019", "\u5E74\u5EA6", 1.6D, "2019\u5E74\u5EA6")]
     [InlineData("\uD840\uDC00", ",", 1.6D, "\uD840\uDC00,")]
+    [InlineData("\uD801\uDC00", "\uD801\uDC01", 1.6D, "\uD801\uDC00\uD801\uDC01")]
     public void NarrowWordGapSeparatesWords(string left, string right, double gap, string expected) {
         PdfTextSpan[] spans = { new PdfTextSpan(left, "F1", 12, 50, 700, 20), new PdfTextSpan(right, "F1", 12, 70 + gap, 700, 20) };
         Assert.Equal(expected, ReadSpans(spans));
@@ -90,6 +95,50 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Equal("1 2 3", Normalize(PdfDocument.Load(pdf).Read().Text));
         Assert.Equal("1 2 3", Normalize(PdfDocument.Load(pdf).Pages[0].ExtractText()));
         Assert.Equal("Title", PdfDocument.Load(ContentPdf("BT /F1 10 Tf 40 Tc 50 700 Td (Title) Tj ET")).Pages[0].ExtractText().Trim());
+    }
+
+    [Fact]
+    public void ACodeWithoutTextKeepsItsWidthBetweenSeparatedFigures() {
+        byte[] pdf = ContentPdf("BT /F1 10 Tf 40 Tc 50 700 Td (1A2) Tj ET",
+            "Helvetica /FirstChar 49 /LastChar 65 /Widths [" + string.Join(" ", Enumerable.Repeat(500, 17)) + "] /Encoding << /Type /Encoding /Differences [65 /.notdef]");
+        pdf = Encoding.ASCII.GetBytes(Encoding.ASCII.GetString(pdf).Replace("[65 /.notdef] >>", "[65 /.notdef] >> >>"));
+
+        PdfTextSpan last = PdfDocument.Load(pdf).Pages[0].GetTextSpans().Single(span => span.Text == "2");
+        Assert.Equal(140D, last.X, 3);
+    }
+
+    [Fact]
+    public void SupplementaryRightToLeftLettersCountAsTheEndsOfALine() {
+        // Adlam words around one Latin word, painted from left to right.
+        const string adlam = "\uD83A\uDD00\uD83A\uDD01";
+        PdfTextSpan[] spans = Enumerable.Range(0, 5).Select(index => new PdfTextSpan(index == 2 ? "abc" : adlam, "F1", 12, 50 + index * 16, 700, 12)).ToArray();
+        var direction = new PdfTextDirectionAnalysis.PaintedDirection();
+        foreach (PdfTextSpan span in spans) direction.Add(span);
+
+        Assert.Equal(PdfReadingDirection.RightToLeft, direction.Resolve(PdfReadingDirection.LeftToRight));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void BoldHeadingsOverSeparateEntriesMakeATableButOverWrappedTextDoNot(bool entries) {
+        string[] left = entries ? new[] { "Northern coastal region", "Southern mountain area", "Eastern border district", "Western island group", "Central lowland plain" }
+            : new[] { "The council met in spring", "and agreed that the road", "needs a second bridge for", "people who walk to school", "every day of the week" };
+        string[] right = entries ? new[] { "Fishing and shipbuilding", "Forestry and winter sport", "Trade and light industry", "Tourism and wine growing", "Farming and food making" }
+            : new[] { "Work on the bridge starts", "when the snow has melted", "and will take about three", "months if the weather is", "kind to the builders" };
+        var spans = new List<PdfTextSpan> {
+            new PdfTextSpan(entries ? "Region of the country" : "Decision of the council", "F2", 10, 50, 700, 120, baseFont: "Helvetica-Bold"),
+            new PdfTextSpan(entries ? "Main source of income" : "Plan for the building", "F2", 10, 230, 700, 120, baseFont: "Helvetica-Bold")
+        };
+        for (int row = 0; row < left.Length; row++) {
+            spans.Add(new PdfTextSpan(left[row], "F1", 10, 50, 686 - row * 14, 120));
+            spans.Add(new PdfTextSpan(right[row], "F1", 10, 230, 686 - row * 14, 120));
+        }
+
+        PdfLogicalPage page = Assert.Single(ReadPages(spans.ToArray()));
+
+        if (entries) Assert.Equal(6, Assert.Single(page.Tables).Rows.Count);
+        else Assert.Empty(page.Tables);
     }
 
     [Fact]
@@ -115,11 +164,13 @@ public partial class PdfUnderstandingPipelineTests {
     [InlineData(710, "Yearly results of all", 156, "the regions", "Yearly results of all the regions")]
     [InlineData(710.2, "Yearly results of all", 156, "the regions", "Yearly results of all the regions")]
     [InlineData(710, "Results for one yr", 151, "Regions", "Results for one yr")]
-    public void OnlyTextThatRunsOverAnUndrawnDividerStaysTogether(double rightY, string left, double rightX, string right, string expected) {
+    [InlineData(710, "Yearly results of all", 156, "Regions", "Yearly results of all", "0 1 -1 0")]
+    public void OnlyTextThatRunsOverAnUndrawnDividerStaysTogether(double rightY, string left, double rightX, string right, string expected,
+        string turn = "1 0 0 1") {
         // The heading row has no inner lines, but its second run starts past the divider of the rows below it.
         string rules = "50 640 m 350 640 l 50 670 m 350 670 l 50 700 m 350 700 l 50 730 m 350 730 l 50 640 m 50 730 l 350 640 m 350 730 l " +
             "150 640 m 150 700 l 250 640 m 250 700 l S\n";
-        string text = FormattableString.Invariant($"BT /F1 11 Tf 1 0 0 1 60 710 Tm ({left}) Tj 1 0 0 1 {rightX} {rightY} Tm ({right}) Tj ") +
+        string text = FormattableString.Invariant($"BT /F1 11 Tf {turn} 60 710 Tm ({left}) Tj {turn} {rightX} {rightY} Tm ({right}) Tj ") +
             "1 0 0 1 60 680 Tm (North) Tj 1 0 0 1 160 680 Tm (12) Tj 1 0 0 1 260 680 Tm (15) Tj " +
             "1 0 0 1 60 650 Tm (South) Tj 1 0 0 1 160 650 Tm (22) Tj 1 0 0 1 260 650 Tm (25) Tj ET";
 

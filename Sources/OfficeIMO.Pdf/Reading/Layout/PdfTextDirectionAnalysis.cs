@@ -79,8 +79,8 @@ internal static class PdfTextDirectionAnalysis {
         long leftToRight = 0, rightToLeft = 0;
         foreach (string text in texts) {
             OfficeTextDirection direction = OfficeTextElements.ResolveBaseDirection(text);
-            if (direction == OfficeTextDirection.RightToLeft) rightToLeft += text.Length;
-            else if (direction == OfficeTextDirection.LeftToRight) leftToRight += text.Length;
+            if (direction == OfficeTextDirection.RightToLeft) rightToLeft += PdfUnicodeScalarAnalysis.CountScalars(text);
+            else if (direction == OfficeTextDirection.LeftToRight) leftToRight += PdfUnicodeScalarAnalysis.CountScalars(text);
         }
         return rightToLeft > leftToRight ? PdfReadingDirection.RightToLeft : PdfReadingDirection.LeftToRight;
     }
@@ -204,10 +204,6 @@ internal static class PdfTextDirectionAnalysis {
                 : _rightToLeft == _leftToRight ? sourceDirection
                 : _rightToLeft > _leftToRight ? PdfReadingDirection.RightToLeft : PdfReadingDirection.LeftToRight;
 
-        // Letters before the Hebrew block all run from left to right.
-        private static OfficeTextDirection GetLetterDirection(char letter) =>
-            letter >= '\u0590' && OfficeTextElements.ContainsRightToLeft(letter.ToString()) ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
-
         private void FindEnds(PdfTextSpan span) {
             if (_isSeveralLines) return;
             _line ??= span;
@@ -217,16 +213,19 @@ internal static class PdfTextDirectionAnalysis {
             }
             string text = span.Text;
             int start = 0, end = text.Length - 1;
-            while (start < text.Length && !char.IsLetter(text[start])) start++;
+            while (start < text.Length && !char.IsLetter(text, start)) start += char.IsSurrogatePair(text, start) ? 2 : 1;
             if (start == text.Length) return;
-            while (!char.IsLetter(text[end])) end--;
-            OfficeTextDirection first = GetLetterDirection(text[start]), last = GetLetterDirection(text[end]);
+            if (IsPairEnd(text, end)) end--;
+            while (!char.IsLetter(text, end)) end -= IsPairEnd(text, end - 1) ? 2 : 1;
+            OfficeTextDirection first = GetLetterDirection(text, start), last = GetLetterDirection(text, end);
             // Mixed text that is already in logical order does not tell which of its ends is painted on the left.
             if (first != last && span.VisualGlyphLengths is null) { _isSeveralLines = true; return; }
             double right = span.X + Math.Max(0D, span.Advance);
             if (_leftmost == OfficeTextDirection.Auto || span.X < _left) { _leftmost = first; _left = span.X; }
             if (_rightmost == OfficeTextDirection.Auto || right > _right) { _rightmost = last; _right = right; }
         }
+
+        private static bool IsPairEnd(string text, int index) => index > 0 && char.IsSurrogatePair(text[index - 1], text[index]);
 
         private static bool Continues(PdfTextSpan previous, PdfTextSpan span, double gap) {
             double size = Math.Max(previous.FontSize, span.FontSize);
@@ -260,8 +259,7 @@ internal static class PdfTextDirectionAnalysis {
                 if (char.IsWhiteSpace(text[index])) word = OfficeTextDirection.Auto;
                 continue;
             }
-            OfficeTextDirection direction = OfficeUnicodeTextData.GetBidiClass(PdfUnicodeScalarAnalysis.ScalarAt(text, index))
-                is OfficeBidiClass.R or OfficeBidiClass.AL ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
+            OfficeTextDirection direction = GetLetterDirection(text, index);
             hasRightToLeft |= direction == OfficeTextDirection.RightToLeft;
             if (direction == word) continue;
             word = direction;
@@ -269,6 +267,10 @@ internal static class PdfTextDirectionAnalysis {
             else leftToRight++;
         }
     }
+
+    private static OfficeTextDirection GetLetterDirection(string text, int index) =>
+        OfficeUnicodeTextData.GetBidiClass(PdfUnicodeScalarAnalysis.ScalarAt(text, index)) is OfficeBidiClass.R or OfficeBidiClass.AL
+            ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
 
     private static OfficeTextDirection ToTextDirection(PdfReadingDirection direction) =>
         direction == PdfReadingDirection.RightToLeft ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;

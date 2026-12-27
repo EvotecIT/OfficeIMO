@@ -1285,8 +1285,11 @@ internal static partial class TextContentParser {
             if (remaining == 0) return false;
             try {
                 string text = decodeWithFontWithinLimit != null ? decodeWithFontWithinLimit(font, bytes, remaining) : decodeWithFont(font, bytes);
-                foreach (char character in text) if (!char.IsDigit(character) && !char.IsPunctuation(character)) return false;
-                return text.Length > 1;
+                int characters = 0;
+                for (int index = 0; index < text.Length; index += char.IsSurrogatePair(text, index) ? 2 : 1, characters++) {
+                    if (!char.IsDigit(text, index) && !char.IsPunctuation(text, index)) return false;
+                }
+                return characters > 1;
             } catch (PdfUnsupportedTextMappingException) {
                 return false;
             }
@@ -1305,8 +1308,12 @@ internal static partial class TextContentParser {
                     var code = new byte[length];
                     Buffer.BlockCopy(bytes, index, code, 0, length);
                     index += length;
+                    Matrix2D codeMatrix = textMatrix;
                     ShowCodes(code, paintOrder, forceCannotRestamp: true);
-                    textMatrix = Matrix2D.Multiply(textMatrix, Matrix2D.Translation(spacing * hScale, 0D));
+                    // A code without text paints nothing to read, but the text after it still starts behind its width.
+                    double width = unknownTextPosition is null && textMatrix.Equals(codeMatrix)
+                        ? GetGlyphWidth1000(code) / 1000D * size + (length == 1 && code[0] == 0x20 ? wordSpacing : 0D) : 0D;
+                    textMatrix = Matrix2D.Multiply(textMatrix, Matrix2D.Translation((width + spacing) * hScale, 0D));
                 }
             } finally {
                 charSpacing = spacing;

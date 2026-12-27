@@ -422,7 +422,10 @@ internal static partial class TableDetector {
         for (int row = 0; row < rowCount; row++) {
             rowRuns.Clear();
             for (int column = 0; column < columnCount; column++) {
-                foreach (PdfTextSpan run in cells[row * columnCount + column] ?? Enumerable.Empty<PdfTextSpan>()) rowRuns.Add((run, column, 0));
+                foreach (PdfTextSpan run in cells[row * columnCount + column] ?? Enumerable.Empty<PdfTextSpan>()) {
+                    // A turned run does not extend along the row.
+                    if (Math.Abs(run.RotationDegrees) <= 1D) rowRuns.Add((run, column, 0));
+                }
             }
             if (rowRuns.Count < 2) continue;
             context.ConsumeWork(rowRuns.Count);

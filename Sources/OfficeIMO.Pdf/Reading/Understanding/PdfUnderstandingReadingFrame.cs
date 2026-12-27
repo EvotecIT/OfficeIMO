@@ -56,7 +56,10 @@ internal sealed partial class PdfUnderstandingReadingFrame {
             double distance = Math.Abs(angle - quarter * 90D);
             if (Math.Min(distance, 360D - distance) <= 2D) {
                 weights[quarter] += weight;
-                if (quarter == 0 && value.Count(char.IsLetter) >= 20) uprightProse++;
+                if (quarter == 0) {
+                    PdfUnicodeScalarAnalysis.CountCharacters(value, out int letters, out _, out _);
+                    if (letters >= 20) uprightProse++;
+                }
             }
         }
         if (total == 0) return includeIdentity ? new PdfUnderstandingReadingFrame(context, 0) : null;

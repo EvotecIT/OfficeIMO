@@ -203,7 +203,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
     // characters with a gap between nearly all of them, needs more than that before a gap separates two words.
     private static double GetMinimumSpaceEm(PdfUnderstandingWord[] words, double angle) {
         if (words.Length < 2) return MaximumSpaceEm;
-        if (words.Count(static word => word.Text.Length > 1) * 2 >= words.Length) return 0.12D;
+        if (words.Count(static word => PdfUnicodeScalarAnalysis.CountScalars(word.Text) > 1) * 2 >= words.Length) return 0.12D;
         double radians = angle * Math.PI / 180D;
         var gaps = new double[words.Length - 1];
         for (int index = 0; index < gaps.Length; index++) {

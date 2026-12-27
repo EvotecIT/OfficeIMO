@@ -667,7 +667,7 @@ internal static partial class TextLayoutEngine {
 
     // A minus sign belongs to the figure that follows it, also when the producer placed the two a little apart.
     private static bool JoinsSignToFigure(string left, string right) =>
-        left.Length > 0 && left[left.Length - 1] == '-' && right.Length > 0 && char.IsDigit(right[0]);
+        left.Length > 0 && left[left.Length - 1] == '-' && right.Length > 0 && char.IsDigit(right, 0);
 
     private const double MaximumSpaceEm = 0.18D;
 
@@ -679,7 +679,7 @@ internal static partial class TextLayoutEngine {
     // characters with a gap between nearly all of them, needs more than that before a gap separates two words.
     private static double GetMinimumSpaceEm(IReadOnlyList<PdfTextSpan> spans, PdfTextBaselineCoordinates coordinates) {
         int longer = 0;
-        for (int index = 0; index < spans.Count; index++) if (spans[index].Text.Length > 1) longer++;
+        for (int index = 0; index < spans.Count; index++) if (PdfUnicodeScalarAnalysis.CountScalars(spans[index].Text) > 1) longer++;
         if (longer * 2 >= spans.Count) return 0.12D;
         var gaps = new double[spans.Count - 1];
         for (int index = 0; index < gaps.Length; index++) {

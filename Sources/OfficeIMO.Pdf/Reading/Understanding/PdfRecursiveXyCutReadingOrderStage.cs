@@ -311,19 +311,12 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
     private static bool IsMostlyProse(IReadOnlyList<RegionBox> boxes) {
         long prose = 0, total = 0;
         foreach (RegionBox box in boxes) {
-            int length = box.Region.Text.Length;
+            int length = PdfUnicodeScalarAnalysis.CountScalars(box.Region.Text);
             total += length;
             if (box.Region.Lines.Any(static line =>
-                    line.Words.Count >= 3 && line.Words.Count(static word => ContainsLetter(word.Text)) * 2 >= line.Words.Count)) prose += length;
+                    line.Words.Count >= 3 && line.Words.Count(static word => PdfUnicodeScalarAnalysis.ContainsLetter(word.Text)) * 2 >= line.Words.Count)) prose += length;
         }
         return prose * 10 >= total * 9;
-    }
-
-    private static bool ContainsLetter(string text) {
-        foreach (char character in text) {
-            if (char.IsLetter(character)) return true;
-        }
-        return false;
     }
 
     private static bool TryAppendSpanningEdgeRegion(

@@ -90,12 +90,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
     // Counts letters instead of words, because Chinese and Japanese text has no spaces.
     private static bool IsRunningText(PdfUnderstandingLine line) {
         if (line.XEnd - line.XStart < line.FontSize * 10D) return false;
-        int letters = 0, other = 0;
-        foreach (char character in line.Text) {
-            if (char.IsLetter(character)) letters++;
-            else if (!char.IsWhiteSpace(character)) other++;
-        }
-        return letters >= 10 && letters >= other * 2;
+        PdfUnicodeScalarAnalysis.CountCharacters(line.Text, out int letters, out int digits, out int other);
+        return letters >= 10 && letters >= (digits + other) * 2;
     }
 
     /// <summary>Splits lines that join the words of two text columns because their baselines meet.</summary>
@@ -138,10 +134,34 @@ internal static partial class PdfAdvancedUnderstandingStages {
         if (table.DetectionKind == "number-columns") return false;
         double middle = (top + bottom) / 2D;
         foreach (ColumnGutter gutter in gutters) {
-            if (gutter.Covers(middle) && left < gutter.Start - 1.5D && right > gutter.End + 1.5D) return true;
+            if (gutter.Covers(middle) && left < gutter.Start - 1.5D && right > gutter.End + 1.5D && !HasHeadedEntries(table, gutter, top)) return true;
         }
         if (table.Rows.Count == 2 && top - bottom < fontSize * 0.8D) return true;
         return table.Rows.Count <= 3 && lines.Count > table.Rows.Count * table.Columns.Count * 6 && lines.Count(IsRunningText) * 4 < lines.Count;
+    }
+
+    // Bold headings on both sides of the gutter, above entries that each start anew, make a table. The lines of a
+    // wrapped paragraph mostly continue in lower case.
+    private static bool HasHeadedEntries(PdfUnderstandingTableCandidate table, ColumnGutter gutter, double top) {
+        if (!table.Evidence.Any(static item => item.Code == "table-header-emphasis")) return false;
+        bool headsLeft = false, headsRight = false;
+        int entries = 0, continued = 0;
+        foreach (PdfUnderstandingLine line in table.SourceLines) {
+            if (line.BaselineY >= top - 2D) {
+                foreach (PdfUnderstandingWord word in line.Words) {
+                    if (word.XEnd <= gutter.Start + 1.5D) headsLeft = true;
+                    else if (word.XStart >= gutter.End - 1.5D) headsRight = true;
+                    else return false;
+                }
+            } else if (StartsAnew(line.Text)) entries++;
+            else continued++;
+        }
+        return headsLeft && headsRight && entries >= continued * 3;
+    }
+
+    private static bool StartsAnew(string text) {
+        string start = text.TrimStart();
+        return start.Length > 0 && (char.IsUpper(start, 0) || char.IsDigit(start, 0));
     }
 
     private static bool IsNearBaseline(double[] sorted, double baseline, double tolerance) {
@@ -222,11 +242,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 line.XEnd <= gutter.Start + 1.5D ? "l" : line.XStart >= gutter.End - 1.5D ? "r" : "-"));
 
         private static bool IsFigure(string text) {
-            int digits = 0, letters = 0;
-            foreach (char character in text) {
-                if (char.IsDigit(character)) digits++;
-                else if (char.IsLetter(character)) letters++;
-            }
+            PdfUnicodeScalarAnalysis.CountCharacters(text, out int letters, out int digits, out _);
             return digits > 0 && letters <= digits;
         }
 
