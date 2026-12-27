@@ -18,6 +18,10 @@ namespace OfficeIMO.Word.Pdf {
                     ? global::OfficeIMO.OfficeAlignment.Right : global::OfficeIMO.OfficeAlignment.Left;
             string? vertical = position.WAttr("tblpYSpec");
             bool relativeVertical = vertical != null && verticalAnchor != PdfCore.PdfTableAnchor.Flow;
+            // A table that follows the text has nothing to align with. Word stores the alignments as small negative distances
+            // and takes them as such: 4 twips above the text for the top, 8 for the center and so on.
+            int flowOffset = vertical switch { "top" => -4, "center" => -8, "bottom" => -12, "inside" => -16, "outside" => -20,
+                _ => position.WInt32("tblpY") ?? 0 };
             if (!relativeVertical) vertical = null;
             PdfCore.PdfTableVerticalAlignment verticalAlignment = vertical == "center"
                 ? PdfCore.PdfTableVerticalAlignment.Center : vertical == "bottom"
@@ -26,7 +30,7 @@ namespace OfficeIMO.Word.Pdf {
                         ? PdfCore.PdfTableVerticalAlignment.Outside : PdfCore.PdfTableVerticalAlignment.Top;
             return new PdfCore.PdfTablePosition(horizontalAnchor, verticalAnchor, alignment, verticalAlignment,
                 global::OfficeIMO.OfficeLength.Points(horizontal != null ? 0 : (position.WInt32("tblpX") ?? 0) / 20D),
-                global::OfficeIMO.OfficeLength.Points(vertical != null ? 0 : (position.WInt32("tblpY") ?? 0) / 20D),
+                global::OfficeIMO.OfficeLength.Points(vertical != null ? 0 : flowOffset / 20D),
                 global::OfficeIMO.OfficeLength.Points(Math.Max(0, (position.WInt32("leftFromText") ?? 0) / 20D)),
                 global::OfficeIMO.OfficeLength.Points(Math.Max(0, (position.WInt32("rightFromText") ?? 0) / 20D)),
                 global::OfficeIMO.OfficeLength.Points(Math.Max(0, (position.WInt32("topFromText") ?? 0) / 20D)),

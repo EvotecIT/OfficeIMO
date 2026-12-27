@@ -112,4 +112,19 @@ public sealed partial class WordPdfWordLayoutTests {
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(new[] { "Typed" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
+
+    // A table that follows the text has nothing to align with, so its alignment is a small distance and replaces tblpY.
+    [Theory]
+    [InlineData("top", -4)]
+    [InlineData("center", -8)]
+    [InlineData("bottom", -12)]
+    [InlineData("inside", -16)]
+    [InlineData("outside", -20)]
+    public void SaveAsPdf_AlignedTableInTheTextIsMovedByItsAlignment(string alignment, int twips) {
+        double CellTop(string position) {
+            using PdfPigDocument pdf = Render(Exact("ONE", 20D) + Table(100D, Row(Cell(100D, Exact("CELL", 20D))), $"<w:tblpPr w:vertAnchor=\"text\" w:horzAnchor=\"margin\" {position}/>") + Exact("TWO", 20D));
+            return Baseline(pdf, "CELL");
+        }
+        Assert.Equal(CellTop($"w:tblpY=\"{twips}\""), CellTop($"w:tblpY=\"400\" w:tblpYSpec=\"{alignment}\""), 0.01D);
+    }
 }
