@@ -111,20 +111,24 @@ internal static partial class PdfAdvancedUnderstandingStages {
 
     /// <summary>Splits lines that join the words of two text columns because their baselines meet.</summary>
     private static void SplitLinesAtGutters(PdfUnderstandingPageContext context, List<PdfUnderstandingLine> lines) {
-        List<ColumnGutter> gutters = FindColumnGutters(context, lines);
-        foreach (ColumnGutter gutter in gutters) {
-            for (int index = lines.Count - 1; index >= 0; index--) {
-                context.ConsumeWork();
-                PdfUnderstandingLine line = lines[index];
-                if (!gutter.Covers(line.BaselineY) || line.XStart >= gutter.Start || line.XEnd <= gutter.End ||
-                    Math.Abs(line.RotationDegrees) > 2D) continue;
-                context.ConsumeWork(line.Words.Count);
-                PdfUnderstandingWord[] left = line.Words.Where(word => word.XEnd <= gutter.Start + 1.5D).ToArray();
-                PdfUnderstandingWord[] right = line.Words.Where(word => word.XEnd > gutter.Start + 1.5D).ToArray();
-                if (left.Length == 0 || right.Length == 0 || right.Any(word => word.XStart < gutter.End - 1.5D)) continue;
-                context.ConsumeWork(lines.Count - index);
-                lines[index] = CreateLineSubset(context, line, left);
-                lines.Insert(index + 1, CreateLineSubset(context, line, right));
+        // A middle column shows its width only once its lines are apart from the next column, so look again after a split.
+        const int MaximumPasses = 4;
+        for (int pass = 0, count = -1; pass < MaximumPasses && count != lines.Count; pass++) {
+            count = lines.Count;
+            foreach (ColumnGutter gutter in FindColumnGutters(context, lines)) {
+                for (int index = lines.Count - 1; index >= 0; index--) {
+                    context.ConsumeWork();
+                    PdfUnderstandingLine line = lines[index];
+                    if (!gutter.Covers(line.BaselineY) || line.XStart >= gutter.Start || line.XEnd <= gutter.End ||
+                        Math.Abs(line.RotationDegrees) > 2D) continue;
+                    context.ConsumeWork(line.Words.Count);
+                    PdfUnderstandingWord[] left = line.Words.Where(word => word.XEnd <= gutter.Start + 1.5D).ToArray();
+                    PdfUnderstandingWord[] right = line.Words.Where(word => word.XEnd > gutter.Start + 1.5D).ToArray();
+                    if (left.Length == 0 || right.Length == 0 || right.Any(word => word.XStart < gutter.End - 1.5D)) continue;
+                    context.ConsumeWork(lines.Count - index);
+                    lines[index] = CreateLineSubset(context, line, left);
+                    lines.Insert(index + 1, CreateLineSubset(context, line, right));
+                }
             }
         }
     }
