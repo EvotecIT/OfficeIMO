@@ -1,7 +1,4 @@
-#if NET8_0_OR_GREATER
 using System.Buffers;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 
 namespace OfficeIMO.Core.Internal {
     internal static partial class OfficeDeflateStreamValidator {
@@ -44,7 +41,11 @@ namespace OfficeIMO.Core.Internal {
             int[] literalTable = tables.Literals, distanceTable = tables.Distances;
             int literalBits = tables.LiteralBits, literalMaximumBits = tables.LiteralMaximumBits, distanceBits = tables.DistanceBits;
             int literalMask = (1 << literalBits) - 1, distanceMask = (1 << distanceBits) - 1;
-            ref byte input = ref MemoryMarshal.GetArrayDataReference(window);
+#if NET8_0_OR_GREATER
+            ref byte input = ref System.Runtime.InteropServices.MemoryMarshal.GetArrayDataReference(window);
+#else
+            byte[] input = window;
+#endif
             long count = outputCount;
             bool ended = false;
             while (position <= end - 8) {
@@ -139,4 +140,3 @@ namespace OfficeIMO.Core.Internal {
         }
     }
 }
-#endif

@@ -294,8 +294,9 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode plot = ChartSpaceNode().Child(C, "chart").Child(C, "plotArea");
                 OfficeOpenXmlChartSecondaryAxis.QualifyLinearProjection(plot);
                 var bubble = ReadBubbleImageSettings(plot);
-                OfficeChartStyle? style = CreateImageExportStyle(data.Categories.Count, cells.HiddenSeries);
-                OfficeChartLayout? layout = CreateImageExportLayout(cells);
+                BubbleLabels? bubbleLabels = ReadBubbleLabels(plot, cells);
+                OfficeChartStyle? style = CreateImageExportStyle(data.Categories.Count, bubbleLabels);
+                OfficeChartLayout? layout = CreateImageExportLayout(cells, bubbleLabels);
                 IReadOnlyList<OfficeDiagnostic> diagnostics = CreateImageExportDiagnostics(cells).Concat(bubble.Diagnostics)
                     .Concat(scope.Approximations.Select(approximation => OfficeImageExportDiagnostics.Create(
                         OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartApproximation, approximation,

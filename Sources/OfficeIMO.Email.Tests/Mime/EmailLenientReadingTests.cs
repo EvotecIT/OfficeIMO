@@ -197,6 +197,8 @@ public sealed class EmailLenientReadingTests {
     [InlineData("Subject: One\r\n", "body\r\n", 60, "", true)]
     [InlineData("Subject: One\r\n", "body\r\n", 60, "\r\nlast", true)]
     [InlineData("Subject: One\r\n", "SGVsbG8", 60, "", true)]
+    // The headers take all 100 bytes, so the body starts right at the limit.
+    [InlineData("Subject: One\r\nX-Note: 1234567890123456789012345678901234567890123456789012345678901234567890123456\r\n", "body\r\n", 60, "", true)]
     // These lines are fields, also where the limit cuts one, so the headers are too long.
     [InlineData("Subject: One\r\n", "Note: a\r\n", 60, "", false)]
     [InlineData("Subject: One\r\n", "LongName", 60, ": a\r\n\r\nbody", false)]
@@ -239,6 +241,28 @@ public sealed class EmailLenientReadingTests {
         Assert.True(report.HasErrors);
         Assert.Equal("message/part[1]", Assert.Single(report.NativeDiagnostics, item => item.Code == "EMAIL_MIME_BASE64_INVALID").Location);
         Assert.Contains(report.NativeDiagnostics, item => item.Code == "EMAIL_MIME_BASE64_TRAILING_TEXT" && item.Location == "message/part[3]");
+    }
+
+    [Fact]
+    public void CancellationStopsTheSearchForTheEndOfALongLine() {
+        using var cancellation = new CancellationTokenSource();
+        byte[] headers = Encoding.ASCII.GetBytes("Subject: One\r\n");
+        int reads = 0;
+        // The line after the subject never ends, and the limit falls inside it.
+        int Read(byte[] buffer, int offset, int count) {
+            Assert.False(cancellation.IsCancellationRequested);
+            if (reads++ == 0) {
+                headers.CopyTo(buffer, offset);
+                return headers.Length;
+            }
+            for (int index = 0; index < count; index++) buffer[offset + index] = (byte)'a';
+            if (reads == 5) cancellation.Cancel();
+            return count;
+        }
+
+        Assert.Throws<OperationCanceledException>(() =>
+            MimeHeaderParser.CaptureBlock(Read, 100, cancellation.Token, out _, hasBody: true));
+        Assert.Equal(5, reads);
     }
 
     [Theory]

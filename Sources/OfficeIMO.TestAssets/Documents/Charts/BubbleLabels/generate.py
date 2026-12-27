@@ -158,6 +158,13 @@ add('Display units on the value axis', bubbles(series(0, labels(LINKED, cat=1, v
 add('Dates as X', bubbles(series(0, labels(LINKED, cat=1), numbers([45352, 45354, 45356, 45358], 'm/d/yyyy'))))
 add('Scatter with X and Y, 0.000 not linked', scatter(labels(code('0.000'), cat=1, val=1)))
 add('Scatter with X and Y, linked', scatter(labels(LINKED, cat=1, val=1)))
+# Labels that turn all their parts off
+OWN = '<c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US"/><a:t>Own text</a:t></a:r>%s</a:p></c:rich></c:tx>'
+FIELD = '<a:fld id="{F0E1D2C3-B4A5-4697-8899-AABBCCDDEEFF}" type="YVALUE"><a:rPr lang="en-US"/><a:t>[Y]</a:t></a:fld>'
+add('Text without shown parts', bubbles(series(0, labels(LINKED, points=point(1, OWN % ''), val=1))))
+add('Text and field without shown parts', bubbles(series(0, labels(LINKED, points=point(1, OWN % FIELD), val=1))))
+add('Text with legend key only', bubbles(series(0, labels(LINKED, points=point(1, OWN % '', key=1), val=1))))
+add('Text of the only label', bubbles(series(0, labels(points=point(1, OWN % '')))))
 
 g.build_presentation(HERE / 'bubble-labels.pptx')
 print(len(g.SLIDES))

@@ -26,8 +26,12 @@ public sealed class ContentLineComponent {
         string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Returns the first direct property matching <paramref name="name"/>.</summary>
-    public ContentLineProperty? GetFirstProperty(string name) => _properties.FirstOrDefault(property =>
-        string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase));
+    public ContentLineProperty? GetFirstProperty(string name) {
+        foreach (ContentLineProperty property in _properties) {
+            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase)) return property;
+        }
+        return null;
+    }
 
     /// <summary>Adds a property and returns it for further configuration.</summary>
     public ContentLineProperty AddProperty(string name, string value = "") {

@@ -510,9 +510,6 @@ namespace OfficeIMO.PowerPoint {
             IReadOnlyList<uint> seriesSourceIndexes, OfficeOpenXmlChartSourceFormats.CellReader? visibleFormats) {
             string? ReadAxisNumberFormat(OfficeXmlNode axis) =>
                 forDataUpdate ? null : OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(axis, cells: visibleFormats);
-            int[]? labeledSeries = null;
-            Dictionary<int, IReadOnlyCollection<int>>? labeledPoints = null, hiddenLabelPoints = null;
-            radialLabels?.ResolveSelection(seriesSourceIndexes, out labeledSeries, out labeledPoints, out hiddenLabelPoints);
             OfficeXmlNode legend = chart.Child(CNs, "legend");
             OfficeChartLegendPosition position = ReadLegendPosition(legend.ChildVal(CNs, "legendPos"));
             bool overlay = IsOn(legend.Child(CNs, "overlay"));
@@ -641,24 +638,14 @@ namespace OfficeIMO.PowerPoint {
             var axisTitleText = ReadText(() => OfficeOpenXmlChartTextReader.ReadUniformNativeText(chart,
                 logicalAxes.Select(axis => axis.Child(CNs, "title")).Where(title => title.Exists),
                 OwnerColorScheme, allowMultiline: true), "axis title");
-            return new OfficeChartLayout() {
+            var layout = new OfficeChartLayout() {
                 LegendFontSize = OfficeChartValues.Points(legendText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 LegendFontFamily = legendText.Family,
                 AxisLabelFontSize = OfficeChartValues.Points(axisText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 AxisTextFontFamily = axisText.Family,
                 ShowLegend = legend.Exists,
                 LegendPosition = position,
-                ShowDataLabels = radialLabels?.Visible == true,
-                ShowDataLabelValues = radialLabels?.Values == true,
-                ShowDataLabelPercentages = radialLabels?.Percentages == true,
-                ShowDataLabelCategoryNames = radialLabels?.Categories == true,
-                ShowDataLabelSeriesNames = radialLabels?.SeriesNames == true,
-                ShowDataLabelBubbleSizes = radialLabels?.Sizes == true,
-                DataLabelSeparator = radialLabels?.Separator,
-                DataLabelFontSize = OfficeChartValues.Points(radialLabels?.FontSize) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
-                DataLabelFontFamily = radialLabels?.FontFamily,
-                DataLabelPosition = radialLabels?.Position ?? OfficeChartDataLabelPosition.BestFit,
-                DataLabelNumberFormat = radialLabels?.NumberFormat,
+                DataLabelFontSize = OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 CategoryAxisTitle = horizontalAxisTitle,
                 ValueAxisTitle = verticalAxisTitle,
                 HorizontalAxisNumberFormat = horizontalAxisNumberFormat,
@@ -674,7 +661,6 @@ namespace OfficeIMO.PowerPoint {
                 OverlayTitle = overlayTitle,
                 LegendFontStyle = legendText.Style,
                 AxisTextFontStyle = axisText.Style,
-                DataLabelFontStyle = radialLabels?.FontStyle,
                 AxisTitleFontSize = OfficeChartValues.Points(axisTitleText.Size),
                 AxisTitleFontFamily = axisTitleText.Family ?? axisTitleFont,
                 AxisTitleFontStyle = axisTitleText.Style,
@@ -694,14 +680,11 @@ namespace OfficeIMO.PowerPoint {
                     OfficeOpenXmlChartCategoryDetails.ReadNumberFormat(logicalCategoryAxis, visibleFormats),
                 CategoryAxisOrientationSpecified = categoryAxisIsCategorical &&
                     logicalCategoryAxis.Child(CNs, "scaling").Child(CNs, "orientation").Exists,
-                DataLabelSeriesIndexes = labeledSeries,
-                DataLabelPointIndexes = labeledPoints,
-                HiddenDataLabelPointIndexes = hiddenLabelPoints,
                 OverlayLegend = overlay,
                 SecondaryValueAxis = forDataUpdate ? null :
-                    OfficeOpenXmlChartSecondaryAxis.Read(plotArea, visibleFormats),
-                ShowDataLabelLeaderLines = radialLabels?.LeaderLines == true
-            }
+                    OfficeOpenXmlChartSecondaryAxis.Read(plotArea, visibleFormats)
+            };
+            return (radialLabels?.ApplyTo(layout, seriesSourceIndexes) ?? layout with { ShowDataLabelLeaderLines = false })
                 .WithCategoryGeometry(plotArea, OwnerColorScheme, visibleFormats)
                 .WithPlotSemantics(chart);
         }

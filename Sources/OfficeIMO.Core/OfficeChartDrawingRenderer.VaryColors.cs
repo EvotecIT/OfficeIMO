@@ -36,16 +36,18 @@ public static partial class OfficeChartDrawingRenderer {
 
     // One legend entry per category, painted like that category's point.
     private static IReadOnlyList<OfficeSeries>? GetPointColoredLegendSeries(OfficeChartSnapshot snapshot) {
-        OfficeSeries? series = GetPointColoredSeries(snapshot);
+        bool listed = !snapshot.Layout.VaryColorsByPoint && snapshot.Layout.ListsPointsInLegend && snapshot.Data.Series.Count == 1;
+        OfficeSeries? series = listed ? snapshot.Data.Series[0] : GetPointColoredSeries(snapshot);
         if (series == null) return null;
         var entries = new List<OfficeSeries>(snapshot.Data.Categories.Count);
         IReadOnlyCollection<int>? hidden = snapshot.Layout.HiddenCategoryLegendIndexes;
         for (int i = 0; i < snapshot.Data.Categories.Count && i < series.Values.Count; i++) {
             if (hidden?.Contains(i) == true) continue;
             OfficeColor color = GetPointStyle(series, i)?.FillColor ??
-                GetPointColor(series.PointColors, i, KeepsBubbleFill(snapshot, series) ? series.Color!.Value : GetSeriesColor(snapshot.Style, i));
+                GetPointColor(series.PointColors, i, listed ? series.Color ?? GetSeriesColor(snapshot.Style, 0) : KeepsBubbleFill(snapshot, series) ? series.Color!.Value : GetSeriesColor(snapshot.Style, i));
             entries.Add(new OfficeSeries(snapshot.Data.Categories[i], new[] { 0D }) {
                 Color = color,
+                SeriesStyle = listed ? GetPointStyle(series, i) : null,
                 ShowMarkers = series.ShowMarkers,
                 ShowInLegend = true,
                 ConnectLine = series.ConnectLine,

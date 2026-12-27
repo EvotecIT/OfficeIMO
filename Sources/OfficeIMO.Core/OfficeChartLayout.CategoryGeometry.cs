@@ -10,8 +10,17 @@ public sealed partial record OfficeChartLayout {
     /// <summary>Native plot details without a public setting; null for charts that were not read from a file.</summary>
     internal OfficeChartPlotDetails? PlotDetails { get; init; }
 
+    /// <summary>Whether the legend lists the points of the only series, each with its own look.</summary>
+    internal bool ListsPointsInLegend { get; init; }
+
     /// <summary>Whether the data labels of a bubble chart contain the bubble sizes.</summary>
     internal bool ShowDataLabelBubbleSizes { get; init; }
+
+    /// <summary>Whether the data labels of a bubble chart contain the legend key.</summary>
+    internal bool ShowDataLabelLegendKeys { get; init; }
+
+    /// <summary>The labels of a bubble chart that differ from the settings of this layout, by series and point. A null point stands for the series.</summary>
+    internal IReadOnlyDictionary<(int Series, int? Point), OfficeChartLabelSettings>? DataLabelOverrides { get; init; }
 
     /// <summary>The gap between bar clusters as a percentage of one bar's width, from 0 to 500. New charts use the shared theme; imported Office charts without a value use 150.</summary>
     public int BarGapWidthPercent {
