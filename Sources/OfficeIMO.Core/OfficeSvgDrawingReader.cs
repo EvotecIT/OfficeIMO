@@ -1009,21 +1009,20 @@ public static partial class OfficeSvgDrawingReader {
             (x, y) = (viewportWidth / 2D, viewportHeight / 2D);
         }
         parsed = OfficeTransform.Translate(-x, -y).Then(parsed).Then(OfficeTransform.Translate(x, y));
-        if (viewWidth != viewportWidth || viewHeight != viewportHeight) {
-            if (!TryParsePreserveAspectRatio(root.Attribute("preserveAspectRatio")?.Value, out SvgAspectAlignment alignment, out bool slice)) {
-                (alignment, slice) = (SvgAspectAlignment.XMidYMid, false);
-            }
-            OfficeTransform fit = ResolveViewportTransform(viewWidth, viewHeight, viewportWidth, viewportHeight, alignment, slice);
-            if (!fit.TryInvert(out OfficeTransform unfit)) {
-                unsupported++;
-                return inherited;
-            }
-            parsed = fit.Then(parsed).Then(unfit);
-        }
-        OfficeTransform combined = inherited.Then(parsed);
-        if (IsSupportedSvgTransform(combined)) return combined;
+        // The limits apply to pixels of the viewport, because units of the view box can be far smaller.
+        OfficeTransform fit = ResolveRootFit(root, viewWidth, viewHeight, viewportWidth, viewportHeight);
+        if (IsSupportedSvgTransform(parsed) && fit.TryInvert(out OfficeTransform unfit)) return inherited.Then(fit).Then(parsed).Then(unfit);
         unsupported++;
         return inherited;
+    }
+
+    /// <summary>Fits the view box of the outermost element into its viewport, with the space beside it that its alignment leaves.</summary>
+    private static OfficeTransform ResolveRootFit(XElement root, double viewWidth, double viewHeight, double viewportWidth, double viewportHeight) {
+        if (viewWidth == viewportWidth && viewHeight == viewportHeight) return OfficeTransform.Identity;
+        if (!TryParsePreserveAspectRatio(root.Attribute("preserveAspectRatio")?.Value, out SvgAspectAlignment alignment, out bool slice)) {
+            (alignment, slice) = (SvgAspectAlignment.XMidYMid, false);
+        }
+        return ResolveViewportTransform(viewWidth, viewHeight, viewportWidth, viewportHeight, alignment, slice);
     }
 
     private static OfficeTransform ResolveTransform(

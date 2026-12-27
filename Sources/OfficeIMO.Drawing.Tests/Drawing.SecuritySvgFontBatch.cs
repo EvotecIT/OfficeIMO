@@ -700,6 +700,31 @@ public partial class DrawingTests {
     }
 
     [Fact]
+    public void FilterPicturesChargeTheirContentToTheSharedFilterWork() {
+        // The content of one step is cheap, so only the sum over all filters can run out.
+        string Svg(int count) => "<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128'><defs><g id='g'>" +
+            string.Concat(Enumerable.Repeat("<path d='M0 0L128 128L0 128L128 0Z'/>", 20)) + "</g><filter id='f' x='0' y='0' width='1' height='1'><feImage href='#g'/></filter></defs>" +
+            string.Concat(Enumerable.Repeat("<rect width='128' height='128' filter='url(#f)'/>", count)) + "</svg>";
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Svg(1)), null, out _, out int one));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Svg(150)), null, out _, out int many));
+
+        Assert.Equal(0, one);
+        Assert.True(many > 0);
+    }
+
+    [Theory]
+    [InlineData(128, 0)]
+    [InlineData(129, 1)]
+    public void MergesBeyondTheLimitAreReported(int inputs, int expected) {
+        string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><filter id='f'><feMerge>" +
+            string.Concat(Enumerable.Repeat("<feMergeNode in='SourceAlpha'/>", inputs)) + "</feMerge></filter><rect width='8' height='8' filter='url(#f)'/></svg>";
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out _, out int unsupported));
+        Assert.Equal(expected, unsupported);
+    }
+
+    [Fact]
     public void MarkerScenesChargeExpandedViewBoxPixelsAcrossPlacements() {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs>" +
             "<marker id='m' markerWidth='1' markerHeight='1' viewBox='0 0 4000 4000'>" +

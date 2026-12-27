@@ -76,6 +76,8 @@ public static partial class OfficeSvgDrawingReader {
                     .Then(OfficeTransform.Translate(bounds.Left, bounds.Top)).Then(transform)
                 : transform;
             double originX = objectContent ? 0D : viewX, originY = objectContent ? 0D : viewY;
+            // Inside a pattern the drawing has the size of the tile, which percentages do not refer to.
+            references.UseContentViewport(mask, references.PatternViewport);
             AddChildren(mask, maskContent, maskStyle, paintServers, references, units, originX, originY,
                 maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
                 ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
@@ -98,7 +100,8 @@ public static partial class OfficeSvgDrawingReader {
     /// Writes percentages of a view box as lengths, so they scale with the lengths around them. This is needed before a view
     /// box beyond the limits is scaled down and for the content of patterns.
     /// </summary>
-    private static void ResolveSvgViewPercentages(XElement parent, double width, double height, int depth) {
+    private static void ResolveSvgViewPercentages(XElement parent, double width, double height, int depth,
+        List<(XElement Element, string Name, string? Value)>? authored = null) {
         // Deeper elements are not drawn either.
         if (depth > MaximumSvgNestingDepth || !HasStackForSvgLevel()) return;
         foreach (XElement element in parent.Elements()) {
@@ -116,15 +119,23 @@ public static partial class OfficeSvgDrawingReader {
                     double basis = length is "r" or "fr" ? NormalizedSvgDiagonal(width, height)
                         : length is "y" or "height" or "cy" or "ry" or "fy" or "y1" or "y2" or "dy" ? height : width;
                     if (element.Attribute(length) is { } attribute && attribute.Value.IndexOf('%') >= 0
-                        && TryViewportLength(attribute.Value, basis, out double value, out bool percentage) && percentage)
+                        && TryViewportLength(attribute.Value, basis, out double value, out bool percentage) && percentage) {
+                        authored?.Add((element, length, attribute.Value));
                         attribute.Value = value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+                    }
                 }
                 // A viewport without a size fills the one around it.
-                if (viewport && element.Attribute("width") == null) element.SetAttributeValue("width", width.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
-                if (viewport && element.Attribute("height") == null) element.SetAttributeValue("height", height.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                if (viewport && element.Attribute("width") == null) {
+                    authored?.Add((element, "width", null));
+                    element.SetAttributeValue("width", width.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                }
+                if (viewport && element.Attribute("height") == null) {
+                    authored?.Add((element, "height", null));
+                    element.SetAttributeValue("height", height.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                }
             }
             // The content of these has a viewport of its own.
-            if (!viewport && name is not "marker" && (name != "pattern" || element.Attribute("viewBox") == null)) ResolveSvgViewPercentages(element, width, height, depth + 1);
+            if (!viewport && name is not "marker" && (name != "pattern" || element.Attribute("viewBox") == null)) ResolveSvgViewPercentages(element, width, height, depth + 1, authored);
         }
     }
 

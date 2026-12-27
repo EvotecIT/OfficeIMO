@@ -318,6 +318,15 @@ public sealed class SvgContentSafetyAdversarialTests {
         Assert.DoesNotContain(report.Findings, item => item.Kind == OfficeContentConcealmentKind.OffCanvas);
     }
 
+    [Theory]
+    [InlineData("width='200' height='100' viewBox='100 0 100 100'", "<text x='210' y='50' font-size='12'>beside the box</text>")]
+    [InlineData("width='100' height='100' viewBox='0 0 10000000 10000000' transform='translate(20 0)'", "<text x='-1500000' y='5000000' font-size='1000000'>beside the box</text>")]
+    public void TextInTheVisibleSpaceBesideTheViewBoxIsNotOffCanvas(string attributes, string text) {
+        byte[] svg = Encoding.UTF8.GetBytes($"<svg xmlns='http://www.w3.org/2000/svg' {attributes}>{text}</svg>");
+
+        Assert.DoesNotContain(OfficeSvgDrawingReader.InspectContentSafety(svg).Findings, item => item.Kind == OfficeContentConcealmentKind.OffCanvas);
+    }
+
     [Fact]
     public void TextSpreadOverItsLengthIsStillInspected() {
         // Only the measured letters show that the transform makes this text too small to read.

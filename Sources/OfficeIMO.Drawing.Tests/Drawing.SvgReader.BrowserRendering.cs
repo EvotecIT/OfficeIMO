@@ -51,6 +51,11 @@ public sealed class DrawingSvgBrowserRenderingTests {
     [InlineData("<path d='M0 10H1' stroke='red' pathLength='1e300' stroke-dasharray='1e-100 1e-100'/><rect width='40' height='20' fill='red'/>", Red, Red)]
     [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='width:20px;height:20px;background:red!important;background:blue'></div></foreignObject>", Red, None)]
     [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='font:4.5px/ 2 Arial'><span style='visibility:hidden'>A</span><div style='height:2px;background:red'></div></div></foreignObject>", Red, Red)]
+    [InlineData("<rect width='10' height='20' fill='red' style='transform:translateX(12.5px) scaleX(2)'/>", None, Red)]
+    [InlineData("<pattern id='b' patternUnits='userSpaceOnUse' width='20' height='20'><rect width='50%' height='100%' fill='red'/></pattern><pattern id='p' href='#b' viewBox='0 0 40 40'/><pattern id='q' href='#b' viewBox='0 0 20 20'/><rect width='20' height='20' fill='url(#p)'/><rect x='20' width='20' height='20' fill='url(#q)'/>", Red, None)]
+    [InlineData("<g font-size='5'><foreignObject width='40' height='20' style='font-size:2em'><div xmlns='http://www.w3.org/1999/xhtml' style='width:2em;height:20px;background:red'></div></foreignObject></g>", Red, None)]
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='line-height:60px;font:6px Arial'><span style='visibility:hidden'>A</span><div style='height:12px;background:red'></div></div></foreignObject>", Red, Red)]
+    [InlineData("<filter id='f' filterUnits='userSpaceOnUse' x='0' y='0' width='20' height='20'><feFlood flood-color='red' x='0' y='-40' width='20' height='80'/><feOffset/></filter><rect width='20' height='20' transform='rotate(90 10 10)' filter='url(#f)'/>", Red, None)]
     public void DrawsWhatABrowserShows(string content, string left, string right) {
         OfficeRasterImage image = Render(content);
 
@@ -183,6 +188,7 @@ public sealed class DrawingSvgBrowserRenderingTests {
     [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='background:linear-gradient(red,blue)'>A</div></foreignObject>", false)]
     [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='opacity:.5'>A</div></foreignObject>", false)]
     [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='letter-spacing:4px'>A</div></foreignObject>", false)]
+    [InlineData("<rect width='20' height='20' style='transform:translateZ(5px)'/>", false)]
     [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml'><span style='border:1px solid red'>A</span></div></foreignObject>", false)]
     [InlineData("<image width='5' height='5' href='https://example.com/a.png'/>", false)]
     [InlineData("<style>rect:nth-child(2n){fill:red}</style><rect width='5' height='5'/>", false)]

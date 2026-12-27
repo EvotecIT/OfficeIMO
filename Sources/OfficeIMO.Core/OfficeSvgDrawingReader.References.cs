@@ -351,8 +351,23 @@ public static partial class OfficeSvgDrawingReader {
         /// <summary>The patterns whose tiles are being drawn.</summary>
         internal HashSet<XElement> ActivePatterns { get; } = new HashSet<XElement>();
 
-        /// <summary>Patterns whose content has lengths instead of percentages.</summary>
-        internal HashSet<XElement> ResolvedPatterns { get; } = new HashSet<XElement>();
+        private readonly Dictionary<XElement, ((double Width, double Height) Viewport, List<(XElement Element, string Name, string? Value)> Authored)> _contentViewports = new();
+
+        /// <summary>
+        /// Writes the percentages inside a shared definition as lengths of the viewport that is drawn now. Another viewport starts
+        /// from the authored values again, and none leaves them as they are.
+        /// </summary>
+        internal void UseContentViewport(XElement content, (double Width, double Height)? viewport) {
+            if (_contentViewports.TryGetValue(content, out var used)) {
+                if (viewport.HasValue && used.Viewport == viewport.Value) return;
+                foreach ((XElement element, string name, string? value) in used.Authored) element.SetAttributeValue(name, value);
+                _contentViewports.Remove(content);
+            }
+            if (viewport is not { } size) return;
+            var authored = new List<(XElement Element, string Name, string? Value)>();
+            ResolveSvgViewPercentages(content, size.Width, size.Height, 0, authored);
+            _contentViewports.Add(content, (size, authored));
+        }
 
         /// <summary>The size that percentages inside the pattern being drawn refer to, if there is one.</summary>
         internal (double Width, double Height)? PatternViewport { get; set; }

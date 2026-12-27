@@ -181,6 +181,8 @@ public static partial class OfficeSvgDrawingReader {
         internal SvgHtmlBox CreateRoot(XElement foreignObject, SvgPaintContext paint, double width) {
             var style = new SvgHtmlStyle { Paint = paint };
             var declarations = ReadDeclarations(foreignObject);
+            // The paint already has the size, and a relative one must not count twice.
+            declarations.Remove("font-size");
             ApplyTextStyle(declarations, ref style);
             var box = new SvgHtmlBox { Fill = true };
             FillBlock(box, foreignObject, style, width, 0);

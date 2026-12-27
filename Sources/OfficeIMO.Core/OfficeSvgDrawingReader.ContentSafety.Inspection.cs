@@ -573,16 +573,23 @@ public static partial class OfficeSvgDrawingReader {
                     "Resolved SVG transforms and viewport scaling reduce the effective font size to " +
                     effectiveFontSizePoints.ToString("0.###", CultureInfo.InvariantCulture) + " points.");
             }
-            if (CanUseSvgStructuralOffCanvasBounds(candidate.ComputedElement) &&
-                // The bounds of runs start at the corner of the view box.
-                (candidate.Right <= 0D || candidate.Bottom <= 0D ||
-                candidate.Left >= document.ViewWidth || candidate.Top >= document.ViewHeight)) {
+            if (CanUseSvgStructuralOffCanvasBounds(candidate.ComputedElement) && IsOutsideSvgViewport(candidate, document)) {
                 return new SvgContentSafetyConcealment(
                     OfficeContentConcealmentKind.OffCanvas,
-                    "Resolved SVG text bounds fall completely outside the ordinary view box.");
+                    "Resolved SVG text bounds fall completely outside the ordinary viewport.");
             }
         }
         return null;
+    }
+
+    /// <summary>The bounds of a candidate in the viewport, including the space beside the view box that is visible too.</summary>
+    private static (double Left, double Top, double Right, double Bottom) FitSvgCandidateBounds(SvgContentSafetyCandidate candidate, SvgContentSafetyDocument document) =>
+        ResolveRootFit(document.Root, document.ViewWidth, document.ViewHeight, document.ViewportWidth, document.ViewportHeight)
+            .TransformRectangleBounds(candidate.Left, candidate.Top, candidate.Right - candidate.Left, candidate.Bottom - candidate.Top);
+
+    private static bool IsOutsideSvgViewport(SvgContentSafetyCandidate candidate, SvgContentSafetyDocument document) {
+        var (left, top, right, bottom) = FitSvgCandidateBounds(candidate, document);
+        return right <= 0D || bottom <= 0D || left >= document.ViewportWidth || top >= document.ViewportHeight;
     }
 
     private static double ResolveSvgContentSafetyRootViewportScale(SvgContentSafetyDocument document) {
@@ -947,12 +954,13 @@ public static partial class OfficeSvgDrawingReader {
         SvgContentSafetyDocument document,
         OfficeRasterImage background) {
         if (!candidate.HasBounds) return false;
-        double scaleX = background.Width / document.ViewWidth;
-        double scaleY = background.Height / document.ViewHeight;
-        int left = Math.Max(0, (int)Math.Floor(candidate.Left * scaleX));
-        int top = Math.Max(0, (int)Math.Floor(candidate.Top * scaleY));
-        int right = Math.Min(background.Width, (int)Math.Ceiling(candidate.Right * scaleX));
-        int bottom = Math.Min(background.Height, (int)Math.Ceiling(candidate.Bottom * scaleY));
+        var bounds = FitSvgCandidateBounds(candidate, document);
+        double scaleX = background.Width / document.ViewportWidth;
+        double scaleY = background.Height / document.ViewportHeight;
+        int left = Math.Max(0, (int)Math.Floor(bounds.Left * scaleX));
+        int top = Math.Max(0, (int)Math.Floor(bounds.Top * scaleY));
+        int right = Math.Min(background.Width, (int)Math.Ceiling(bounds.Right * scaleX));
+        int bottom = Math.Min(background.Height, (int)Math.Ceiling(bounds.Bottom * scaleY));
         if (left >= right || top >= bottom) return false;
         for (int y = top; y < bottom; y++) {
             for (int x = left; x < right; x++) {
@@ -975,12 +983,13 @@ public static partial class OfficeSvgDrawingReader {
         double paintOpacity = style.Fill.HasValue ? style.FillOpacity * style.Opacity : style.StrokeOpacity * style.Opacity;
         byte alpha = (byte)Math.Max(0D, Math.Min(255D, Math.Round(paint.Value.A * paintOpacity)));
         OfficeColor authored = OfficeColor.FromRgba(paint.Value.R, paint.Value.G, paint.Value.B, alpha);
-        double scaleX = background.Width / document.ViewWidth;
-        double scaleY = background.Height / document.ViewHeight;
-        int left = Math.Max(0, (int)Math.Floor(candidate.Left * scaleX));
-        int top = Math.Max(0, (int)Math.Floor(candidate.Top * scaleY));
-        int right = Math.Min(background.Width, (int)Math.Ceiling(candidate.Right * scaleX));
-        int bottom = Math.Min(background.Height, (int)Math.Ceiling(candidate.Bottom * scaleY));
+        var bounds = FitSvgCandidateBounds(candidate, document);
+        double scaleX = background.Width / document.ViewportWidth;
+        double scaleY = background.Height / document.ViewportHeight;
+        int left = Math.Max(0, (int)Math.Floor(bounds.Left * scaleX));
+        int top = Math.Max(0, (int)Math.Floor(bounds.Top * scaleY));
+        int right = Math.Min(background.Width, (int)Math.Ceiling(bounds.Right * scaleX));
+        int bottom = Math.Min(background.Height, (int)Math.Ceiling(bounds.Bottom * scaleY));
         if (left >= right || top >= bottom) return false;
         bool sampled = false;
         int stepX = Math.Max(1, (right - left) / 32);

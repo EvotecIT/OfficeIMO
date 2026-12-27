@@ -74,7 +74,14 @@ public static partial class OfficeSvgDrawingReader {
             } else {
                 OfficeTransform placement = OfficeTransform.Scale(grid.Scale / grid.ScaleX, grid.Scale / grid.ScaleY)
                     .Then(OfficeTransform.Translate(grid.Left / grid.ScaleX, grid.Top / grid.ScaleY)).Then(transform);
-                filtered.AddEffectDrawing(tile, placement);
+                // The grid is larger than the region where a blur or an offset needs the paint around it.
+                double clipLeft = Math.Max(0D, grid.Region.Left / grid.Scale), clipTop = Math.Max(0D, grid.Region.Top / grid.Scale);
+                double clipWidth = Math.Min(width, grid.Region.Right / grid.Scale) - clipLeft, clipHeight = Math.Min(height, grid.Region.Bottom / grid.Scale) - clipTop;
+                var clipped = new OfficeDrawing(width, height);
+                if (clipWidth > 0D && clipHeight > 0D) {
+                    clipped.AddClippedDrawingForRendering(tile, clipLeft, clipTop, OfficeClipPath.Rectangle(clipWidth, clipHeight), -clipLeft, -clipTop);
+                }
+                filtered.AddEffectDrawing(clipped, placement);
                 if (hasGeometry) ((OfficeDrawingEffectGroup)filtered.Elements[0]).UnfilteredGeometryBounds = (
                     (box.Left * grid.ScaleX - grid.Left) / grid.Scale, (box.Top * grid.ScaleY - grid.Top) / grid.Scale,
                     (box.Right * grid.ScaleX - grid.Left) / grid.Scale, (box.Bottom * grid.ScaleY - grid.Top) / grid.Scale);
@@ -127,7 +134,12 @@ public static partial class OfficeSvgDrawingReader {
                 grid.Width = (int)width;
                 grid.Height = (int)height;
                 double work = pixels * 4D + EstimateSvgFilterSourceWork(source, pixels, references.CancellationToken);
-                foreach (SvgFilterNode node in graph.Nodes.Where((_, index) => plan.LastUse[index] >= 0)) work += pixels * EstimateFilterNodeWork(node, graph, grid, box);
+                foreach (SvgFilterNode node in graph.Nodes.Where((_, index) => plan.LastUse[index] >= 0)) {
+                    work += pixels * EstimateFilterNodeWork(node, graph, grid, box);
+                    // Every step with a picture draws it again.
+                    if (node.Content != null) work += EstimateSvgFilterSourceWork(node.Content, pixels, references.CancellationToken);
+                    if (node.Image != null) work += EstimateSvgFilterSourceWork(node.Image, pixels, references.CancellationToken);
+                }
                 // RGBA float results cost four ordinary surfaces each. Include source/alpha,
                 // separable temporary, final RGBA, encoder and retained PNG copies before allocating.
                 int surfaces = plan.LiveResults * 4 + 24;

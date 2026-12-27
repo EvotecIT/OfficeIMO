@@ -56,8 +56,14 @@ internal static class OfficeSvgTransformParser {
     }
 
     private static bool HasValidUnits(string name, IReadOnlyList<double> values, IReadOnlyList<Unit> units, bool css) {
+        // Only the property has these names. Other unknown functions are not a matter of units.
+        if (name is "translateX" or "translateY" or "scaleX" or "scaleY") {
+            if (!css) return false;
+        } else if (name is not ("matrix" or "translate" or "scale" or "rotate" or "skewX" or "skewY")) {
+            return true;
+        }
         Unit expected = !css ? Unit.None : name switch {
-            "translate" => Unit.Length,
+            "translate" or "translateX" or "translateY" => Unit.Length,
             "rotate" or "skewX" or "skewY" => Unit.Angle,
             _ => Unit.None
         };
@@ -78,6 +84,14 @@ internal static class OfficeSvgTransformParser {
             case "translate":
                 if (values.Count is < 1 or > 2) return false;
                 transform = OfficeTransform.Translate(values[0], values.Count == 2 ? values[1] : 0D);
+                return true;
+            case "translateX" or "translateY":
+                if (values.Count != 1) return false;
+                transform = name == "translateX" ? OfficeTransform.Translate(values[0], 0D) : OfficeTransform.Translate(0D, values[0]);
+                return true;
+            case "scaleX" or "scaleY":
+                if (values.Count != 1) return false;
+                transform = name == "scaleX" ? OfficeTransform.Scale(values[0], 1D) : OfficeTransform.Scale(1D, values[0]);
                 return true;
             case "scale":
                 if (values.Count is < 1 or > 2) return false;

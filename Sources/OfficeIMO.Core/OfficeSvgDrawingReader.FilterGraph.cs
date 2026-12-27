@@ -188,8 +188,9 @@ public static partial class OfficeSvgDrawingReader {
                     break;
                 case "feMerge":
                     node.Operation = SvgFilterOperation.Merge;
-                    node.Inputs = p.Elements().Where(child => child.Name.LocalName == "feMergeNode").Take(MaximumFilterPrimitives)
+                    node.Inputs = p.Elements().Where(child => child.Name.LocalName == "feMergeNode").Take(MaximumFilterPrimitives + 1)
                         .Select(child => Resolve(child.Attribute("in")?.Value)).ToArray();
+                    if (node.Inputs.Length > MaximumFilterPrimitives) return null;
                     break;
                 case "feTile":
                     node.Operation = SvgFilterOperation.Tile;

@@ -116,11 +116,11 @@ public static partial class OfficeSvgDrawingReader {
         ref int pathCommands,
         ref bool pathCommandLimitExceeded,
         ref int unsupported) {
-        if (!references.ActivePatterns.Add(pattern)) return;
+        if (visited > maximumElements || !references.ActivePatterns.Add(pattern)) return;
         (double Width, double Height)? outerViewport = references.PatternViewport;
         try {
             // Percentages refer to the view box of the pattern or to the viewport around it, never to the tile.
-            if (references.ResolvedPatterns.Add(pattern)) ResolveSvgViewPercentages(pattern, viewport.Width, viewport.Height, 0);
+            references.UseContentViewport(pattern, viewport);
             references.PatternViewport = viewport;
             AddChildren(pattern, tile, tileStyle, paintServers, references, contentTransform, 0D, 0D,
                 maximumElements, maximumViewportDimension, maximumViewportPixels, depth,

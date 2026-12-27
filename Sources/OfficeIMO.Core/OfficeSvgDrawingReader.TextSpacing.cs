@@ -289,7 +289,7 @@ public static partial class OfficeSvgDrawingReader {
             result.Add(new KeyValuePair<string, string>("font-weight", weight));
             result.Add(new KeyValuePair<string, string>("font-stretch", stretch));
             result.Add(new KeyValuePair<string, string>("font-size", size));
-            if (lineHeight != null) result.Add(new KeyValuePair<string, string>("line-height", lineHeight));
+            result.Add(new KeyValuePair<string, string>("line-height", lineHeight ?? "normal"));
             result.Add(new KeyValuePair<string, string>("font-family", family));
             return true;
         }
