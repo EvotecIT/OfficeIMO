@@ -347,14 +347,9 @@ internal static partial class PdfIncrementalUpdater {
                 SetIncrementalWidgetAppearanceStates(objects, field, name, isRadioButtonGroup, generateAppearanceStreams,
                     changedObjectNumbers, new HashSet<int>(), ref nextObjectNumber, cancellationToken);
             } else if (generateAppearanceStreams) {
-                PdfFormFiller.ChoiceAppearanceData? choiceAppearance = null;
-                if (fieldType == "Ch" && (fieldFlags & IncrementalComboChoiceFlag) == 0 && fieldOptions != null) {
-                    field.Items.TryGetValue("V", out PdfObject? selectedValue);
-                    PdfArray? indices = field.Items.TryGetValue("I", out PdfObject? i) ? ResolveObject(objects, i) as PdfArray : null;
-                    int top = field.Get<PdfNumber>("TI") is PdfNumber number && number.Value >= 0 && number.Value <= int.MaxValue ? (int)number.Value : 0;
-                    choiceAppearance = PdfFormFiller.ReadChoiceAppearanceData(objects, fieldOptions, ResolveObject(objects, selectedValue), indices, top, fieldFlags,
-                        maximumVisibleTextCharacters, cancellationToken);
-                }
+                PdfFormFiller.ChoiceAppearanceData? choiceAppearance = fieldType == "Ch"
+                    ? PdfFormFiller.ReadChoiceAppearanceData(objects, field, fieldOptions, fieldFlags, maximumVisibleTextCharacters, cancellationToken)
+                    : null;
                 SetIncrementalTextWidgetAppearances(objects, field, preparedValue.AppearanceValue, fieldFlags, fieldQuadding, fieldMaxLength,
                     defaultResources, defaultAppearance, preparedValue.ForceMultilineAppearance, appearanceOptions, changedObjectNumbers, new HashSet<int>(),
                     ref nextObjectNumber, ref helveticaFontObjectNumber, choiceAppearance, maximumDecodedBytes, maximumVisibleTextCharacters, cancellationToken);
@@ -519,7 +514,7 @@ internal static partial class PdfIncrementalUpdater {
 
         // Switching a button shows another of its drawings. Only a state the file doesn't draw needs a new one.
         string? onState = string.Equals(selectedName, "Off", StringComparison.Ordinal) ? preservedOnState : selectedName;
-        if (!string.IsNullOrEmpty(onState) && normalAppearances.Items.ContainsKey(onState!)) return;
+        if (normalAppearances.Items.ContainsKey("Off") && !string.IsNullOrEmpty(onState) && normalAppearances.Items.ContainsKey(onState!)) return;
 
         PdfFormFieldStyle style = PdfFormFiller.ReadWidgetAppearanceStyle(objects, widget);
         AddMissing("Off", selected: false, ref nextObjectNumber);

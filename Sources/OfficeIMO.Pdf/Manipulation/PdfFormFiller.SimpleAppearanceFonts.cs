@@ -6,9 +6,9 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfFormFiller {
     private static readonly ConditionalWeakTable<PdfDictionary, SimpleFontCodes> SimpleFonts = new();
 
-    /// <summary>Uses the single-byte font a default appearance names, with its own codes and widths, when it can write the text.</summary>
-    private static bool TryCreateSelectedSimpleFontPlan(Dictionary<int, PdfIndirectObject> objects, string? defaultAppearance, string displayValue,
-        out TextAppearanceFontPlan? fontPlan, bool addsObjects, ref int nextObjectNumber, int maximumDecodedBytes, CancellationToken cancellationToken, params PdfDictionary?[] resourceCandidates) {
+    /// <summary>Uses the font a default appearance names, with its own codes and widths, when it can write the text.</summary>
+    private static bool TryCreateSelectedFontPlan(Dictionary<int, PdfIndirectObject> objects, string? defaultAppearance, string displayValue,
+        out TextAppearanceFontPlan? fontPlan, bool addsObjects, ref int nextObjectNumber, int maximumDecodedBytes, bool compositeOnly, CancellationToken cancellationToken, params PdfDictionary?[] resourceCandidates) {
         fontPlan = null;
         if (!PdfDefaultAppearanceParser.TryReadFontResourceName(defaultAppearance, out string name)) return false;
         PdfObject? fontObject = null;
@@ -16,6 +16,10 @@ internal static partial class PdfFormFiller {
             if (ResolveDictionary(objects, resources.Items.TryGetValue("Font", out PdfObject? fontsObject) ? fontsObject : null) is PdfDictionary fonts &&
                 fonts.Items.TryGetValue(name, out fontObject)) break;
         }
+        if (ResolveDictionary(objects, fontObject)?.Get<PdfName>("Subtype")?.Name == "Type0") {
+            return TryCreateInheritedTextAppearanceFontPlan(objects, name, fontObject!, displayValue, out fontPlan, maximumDecodedBytes, cancellationToken);
+        }
+        if (compositeOnly) return false;
         bool storesFont = addsObjects && fontObject == null;
         if (fontObject == null && ResourceResolver.TryGetStandardMetrics(name, out PdfStandardFont standardFont)) {
             fontObject = PdfStandardFontDictionaryBuilder.BuildStandardType1FontDictionary(standardFont);
@@ -69,7 +73,8 @@ internal static partial class PdfFormFiller {
                     font = ResourceResolver.CreateFontResource(resourceName, dictionary, sourceObjects,
                         stream => StreamDecoder.Decode(stream, sourceObjects, maximumDecodedBytes, cancellationToken)))
                     .TryGetValue(name, out Func<byte[], double>? measure) || font == null) return new SimpleFontCodes();
-            Func<byte[], string> decode = ResourceResolver.BuildDecoderForFont(font, 32);
+            // A code can stand for a long text, which only means that it writes no single character.
+            Func<byte[], string> decode = ResourceResolver.BuildDecoderForFont(font, int.MaxValue);
             var result = new SimpleFontCodes();
             for (int code = 32; code < 256; code++) {
                 byte[] bytes = { (byte)code };

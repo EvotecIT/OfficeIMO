@@ -37,7 +37,7 @@ internal static partial class PdfFormFiller {
             }
         }
         int unusedObjectNumber = 0;
-        if (plan == null && TryCreateSelectedSimpleFontPlan(objects, defaultAppearance, displayedText, out plan, addsObjects: false, ref unusedObjectNumber, maximumDecodedBytes, cancellationToken, defaultResources)) {
+        if (plan == null && TryCreateSelectedFontPlan(objects, defaultAppearance, displayedText, out plan, addsObjects: false, ref unusedObjectNumber, maximumDecodedBytes, compositeOnly: false, cancellationToken, defaultResources)) {
             resources = plan!.Resources;
             fontName = plan.FontResourceName;
         }

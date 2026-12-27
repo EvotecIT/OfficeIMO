@@ -193,7 +193,7 @@ internal static partial class PdfFormFiller {
         TextAppearanceFontPlan? fontPlan = preparedFontPlan;
         bool configuresFont = options?.HasAppearanceFontFamily == true || options?.HasAppearanceFontFallbacks == true;
         if (fontPlan is null &&
-            (configuresFont || !TryCreateSelectedSimpleFontPlan(objects, defaultAppearance, displayValue, out fontPlan, addsObjects, ref nextObjectNumber, maximumDecodedBytes, cancellationToken, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources)) &&
+            !TryCreateSelectedFontPlan(objects, defaultAppearance, displayValue, out fontPlan, addsObjects, ref nextObjectNumber, maximumDecodedBytes, compositeOnly: configuresFont, cancellationToken, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources) &&
             !TryCreateInheritedTextAppearanceFontPlan(objects, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources, displayValue, out fontPlan, maximumDecodedBytes, cancellationToken) &&
             !TryCreateEmbeddedTextAppearanceFontPlan(options, displayValue, diagnosticSource, ref nextObjectNumber, out fontPlan, out string? configuredFontFailure) &&
             !(addsObjects && TryCreateInstalledInheritedTextAppearanceFontPlan(objects, options, displayValue, diagnosticSource, ref nextObjectNumber, out fontPlan,
@@ -203,7 +203,7 @@ internal static partial class PdfFormFiller {
             if (!string.IsNullOrEmpty(displayValue)) {
                 throw new InvalidOperationException(fallbackFontFailure ?? configuredFontFailure ?? "The configured appearance font could not be used for the form field appearance.");
             }
-            TryCreateSelectedSimpleFontPlan(objects, defaultAppearance, displayValue, out fontPlan, addsObjects, ref nextObjectNumber, maximumDecodedBytes, cancellationToken, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources);
+            TryCreateSelectedFontPlan(objects, defaultAppearance, displayValue, out fontPlan, addsObjects, ref nextObjectNumber, maximumDecodedBytes, compositeOnly: false, cancellationToken, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources);
         }
 
         string? encodedTextHex = preparedFontPlan is null
@@ -212,7 +212,7 @@ internal static partial class PdfFormFiller {
         string content;
         if (choiceAppearance != null) {
             content = PdfAcroFormDictionaryBuilder.BuildChoiceListAppearanceContent(width, height,
-                choiceAppearance.Labels.Count, choiceAppearance.TopIndex, choiceAppearance.Selected, fontSize, effectiveStyle,
+                choiceAppearance.Labels.Count, choiceAppearance.GetTopIndex(height, fontSize), choiceAppearance.Selected, fontSize, effectiveStyle,
                 (builder, index, baseline, rowStyle) => builder.Append(PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceContent(
                     width, height, choiceAppearance.Labels[index], fontSize, rowStyle,
                     fontResourceName: fontPlan?.FontResourceName,

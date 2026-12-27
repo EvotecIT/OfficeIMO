@@ -74,14 +74,8 @@ internal static partial class PdfFormFiller {
         }
 
         if (string.Equals(fieldType, "Ch", StringComparison.Ordinal)) {
-            ChoiceAppearanceData? ReadFilledChoiceAppearance() {
-                if ((fieldFlags & ComboChoiceFlag) != 0 || choiceOptions == null) return null;
-                PdfObject? selectedValue = ResolveObject(objects, field.Items.TryGetValue("V", out PdfObject? v) ? v : null);
-                PdfArray? indices = ResolveObject(objects, field.Items.TryGetValue("I", out PdfObject? i) ? i : null) as PdfArray;
-                int top = field.Get<PdfNumber>("TI") is PdfNumber number && number.Value >= 0 && number.Value <= int.MaxValue ? (int)number.Value : 0;
-                return ReadChoiceAppearanceData(objects, choiceOptions, selectedValue, indices, top, fieldFlags,
-                    maximumVisibleTextCharacters, cancellationToken);
-            }
+            ChoiceAppearanceData? ReadFilledChoiceAppearance() =>
+                ReadChoiceAppearanceData(objects, field, choiceOptions, fieldFlags, maximumVisibleTextCharacters, cancellationToken);
             bool isMultiSelectChoice = (fieldFlags & MultiSelectChoiceFlag) != 0;
             if (values.Count > 1 && !isMultiSelectChoice) {
                 throw new ArgumentException("PDF scalar choice field cannot be filled with multiple values.", nameof(value));

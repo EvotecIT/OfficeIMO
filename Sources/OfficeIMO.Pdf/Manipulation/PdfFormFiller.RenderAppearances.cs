@@ -65,7 +65,7 @@ internal static partial class PdfFormFiller {
                 case "Ch":
                     if (fieldType == "Ch" && (fieldFlags & ComboChoiceFlag) == 0 && choiceOptions != null) {
                         if (!TryBuildTransientChoiceAppearance(objects, defaultAppearance, defaultResources, width, height,
-                                choiceOptions, value, choiceIndices, choiceTopIndex ?? 0, fieldFlags, style,
+                                choiceOptions, value, choiceIndices, choiceTopIndex, fieldFlags, style,
                                 out content, out resources, maximumDecodedBytes, maximumVisibleTextCharacters, cancellationToken)) return false;
                         break;
                     }

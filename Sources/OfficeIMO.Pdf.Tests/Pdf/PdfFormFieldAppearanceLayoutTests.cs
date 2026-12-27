@@ -82,6 +82,52 @@ public class PdfFormFieldAppearanceLayoutTests {
         Assert.Contains("1 0 0 RG", content, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AListIsDrawnAsRowsAlsoWhenItIsFlattened() {
+        const string entries = "/FT /Ch /Opt [(0) (1) (2)] /DA (/Form 0 Tf 0 g)";
+        // Without a scroll position a selection further down is brought into view.
+        Assert.Contains("<32> Tj", Draw("display", "2", entries), StringComparison.Ordinal);
+        const string scrolled = entries + " /TI 1";
+        string expected = Draw("display", "1", scrolled, 100D, 40D);
+        // Filling scrolls to the selection. An automatic size is 12 points for a row, and the scroll position leaves the first option out.
+        Assert.Equal(new[] { "31", "32" }, Regex.Matches(expected, @"/Form 12 Tf [^<]*<(\w+)> Tj").Cast<Match>().Select(static row => row.Groups[1].Value));
+        Assert.Equal(expected, Draw("fill", "1", scrolled, 100D, 40D));
+        Assert.Equal(expected, Draw("append", "1", scrolled, 100D, 40D));
+
+        Dictionary<int, PdfIndirectObject> flattened = Read(PdfFormFiller.FlattenFields(Build("1", scrolled, 100D, 40D)));
+        Assert.Contains(flattened.Values.Select(static item => item.Value).OfType<PdfStream>(),
+            stream => PdfEncoding.Latin1GetString(OfficeIMO.Pdf.Filters.StreamDecoder.Decode(stream, flattened)) == expected);
+    }
+
+    [Theory]
+    [MemberData(nameof(Paths))]
+    public void ACompositeFontTheFieldNamesIsUsedBeforeOthers(string path) {
+        // Both fonts can write the text; only their names and codes differ.
+        static string Composite(string code) => "<< /Type /Font /Subtype /Type0 /BaseFont /Composite /Encoding /Identity-H /ToUnicode " + (code == "0001" ? "7" : "8") + " 0 R " +
+            "/DescendantFonts [<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Composite /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 500 >>] >>";
+        string content = Draw(path, "0", "/DR << /Font << /Helv " + Composite("0001") + " /Named " + Composite("0002") + " >> >> /DA (/Named 10 Tf 0 g)");
+        Assert.Contains("/Named 10 Tf", content, StringComparison.Ordinal);
+        Assert.Contains("<0002> Tj", content, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [MemberData(nameof(Paths))]
+    public void ACodeThatStandsForALongTextDoesNotStopTheField(string path) {
+        string content = Draw(path, "0", "/DR << /Font << /Mapped << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 9 0 R >> >> >> /DA (/Mapped 10 Tf 0 g)");
+        Assert.Contains("/Mapped 10 Tf", content, StringComparison.Ordinal);
+        Assert.Contains("<30> Tj", content, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ClearingABoxAddsTheOffDrawingTheFileLacks() {
+        byte[] source = Build(string.Empty, "/FT /Btn /MK << /BC [0] >> /AS /Yes /AP << /N << /Yes 10 0 R >> >>", 20D, 20D);
+        Dictionary<int, PdfIndirectObject> objects = Read(PdfIncrementalUpdater.UpdateFormFields(source, new Dictionary<string, string> { ["Name"] = "Off" },
+            new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true }));
+        var states = (PdfDictionary)((PdfDictionary)Widget(objects).Items["AP"]).Items["N"];
+        Assert.Equal(10, ((PdfReference)states.Items["Yes"]).ObjectNumber);
+        Assert.Contains("RG", PdfEncoding.Latin1GetString(((PdfStream)objects[((PdfReference)states.Items["Off"]).ObjectNumber].Value).Data), StringComparison.Ordinal);
+    }
+
     private static double TextStart(string content) =>
         double.Parse(Regex.Match(content, @"(-?[\d.]+) [\d.]+ Td").Groups[1].Value, CultureInfo.InvariantCulture);
 
@@ -108,15 +154,25 @@ public class PdfFormFieldAppearanceLayoutTests {
     private static PdfDictionary Widget(Dictionary<int, PdfIndirectObject> objects) => objects.Values.Select(static item => item.Value)
         .OfType<PdfDictionary>().Last(static item => item.Get<PdfName>("Subtype")?.Name == "Widget");
 
+    private static string MapStream(params string[] mappings) {
+        string digits = new('F', mappings[0].IndexOf('>') - 1);
+        string map = "1 begincodespacerange <" + digits.Replace('F', '0') + "> <" + digits + "> endcodespacerange " + mappings.Length + " beginbfchar " + string.Join(" ", mappings) + " endbfchar";
+        return "<< /Length " + map.Length + " >>\nstream\n" + map + "\nendstream";
+    }
+
     private static byte[] Build(string value, string entries, double width, double height) {
         string hex = string.Concat(Encoding.BigEndianUnicode.GetBytes(value).Select(static item => item.ToString("X2", CultureInfo.InvariantCulture)));
         string[] objects = {
             "<< /Type /Catalog /Pages 2 0 R /AcroForm 5 0 R >>",
             "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /Annots [4 0 R] >>",
-            FormattableString.Invariant($"<< /Type /Annot /Subtype /Widget /P 3 0 R /FT /Tx /T (Name) /V <FEFF{hex}> /Rect [10 10 {10 + width} {10 + height}] {entries} >>"),
+            FormattableString.Invariant($"<< /Type /Annot /Subtype /Widget /P 3 0 R {(entries.Contains("/FT ") ? string.Empty : "/FT /Tx")} /T (Name) /V <FEFF{hex}> /Rect [10 10 {10 + width} {10 + height}] {entries} >>"),
             "<< /Fields [4 0 R] /DR << /Font << /Form 6 0 R >> >> >>",
-            Font
+            Font,
+            MapStream("<0001> <0030>"),
+            MapStream("<0002> <0030>"),
+            MapStream("<30> <0030>", "<31> <" + string.Concat(Enumerable.Repeat("0041", 40)) + ">"),
+            "<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Length 0 >>\nstream\n\nendstream"
         };
         var pdf = new StringBuilder("%PDF-1.7\n");
         var offsets = new int[objects.Length];
