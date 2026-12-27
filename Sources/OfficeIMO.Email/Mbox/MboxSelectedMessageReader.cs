@@ -30,7 +30,7 @@ internal static class MboxSelectedMessageReader {
         Unescape(buffered, length, output, variant, cancellationToken);
         int end = (int)output.Position;
         int start = EmailMailboxReader.FindMessageStart(message, end);
-        return start == 0 && end == message.Length ? message : MsgBinary.Slice(message, start, end - start);
+        return start == 0 && end == message.Length ? message : EmailBinary.Slice(message, start, end - start);
     }
 
     /// <summary>Finds the end and the escaping of the message, and leaves the stream after its separator.</summary>

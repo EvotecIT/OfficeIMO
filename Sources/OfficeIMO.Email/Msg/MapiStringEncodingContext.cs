@@ -128,9 +128,9 @@ internal sealed class MapiStringEncodingContext {
         int count = Math.Max(0, stream.Length - headerLength) / 16;
         for (int index = 0; index < count; index++) {
             int offset = headerLength + index * 16;
-            uint tag = MsgBinary.ReadUInt32(stream, offset);
+            uint tag = EmailBinary.ReadUInt32(stream, offset);
             if (key.MatchesIdentity((ushort)(tag >> 16)) && key.Accepts((MapiPropertyType)(ushort)tag)) {
-                return MsgBinary.ReadInt32(stream, offset + 8);
+                return EmailBinary.ReadInt32(stream, offset + 8);
             }
         }
         return null;

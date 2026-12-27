@@ -9,7 +9,7 @@ public sealed class EmailDeliveryPath {
         Hops = hops;
         SubmissionDelay = submissionDelay;
         TotalDuration = totalDuration;
-        Truncated = isTruncated;
+        WasTruncated = isTruncated;
     }
 
     /// <summary>Hops, oldest first.</summary>
@@ -22,7 +22,7 @@ public sealed class EmailDeliveryPath {
     public TimeSpan? TotalDuration { get; }
 
     /// <summary>True when the message has more Received fields than the configured limit. The oldest ones are left out.</summary>
-    public bool Truncated { get; }
+    public bool WasTruncated { get; }
 }
 
 /// <summary>One server that handled a message, as its Received header field states it.</summary>

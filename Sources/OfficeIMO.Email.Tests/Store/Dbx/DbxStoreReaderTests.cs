@@ -229,13 +229,13 @@ public sealed partial class DbxStoreReaderTests {
             File.WriteAllBytes(mailboxPath, mailbox);
             var options = bytesLimit
                 ? new EmailStoreReaderOptions { MaxInputBytes = catalog.LongLength + mailbox.LongLength - 1 }
-                : new EmailStoreReaderOptions { MaxDirectoryFileCount = 1 };
+                : new EmailStoreReaderOptions { MaxDirectoryFiles = 1 };
 
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
                 () => EmailStore.Open(catalogPath, options));
 
             Assert.Equal(bytesLimit ? nameof(EmailStoreReaderOptions.MaxInputBytes) :
-                nameof(EmailStoreReaderOptions.MaxDirectoryFileCount), error.LimitName);
+                nameof(EmailStoreReaderOptions.MaxDirectoryFiles), error.LimitName);
             Assert.Equal(bytesLimit ? catalog.LongLength + mailbox.LongLength : 2L, error.Actual);
         } finally {
             Directory.Delete(root, recursive: true);

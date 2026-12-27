@@ -13,16 +13,16 @@ internal sealed class PstWriterPageReferenceJournal : IDisposable {
     internal int Count => checked((int)(_records.Length / RecordLength));
 
     internal void Add(PstWriterPageReference value) {
-        PstBinary.WriteUInt64(_record, 0, value.Key);
-        PstBinary.WriteUInt64(_record, 8, value.Bid);
-        PstBinary.WriteUInt64(_record, 16, checked((ulong)value.Offset));
+        EmailBinary.WriteUInt64(_record, 0, value.Key);
+        EmailBinary.WriteUInt64(_record, 8, value.Bid);
+        EmailBinary.WriteUInt64(_record, 16, checked((ulong)value.Offset));
         _records.WriteRecord(_records.Length, _record);
     }
 
     internal PstWriterPageReference Read(int index) {
         _records.ReadRecord(index * (long)RecordLength, _record);
-        return new PstWriterPageReference(PstBinary.UInt64(_record, 0),
-            PstBinary.UInt64(_record, 8), PstBinary.Int64(_record, 16));
+        return new PstWriterPageReference(EmailBinary.ReadUInt64(_record, 0),
+            EmailBinary.ReadUInt64(_record, 8), EmailBinary.ReadInt64(_record, 16));
     }
 
     public void Dispose() => _records.Dispose();

@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using OfficeIMO.Archives.LinuxPackages;
 
 namespace OfficeIMO.Archives.Xar;
@@ -62,8 +63,7 @@ internal static class InstallerPackage {
         if (entry.Length == 0) return true;
         source.Position = 0;
         var head = new byte[8];
-        int length = 0, read;
-        while (length < head.Length && (read = source.Read(head, length, head.Length - length)) > 0) length += read;
+        int length = source.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
         long remaining = maximum - staged.Length;
         const string limitName = nameof(ArchiveReaderOptions.MaxExpandedBytes);
         if (PbzxDecoder.HasSignature(head)) {

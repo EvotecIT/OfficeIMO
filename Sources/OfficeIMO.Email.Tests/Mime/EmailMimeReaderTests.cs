@@ -719,9 +719,9 @@ public sealed class EmailMimeReaderTests {
         byte[] data = Encoding.ASCII.GetBytes(eml);
 
         OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailLoadOptions { MaxPartCount = 20 }).ReadDocument(data));
-        Assert.Equal(nameof(EmailLoadOptions.MaxPartCount), failure.LimitName);
-        new EmailDocumentReader(new EmailLoadOptions { MaxPartCount = 100 }).ReadDocument(data);
+            new EmailDocumentReader(new EmailLoadOptions { MaxParts = 20 }).ReadDocument(data));
+        Assert.Equal(nameof(EmailLoadOptions.MaxParts), failure.LimitName);
+        new EmailDocumentReader(new EmailLoadOptions { MaxParts = 100 }).ReadDocument(data);
     }
 
     [Fact]

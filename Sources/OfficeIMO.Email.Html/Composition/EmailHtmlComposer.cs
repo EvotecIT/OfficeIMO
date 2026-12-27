@@ -45,9 +45,9 @@ internal static class EmailHtmlComposer {
                 MaxProjectionCharacters = effective.MaxProjectionCharacters, MaxTextCharacters = effective.MaxQuoteCharacters });
             diagnostics.AddRange(index.Diagnostics);
             if (index.SourceKind == EmailBodySourceKind.None) return Finish();
-            if (index.Truncated || index.SourceKind == EmailBodySourceKind.PlainText) {
+            if (index.WasTruncated || index.SourceKind == EmailBodySourceKind.PlainText) {
                 AddQuote(TextHtml(index.FullText, effective.MaxProjectionCharacters));
-                if (index.Truncated) diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_TEXT_QUOTE_FALLBACK", "The rich quotation exceeded its bound; bounded text was quoted instead."));
+                if (index.WasTruncated) diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_TEXT_QUOTE_FALLBACK", "The rich quotation exceeded its bound; bounded text was quoted instead."));
                 return Finish();
             }
             var htmlPolicy = HtmlLoadOptions.UntrustedDefaults;
@@ -75,7 +75,7 @@ internal static class EmailHtmlComposer {
             // The direction of a whole message is on an element that the quotation does not have.
             bool isRightToLeft = projection.IsRightToLeft;
             // Never clip markup mid-tag. A large rich quote becomes a scalar-safe text quotation.
-            if (index.Truncated || quote.Length > effective.MaxQuoteCharacters) {
+            if (index.WasTruncated || quote.Length > effective.MaxQuoteCharacters) {
                 quote = TextHtml(index.FullText, effective.MaxProjectionCharacters);
                 isRightToLeft = false;
                 diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_TEXT_QUOTE_FALLBACK", "The rich quotation exceeded its bound; bounded text was quoted instead."));

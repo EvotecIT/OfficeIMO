@@ -139,8 +139,8 @@ internal static partial class EmailArtifactReaderAdapter {
     private static EmailLoadOptions CloneMessage(EmailLoadOptions source, bool includeAttachmentContent, long? maxInputBytes = null) => new EmailLoadOptions {
         MaxInputBytes = maxInputBytes ?? source.MaxInputBytes,
         MaxHeaderBytes = source.MaxHeaderBytes,
-        MaxHeaderCount = source.MaxHeaderCount,
-        MaxPartCount = source.MaxPartCount,
+        MaxHeaders = source.MaxHeaders,
+        MaxParts = source.MaxParts,
         MaxMimeDepth = source.MaxMimeDepth,
         MaxAttachmentBytes = source.MaxAttachmentBytes,
         MaxTotalAttachmentBytes = source.MaxTotalAttachmentBytes,
@@ -148,9 +148,9 @@ internal static partial class EmailArtifactReaderAdapter {
         IncludeAttachmentContent = includeAttachmentContent,
         PreserveRawSource = source.PreserveRawSource,
         MaxCompoundDirectoryEntries = source.MaxCompoundDirectoryEntries,
-        MaxMapiPropertyCount = source.MaxMapiPropertyCount,
+        MaxMapiProperties = source.MaxMapiProperties,
         MaxDecodedPropertyBytes = source.MaxDecodedPropertyBytes,
-        MaxTnefAttributeCount = source.MaxTnefAttributeCount,
+        MaxTnefAttributes = source.MaxTnefAttributes,
         MaxAttachments = source.MaxAttachments,
         IncludeEmbeddedMessages = source.IncludeEmbeddedMessages
     };

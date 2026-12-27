@@ -52,7 +52,7 @@ internal sealed partial class RarLegacyArchive : IDisposable {
         var first = new byte[CipherBlock];
         Fill(source, cipher, 0, cipher.Length, token);
         transform.TransformBlock(cipher, 0, cipher.Length, first, 0);
-        int size = U16(first, 5);
+        int size = ArchiveLittleEndian.Read16(first, 5);
         int rest = (int)Rar5CbcReadStream.AlignedLength(size) - CipherBlock;
         if (size < HeaderPrefixSize || rest > source.Length - source.Position || first[2] is < FileHeader or > EndHeader)
             throw RejectedHeader(offset);

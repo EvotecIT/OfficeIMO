@@ -24,7 +24,7 @@ public sealed class GetOfficeBrowserExtensionCommand : OfficeBrowserCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() => ForItem("browser-extensions-unreadable", Profile, () => {
-        BrowserExtensionsResult result = Profile.LoadExtensions(cancellationToken: Token);
+        BrowserExtensions result = Profile.LoadExtensions(cancellationToken: Token);
         WriteObject(result.Extensions, enumerateCollection: true);
         this.WriteFindings(result.Diagnostics, OfficeBrowserSupport.Label(Profile.Browser, Profile.Name));
     });

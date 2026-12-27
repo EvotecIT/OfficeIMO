@@ -78,7 +78,7 @@ internal static class RarLegacySignature {
         var header = new byte[sizeBytes + size];
         source.Position = offset + 4;
         if (!Read(header, 0, header.Length)) return false;
-        uint expected = (uint)(prefix[0] | prefix[1] << 8 | prefix[2] << 16) | (uint)prefix[3] << 24;
+        uint expected = ArchiveLittleEndian.Read32(prefix, 0);
         return OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), header, 0, header.Length)) == expected;
 
         bool Read(byte[] buffer, int at, int length) {

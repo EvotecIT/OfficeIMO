@@ -45,7 +45,7 @@ public sealed class EmailMsgRoundTripTests {
         source.AddMapiProperty(new MapiProperty(0x66AA, MapiPropertyType.MultipleUnicode,
             new object[] { "one", "dwa" }));
         source.AddMapiProperty(new MapiProperty(0x8000, MapiPropertyType.Unicode, "named value",
-            name: new MapiNamedProperty(MsgProjection.PsetidCommon, 0x85FF)));
+            name: new MapiNamedProperty(MapiPropertySets.Common, 0x85FF)));
         source.AddAttachment(new EmailAttachment {
             FileName = "data.bin",
             ContentType = "application/octet-stream",
@@ -150,10 +150,10 @@ public sealed class EmailMsgRoundTripTests {
         Assert.Null(roundTrip.MessageMetadata.CreatedDate);
         Assert.Equal(1, roundTrip.MapiProperties.Single(property => property.PropertyId == 0x1016).Value);
         MapiProperty sideEffects = Assert.Single(roundTrip.MapiProperties, property =>
-            property.Name?.PropertySet == MsgProjection.PsetidCommon && property.Name.LocalId == 0x8510);
+            property.Name?.PropertySet == MapiPropertySets.Common && property.Name.LocalId == 0x8510);
         Assert.Equal(0, sideEffects.Value);
         MapiProperty acceptLanguage = Assert.Single(roundTrip.MapiProperties, property =>
-            property.Name?.PropertySet == MsgProjection.PsInternetHeaders &&
+            property.Name?.PropertySet == MapiPropertySets.InternetHeaders &&
             string.Equals(property.Name.Name, "acceptlanguage", StringComparison.OrdinalIgnoreCase));
         Assert.Equal("en-US", acceptLanguage.Value);
     }
@@ -190,9 +190,9 @@ public sealed class EmailMsgRoundTripTests {
     public void NamedPropertyLookupStreamsGroupHashCollisions() {
         EmailDocument source = EmailDocument.Create().Subject("NameID collisions");
         source.AddMapiProperty(new MapiProperty(0x8000, MapiPropertyType.Integer32, 1,
-            name: new MapiNamedProperty(MsgProjection.PsetidTask, 0x8006)));
+            name: new MapiNamedProperty(MapiPropertySets.Task, 0x8006)));
         source.AddMapiProperty(new MapiProperty(0x8001, MapiPropertyType.Integer32, 2,
-            name: new MapiNamedProperty(MsgProjection.PsetidTask, 0x8019)));
+            name: new MapiNamedProperty(MapiPropertySets.Task, 0x8019)));
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         using MemoryStream stream = new MemoryStream(bytes);

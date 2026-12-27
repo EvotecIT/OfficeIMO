@@ -334,7 +334,7 @@ internal static class EmailAttachmentAnalyzer {
     // Text can start with "MZ" too, so the header it points to must be there, or the first block must be binary.
     private static bool IsPortableExecutable(byte[] data) {
         if (data.Length < 64) return false;
-        int header = data[60] | data[61] << 8 | data[62] << 16 | data[63] << 24;
+        int header = EmailBinary.ReadInt32(data, 60);
         if (header >= 0 && header <= data.Length - 2) {
             return data[header] is (byte)'P' or (byte)'N' or (byte)'L' && data[header + 1] is (byte)'E' or (byte)'X';
         }

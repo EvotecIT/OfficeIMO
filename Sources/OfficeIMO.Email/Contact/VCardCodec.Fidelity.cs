@@ -109,7 +109,7 @@ internal static partial class VCardCodec {
         string[] parts = SplitEscaped(property.Value, ';');
         int count = parts.Length;
         while (count > 0 && string.IsNullOrWhiteSpace(parts[count - 1])) count--;
-        return string.Join(";", parts.Take(count).Select(Escape));
+        return string.Join(";", parts.Take(count).Select(ContentLineText.Escape));
     }
 
     private static void AssessParameters(VCardProperty property, VCardProjectionDetails details) {

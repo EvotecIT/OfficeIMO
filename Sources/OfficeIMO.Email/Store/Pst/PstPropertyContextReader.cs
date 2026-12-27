@@ -29,7 +29,7 @@ internal sealed class PstPropertyContextReader {
         }
 
         int indexLevels = header[3];
-        uint rootHid = PstBinary.UInt32(header, 4);
+        uint rootHid = EmailBinary.ReadUInt32(header, 4);
         var properties = new List<MapiProperty>();
         long decodedBytes = 0;
         long maximum = Math.Min(_options.MaxDecodedPropertyBytes,
@@ -48,10 +48,10 @@ internal sealed class PstPropertyContextReader {
                     throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
                         scannedPropertyCount, _options.MaxPropertiesPerItem);
                 }
-                ushort id = PstBinary.UInt16(record.Array!, record.Offset);
+                ushort id = EmailBinary.ReadUInt16(record.Array!, record.Offset);
                 if (includedPropertyIds != null && !includedPropertyIds.Contains(id)) continue;
-                var type = (MapiPropertyType)PstBinary.UInt16(record.Array!, record.Offset + 2);
-                uint rawValue = PstBinary.UInt32(record.Array!, record.Offset + 4);
+                var type = (MapiPropertyType)EmailBinary.ReadUInt16(record.Array!, record.Offset + 2);
+                uint rawValue = EmailBinary.ReadUInt32(record.Array!, record.Offset + 4);
                 if (deferredPropertyIds != null && deferredPropertyIds.Contains(id)) {
                     uint sourceHnid = rawValue;
                     byte[]? deferredRawData = null;
@@ -62,7 +62,7 @@ internal sealed class PstPropertyContextReader {
                         // embedded object deferred while exposing its subnode NID.
                         deferredRawData = _heap.ResolveHnid(rawValue, 8);
                         if (deferredRawData.Length >= 8) {
-                            sourceHnid = PstBinary.UInt32(deferredRawData, 0);
+                            sourceHnid = EmailBinary.ReadUInt32(deferredRawData, 0);
                         }
                     }
                     if (sourceHnids != null) sourceHnids[id] = sourceHnid;
@@ -126,7 +126,7 @@ internal sealed class PstPropertyContextReader {
                     // referenced subnode NID followed by its declared size. Retain the
                     // historical direct-NID shape for compact third-party fixtures.
                     if (type == MapiPropertyType.Object && (rawValue & 0x1F) == 0 && rawData.Length >= 8) {
-                        sourceHnid = PstBinary.UInt32(rawData, 0);
+                        sourceHnid = EmailBinary.ReadUInt32(rawData, 0);
                     }
                     sourceHnids[id] = sourceHnid;
                 }
@@ -142,13 +142,13 @@ internal sealed class PstPropertyContextReader {
             case MapiPropertyType.FloatingTime:
                 return bytes.Length >= 8 ? BitConverter.ToDouble(bytes, 0) : null;
             case MapiPropertyType.Currency:
-                return bytes.Length >= 8 ? (object)(PstBinary.Int64(bytes, 0) / 10000m) : null;
+                return bytes.Length >= 8 ? (object)(EmailBinary.ReadInt64(bytes, 0) / 10000m) : null;
             case MapiPropertyType.Integer64:
-                return bytes.Length >= 8 ? (object)PstBinary.Int64(bytes, 0) : null;
+                return bytes.Length >= 8 ? (object)EmailBinary.ReadInt64(bytes, 0) : null;
             case MapiPropertyType.Time:
                 if (bytes.Length < 8) return null;
                 try {
-                    return new DateTimeOffset(DateTime.FromFileTimeUtc(PstBinary.Int64(bytes, 0)));
+                    return new DateTimeOffset(DateTime.FromFileTimeUtc(EmailBinary.ReadInt64(bytes, 0)));
                 } catch (ArgumentOutOfRangeException) {
                     return null;
                 }
@@ -193,21 +193,21 @@ internal sealed class PstPropertyContextReader {
     private static short[] ReadInt16Array(byte[] bytes) {
         EnsurePackedElementSize(bytes, 2);
         var values = new short[bytes.Length / 2];
-        for (int index = 0; index < values.Length; index++) values[index] = PstBinary.Int16(bytes, index * 2);
+        for (int index = 0; index < values.Length; index++) values[index] = EmailBinary.ReadInt16(bytes, index * 2);
         return values;
     }
 
     private static int[] ReadInt32Array(byte[] bytes) {
         EnsurePackedElementSize(bytes, 4);
         var values = new int[bytes.Length / 4];
-        for (int index = 0; index < values.Length; index++) values[index] = PstBinary.Int32(bytes, index * 4);
+        for (int index = 0; index < values.Length; index++) values[index] = EmailBinary.ReadInt32(bytes, index * 4);
         return values;
     }
 
     private static long[] ReadInt64Array(byte[] bytes) {
         EnsurePackedElementSize(bytes, 8);
         var values = new long[bytes.Length / 8];
-        for (int index = 0; index < values.Length; index++) values[index] = PstBinary.Int64(bytes, index * 8);
+        for (int index = 0; index < values.Length; index++) values[index] = EmailBinary.ReadInt64(bytes, index * 8);
         return values;
     }
 
@@ -215,7 +215,7 @@ internal sealed class PstPropertyContextReader {
         EnsurePackedElementSize(bytes, 8);
         var values = new decimal[bytes.Length / 8];
         for (int index = 0; index < values.Length; index++)
-            values[index] = PstBinary.Int64(bytes, index * 8) / 10000m;
+            values[index] = EmailBinary.ReadInt64(bytes, index * 8) / 10000m;
         return values;
     }
 
@@ -238,7 +238,7 @@ internal sealed class PstPropertyContextReader {
         var values = new DateTimeOffset?[bytes.Length / 8];
         for (int index = 0; index < values.Length; index++) {
             try {
-                values[index] = new DateTimeOffset(DateTime.FromFileTimeUtc(PstBinary.Int64(bytes, index * 8)));
+                values[index] = new DateTimeOffset(DateTime.FromFileTimeUtc(EmailBinary.ReadInt64(bytes, index * 8)));
             } catch (ArgumentOutOfRangeException) {
                 values[index] = null;
             }
@@ -259,7 +259,7 @@ internal sealed class PstPropertyContextReader {
 
     private static byte[][] DecodeVariableElements(byte[] bytes) {
         if (bytes.Length < 4) throw new InvalidDataException("A variable multi-valued PST property is truncated.");
-        uint rawCount = PstBinary.UInt32(bytes, 0);
+        uint rawCount = EmailBinary.ReadUInt32(bytes, 0);
         if (rawCount > int.MaxValue) {
             throw new InvalidDataException("A variable multi-valued PST property declares too many elements.");
         }
@@ -287,7 +287,7 @@ internal sealed class PstPropertyContextReader {
     }
 
     private static int ReadBoundedOffset(byte[] bytes, int offset) {
-        uint value = PstBinary.UInt32(bytes, offset);
+        uint value = EmailBinary.ReadUInt32(bytes, offset);
         if (value > int.MaxValue) {
             throw new InvalidDataException("A variable multi-valued PST property offset is out of range.");
         }

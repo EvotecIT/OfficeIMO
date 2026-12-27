@@ -86,7 +86,7 @@ public sealed class ExternalEmailStoreCorpusTests {
             .ToArray();
         Assert.NotEmpty(paths);
 
-        int convertedItems = 0;
+        long convertedItems = 0;
         foreach (string sourcePath in paths) {
             var source = new FileInfo(sourcePath);
             long sourceLength = source.Length;
@@ -110,12 +110,12 @@ public sealed class ExternalEmailStoreCorpusTests {
                         Scope = { IncludeAssociatedItems = true, IncludeOrphanedItems = true },
                         MaxItems = maximumItems
                     });
-                convertedItems = checked(convertedItems + report.ConvertedItems);
-                Assert.Equal(report.ConvertedItems, report.WriteReport.ItemCount);
+                convertedItems = checked(convertedItems + report.ItemsWritten);
+                Assert.Equal(report.ItemsWritten, report.WriteReport.ItemsWritten);
                 Assert.NotNull(report.Verification);
                 Assert.True(report.Verification!.IsSuccessful);
-                Assert.Equal(report.ConvertedItems, report.Verification.AttemptedItems);
-                Assert.Equal(report.ConvertedItems, report.Verification.MatchedItems);
+                Assert.Equal(report.ItemsWritten, report.Verification.AttemptedItems);
+                Assert.Equal(report.ItemsWritten, report.Verification.MatchedItems);
                 Assert.Empty(report.Verification.Issues);
                 Assert.Null(report.Verification.ManifestPath);
                 using EmailStore converted = EmailStore.Open(destinationPath,
@@ -123,7 +123,7 @@ public sealed class ExternalEmailStoreCorpusTests {
                         IncludeAssociatedItems = true,
                         IncludeOrphanedItems = true
                     });
-                Assert.Equal(report.ConvertedItems, converted.EnumerateItems(
+                Assert.Equal(report.ItemsWritten, converted.EnumerateItems(
                     new EmailStoreScope {
                         IncludeAssociatedItems = true,
                         IncludeOrphanedItems = true

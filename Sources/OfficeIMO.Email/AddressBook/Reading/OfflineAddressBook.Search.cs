@@ -245,7 +245,7 @@ public sealed partial class OfflineAddressBook {
             ? matchedTerms.Any(value => value)
             : matchedTerms.All(value => value);
         snippet = match && snippetSource != null
-            ? OabSearchText.CreateSnippet(snippetSource, query.TermList, query.SnippetCharacters)
+            ? EmailSearchText.CreateSnippet(snippetSource, query.TermList, query.SnippetCharacters)
             : null;
         return match;
     }
@@ -258,7 +258,7 @@ public sealed partial class OfflineAddressBook {
     private static void AddSearchField(List<SearchFieldText> fields,
         OfflineAddressBookSearchFields field, string? value, ref int remaining) {
         if (remaining <= 0 || string.IsNullOrEmpty(value)) return;
-        string normalized = OabSearchText.Normalize(value, remaining);
+        string normalized = EmailSearchText.Normalize(value, remaining);
         if (normalized.Length == 0) return;
         fields.Add(new SearchFieldText(field, normalized));
         remaining -= normalized.Length;

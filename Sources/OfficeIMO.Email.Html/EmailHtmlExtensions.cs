@@ -75,7 +75,7 @@ public static class EmailHtmlExtensions {
             options = new EmailIndexTextOptions { MaxSourceCharacters = maximum, MaxProjectionCharacters = maximum, MaxTextCharacters = maximum };
         }
         EmailIndexTextResult result = EmailIndexText.Create(document, options);
-        if (result.Truncated) {
+        if (result.WasTruncated) {
             throw new OfficeLimitExceededException(OfficeLimitOwners.Email, nameof(EmailIndexTextOptions.MaxTextCharacters), options.MaxTextCharacters,
                 message: "The plain text of the email body exceeds MaxTextCharacters.");
         }

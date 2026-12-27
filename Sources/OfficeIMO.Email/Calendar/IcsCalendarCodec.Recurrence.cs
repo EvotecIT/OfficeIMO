@@ -195,8 +195,8 @@ internal static partial class IcsCalendarCodec {
             return;
         }
         OutlookAppointment appointment = document.Appointment!;
-        string subject = Unescape(GetValue(item.Properties, "SUMMARY"));
-        string place = Unescape(GetValue(item.Properties, "LOCATION"));
+        string subject = ContentLineText.Unescape(GetValue(item.Properties, "SUMMARY"));
+        string place = ContentLineText.Unescape(GetValue(item.Properties, "LOCATION"));
         int? busyStatus = ReadBusyStatus(item.Properties);
         // Of several versions of one change the latest counts. One that is not of the series is reported below.
         Dictionary<long, ContentLineComponent> latest = FindLatestOverrides(item, series.Zones);
@@ -243,8 +243,8 @@ internal static partial class IcsCalendarCodec {
             if (series.IsRepeated(startTicks) || series.IsRepeated(endTicks)) Explain(document, "a changed occurrence in an hour the clock repeats");
 
             List<IcsProperty> properties = ToProperties(component);
-            string? ownSubject = GetProperty(properties, "SUMMARY") is IcsProperty summary ? Unescape(summary.Value) : null;
-            string? ownPlace = GetProperty(properties, "LOCATION") is IcsProperty property ? Unescape(property.Value) : null;
+            string? ownSubject = GetProperty(properties, "SUMMARY") is IcsProperty summary ? ContentLineText.Unescape(summary.Value) : null;
+            string? ownPlace = GetProperty(properties, "LOCATION") is IcsProperty property ? ContentLineText.Unescape(property.Value) : null;
             // A state that is not tentative means busy, which is the default of TRANSP.
             int? ownBusyStatus = ReadBusyStatus(properties) ??
                 (busyStatus.HasValue && GetProperty(properties, "STATUS") != null ? BusyBusyStatus : null);

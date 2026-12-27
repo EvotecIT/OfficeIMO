@@ -80,7 +80,28 @@ public sealed class OfficeDrawingGroup : OfficeDrawingElement {
         ActualTextAnchorX = offsetX + source.ActualTextAnchorX;
         ActualTextAnchorY = offsetY + source.ActualTextAnchorY;
         UnfilteredGeometryBounds = source.UnfilteredGeometryBounds;
+        SharesContent = source.SharesContent;
     }
+
+    private OfficeDrawingGroup(OfficeDrawing content, double x, double y, OfficeClipPath clipPath, double contentOffsetX, double contentOffsetY, bool sharesContent) {
+        _drawing = content;
+        X = x;
+        Y = y;
+        ClipPath = clipPath;
+        ContentOffsetX = contentOffsetX;
+        ContentOffsetY = contentOffsetY;
+        SharesContent = sharesContent;
+    }
+
+    /// <summary>
+    /// Places content that many groups draw, without a copy for each of them. The caller gives the content and the clip
+    /// away: nothing may change them afterwards. The public <see cref="Drawing"/> still returns a detached copy.
+    /// </summary>
+    internal static OfficeDrawingGroup CreateShared(OfficeDrawing content, double x, double y, OfficeClipPath clipPath, double contentOffsetX, double contentOffsetY) =>
+        new OfficeDrawingGroup(content, x, y, clipPath, contentOffsetX, contentOffsetY, sharesContent: true);
+
+    /// <summary>Whether other groups draw the same content, which copies of this group then keep referring to.</summary>
+    internal bool SharesContent { get; }
 
     /// <summary>The same group moved by an offset, for a drawing with <see cref="OfficeDrawing.SharesNestedContent"/>.</summary>
     internal OfficeDrawingGroup ShareAt(double offsetX, double offsetY, OfficeImageFrameTransform? frameTransform) =>
@@ -125,6 +146,7 @@ public sealed class OfficeDrawingGroup : OfficeDrawingElement {
     internal (double Left, double Top, double Right, double Bottom)? UnfilteredGeometryBounds { get; set; }
 
     internal override OfficeDrawingElement CloneElement() {
+        if (SharesContent) return ShareAt(0D, 0D, FrameTransform);
         OfficeDrawingGroup clone = ActualText == null
             ? new OfficeDrawingGroup(_drawing, X, Y, ClipPath, ContentOffsetX, ContentOffsetY, FrameTransform)
             : new OfficeDrawingGroup(_drawing, X, Y, ClipPath, ContentOffsetX, ContentOffsetY, FrameTransform, ActualText, ActualTextAnchorX, ActualTextAnchorY);

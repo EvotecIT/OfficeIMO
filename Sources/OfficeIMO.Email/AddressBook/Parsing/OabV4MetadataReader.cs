@@ -82,7 +82,7 @@ internal static class OabV4MetadataReader {
 
     private static IReadOnlyList<OfflineAddressBookPropertyDefinition> ReadPropertyTable(
         byte[] metadata, ref int cursor, OfflineAddressBookReaderOptions options, string location) {
-        uint encodedCount = OabBinary.UInt32(metadata, cursor);
+        uint encodedCount = EmailBinary.ReadUInt32(metadata, cursor);
         cursor += 4;
         if (encodedCount > int.MaxValue || encodedCount > options.MaxPropertiesPerTable) {
             throw OfflineAddressBookLimit.Exceeded(
@@ -94,8 +94,8 @@ internal static class OabV4MetadataReader {
         }
         var result = new OfflineAddressBookPropertyDefinition[count];
         for (int index = 0; index < count; index++) {
-            uint propertyTag = OabBinary.UInt32(metadata, cursor);
-            uint flags = OabBinary.UInt32(metadata, cursor + 4);
+            uint propertyTag = EmailBinary.ReadUInt32(metadata, cursor);
+            uint flags = EmailBinary.ReadUInt32(metadata, cursor + 4);
             cursor += 8;
             ValidatePropertyType(propertyTag, location);
             result[index] = new OfflineAddressBookPropertyDefinition(propertyTag, flags);

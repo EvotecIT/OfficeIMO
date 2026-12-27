@@ -5,6 +5,9 @@ namespace OfficeIMO.Email;
 /// message content stays valid.
 /// </summary>
 internal static class MimeHeaderEdit {
+    // The message was already read under the header limits of its load options, so its size is the only bound left.
+    private static readonly EmailLoadOptions AcceptedMessage = new() { MaxHeaderBytes = int.MaxValue, MaxHeaders = int.MaxValue };
+
     /// <summary>Removes some of the fields that <see cref="Read"/> returned and adds new ones at the end of the header block.</summary>
     /// <returns>The changed message, or null when its header block cannot be edited reliably.</returns>
     internal static byte[]? Apply(byte[] message, IReadOnlyList<EmailHeader> stored, ISet<EmailHeader> removed, IReadOnlyCollection<EmailHeader> added) {
@@ -39,10 +42,10 @@ internal static class MimeHeaderEdit {
         return null;
     }
 
-    /// <summary>Reads the fields at the start of a message.</summary>
+    /// <summary>Reads the fields at the start of a message that was accepted before.</summary>
     internal static List<EmailHeader> Read(byte[] message) {
         var headers = new List<EmailHeader>();
-        MimeHeaderParser.Parse(message, 0, message.Length, EmailLoadOptions.Defaults, headers, new List<EmailDiagnostic>(), "message");
+        MimeHeaderParser.Parse(message, 0, message.Length, AcceptedMessage, headers, new List<EmailDiagnostic>(), "message");
         return headers;
     }
 

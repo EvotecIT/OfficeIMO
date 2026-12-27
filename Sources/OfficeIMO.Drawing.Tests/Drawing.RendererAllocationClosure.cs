@@ -195,6 +195,11 @@ namespace OfficeIMO.Tests {
             child.AddText("A", 0D, 0D, 1D, 1000D, new OfficeFontInfo("Ink", 1D),
                 rotationDegrees: 90D, rotationCenterX: .5D, rotationCenterY: 500D, wrapText: true);
             var clipped = new OfficeDrawing(10D, 1000D).AddClippedDrawing(child, 0D, 0D, OfficeClipPath.Rectangle(1D, 1000D), 5D, 0D);
+            // Content across the whole layer keeps the layer at its full size.
+            OfficeShape frame = OfficeShape.Rectangle(10D, 1000D);
+            frame.FillColor = OfficeColor.White;
+            frame.StrokeWidth = 0D;
+            clipped.AddShape(frame, 0D, 0D);
             var drawing = new OfficeDrawing(1000D, 1D).AddEffectDrawing(clipped, OfficeTransform.Scale(100D, .001D));
             var budget = new OfficeRasterTransformedTextBudget();
 

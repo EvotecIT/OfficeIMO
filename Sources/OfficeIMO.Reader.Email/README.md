@@ -38,7 +38,7 @@ Reader consumes supported attachment text before closing the session and returns
 `PayloadBytes` for streamed content. To retain available attachment bytes in a result, register the store handler
 with `new ReaderEmailStoreOptions { StreamAttachmentContent = false }` and keep the item's explicit streaming
 preference disabled. `StoreOptions.RetainAttachmentContent = false` omits payloads in either mode.
-Registered store safety limits, including `MaxDirectoryEntryCount`, survive option cloning; `MaxItems` bounds
+Registered store safety limits, including `MaxDirectoryEntries`, survive option cloning; `MaxItems` bounds
 the projected selection independently of the store's catalog limits.
 
 Store-item citation paths identify the source store, the logical folder and the escaped native item ID. Whole-store reads,

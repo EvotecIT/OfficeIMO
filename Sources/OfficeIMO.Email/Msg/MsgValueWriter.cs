@@ -79,9 +79,9 @@ internal static class MsgValueWriter {
     /// <summary>Writes a fixed-size value to the eight zeroed bytes at <paramref name="offset"/>.</summary>
     internal static void WriteFixedValue(MapiProperty property, byte[] destination, int offset) {
         if (property.PropertyType == MapiPropertyType.Integer32 && property.Value is int number) {
-            MsgBinary.WriteUInt32(destination, offset, unchecked((uint)number));
+            EmailBinary.WriteUInt32(destination, offset, unchecked((uint)number));
         } else if (property.PropertyType == MapiPropertyType.Boolean && property.Value is bool flag) {
-            MsgBinary.WriteUInt16(destination, offset, flag ? (ushort)1 : (ushort)0);
+            EmailBinary.WriteUInt16(destination, offset, flag ? (ushort)1 : (ushort)0);
         } else {
             byte[] value = EncodeScalar(property);
             Buffer.BlockCopy(value, 0, destination, offset, Math.Min(8, value.Length));
@@ -96,19 +96,19 @@ internal static class MsgValueWriter {
 
     private static byte[] EncodeInt16(short value) {
         byte[] bytes = new byte[2];
-        MsgBinary.WriteUInt16(bytes, 0, unchecked((ushort)value));
+        EmailBinary.WriteUInt16(bytes, 0, unchecked((ushort)value));
         return bytes;
     }
 
     private static byte[] EncodeInt32(int value) {
         byte[] bytes = new byte[4];
-        MsgBinary.WriteUInt32(bytes, 0, unchecked((uint)value));
+        EmailBinary.WriteUInt32(bytes, 0, unchecked((uint)value));
         return bytes;
     }
 
     private static byte[] EncodeInt64(long value) {
         byte[] bytes = new byte[8];
-        MsgBinary.WriteUInt64(bytes, 0, unchecked((ulong)value));
+        EmailBinary.WriteUInt64(bytes, 0, unchecked((ulong)value));
         return bytes;
     }
 

@@ -74,8 +74,8 @@ internal sealed class NsfRichText {
             int form = bytes[offset + 1] is 0 or 0xFF ? bytes[offset + 1] : 1;
             int headerLength = form == 0xFF ? 4 : form == 0 ? 6 : 2;
             if (offset + headerLength > bytes.Length) break;
-            long length = form == 0xFF ? NsfSource.UInt16(bytes, offset + 2)
-                : form == 0 ? NsfSource.UInt32(bytes, offset + 2) : bytes[offset + 1];
+            long length = form == 0xFF ? EmailBinary.ReadUInt16(bytes, offset + 2)
+                : form == 0 ? EmailBinary.ReadUInt32(bytes, offset + 2) : bytes[offset + 1];
             if (length < headerLength || length > bytes.Length - offset) break;
             AppendRecord(form << 8 | bytes[offset], bytes, offset + headerLength, (int)length - headerLength);
             CheckLength();
@@ -126,11 +126,11 @@ internal sealed class NsfRichText {
                 StartParagraph();
                 break;
             case ParagraphStyle:
-                if (length >= 60) _styles[NsfSource.UInt16(bytes, offset)] = NsfSource.UInt16(bytes, offset + 58);
+                if (length >= 60) _styles[EmailBinary.ReadUInt16(bytes, offset)] = EmailBinary.ReadUInt16(bytes, offset + 58);
                 break;
             case ParagraphStyleReference:
                 if (length >= 2) {
-                    _styles.TryGetValue(NsfSource.UInt16(bytes, offset), out _styleFlags);
+                    _styles.TryGetValue(EmailBinary.ReadUInt16(bytes, offset), out _styleFlags);
                     if ((_styleFlags & NumberFlag) == 0 || (_styleFlags & BulletFlag) != 0) _listNumber = 0;
                 }
                 break;
@@ -144,11 +144,11 @@ internal sealed class NsfRichText {
                 break;
             case ImageHeader:
                 _image = new MemoryStream();
-                _imageLength = length >= 10 ? NsfSource.UInt32(bytes, offset + 6) : 0;
+                _imageLength = length >= 10 ? EmailBinary.ReadUInt32(bytes, offset + 6) : 0;
                 break;
             case ImageSegment:
                 if (_image != null && length > 4) {
-                    int count = Math.Min(NsfSource.UInt16(bytes, offset), length - 4);
+                    int count = Math.Min(EmailBinary.ReadUInt16(bytes, offset), length - 4);
                     _image.Write(bytes, offset + 4, count);
                 } else {
                     IsDamaged = true;
@@ -175,7 +175,7 @@ internal sealed class NsfRichText {
                 AppendSectionTitle(bytes, offset, length);
                 break;
             case ObjectHotspotBegin:
-                _inFileIcon = length >= 2 && NsfSource.UInt16(bytes, offset) == FileHotspotType;
+                _inFileIcon = length >= 2 && EmailBinary.ReadUInt16(bytes, offset) == FileHotspotType;
                 _fileIconHasGraphic = false;
                 break;
             case ObjectHotspotEnd:
@@ -254,7 +254,7 @@ internal sealed class NsfRichText {
 
     private void AppendSectionTitle(byte[] bytes, int offset, int length) {
         if (length < 8) return;
-        uint flags = NsfSource.UInt32(bytes, offset);
+        uint flags = EmailBinary.ReadUInt32(bytes, offset);
         int start = (flags & SectionColorFlag) != 0 ? 10 : 8;
         if ((flags & SectionFormulaFlag) != 0 || length <= start) return;
         string title = NsfText.Decode(bytes, offset + start, length - start, ref _hasUnknownCharacters);
@@ -265,9 +265,9 @@ internal sealed class NsfRichText {
 
     private void BeginHotspot(byte[] bytes, int offset, int length) {
         string? address = null;
-        if (length >= 8 && NsfSource.UInt16(bytes, offset) == LinkHotspotType &&
-            (NsfSource.UInt32(bytes, offset + 2) & LinkAddressFlag) != 0) {
-            int count = Math.Min(NsfSource.UInt16(bytes, offset + 6), length - 8);
+        if (length >= 8 && EmailBinary.ReadUInt16(bytes, offset) == LinkHotspotType &&
+            (EmailBinary.ReadUInt32(bytes, offset + 2) & LinkAddressFlag) != 0) {
+            int count = Math.Min(EmailBinary.ReadUInt16(bytes, offset + 6), length - 8);
             address = NsfText.Decode(bytes, offset + 8, count, ref _hasUnknownCharacters).Trim('\n', ' ');
         }
         // Records of paragraphs and cells can lie between begin and end, so every begin is counted.

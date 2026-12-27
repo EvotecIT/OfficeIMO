@@ -17,7 +17,7 @@ internal static class MimeDateParser {
         unknownZone = false;
         if (value == null || string.IsNullOrWhiteSpace(value)) return false;
         string text = RemoveComments(value, out _);
-        if (TryParseDateTime(text, out result, out unknownZone)) return true;
+        if (TryParseDateTime(text, whole: false, out result, out unknownZone)) return true;
         unknownZone = false;
         return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture,
             DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out result);
@@ -25,11 +25,12 @@ internal static class MimeDateParser {
 
     /// <summary>
     /// Reads a date that names its day, month, year and time. The general parser takes the parts that are missing from
-    /// today, or reads "02/03/2026" as one of two days, so it is asked only when nothing is left to guess.
+    /// today, or reads "02/03/2026" as one of two days, so it is asked only when nothing is left to guess. Text before or
+    /// after the date makes it a sentence that has one.
     /// </summary>
     internal static bool TryParseComplete(string text, out DateTimeOffset result) {
         text = RemoveComments(text, out _).Trim();
-        if (TryParseDateTime(text, out result, out _)) return true;
+        if (TryParseDateTime(text, whole: true, out result, out _)) return true;
         return IsComplete(text) && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture,
             DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out result);
     }
@@ -41,9 +42,11 @@ internal static class MimeDateParser {
         if (first.Length == 0) return false;
         if (first[0] >= '0' && first[0] <= '9') return true;
         DateTimeFormatInfo names = DateTimeFormatInfo.InvariantInfo;
-        return names.DayNames.Concat(names.AbbreviatedDayNames).Concat(names.MonthNames).Concat(names.AbbreviatedMonthNames)
-            .Any(name => string.Equals(name, first, StringComparison.OrdinalIgnoreCase));
+        return IsDayName(first) || names.MonthNames.Concat(names.AbbreviatedMonthNames).Contains(first, StringComparer.OrdinalIgnoreCase);
     }
+
+    private static bool IsDayName(string value) => DateTimeFormatInfo.InvariantInfo.DayNames
+        .Concat(DateTimeFormatInfo.InvariantInfo.AbbreviatedDayNames).Contains(value, StringComparer.OrdinalIgnoreCase);
 
     private static bool IsComplete(string text) {
         if (!HasTime(text)) return false;
@@ -74,7 +77,7 @@ internal static class MimeDateParser {
         return false;
     }
 
-    private static bool TryParseDateTime(string text, out DateTimeOffset result, out bool unknownZone) {
+    private static bool TryParseDateTime(string text, bool whole, out DateTimeOffset result, out bool unknownZone) {
         result = default;
         unknownZone = false;
         // An unclosed comment is dropped only after a zone, because it may hide one.
@@ -82,13 +85,19 @@ internal static class MimeDateParser {
         if (unclosed >= 0) text = text.Substring(0, unclosed);
         // The day of the week only restates the date, so it is not checked against it.
         int comma = text.IndexOf(',');
-        if (comma >= 0) text = text.Substring(comma + 1);
+        if (comma >= 0) {
+            if (whole && !IsDayName(text.Substring(0, comma).Trim())) return false;
+            text = text.Substring(comma + 1);
+        }
         // The obsolete syntax allows white space and comments around the colons of the time.
         text = string.Join(":", text.Split(':').Select(static field => field.Trim()));
         string[] parts = text.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
         // Some mailers leave out the comma after the day of the week.
         if (comma < 0 && parts.Length > 0 && char.IsLetter(parts[0][0]) &&
-            (GetMonth(parts[0]) == 0 || parts.Length > 1 && char.IsLetter(parts[1][0]))) parts = parts.Skip(1).ToArray();
+            (GetMonth(parts[0]) == 0 || parts.Length > 1 && char.IsLetter(parts[1][0]))) {
+            if (whole && !IsDayName(parts[0])) return false;
+            parts = parts.Skip(1).ToArray();
+        }
         if (parts.Length < 4 || parts.Length == 4 && unclosed >= 0) return false;
         if (parts.Length <= 7) parts = OrderCtimeParts(parts);
         if (!TryParseDigits(parts[0], 1, 2, out int day)) return false;
@@ -103,7 +112,13 @@ internal static class MimeDateParser {
         }
         if (!TryParseTime(parts[3], out int hour, out int minute, out int second)) return false;
         TimeSpan offset = TimeSpan.Zero;
-        if (parts.Length > 4 && !TryParseZone(parts, 4, out offset, out unknownZone)) return false;
+        int next = 4;
+        if (parts.Length > next && !TryParseZone(parts, ref next, out offset, out unknownZone)) return false;
+        if (whole) {
+            // "MET DST" names one zone.
+            if (next < parts.Length && parts[next].Equals("DST", StringComparison.OrdinalIgnoreCase)) next++;
+            if (next < parts.Length) return false;
+        }
         try {
             result = new DateTimeOffset(year, month, day, hour, minute, second, offset);
             return true;
@@ -140,15 +155,16 @@ internal static class MimeDateParser {
         return true;
     }
 
-    private static bool TryParseZone(string[] parts, int index, out TimeSpan offset, out bool unknown) {
+    // Moves the index behind the parts that name the zone.
+    private static bool TryParseZone(string[] parts, ref int index, out TimeSpan offset, out bool unknown) {
         offset = TimeSpan.Zero;
         unknown = false;
-        string value = parts[index].ToUpperInvariant();
+        string value = parts[index++].ToUpperInvariant();
         // An offset may follow the name, as in "GMT+0200" or "UTC +02:00".
         foreach (string name in new[] { "GMT", "UTC", "UT" }) {
             if (!value.StartsWith(name, StringComparison.Ordinal)) continue;
             string rest = value.Substring(name.Length);
-            if (rest.Length == 0 && index + 1 < parts.Length && IsSign(parts[index + 1][0])) rest = parts[index + 1];
+            if (rest.Length == 0 && index < parts.Length && IsSign(parts[index][0])) rest = parts[index++];
             if (rest.Length == 0) return true;
             if (IsSign(rest[0])) value = rest;
             break;

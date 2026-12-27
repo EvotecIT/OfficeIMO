@@ -66,7 +66,7 @@ public sealed class ExternalZimbraCorpusTests {
         try {
             EmailStoreFolderExportReport report = StoreConversion.ToMailbox(path, destination, MailboxTarget.ZimbraTgz,
                 options: new EmailStoreFolderExportOptions { LossPolicy = OfficeLossPolicy.Report });
-            Assert.True(report.Committed);
+            Assert.True(report.IsCommitted);
             using EmailStore written = EmailStore.Open(destination);
             Assert.Equal(messages + contacts + appointments + tasks, written.EnumerateItems().Count());
         } finally {

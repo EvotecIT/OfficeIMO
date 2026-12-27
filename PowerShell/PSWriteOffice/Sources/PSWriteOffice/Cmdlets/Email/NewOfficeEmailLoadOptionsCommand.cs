@@ -56,8 +56,8 @@ public sealed class NewOfficeEmailLoadOptionsCommand : PSCmdlet {
     protected override void ProcessRecord() => WriteObject(new EmailLoadOptions {
         MaxInputBytes = MaxInputBytes,
         MaxHeaderBytes = MaxHeaderBytes,
-        MaxHeaderCount = MaxHeaderCount,
-        MaxPartCount = MaxPartCount,
+        MaxHeaders = MaxHeaderCount,
+        MaxParts = MaxPartCount,
         MaxMimeDepth = MaxMimeDepth,
         MaxAttachmentBytes = MaxAttachmentBytes,
         MaxTotalAttachmentBytes = MaxTotalAttachmentBytes,
@@ -65,9 +65,9 @@ public sealed class NewOfficeEmailLoadOptionsCommand : PSCmdlet {
         IncludeAttachmentContent = !NoAttachmentContent.IsPresent,
         PreserveRawSource = PreserveRawSource.IsPresent,
         MaxCompoundDirectoryEntries = MaxCompoundDirectoryEntries,
-        MaxMapiPropertyCount = MaxMapiPropertyCount,
+        MaxMapiProperties = MaxMapiPropertyCount,
         MaxDecodedPropertyBytes = MaxDecodedPropertyBytes,
-        MaxTnefAttributeCount = MaxTnefAttributeCount,
+        MaxTnefAttributes = MaxTnefAttributeCount,
         MaxAttachments = MaxAttachmentCount
     });
 }

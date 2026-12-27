@@ -15,9 +15,6 @@ internal sealed class EmailStoreContents {
     /// <summary>All folders in stable source order. Parent identifiers preserve the original hierarchy.</summary>
     public IReadOnlyList<EmailStoreFolder> Folders => _folders;
 
-    /// <summary>Root-level folders.</summary>
-    public IEnumerable<EmailStoreFolder> RootFolders => _folders.Where(folder => folder.ParentId == null);
-
     /// <summary>Total projected item count.</summary>
     public int ItemCount => _folders.Sum(folder => folder.Items.Count);
 

@@ -25,7 +25,7 @@ internal sealed partial class ZipArchiveWriter {
         bool isDirectory = oldName.EndsWith("/", StringComparison.Ordinal) || oldName.EndsWith("\\", StringComparison.Ordinal);
         string path = newName ?? oldName;
         path = isDirectory ? _paths.AddDirectory(path.TrimEnd('/', '\\')) + "/" : _paths.Add(path);
-        long destinationOffset = _sink.Position;
+        long destinationOffset = _sink.Written;
         byte[] name = newName == null ? entry.NameBytes : Encoding.UTF8.GetBytes(path);
         if (name.Length > ushort.MaxValue) throw new ArgumentException("The ZIP member name exceeds 65,535 UTF-8 bytes.", nameof(newName));
 

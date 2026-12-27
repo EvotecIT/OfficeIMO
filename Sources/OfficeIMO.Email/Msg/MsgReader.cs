@@ -114,7 +114,7 @@ internal static class MsgReader {
         var mapi = new MapiPropertyBag(properties);
         int method = mapi.GetNullableValue(MapiKnownProperties.PidTag.AttachMethod) ?? 1;
         byte[]? content = mapi.Find(MapiKnownProperties.PidTag.AttachData)?.Value as byte[];
-        string contentPath = MsgBinary.CombinePath(path, "__substg1.0_37010102");
+        string contentPath = EmailBinary.CombinePath(path, "__substg1.0_37010102");
         IEmailContentSource? externalSource = null;
         if (externalContent?.TryGetValue(contentPath, out externalSource) == true) content = null;
         var attachment = new EmailAttachment {
@@ -145,7 +145,7 @@ internal static class MsgReader {
             }
         }
 
-        string objectStorage = MsgBinary.CombinePath(path, "__substg1.0_3701000D");
+        string objectStorage = EmailBinary.CombinePath(path, "__substg1.0_3701000D");
         bool hasObjectStorage = method is 5 or 6 && state.HasStorage(compound, objectStorage);
         if (method == 5 && hasObjectStorage) {
             long total = state.GetStorageLength(compound, objectStorage);
@@ -161,7 +161,7 @@ internal static class MsgReader {
                         : "The embedded MSG was not projected because the nested-message limit was reached and attachment content retention is disabled.",
                     OfficeDiagnosticSeverity.Warning, objectStorage));
             } else if (!compound.Streams.ContainsKey(
-                MsgBinary.CombinePath(objectStorage, "__properties_version1.0"))) {
+                EmailBinary.CombinePath(objectStorage, "__properties_version1.0"))) {
                 RetainStorageStreams(compound, objectStorage, attachment, state);
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_EMBEDDED_STORAGE_INVALID",
                     state.Options.IncludeAttachmentContent
@@ -238,5 +238,5 @@ internal static class MsgReader {
         return string.IsNullOrWhiteSpace(value) ? value : value!.Trim().Trim('<', '>');
     }
 
-    private static bool IsTnef(byte[] bytes) => bytes.Length >= 4 && MsgBinary.ReadUInt32(bytes, 0) == 0x223E9F78;
+    private static bool IsTnef(byte[] bytes) => bytes.Length >= 4 && EmailBinary.ReadUInt32(bytes, 0) == 0x223E9F78;
 }

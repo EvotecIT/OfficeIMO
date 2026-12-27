@@ -25,11 +25,11 @@ public sealed class PstWriterTableTests {
             PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Pst);
             var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults,
                 CancellationToken.None);
-            ndb.LoadIndexes();
+            Dictionary<uint, PstNodeReference> stored = ndb.EnumerateNodes().ToDictionary(node => node.Nid);
 
-            Assert.Equal(singleBlock, ndb.ReadDataTree(ndb.Nodes[0x604].DataBid,
+            Assert.Equal(singleBlock, ndb.ReadDataTree(stored[0x604].DataBid,
                 64 * 1024 * 1024, CancellationToken.None).ToArray(64 * 1024 * 1024));
-            Assert.Equal(multiBlock, ndb.ReadDataTree(ndb.Nodes[0x624].DataBid,
+            Assert.Equal(multiBlock, ndb.ReadDataTree(stored[0x624].DataBid,
                 64 * 1024 * 1024, CancellationToken.None).ToArray(64 * 1024 * 1024));
         } finally {
             try { if (File.Exists(path)) File.Delete(path); }
@@ -105,9 +105,9 @@ public sealed class PstWriterTableTests {
         using var store = new TableStore(Enumerable.Range(0, 1_500).Select(index =>
             "Subject " + index.ToString(CultureInfo.InvariantCulture)));
         byte[] tableInfo = store.Heap.GetAllocation(store.Heap.UserRoot);
-        byte[] indexHeader = store.Heap.GetAllocation(PstBinary.UInt32(tableInfo, 10));
+        byte[] indexHeader = store.Heap.GetAllocation(EmailBinary.ReadUInt32(tableInfo, 10));
         Assert.True(indexHeader[3] >= 1);
-        AssertBthAllocationLengths(store.Heap, PstBinary.UInt32(indexHeader, 4), indexHeader[3]);
+        AssertBthAllocationLengths(store.Heap, EmailBinary.ReadUInt32(indexHeader, 4), indexHeader[3]);
 
         IReadOnlyList<IReadOnlyList<MapiProperty>> decoded = store.ReadRows();
         Assert.Equal(1500, decoded.Count);
@@ -121,9 +121,9 @@ public sealed class PstWriterTableTests {
         using var store = new TableStore(Enumerable.Range(1, rowsPerBlock * 2)
             .Select(index => "Subject " + index.ToString(CultureInfo.InvariantCulture)));
         byte[] tableInfo = store.Heap.GetAllocation(store.Heap.UserRoot);
-        Assert.Equal(rowSize, PstBinary.UInt16(tableInfo, 8));
+        Assert.Equal(rowSize, EmailBinary.ReadUInt16(tableInfo, 8));
 
-        PstDataTree matrix = store.Heap.ResolveHnidTree(PstBinary.UInt32(tableInfo, 14), 64 * 1024);
+        PstDataTree matrix = store.ReadSubnode(EmailBinary.ReadUInt32(tableInfo, 14));
         Assert.Collection(matrix.Blocks,
             first => Assert.Equal(8176, first.Length),
             last => Assert.Equal(rowsPerBlock * rowSize, last.Length));
@@ -142,14 +142,14 @@ public sealed class PstWriterTableTests {
         using var store = new TableStore(subjects);
         Assert.True(store.HeapData.Blocks.Count > 136); // The next HN bitmap page is included.
         byte[] tableInfo = store.Heap.GetAllocation(store.Heap.UserRoot);
-        ushort rowSize = PstBinary.UInt16(tableInfo, 8);
-        uint rowMatrixNid = PstBinary.UInt32(tableInfo, 14);
-        byte[] firstMatrixBlock = store.Heap.ResolveHnidTree(rowMatrixNid, 64 * 1024).GetBlock(0);
+        ushort rowSize = EmailBinary.ReadUInt16(tableInfo, 8);
+        uint rowMatrixNid = EmailBinary.ReadUInt32(tableInfo, 14);
+        byte[] firstMatrixBlock = store.ReadSubnode(rowMatrixNid).GetBlock(0);
         int subjectOffset = Enumerable.Range(0, tableInfo[1]).Select(index => 22 + index * 8)
-            .Where(offset => PstBinary.UInt32(tableInfo, offset) == 0x0037001F)
-            .Select(offset => PstBinary.UInt16(tableInfo, offset + 4)).Single();
-        uint heapCell = PstBinary.UInt32(firstMatrixBlock, subjectOffset);
-        uint subnodeCell = PstBinary.UInt32(firstMatrixBlock, subjectOffset + rowSize);
+            .Where(offset => EmailBinary.ReadUInt32(tableInfo, offset) == 0x0037001F)
+            .Select(offset => EmailBinary.ReadUInt16(tableInfo, offset + 4)).Single();
+        uint heapCell = EmailBinary.ReadUInt32(firstMatrixBlock, subjectOffset);
+        uint subnodeCell = EmailBinary.ReadUInt32(firstMatrixBlock, subjectOffset + rowSize);
         Assert.NotEqual(0u, heapCell);
         Assert.Equal(0u, heapCell & 0x1F);
         Assert.Equal(0x1Fu, subnodeCell & 0x1F);
@@ -185,8 +185,8 @@ public sealed class PstWriterTableTests {
         IReadOnlyList<byte[]> blocks = heap.Build(first);
         Assert.Equal(2, blocks.Count);
         byte[] block = blocks[0];
-        int mapOffset = PstBinary.UInt16(block, 0);
-        int allocations = PstBinary.UInt16(block, mapOffset);
+        int mapOffset = EmailBinary.ReadUInt16(block, 0);
+        int allocations = EmailBinary.ReadUInt16(block, mapOffset);
         Assert.InRange(allocations, 1, 2047);
         Assert.InRange(block.Length - (mapOffset + 4 + 2 * (allocations + 1)), 0, 63);
     }
@@ -222,7 +222,7 @@ public sealed class PstWriterTableTests {
         Assert.Equal(0, allocation.Length % 8);
         if (indexLevels == 0) return;
         for (int offset = 0; offset < allocation.Length; offset += 8) {
-            AssertBthAllocationLengths(heap, PstBinary.UInt32(allocation, offset + 4), indexLevels - 1);
+            AssertBthAllocationLengths(heap, EmailBinary.ReadUInt32(allocation, offset + 4), indexLevels - 1);
         }
     }
 
@@ -230,6 +230,7 @@ public sealed class PstWriterTableTests {
         private readonly string _path = Path.Combine(Path.GetTempPath(),
             "officeimo-table-repair-" + Guid.NewGuid().ToString("N") + ".pst");
         private readonly FileStream _stream;
+        private readonly PstNdbReader _ndb;
 
         internal TableStore(IEnumerable<string> subjects) {
             var subjectColumn = new MapiProperty(0x0037, MapiPropertyType.Unicode);
@@ -249,8 +250,8 @@ public sealed class PstWriterTableTests {
             _stream = File.OpenRead(_path);
             PstHeader header = PstHeader.Read(_stream, EmailStoreFormat.Pst);
             var ndb = new PstNdbReader(_stream, header, EmailStoreReaderOptions.Defaults, default);
-            ndb.LoadIndexes();
-            PstNodeReference node = ndb.Nodes[0x60E];
+            PstNodeReference node = ndb.EnumerateNodes().Single(entry => entry.Nid == 0x60E);
+            _ndb = ndb;
             HeapData = ndb.ReadDataTree(node.DataBid, 8 * 1024 * 1024, default);
             Subnodes = ndb.ReadSubnodes(node.SubnodeBid, default);
             Heap = new PstHeap(HeapData, Subnodes, ndb, EmailStoreReaderOptions.Defaults, default);
@@ -259,6 +260,8 @@ public sealed class PstWriterTableTests {
         internal PstDataTree HeapData { get; }
         internal IReadOnlyDictionary<uint, PstSubnodeReference> Subnodes { get; }
         internal PstHeap Heap { get; }
+
+        internal PstDataTree ReadSubnode(uint nid) => _ndb.ReadDataTree(Subnodes[nid].DataBid, 64 * 1024);
 
         internal IReadOnlyList<IReadOnlyList<MapiProperty>> ReadRows() =>
             new PstTableContextReader(Heap, true, EmailStoreReaderOptions.Defaults, default).ReadRows();

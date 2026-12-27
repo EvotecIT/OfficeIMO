@@ -129,7 +129,7 @@ internal static class Blake2s {
 
     private static void Compress(uint[] state, byte[] block, int offset, ulong count, bool lastBlock, bool lastNode,
         uint[] words, uint[] work) {
-        for (int i = 0; i < words.Length; i++) words[i] = Rar5HeaderReader.UInt32At(block, offset + i * sizeof(uint));
+        for (int i = 0; i < words.Length; i++) words[i] = ArchiveLittleEndian.Read32(block, offset + i * sizeof(uint));
         Array.Copy(state, work, state.Length);
         Array.Copy(InitialWords, 0, work, 8, InitialWords.Length);
         work[12] ^= (uint)count;

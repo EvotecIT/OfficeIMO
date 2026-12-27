@@ -64,7 +64,7 @@ public sealed class MsgLocaleTests {
                 new EmailStorePstWriterOptions())) {
                 writer.AddItem(writer.AddFolder("Synthetic"), source);
                 EmailStorePstWriteReport report = writer.Complete();
-                Assert.Equal(1, report.ItemCount);
+                Assert.Equal(1, report.ItemsWritten);
                 Assert.False(report.HasErrors);
                 Assert.False(report.HasLoss);
             }

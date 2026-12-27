@@ -149,7 +149,7 @@ The list has extensions, themes, and in Firefox dictionaries and language packs.
 using OfficeIMO.BrowserData;
 
 BrowserProfile profile = BrowserProfile.Find(BrowserProfile.GetDefaultFolder(BrowserKind.Firefox)!).First(item => item.IsDefault);
-BrowserSettingsInfo settings = profile.LoadSettings(new BrowserSettingsLoadOptions { RemoveQueryStrings = true });
+BrowserSettings settings = profile.LoadSettings(new BrowserSettingsLoadOptions { RemoveQueryStrings = true });
 Console.WriteLine($"Search engine: {settings.SearchEngine ?? "not stored"}");
 Console.WriteLine($"Safe Browsing: {settings.IsSafeBrowsingOn?.ToString() ?? "not stored"}");
 ```

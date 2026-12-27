@@ -92,10 +92,10 @@ public sealed class PstDamagedStoreTests {
             Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_INCONSISTENT" &&
                 diagnostic.HasEstablishedLoss);
             Assert.Equal(2, session.Search(new EmailStoreQuery()).Results.Count);
-            Assert.Equal(2, session.SaveAsMbox(Path.Combine(root, "out.mbox")).SucceededCount);
-            Assert.Equal(2, session.SaveAsMessages(Path.Combine(root, "out")).SucceededCount);
+            Assert.Equal(2, session.SaveAsMbox(Path.Combine(root, "out.mbox")).ItemsWritten);
+            Assert.Equal(2, session.SaveAsMessages(Path.Combine(root, "out")).ItemsWritten);
             Assert.Equal(2, session.SaveAsPst(Path.Combine(root, "out.pst"),
-                new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report }).ConvertedItems);
+                new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report }).ItemsWritten);
             Assert.Contains("Damaged", session.EnumerateItems(new EmailStoreScope { IncludeOrphanedItems = true })
                 .Select(reference => session.ReadItem(reference).Document.Subject));
         } finally {

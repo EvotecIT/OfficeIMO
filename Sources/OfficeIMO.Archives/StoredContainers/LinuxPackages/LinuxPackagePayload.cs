@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Security.Cryptography;
 using OfficeIMO.Archives.Compression;
 
@@ -49,7 +50,7 @@ internal static class LinuxPackagePayload {
         _ => ArchiveCompression.Stored
     };
 
-    internal sealed class Sink(Stream destination, long maximum, string limitName, IReadOnlyList<IncrementalHash> hashes) : Stream {
+    internal sealed class Sink(Stream destination, long maximum, string limitName, IReadOnlyList<IncrementalHash> hashes) : OfficeForwardWriteStream {
         private long _written;
 
         public override void Write(byte[] buffer, int offset, int count) {
@@ -59,14 +60,8 @@ internal static class LinuxPackagePayload {
             _written += count;
         }
 
-        public override bool CanRead => false;
-        public override bool CanSeek => false;
-        public override bool CanWrite => true;
         public override long Length => _written;
         public override long Position { get => _written; set => throw new NotSupportedException(); }
         public override void Flush() { }
-        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
     }
 }

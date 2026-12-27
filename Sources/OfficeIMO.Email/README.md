@@ -186,10 +186,10 @@ using OfficeIMO.Email.Store;
 using EmailStore mailbox = EmailStore.Open("archive.mbox");
 
 EmailStoreExportReport export = mailbox.SaveAsMessages("exported-mail");
-Console.WriteLine($"{export.SucceededCount} exported, {export.FailedCount} failed");
+Console.WriteLine($"{export.ItemsWritten} exported, {export.ItemsFailed} failed");
 
 EmailStorePstExportReport converted = mailbox.SaveAsPst("converted.pst");
-Console.WriteLine($"{converted.ConvertedItems} items converted, {converted.SkippedItems} skipped");
+Console.WriteLine($"{converted.ItemsWritten} items converted, {converted.ItemsSkipped} skipped");
 ```
 
 ### Create a message
@@ -1438,7 +1438,7 @@ var options = new EmailStorePstExportOptions {
 using EmailStore source = EmailStore.Open("source-mail");
 EmailStorePstExportReport migration = source.SaveAsPst("destination.pst", options);
 Console.WriteLine($"Loss reported: {migration.HasLoss}; resumed: {migration.WasResumed}");
-Console.WriteLine($"Inspected {migration.InspectedItems}; converted {migration.ConvertedItems}");
+Console.WriteLine($"Inspected {migration.ItemsScanned}; converted {migration.ItemsWritten}");
 ```
 
 Attachment streams remain bounded and operation-scoped. A requested verification manifest records keyed fingerprints,
@@ -1482,9 +1482,9 @@ using EmailStore mailbox = EmailStore.Open("archive.pst");
 EmailStoreFolderExportReport converted = mailbox.SaveAsMboxTree("archive-mbox");
 
 foreach (EmailStoreExportFolder folder in converted.Folders) {
-    Console.WriteLine($"{folder.Name}: {folder.SucceededCount} written, {folder.FailedCount} failed");
+    Console.WriteLine($"{folder.Name}: {folder.ItemsWritten} written, {folder.ItemsFailed} failed");
 }
-Console.WriteLine($"Committed: {converted.Committed}; loss reported: {converted.HasLoss}");
+Console.WriteLine($"Committed: {converted.IsCommitted}; loss reported: {converted.HasLoss}");
 ```
 
 Mbox output writes one `mbox` file per folder inside nested `Name.mbox` directories, which keeps the folder tree
@@ -1511,7 +1511,7 @@ manifest, so there the changed names stay.
 
 ### Large stores
 
-Reading more items does not use up the reader limits of a session. `MaxNodeCount` covers one lookup or one pass over an
+Reading more items does not use up the reader limits of a session. `MaxNodes` covers one lookup or one pass over an
 index, and `MaxTotalAttachmentBytes` one item with its nested messages. Exports, conversions, merges and analysis read one item at a time, so they work for stores of any
 size. `MaxItems` covers the list of items that opening the store makes, in every format but PST and OST.
 
@@ -1560,7 +1560,7 @@ using OfficeIMO.Email.Store;
 
 using EmailStore mailbox = EmailStore.Open("archive.pst");
 EmailStoreFolderExportReport zimbra = mailbox.SaveAsZimbraArchive("mailbox.tgz");
-Console.WriteLine($"{zimbra.SucceededCount} written, {zimbra.FailedCount} failed, loss reported: {zimbra.HasLoss}");
+Console.WriteLine($"{zimbra.ItemsWritten} written, {zimbra.ItemsFailed} failed, loss reported: {zimbra.HasLoss}");
 ```
 
 It holds messages as EML, contacts as vCard, and appointments and tasks as iCalendar files in folder paths, without `.meta`
@@ -1682,7 +1682,7 @@ foreach (EmailStoreItemReference reference in source.EnumerateItems()) {
     Console.WriteLine($"{summary.SentAt:u} {summary.From} {summary.Subject}");
 }
 EmailStoreExportReport report = source.SaveAsMessages("Exported EML");
-Console.WriteLine($"{report.SucceededCount} messages exported, {report.FailedCount} failed");
+Console.WriteLine($"{report.ItemsWritten} messages exported, {report.ItemsFailed} failed");
 foreach (EmailDiagnostic diagnostic in source.Diagnostics) Console.WriteLine(diagnostic.Message);
 ```
 
@@ -1766,7 +1766,7 @@ truncated or fails its checksum, its complete records are still recovered and ma
 be verified. XML is read under the same limits as a normal read, and a record that exceeds a per-item limit is
 reported on its own while the other records are exported; every skipped record gets a manifest row. Repairing a
 damaged entry drops namespace declarations that repeat the one of a parent element, so a record that is over
-`MaxPropertiesPerItem` only because of them is recovered, although a normal read refuses it. A later
+`MaxPropertiesPerItem` only because of them can be recovered, although a normal read refuses it. A later
 copy of an entry that was already recovered is skipped before it is decoded. Searching for the data descriptors of
 entries without recorded sizes has a bound proportional to the archive's length, so an archive with many such
 entries reports `EMAIL_STORE_OLM_SALVAGE_SEARCH_LIMIT` instead of rescanning the file for each one. Recovery decodes at
@@ -1783,7 +1783,7 @@ Open an exported Apple Mail `.mbox` package, its containing folder, or a copied 
 with `EmailStore.Open(path)`. Packages containing an aggregate `mbox` file and directories
 containing individual EMLX messages use the same folder and item APIs. Account directories remain
 part of folder identity, empty mailbox folders are retained, and AppleDouble `._` sidecars are skipped.
-`MaxDirectoryEntryCount` bounds every visited entry, including unrelated files and directories;
+`MaxDirectoryEntries` bounds every visited entry, including unrelated files and directories;
 message/attachment-storage file, item, folder, depth, and source-byte limits are separate.
 
 EMLX reads support XML and binary property lists. `document.Properties["Emlx:Metadata"]` contains

@@ -123,6 +123,7 @@ internal sealed class EmailDocumentWriter {
     }
 
     private EmailSaveReport Completed(EmailSaveReport result, string? path = null) {
+        if (result.HasErrors) return result.At(path);
         _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, destinationPath: path,
             completedBytes: result.BytesWritten));
         return result.At(path);

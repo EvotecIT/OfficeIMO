@@ -27,4 +27,9 @@ internal static class JsonBookmarkFields {
     internal static KeyValuePair<string, JsonData> Field(string name, long value) => new(name, JsonData.CreateNumber(value));
 
     internal static byte[] Bytes(JsonData data) => new UTF8Encoding(false).GetBytes(data.ToString());
+
+    /// <summary>A time in the round-trip form that backups and saved histories use, or null.</summary>
+    internal static DateTimeOffset? Time(this JsonData data, string name) =>
+        DateTimeOffset.TryParse(data.Text(name), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+            out DateTimeOffset time) ? time : null;
 }

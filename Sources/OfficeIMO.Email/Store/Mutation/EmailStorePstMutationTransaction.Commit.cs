@@ -10,114 +10,36 @@ public sealed partial class EmailStorePstMutationTransaction {
     /// replaces the original. Any failure before the final commit leaves the original unchanged.
     /// </summary>
     public EmailStorePstMutationReport Commit(CancellationToken cancellationToken = default) {
-        ThrowIfUnavailable();
-        EnsureItemsIndexed(cancellationToken);
-        if (!HasChanges()) {
-            throw new InvalidOperationException("No effective PST mutations have been staged.");
-        }
-        EmailStorePstMutationPlan plan = DryRun(cancellationToken);
-
-        string stagingPath = OfficeFileCommit.CreateStagingPath(_sourcePath);
-        string? backupStagingPath = null;
+        using var rewrite = new StagedRewrite(this, cancellationToken);
         try {
-            var folderMap = new Dictionary<string, string>(StringComparer.Ordinal);
-            var folderParentMap = new Dictionary<string, string?>(StringComparer.Ordinal);
-            var itemMap = new Dictionary<string, string>(StringComparer.Ordinal);
-            var verificationMappings = new List<VerificationMapping>();
-            EmailStorePstWriteReport writeReport;
-            var writerOptions = new EmailStorePstWriterOptions {
-                DisplayName = _source!.DisplayName,
-                FileConflict = OfficeFileConflictPolicy.Fail,
-                // The transaction owns the final fidelity gate so it can combine late source-read
-                // diagnostics with writer diagnostics before deciding whether replacement is safe.
-                LossPolicy = OfficeLossPolicy.Report,
-                MaxOutputBytes = _options.MaxOutputBytes,
-                MaxFolders = _options.MaxFolders,
-                MaxItems = _options.MaxItems,
-                MaxNestedMessageDepth = _options.MaxNestedMessageDepth,
-                KeepCheckpoint = false
-            };
-            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(stagingPath, writerOptions)) {
-                if (!_folders.Values.Any(folder => !folder.Deleted && folder.IsMappedSystemFolder)) {
-                    writer.SuppressWriterOwnedSpamSearchFolder();
-                }
-                BuildFolderMap(writer, folderMap, folderParentMap, cancellationToken);
-                FailOnFidelityDiagnostics();
-                var readOptions = new EmailStoreItemReadOptions {
-                    Parts = EmailStoreItemReadParts.All,
-                    PreferStreamingAttachmentContent = true
-                };
-                int activeItems = _items!.Values.Count(static item => !item.Deleted);
-                foreach (ItemState item in _items.Values.OrderBy(value => value.Id, StringComparer.Ordinal)) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (item.Deleted) continue;
-                    if (!folderMap.TryGetValue(item.FolderId, out string? destinationFolder)) {
-                        throw new InvalidDataException("An active item references an unmapped folder.");
-                    }
-                    EmailDocument document = item.Document ??
-                        _source.ReadItem(item.Source!, readOptions, cancellationToken).Document;
-                    EmailStoreItemId destinationItem = writer.AddItem(new EmailStoreFolderId(destinationFolder), document,
-                        item.IsAssociated, cancellationToken);
-                    itemMap.Add(item.Id, destinationItem.Value);
-                    ReportProgress(OfficeProgressStage.Rendering, itemMap.Count, activeItems);
-                    verificationMappings.Add(new VerificationMapping(item,
-                        destinationFolder, destinationItem.Value));
-                    if (item.Source?.IsOrphaned == true) {
-                        _diagnostics.Add(EmailDiagnostic.ForStore(
-                            "EMAIL_STORE_PST_MUTATE_ORPHAN_RECOVERED",
-                            "An item absent from its source contents table was recovered from the source index and retained.",
-                            OfficeDiagnosticSeverity.Information, item.Id));
-                    }
-                }
-                writeReport = writer.Complete(cancellationToken);
-                _diagnostics.AddRange(writeReport.WriterDiagnostics);
+            rewrite.Write();
+            if (rewrite.TryStageBackup(out string? backup)) {
+                CopySourceTo(backup);
+                rewrite.CommitBackup();
             }
-
-            FailOnFidelityDiagnostics();
-            EmailStorePstVerificationReport? verification = _options.VerifyAfterWrite
-                ? VerifyStagedPst(stagingPath, folderMap, folderParentMap,
-                    verificationMappings, cancellationToken)
-                : null;
-            if (verification?.IsSuccessful == false) {
-                throw new InvalidDataException(
-                    "The staged PST did not match the intended folder and item semantics; the original was not changed.");
-            }
-            FailOnFidelityDiagnostics();
-            cancellationToken.ThrowIfCancellationRequested();
-
-            ReportProgress(OfficeProgressStage.Saving, itemMap.Count, itemMap.Count);
-            string? committedBackupPath = null;
-            _source.Dispose();
-            _source = null;
-            EnsureSourceUnchanged();
-            if (_options.BackupPath != null) {
-                backupStagingPath = OfficeFileCommit.CreateStagingPath(_options.BackupPath);
-                OfficeFileCommit.EnsureTargetDirectory(_options.BackupPath);
-                CopySourceTo(backupStagingPath);
-                cancellationToken.ThrowIfCancellationRequested();
-                EnsureSourceUnchanged();
-                OfficeFileCommit.CommitTemporaryFileAtomically(backupStagingPath, _options.BackupPath,
-                    OfficeFileCommit.ForSave(_options.BackupFileConflict, nameof(_options.BackupFileConflict)));
-                backupStagingPath = null;
-                committedBackupPath = _options.BackupPath;
-            }
-            // The physical-file lock handle allows atomic replacement while retaining participating-writer
-            // coordination; uncooperative replacers remain an explicitly documented filesystem boundary.
-            OfficeFileCommit.CommitTemporaryFileAtomicallyForLockedMutation(
-                stagingPath, _sourcePath);
-            stagingPath = string.Empty;
-            _committed = true;
-            writeReport = writeReport.WithDestination(_sourcePath, new FileInfo(_sourcePath).Length);
-
-            ReportProgress(OfficeProgressStage.Completed, itemMap.Count, itemMap.Count, writeReport.BytesWritten);
-            return CreateCommittedReport(committedBackupPath, plan, writeReport, verification,
-                folderMap, itemMap);
+            return rewrite.Commit();
         } catch {
             Dispose();
             throw;
-        } finally {
-            OfficeFileCommit.DeleteIfExists(stagingPath);
-            OfficeFileCommit.DeleteIfExists(backupStagingPath);
+        }
+    }
+
+    /// <summary>
+    /// Writes and verifies a staged Unicode PST, copies the optional byte-for-byte backup asynchronously, then
+    /// atomically replaces the original. Writing and comparing the PST run synchronously on the calling thread.
+    /// </summary>
+    public async Task<EmailStorePstMutationReport> CommitAsync(CancellationToken cancellationToken = default) {
+        using var rewrite = new StagedRewrite(this, cancellationToken);
+        try {
+            rewrite.Write();
+            if (rewrite.TryStageBackup(out string? backup)) {
+                await CopySourceToAsync(backup, cancellationToken).ConfigureAwait(false);
+                rewrite.CommitBackup();
+            }
+            return rewrite.Commit();
+        } catch {
+            Dispose();
+            throw;
         }
     }
 
@@ -563,14 +485,27 @@ public sealed partial class EmailStorePstMutationTransaction {
     }
 
     private void CopySourceTo(string destinationPath) {
-        using (FileStream source = OpenBackupSourceStream(isAsync: false))
-        using (var destination = new FileStream(destinationPath, FileMode.CreateNew,
-                   FileAccess.Write, FileShare.None, 128 * 1024, FileOptions.SequentialScan)) {
-            source.CopyTo(destination, 128 * 1024);
-            destination.Flush(flushToDisk: true);
-            if (destination.Length != source.Length) {
-                throw new IOException("The staged PST backup length does not match the source.");
-            }
+        using FileStream source = OpenBackupSourceStream(isAsync: false);
+        using FileStream destination = CreateBackup(destinationPath, FileOptions.SequentialScan);
+        source.CopyTo(destination, 128 * 1024);
+        CompleteBackup(source, destination);
+    }
+
+    private async Task CopySourceToAsync(string destinationPath, CancellationToken cancellationToken) {
+        using FileStream source = OpenBackupSourceStream(isAsync: true);
+        using FileStream destination = CreateBackup(destinationPath, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        await source.CopyToAsync(destination, 128 * 1024, cancellationToken).ConfigureAwait(false);
+        await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
+        CompleteBackup(source, destination);
+    }
+
+    private static FileStream CreateBackup(string path, FileOptions options) =>
+        new(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 128 * 1024, options);
+
+    private static void CompleteBackup(FileStream source, FileStream destination) {
+        destination.Flush(flushToDisk: true);
+        if (destination.Length != source.Length) {
+            throw new IOException("The staged PST backup length does not match the source.");
         }
     }
 

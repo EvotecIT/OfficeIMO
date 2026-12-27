@@ -6,7 +6,7 @@ internal static class FirefoxExtensions {
     // nsIBlocklistService values.
     private const long SoftBlocked = 1, HardBlocked = 2;
 
-    internal static BrowserExtensionsResult Read(BrowserProfile profile, BrowserExtensionsLoadOptions options, CancellationToken cancellationToken) {
+    internal static BrowserExtensions Read(BrowserProfile profile, BrowserExtensionsLoadOptions options, CancellationToken cancellationToken) {
         string json = StoredText.Read(profile.FileIn(FileName), options.MaxInputBytes, cancellationToken)
             ?? throw new FileNotFoundException("The profile has no list of extensions yet.", profile.FileIn(FileName));
         var findings = new StoredFindings(ExtensionValues.Format);

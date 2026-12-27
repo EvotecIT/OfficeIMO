@@ -54,7 +54,7 @@ const chunkSize = 65536;
  * Read records as positional strings, retaining ragged rows and empty fields.
  * The first record is data. Consumers decide whether it contains column labels.
  * An initial UTF-8 BOM is ignored. Byte inputs must be valid UTF-8 and JavaScript strings must contain paired surrogates.
- * Early termination cancels an input stream and releases the reader lock.
+ * Early termination cancels an input stream. The stream stays locked after reading, whether it ended early or not.
  */
 export function readCsv(source: CsvInputSource, options: CsvReadOptions = {}): AsyncIterable<readonly string[]> {
   if (!options || typeof options !== "object" || Array.isArray(options)) throw new TypeError("CSV read options must be an object.");

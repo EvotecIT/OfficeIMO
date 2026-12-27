@@ -219,4 +219,13 @@ internal static class MboxFraming {
     }
 
     private static bool IsBlank(byte value) => value == ' ' || value == '\t';
+
+    internal static bool StartsWith(byte[] data, int offset, string value) {
+        if (offset < 0 || offset + value.Length > data.Length) return false;
+        for (int index = 0; index < value.Length; index++) if (data[offset + index] != value[index]) return false;
+        return true;
+    }
+
+    internal static bool HasUtf8Bom(byte[] data) => data.Length >= 3 &&
+        data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF;
 }

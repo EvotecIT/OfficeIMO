@@ -7,11 +7,8 @@ internal sealed partial class PstNdbReader {
     private readonly PstHeader _header;
     private readonly EmailStoreReaderOptions _options;
     private readonly CancellationToken _cancellationToken;
-    private readonly Dictionary<ulong, PstBlockReference> _blocks = new Dictionary<ulong, PstBlockReference>();
-    private readonly Dictionary<uint, PstNodeReference> _nodes = new Dictionary<uint, PstNodeReference>();
     private readonly PstPageCache _pageCache;
     private readonly List<long> _descent = new List<long>();
-    private bool _indexesLoaded;
     private byte[]? _heapBuffer;
 
     internal PstNdbReader(Stream stream, PstHeader header, EmailStoreReaderOptions options,
@@ -24,24 +21,8 @@ internal sealed partial class PstNdbReader {
         _pageCache = new PstPageCache(options.MaxCachedBTreePages);
     }
 
-    internal IReadOnlyDictionary<uint, PstNodeReference> Nodes => _indexesLoaded
-        ? _nodes
-        : throw new InvalidOperationException("The complete PST indexes have not been loaded.");
-
     internal bool IsUnicode => _header.IsUnicode;
     internal int HeapAllocationIndexBits => _header.Variant == PstVariant.Unicode4K ? 14 : 11;
-
-    /// <summary>Loads complete BBT and NBT dictionaries for the legacy materializing reader.</summary>
-    internal void LoadIndexes() {
-        _blocks.Clear();
-        _nodes.Clear();
-        var budget = CreateBudget();
-        TraversePage(_header.BbtRootOffset, 0x80, isBlockTree: true, depth: 0,
-            new HashSet<long>(), budget);
-        TraversePage(_header.NbtRootOffset, 0x81, isBlockTree: false, depth: 0,
-            new HashSet<long>(), budget);
-        _indexesLoaded = true;
-    }
 
     /// <summary>Streams NBT leaf entries without retaining the complete node index.</summary>
     internal IEnumerable<PstNodeReference> EnumerateNodes(CancellationToken cancellationToken = default) {
@@ -53,7 +34,6 @@ internal sealed partial class PstNdbReader {
     /// <summary>Resolves one NBT entry by key without loading the complete node index.</summary>
     internal bool TryGetNode(uint nid, out PstNodeReference? node,
         CancellationToken cancellationToken = default) {
-        if (_indexesLoaded) return _nodes.TryGetValue(nid, out node);
         return TryFindNode(nid, CreateBudget(cancellationToken), out node);
     }
 
@@ -119,39 +99,7 @@ internal sealed partial class PstNdbReader {
             (bytes[1] != 0x01 && bytes[1] != 0x02)) {
             throw new InvalidDataException("A PST data-tree internal block is malformed.");
         }
-        return PstBinary.UInt32(bytes, 4);
-    }
-
-    private void TraversePage(long offset, byte expectedType, bool isBlockTree, int depth,
-        HashSet<long> path, PstTraversalBudget budget) {
-        budget.CheckDepth(depth);
-        if (!path.Add(offset)) throw new InvalidDataException("The PST B-tree contains a page cycle.");
-        try {
-            PstBTreePage page = ReadPage(offset, expectedType, budget);
-            if (page.Level > 0) {
-                ValidateIndexEntrySize(page);
-                for (int index = 0; index < page.Count; index++) {
-                    long childOffset = ReadChildOffset(page, index);
-                    TraversePage(childOffset, expectedType, isBlockTree, depth + 1, path, budget);
-                }
-                return;
-            }
-
-            for (int index = 0; index < page.Count; index++) {
-                budget.CountStructure();
-                int entryOffset = index * page.EntrySize;
-                if (isBlockTree) {
-                    PstBlockReference block = ReadBlockEntry(page.Bytes, entryOffset, page.EntrySize);
-                    ulong key = PstBinary.NormalizeBid(block.Bid);
-                    if (!_blocks.ContainsKey(key)) _blocks.Add(key, block);
-                } else {
-                    PstNodeReference node = ReadNodeEntry(page.Bytes, entryOffset, page.EntrySize);
-                    if (!_nodes.ContainsKey(node.Nid)) _nodes.Add(node.Nid, node);
-                }
-            }
-        } finally {
-            path.Remove(offset);
-        }
+        return EmailBinary.ReadUInt32(bytes, 4);
     }
 
     private IEnumerable<PstNodeReference> EnumerateNodePage(long offset, int depth,
@@ -280,7 +228,7 @@ internal sealed partial class PstNdbReader {
         int entrySize;
         int level;
         if (_header.Variant == PstVariant.Unicode4K) {
-            count = PstBinary.UInt16(bytes, metadataOffset);
+            count = EmailBinary.ReadUInt16(bytes, metadataOffset);
             entrySize = bytes[metadataOffset + 4];
             level = bytes[metadataOffset + 5];
         } else {
@@ -306,25 +254,25 @@ internal sealed partial class PstNdbReader {
         int keySize = _header.IsUnicode ? 8 : 4;
         int entryOffset = index * page.EntrySize;
         return _header.IsUnicode
-            ? checked((long)PstBinary.UInt64(page.Bytes, entryOffset + keySize + 8))
-            : PstBinary.UInt32(page.Bytes, entryOffset + keySize + 4);
+            ? checked((long)EmailBinary.ReadUInt64(page.Bytes, entryOffset + keySize + 8))
+            : EmailBinary.ReadUInt32(page.Bytes, entryOffset + keySize + 4);
     }
 
     private ulong ReadKey(byte[] page, int offset, bool isBlockTree) {
-        ulong key = _header.IsUnicode ? PstBinary.UInt64(page, offset) : PstBinary.UInt32(page, offset);
+        ulong key = _header.IsUnicode ? EmailBinary.ReadUInt64(page, offset) : EmailBinary.ReadUInt32(page, offset);
         return isBlockTree ? PstBinary.NormalizeBid(key) : key;
     }
 
     private PstBlockReference ReadBlockEntry(byte[] page, int offset, int entrySize) {
         int minimum = _header.IsUnicode ? 20 : 12;
         if (entrySize < minimum) throw new InvalidDataException("A PST BBT leaf entry is truncated.");
-        ulong bid = _header.IsUnicode ? PstBinary.UInt64(page, offset) : PstBinary.UInt32(page, offset);
+        ulong bid = _header.IsUnicode ? EmailBinary.ReadUInt64(page, offset) : EmailBinary.ReadUInt32(page, offset);
         long blockOffset = _header.IsUnicode
-            ? checked((long)PstBinary.UInt64(page, offset + 8))
-            : PstBinary.UInt32(page, offset + 4);
-        int length = PstBinary.UInt16(page, offset + (_header.IsUnicode ? 16 : 8));
+            ? checked((long)EmailBinary.ReadUInt64(page, offset + 8))
+            : EmailBinary.ReadUInt32(page, offset + 4);
+        int length = EmailBinary.ReadUInt16(page, offset + (_header.IsUnicode ? 16 : 8));
         int decodedLength = _header.Variant == PstVariant.Unicode4K
-            ? PstBinary.UInt16(page, offset + 18)
+            ? EmailBinary.ReadUInt16(page, offset + 18)
             : length;
         if (decodedLength <= 0) decodedLength = length;
         return new PstBlockReference(bid, blockOffset, length, decodedLength);
@@ -333,10 +281,10 @@ internal sealed partial class PstNdbReader {
     private PstNodeReference ReadNodeEntry(byte[] page, int offset, int entrySize) {
         int minimum = _header.IsUnicode ? 28 : 16;
         if (entrySize < minimum) throw new InvalidDataException("A PST NBT leaf entry is truncated.");
-        uint nid = _header.IsUnicode ? checked((uint)PstBinary.UInt64(page, offset)) : PstBinary.UInt32(page, offset);
-        ulong dataBid = _header.IsUnicode ? PstBinary.UInt64(page, offset + 8) : PstBinary.UInt32(page, offset + 4);
-        ulong subBid = _header.IsUnicode ? PstBinary.UInt64(page, offset + 16) : PstBinary.UInt32(page, offset + 8);
-        uint parent = PstBinary.UInt32(page, offset + (_header.IsUnicode ? 24 : 12));
+        uint nid = _header.IsUnicode ? checked((uint)EmailBinary.ReadUInt64(page, offset)) : EmailBinary.ReadUInt32(page, offset);
+        ulong dataBid = _header.IsUnicode ? EmailBinary.ReadUInt64(page, offset + 8) : EmailBinary.ReadUInt32(page, offset + 4);
+        ulong subBid = _header.IsUnicode ? EmailBinary.ReadUInt64(page, offset + 16) : EmailBinary.ReadUInt32(page, offset + 8);
+        uint parent = EmailBinary.ReadUInt32(page, offset + (_header.IsUnicode ? 24 : 12));
         return new PstNodeReference(nid, dataBid, subBid, parent);
     }
 
@@ -355,15 +303,15 @@ internal sealed partial class PstNdbReader {
             if (bytes.Length < 8 || bytes[0] != 0x01 || (bytes[1] != 0x01 && bytes[1] != 0x02)) {
                 throw new InvalidDataException("A PST data-tree internal block is malformed.");
             }
-            int count = PstBinary.UInt16(bytes, 2);
+            int count = EmailBinary.ReadUInt16(bytes, 2);
             int bidSize = _header.BidSize;
             if (8 + checked(count * bidSize) > bytes.Length) {
                 throw new InvalidDataException("A PST data-tree internal block is truncated.");
             }
             for (int index = 0; index < count; index++) {
                 ulong child = _header.IsUnicode
-                    ? PstBinary.UInt64(bytes, 8 + index * bidSize)
-                    : PstBinary.UInt32(bytes, 8 + index * bidSize);
+                    ? EmailBinary.ReadUInt64(bytes, 8 + index * bidSize)
+                    : EmailBinary.ReadUInt32(bytes, 8 + index * bidSize);
                 foreach (byte[] childBlock in EnumerateDataBlocksCore(
                     child, depth + 1, visited, budget, byteBudget)) yield return childBlock;
             }
@@ -422,7 +370,7 @@ internal sealed partial class PstNdbReader {
             if (bytes.Length < 4 || bytes[0] != 0x02 || (bytes[1] != 0x00 && bytes[1] != 0x01)) {
                 throw new InvalidDataException("A PST subnode block is malformed.");
             }
-            int count = PstBinary.UInt16(bytes, 2);
+            int count = EmailBinary.ReadUInt16(bytes, 2);
             int headerSize = _header.IsUnicode ? 8 : 4;
             if (bytes[1] == 0) {
                 int entrySize = _header.IsUnicode ? 24 : 12;
@@ -432,13 +380,13 @@ internal sealed partial class PstNdbReader {
                 for (int index = 0; index < count; index++) {
                     budget.CountStructure();
                     int offset = headerSize + index * entrySize;
-                    uint nid = PstBinary.UInt32(bytes, offset);
+                    uint nid = EmailBinary.ReadUInt32(bytes, offset);
                     ulong dataBid = _header.IsUnicode
-                        ? PstBinary.UInt64(bytes, offset + 8)
-                        : PstBinary.UInt32(bytes, offset + 4);
+                        ? EmailBinary.ReadUInt64(bytes, offset + 8)
+                        : EmailBinary.ReadUInt32(bytes, offset + 4);
                     ulong subBid = _header.IsUnicode
-                        ? PstBinary.UInt64(bytes, offset + 16)
-                        : PstBinary.UInt32(bytes, offset + 8);
+                        ? EmailBinary.ReadUInt64(bytes, offset + 16)
+                        : EmailBinary.ReadUInt32(bytes, offset + 8);
                     if (!result.ContainsKey(nid)) result.Add(nid, new PstSubnodeReference(nid, dataBid, subBid));
                 }
             } else {
@@ -449,8 +397,8 @@ internal sealed partial class PstNdbReader {
                 visited ??= new HashSet<ulong> { key };
                 for (int index = 0; index < count; index++) {
                     ulong child = _header.IsUnicode
-                        ? PstBinary.UInt64(bytes, headerSize + index * entrySize + 8)
-                        : PstBinary.UInt32(bytes, headerSize + index * entrySize + 4);
+                        ? EmailBinary.ReadUInt64(bytes, headerSize + index * entrySize + 8)
+                        : EmailBinary.ReadUInt32(bytes, headerSize + index * entrySize + 4);
                     ReadSubnodeBlock(child, result, depth + 1, visited, budget);
                 }
             }
@@ -475,10 +423,7 @@ internal sealed partial class PstNdbReader {
     }
 
     private PstBlockReference GetBlock(ulong normalizedBid, PstTraversalBudget budget) {
-        bool found = _indexesLoaded
-            ? _blocks.TryGetValue(normalizedBid, out PstBlockReference block)
-            : TryFindBlock(normalizedBid, budget, out block);
-        if (!found) {
+        if (!TryFindBlock(normalizedBid, budget, out PstBlockReference block)) {
             throw new InvalidDataException(string.Concat("The PST BBT does not contain BID 0x",
                 normalizedBid.ToString("X", CultureInfo.InvariantCulture), "."));
         }
@@ -489,7 +434,7 @@ internal sealed partial class PstNdbReader {
     private PstTraversalBudget CreateBudget(CancellationToken cancellationToken = default) =>
         new PstTraversalBudget(_options,
             cancellationToken.CanBeCanceled ? cancellationToken : _cancellationToken,
-            new PstTraversalCounter(_options.MaxNodeCount, _streamLength));
+            new PstTraversalCounter(_options.MaxNodes, _streamLength));
 
     private readonly struct PstBTreePage {
         internal PstBTreePage(byte[] bytes, int count, int entrySize, int level) {
@@ -548,7 +493,7 @@ internal sealed partial class PstNdbReader {
             int observed = checked(++_visitedStructures);
             if (observed > _maximumStructures) {
                 throw EmailStoreLimit.Exceeded(
-                    nameof(EmailStoreReaderOptions.MaxNodeCount),
+                    nameof(EmailStoreReaderOptions.MaxNodes),
                     observed, _maximumStructures);
             }
             if (observed > _maximumDistinctStructures) {

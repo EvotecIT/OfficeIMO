@@ -58,7 +58,7 @@ internal static class PstWriterSubnodeTree {
                 var payload = new byte[HeaderSize + leafCount * LeafEntrySize];
                 payload[0] = 0x02;
                 payload[1] = 0x00;
-                PstBinary.WriteUInt16(payload, 2, leafCount);
+                EmailBinary.WriteUInt16(payload, 2, leafCount);
                 uint firstNid = 0;
                 for (int index = 0; index < leafCount; index++) {
                     if (!values.MoveNext()) {
@@ -67,9 +67,9 @@ internal static class PstWriterSubnodeTree {
                     PstWriterSubnode subnode = values.Current;
                     if (index == 0) firstNid = subnode.Nid;
                     int entryOffset = HeaderSize + index * LeafEntrySize;
-                    PstBinary.WriteUInt32(payload, entryOffset, subnode.Nid);
-                    PstBinary.WriteUInt64(payload, entryOffset + 8, subnode.DataBid);
-                    PstBinary.WriteUInt64(payload, entryOffset + 16, subnode.SubnodeBid);
+                    EmailBinary.WriteUInt32(payload, entryOffset, subnode.Nid);
+                    EmailBinary.WriteUInt64(payload, entryOffset + 8, subnode.DataBid);
+                    EmailBinary.WriteUInt64(payload, entryOffset + 16, subnode.SubnodeBid);
                     file.RecordSubnodeNid(subnode.Nid);
                     file.AddBlockReference(subnode.DataBid);
                     file.AddBlockReference(subnode.SubnodeBid);
@@ -87,12 +87,12 @@ internal static class PstWriterSubnodeTree {
         var indexBlock = new byte[HeaderSize + level.Count * IndexEntrySize];
         indexBlock[0] = 0x02;
         indexBlock[1] = 0x01;
-        PstBinary.WriteUInt16(indexBlock, 2, level.Count);
+        EmailBinary.WriteUInt16(indexBlock, 2, level.Count);
         for (int index = 0; index < level.Count; index++) {
             SubnodeBlockReference child = level[index];
             int entryOffset = HeaderSize + index * IndexEntrySize;
-            PstBinary.WriteUInt32(indexBlock, entryOffset, child.FirstNid);
-            PstBinary.WriteUInt64(indexBlock, entryOffset + 8, child.Bid);
+            EmailBinary.WriteUInt32(indexBlock, entryOffset, child.FirstNid);
+            EmailBinary.WriteUInt64(indexBlock, entryOffset + 8, child.Bid);
             file.AddBlockReference(child.Bid);
         }
         return file.WriteInternalBlock(indexBlock);

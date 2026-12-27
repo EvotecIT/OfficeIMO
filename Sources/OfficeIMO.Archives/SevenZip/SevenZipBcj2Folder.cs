@@ -120,7 +120,7 @@ internal readonly record struct SevenZipBcj2Lane(SevenZipPackedStream Packed, Se
     internal uint Dictionary {
         get {
             uint declared = Coder.Method == SevenZipFolder.Lzma
-                ? Math.Max(4096u, SevenZipInput.UInt32At(Coder.Properties, 1))
+                ? Math.Max(4096u, ArchiveLittleEndian.Read32(Coder.Properties, 1))
                 : LzmaFolderDecoder.Lzma2DictionarySize(Coder.Properties[0]);
             return (uint)Math.Min(declared, Size);
         }

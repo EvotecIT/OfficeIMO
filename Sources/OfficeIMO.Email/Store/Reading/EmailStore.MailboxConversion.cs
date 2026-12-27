@@ -103,8 +103,8 @@ public sealed partial class EmailStore {
             IReadOnlyList<EmailDiagnostic> candidateDiagnostics = Diagnostics.Concat(diagnostics).ToArray();
             bool hasLoss = EmailStoreFolderExportReport.Collect(candidateDiagnostics, folders, truncated,
                 destination).Any(static diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None);
-            int written = folders.Sum(static folder => folder.SucceededCount);
-            int failed = folders.Sum(static folder => folder.FailedCount);
+            int written = folders.Sum(static folder => folder.ItemsWritten);
+            int failed = folders.Sum(static folder => folder.ItemsFailed);
             IEnumerable<EmailDiagnostic> reported = folders.SelectMany(static folder => folder.Diagnostics).Concat(candidateDiagnostics);
             if (effective.LossPolicy == OfficeLossPolicy.Fail && hasLoss) {
                 refusal = EmailStoreFidelityProjection.BlockedMessage("Mailbox conversion", reported);
@@ -200,12 +200,12 @@ public sealed partial class EmailStore {
                 if (!File.Exists(stagedFile)) File.WriteAllBytes(stagedFile, Array.Empty<byte>());
             }
             results.Add(new EmailStoreExportFolder(folder.Id.Value, folder.ParentId?.Value, folder.Name, finalFile,
-                published ? report.SucceededCount : 0,
-                published ? report.FailedCount : report.Entries.Count,
+                published ? checked((int)report.ItemsWritten) : 0,
+                published ? report.ItemsFailed : report.Entries.Count,
                 published ? report.BytesWritten : 0,
                 CollectFolderDiagnostics(renamed.Concat(report.SessionDiagnostics),
                     report.Entries.SelectMany(static entry => entry.Diagnostics), staging, destination)));
-            if (!options.ContinueOnError && (!published || report.FailedCount > 0)) {
+            if (!options.ContinueOnError && (!published || report.ItemsFailed > 0)) {
                 truncated |= folder.ItemCount == null || report.Entries.Count < folder.ItemCount.Value;
                 remaining = 0;
             }

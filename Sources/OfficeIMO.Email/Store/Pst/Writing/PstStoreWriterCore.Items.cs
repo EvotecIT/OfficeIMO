@@ -350,7 +350,7 @@ internal sealed partial class PstStoreWriterCore {
 
     private byte[] CreateObjectKey(uint value) {
         byte[] bytes = _providerUid.ToByteArray();
-        PstBinary.WriteUInt32(bytes, 0, PstBinary.UInt32(bytes, 0) ^ value);
+        EmailBinary.WriteUInt32(bytes, 0, EmailBinary.ReadUInt32(bytes, 0) ^ value);
         return bytes;
     }
 

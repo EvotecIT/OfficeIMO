@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives.RarLegacy;
@@ -35,7 +36,7 @@ internal sealed partial class RarLegacyArchive {
     }
 
     /// <summary>A bounded, forward-only view of packed data slices. Physical headers and footers never enter the codec.</summary>
-    private sealed class PackedPartsStream : Stream {
+    private sealed class PackedPartsStream : OfficeForwardReadStream {
         private readonly Volume[] _volumes;
         private readonly IReadOnlyList<Part> _parts;
         private readonly CancellationToken _token;
@@ -78,14 +79,7 @@ internal sealed partial class RarLegacyArchive {
             }
         }
 
-        public override bool CanRead => true;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
         public override long Length { get; }
         public override long Position { get => _position; set => throw new NotSupportedException(); }
-        public override void Flush() { }
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 }

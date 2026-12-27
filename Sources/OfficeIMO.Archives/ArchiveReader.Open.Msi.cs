@@ -19,28 +19,13 @@ public sealed partial class ArchiveReader {
     public static MsiPackageInfo ReadMsiPackageInfo(Stream stream, ArchiveReaderOptions? options = null,
         bool includeSummary = true, bool includeCustomActions = true, CancellationToken cancellationToken = default) {
         try {
-            ArgumentNullException.ThrowIfNull(stream);
-            if (!stream.CanRead) throw new ArgumentException("Inspection requires a readable stream.", nameof(stream));
             ArchiveReaderOptions requested = options ?? new ArchiveReaderOptions();
             ArchiveLimits limits = CreateLimits(requested);
             int directoryRecords = Math.Min(65536, requested.MaxDirectoryRecords);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!stream.CanSeek) {
-                using Stream snapshot = ArchiveFormatReader.Snapshot(stream, limits, cancellationToken);
-                return Read(snapshot);
-            }
-
-            long length = stream.Length;
-            ArchiveLimits.Check(length, limits.Input, nameof(ArchiveReaderOptions.MaxInputBytes));
-            limits.Operation.AdmitInput(length);
-            long position = stream.Position;
-            try { return Read(stream); }
-            finally { stream.Position = position; }
-
-            MsiPackageInfo Read(Stream input) {
+            return InspectPackage(stream, limits, input => {
                 using var database = new MsiPackageReader(input, limits, cancellationToken, directoryRecords);
                 return database.ReadPackageInfo(includeSummary, includeCustomActions);
-            }
+            }, cancellationToken);
         } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 }

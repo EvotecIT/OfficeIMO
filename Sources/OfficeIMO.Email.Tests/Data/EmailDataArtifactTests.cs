@@ -17,7 +17,7 @@ public sealed class EmailDataArtifactTests {
             }
             var options = new EmailDataOpenOptions {
                 AddressBook = new OfflineAddressBookReaderOptions { MaxDirectoryEntries = 3 },
-                Store = new EmailStoreReaderOptions { MaxDirectoryFileCount = 10 }
+                Store = new EmailStoreReaderOptions { MaxDirectoryFiles = 10 }
             };
 
             using EmailDataArtifact result = EmailDataArtifact.Open(directory, options);

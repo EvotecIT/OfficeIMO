@@ -39,7 +39,7 @@ internal static partial class IcsCalendarCodec {
         string value = property.Value.Trim();
         switch (property.Name) {
             case "COMMENT":
-                return string.IsNullOrWhiteSpace(Unescape(value));
+                return string.IsNullOrWhiteSpace(ContentLineText.Unescape(value));
             case "X-APPLE-STRUCTURED-LOCATION":
                 // The place in LOCATION once more, for a map.
                 return !string.IsNullOrWhiteSpace(GetValue(properties, "LOCATION"));
@@ -50,8 +50,8 @@ internal static partial class IcsCalendarCodec {
             case "X-MICROSOFT-CDO-ALLDAYEVENT":
                 return ParseBoolean(value) != true || IsAllDay(item);
             case "X-MICROSOFT-LOCATIONS":
-                string place = Unescape(GetValue(properties, "LOCATION")).Trim();
-                return value == "[]" || place.Length > 0 && Unescape(value).IndexOf(place, StringComparison.Ordinal) >= 0;
+                string place = ContentLineText.Unescape(GetValue(properties, "LOCATION")).Trim();
+                return value == "[]" || place.Length > 0 && ContentLineText.Unescape(value).IndexOf(place, StringComparison.Ordinal) >= 0;
             case "X-MS-OLK-SENDER":
                 // Outlook also writes it when the organizer sent the meeting.
                 return StripMailTo(value) is { } sender && string.Equals(sender, StripMailTo(GetValue(properties, "ORGANIZER")), StringComparison.OrdinalIgnoreCase);

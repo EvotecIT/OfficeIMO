@@ -2,11 +2,11 @@ namespace OfficeIMO.BrowserData;
 
 /// <summary>Reads the allowed settings of a Chromium profile. A setting that isn't named here isn't read.</summary>
 internal static class ChromiumSettings {
-    internal static BrowserSettingsInfo Read(BrowserProfile profile, BrowserSettingsLoadOptions options, CancellationToken cancellationToken) {
+    internal static BrowserSettings Read(BrowserProfile profile, BrowserSettingsLoadOptions options, CancellationToken cancellationToken) {
         var findings = new StoredFindings(SettingValues.Format);
         ChromiumPreferences preferences = ChromiumPreferences.Open(profile, options.MaxInputBytes, findings, cancellationToken);
         var values = new SettingValues(options, findings);
-        var settings = new BrowserSettingsInfo(profile) {
+        var settings = new BrowserSettings(profile) {
             HomePages = Pages("homepage", static member => StoredObject.Text(member) is { } page ? new[] { page } : null),
             IsHomePageNewTab = Flag("homepage_is_newtabpage"),
             Startup = Value("session.restore_on_startup", Startup),

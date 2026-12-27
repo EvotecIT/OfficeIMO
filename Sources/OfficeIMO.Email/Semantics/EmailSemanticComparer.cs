@@ -1,3 +1,5 @@
+using OfficeIMO.Internal;
+
 namespace OfficeIMO.Email;
 
 /// <summary>Creates versioned semantic fingerprints and privacy-safe comparison reports.</summary>
@@ -68,7 +70,7 @@ public static class EmailSemanticComparer {
                 ? EmailSemanticDifferenceKind.UnexpectedInDestination
                 : destinationEntry == null
                     ? EmailSemanticDifferenceKind.MissingFromDestination
-                    : FixedTimeEquals(sourceEntry.Digest, destinationEntry.Digest) &&
+                    : OfficeRuntimeCompatibility.FixedTimeEquals(sourceEntry.Digest, destinationEntry.Digest) &&
                       sourceEntry.Length == destinationEntry.Length
                         ? (EmailSemanticDifferenceKind?)null
                         : EmailSemanticDifferenceKind.Changed;
@@ -84,12 +86,5 @@ public static class EmailSemanticComparer {
         }
         return new EmailSemanticComparisonReport(source.Fingerprint, destination.Fingerprint,
             differences.AsReadOnly(), truncated, accepted != null);
-    }
-
-    private static bool FixedTimeEquals(byte[] left, byte[] right) {
-        if (left.Length != right.Length) return false;
-        int difference = 0;
-        for (int index = 0; index < left.Length; index++) difference |= left[index] ^ right[index];
-        return difference == 0;
     }
 }

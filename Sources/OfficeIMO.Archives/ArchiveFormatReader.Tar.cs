@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using OfficeIMO.Archives.Compression;
 using OfficeIMO.Core.Internal;
 
@@ -250,9 +251,9 @@ internal sealed class TarSource : IDisposable {
         if (table == null) return null;
         var work = new ZstandardSeekableWork(budget.Work);
         var head = new byte[512];
-        int length = 0, read;
+        int length;
         using (var probe = new ZstandardSeekableStream(source, table, limits, work, ownsSource: false, token)) {
-            while (length < head.Length && (read = probe.Read(head, length, head.Length - length)) > 0) length += read;
+            length = probe.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
         }
         if (length == head.Length && (OfficeTarFormat.IsHeader(head, length) || OfficeTarFormat.IsZeroBlock(head))) {
             budget.AddCharged(work.Total - budget.Work);
@@ -269,7 +270,7 @@ internal sealed class TarSource : IDisposable {
     /// first block makes a single file, held to the smaller of MaxEntryBytes and MaxExpandedBytes. A zero first block is
     /// either an empty TAR or a single file, never a TAR with members, so its zeros are counted rather than staged until a
     /// nonzero byte makes it a file or the end shows an empty TAR: at least two whole zero blocks and nothing else.</summary>
-    internal sealed class ClassifyingStream : Stream {
+    internal sealed class ClassifyingStream : OfficeForwardWriteStream {
         private static readonly byte[] Zeros = new byte[81920];
         private readonly Stream _inner;
         private readonly long _limit;
@@ -364,15 +365,9 @@ internal sealed class TarSource : IDisposable {
             if (_state == State.Single && count > _limit - _written) throw ArchiveLimits.Exceeded(_limitName, _limit);
         }
 
-        public override bool CanRead => false;
-        public override bool CanSeek => false;
-        public override bool CanWrite => true;
         public override long Length => _written;
         public override long Position { get => _written; set => throw new NotSupportedException(); }
         public override void Flush() => _inner.Flush();
-        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
     }
 
     /// <summary>Validates every member path, then returns the selected regular files. Selected links go to

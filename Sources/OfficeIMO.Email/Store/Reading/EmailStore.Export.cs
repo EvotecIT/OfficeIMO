@@ -250,7 +250,7 @@ public sealed partial class EmailStore {
     /// <summary>Returns the report, or throws it when the caller asked for a loss to be an error.</summary>
     private static EmailStoreExportReport AcceptDirectoryExport(EmailStoreExportReport report, OfficeLossPolicy lossPolicy) {
         if (lossPolicy != OfficeLossPolicy.Fail || !report.HasLoss) return report;
-        throw new OfficeConversionException(EmailStoreFidelityProjection.IncompleteMessage(report.SucceededCount, report.Entries.Count,
+        throw new OfficeConversionException(EmailStoreFidelityProjection.IncompleteMessage(report.ItemsWritten, report.Entries.Count,
             report.Entries.SelectMany(static entry => entry.Diagnostics).Concat(report.SessionDiagnostics)), report);
     }
 

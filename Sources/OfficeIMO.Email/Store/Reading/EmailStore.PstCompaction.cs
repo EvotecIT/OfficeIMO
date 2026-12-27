@@ -128,7 +128,7 @@ public sealed partial class EmailStore {
         };
         EmailStorePstExportReport conversion = SaveAsPst(
             plan.DestinationPath, conversionOptions, cancellationToken);
-        return conversion.Verification?.IsSuccessful == true && conversion.ConvertedItems == plan.SelectedItems && conversion.SkippedItems == 0
+        return conversion.Verification?.IsSuccessful == true && conversion.ItemsWritten == plan.SelectedItems && conversion.ItemsSkipped == 0
             ? conversion
             : conversion.With(EmailStoreFidelityProjection.Create(
                 "EMAIL_STORE_PST_COMPACTION_VERIFICATION_FAILED",

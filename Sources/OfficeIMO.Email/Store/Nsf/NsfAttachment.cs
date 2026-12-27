@@ -22,11 +22,11 @@ internal sealed class NsfAttachment {
     private NsfAttachment(NsfDatabase database, byte[] bytes, int start, string name, bool hasUnknownCharacters, bool isEncrypted) {
         _database = database;
         _isEncrypted = isEncrypted;
-        _objectIdentifier = NsfSource.UInt32(bytes, start + 2);
-        _compression = NsfSource.UInt16(bytes, start + 10) & CompressionMask;
-        IsMessageText = (NsfSource.UInt16(bytes, start + 8) & HostTypeMask) == MessageTextHostType;
-        IsStillEncoded = (NsfSource.UInt16(bytes, start + 14) & FlagStillEncoded) != 0;
-        Length = NsfSource.UInt32(bytes, start + 16);
+        _objectIdentifier = EmailBinary.ReadUInt32(bytes, start + 2);
+        _compression = EmailBinary.ReadUInt16(bytes, start + 10) & CompressionMask;
+        IsMessageText = (EmailBinary.ReadUInt16(bytes, start + 8) & HostTypeMask) == MessageTextHostType;
+        IsStillEncoded = (EmailBinary.ReadUInt16(bytes, start + 14) & FlagStillEncoded) != 0;
+        Length = EmailBinary.ReadUInt32(bytes, start + 16);
         Created = NsfText.DecodeTime(bytes, start + 20, out bool isCreatedDamaged);
         Modified = NsfText.DecodeTime(bytes, start + 28, out bool isModifiedDamaged);
         HasDamagedTime = isCreatedDamaged || isModifiedDamaged;
@@ -52,9 +52,9 @@ internal sealed class NsfAttachment {
     /// <summary>Reads a <c>$FILE</c> value. Values that describe another kind of object return null.</summary>
     internal static NsfAttachment? Read(NsfDatabase database, NsfValue value, bool isEncrypted) {
         if (value.Type != NsfItemType.Object || value.Length < 2) throw NsfSource.Invalid("An attachment has no valid description.");
-        if ((NsfSource.UInt16(value.Bytes, value.Start) & ObjectTypeMask) != 0) return null;
+        if ((EmailBinary.ReadUInt16(value.Bytes, value.Start) & ObjectTypeMask) != 0) return null;
         if (value.Length < DescriptorLength) throw NsfSource.Invalid("The description of an attachment is truncated.");
-        int nameLength = NsfSource.UInt16(value.Bytes, value.Start + 6);
+        int nameLength = EmailBinary.ReadUInt16(value.Bytes, value.Start + 6);
         if (nameLength > value.Length - DescriptorLength) throw NsfSource.Invalid("An attachment name is truncated.");
         bool hasUnknownCharacters = false;
         string name = NsfText.Decode(value.Bytes, value.Start + DescriptorLength, nameLength, ref hasUnknownCharacters).TrimEnd('\n');
