@@ -46,7 +46,6 @@ internal static partial class PdfWriter {
         private int? picturePhysicalPage;
         private double? pictureStoryOrigin;
         private int? pageOverPictures;
-        private double? paragraphImageAnchorTop;
         // Word measures paragraph-relative drawings from above the space before; line-relative ones from the line.
         private double paragraphCanvasSpaceAbove;
         private int PicturePage => picturePhysicalPage ?? pages.Count + 1;
@@ -185,7 +184,7 @@ internal static partial class PdfWriter {
 
         /// <summary>Uses the same resolved picture rectangle for registration and final paint.</summary>
         private void RenderAnchoredPicture(PdfCanvasAnchoredImageItem item) {
-            PictureAnchorPlacement placement = ResolvePictureAnchor(item, paragraphImageAnchorTop ?? paragraphCanvasTop ?? y, paragraphCanvasSpaceAbove);
+            PictureAnchorPlacement placement = ResolvePictureAnchor(item, paragraphCanvasTop ?? y, paragraphCanvasSpaceAbove);
             // Text outside a cell takes no notice of the drawings laid out in it.
             if (placement.Exclusion != null && paragraphCanvasLeft == null) {
                 pictureAnchors.Working[placement.Key] = placement;
@@ -205,14 +204,6 @@ internal static partial class PdfWriter {
             } else {
                 RenderCanvasEffect(new PdfCanvasEffectItem(item.Content.Items, translation, 1D, OfficeBlendMode.Normal));
             }
-        }
-
-        /// <summary>Separates the pre-clearance picture origin from legacy first-line canvas placement.</summary>
-        private void RenderPictureParagraphCanvas(PdfCanvasBlock canvas, double paragraphTop, double textTop, double spaceBefore) {
-            double? saved = paragraphImageAnchorTop;
-            paragraphImageAnchorTop = paragraphTop;
-            try { RenderParagraphCanvas(canvas, textTop, spaceBefore); }
-            finally { paragraphImageAnchorTop = saved; }
         }
 
         private (List<List<RichSeg>> Lines, List<double> LineHeights) WrapPictureParagraph(
