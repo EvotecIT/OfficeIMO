@@ -201,6 +201,22 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(top - 100D, FilledBox(pdf, 1D, 0D, 0D).Bottom, 0.1D);
     }
 
+    // A piece without a length at the end of a path does not hide the piece that ends inside the head.
+    [Theory]
+    [InlineData("<a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo><a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo>")]
+    [InlineData("<a:lnTo><a:pt x=\"0\" y=\"0\"/></a:lnTo><a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo>")]
+    [InlineData("<a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo><a:cubicBezTo><a:pt x=\"100\" y=\"0\"/><a:pt x=\"100\" y=\"0\"/><a:pt x=\"100\" y=\"0\"/></a:cubicBezTo>")]
+    public void SaveAsPdf_LineWithARepeatedPointStopsInsideItsArrowHeads(string pieces) {
+        string shape = AnchoredShape("line", 100D, 100D, lineEnds: "<a:headEnd type=\"triangle\"/><a:tailEnd type=\"triangle\"/>").Replace("<a:prstGeom prst=\"line\"><a:avLst/></a:prstGeom>",
+            "<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l=\"0\" t=\"0\" r=\"r\" b=\"b\"/><a:pathLst><a:path w=\"100\" h=\"100\" fill=\"none\"><a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo>" +
+            pieces + "</a:path></a:pathLst></a:custGeom>");
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240, shape));
+        var shaft = RedPath(pdf).GetBoundingRectangle()!.Value;
+        Assert.Equal((105D, 195D), (Math.Round(shaft.Left, 1), Math.Round(shaft.Right, 1)));
+        var heads = pdf.GetPage(1).Paths.Where(path => path.IsFilled && path.FillColor?.ToRGBValues() == (1D, 0D, 0D)).Select(path => path.GetBoundingRectangle()!.Value).ToList();
+        Assert.Equal((100D, 200D), (Math.Round(heads.Min(head => head.Left), 1), Math.Round(heads.Max(head => head.Right), 1)));
+    }
+
     // A shape that names only the kind of its arrow head keeps the size that its shape type gives the head.
     [Fact]
     public void SaveAsPdf_VmlArrowHeadKeepsTheSizeOfItsShapeType() {
@@ -343,13 +359,32 @@ public sealed partial class WordPdfWordLayoutTests {
         }
     }
 
-    // A shape that paints nothing has no shadow either.
-    [Fact]
-    public void SaveAsPdf_ShapeWithoutFillAndOutlineCastsNoShadow() {
+    // The PDF draws a shadow in the size and form of its shape, so it reports one that Word scales or skews.
+    [Theory]
+    [InlineData("", false)]
+    [InlineData(" sx=\"100000\" sy=\"100000\" kx=\"0\" ky=\"0\"", false)]
+    [InlineData(" sx=\"50000\"", true)]
+    [InlineData(" sy=\"150000\"", true)]
+    [InlineData(" kx=\"1200000\"", true)]
+    [InlineData(" ky=\"1200000\"", true)]
+    public void SaveAsPdf_ScaledOrSkewedShadowIsReported(string attributes, bool reported) {
+        foreach (bool floating in new[] { true, false }) {
+            string shape = ShadowedShape("", null, floating).Replace("<a:outerShdw ", "<a:outerShdw" + attributes + " ");
+            using WordDocument document = Load(Paragraph("LINE", 240, shape));
+            var conversion = document.ConvertToPdfWithEvidence();
+            Assert.Equal(reported, conversion.Warnings.Any(warning => warning.Code == "content-approximated" && warning.Source == "shape shadows"));
+        }
+    }
+
+    // A shape that paints nothing has no shadow either, also when its outline is fully transparent.
+    [Theory]
+    [InlineData("<a:noFill/>")]
+    [InlineData("<a:solidFill><a:srgbClr val=\"FF0000\"><a:alpha val=\"0\"/></a:srgbClr></a:solidFill>")]
+    public void SaveAsPdf_ShapeWithoutFillAndOutlineCastsNoShadow(string outline) {
         string shape = ShadowedShape("", null, true).Replace("<a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill>", "<a:noFill/>")
-            .Replace("<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:noFill/>");
+            .Replace("<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", outline);
         using PdfPigDocument pdf = Render(Paragraph("LINE", 240, shape));
-        Assert.DoesNotContain(pdf.GetPage(1).Paths, path => path.FillColor?.ToRGBValues() == (0D, 0D, 1D));
+        Assert.DoesNotContain(pdf.GetPage(1).Paths, path => (path.IsFilled ? path.FillColor : path.StrokeColor)?.ToRGBValues() == (0D, 0D, 1D));
     }
 
     // The shadow of a shape that a picture fills lies behind the picture.
@@ -414,11 +449,18 @@ public sealed partial class WordPdfWordLayoutTests {
     }
 
     // Word places a line-relative drawing beside the line that holds its anchor. The annotation of a ruby is no text of
-    // the line, and after a line break the anchor is on the new line whether or not that line starts with a space.
+    // the line, and after a line break the anchor is on the new line whether or not that line starts with a space. Only what
+    // is drawn counts: no symbol without a character, no alternative for other readers and no field code.
     [Theory]
     [InlineData("<w:r><w:ruby><w:rubyPr/><w:rt><w:r><w:t>GUIDE</w:t></w:r></w:rt><w:rubyBase><w:r><w:t>BASE</w:t></w:r></w:rubyBase></w:ruby></w:r>", "<w:br/><w:t>NEXT</w:t>", "BASE")]
     [InlineData("<w:r><w:t>FIRST</w:t><w:br/></w:r>", "<w:t xml:space=\"preserve\"> SECOND</w:t>", "SECOND")]
     [InlineData("<w:r><w:t>FIRST</w:t><w:br/></w:r>", "<w:tab/><w:t>SECOND</w:t>", "SECOND")]
+    [InlineData("<w:r><w:t>FIRST</w:t><w:sym w:font=\"Wingdings\" w:char=\"0001\"/><w:sym w:font=\"Wingdings\" w:char=\"0001\"/></w:r>", "<w:br/><w:t>NEXT</w:t>", "FIRST")]
+    [InlineData("<w:r><w:t xml:space=\"preserve\">FIRST </w:t><w:sym w:font=\"Wingdings\" w:char=\"F043\"/><w:sym w:font=\"Wingdings\" w:char=\"F043\"/></w:r>", "<w:br/><w:t>NEXT</w:t>", "FIRST")]
+    [InlineData("<w:r><w:t>FIRST</w:t><w:sym w:font=\"Wingdings\" w:char=\"F020\"/><w:sym w:font=\"Wingdings\" w:char=\"F020\"/></w:r>", "<w:br/><w:t>NEXT</w:t>", "FIRST")]
+    [InlineData("<w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice Requires=\"wps\"><w:t>FIRST</w:t></mc:Choice><mc:Fallback><w:t>FALLBACK</w:t></mc:Fallback></mc:AlternateContent></w:r>", "<w:br/><w:t>NEXT</w:t>", "FIRST")]
+    [InlineData("<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>IF </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>" +
+        "<w:r><w:t>12345</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r><w:r><w:instrText> = 1 FIRST FIRST</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>FIRST</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>", "<w:br/><w:t>NEXT</w:t>", "FIRST")]
     public void SaveAsPdf_LineRelativeShapeStandsBesideTheLineOfItsAnchor(string before, string after, string beside) {
         using PdfPigDocument pdf = Render("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/></w:pPr>" + before +
             "<w:r>" + LineRelativeRectangle() + "</w:r><w:r>" + after + "</w:r></w:p>");

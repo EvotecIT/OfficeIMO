@@ -297,7 +297,8 @@ namespace OfficeIMO.Word.Pdf {
         private static void ApplyNativeShapeStyle(OfficeShape nativeShape, WordShape wordShape, IReadOnlyDictionary<string, OfficeColor> themeColors) {
             ApplyNativeShapePaint(nativeShape, wordShape, themeColors);
             // What a shape does not paint casts no shadow.
-            if (nativeShape.FillColor is { A: > 0 } || nativeShape.FillGradient != null || nativeShape.StrokeColor != null && nativeShape.StrokeWidth > 0D)
+            if (nativeShape.FillColor is { A: > 0 } || nativeShape.FillGradient != null ||
+                nativeShape.StrokeColor != null && nativeShape.StrokeWidth > 0D && nativeShape.StrokeOpacity is not <= 0D)
                 ApplyNativeDrawingShadow(nativeShape, GetNativeWpsShapeProperties(wordShape.WpsShapeNode()), themeColors);
         }
 

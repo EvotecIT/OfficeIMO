@@ -25,7 +25,7 @@ internal static partial class PdfWriter {
 
         /// <summary>
         /// How far the line that holds this character lies below the paragraph's first line; a line on a later page counts as the
-        /// last one here. Only what the paragraph itself holds counts, not its list marker, note numbers or added hyphens.
+        /// last one here. Only what the paragraph itself holds counts, not its list marker, note numbers or added hyphens. A surrogate pair is one character.
         /// </summary>
         private double GetParagraphCanvasLineDepth(int character) {
             if (character <= 0 || paragraphCanvasLines is not { } text) return 0D;
@@ -34,7 +34,7 @@ internal static partial class PdfWriter {
                 foreach (RichSeg segment in text.Lines[line]) {
                     if (segment.IsLabel) continue;
                     if (segment.InlineElement != null) character--;
-                    else foreach (char value in segment.AuthoredText) if (!char.IsWhiteSpace(value)) character--;
+                    else foreach (char value in segment.AuthoredText) if (!char.IsWhiteSpace(value) && !char.IsLowSurrogate(value)) character--;
                     if (segment.EndsWithHardBreak) character--;
                 }
                 if (character <= 0) break;

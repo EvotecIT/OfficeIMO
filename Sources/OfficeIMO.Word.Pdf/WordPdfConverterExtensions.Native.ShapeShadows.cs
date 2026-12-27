@@ -44,6 +44,20 @@ namespace OfficeIMO.Word.Pdf {
                 across * Math.Cos(radians), down * Math.Sin(radians), blur * NativeShadowBlurShare);
         }
 
+        /// <summary>
+        /// Whether a shape's shadow, its own or the one of its theme, is scaled or skewed. The PDF draws a shadow in the size
+        /// and the form of its shape.
+        /// </summary>
+        private static bool HasNativeReshapedShadow(OfficeXmlNode properties) {
+            OfficeXmlNode effects = properties.Child(A, "effectLst");
+            if (effects.IsNone) effects = GetNativeThemeEffects(properties, ParseUInt32(properties.Parent.Child(Wps, "style").Child(A, "effectRef").Attr("idx")));
+            return IsNativeReshapedShadow(effects.Child(A, "outerShdw"));
+        }
+
+        private static bool IsNativeReshapedShadow(OfficeXmlNode shadow) =>
+            shadow.Attr("sx") is not (null or "100000" or "100%") || shadow.Attr("sy") is not (null or "100000" or "100%") ||
+            shadow.Attr("kx") is not (null or "0") || shadow.Attr("ky") is not (null or "0");
+
         /// <summary>The effects of the theme's effect style with this one-based index, or <see cref="OfficeXmlNode.None"/>.</summary>
         private static OfficeXmlNode GetNativeThemeEffects(OfficeXmlNode properties, uint? index) {
             if (index is not > 0U) return default;

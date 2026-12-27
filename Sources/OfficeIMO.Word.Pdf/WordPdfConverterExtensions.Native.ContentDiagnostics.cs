@@ -7,7 +7,7 @@ namespace OfficeIMO.Word.Pdf {
         /// Reports document content the PDF does not show as Word does: comments, which are never
         /// drawn; equations that keep their linear text; and
         /// section and inline features the layout does not draw as Word does (decorative page borders,
-        /// vertical text, symbols without a Unicode character, ink, unread graphics, ruby and
+        /// vertical text, symbols without a Unicode character, scaled or skewed shadows, ink, unread graphics, ruby and
         /// East Asian run layout).
         /// </summary>
         private static void ReportNativeContentFidelity(WordDocument document, WordPdfExportOptions options) {
@@ -41,7 +41,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static void ReportNativeUnrenderedInlineContent(WordDocument document, WordPdfExportOptions options) {
-            int symbols = 0, ink = 0, unknownGraphics = 0, extendedCharts = 0, ruby = 0, eastAsianLayout = 0, fittedText = 0;
+            int symbols = 0, ink = 0, unknownGraphics = 0, extendedCharts = 0, ruby = 0, eastAsianLayout = 0, fittedText = 0, shadows = 0;
             foreach (OfficeXmlNode root in EnumerateNativeRevisionRoots(document)) {
                 foreach (OfficeXmlNode element in EnumerateNativeSelectedElements(root)) {
                     if (element.IsW("sym")) {
@@ -60,6 +60,8 @@ namespace OfficeIMO.Word.Pdf {
                             IsNativeContentVisibleInView(document, element)) eastAsianLayout++;
                     } else if (element.IsW("fitText")) {
                         if (WordXml.ParseInt32(element.WAttr("val")) is > 0 && IsNativeContentVisibleInView(document, element)) fittedText++;
+                    } else if (element.Is(WordXml.Wps, "spPr")) {
+                        if (HasNativeReshapedShadow(element) && IsNativeContentVisibleInView(document, element)) shadows++;
                     }
                 }
             }
@@ -91,6 +93,10 @@ namespace OfficeIMO.Word.Pdf {
             if (fittedText > 0) {
                 AddNativeExportWarning(options, "content-approximated", "fit text",
                     Count(fittedText) + " run(s) fitted to a set width are drawn at their natural width.");
+            }
+            if (shadows > 0) {
+                AddNativeExportWarning(options, "content-approximated", "shape shadows",
+                    Count(shadows) + " shape(s) have a scaled or skewed shadow, which the PDF draws in the size and form of the shape.");
             }
         }
 

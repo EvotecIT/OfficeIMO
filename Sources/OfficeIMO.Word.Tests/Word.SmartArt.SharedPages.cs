@@ -209,6 +209,45 @@ public sealed class WordSmartArtSharedPageTests {
         Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
     }
 
+    // The stored drawing can end its lines elsewhere than the node does. Any other space tells an edited label from the stored one.
+    [Theory]
+    [InlineData("Node0", "Node 0", null, true)]
+    [InlineData("Node 0", "Node0", null, true)]
+    [InlineData("Node 0", "Node  0", null, true)]
+    [InlineData("Node 0", "Node 0", "<a:t>No</a:t></a:r><a:r><a:rPr sz=\"1200\"/><a:t>de 0</a:t>", false)]
+    [InlineData("Node0", "Node 0", "<a:t>No</a:t></a:r><a:r><a:rPr sz=\"1200\"/><a:t>de0</a:t>", true)]
+    [InlineData("Node 0", "Node 0", "<a:t>Node</a:t></a:r></a:p><a:p><a:r><a:rPr sz=\"1200\"/><a:t>0</a:t>", false)]
+    [InlineData("Node 0", "Node 0", "<a:t>Node </a:t></a:r></a:p><a:p><a:r><a:rPr sz=\"1200\"/><a:t>0</a:t>", false)]
+    public void StoredDiagramIsDrawnWhileItsLabelsKeepTheirSpaces(string stored, string label, string? runs, bool approximated) {
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        var part = Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType));
+        string drawing = WordPackageXml.XDocument(part).ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+        WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(drawing.Replace("<a:t>Node0</a:t>", runs ?? $"<a:t>{stored}</a:t>")));
+        smartArt.SetNodeText(0, label);
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        if (approximated) Assert.Contains(label, string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)) + pdf.GetPage(1).Text, StringComparison.Ordinal);
+    }
+
+    // Word gives a space between two differently formatted words a run of its own. It is part of the label and stays when another node is edited.
+    [Fact]
+    public void StoredDiagramLabelKeepsARunOfOneSpace() {
+        const string runs = "<a:t>Two</a:t></a:r><a:r><a:t> </a:t></a:r><a:r><a:t>words</a:t>";
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        foreach (string type in new[] { DiagramDrawingRelationshipType, DiagramDataRelationshipType }) {
+            var part = Assert.Single(WordPackageXml.Parts(document, type));
+            string xml = WordPackageXml.XDocument(part).ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+            WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(System.Text.RegularExpressions.Regex.Replace(xml, "<a:t[^>]*>Node0</a:t>", runs)));
+        }
+        smartArt.SetNodeText(1, string.Empty);
+        Assert.Equal("Two words", smartArt.GetNodeText(0));
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+    }
+
     // A diagram does without a color set. One that cannot be read leaves the colors of the text unknown, and the diagram its approximate layout.
     [Theory]
     [InlineData(null, false)]

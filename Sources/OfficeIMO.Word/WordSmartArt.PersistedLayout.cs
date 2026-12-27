@@ -40,17 +40,19 @@ namespace OfficeIMO.Word {
         internal bool HasCurrentPersistedLayoutText(OfficeXmlNode drawing) {
             try {
                 XDocument data = LoadDiagramXDocument(GetDiagramDataPart());
-                Dictionary<string, string> nodeTextById = GetNodeTextByModelId(data);
+                Dictionary<string, string> nodeTextById = GetNodeTextByModelId(data, lines: true);
                 // One shape can present several nodes, one below the other.
                 ILookup<string, string> sourcesByPresentationId = GetPresentationConnections(data).OrderBy(connection => connection.Order)
                     .ToLookup(connection => connection.DestinationId, connection => connection.SourceId, StringComparer.OrdinalIgnoreCase);
-                var missing = new HashSet<string>(nodeTextById.Where(node => Compact(node.Value).Length > 0).Select(node => node.Key), StringComparer.OrdinalIgnoreCase);
+                var missing = new HashSet<string>(nodeTextById.Where(node => Comparable(node.Value).Length > 0).Select(node => node.Key), StringComparer.OrdinalIgnoreCase);
                 foreach (OfficeXmlNode shape in PersistedShapes(drawing)) {
-                    string stored = Compact(string.Concat(shape.Child(PersistedDrawingNamespace, "txBody").Descendants(OfficeXmlNamespaces.DrawingML, "t").Select(text => text.InnerText)));
+                    string stored = Comparable(string.Concat(shape.Child(PersistedDrawingNamespace, "txBody").DescendantElements()
+                        .Where(element => element.NamespaceId == OfficeXmlNamespaces.DrawingML)
+                        .Select(element => TextOrLine(element.LocalName, element.LocalName == "t" ? element.InnerText : string.Empty))));
                     if (stored.Length == 0) continue;
                     string id = shape.Attribute("modelId") ?? string.Empty;
                     string[] nodes = (nodeTextById.ContainsKey(id) ? new[] { id } : sourcesByPresentationId[id]).Where(nodeTextById.ContainsKey).ToArray();
-                    if (stored != Compact(string.Concat(nodes.Select(node => nodeTextById[node])))) return false;
+                    if (stored != Comparable(string.Concat(nodes.Select(node => nodeTextById[node])))) return false;
                     missing.ExceptWith(nodes);
                 }
                 return missing.Count == 0;
@@ -58,8 +60,11 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            static string Compact(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
+            // The drawing can end its lines elsewhere than the nodes do, with or without the space there. Every other space counts.
+            static string Comparable(string text) => string.Join(" ", text.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0));
         }
+
+        private static string TextOrLine(string localName, string text) => localName switch { "t" => text, "p" or "br" => "\n", _ => string.Empty };
 
         private static bool IsUnreadableDiagramPart(Exception exception) =>
             exception is InvalidOperationException or KeyNotFoundException or ArgumentOutOfRangeException or XmlException or InvalidDataException;
@@ -168,7 +173,7 @@ namespace OfficeIMO.Word {
                 ?.Value;
         }
 
-        private static Dictionary<string, string> GetNodeTextByModelId(XDocument data) {
+        private static Dictionary<string, string> GetNodeTextByModelId(XDocument data, bool lines = false) {
             XNamespace dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
             XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
             var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -188,7 +193,8 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                string text = string.Concat(textRoot.Descendants(a + "t").Select(element => (string?)element ?? string.Empty));
+                string text = string.Concat(textRoot.Descendants().Where(element => element.Name.Namespace == a && (lines || element.Name.LocalName == "t"))
+                    .Select(element => TextOrLine(element.Name.LocalName, element.Value)));
                 if (text.Length > 0) {
                     result[modelId!] = text;
                 }
