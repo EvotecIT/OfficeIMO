@@ -214,6 +214,18 @@ public sealed partial class WordOwnedLoadPaths {
     }
 
     [Fact]
+    public void RetainedParagraphReadsEditsLargerThanTheInputLimitAfterDisposal() {
+        var limited = new WordLoadOptions { PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 100_000 } };
+        WordParagraph retained;
+        using (WordDocument document = WordDocument.Load(new MemoryStream(Create("Original")), limited)) {
+            retained = document.Paragraphs.First();
+            document.AddParagraph(new string('x', 120_000));
+            Assert.NotEmpty(document.ToBytes());
+        }
+        Assert.Equal("Original", retained.Text);
+    }
+
+    [Fact]
     public void PartsOverTheCharacterLimitAreRejectedWhereTheyAreRead() {
         var limited = new WordLoadOptions { PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 100_000 } };
         string padding = "<!--" + new string('p', 120_000) + "-->";
