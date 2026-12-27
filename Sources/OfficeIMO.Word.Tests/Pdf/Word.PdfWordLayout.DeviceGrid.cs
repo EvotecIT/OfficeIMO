@@ -97,6 +97,33 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(46.32D, page.Height - Assert.Single(page.Letters).StartBaseLine.Y, 2);
     }
 
+    // The space above a paragraph, its text and what follows the text, leading and space together, are each rounded.
+    [Theory]
+    [InlineData("w:before=\"0\" w:after=\"160\" w:line=\"259\" w:lineRule=\"auto\"", 387, 500, 681, 794)]
+    [InlineData("w:before=\"0\" w:after=\"0\" w:line=\"257\" w:lineRule=\"exact\"", 386, 493, 600, 707, 814, 921, 1029, 1136, 1243, 1350)]
+    public void LinesOfAParagraphAreRoundedPartByPart(string spacing, params int[] expected) {
+        string body = string.Concat(Enumerable.Range(0, expected.Length / 2).Select(index =>
+            GridParagraph(GridText(((char)('A' + index * 2)).ToString(), 22) + "<w:r><w:br/></w:r>" + GridText(((char)('B' + index * 2)).ToString(), 22), $"<w:spacing {spacing}/>")));
+        using PdfPigDocument pdf = RenderOnDeviceGrid(body, 1440);
+
+        Assert.Equal(expected, Rows(pdf, expected.Length));
+    }
+
+    // Arial reaches higher and Times New Roman lower. Triple spacing adds twice the taller of the two boxes, not twice the height of the line.
+    [Fact]
+    public void LineSpacingIsAShareOfTheTallestRun() {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(string.Concat("ABCDE".Select(letter => GridParagraph(GridText(letter.ToString(), 22) + GridText("m", 22, "Times New Roman"),
+            "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"720\" w:lineRule=\"auto\"/>"))), 1440);
+
+        Assert.Equal(new[] { 386, 703, 1019, 1336, 1653 }, Rows(pdf, 5));
+    }
+
+    private static int[] Rows(PdfPigDocument pdf, int count) {
+        var page = pdf.GetPage(1);
+        return Enumerable.Range('A', count).Select(letter =>
+            Step(page.Height - Assert.Single(page.Letters, candidate => candidate.Value == ((char)letter).ToString()).StartBaseLine.Y, page.Height)).ToArray();
+    }
+
     // Text in another font starts where the painted text ends, not where the unrounded layout does.
     [Fact]
     public void RunsContinueWhereThePaintedTextEnds() {

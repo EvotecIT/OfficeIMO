@@ -17,6 +17,8 @@ internal static partial class PdfWriter {
         internal double? FontDescent { get; set; }
         /// <summary>The space multiple line spacing adds below the text's own line box; null on a document grid, which adds its own.</summary>
         internal double? FontLeading { get; set; }
+        internal double SpaceAbove { get; set; }
+        internal double SpaceBelow { get; set; }
         internal double? FrameFitHeight { get; set; }
         internal double MinimumContentHeight { get; set; }
         internal PdfTabStop[]? BarTabStops { get; set; }
@@ -29,7 +31,7 @@ internal static partial class PdfWriter {
 
         /// <summary>Creates an empty line retaining placement and paragraph decorations independently of its text.</summary>
         internal RichLine CopyPlacement() => new RichLine {
-            IsFragmentContext = IsFragmentContext, BaselineOffset = BaselineOffset, FontDescent = FontDescent, FontLeading = FontLeading, FrameFitHeight = FrameFitHeight, MinimumContentHeight = MinimumContentHeight,
+            IsFragmentContext = IsFragmentContext, BaselineOffset = BaselineOffset, FontDescent = FontDescent, FontLeading = FontLeading, SpaceAbove = SpaceAbove, SpaceBelow = SpaceBelow, FrameFitHeight = FrameFitHeight, MinimumContentHeight = MinimumContentHeight,
             BarTabStops = BarTabStops, BarOriginOffset = BarOriginOffset, BarLineHeight = BarLineHeight,
             BarSpacingBefore = BarSpacingBefore, BarSpacingAfter = BarSpacingAfter,
             IsFirstParagraphLine = IsFirstParagraphLine, IsLastParagraphLine = IsLastParagraphLine
@@ -42,7 +44,7 @@ internal static partial class PdfWriter {
         if (spacing?.IsExact == true) return contentHeight;
         if (!hasInline && raised.IsPresent)
             contentHeight = Math.Max(contentHeight, raised.ExtraAscent(textAscent) + raised.ExtraDescent(textDescent) +
-                ResolveRichContentHeight(0D, spacing, textAscent, textDescent, bodyAscent, inlineAscent, inlineDescent, false, default));
+                ResolveRichContentHeight(0D, spacing, textAscent, textDescent, bodyAscent, inlineAscent, inlineDescent, false, raised.WithoutShift()));
         double combined = Math.Max(textAscent, inlineAscent) + Math.Max(textDescent, inlineDescent);
         if (spacing?.FontLineBoxMultiplier is not double natural)
             return hasInline ? Math.Max(contentHeight, combined) : contentHeight;
@@ -51,8 +53,8 @@ internal static partial class PdfWriter {
         double textAdvance = textAscent + textDescent;
         if (spacing.Rule == OfficeLineSpacingRule.Multiple)
             textAdvance = bodyAscent == 0D && textDescent == 0D ? 0D
-                : (bodyAscent + textDescent) * spacing.MultipleValue!.Value / natural
-                    + Math.Max(0D, textAscent - bodyAscent);
+                : (bodyAscent + textDescent) * Math.Min(1D, spacing.MultipleValue!.Value / natural)
+                    + raised.GetLeading(bodyAscent + textDescent, spacing) + Math.Max(0D, textAscent - bodyAscent);
         contentHeight = Math.Max(contentHeight, textAdvance);
         // A taller inline object raises the line's ascent only. Multiple spacing keeps its
         // leading below the baseline, as Word does, so the next line keeps its usual pitch.
@@ -65,17 +67,26 @@ internal static partial class PdfWriter {
     /// <summary>
     /// How far text that is raised or lowered by a distance reaches from its line's baseline. Word adds that reach to the
     /// line without scaling it by the line spacing, and never lets raised text pull the line's bottom above the baseline.
+    /// Also the tallest box of a single run: multiple spacing adds a share of that below the line, whatever the runs of a line come to together.
     /// </summary>
     private struct RaisedTextExtent {
         private double _ascent, _descent;
         internal bool IsPresent { get; private set; }
+        internal double TallestRun { get; private set; }
 
         internal void Add(double ascent, double descent, double shift, PdfLineSpacing? spacing) {
             if (spacing?.FontLineBoxMultiplier == null || spacing.IsExact) return;
             IsPresent |= shift != 0D;
+            TallestRun = Math.Max(TallestRun, ascent + descent);
             _ascent = Math.Max(_ascent, ascent + shift);
             _descent = Math.Max(_descent, descent - shift);
         }
+
+        internal readonly RaisedTextExtent WithoutShift() => new() { TallestRun = TallestRun };
+
+        /// <summary>The space multiple line spacing adds below text that is <paramref name="height"/> high.</summary>
+        internal readonly double GetLeading(double height, PdfLineSpacing spacing) =>
+            (TallestRun > 0D ? Math.Min(height, TallestRun) : height) * Math.Max(0D, spacing.MultipleValue!.Value / spacing.FontLineBoxMultiplier!.Value - 1D);
 
         internal readonly double ExtraAscent(double textAscent) => IsPresent ? _ascent - textAscent : 0D;
         internal readonly double ExtraDescent(double textDescent) => IsPresent ? _descent - textDescent : 0D;
@@ -85,11 +96,12 @@ internal static partial class PdfWriter {
         double fontSize, PdfCreateOptions? options, PdfLineSpacing? spacing) {
         foreach (RichSeg segment in line) segment.LineAlignmentRise = ResolveRichRunLineAlignmentRise(segment, options, spacing);
         line.BaselineOffset = ResolveRichLineBaselineOffset(line, baseFont, fontSize, options, spacing, out double fontDescent,
-            out double extraAscent, out double extraDescent);
-        line.FontDescent = spacing?.FontLineBoxMultiplier != null && !spacing.IsExact ? fontDescent + extraDescent : null;
+            out double extraAscent, out double extraDescent, out RaisedTextExtent runs);
+        line.FontDescent = spacing is { IsExact: true, FixedLineBoxBaselineOffset: { } exactBaseline } ? spacing.Height.GetValueOrDefault().ToPoints() - exactBaseline
+            : spacing?.FontLineBoxMultiplier != null && !spacing.IsExact ? fontDescent + extraDescent : null;
         line.FontLeading = spacing?.LineGridPitch != null ? null
-            : spacing is { FontLineBoxMultiplier: { } natural, Rule: OfficeLineSpacingRule.Multiple }
-            ? (line.BaselineOffset - extraAscent + fontDescent) * Math.Max(0D, spacing.MultipleValue!.Value / natural - 1D) : 0D;
+            : spacing is { FontLineBoxMultiplier: not null, Rule: OfficeLineSpacingRule.Multiple }
+            ? runs.GetLeading(line.BaselineOffset - extraAscent + fontDescent, spacing) : 0D;
         line.MinimumContentHeight = 0D;
         line.FrameFitHeight = null;
         if (spacing == null) {
@@ -102,9 +114,9 @@ internal static partial class PdfWriter {
 
     private static double ResolveRichLineBaselineOffset(
         IReadOnlyList<RichSeg> segments, PdfStandardFont baseFont, double fontSize,
-        PdfCreateOptions? options, PdfLineSpacing? spacing, out double descent, out double extraAscent, out double extraDescent) {
+        PdfCreateOptions? options, PdfLineSpacing? spacing, out double descent, out double extraAscent, out double extraDescent, out RaisedTextExtent raised) {
         descent = extraAscent = extraDescent = 0D;
-        var raised = new RaisedTextExtent();
+        raised = default;
         double fallbackAscent = GetAscenderForOptions(baseFont, fontSize, options);
         if (spacing?.IsExact == true) return spacing.FixedLineBoxBaselineOffset ?? fallbackAscent;
 
