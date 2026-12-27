@@ -226,7 +226,7 @@ internal sealed partial class ContentStreamBuilder {
         int currentOffsetY1000 = 0;
         bool open = false;
         double totalAdvance1000 = 0D;
-        bool rightToLeft = PdfGlyphClusters.ReadRightToLeft(glyphs, startIndex, limit);
+        bool rightToLeft = command.DescribesPlacedText && PdfGlyphClusters.ReadRightToLeft(glyphs, startIndex, limit);
         for (int index = startIndex; index < limit;) {
             int clusterStart = index;
             index = rightToLeft ? PdfGlyphClusters.EndRightToLeft(glyphs, clusterStart, limit) : PdfGlyphClusters.End(glyphs, clusterStart, limit);

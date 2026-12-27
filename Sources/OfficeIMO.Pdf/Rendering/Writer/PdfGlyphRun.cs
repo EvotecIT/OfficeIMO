@@ -231,6 +231,18 @@ internal sealed class PdfTextShowCommand {
     internal IPdfGlyphTextPinner? Pinner { get; private set; }
     internal IReadOnlyList<PdfGlyphInfo>? VisualGlyphs { get; }
 
+    /// <summary>
+    /// Whether right-to-left glyphs are described cluster by cluster. Paragraph words keep one replacement text, which
+    /// screen readers follow; placed drawing text leaves the order to the reader.
+    /// </summary>
+    internal bool DescribesPlacedText { get; private set; }
+
+    /// <summary>Marks a command its caller has just created and not yet shared as text that a drawing placed.</summary>
+    internal PdfTextShowCommand AsPlacedText() {
+        DescribesPlacedText = true;
+        return this;
+    }
+
     internal PdfTextShowCommand ForDirectionalLetters(PdfGlyphTextPins pins) =>
         ((PdfTextShowCommand)MemberwiseClone()).WithPinner(new PdfGlyphTextPins.DirectionalLetters(pins));
 
