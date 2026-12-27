@@ -58,7 +58,7 @@ Use `ExtractAssetsTo` to open a stream for each bundle file, or `ExtractEmbedded
 | Convert to or from Word, Excel, PowerPoint or HTML | [Convert](#convert) |
 | Run in a service, browser or container | [Deploy](#deploy) |
 
-For complete workflows, see the [weekly brief](../Sources/OfficeIMO.Examples/Showcase/Workflows/WeeklyBrief.cs), [equipment inspection](../Sources/OfficeIMO.Examples/Showcase/Workflows/EquipmentInspection.cs), and [branded invoice](../Sources/OfficeIMO.Examples/Showcase/Workflows/BrandedInvoice.cs). They create a report with embedded fonts and tags, an editable form with a permanent record, and matching invoice XML and PDF. The [examples guide](../Sources/OfficeIMO.Examples/README.md#run) shows how to run each workflow.
+For complete documents to start from, see the [PDF samples](https://officeimo.com/showcase/pdf/): an invoice, a Factur-X invoice, a sales report, a contract, a form, a shipping label and more, each one a single C# program in [`Build/DocumentationExamples/PdfGallery`](../Build/DocumentationExamples/PdfGallery). For longer workflows, see the [weekly brief](../Sources/OfficeIMO.Examples/Showcase/Workflows/WeeklyBrief.cs) and [equipment inspection](../Sources/OfficeIMO.Examples/Showcase/Workflows/EquipmentInspection.cs). They create a report with embedded fonts and tags, and an editable form with a permanent record. The [examples guide](../Sources/OfficeIMO.Examples/README.md#run) shows how to run each workflow.
 
 ## Create PDFs
 

@@ -20,6 +20,18 @@ if ($changed.Count) {
     return
 }
 
+foreach ($card in $catalog.cards | Where-Object collection -ceq 'pdf-samples') {
+    $samplePath = Resolve-ShowcasePath $repoRoot $card.source_path
+    if ($card.source_sha256 -cne (Get-ShowcaseScriptHash $samplePath)) {
+        throw "The PDF of '$($card.id)' was written by other code. Run Build-PdfSamples.ps1 -ExampleId $($card.id)."
+    }
+    # The page lists the packages that the first lines of the program name.
+    $packages = @([regex]::Matches([IO.File]::ReadAllText($samplePath), '(?m)^// dotnet add package (\S+)') | ForEach-Object { $_.Groups[1].Value })
+    if (-not $packages.Count -or ($card.packages -join ' ') -cne ($packages -join ' ')) {
+        throw "List the packages of '$($card.id)' as its code does: $($packages -join ', ')."
+    }
+}
+
 $cards = @($catalog.cards | Where-Object walkthrough_url)
 $sources = [ordered]@{}
 $browserCatalog = Get-Content -LiteralPath (Join-Path $websiteRoot 'data/browser_tools.json') -Raw | ConvertFrom-Json -Depth 40
