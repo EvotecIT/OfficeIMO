@@ -166,10 +166,13 @@ namespace OfficeIMO.Word.Pdf {
                 } else if (child.IsW("tab") || child.IsW("ptab")) {
                     builder.Append('\t');
                     state.SerializedRuns?.Add((run, "\t", false, child, null));
-                } else if (child.IsW("br")) {
+                } else if (child.IsW("br") || child.IsW("cr")) {
                     builder.AppendLine();
                     state.SerializedRuns?.Add((run, Environment.NewLine, false, child, null));
-                } else if (child.IsW("drawing") || child.IsW("pict") || child.Is(WordXml.Mc, "AlternateContent")) {
+                } else if (GetNativeInlineGlyphText(child) is { Length: > 0 } glyph) {
+                    builder.Append(glyph);
+                    state.SerializedRuns?.Add((run, glyph, false, child, null));
+                } else if (child.IsW("drawing") || child.IsW("pict") || child.IsW("object") || child.Is(WordXml.Mc, "AlternateContent")) {
                     string drawingText = WordXml.VisibleText(child);
                     builder.Append(drawingText);
                     state.SerializedRuns?.Add((run, drawingText, false, child, null));

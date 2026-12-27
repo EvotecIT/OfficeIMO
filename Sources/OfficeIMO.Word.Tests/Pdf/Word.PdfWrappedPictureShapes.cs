@@ -66,14 +66,14 @@ public sealed class PdfWrappedPictureShapeTests {
     [InlineData("bar")]
     public void SaveAsPdf_TightWrapResumesWhereThePolygonLeavesRoom(string shape) {
         IReadOnlyList<double> rows = RowsBeside(AddPicture("tight", polygon: shape == "wedge" ? Wedge : BarOverStem,
-            width: 450D, height: 200D, word: "longerword"));
+            width: 450D, height: 200D, word: "longerword", font: "Arial"));
         Assert.True(rows.Count >= 5, $"Rows resume beside the picture: {rows.Count}.");
         if (shape == "wedge") {
             Assert.True(rows[0] > 400D, $"The first row starts in the narrow room at the right: {rows[0]}.");
             for (int index = 1; index < rows.Count; index++) Assert.True(rows[index] < rows[index - 1]);
         } else {
-            // The first row fits under the bar's sloping underside at the right, then rows follow the stem.
-            Assert.True(rows[0] > 400D, $"The first row starts under the sloping bar: {rows[0]}.");
+            // The first row fits under the bar's sloping underside, where Word starts it, then rows follow the stem.
+            Assert.InRange(rows[0], 280D, 281.5D);
             Assert.All(rows.Skip(1), left => Assert.InRange(left, 195.5D, 197D));
         }
     }
@@ -84,23 +84,23 @@ public sealed class PdfWrappedPictureShapeTests {
     [Fact]
     public void SaveAsPdf_TightWrapFindsRoomBetweenPolygonVertices() {
         long[] notch = { 0, 0, 21600, 0, 4320, 10800, 21600, 21600, 0, 21600 };
-        WordDocument document = AddPicture("tight", polygon: notch, width: 100D, height: 100D);
+        WordDocument document = AddPicture("tight", polygon: notch, width: 100D, height: 100D, font: "Arial", words: 12);
         document.Paragraphs[0].Edit(p => {
             DW.Anchor anchor = p.Descendants<DW.Anchor>().Single();
             anchor.DistanceFromLeft = anchor.DistanceFromRight = anchor.DistanceFromTop = anchor.DistanceFromBottom = 0U;
         });
-        // A 63pt column: the notch's tip leaves 43pt beside it, the polygon's full width none.
-        document.Paragraphs[0].IndentEnd = OfficeLength.Points(405D);
+        // A 73pt column: the notch's tip leaves 53pt beside it, the polygon's full width none.
+        document.Paragraphs[0].IndentEnd = OfficeLength.Points(395D);
         using (document) {
             byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
             using var pdf = PdfPigDocument.Open(bytes);
             // Words on rows beside the 100pt picture at the top of the page.
             var beside = pdf.GetPage(1).GetWords().Where(word => word.BoundingBox.Bottom > 792D - Margin - 100D).ToList();
-            var first = Assert.Single(beside);
-            Assert.Equal("word1", first.Text);
-            Assert.InRange(first.BoundingBox.Right, 134D, 135.5D);
-            // The tip is 50pt below the paragraph top; the row straddles it.
-            Assert.InRange(first.BoundingBox.Bottom, 792D - Margin - 50D - 14D, 792D - Margin - 50D + 14D);
+            Assert.Equal(new[] { "word1", "word2" }, beside.Select(word => word.Text));
+            // Word puts them on two rows around the tip, which is 50pt below the paragraph top.
+            Assert.InRange(beside[0].BoundingBox.Left, 111D, 112D);
+            Assert.InRange(beside[1].BoundingBox.Left, 114.5D, 115.6D);
+            Assert.InRange(beside[0].BoundingBox.Bottom, 792D - Margin - 50D - 14D, 792D - Margin - 50D + 14D);
         }
     }
 
@@ -142,10 +142,12 @@ public sealed class PdfWrappedPictureShapeTests {
     }
 
     private static WordDocument AddPicture(string? wrap, long effect = 0L, long[]? polygon = null,
-        double width = Size, double height = Size, string word = "word", bool distancesOnWrap = false) {
+        double width = Size, double height = Size, string word = "word", bool distancesOnWrap = false, string? font = null, int words = 120) {
         WordDocument document = WordDocument.Create();
-        string text = string.Join(" ", Enumerable.Range(1, 120).Select(index => word + index));
+        string text = string.Join(" ", Enumerable.Range(1, words).Select(index => word + index));
         WordParagraph paragraph = document.AddParagraph(text);
+        // Lines move down by their own height, so a test of where they land names a font with the same measurements everywhere.
+        if (font != null) paragraph.FontFamily = font;
         using var stream = new MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(20, 20, OfficeColor.Parse("1E5AC8")), OfficeImageExportFormat.Png));
         WordImage image = paragraph.AddImage(stream, OfficeLength.Points(width), OfficeLength.Points(height), new WordImageOptions { FileName = "shape.png", Wrapping = WordTextWrapping.Square });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Column;

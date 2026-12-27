@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF export draws SmartArt with right-to-left text from the diagram that Word stores in the document, instead of an approximate layout."
+}

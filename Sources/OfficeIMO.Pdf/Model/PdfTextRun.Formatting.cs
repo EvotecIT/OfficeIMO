@@ -100,6 +100,7 @@ public sealed partial class PdfTextRun {
         Hyphenation = defaults.Hyphenation;
         LineBreakRules = defaults.LineBreakRules;
         Embedding = defaults.Embedding;
+        if (defaults.EffectReach != default) ScriptLineBox = ScriptLineBox.WithEffectReach(Text, defaults.EffectReach.Above, defaults.EffectReach.Below);
         return this;
     }
 

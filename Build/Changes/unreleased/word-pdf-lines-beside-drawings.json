@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "In Word to PDF export, text no longer squeezes into gaps narrower than a quarter of an inch beside a drawing, and lines without room move down in the steps Word uses. In documents of Word 2010 and earlier, a word wider than the only room beside a drawing is broken there."
+}

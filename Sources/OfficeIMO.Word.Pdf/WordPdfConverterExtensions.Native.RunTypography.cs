@@ -59,6 +59,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.Hyphenation = style.TextSpacing.Hyphenation;
             builder.RunDefaults.LineBreakRules = style.TextSpacing.LineBreakRules;
             builder.RunDefaults.Embedding = style.TextSpacing.RightToLeft == true ? new PdfCore.PdfTextEmbedding(true, false) : null;
+            builder.RunDefaults.EffectReach = style.TextSpacing.Shadow?.ResolveReach(style.EffectiveFontSize) ?? default;
             builder.RunDefaults.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(style.TextSpacing.CharacterSpacing ?? 0D);
             builder.RunDefaults.FeatureSettings = style.TextSpacing.ResolveFeatureSettings(style.EffectiveFontSize);
             builder.RunDefaults.Bold = style.Bold;
@@ -85,6 +86,24 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
+        /// <summary>
+        /// Bold, italic, caps and strikethrough switch between the character, paragraph and table style: two styles that both
+        /// set one cancel out. A style that leaves it out takes the document default, and the run's own setting always wins.
+        /// </summary>
+        private static bool ResolveNativeToggle(bool? direct, bool? character, bool? paragraph, bool? table, bool? document) {
+            bool unset = document == true;
+            return direct ?? (character ?? unset) ^ (paragraph ?? unset) ^ (table ?? unset);
+        }
+
+        private static OfficeTextDecorationStyle ResolveNativeStrikeToggle(OfficeTextDecorationStyle? direct, OfficeTextDecorationStyle? character,
+            OfficeTextDecorationStyle? paragraph, OfficeTextDecorationStyle? table, OfficeTextDecorationStyle? document) {
+            OfficeTextDecorationStyle nearest = direct ?? character ?? paragraph ?? table ?? document ?? OfficeTextDecorationStyle.None;
+            if (direct.HasValue || nearest == OfficeTextDecorationStyle.Double) return nearest;
+            static bool? IsStruck(OfficeTextDecorationStyle? style) => style.HasValue ? style != OfficeTextDecorationStyle.None : null;
+            return ResolveNativeToggle(null, IsStruck(character), IsStruck(paragraph), IsStruck(table), IsStruck(document))
+                ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
+        }
+
         private static NativeResolvedTextStyle ResolveNativeTextRunStyle(WordParagraph paragraph, WordParagraph? fallback = null, NativeTableRunStyleDefaults tableRunStyleDefaults = default, NativeDocumentDefaults? nativeDefaults = null, NativeFontMap? nativeFontMap = null) {
             WordParagraph styleSource = fallback ?? paragraph;
             NativeDocumentDefaults resolvedNativeDefaults = nativeDefaults ?? GetNativeDocumentDefaults(styleSource._document);
@@ -94,8 +113,8 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode markerProperties = styleSource.Node().WChild("pPr").WChild("rPr");
             NativeCharacterStyleDefaults markerCharacterStyle = GetNativeCharacterStyleDefaults(styleSource._document, markerProperties);
 
-            bool bold = ReadNativeOnOff(runProperties.WChild("b")) ?? characterStyleDefaults.Bold ?? styleDefaults.Bold ?? tableRunStyleDefaults.Bold ?? resolvedNativeDefaults.RunStyle.Bold ?? false;
-            bool italic = ReadNativeOnOff(runProperties.WChild("i")) ?? characterStyleDefaults.Italic ?? styleDefaults.Italic ?? tableRunStyleDefaults.Italic ?? resolvedNativeDefaults.RunStyle.Italic ?? false;
+            bool bold = ResolveNativeToggle(ReadNativeOnOff(runProperties.WChild("b")), characterStyleDefaults.Bold, styleDefaults.Bold, tableRunStyleDefaults.Bold, resolvedNativeDefaults.RunStyle.Bold);
+            bool italic = ResolveNativeToggle(ReadNativeOnOff(runProperties.WChild("i")), characterStyleDefaults.Italic, styleDefaults.Italic, tableRunStyleDefaults.Italic, resolvedNativeDefaults.RunStyle.Italic);
             OfficeTextDecorationStyle? directUnderlineStyle = MapNativeUnderlineStyle(runProperties.WChild("u"));
             OfficeTextDecorationStyle underlineStyle = directUnderlineStyle ??
                 characterStyleDefaults.UnderlineStyle ??
@@ -103,26 +122,12 @@ namespace OfficeIMO.Word.Pdf {
                 tableRunStyleDefaults.UnderlineStyle ??
                 resolvedNativeDefaults.RunStyle.UnderlineStyle ??
                 OfficeTextDecorationStyle.None;
-            OfficeTextDecorationStyle strikeStyle = MapNativeStrikeStyle(runProperties) ??
-                characterStyleDefaults.StrikeStyle ??
-                styleDefaults.StrikeStyle ??
-                tableRunStyleDefaults.StrikeStyle ??
-                resolvedNativeDefaults.RunStyle.StrikeStyle ??
-                OfficeTextDecorationStyle.None;
+            OfficeTextDecorationStyle strikeStyle = ResolveNativeStrikeToggle(MapNativeStrikeStyle(runProperties), characterStyleDefaults.StrikeStyle,
+                styleDefaults.StrikeStyle, tableRunStyleDefaults.StrikeStyle, resolvedNativeDefaults.RunStyle.StrikeStyle);
             bool allCaps =
-                ReadNativeOnOff(runProperties.WChild("caps")) ??
-                characterStyleDefaults.AllCaps ??
-                styleDefaults.AllCaps ??
-                tableRunStyleDefaults.AllCaps ??
-                resolvedNativeDefaults.RunStyle.AllCaps ??
-                false;
+                ResolveNativeToggle(ReadNativeOnOff(runProperties.WChild("caps")), characterStyleDefaults.AllCaps, styleDefaults.AllCaps, tableRunStyleDefaults.AllCaps, resolvedNativeDefaults.RunStyle.AllCaps);
             bool smallCaps =
-                ReadNativeOnOff(runProperties.WChild("smallCaps")) ??
-                characterStyleDefaults.SmallCaps ??
-                styleDefaults.SmallCaps ??
-                tableRunStyleDefaults.SmallCaps ??
-                resolvedNativeDefaults.RunStyle.SmallCaps ??
-                false;
+                ResolveNativeToggle(ReadNativeOnOff(runProperties.WChild("smallCaps")), characterStyleDefaults.SmallCaps, styleDefaults.SmallCaps, tableRunStyleDefaults.SmallCaps, resolvedNativeDefaults.RunStyle.SmallCaps);
             string? baselineToken =
                 runProperties.WChild("vertAlign").WVal() ??
                 characterStyleDefaults.Baseline ??
@@ -203,6 +208,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.Hyphenation = null;
             builder.RunDefaults.LineBreakRules = null;
             builder.RunDefaults.Embedding = null;
+            builder.RunDefaults.EffectReach = default;
             builder.RunDefaults.FeatureSettings = global::OfficeIMO.Drawing.OfficeTextFeatureSettings.Default;
             builder.RunDefaults.Bold = false;
             builder.RunDefaults.Italic = false;

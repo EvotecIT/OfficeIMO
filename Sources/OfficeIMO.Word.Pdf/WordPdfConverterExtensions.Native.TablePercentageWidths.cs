@@ -58,8 +58,10 @@ public static partial class WordPdfConverterExtensions {
             MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults)) != global::OfficeIMO.OfficeAlignment.Left ||
             !HasNativeLegacyDefaultIndent(table, defaults))
             return;
-        style.IndentStart = global::OfficeIMO.OfficeLength.Points(GetNativeTableCellHorizontalMargin(style, 0,
-            GetNativeTableRowStartColumn(layout, 0), right: false));
+        // A border thicker than the margin moves the text, not the grid.
+        int column = GetNativeTableRowStartColumn(layout, 0);
+        style.IndentStart = global::OfficeIMO.OfficeLength.Points(Math.Max(GetNativeTableCellHorizontalMargin(style, 0, column, right: false),
+            GetNativeTableCellBorderInset(style, 0, column, right: false)));
     }
 
     private static bool HasNativeLegacyDefaultIndent(WordTable table, NativeTableStyleDefaults defaults) {

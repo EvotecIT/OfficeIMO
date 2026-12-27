@@ -11,6 +11,7 @@ public static partial class WordPdfConverterExtensions {
         if (layout.Rows.Count == 0 || layout.Rows[0].Count == 0) return;
         if (IsNativeFloatingTablePosition(GetNativeTablePosition(table))) {
             ApplyNativeLegacyFloatingTableHang(table, layout, style, containedTable);
+            KeepNativeCellTextInsideBorders(layout, style);
             return;
         }
         if (style.CellSpacing.ToPoints() > 0D || style.BorderFrame?.Border != null) {
@@ -43,8 +44,12 @@ public static partial class WordPdfConverterExtensions {
             style.HorizontalOffset += global::OfficeIMO.OfficeLength.Points(GetNativeTableCellBorderInset(style, 0, firstColumn, right: false));
         }
 
-        // Cell layout keeps zero/small margins inside the border paint.
-        // Preserve larger authored margins rather than adding border width to them.
+        KeepNativeCellTextInsideBorders(layout, style);
+    }
+
+    // Cell layout keeps zero/small margins inside the border paint.
+    // Preserve larger authored margins rather than adding border width to them.
+    private static void KeepNativeCellTextInsideBorders(TableLayout layout, PdfCore.PdfTableStyle style) {
         for (int row = 0; row < layout.Rows.Count; row++) {
             int column = GetNativeTableRowStartColumn(layout, row);
             foreach (WordTableCell cell in layout.Rows[row]) {

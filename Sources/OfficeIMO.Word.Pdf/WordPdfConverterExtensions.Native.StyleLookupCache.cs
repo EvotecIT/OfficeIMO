@@ -21,7 +21,6 @@ namespace OfficeIMO.Word.Pdf {
             internal string? HyperlinkStyleId { get; }
             internal Dictionary<OfficeXmlNode, bool> NumberingOverrides { get; } = new();
             internal HashSet<OfficeXmlNode>? TableOfContentsLinks { get; set; }
-            internal NativeConditionalCellMargins? ConditionalCellMargins { get; set; }
             internal bool DefinesNormalTable => DefaultTableStyleId != null || TableStyles.ContainsKey("TableNormal");
             private int _indexedStyleCount;
             private int _cachedStyleReferenceCount;

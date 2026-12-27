@@ -226,6 +226,7 @@ internal static partial class PdfWriter {
             pageDirty = false;
             pageHasBodyContent = false;
             PrepareAndRenderRunningContents();
+            RegisterEarlierTextTables();
             runningNonContentObjectCount = CountCurrentPageNonContentObjects();
             StartPageVerticalAlignment();
             RestartLineNumbers(PdfLineNumberRestart.Page);

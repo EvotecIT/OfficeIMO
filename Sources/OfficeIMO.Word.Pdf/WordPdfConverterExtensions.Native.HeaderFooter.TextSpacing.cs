@@ -4,7 +4,7 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private static bool HasNativeTextSpacing(NativeTextSpacing spacing) =>
             (spacing.WidthPercentage ?? 100D) != 100D || (spacing.CharacterSpacing ?? 0D) != 0D ||
-            spacing.KerningMinimumFontSize.HasValue || spacing.LigatureSetting != null || (spacing.Position ?? 0D) != 0D;
+            spacing.KerningMinimumFontSize.HasValue || spacing.LigatureSetting != null || (spacing.Position ?? 0D) != 0D || spacing.Shadow != null;
 
         private static IReadOnlyList<NativeHeaderFooterStyledReplacement>? CreateNativeHeaderFooterSpacingReplacements(
             WordParagraph paragraph, NativeFontMap? fontMap) {
@@ -19,7 +19,7 @@ namespace OfficeIMO.Word.Pdf {
                 foreach (NativeHeaderFooterStyledReplacement replacement in CreateNativeHeaderFooterSpacingReplacements(
                     paragraph, item.Run, item.Text, item.IsField, item.FieldStyle, fontMap)) {
                     hasSpacing |= replacement.StyledRun.HorizontalTextScaling != 100D || (replacement.StyledRun.CharacterSpacing.ToPoints()) != 0D ||
-                        replacement.StyledRun.BaselineShift != 0D;
+                        replacement.StyledRun.BaselineShift != 0D || replacement.StyledRun.ScriptLineBox != default;
                     hasSpacing |= replacement.StyledRun.FeatureSettings.TryGetValue("kern", out int kerning) && kerning != 0;
                     hasSpacing |= new[] { "liga", "clig", "dlig", "hlig" }.Any(feature =>
                         replacement.StyledRun.FeatureSettings.TryGetValue(feature, out int enabled) && enabled != 0);

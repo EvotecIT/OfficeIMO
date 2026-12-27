@@ -29,11 +29,9 @@ internal static partial class PdfWriter {
                     fitText: paragraph.FitText) { AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, IndentsFromRight = paragraph.IndentsFromRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
                     // A paragraph that has begun has painted its drawings already.
                     AnchoredCanvas = continued ? null : paragraph.AnchoredCanvas,
-                    // Its bottom border still starts where the first line did.
-                    BottomRule = continued && paragraph.FirstLineIndent.ToPoints() < 0D && paragraph.BottomRule is { } rule
-                        ? rule with { Hanging = -paragraph.FirstLineIndent.ToPoints() } : paragraph.BottomRule,
-                    Background = continued && paragraph.FirstLineIndent.ToPoints() < 0D && paragraph.Background is { } fill
-                        ? fill with { Hanging = -paragraph.FirstLineIndent.ToPoints() } : paragraph.Background });
+                    // Its shading and borders still start where the first line did; the top border is painted above that line.
+                    Frame = continued && paragraph.Frame is { } frame
+                        ? frame with { Top = null, JoinsPrevious = false, Hanging = frame.Hanging - Math.Min(0D, paragraph.FirstLineIndent.ToPoints()) } : paragraph.Frame });
             }
             remainder = CreateTableCellTextLayout(CreateContinuationCell(cell,
                 paragraphs.SelectMany(paragraph => paragraph.Runs).ToArray(), paragraphs),
@@ -63,6 +61,6 @@ internal static partial class PdfWriter {
             cell.LinkUri, cell.LinkDestinationName, cell.LinkContents, cell.NamedDestinationName, cell.CheckBoxes,
             cell.FormFields, cell.Images, cell.NoWrap, cell.Viewport, cell.TextRotation) {
             OrientedRowTextHeight = cell.OrientedRowTextHeight, ShrinkTextToFit = cell.ShrinkTextToFit,
-            AnchoredImages = cell.AnchoredImages
+            AnchoredImages = cell.AnchoredImages, AnchorOutsets = cell.AnchorOutsets
         };
 }
