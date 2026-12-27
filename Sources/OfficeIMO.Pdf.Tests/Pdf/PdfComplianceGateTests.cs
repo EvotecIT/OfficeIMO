@@ -34,39 +34,22 @@ public class PdfComplianceGateTests {
     public void VeraPdfGate_AcceptsFormalPdfA2BFixture() {
         byte[] fixture = CreatePdfA2BFixture();
         WriteProofPdf("officeimo-pdfa2b.pdf", fixture);
-        PdfExternalValidator validator = PdfExternalValidator.VeraPdf("2b");
-        if (!validator.IsAvailable) {
-            WriteProofText("verapdf-pdfa2b.txt", validator.GetNotConfiguredText());
-            PdfExternalValidator.SkipUnlessRequired(validator);
-            return;
-        }
-
-        PdfExternalProcessResult result = validator.Run(fixture, "officeimo-pdfa2b.pdf");
-        WriteProofText("verapdf-pdfa2b.txt", result.GetDiagnosticText());
-
-        Assert.Equal(0, result.ExitCode);
-        Assert.NotEmpty(result.GetDiagnosticText());
+        PdfVeraPdf.AssertPasses(fixture, PdfComplianceProfile.PdfA2B, text => WriteProofText("verapdf-pdfa2b.txt", text));
     }
 
     [Theory]
-    [InlineData(PdfComplianceProfile.PdfA1B, "1b", true)]
-    [InlineData(PdfComplianceProfile.PdfA1B, "1b", false)]
-    [InlineData(PdfComplianceProfile.PdfA1A, "1a", true)]
-    [InlineData(PdfComplianceProfile.PdfA1A, "1a", false)]
-    public void VeraPdfGate_AcceptsPdfA1WithFlattenedImagesAndShadows(PdfComplianceProfile profile, string flavour, bool openTypeCff) {
+    [InlineData(PdfComplianceProfile.PdfA1B, true)]
+    [InlineData(PdfComplianceProfile.PdfA1B, false)]
+    [InlineData(PdfComplianceProfile.PdfA1A, true)]
+    [InlineData(PdfComplianceProfile.PdfA1A, false)]
+    public void VeraPdfGate_AcceptsPdfA1WithFlattenedImagesAndShadows(PdfComplianceProfile profile, bool openTypeCff) {
         byte[] pdf = CreatePdfA1Document(profile, openTypeCff, OfficeColor.FromRgb(20, 40, 60)).ToBytes();
         string raw = Encoding.ASCII.GetString(pdf);
 
         Assert.StartsWith("%PDF-1.4", raw, StringComparison.Ordinal);
         Assert.DoesNotContain("/SMask", raw, StringComparison.Ordinal);
         Assert.Equal(1, PdfInspector.Inspect(pdf).XmpMetadata!.PdfAPart);
-        PdfExternalValidator validator = PdfExternalValidator.VeraPdf(flavour);
-        if (!validator.IsAvailable) {
-            PdfExternalValidator.SkipUnlessRequired(validator);
-            return;
-        }
-        PdfExternalProcessResult result = validator.Run(pdf, "officeimo-pdfa" + flavour + ".pdf");
-        Assert.True(result.ExitCode == 0, result.GetDiagnosticText());
+        PdfVeraPdf.AssertPasses(pdf, profile);
     }
 
     [Fact]
@@ -128,18 +111,7 @@ public class PdfComplianceGateTests {
     public void VeraPdfGate_AcceptsFormalPdfA3BFixture() {
         byte[] fixture = CreatePdfA3BFixture();
         WriteProofPdf("officeimo-pdfa3b.pdf", fixture);
-        PdfExternalValidator validator = PdfExternalValidator.VeraPdf();
-        if (!validator.IsAvailable) {
-            WriteProofText("verapdf-pdfa3b.txt", validator.GetNotConfiguredText());
-            PdfExternalValidator.SkipUnlessRequired(validator);
-            return;
-        }
-
-        PdfExternalProcessResult result = validator.Run(fixture, "officeimo-pdfa3b.pdf");
-        WriteProofText("verapdf-pdfa3b.txt", result.GetDiagnosticText());
-
-        Assert.Equal(0, result.ExitCode);
-        Assert.NotEmpty(result.GetDiagnosticText());
+        PdfVeraPdf.AssertPasses(fixture, PdfComplianceProfile.PdfA3B, text => WriteProofText("verapdf-pdfa3b.txt", text));
     }
 
     [Fact]
@@ -164,18 +136,7 @@ public class PdfComplianceGateTests {
     public void VeraPdfGate_AcceptsFormalFacturXFixture() {
         byte[] fixture = CreateElectronicInvoiceFixture(PdfComplianceProfile.FacturX);
         WriteProofPdf("officeimo-facturx.pdf", fixture);
-        PdfExternalValidator validator = PdfExternalValidator.VeraPdf();
-        if (!validator.IsAvailable) {
-            WriteProofText("verapdf-facturx.txt", validator.GetNotConfiguredText());
-            PdfExternalValidator.SkipUnlessRequired(validator);
-            return;
-        }
-
-        PdfExternalProcessResult result = validator.Run(fixture, "officeimo-facturx.pdf");
-        WriteProofText("verapdf-facturx.txt", result.GetDiagnosticText());
-
-        Assert.Equal(0, result.ExitCode);
-        Assert.NotEmpty(result.GetDiagnosticText());
+        PdfVeraPdf.AssertPasses(fixture, PdfComplianceProfile.FacturX, text => WriteProofText("verapdf-facturx.txt", text));
     }
 
     [Fact]
@@ -199,17 +160,7 @@ public class PdfComplianceGateTests {
     public void VeraPdfGate_AcceptsFormalZugferdFixture() {
         byte[] fixture = CreateElectronicInvoiceFixture(PdfComplianceProfile.Zugferd);
         WriteProofPdf("officeimo-zugferd.pdf", fixture);
-        PdfExternalValidator validator = PdfExternalValidator.VeraPdf();
-        if (!validator.IsAvailable) {
-            WriteProofText("verapdf-zugferd.txt", validator.GetNotConfiguredText());
-            PdfExternalValidator.SkipUnlessRequired(validator);
-            return;
-        }
-
-        PdfExternalProcessResult result = validator.Run(fixture, "officeimo-zugferd.pdf");
-        WriteProofText("verapdf-zugferd.txt", result.GetDiagnosticText());
-        Assert.Equal(0, result.ExitCode);
-        Assert.NotEmpty(result.GetDiagnosticText());
+        PdfVeraPdf.AssertPasses(fixture, PdfComplianceProfile.Zugferd, text => WriteProofText("verapdf-zugferd.txt", text));
     }
 
     [Fact]
