@@ -91,6 +91,17 @@ internal static class EmailAttachmentExtractor {
                                 ? CreateOriginalName(root, attachment, effective.FileNamePrefix, usedNames, cancellationToken)
                                 : CreateIndexedName(attachment, effective.FileNamePrefix, entries.Count, sourcePath));
                             OfficePathIdentity.EnsurePathMatchesOpenedDirectory(root, directoryHandle);
+                            int stagingLimit = effective.MaxAttachments - visitedAttachments;
+                            if (attachment.EmbeddedDocument is { } embedded) {
+                                if (attachment.Content is { } stored && stored.LongLength > maximum)
+                                    throw EmailLimit.Exceeded(nameof(effective.MaxAttachmentBytes), stored.LongLength, maximum);
+                                ReserveEmbeddedVisits(embedded, depth + 1, effective.MaxNestedMessageDepth, () => {
+                                    cancellationToken.ThrowIfCancellationRequested();
+                                    if (visitedAttachments >= effective.MaxAttachments)
+                                        throw EmailLimit.Exceeded(nameof(effective.MaxAttachments), visitedAttachments + 1, effective.MaxAttachments);
+                                    visitedAttachments++;
+                                });
+                            }
                             bool regenerates = attachment.EmbeddedDocument != null && !attachment.HoldsOriginalMessage;
                             await OfficeFileCommit.WriteAsync(path, async (output, token) => {
                                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -104,13 +115,6 @@ internal static class EmailAttachmentExtractor {
                                         if (effective.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                                         return options;
                                     }
-                                    int stagingLimit = effective.MaxAttachments - visitedAttachments;
-                                    ReserveEmbeddedVisits(attachment.EmbeddedDocument!, depth + 1, effective.MaxNestedMessageDepth, () => {
-                                        cancellationToken.ThrowIfCancellationRequested();
-                                        if (visitedAttachments >= effective.MaxAttachments)
-                                            throw EmailLimit.Exceeded(nameof(effective.MaxAttachments), visitedAttachments + 1, effective.MaxAttachments);
-                                        visitedAttachments++;
-                                    });
                                     var preflightWriter = new EmailDocumentWriter(MessageOptions(maximum));
                                     EmailConversionReport conversion = preflightWriter.AnalyzeConversion(attachment.EmbeddedDocument!);
                                     if (!conversion.CanWrite) {

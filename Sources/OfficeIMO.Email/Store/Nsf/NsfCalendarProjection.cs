@@ -219,7 +219,7 @@ internal sealed class NsfCalendarProjection {
         if (_zone != null) calendar.Components.Add(_zone.Component);
         if (occurrences.Count == 1) AddSingle(calendar, occurrences[0]);
         else AddSeries(calendar, occurrences);
-        return document.ToIcs(new ContentLineSaveOptions { MaxOutputBytes = int.MaxValue });
+        return document.ToIcs(new ContentLineSaveOptions { MaxOutputBytes = (int)Math.Min(int.MaxValue, _maximumLength) });
     }
 
     private void AddSingle(ContentLineComponent calendar, Occurrence occurrence) {

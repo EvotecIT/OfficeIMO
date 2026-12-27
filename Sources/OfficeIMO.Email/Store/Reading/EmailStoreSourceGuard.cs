@@ -6,7 +6,6 @@ internal sealed class EmailStoreSourceGuard {
     /// Age from which a write time tells of every later write. File systems store times in steps of up to two seconds, so a
     /// file that was written just now can change again and keep its time.
     /// </summary>
-    private static readonly TimeSpan SettledAge = TimeSpan.FromSeconds(3);
 
     private readonly long _length;
     private readonly long _maximumBytes;
@@ -14,7 +13,6 @@ internal sealed class EmailStoreSourceGuard {
     private readonly Action _invalidate;
     private int _bulkReads;
     private DateTime? _verifiedWriteTime;
-    private bool _writeTimeSettled;
     private bool _changed;
 
     internal EmailStoreSourceGuard(Stream source, long length, long maximumBytes, Action invalidate,
@@ -23,18 +21,15 @@ internal sealed class EmailStoreSourceGuard {
         _maximumBytes = maximumBytes;
         _invalidate = invalidate;
         DateTime? writeTime = GetWriteTime(source);
-        DateTime started = DateTime.UtcNow;
         try {
             _fingerprint = isSnapshot ? null : EmailStoreSourceFingerprint.Compute(source, length, maximumBytes, cancellationToken);
         } catch (InvalidDataException) { Invalidate(); throw; }
-        SetVerified(writeTime, started);
+        _verifiedWriteTime = writeTime;
     }
 
     /// <summary>
-    /// Checks one read. The length and the last write time of a file have to be those of the last complete comparison, so one
-    /// read does not read the whole source. With another time, and for a source without a file time, the complete source is
-    /// compared. A change that keeps both the length and the time is only found by <see cref="ValidateComplete"/>. During a
-    /// bulk read, which compares the complete source when it starts and ends, a source without a file time is checked by length.
+    /// Compares the complete source for each independent read. Bulk reads compare it at both boundaries
+    /// and check the length and available write time between items.
     /// </summary>
     /// <param name="source">Open source.</param>
     /// <param name="cancellationToken">Cancels the comparison.</param>
@@ -50,10 +45,9 @@ internal sealed class EmailStoreSourceGuard {
             if (source.Length != _length) throw ChangedSource();
             if (_fingerprint == null) return;
             DateTime? writeTime = GetWriteTime(source);
-            if (!complete && (_bulkReads > 0 || _writeTimeSettled) && writeTime == _verifiedWriteTime) return;
-            DateTime started = DateTime.UtcNow;
+            if (!complete && _bulkReads > 0 && writeTime == _verifiedWriteTime) return;
             VerifyFingerprint(source, cancellationToken);
-            SetVerified(writeTime, started);
+            _verifiedWriteTime = writeTime;
         } catch (InvalidDataException) { Invalidate(); throw; }
     }
 
@@ -72,12 +66,6 @@ internal sealed class EmailStoreSourceGuard {
         }
         _bulkReads++;
         return new BulkReadScope(this, open, ownsStream, cancellationToken);
-    }
-
-    /// <summary>Keeps a write time that was read before the comparison started.</summary>
-    private void SetVerified(DateTime? writeTime, DateTime started) {
-        _verifiedWriteTime = writeTime;
-        _writeTimeSettled = writeTime.HasValue && started - writeTime.Value > SettledAge;
     }
 
     private void VerifyFingerprint(Stream source, CancellationToken cancellationToken) {

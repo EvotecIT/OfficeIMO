@@ -30,7 +30,6 @@ internal sealed class OlmStoreSessionBackend : IEmailStoreBulkReadBackend {
                     _items.Add(indexed);
                     _byId.Add(reference.Id.Value, indexed);
                 });
-            _resources.SourceBytes = _archive.Entries.Sum(static entry => entry.Length);
             DisplayName = catalog.Store.DisplayName;
             var counts = _items.GroupBy(item => item.Reference.FolderId.Value)
                 .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
