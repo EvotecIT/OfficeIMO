@@ -45,7 +45,8 @@ internal sealed partial class VisioDrawingProjection {
             (double px, double py) = projection.PagePoint(x, y);
             return new OfficePoint(px, py);
         }
-        if (VisioShadowOutlines.Create(connector, paths, arrows) is { } shadow) ProjectShadow(drawing, shadow, Map, Center(paths, Map), projection);
+        if (CastsShadow(connector.Shadow, location))
+            ProjectShadow(drawing, VisioShadowOutlines.Create(connector, paths, arrows), Map, Center(paths, Map), projection, location);
         List<VisioShapeGeometryPath> filled = VisioConnectorGeometry.GetFilledOutlines(connector, paths);
         if (filled.Count > 0) {
             if (connector.LoadedFillPattern != 1)

@@ -3,16 +3,58 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Visio;
 
 internal sealed partial class VisioDrawingProjection {
+    private readonly bool _withShadows;
+    private bool _triedShadow;
+    private int _omittedShadows;
+    private string? _omittedShadowLocation;
+
+    /// <summary>
+    /// Projects with shadows. When they leave too little of a limit for the rest of the content, projects again without
+    /// them, so that a shadow never stops a drawing that fits by itself.
+    /// </summary>
+    internal static T Run<T>(VisioDrawingOptions options, string? sourceName, CancellationToken token,
+        Func<VisioDrawingProjection, T> project, out VisioDrawingConversionReport report) {
+        report = new VisioDrawingConversionReport(sourceName);
+        var projection = new VisioDrawingProjection(options, report, token, withShadows: true);
+        T result;
+        try {
+            result = project(projection);
+        } catch (OfficeLimitExceededException) when (projection._triedShadow) {
+            report = new VisioDrawingConversionReport(sourceName);
+            projection = new VisioDrawingProjection(options, report, token, withShadows: false);
+            result = project(projection);
+        }
+        if (projection._omittedShadows > 0)
+            report.Add("VISIO_DRAWING_SHADOW_LIMIT", $"Shadows that would take the drawing over its image or geometry limits are left out: {projection._omittedShadows}.",
+                OfficeConversionLossKind.Omission, projection._omittedShadowLocation!);
+        return result;
+    }
+
+    private bool CastsShadow(VisioShadow? shadow, string location) {
+        if (shadow == null) return false;
+        if (!_withShadows) { OmitShadow(location); return false; }
+        return _triedShadow = true;
+    }
+
+    private void OmitShadow(string location) {
+        _omittedShadows++;
+        _omittedShadowLocation ??= location;
+    }
+
     private void ProjectShadow(OfficeDrawing drawing, VisioShadowOutlines? outlines, Func<double, double, OfficePoint> map, OfficePoint pin,
-        VisioRenderProjection projection) {
+        VisioRenderProjection projection, string location) {
         if (outlines == null) return;
-        foreach (VisioShapeGeometryPath path in outlines.Filled.Concat(outlines.Stroked).Concat(outlines.Arrows.Select(arrow => arrow.Path))) ChargePoints(path.Points.Count);
+        long points = outlines.Filled.Concat(outlines.Stroked).Concat(outlines.Arrows.Select(arrow => arrow.Path)).Sum(path => (long)path.Points.Count);
+        if (points > _options.MaxGeometryPoints - _points) { OmitShadow(location); return; }
+        ChargePoints((int)points);
         Func<(double X, double Y), OfficePoint> place = outlines.Shadow.Place(point => map(point.X, point.Y), pin, projection.PhysicalDensity);
         if (outlines.Blur(place, projection) is { } blurred) {
             double density = blurred.ChoosePixelsPerUnit(300D / 72D, OfficeBlurredShapeEffect.MaxRasterPixels);
+            if (blurred.GetPixelCount(density) > _options.MaxTotalImagePixels - _imagePixels) { OmitShadow(location); return; }
             OfficeRasterImage image = blurred.Render(density, _token);
-            ChargeImagePixels(image);
             byte[] bytes = OfficePngWriter.Encode(image, cancellationToken: _token);
+            if (bytes.LongLength > _options.MaxTotalImageBytes - _imageBytes) { OmitShadow(location); return; }
+            ChargeImagePixels(image);
             ChargeImageBytes(bytes);
             OfficeTransform toDrawing = blurred.CreateImageTransform(density, 0D, 0D);
             OfficePoint origin = toDrawing.TransformPoint(new OfficePoint(0D, 0D)), corner = toDrawing.TransformPoint(new OfficePoint(image.Width, image.Height));

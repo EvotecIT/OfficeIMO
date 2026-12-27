@@ -144,6 +144,57 @@ public sealed class VisioDrawingProjectionTests {
     }
 
     [Fact]
+    public void ADiagramWithMoreSoftShadowsThanItsImageLimitStillBecomesAPdf() {
+        VisioDocument document = VisioDocument.Create();
+        VisioPage page = document.AddPage("Shadows", OfficeLength.Inches(8), OfficeLength.Inches(4));
+        AddShapeWithShadow(page, 1D);
+        OfficeRasterImage shadow = DecodeImage(Assert.Single(Images(page.ToDrawing())).Bytes);
+        for (int index = 2; index <= 5; index++) AddShapeWithShadow(page, index);
+
+        // The limit has room for two of the five shadows.
+        OfficeConversionReport report = null!;
+        VisioPdfExportOptions options = DiagramOptions(value => report = value);
+        options.DrawingOptions.MaxTotalImagePixels = 2L * shadow.Width * shadow.Height;
+        byte[] pdf = document.ToPdf(options).ToBytes();
+
+        OfficeDiagnostic warning = Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_SHADOW_LIMIT");
+        Assert.Equal((OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission), (warning.Severity, warning.LossKind));
+        Assert.EndsWith(": 3.", warning.Message, StringComparison.Ordinal);
+        string text = PdfDocument.Load(pdf).Read().Text;
+        Assert.All(Enumerable.Range(1, 5), index => Assert.Contains("Step " + index, text, StringComparison.Ordinal));
+        Assert.Equal(2, Images(page.ToDrawing(new VisioDrawingOptions { MaxTotalImagePixels = 2L * shadow.Width * shadow.Height })).Count());
+    }
+
+    [Fact]
+    public void ShadowsMakeRoomForAPictureThatComesAfterThem() {
+        VisioDocument document = VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "angularjs-simple-scope.vdx")).Value;
+        document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Second picture" });
+        AddShapeWithShadow(document.Pages[0], 1D);
+
+        // The limit has room for the picture of each page, or for one picture and the shadow.
+        OfficeConversionReport report = null!;
+        IReadOnlyList<OfficeDrawing> drawings = document.ToDrawings(new VisioDrawingOptions { MaxTotalImagePixels = 2 * 113 * 155, OnReport = value => report = value });
+
+        Assert.All(drawings, drawing => Assert.Equal(113, DecodeImage(Assert.Single(Images(drawing)).Bytes).Width));
+        Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_SHADOW_LIMIT");
+    }
+
+    private static void AddShapeWithShadow(VisioPage page, double x) =>
+        page.AddRectangleAtPin(OfficeLength.Inches(x), OfficeLength.Inches(2), OfficeLength.Inches(0.7), OfficeLength.Inches(0.5), "Step " + x)
+            .Shadow = VisioShadow.FromTheme(OfficeColor.Black, 0.05D, 45D, 0.1D);
+
+    private static IEnumerable<OfficeDrawingImage> Images(OfficeDrawing drawing) => drawing.Elements.SelectMany(element => element switch {
+        OfficeDrawingImage image => new[] { image },
+        OfficeDrawingEffectGroup group => Images(group.Drawing),
+        OfficeDrawingGroup group => Images(group.Drawing),
+        _ => Enumerable.Empty<OfficeDrawingImage>()
+    });
+
+    private static OfficeRasterImage DecodeImage(byte[] bytes) {
+        Assert.True(OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? image)); return image!;
+    }
+
+    [Fact]
     public void JustifiedParagraphsReachTheSharedParagraphLayout() {
         VisioPage page = VisioDocument.Create().AddPage("Justified");
         VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), "One two three\nfour five six");

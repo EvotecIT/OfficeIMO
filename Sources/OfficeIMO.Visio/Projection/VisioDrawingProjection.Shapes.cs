@@ -76,8 +76,9 @@ internal sealed partial class VisioDrawingProjection {
         }
         bool fill = shape.FillPattern != 0 && shape.FillColor.A > 0;
         bool stroke = shape.LinePattern != 0 && shape.HasLineWeight && shape.LineColor.A > 0;
-        ProjectShadow(drawing, VisioShadowOutlines.Create(shape, projection.DrawingToPhysical, _inheritedGeometry), Map,
-            Map(shape.LocPinXInches, shape.LocPinYInches), projection);
+        if (CastsShadow(shape.Shadow, location))
+            ProjectShadow(drawing, VisioShadowOutlines.Create(shape, projection.DrawingToPhysical, _inheritedGeometry), Map,
+                Map(shape.LocPinXInches, shape.LocPinYInches), projection, location);
         if (fill) {
             var commands = new List<OfficePathCommand>();
             foreach (var item in rendered.Where(item => item.Path.CanFill)) AppendFillContour(commands, item.Path, item.Commands);
