@@ -417,6 +417,15 @@ internal sealed class OfficeOpenTypeReader {
     }
 
     /// <summary>
+    /// Whether the OS/2 table declares a Japanese, Chinese or Korean code page; null when it declares no code page at all.
+    /// </summary>
+    internal bool? ReadEastAsianCodePages() {
+        if (!TryGetTable("OS/2", out int offset, out int length) || length < 86 || ReadUInt16(offset) == 0) return null;
+        uint first = ReadUInt32(offset + 78);
+        return first == 0 && ReadUInt32(offset + 82) == 0 ? null : (first & 0x001E0000U) != 0;
+    }
+
+    /// <summary>
     /// Whether the face is the bold or italic member of its family, from the OS/2 style flags or, without them, the
     /// head table's: the four faces PowerPoint and Word embed are told apart by these, not by weight.
     /// </summary>
