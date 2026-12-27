@@ -197,7 +197,7 @@ public sealed class ReaderArchivesModularTests {
             ArchiveTraversalResult result = inspection.Traverse();
 
             Assert.Equal(
-                new[] { "safe.txt", "safe/.../literal.txt", "safe//double.txt", "safe/dot.txt" },
+                new[] { "safe.txt", "safe/.../literal.txt", "safe/dot.txt", "safe//double.txt" },
                 result.Entries.Select(entry => entry.Path));
             Assert.Contains("path traversal", Assert.Single(result.Diagnostics).Message, StringComparison.OrdinalIgnoreCase);
         } finally {
