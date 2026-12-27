@@ -103,7 +103,7 @@ public sealed partial class OdsDataStyle {
             int index = integerPart.Length, digits = 0;
             while (index > 0 && digits < position) if (integerPart[--index] is '0' or '#') digits++;
             var literal = new StringBuilder();
-            if (digits < position || !TryAppendExcelLiteral(literal, text)) return false;
+            if (digits < position || !TryAppendExcelLiteral(literal, text) || literal.Length > MaxExcelNumberFormatCodeLength - integerPart.Length) return false;
             string tail = integerPart.Substring(index);
             integerPart = integerPart.Substring(0, index) + literal + tail;
         }
@@ -140,6 +140,7 @@ public sealed partial class OdsDataStyle {
                 || component.Attribute(OdfNamespaces.Number + "min-exponent-digits") == null
                 || !TryReadNonNegativeInteger(component, "min-exponent-digits", 1, out int exponents) || exponents > MaxExcelNumberFormatCodeLength
                 || !TryReadNonNegativeInteger(component, "exponent-interval", Math.Max(1, integers), out int interval)
+                // ODF 1.2 cannot state the interval. LibreOffice then takes the number of integer digits, as Excel does.
                 || interval != Math.Max(1, integers)) return false;
             bool sign = OdfBoolean.ReadCompatible((string?)component.Attribute(OdfNamespaces.Number + "forced-exponent-sign"), fallback: true);
             number = integerPart + decimalPart + (sign ? "E+" : "E-") + new string('0', Math.Max(1, exponents));

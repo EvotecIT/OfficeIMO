@@ -134,6 +134,52 @@ public sealed class OpenDocumentPageLayoutTests {
     }
 
     [Fact]
+    public void RepeatedColumnsBreakUpToTheirContentAndWithinTheLimitOfExcel() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        for (int column = 0; column < 3; column++) sheet.Cell(0, column).Text("Cell");
+        Fill(source, "content.xml", "automatic-styles", """
+            <style:style style:name="Co" style:family="table-column"><style:table-column-properties fo:break-before="page"/></style:style>
+            <style:style style:name="Ro" style:family="table-row"><style:table-row-properties fo:break-before="page"/></style:style>
+            """);
+        XElement table = source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table").Single();
+        table.Elements(OdfNamespaces.Table + "table-column").Remove();
+        table.AddFirst(new XElement(OdfNamespaces.Table + "table-column", new XAttribute(OdfNamespaces.Table + "style-name", "Co"),
+            new XAttribute(OdfNamespaces.Table + "number-columns-repeated", "1000")));
+        XElement row = table.Elements(OdfNamespaces.Table + "table-row").Single();
+        row.SetAttributeValue(OdfNamespaces.Table + "style-name", "Ro");
+        row.SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", "1027");
+        table.Add(new XElement(row), new XElement(row));
+        source.Package.MarkXmlDirty("content.xml");
+
+        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
+        using ExcelDocument workbook = result.Value;
+
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "page-breaks" && mapping.Count == 1026 + 2);
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "page-breaks-beyond-limit" && mapping.Count == 2 * 1027);
+    }
+
+    [Fact]
+    public void PageStylesThatAlternateOverSeveralPagesAreReported() {
+        OdtDocument source = Text(string.Empty, "<text:p>Text</text:p>");
+        Fill(source, "styles.xml", "automatic-styles", TwoPageStyles);
+        Fill(source, "styles.xml", "master-styles", """
+            <style:master-page style:name="Standard" style:page-layout-name="Upright" style:next-style-name="Back"/>
+            <style:master-page style:name="Back" style:page-layout-name="Upright"/>
+            """);
+        Assert.Equal(OdfConversionMappingStatus.Converted, PageLayout());
+        source.GetXml("styles.xml").Descendants(OdfNamespaces.Style + "master-page").Last().SetAttributeValue(OdfNamespaces.Style + "next-style-name", "Standard");
+
+        Assert.Equal(OdfConversionMappingStatus.Approximated, PageLayout());
+
+        OdfConversionMappingStatus PageLayout() {
+            OdfConversionResult<WordDocument> result = source.ConvertToWordWithEvidence();
+            using WordDocument word = result.Value;
+            return result.Report.Mappings.Single(mapping => mapping.Feature == "page-layout").Status;
+        }
+    }
+
+    [Fact]
     public void ValuesThatExcelCannotHoldAreReportedAndHighUnusedRowsConvert() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");

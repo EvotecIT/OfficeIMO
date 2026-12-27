@@ -444,7 +444,7 @@ public static partial class ExcelOdsConverterExtensions {
         int approximatedTextDecorations = 0, unsupportedCapitalization = 0, unsupportedCellLayout = 0;
         int unsupportedInheritedBlankStyles = 0, unmaterializedBlankTailRows = 0, paintedBlankTailRows = 0;
         int printRanges = 0, unsupportedPrintRanges = 0;
-        int pageLayouts = 0, unsupportedPageSettings = 0, printTitles = 0, pageBreaks = 0;
+        int pageLayouts = 0, unsupportedPageSettings = 0, printTitles = 0, pageBreaks = 0, omittedPageBreaks = 0;
         int unsupportedRowGroups = 0, unsupportedColumnGroups = 0;
         int filteredRows = 0, filteredColumns = 0;
         int forcedVisibleWorksheets = 0;
@@ -877,7 +877,7 @@ public static partial class ExcelOdsConverterExtensions {
             sheet.AddImportedComments(sheetComments, default);
             ConvertOdsTextOutsideCells(source, odsSheet, sheet, effective, ref shapeTexts, ref headerFooters, ref longHeaderFooters, ref omittedTexts, headerFields, ref truncated);
             unsupportedPageSettings += ApplyOdsPageLayout(source, odsSheet, sheet, ref pageLayouts);
-            ApplyOdsPageFlow(source, odsSheet, sheet, effective, ref printTitles, ref pageBreaks);
+            ApplyOdsPageFlow(source, odsSheet, sheet, effective, ref printTitles, ref pageBreaks, ref omittedPageBreaks);
             ApplyOdsPrintRanges(odsSheet, sheet, effective, ref printRanges, ref unsupportedPrintRanges);
 
             foreach (KeyValuePair<string, List<string>> entry in validationTargets) {
@@ -1002,6 +1002,7 @@ public static partial class ExcelOdsConverterExtensions {
             "ODS paper sizes that Excel does not list, and scaling outside 10 to 400 percent or to a total number of pages, were not transferred.");
         AddConverted(report, "print-titles", printTitles);
         AddConverted(report, "page-breaks", pageBreaks);
+        AddUnsupported(report, "page-breaks-beyond-limit", omittedPageBreaks, "Excel keeps no more than 1026 manual page breaks in each direction of a sheet.");
         AddConverted(report, "print-ranges", printRanges);
         AddUnsupported(report, "print-ranges", unsupportedPrintRanges,
             "ODF print ranges that reference another sheet, are not cell ranges, or fall outside the configured row and column limits were not applied to the Excel print area.");

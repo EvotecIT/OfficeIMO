@@ -5,7 +5,7 @@ Open work for ODT, ODS, ODP and Draw files. The [OpenDocument guide](../officeim
 ## Text, spreadsheets and presentations
 
 - **Text boxes and drawings in ODT**: Convert text boxes to Word text boxes at their own place instead of text and pictures in the line, and carry over shapes and charts.
-- **ODT pages**: Give the pages after the first one their own paper size when a page style hands over to another, start endnotes on a page of their own, and move a picture that does not fit to the next page.
+- **ODT pages**: Give the pages after the first one their own paper size when a page style hands over to another, follow page styles that alternate over several pages, start endnotes on a page of their own, and move a picture that does not fit to the next page.
 - **ODT lists and tables**: Match list numbering with very high start values, item overrides and levels that restart under a parent list, and the width of nested and narrow tables.
 - **ODS charts**: Convert stock, bubble and add-in charts, charts that mix series kinds, and charts whose value cells are empty.
 - **ODS cell and header text**: Write dates in the language of the cell, percentages without their sign, the file name in headers, and the text of custom shapes.

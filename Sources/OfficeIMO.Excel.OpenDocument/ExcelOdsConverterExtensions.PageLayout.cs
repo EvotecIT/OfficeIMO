@@ -79,7 +79,8 @@ public static partial class ExcelOdsConverterExtensions {
     private const int MaximumPageBreaks = 1026;
 
     private static void ApplyOdsPageFlow(OdsDocument source, OdsSheet odsSheet, ExcelSheet sheet, OdsExcelExportOptions options,
-        ref int printTitles, ref int pageBreaks) {
+        ref int printTitles, ref int pageBreaks, ref int omittedPageBreaks) {
+        long omitted = 0;
         (int First, int Last)? titleRows = ReadHeaderExtent(odsSheet.Element, "row", options.MaxRows, out List<int> rowBreaks);
         (int First, int Last)? titleColumns = ReadHeaderExtent(odsSheet.Element, "column", options.MaxColumns, out List<int> columnBreaks);
         if (titleRows.HasValue || titleColumns.HasValue) {
@@ -89,12 +90,14 @@ public static partial class ExcelOdsConverterExtensions {
         foreach (int row in rowBreaks) sheet.AddManualRowPageBreak(row, save: false);
         foreach (int column in columnBreaks) sheet.AddManualColumnPageBreak(column, save: false);
         pageBreaks += rowBreaks.Count + columnBreaks.Count;
+        omittedPageBreaks = (int)Math.Min(int.MaxValue, omittedPageBreaks + omitted);
 
         (int First, int Last)? ReadHeaderExtent(XElement table, string axis, int maximum, out List<int> breaks) {
             var breakStyles = new Dictionary<string, bool>(StringComparer.Ordinal);
             var found = new List<int>();
             (int First, int Last)? titles = null;
             long position = 0;
+            long? contentColumns = null;
             Visit(table, inHeader: false);
             breaks = found;
             return titles;
@@ -109,14 +112,18 @@ public static partial class ExcelOdsConverterExtensions {
                         long next = SaturatingAdd(position, OdsRepeatModel.Read(child, OdfNamespaces.Table + ("number-" + axis + "s-repeated")));
                         if (inHeader) titles = (titles?.First ?? (int)position + 1, (int)Math.Min(next, maximum));
                         // Excel stores a break with the row or column before it. Repeated ones without content are padding.
-                        if ((next == position + 1 || HasContent(child)) && StartsPage((string?)child.Attribute(OdfNamespaces.Table + "style-name"))) {
-                            for (long start = Math.Max(1, position); start < Math.Min(next, maximum) && (start == position || found.Count < MaximumPageBreaks); start++)
-                                found.Add((int)start);
+                        if (StartsPage((string?)child.Attribute(OdfNamespaces.Table + "style-name"))) {
+                            long start = Math.Max(1, position), end = next == position + 1 ? next : axis == "row" ? HasContent(child) ? next : 0 : Math.Min(next, ContentColumns());
+                            for (end = Math.Min(end, maximum); start < end && found.Count < MaximumPageBreaks; start++) found.Add((int)start);
+                            omitted += Math.Max(0, end - start);
                         }
                         position = next;
                     }
                 }
             }
+
+            long ContentColumns() => contentColumns ??= odsSheet.RowRuns.SelectMany(static run => run.CellRuns).Where(static cell => !cell.IsCovered && !IsBlankCellRun(cell))
+                .Select(static cell => SaturatingAdd(cell.StartColumn, Math.Max(cell.RepeatCount, cell.ColumnSpan))).DefaultIfEmpty().Max();
 
             static bool HasContent(XElement row) => row.Elements(OdfNamespaces.Table + "table-cell").Any(static cell =>
                 cell.HasElements || cell.Attribute(OdfNamespaces.Office + "value-type") != null || cell.Attribute(OdfNamespaces.Table + "formula") != null);

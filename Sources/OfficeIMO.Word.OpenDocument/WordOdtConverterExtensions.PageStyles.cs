@@ -90,6 +90,10 @@ public static partial class WordOdtConverterExtensions {
             return new(layout, following, number);
         }
 
+        /// <summary>Whether the second page style hands over to another one, which a Word section cannot do.</summary>
+        internal bool ChangesAgain(Start start) => start.Following?.FollowingMasterPageName is { Length: > 0 } name &&
+            name != start.Following.MasterPageName && FindLayout(name) != null;
+
         private OdtPageLayout? FindLayout(string name) {
             if (!_layouts.TryGetValue(name, out OdtPageLayout? layout)) _layouts.Add(name, layout = OdtPageLayout.Find(_document, name));
             return layout;
@@ -151,7 +155,7 @@ public static partial class WordOdtConverterExtensions {
         var sections = new List<(WordSection Section, OdtPageStyles.Start Start)>();
         foreach ((WordSection section, OdtPageStyles.Start start) in context.PageSections) {
             unsupportedMeasurements += ApplyOdtPageLayout(start, section);
-            if (!HaveSamePaper(start.First, start.Main)) unsupportedMeasurements++;
+            if (!HaveSamePaper(start.First, start.Main) || context.PageStyles.ChangesAgain(start)) unsupportedMeasurements++;
             if (start.PageNumber is int number) section.PageNumberSettings.StartNumber = number;
             if (!writesStories) continue;
             WordSection? same = sections.FirstOrDefault(item => item.Start.First == start.First).Section;
