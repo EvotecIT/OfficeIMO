@@ -29,7 +29,7 @@ public sealed partial class OdsDataStyle {
         foreach (XElement map in maps) {
             Match match = MapCondition.Match((string?)map.Attribute(OdfNamespaces.Style + "condition") ?? string.Empty);
             string? name = (string?)map.Attribute(OdfNamespaces.Style + "apply-style-name");
-            XElement? applied = name == null || style.Parent == null ? null : styles.FindDataStyle(style.Parent, name);
+            XElement? applied = name == null || style.Parent == null ? null : styles.FindDataStyle(style.Parent, name) ?? styles.FindCommonDataStyle(name)?.Element;
             if (!match.Success || applied == null || applied.Elements(OdfNamespaces.Style + "map").Any()
                 || !TryBuildSection(applied, allowNoNumber: true, out string code)) return false;
             sections.Add((match.Groups[1].Value, match.Groups[2].Value, code));

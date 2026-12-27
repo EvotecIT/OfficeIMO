@@ -304,7 +304,7 @@ public static partial class PowerPointOdpConverterExtensions {
             cell.Descendants(OdfNamespaces.Text + "list").Any());
 
     private static int CountUnmappedOdpEmbeddedFonts(OdpDocument source) =>
-        new[] { "content.xml", "styles.xml" }.Sum(part => source.Package.GetXml(part)
+        new[] { "content.xml", "styles.xml" }.Where(source.Package.ContainsEntry).Sum(part => source.Package.GetXml(part)
             .Descendants(OdfNamespaces.Style + "font-face")
             .Count(face => face.Descendants(OdfNamespaces.Svg + "font-face-src").Any() ||
                            face.Descendants(OdfNamespaces.Svg + "font-face-uri").Any()));

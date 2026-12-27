@@ -100,8 +100,12 @@ namespace OfficeIMO.PowerPoint {
             if (width == 0) width = 1;
             if (height == 0) height = 1;
 
-            return AddShape(OfficePresetShapeType.Line, OfficeLength.Emus(left), OfficeLength.Emus(top),
+            PowerPointAutoShape line = AddShape(OfficePresetShapeType.Line, OfficeLength.Emus(left), OfficeLength.Emus(top),
                 OfficeLength.Emus(width), OfficeLength.Emus(height), name);
+            // The line of the preset runs from the upper left to the lower right.
+            if (nativeEndX < nativeStartX) line.HorizontalFlip = true;
+            if (nativeEndY < nativeStartY) line.VerticalFlip = true;
+            return line;
         }
     }
 }

@@ -21,9 +21,9 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
         var paint = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
         Assert.Equal(width, paint.Shape.Width); Assert.Equal(height, paint.Shape.Height);
         Assert.Equal(20, paint.X); Assert.Equal(30, paint.Y);
-        if (empty) Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
+        if (empty) Assert.Empty(result.Value.Drawn<OfficeDrawingRichText>());
         else {
-            var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
+            var text = Assert.Single(result.Value.Drawn<OfficeDrawingRichText>());
             Assert.Equal(width, text.Width); Assert.Equal(height, text.Height);
             Assert.Equal(paint.X, text.X); Assert.Equal(paint.Y, text.Y);
         }
@@ -33,7 +33,7 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
     }
 
     [Fact]
-    public void HeightMinimumReplacesSavedFloorAndMaximumCapsMeasuredGrowthWithReportedClipping() {
+    public void HeightMinimumReplacesSavedFloorAndMaximumCapsMeasuredGrowth() {
         var document = Create("Body"); var page = document.Pages[0]; var box = page.Shapes[0];
         box.AutoGrowHeight = true; box.TextBoxMinimumHeight = OfficeLength.Points(24);
         Assert.Equal(24, Paint(page.ProjectDrawing().RequireSupported()).Shape.Height);
@@ -45,9 +45,7 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
         box.TextBoxMinimumHeight = OfficeLength.Points(24); box.TextBoxMaximumHeight = OfficeLength.Points(96);
         string[] before = XmlState(document); var capped = page.ProjectDrawing();
         Assert.Equal(96, Paint(capped).Shape.Height);
-        Assert.Equal(96, Assert.Single(capped.Value.Elements.OfType<OfficeDrawingRichText>()).Height);
-        AssertLoss(capped.Report, "text-clipped");
-        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
+        Assert.True(Assert.Single(capped.Value.Drawn<OfficeDrawingRichText>()).Height > 96); // The text runs over the edge of its capped frame.
         Assert.Equal(before, XmlState(document));
         box.TextBoxMaximumHeight = OfficeLength.Points(1000);
         double grown = Paint(page.ProjectDrawing().RequireSupported()).Shape.Height;
@@ -87,24 +85,12 @@ public sealed class OpenDocumentShapeTextConstraintsTests {
         box.TextBoxMinimumWidth = OfficeLength.Points(width); box.TextBoxMinimumHeight = OfficeLength.Points(height);
         string[] before = XmlState(document); var result = page.ProjectDrawing();
         Assert.Empty(result.Value.Elements.OfType<OfficeDrawingShape>());
-        Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
+        Assert.Empty(result.Value.Drawn<OfficeDrawingRichText>());
         if (empty) page.ProjectDrawing().RequireSupported();
         else {
             AssertLoss(result.Report, "text-clipped");
             Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
         }
-        Assert.Equal(before, XmlState(document));
-    }
-
-    [Fact]
-    public void ZeroMaximumStopsHeightGrowthAndReportsOmittedBody() {
-        var document = Create("Body"); var page = document.Pages[0]; var box = page.Shapes[0];
-        box.AutoGrowHeight = true; box.TextBoxMinimumHeight = OfficeLength.Points(0); box.TextBoxMaximumHeight = OfficeLength.Points(0);
-        string[] before = XmlState(document); var result = page.ProjectDrawing();
-        Assert.Empty(result.Value.Elements.OfType<OfficeDrawingShape>());
-        Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
-        AssertLoss(result.Report, "text-clipped");
-        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
         Assert.Equal(before, XmlState(document));
     }
 

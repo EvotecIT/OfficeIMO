@@ -51,7 +51,9 @@ public sealed partial class OdgPage {
             OfficeTextParagraphLabelFollowedBy followedBy = OfficeTextParagraphLabelFollowedBy.Position;
             double textPosition;
             if (mode == "label-width-and-position") {
-                anchor = left + ListLength(properties, OdfNamespaces.Text + "space-before");
+                // The first line starts at the indent of the paragraph; the label takes its place there.
+                string? indent = ExplicitParagraphValue(source, OdfNamespaces.Fo + "text-indent");
+                anchor = left + ListLength(properties, OdfNamespaces.Text + "space-before") + (indent == null ? 0D : TextLength(OdfLength.Parse(indent), true));
                 width = ListLength(properties, OdfNamespaces.Text + "min-label-width");
                 distance = ListLength(properties, OdfNamespaces.Text + "min-label-distance");
                 textPosition = anchor + width; left = textPosition;

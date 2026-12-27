@@ -228,6 +228,19 @@ public static partial class PowerPointPdfConverterExtensions {
             }
 
             AddWarning(options, slideNumber, "invalid-slide-background-gradient", "Used a white fallback because the PowerPoint slide background gradient colors could not be parsed.", lossKind: OfficeConversionLossKind.Omission);
+        } else if (background.Tiles is { } tiles && tiles.Place(pageWidth, pageHeight) is { } corners) {
+            RenderFallbackBackground(canvas, pageWidth, pageHeight);
+            try {
+                canvas.Clip(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(pageWidth), OfficeLength.Points(pageHeight), target => {
+                    foreach (OfficePoint corner in corners) {
+                        target.Image(tiles.Image, OfficeLength.Points(corner.X), OfficeLength.Points(corner.Y), OfficeLength.Points(tiles.Width), OfficeLength.Points(tiles.Height),
+                            style: new PdfCore.PdfImageStyle { Fit = OfficeImageFit.Stretch }, altText: "PowerPoint slide background");
+                    }
+                });
+            } catch (Exception ex) {
+                AddWarning(options, slideNumber, "unsupported-slide-background-image", "Used a white fallback because the PowerPoint slide background image could not be embedded as a PDF image: " + ex.Message, lossKind: OfficeConversionLossKind.Omission);
+            }
+            return;
         } else if (background.Kind == PptCore.PowerPointSlideBackgroundKind.Unsupported) {
             AddWarning(options, slideNumber, "unsupported-slide-background", "Used a white fallback because " + (background.UnsupportedReason ?? "the PowerPoint slide background is not supported."), lossKind: OfficeConversionLossKind.Omission);
         }

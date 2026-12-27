@@ -189,7 +189,7 @@ public sealed partial class OdgPage {
             OdfStrokeDashPattern? dash = null;
             try { dash = source.ResolveStrokeDash(); }
             catch (Exception exception) when (exception is ArgumentException or InvalidDataException) {
-                report.Add("shape:" + source.Name + ":stroke-dash", OdfConversionMappingStatus.Approximated, message: "The line is drawn without dashes. " + exception.Message);
+                report.Add("shape:" + source.Name + ":stroke-dash", OdfConversionMappingStatus.Unsupported, message: "The line is drawn without dashes. " + exception.Message);
             }
             target.StrokeLineCap = source.StrokeLineCap ?? (dash?.RoundCaps == true ? OfficeStrokeLineCap.Round : OfficeStrokeLineCap.Butt);
             target.StrokeLineJoin = source.StrokeLineJoin ?? OfficeStrokeLineJoin.Round;

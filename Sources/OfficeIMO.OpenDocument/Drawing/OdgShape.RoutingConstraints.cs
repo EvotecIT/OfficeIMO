@@ -19,6 +19,8 @@ public sealed partial class OdgShape {
         string? id = (string?)Element.Attribute(OdfNamespaces.Draw + (start ? "start" : "end") + "-glue-point");
         XElement? point = id == null ? null : target.Elements(OdfNamespaces.Draw + "glue-point")
             .FirstOrDefault(candidate => (string?)candidate.Attribute(OdfNamespaces.Draw + "id") == id);
+        if (point == null && shape.ElementName != "custom-shape" && int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number > 3)
+            throw new NotSupportedException("Connector glue point is missing: " + id);
         OdgGluePointEscapeDirection direction = point == null ? OdgGluePointEscapeDirection.Auto : new OdgGluePoint(shape, point).EscapeDirection;
         return (shape, direction switch {
             OdgGluePointEscapeDirection.Left => OfficeConnectorDirections.Left,

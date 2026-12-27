@@ -1,4 +1,6 @@
+using System.IO.Compression;
 using System.Text;
+using System.Xml.Linq;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.OpenDocument;
@@ -94,14 +96,44 @@ public sealed class OdpPowerPointTextTests {
         Assert.Contains(report.Mappings, mapping => mapping.Feature == "slide-headers-footers" && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
     }
 
-    private static PowerPointDocument Convert(string styles, string master, string page, out OdfConversionReport report, string declarations = "", string? pages = null) {
+    [Fact]
+    public void ShapesKeepTheirOutlinePaintLineAndAngleAndSlidesTheirMasterBackground() {
+        using PowerPointDocument target = Convert(
+            "<style:style style:name=\"back\" style:family=\"drawing-page\"><style:drawing-page-properties draw:fill=\"gradient\" draw:fill-gradient-name=\"Dusk\"/></style:style>" +
+            "<style:style style:name=\"arrow\" style:family=\"graphic\"><style:graphic-properties draw:fill=\"gradient\" draw:fill-gradient-name=\"Dusk\" draw:stroke=\"none\"/></style:style>" +
+            "<style:style style:name=\"line\" style:family=\"graphic\"><style:graphic-properties draw:stroke=\"dash\" draw:stroke-dash=\"Long\" svg:stroke-color=\"#ff0000\" svg:stroke-width=\"0.1cm\" draw:marker-end=\"Tip\" draw:marker-end-width=\"0.4cm\"/></style:style>",
+            "<draw:rect draw:style-name=\"arrow\" svg:x=\"0cm\" svg:y=\"19cm\" svg:width=\"28cm\" svg:height=\"1cm\"/>",
+            "<draw:custom-shape draw:style-name=\"arrow\" svg:width=\"4cm\" svg:height=\"2cm\" draw:transform=\"rotate (0.5235987756) translate (5cm 5cm)\">" +
+            "<draw:enhanced-geometry svg:viewBox=\"0 0 100 100\" draw:type=\"non-primitive\" draw:modifiers=\"60\" draw:enhanced-path=\"M 0 0 L ?f0 0 100 50 ?f0 100 0 100 Z N\"><draw:equation draw:name=\"f0\" draw:formula=\"$0 \"/></draw:enhanced-geometry></draw:custom-shape>" +
+            "<draw:line draw:style-name=\"line\" svg:x1=\"2cm\" svg:y1=\"15cm\" svg:x2=\"12cm\" svg:y2=\"15cm\"/>", out _,
+            styleDefinitions: "<draw:gradient draw:name=\"Dusk\" draw:style=\"linear\" draw:start-color=\"#102030\" draw:end-color=\"#f0e0d0\"/>" +
+            "<draw:stroke-dash draw:name=\"Long\" draw:style=\"rect\" draw:dots1=\"1\" draw:dots1-length=\"0.8cm\" draw:distance=\"0.3cm\"/>" +
+            "<draw:marker draw:name=\"Tip\" svg:viewBox=\"0 0 20 30\" svg:d=\"m10 0-10 30h20z\"/>", masterStyle: "back");
+        using var saved = new MemoryStream(); target.Save(saved);
+        using var package = new ZipArchive(new MemoryStream(saved.ToArray()));
+        using Stream part = package.GetEntry("ppt/slides/slide1.xml")!.Open();
+        XDocument slide = XDocument.Load(part);
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main", p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+
+        Assert.NotNull(slide.Descendants(p + "bg").Single().Descendants(a + "gradFill").Single());
+        XElement[] shapes = slide.Descendants(p + "spPr").ToArray();
+        Assert.Equal(3, shapes.Length); // The strip of the master page, the shape and the line.
+        Assert.Single(shapes[1].Descendants(a + "custGeom"));
+        Assert.Single(shapes[1].Elements(a + "gradFill"));
+        Assert.Equal(330 * 60000, (int)shapes[1].Element(a + "xfrm")!.Attribute("rot")!);
+        XElement line = shapes[2].Element(a + "ln")!;
+        Assert.True(line.Element(a + "prstDash") != null || line.Element(a + "custDash") != null);
+        Assert.Single(line.Elements(a + "tailEnd"));
+    }
+
+    private static PowerPointDocument Convert(string styles, string master, string page, out OdfConversionReport report, string declarations = "", string? pages = null, string styleDefinitions = "", string masterStyle = "") {
         string file = "<office:document xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" " +
             "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:form=\"urn:oasis:names:tc:opendocument:xmlns:form:1.0\" " +
             "xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" " +
             "xmlns:presentation=\"urn:oasis:names:tc:opendocument:xmlns:presentation:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" xmlns:chart=\"urn:oasis:names:tc:opendocument:xmlns:chart:1.0\" xmlns:math=\"http://www.w3.org/1998/Math/MathML\" office:version=\"1.3\" " +
-            "office:mimetype=\"application/vnd.oasis.opendocument.presentation\"><office:automatic-styles>" + styles +
+            "office:mimetype=\"application/vnd.oasis.opendocument.presentation\"><office:styles>" + styleDefinitions + "</office:styles><office:automatic-styles>" + styles +
             "<style:page-layout style:name=\"pm1\"><style:page-layout-properties fo:page-width=\"28cm\" fo:page-height=\"21cm\"/></style:page-layout></office:automatic-styles>" +
-            "<office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\">" + master + "</style:master-page></office:master-styles>" +
+            "<office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\"" + (masterStyle.Length == 0 ? "" : " draw:style-name=\"" + masterStyle + "\"") + ">" + master + "</style:master-page></office:master-styles>" +
             "<office:body><office:presentation>" + declarations + (pages ?? "<draw:page draw:master-page-name=\"Standard\">" + page + "</draw:page>") +
             "</office:presentation></office:body></office:document>";
         OdfConversionResult<PowerPointDocument> result = OdpDocument.Load(new MemoryStream(Encoding.UTF8.GetBytes(file))).ConvertToPowerPointWithEvidence();

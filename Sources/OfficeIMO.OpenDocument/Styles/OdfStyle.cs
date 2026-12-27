@@ -71,7 +71,7 @@ public sealed class OdfStyle {
         get => UnderlineStyle is { } style ? style != OfficeTextDecorationStyle.None : null;
         set {
             if (value != true || Underline != true)
-                WriteDecoration("underline", value switch { true => OfficeTextDecorationStyle.Single, false => OfficeTextDecorationStyle.None, null => null });
+                WriteDecoration("underline", value switch { true => EnabledDecoration("underline"), false => OfficeTextDecorationStyle.None, null => null });
         }
     }
     /// <summary>Explicit native ODF underline line style.</summary>
@@ -103,7 +103,7 @@ public sealed class OdfStyle {
         get => StrikethroughStyle is { } style ? style != OfficeTextDecorationStyle.None : null;
         set {
             if (value != true || Strikethrough != true)
-                WriteDecoration("line-through", value switch { true => OfficeTextDecorationStyle.Single, false => OfficeTextDecorationStyle.None, null => null });
+                WriteDecoration("line-through", value switch { true => EnabledDecoration("line-through"), false => OfficeTextDecorationStyle.None, null => null });
         }
     }
     /// <summary>Explicit native ODF line-through style.</summary>
@@ -399,10 +399,11 @@ public sealed class OdfStyle {
         SetAttribute(element, attribute, value.HasValue ? (value.Value ? trueValue : falseValue) : null);
     }
 
-    private static OfficeTextDecorationStyle? ReadDecoration(XElement? properties, string kind) {
+    private static OfficeTextDecorationStyle? ReadDecoration(XElement? properties, string kind, bool enabling = false) {
         string? Attribute(string suffix) => ((string?)properties?.Attribute(OdfNamespaces.Style + ("text-" + kind + "-" + suffix)))?.Trim().ToLowerInvariant();
         string? style = Attribute("style"), type = Attribute("type"), width = Attribute("width"), mode = Attribute("mode");
-        if (style == null && type == null && width == null && mode == null) return null;
+        // A width or mode without a line describes a line that is not there.
+        if (style == null && type == null && !enabling) return null;
         if (style == "none" || type == "none") return OfficeTextDecorationStyle.None;
         bool twoLines = type == "double", bold = width == "bold";
         return (style ?? "solid") switch {
@@ -418,6 +419,10 @@ public sealed class OdfStyle {
                 : OfficeTextDecorationStyle.Single
         };
     }
+
+    /// <summary>The line to turn on: the width and mode a style keeps without a line apply again.</summary>
+    private OfficeTextDecorationStyle EnabledDecoration(string kind) =>
+        ReadDecoration(TextProperties, kind, enabling: true) is { } kept && kept != OfficeTextDecorationStyle.None ? kept : OfficeTextDecorationStyle.Single;
 
     private void WriteDecoration(string kind, OfficeTextDecorationStyle? value) {
         (string Style, string Type, string? Width, string? Mode)? tokens = value switch {

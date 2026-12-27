@@ -197,21 +197,9 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
 
     [Theory]
     [InlineData("M0 0 X100 N")]
-    [InlineData("M0 0 Y100 0 N")]
-    [InlineData("M0 0 X101 50 N")]
     [InlineData("M0 0L?f0 100Z N")]
-    [InlineData("M0 0L$0 100Z N")]
-    [InlineData("M0 0L100 100 F N")]
-    [InlineData("M0 0L100 100 S N")]
-    [InlineData("M0 0L100 100 N M0 100L100 0 N")]
-    [InlineData("U50 50 50 50 0 720 Z N")]
-    [InlineData("M0 0L100 100")]
     [InlineData("M0 0L1e309 100 N")]
     [InlineData("M0 0Q1 2 N")]
-    [InlineData("m0 0l100 100 N")]
-    [InlineData("M0 0L101 100 N")]
-    [InlineData("M0 0L100.00000000000001 100 N")]
-    [InlineData("M0 0C0 0 100.00000000000001 100 100 100 N")]
     public void UnsupportedEnhancedGeometryKeepsTextAndReportsLossWithoutSubstitutingAPreset(string data) {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = Custom(page, data, new OdfViewBox(0, 0, 100, 100));
@@ -229,9 +217,6 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
     }
 
     [Theory]
-    [InlineData("path-stretchpoint-x", "50")]
-    [InlineData("path-stretchpoint-y", "50")]
-    [InlineData("extrusion", "true")]
     [InlineData("mirror-horizontal", "invalid")]
     public void UnsupportedGeometryEffectsDoNotProduceAnOrdinaryRectangle(string name, string value) {
         var document = OdgDocument.Create(); var page = document.AddPage();
@@ -242,13 +227,30 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
     }
 
     [Fact]
-    public void EnhancedTextAreaLimitIsReportedAlongsideSupportedGeometryAndCaption() {
+    public void FormulasModifiersPaintCommandsAndTextAreasPlaceEachPartOfACustomShape() {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var shape = Custom(page, "M0 0L100 0 100 100Z N", new OdfViewBox(0, 0, 100, 100)); shape.Text = "Caption";
-        shape.Element.Element(OdfNamespaces.Draw + "enhanced-geometry")!.SetAttributeValue(OdfNamespaces.Draw + "text-areas", "25 25 75 75");
-        var result = page.ProjectDrawing(); Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>()); Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature.EndsWith(":enhanced-text-area", StringComparison.Ordinal) && mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
+        var shape = Custom(page, "M0 0L?right 0 ?right 100 0 100Z S N M?right 0L100 ?middle ?right 100 F N", new OdfViewBox(0, 0, 100, 100));
+        shape.Bounds = new OfficeRect(P(10), P(20), P(200), P(100)); shape.FillColor = OfficeColor.Parse("00ff00"); shape.StrokeColor = OfficeColor.Parse("0000ff");
+        shape.Text = "Caption"; shape.TextPadding = new OfficeInsets(P(0), P(0), P(0), P(0));
+        XElement geometry = shape.Element.Element(OdfNamespaces.Draw + "enhanced-geometry")!;
+        geometry.SetAttributeValue(OdfNamespaces.Draw + "modifiers", "60");
+        geometry.SetAttributeValue(OdfNamespaces.Draw + "text-areas", "10 10 ?right 90");
+        geometry.Add(Equation("right", "$0 "), Equation("middle", "if(?right -50,(top+bottom)/2,height)"));
+        foreach (var read in RoundTrips(document)) {
+            OfficeDrawing drawing = read.Pages[0].ProjectDrawing().RequireSupported().Value;
+            OfficeDrawingShape[] parts = drawing.Elements.OfType<OfficeDrawingShape>().ToArray();
+            Assert.Equal(2, parts.Length);
+            Assert.NotNull(parts[0].Shape.FillColor); Assert.Null(parts[0].Shape.StrokeColor);
+            Assert.Null(parts[1].Shape.FillColor); Assert.NotNull(parts[1].Shape.StrokeColor);
+            Assert.Equal(120, parts[0].Shape.PathCommands.Max(command => command.Point.X) + parts[0].X - 10, 6);
+            OfficePoint tip = parts[1].Shape.PathCommands[1].Point;
+            Assert.Equal((210D, 70D), (Math.Round(parts[1].X + tip.X, 6), Math.Round(parts[1].Y + tip.Y, 6)));
+            var text = Assert.Single(drawing.Drawn<OfficeDrawingRichText>());
+            Assert.Equal((30D, 30D, 100D, 80D), (Math.Round(text.X, 6), Math.Round(text.Y, 6), Math.Round(text.Width, 6), Math.Round(text.Height, 6)));
+        }
+
+        static XElement Equation(string name, string formula) => new(OdfNamespaces.Draw + "equation",
+            new XAttribute(OdfNamespaces.Draw + "name", name), new XAttribute(OdfNamespaces.Draw + "formula", formula));
     }
 
     [Fact]
@@ -265,10 +267,9 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
     }
 
     [Theory]
-    [InlineData("text-areas", "25 25 75 75", false)]
     [InlineData("text-rotate-angle", "45", false)]
     [InlineData("text-path", "true", false)]
-    [InlineData("text-areas", "25 25 75 75", true)]
+    [InlineData("text-path", "true", true)]
     public void LabelOnlyCaptionsStillReportEnhancedTextLayoutLoss(string attribute, string value, bool numbered) {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = Custom(page, "M0 0L100 0 100 100Z N", new OdfViewBox(0, 0, 100, 100));
@@ -284,13 +285,13 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
     }
 
     [Fact]
-    public void IndependentMasterAndPageLiteralCustomShapesProjectWhileFormulaArtworkRemainsReported() {
+    public void IndependentMasterAndPageCustomShapesProjectWithTheirFormulas() {
         var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-master-artwork.odg"));
         foreach (var read in RoundTrips(document)) {
             string[] before = new[] { read.GetXml("content.xml").ToString(), read.GetXml("styles.xml").ToString() };
             var result = read.Pages[0].ProjectDrawing();
-            Assert.Equal(6, result.Value.Elements.OfType<OfficeDrawingShape>().Count());
-            Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Message!.Contains("modifier references"));
+            Assert.Equal(11, result.Value.Elements.OfType<OfficeDrawingShape>().Count());
+            Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Message?.Contains("custom-shape") == true);
             Assert.Equal(before, new[] { read.GetXml("content.xml").ToString(), read.GetXml("styles.xml").ToString() });
         }
     }

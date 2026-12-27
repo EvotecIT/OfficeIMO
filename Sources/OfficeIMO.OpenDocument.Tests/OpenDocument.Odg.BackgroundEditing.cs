@@ -85,7 +85,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
             Assert.Equal(OdfGradientStyle.Radial, read.Styles.FindGradient("Paint")!.Pattern.Style);
             Assert.NotNull(Assert.Single(read.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape.FillRadialGradient);
             Assert.Equal("Other", read.Pages[1].Background.FillGradientName); Assert.Equal(12, read.Pages[1].Background.GradientStepCount);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[1].ProjectDrawing().RequireSupported());
+            Assert.Equal(26, Assert.IsType<OfficeDrawingShape>(read.Pages[1].ProjectDrawing().RequireSupported().Value.Elements[0]).Shape.FillGradient!.Stops.Count);
             read.Pages[1].Background.FillGradientName = null; Assert.Equal("none", read.Pages[1].Background.FillMode);
         }
     }

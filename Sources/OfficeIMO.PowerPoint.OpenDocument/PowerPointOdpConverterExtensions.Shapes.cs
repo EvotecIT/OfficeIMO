@@ -76,7 +76,7 @@ public static partial class PowerPointOdpConverterExtensions {
         XElement? properties = own.Loss ? Read((string?)slide.Element.Attribute(OdfNamespaces.Draw + "style-name"), "content.xml") : null;
         if ((string?)properties?.Attribute(OdfNamespaces.Draw + "fill") is null or "none") {
             if (own.SuppressesMasterBackground) return false;
-            XElement? master = string.IsNullOrWhiteSpace(slide.MasterPageName) ? null : source.Package.GetXml("styles.xml").Descendants(OdfNamespaces.Style + "master-page")
+            XElement? master = string.IsNullOrWhiteSpace(slide.MasterPageName) || !source.Package.ContainsEntry("styles.xml") ? null : source.Package.GetXml("styles.xml").Descendants(OdfNamespaces.Style + "master-page")
                 .FirstOrDefault(element => (string?)element.Attribute(OdfNamespaces.Style + "name") == slide.MasterPageName);
             properties = master == null ? null : Read((string?)master.Attribute(OdfNamespaces.Draw + "style-name"), "styles.xml");
         }
@@ -105,10 +105,31 @@ public static partial class PowerPointOdpConverterExtensions {
                 case "bitmap":
                     byte[] image = source.Styles.ReadFillImage((string?)properties!.Attribute(OdfNamespaces.Draw + "fill-image-name") ?? string.Empty);
                     if (!OfficeImageReader.TryIdentifyByContent(image, null, out OfficeImageInfo info)) return false;
-                    using (var stream = new MemoryStream(image, writable: false)) target.SetBackgroundImage(stream);
-                    // A picture with the proportions of the slide covers it whether it is stretched or repeated.
-                    return opacity == 1D && ((string?)properties.Attribute(OdfNamespaces.Style + "repeat") == "stretch" ||
-                        info.Width > 0 && info.Height > 0 && Math.Abs(info.Width / (double)info.Height - width / height) < 0.05D * width / height);
+                    string? repeat = (string?)properties.Attribute(OdfNamespaces.Style + "repeat");
+                    double tileWidth = TileSize("fill-image-width", width, info.Width * 72D / info.DpiX), tileHeight = TileSize("fill-image-height", height, info.Height * 72D / info.DpiY);
+                    string alignment = (string?)properties.Attribute(OdfNamespaces.Draw + "fill-image-ref-point") switch {
+                        "top-left" => "tl", "top" => "t", "top-right" => "tr", "left" => "l", "right" => "r", "bottom-left" => "bl", "bottom" => "b", "bottom-right" => "br", _ => "ctr"
+                    };
+                    using (var stream = new MemoryStream(image, writable: false)) {
+                        if (repeat == "no-repeat") {
+                            (double left, double top) = PowerPointBackgroundTiles.Anchor(alignment, width - tileWidth, height - tileHeight);
+                            target.AddImage(stream, OfficeLength.Points(left), OfficeLength.Points(top), OfficeLength.Points(tileWidth), OfficeLength.Points(tileHeight)).Name = "Background";
+                            return opacity == 1D;
+                        }
+                        target.SetBackgroundImage(stream);
+                    }
+                    if (repeat != "stretch" && !(tileWidth >= width && tileHeight >= height))
+                        target.TileBackgroundImage(info, tileWidth, tileHeight, alignment, tileWidth * Share("fill-image-ref-point-x"), tileHeight * Share("fill-image-ref-point-y"));
+                    return opacity == 1D;
+
+                    double TileSize(string name, double slide, double natural) {
+                        string? value = (string?)properties.Attribute(OdfNamespaces.Draw + name);
+                        double size = value == null ? 0D : value.TrimEnd().EndsWith("%", StringComparison.Ordinal) ? slide * Share(name) : OdfLength.Parse(value).ToPoints();
+                        return size > 0D ? size : natural;
+                    }
+
+                    double Share(string name) => (string?)properties.Attribute(OdfNamespaces.Draw + name) is { } value && value.TrimEnd().EndsWith("%", StringComparison.Ordinal) &&
+                        double.TryParse(value.TrimEnd().TrimEnd('%'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double percent) ? percent / 100D : 0D;
                 default: return false;
             }
         } catch (Exception exception) when (exception is InvalidDataException or ArgumentException or FormatException or NotSupportedException or OfficeLimitExceededException) { return false; }

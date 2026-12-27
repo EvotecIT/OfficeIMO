@@ -698,7 +698,7 @@ public static partial class PowerPointOdpConverterExtensions {
         AddUnsupported(report, "images", unsupportedPictures, "Images disabled by options or using an unsupported PowerPoint image format were skipped.");
         AddUnsupported(report, "shapes", unsupportedShapes, "Explicit ODF z-order and unsupported drawing elements without text are not translated.");
         AddUnsupported(report, "slide-backgrounds", unsupportedSlideBackgrounds,
-            "ODP slide background with a hatch, tiled picture, transparency, hidden master background or unreadable definition was omitted or simplified.");
+            "ODP slide background with a hatch, transparency, hidden master background or unreadable definition was omitted or simplified.");
         AddUnsupported(report, "shape-appearance", unsupportedShapeAppearance,
             "ODP graphic styling outside fills, gradients, lines, dashes, arrowheads and opacity was omitted.");
         AddUnsupported(report, "shape-appearance", unsupportedImageCrop,

@@ -162,6 +162,8 @@ public sealed partial class OdgPage {
             string? horizontalArea = shape.ReadGraphicProperty(OdfNamespaces.Draw + "textarea-horizontal-align");
             // Only custom shapes honor the option. Text boxes and basic shapes wrap at their edge, whatever they declare.
             bool wrapText = wrap != "no-wrap" || !lineFrame.HasValue && shape.ElementName != "custom-shape";
+            if (wrap == "no-wrap" && wrapText) report.Add(feature + ":text-wrapping", OdfConversionMappingStatus.Approximated,
+                message: "The text wraps at the edge of its frame. Native producers follow an unwrapped option only in custom shapes and line captions.");
             OfficeTextAreaAlignment areaAlignment = OfficeTextAreaAlignment.FullWidth;
             if (lineFrame.HasValue) {
                 if (horizontalArea is not (null or "justify" or "left" or "center" or "right")) losses.Add("text-area-alignment");

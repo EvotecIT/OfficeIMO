@@ -32,7 +32,8 @@ public sealed class OpenDocumentShapeTextFrameTests {
             string[] before = XmlState(reopened);
             var drawing = reopened.Pages[0].ProjectDrawing().RequireSupported();
             var text = Assert.Single(drawing.Value.Elements.OfType<OfficeDrawingRichText>());
-            Assert.Equal(area, text.TextAreaAlignment); Assert.Equal(wrap, text.WrapText);
+            Assert.Equal(area, text.TextAreaAlignment); Assert.True(text.WrapText);
+            Assert.Equal(!wrap, drawing.Report.Mappings.Any(mapping => mapping.Feature.EndsWith(":text-wrapping", StringComparison.Ordinal)));
             Assert.Equal(vertical switch {
                 OdfTextAreaVerticalAlignment.Middle => OfficeTextVerticalAlignment.Center,
                 OdfTextAreaVerticalAlignment.Bottom => OfficeTextVerticalAlignment.Bottom,

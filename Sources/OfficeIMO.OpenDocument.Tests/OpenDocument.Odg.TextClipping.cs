@@ -43,12 +43,12 @@ public sealed class OpenDocumentOdgTextClippingTests {
     }
 
     [Theory]
-    [InlineData("frame", 4, OdfTextAreaVerticalAlignment.Top, true)]
+    [InlineData("frame", 4, OdfTextAreaVerticalAlignment.Top, false)]
     [InlineData("frame", 20, OdfTextAreaVerticalAlignment.Top, false)]
     [InlineData("frame", 14, OdfTextAreaVerticalAlignment.Bottom, true)]
     [InlineData("frame", 40, OdfTextAreaVerticalAlignment.Middle, false)]
-    [InlineData("rect", 4, OdfTextAreaVerticalAlignment.Top, true)]
-    [InlineData("ellipse", 4, OdfTextAreaVerticalAlignment.Top, true)]
+    [InlineData("rect", 4, OdfTextAreaVerticalAlignment.Top, false)]
+    [InlineData("ellipse", 4, OdfTextAreaVerticalAlignment.Top, false)]
     [InlineData("line", 4, OdfTextAreaVerticalAlignment.Top, true)]
     [InlineData("connector", 4, OdfTextAreaVerticalAlignment.Top, true)]
     public void CondensedLineBoxesReportActualPlacedGlyphClipping(string kind, double height,

@@ -177,7 +177,7 @@ public static partial class PowerPointOdpConverterExtensions {
             string? Setting(string name) => (string?)properties?.Attribute(OdfNamespaces.Presentation + name);
             string? footer = Declared("footer"), date = Declared("date-time"), header = Declared("header");
             bool usesFooter = false, usesDate = false;
-            if (OdfBoolean.ReadCompatible(Setting("background-objects-visible"), true) && slide.MasterPageName is { Length: > 0 } masterName) {
+            if (OdfBoolean.ReadCompatible(Setting("background-objects-visible"), true) && slide.MasterPageName is { Length: > 0 } masterName && _source.Package.ContainsEntry("styles.xml")) {
                 if (!_masters.TryGetValue(masterName, out List<OdpShape>? shapes)) {
                     XElement? master = _source.Package.GetXml("styles.xml").Descendants(OdfNamespaces.Style + "master-page")
                         .FirstOrDefault(element => (string?)element.Attribute(OdfNamespaces.Style + "name") == masterName);

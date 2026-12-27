@@ -100,6 +100,24 @@ namespace OfficeIMO.PowerPoint {
             return id;
         }
 
+        /// <summary>Repeats the background picture over the slide in tiles of the given size instead of stretching it.</summary>
+        internal void TileBackgroundImage(OfficeImageInfo image, double width, double height, string alignment, double offsetX, double offsetY) {
+            PowerPointPartRef part = PartRef;
+            OfficeXmlNode fill = part.Root.Child(BackgroundPml, "cSld").Child(BackgroundPml, "bg").Child(BackgroundPml, "bgPr").Child(BackgroundDrawing, "blipFill");
+            if (fill.IsNone) return;
+            fill.RemoveChildren(BackgroundDrawing, "stretch");
+            OfficeXmlNode tile = fill.Append(fill.CreateElement(BackgroundDrawing, "tile"));
+            tile.SetInt64Attribute("tx", PowerPointUnits.FromPoints(offsetX));
+            tile.SetInt64Attribute("ty", PowerPointUnits.FromPoints(offsetY));
+            tile.SetInt32Attribute("sx", Scale(width, image.Width * 72D / image.DpiX));
+            tile.SetInt32Attribute("sy", Scale(height, image.Height * 72D / image.DpiY));
+            tile.SetAttribute("flip", "none");
+            tile.SetAttribute("algn", alignment);
+            part.MarkEdited();
+
+            static int Scale(double wanted, double natural) => (int)Math.Round(Math.Min(20000D, Math.Max(0.001D, wanted / natural)) * 100000D);
+        }
+
         private void SetBackgroundImageCore(Stream image, OfficeImageFormat imageType, string imageExtension) {
             PowerPointPartRef part = PartRef;
             string relationshipId = AddImagePayload(part, image, imageType, imageExtension);

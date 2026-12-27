@@ -12,7 +12,7 @@ internal static partial class PowerPointSlideImageRenderer {
         try {
             int readLimit = imageBudget.GetBackgroundReadLimit();
             background = slide.GetBackground(readLimit);
-            if (background.Kind == PowerPointSlideBackgroundKind.Image) {
+            if (background.Kind == PowerPointSlideBackgroundKind.Image || background.Tiles != null) {
                 imageBudget.Consume(background.ImageByteLength);
             }
         } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException) {
@@ -50,6 +50,12 @@ internal static partial class PowerPointSlideImageRenderer {
                 return;
             case PowerPointSlideBackgroundKind.Image:
                 AddBackgroundImage(drawing, background, diagnostics);
+                return;
+            case PowerPointSlideBackgroundKind.Unsupported when background.Tiles is { } tiles && tiles.Place(drawing.Width, drawing.Height) is { } corners:
+                foreach (OfficePoint corner in corners) {
+                    TryAddImage(drawing, tiles.Image, tiles.ContentType, CreateImageProjection(corner.X, corner.Y, tiles.Width, tiles.Height, 0D, 0D, 0D, 0D,
+                        rotationDegrees: 0D, flipHorizontal: false, flipVertical: false), "PowerPoint slide background image", diagnostics, null);
+                }
                 return;
             case PowerPointSlideBackgroundKind.Unsupported:
                 AddDiagnostic(
