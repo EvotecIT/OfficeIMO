@@ -7,6 +7,7 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 - **Details of 3-D charts**: Draw thick walls and floors, the title of a series axis, error bars, trendlines, drop lines and nested category names in 3-D charts. They are left out or simplified and reported today. Confirm the views and legends with Excel exports; the [3-D exports](../../Sources/OfficeIMO.TestAssets/Documents/Charts/ThreeD/PROVENANCE.md) come from PowerPoint.
 - **Office 2016 chart types**: Draw funnel, treemap, sunburst, histogram, Pareto, box and map charts. They keep their data and formatting, but images and PDF leave them out with a reported reason today.
 - **Totals of new waterfall charts**: Mark columns as totals when creating a waterfall chart. Totals of existing charts are read and drawn today.
+- **East Asian and complex script fonts of waterfall charts**: use the fonts that a waterfall chart sets for these scripts; its text is drawn with the Latin font now.
 - **Waterfall charts of Excel**: Compare waterfall charts whose cells are hidden, filtered or nested with Excel exports, and tilt long category names as in the [PowerPoint exports](../../Sources/OfficeIMO.TestAssets/Documents/Charts/Waterfall/PROVENANCE.md). Every cell counts, and only the names with room are drawn today.
 - **Radar chart size**: Measure category labels in a radar chart with a manual outer plot area, so its web has the same size as in Excel. Fixed-size label boxes reserve the room today.
 

@@ -35,7 +35,7 @@ public static partial class OfficeChartDrawingRenderer {
             if (options.Style != null || options.Layout != null) {
                 snapshot = snapshot with {
                     Style = options.Style ?? snapshot.Style,
-                    Layout = options.Layout ?? snapshot.Layout
+                    Layout = options.Layout == null ? snapshot.Layout : KeepWaterfall(snapshot.Layout, options.Layout)
                 };
             }
         }

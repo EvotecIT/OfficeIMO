@@ -21,11 +21,7 @@ public static partial class OfficeChartDrawingRenderer {
             layout = layout with { VerticalAxisLogBase = null, ReverseVerticalValueAxis = false };
         }
         if (stored == null) {
-            layout = layout with {
-                BarOverlapPercent = 100,
-                DataLabelPosition = layout.DataLabelPosition == OfficeChartDataLabelPosition.BestFit ? OfficeChartDataLabelPosition.OutsideEnd : layout.DataLabelPosition,
-                PlotDetails = (layout.PlotDetails ?? new OfficeChartPlotDetails()) with { Waterfall = waterfall, SeriesLines = new OfficeChartPointStyle() }
-            };
+            layout = WithWaterfall(layout, waterfall, new OfficeChartPointStyle());
         }
         var series = new List<OfficeSeries>(snapshot.Data.Series.Count);
         for (int index = 0; index < snapshot.Data.Series.Count; index++) {
@@ -50,6 +46,17 @@ public static partial class OfficeChartDrawingRenderer {
             Name = snapshot.Name, Title = snapshot.Title, Width = snapshot.Width, Height = snapshot.Height, Style = snapshot.Style, Layout = layout
         };
     }
+
+    private static OfficeChartLayout WithWaterfall(OfficeChartLayout layout, OfficeChartWaterfall waterfall, OfficeChartPointStyle? lines) => layout with {
+        BarOverlapPercent = 100,
+        DataLabelPosition = layout.DataLabelPosition == OfficeChartDataLabelPosition.BestFit ? OfficeChartDataLabelPosition.OutsideEnd : layout.DataLabelPosition,
+        PlotDetails = (layout.PlotDetails ?? new OfficeChartPlotDetails()) with { Waterfall = waterfall, SeriesLines = lines }
+    };
+
+    // The totals say what the values mean, so they stay when a caller replaces the layout.
+    private static OfficeChartLayout KeepWaterfall(OfficeChartLayout stored, OfficeChartLayout replacement) =>
+        stored.PlotDetails is { Waterfall: { } waterfall } details && replacement.PlotDetails?.Waterfall == null
+            ? WithWaterfall(replacement, waterfall, details.SeriesLines) : replacement;
 
     // The axis of a waterfall always holds zero, where its first column starts.
     private static bool MayLeaveOutZero(OfficeChartLayout layout) => IsOfficeChart(layout) && layout.PlotDetails?.Waterfall == null;

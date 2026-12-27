@@ -507,4 +507,22 @@ public sealed class DrawingChartPlotDetailsTests {
         static int CountShadows(OfficeDrawing part) => part.Elements.Sum(element => element is OfficeDrawingGroup group ? CountShadows(group.InnerDrawing)
             : element is OfficeDrawingShape { Shape.Shadow: not null } ? 1 : 0);
     }
+
+    [Fact]
+    public void WaterfallTotalsStayWhenTheLayoutIsReplaced() {
+        OfficeColor plum = OfficeColor.Parse("#8E4585");
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.Waterfall,
+            new OfficeChartData(new[] { "A", "B", "C" }, new[] { new OfficeSeries("S", new[] { 90D, -40D, 50D }) { PointStyles = new[] { new OfficeChartPointStyle(plum), null, new OfficeChartPointStyle(plum) } } })) {
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { PlotDetails = new OfficeChartPlotDetails { Waterfall = new OfficeChartWaterfall(new[] { new[] { 2 } }) } }
+        };
+
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { Layout = new OfficeChartLayout { ShowLegend = false } });
+
+        // The total stands on the axis like the first column.
+        double[] ends = drawing.Elements.OfType<OfficeDrawingShape>().Where(shape => shape.Shape.FillColor == plum).Select(shape => shape.Y + shape.Shape.Height).ToArray();
+        Assert.Equal(2, ends.Length);
+        Assert.Equal(ends[0], ends[1], 3);
+    }
 }
