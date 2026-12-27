@@ -136,14 +136,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     byte value = (byte)Math.Round(0.2126D * color.R + 0.7152D * color.G + 0.0722D * color.B);
                     return OfficeColor.FromRgba(value, value, value, color.A);
                 }
-                paint.AddRange(new HtmlRenderColorMap(Luminance, bytes => MapImagePixels(bytes, Luminance, layerSource)).Apply(image));
+                paint.AddRange(new HtmlRenderColorMap(Luminance, bytes => MapMaskPixels(bytes, Luminance, layerSource)).Apply(image));
             } else {
                 // Shapes of one gradient never overlap, so their alpha becomes an opaque gray. A drawing may stack
                 // translucent paint and keeps its alpha in white instead.
                 static OfficeColor Gray(OfficeColor color) => OfficeColor.FromRgb(color.A, color.A, color.A);
                 static OfficeColor White(OfficeColor color) => OfficeColor.FromRgba(255, 255, 255, color.A);
-                var gray = new HtmlRenderColorMap(Gray, bytes => MapImagePixels(bytes, Gray, layerSource));
-                var white = new HtmlRenderColorMap(White, bytes => MapImagePixels(bytes, White, layerSource));
+                var gray = new HtmlRenderColorMap(Gray, bytes => MapMaskPixels(bytes, Gray, layerSource));
+                var white = new HtmlRenderColorMap(White, bytes => MapMaskPixels(bytes, White, layerSource));
                 foreach (HtmlRenderVisual visual in image) paint.AddRange((ContainsDrawing(visual) ? white : gray).Apply(new[] { visual }));
             }
             return paint.Select((visual, order) => visual.Translate(0D, 0D, order)).ToArray();

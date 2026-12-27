@@ -599,7 +599,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _verticalFlowWidths.Clear();
         _verticalTextSources.Clear();
         // Images masked during a discarded pass do not count towards the allowance of the document.
-        // Raster work already spent on earlier layout passes counts toward the document limit.
+        _effectPixels = 0D;
         _rowsWithLostFragmentation.Clear();
         _rowsIgnoringBreaks.Clear();
         ResetColumnPagination();

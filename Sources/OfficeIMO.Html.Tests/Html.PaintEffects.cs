@@ -131,7 +131,7 @@ public sealed class HtmlPaintEffectTests {
     }
 
     [Fact]
-    public void WidePage_MasksShareThePixelAllowanceAcrossLayouts() {
+    public void WidePage_MasksOfADiscardedLayoutDoNotUseUpTheAllowance() {
         // The masks are read again for every layout. Together they fit the allowance once, but not twice.
         string mask = Convert.ToBase64String(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4000, 3000, OfficeColor.White), OfficeImageExportFormat.Png));
         string box = "<div style='width:50px;height:20px;background:red;mask:url(data:image/png;base64," + mask + ") 0 0/50px 20px no-repeat;mask-mode:luminance'></div>";
@@ -140,7 +140,7 @@ public sealed class HtmlPaintEffectTests {
             new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, HonorCssPageRules = true, AutoFitWidePrintRoot = true });
 
         Assert.Equal(600D, rendered.Pages[0].Width, 1);
-        Assert.Contains(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported);
+        Assert.DoesNotContain(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.CssPropertyUnsupported);
     }
 
     [Fact]
