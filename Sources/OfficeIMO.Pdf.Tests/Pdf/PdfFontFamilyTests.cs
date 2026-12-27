@@ -264,9 +264,7 @@ public partial class PdfFontFamilyTests {
     [Fact]
     public void SystemFontFamily_StaysLoadedAfterManyMissingFamilies() {
         // Fallback presets ask for more missing families than the cache holds loaded ones.
-        for (int index = 0; index <= PdfEmbeddedFontFamily.MaxSystemFontFamilyCacheEntries; index++) {
-            Assert.False(PdfEmbeddedFontFamily.TryFromSystem("OfficeIMO Missing Family " + index, out _));
-        }
+        AskForMissingFamilies("Before");
         const string exposedName = "Stays Loaded";
         string? installed = new[] { "Arial", "Liberation Sans", "DejaVu Sans" }
             .FirstOrDefault(name => PdfEmbeddedFontFamily.TryFromSystem(name, out _, exposedName));
@@ -274,7 +272,14 @@ public partial class PdfFontFamilyTests {
 
         PdfEmbeddedFontFamily first = PdfEmbeddedFontFamily.FromSystem(installed, exposedName);
 
+        AskForMissingFamilies("After");
         Assert.Same(first, PdfEmbeddedFontFamily.FromSystem(installed, exposedName));
+
+        static void AskForMissingFamilies(string name) {
+            for (int index = 0; index <= PdfEmbeddedFontFamily.MaxSystemFontFamilyCacheEntries; index++) {
+                Assert.False(PdfEmbeddedFontFamily.TryFromSystem($"OfficeIMO Missing Family {name} {index}", out _));
+            }
+        }
     }
 
     [Fact]

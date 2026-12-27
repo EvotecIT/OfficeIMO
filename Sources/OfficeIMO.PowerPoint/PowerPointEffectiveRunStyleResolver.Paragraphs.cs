@@ -8,7 +8,7 @@ namespace OfficeIMO.PowerPoint {
 
         // Nearest source first; the paragraph's own properties always lead, even when absent.
         private static List<OfficeXmlNode> ParagraphPropertySources(PowerPointParagraph paragraph, PowerPointTextBox textBox) {
-            OfficeXmlNode properties = paragraph.Element.Child(Drawing, "pPr");
+            OfficeXmlNode properties = paragraph.PropertiesElement;
             int level = ParagraphLevel(properties);
             var sources = new List<OfficeXmlNode> { properties };
             sources.AddRange(FindParagraphProperties(TextBoxListStyle(textBox), level));

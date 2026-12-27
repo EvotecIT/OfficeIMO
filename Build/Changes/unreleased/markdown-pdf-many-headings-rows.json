@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 4955,
+  "packages": [
+    "OfficeIMO.Markdown",
+    "OfficeIMO.Markdown.Pdf"
+  ],
+  "description": "Markdown with thousands of headings or table rows converts to PDF many times faster."
+}

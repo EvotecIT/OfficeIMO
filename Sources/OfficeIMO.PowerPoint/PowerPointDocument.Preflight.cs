@@ -192,8 +192,8 @@ namespace OfficeIMO.PowerPoint {
 
         private static double ResolveFontSize(PowerPointTextBox textBox, double fallback) {
             double maximum = 0D;
-            for (int paragraphIndex = 0; paragraphIndex < textBox.Paragraphs.Count; paragraphIndex++) {
-                IReadOnlyList<PowerPointTextRun> runs = textBox.Paragraphs[paragraphIndex].Runs;
+            foreach (PowerPointParagraph paragraph in textBox.Paragraphs) {
+                IReadOnlyList<PowerPointTextRun> runs = paragraph.Runs;
                 for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
                     maximum = Math.Max(maximum, runs[runIndex].FontSize?.ToPoints() ?? 0D);
                 }
@@ -203,8 +203,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static string ResolveFontName(PowerPointTextBox textBox) {
-            for (int paragraphIndex = 0; paragraphIndex < textBox.Paragraphs.Count; paragraphIndex++) {
-                IReadOnlyList<PowerPointTextRun> runs = textBox.Paragraphs[paragraphIndex].Runs;
+            foreach (PowerPointParagraph paragraph in textBox.Paragraphs) {
+                IReadOnlyList<PowerPointTextRun> runs = paragraph.Runs;
                 for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
                     if (!string.IsNullOrWhiteSpace(runs[runIndex].FontFamily)) {
                         return PowerPointEffectiveRunStyleResolver.ResolveThemeFontReference(

@@ -71,6 +71,34 @@ namespace OfficeIMO.Tests.Pdf {
         }
 
         [Fact]
+        public void WrapRichRuns_KeepsALongPartThatNegativeSpacingMakesFit() {
+            // The part up to the first colon is far wider than the line. The narrow characters after it take the width back.
+            string part = new string('W', 256) + ":" + new string('i', 400) + ":";
+            PdfTextRun run = PdfTextRun.Create(part + new string('W', 256)).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(-6D));
+
+            object result = InvokeWrapRichRunsWithOptions(new[] { run }, 100D, 12D, PdfStandardFont.Helvetica, new PdfCreateOptions());
+
+            Assert.Equal(part, ExtractText(Assert.Single(ExtractLines(result)[0])));
+        }
+
+        [Fact]
+        public void WrapRichRuns_KeepsALongPartThatFontTrackingMakesFit() {
+            byte[] source = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
+            short tracking = (short)(-0.5D * PdfTrueTypeFontProgram.Parse(source, "Untracked").UnitsPerEm);
+            byte[] font = OfficeIMO.TestAssets.ManagedTextShapingTestAssets.AddTrackingTable(source,
+                OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateTrackingTable(new[] { 6D, 72D }, new[] { 0D }, new[] { new[] { tracking, tracking } }));
+            var program = PdfTrueTypeFontProgram.Parse(font, "Tracked");
+            // The part up to the first colon is far wider than the line. Enough narrow characters after it take the width back.
+            string part = Enumerable.Range(1, 2000).Select(count => new string('W', 256) + ":" + new string('i', count) + ":")
+                .First(text => program.MeasureTextWidth(text, 12D) < 95D);
+            var options = new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, font, "Tracked");
+
+            object result = InvokeWrapRichRunsWithOptions(new[] { PdfTextRun.Create(part + new string('W', 256)) }, 100D, 12D, PdfStandardFont.Helvetica, options);
+
+            Assert.Equal(part, ExtractText(Assert.Single(ExtractLines(result)[0])));
+        }
+
+        [Fact]
         public void TableShrinkMeasurement_PreservesExplicitOpenTypeFeatures() {
             string? fontPath = PdfComplianceTestFonts.FindBundledOpenTypeCffFont();
             Assert.NotNull(fontPath);
