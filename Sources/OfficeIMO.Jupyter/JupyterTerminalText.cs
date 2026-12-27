@@ -1,5 +1,4 @@
 using System.Globalization;
-
 using System.Text;
 
 namespace OfficeIMO.Jupyter;
@@ -118,6 +117,8 @@ internal static class JupyterTerminalText {
             // A string such as a window title or a link target runs to its terminator. Without one, only the introducer goes.
             for (int end = index; end < text.Length && text[end] != '\n'; end++) {
                 if (text[end] is '\a' or '\u009c') return end + 1;
+                // Another introducer means this one has no terminator, which also keeps the search linear.
+                if (text[end] is '\u009b' or '\u009d') return index;
                 if (text[end] == '\u001b') return end + 1 < text.Length && text[end + 1] == '\\' ? end + 2 : index;
             }
             return index;
