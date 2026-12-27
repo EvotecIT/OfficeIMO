@@ -803,7 +803,8 @@ evidence only. Other document formats and metadata-only mailbox searches report 
 
 When pages of a PDF hold pictures whose text was not read, such as scans, `extraction.status` is `needs-ocr` and `extraction.ocrPages`
 names them, for example `2,4-6`. An agent can look at them with `officeimo_view_page` or pass the list as `pages` to `officeimo_ocr_pdf`.
-A long list ends with `...`.
+A long list is cut after a whole entry and `extraction.ocrPagesTruncated` is `true`. For the rest, call `officeimo_inspect` with a larger
+`maxOutputCharacters` (up to 64,000); a quarter of it is available to the list.
 
 Agent/MCP email reads and semantic email body searches omit exact removable HTML concealment findings through
 the shared email projection. Report-only findings remain with a warning, and uninspectable HTML bodies produce

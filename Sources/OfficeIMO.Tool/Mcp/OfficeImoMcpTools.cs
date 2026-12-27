@@ -46,7 +46,8 @@ internal sealed partial class OfficeImoMcpTools {
         await ExecuteAsync(
             () => _service.InspectAsync(path, maxOutputCharacters, cancellationToken),
             result => "Inspected " + result.Kind + "; sourceId=" + result.SourceId +
-                (result.Extraction?.OcrPages is { } pages ? "; pages to look at or run text recognition on: " + pages : string.Empty) + ".").ConfigureAwait(false);
+                (result.Extraction is { OcrPages: { } pages } extraction ? "; pages to look at or run text recognition on: " +
+                    (extraction.OcrPagesTruncated || pages.Length > 100 ? "see extraction.ocrPages" : pages) : string.Empty) + ".").ConfigureAwait(false);
 
     [McpServerTool(Name = "officeimo_inspect_email", Title = "Inspect local email data and HTML safety",
         ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false,

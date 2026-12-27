@@ -41,7 +41,7 @@ public sealed class McpPageViewTests {
                 letter.AddParagraph("Second page");
                 letter.Save();
             }
-            System.IO.File.WriteAllText(File("note.rtf"), @"{\rtf1\ansi First page\page Second page\par}");
+            System.IO.File.WriteAllText(File("note.rtf"), @"{\rtf1\ansi First page{\pict\pngblip\picwgoal300\pichgoal300 00ff}\page Second page\par}");
             using (OdtDocument text = OdtDocument.Create()) {
                 text.AddParagraph("Open text");
                 text.Save(File("text.odt"));
@@ -88,7 +88,10 @@ public sealed class McpPageViewTests {
 
                 Assert.StartsWith("Slide 2 of 2, ", (await View("deck.pptx", "2")).Text);
                 Assert.StartsWith("Page 2 of 2, ", (await View("letter.docx", "last")).Text);
-                Assert.StartsWith("Page 2 of 2, ", (await View("note.rtf", "2")).Text);
+                string note = (await View("note.rtf", "2")).Text;
+                Assert.StartsWith("Page 2 of 2, ", note);
+                // The damaged picture is gone before the page is drawn, so only the layout report knows about it.
+                Assert.Contains("Not drawn exactly in this file: ", note);
                 Assert.StartsWith("Page 1 of 1, ", (await View("text.odt", "1")).Text);
                 Assert.StartsWith("Page 1 of 1, ", (await View("mail.eml", "1")).Text);
                 var sheet = await View("book.xlsx", "Sales");
@@ -115,7 +118,7 @@ public sealed class McpPageViewTests {
         string path = Path.Combine(temporary.Path, "mixed.pdf"), many = Path.Combine(temporary.Path, "many.pdf");
         byte[] scan = NoisePng(16);
         Write(path, page => page is 2 or 4 or 5 or 6, 7);
-        Write(many, page => page % 2 == 0, 120);
+        Write(many, page => page % 2 == 0, 400);
         var service = new OfficeImoAgentService(new AgentPathPolicy([temporary.Path]));
 
         AgentInspectResult inspected = await service.InspectAsync(path);
@@ -125,8 +128,14 @@ public sealed class McpPageViewTests {
 
         Assert.Equal("2,4-6", inspected.Extraction?.OcrPages);
         Assert.Equal("2,4-6", fetched.Extraction?.OcrPages);
-        Assert.StartsWith("2,4,6,", bounded.Extraction?.OcrPages);
-        Assert.EndsWith(",...", bounded.Extraction?.OcrPages);
+        // A cut list stays a valid page selection, and a larger answer holds all of it.
+        Assert.True(bounded.Extraction?.OcrPagesTruncated);
+        Assert.True(OfficePageSelector.TryParse(bounded.Extraction!.OcrPages, out OfficePageSelector? listed));
+        int[] cut = listed!.Resolve(400).ToArray();
+        Assert.Equal(Enumerable.Range(1, cut.Length).Select(index => index * 2), cut);
+        AgentInspectResult complete = await service.InspectAsync(many, 16000);
+        Assert.False(complete.Extraction!.OcrPagesTruncated);
+        Assert.Equal(string.Join(",", Enumerable.Range(1, 200).Select(index => index * 2)), complete.Extraction.OcrPages);
 
         void Write(string file, Func<int, bool> scanned, int count) => PdfDocument.Create(d => {
             for (int index = 1; index <= count; index++) {

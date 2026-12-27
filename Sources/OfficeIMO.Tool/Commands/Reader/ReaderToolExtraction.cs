@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json.Serialization;
 using OfficeIMO.Reader;
@@ -12,11 +13,14 @@ internal sealed class ReaderToolExtraction {
     public int OcrCandidateCount { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool NeedsOcr { get; init; }
-    /// <summary>Pages of the document itself whose pictures may hold text that was not read, such as 2,4-6. A long list ends with three dots.</summary>
+    /// <summary>Pages of the document itself whose pictures may hold text that was not read, as a page selection such as 2,4-6.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? OcrPages { get; init; }
+    /// <summary>True when more pages follow the ones in <see cref="OcrPages"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OcrPagesTruncated { get; init; }
 
-    internal static ReaderToolExtraction FromDocument(OfficeDocumentReadResult document) {
+    internal static ReaderToolExtraction FromDocument(OfficeDocumentReadResult document, int maxOcrPagesCharacters = 100) {
         bool partial = false;
         int diagnostics = 0;
         int candidates = 0;
@@ -30,16 +34,18 @@ internal sealed class ReaderToolExtraction {
             partial |= current.Tables.Any(static table => table.Truncated) || current.Diagnostics.Any(IndicatesOmission);
             foreach (OfficeDocumentNestedResult nested in current.NestedDocuments) pending.Push(nested.Document);
         }
+        (string? pages, bool truncated) = needsRecognition ? DescribeOcrPages(document, maxOcrPagesCharacters) : (null, false);
         return new ReaderToolExtraction {
             Status = partial ? "partial" : needsRecognition ? "needs-ocr" : "read",
             DiagnosticCount = diagnostics,
             OcrCandidateCount = candidates,
             NeedsOcr = needsRecognition,
-            OcrPages = needsRecognition ? DescribeOcrPages(document) : null
+            OcrPages = pages,
+            OcrPagesTruncated = truncated
         };
     }
 
-    private static string? DescribeOcrPages(OfficeDocumentReadResult document) {
+    private static (string? Pages, bool Truncated) DescribeOcrPages(OfficeDocumentReadResult document, int maxCharacters) {
         int[] pages = document.OcrCandidates.Select(static candidate => candidate.Location.PageNumber)
             .Concat(document.Diagnostics.Where(static diagnostic => diagnostic.Code == "ocr-needed").Select(static diagnostic => diagnostic.Location?.PageNumber))
             .OfType<int>().Distinct().Order().ToArray();
@@ -47,13 +53,13 @@ internal sealed class ReaderToolExtraction {
         for (int index = 0; index < pages.Length; index++) {
             int first = pages[index];
             while (index + 1 < pages.Length && pages[index + 1] == pages[index] + 1) index++;
+            string entry = pages[index] > first ? first + "-" + pages[index] : first.ToString(CultureInfo.InvariantCulture);
+            // The whole answer has a character budget, and this list must not use it up. Whole entries keep it a valid selection.
+            if (text.Length > 0 && text.Length + 1 + entry.Length > maxCharacters) return (text.ToString(), true);
             if (text.Length > 0) text.Append(',');
-            // The whole answer has a character budget, and this list must not use it up.
-            if (text.Length > 100) return text.Append("...").ToString();
-            text.Append(first);
-            if (pages[index] > first) text.Append('-').Append(pages[index]);
+            text.Append(entry);
         }
-        return text.Length == 0 ? null : text.ToString();
+        return (text.Length == 0 ? null : text.ToString(), false);
     }
 
     // Ordinary embedded images can be OCR candidates even when the owner extracted native text from that container.

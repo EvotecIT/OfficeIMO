@@ -67,23 +67,25 @@ internal sealed partial class OfficeImoAgentService {
                     }
                     default: {
                         using var layout = new MemoryStream();
+                        OfficeConversionReport report;
                         if (extension == ".odt") {
                             using var text = OdtDocument.Load(source, cancellationToken: cancellationToken);
-                            text.SaveAsPdf(layout, cancellationToken: cancellationToken);
+                            report = text.SaveAsPdf(layout, new OdtPdfExportOptions { MaxOutputBytes = MaximumPageLayoutBytes }, cancellationToken);
                         } else if (extension == ".rtf") {
-                            RtfDocument.Load(source, new RtfLoadOptions { MaxInputBytes = maxInputBytes }, cancellationToken)
-                                .SaveAsPdf(layout, cancellationToken: cancellationToken);
+                            report = RtfDocument.Load(source, new RtfLoadOptions { MaxInputBytes = maxInputBytes }, cancellationToken)
+                                .SaveAsPdf(layout, new RtfPdfExportOptions { MaxOutputBytes = MaximumPageLayoutBytes }, cancellationToken);
                         } else {
                             OfficeDocumentFormat format = extension == ".eml" ? OfficeDocumentFormat.Email
                                 : extension == ".epub" ? OfficeDocumentFormat.Epub : OfficeDocumentFormat.Word;
-                            await OfficeConverter.ConvertAsync(source, format, layout, OfficeDocumentFormat.Pdf, new OfficeConversionOptions {
+                            report = await OfficeConverter.ConvertAsync(source, format, layout, OfficeDocumentFormat.Pdf, new OfficeConversionOptions {
                                 SourceName = "document" + extension, MaxInputBytes = maxInputBytes, MaxOutputBytes = MaximumPageLayoutBytes,
                                 LossPolicy = OfficeLossPolicy.Report
                             }, cancellationToken).ConfigureAwait(false);
                         }
                         layout.Position = 0;
                         using var document = PdfDocument.Load(layout, new PdfLoadOptions { MaxInputBytes = MaximumPageLayoutBytes }, cancellationToken);
-                        return DrawPdf(document);
+                        // Content lost before the PDF was written leaves no trace in the PDF, so the layout report travels along.
+                        return DrawPdf(document, report.Diagnostics);
                     }
                 }
             }, cancellationToken).ConfigureAwait(false);
@@ -91,12 +93,13 @@ internal sealed partial class OfficeImoAgentService {
             throw new AgentUsageException(AgentJson.Limit(exception.Message, 240) + " Pass a smaller range, such as A1:H40.", exception);
         } catch (ArgumentException exception) when (range != null) {
             throw new AgentUsageException("The range is not valid. Pass cells such as A1:H40.", exception);
-        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or OfficeConversionException or TimeoutException) {
+        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException
+            or OfficeConversionException or OfficeLimitExceededException or TimeoutException) {
             throw new AgentUsageException("The page could not be drawn: " + AgentJson.Limit(exception.Message, 240), exception);
         }
 
-        AgentPageView DrawPdf(PdfDocument document) => Draw("Page", document.Pages.Count, null,
-            (number, size) => document.ToImages(Configure(new PdfImageExportOptions(), number, size), cancellationToken));
+        AgentPageView DrawPdf(PdfDocument document, IReadOnlyList<OfficeDiagnostic>? layout = null) => Draw("Page", document.Pages.Count, null,
+            (number, size) => document.ToImages(Configure(new PdfImageExportOptions(), number, size), cancellationToken), layout);
 
         ExcelImageExportOptions Cells(ExcelImageExportOptions options) {
             if (range == null) return options;
@@ -105,7 +108,8 @@ internal sealed partial class OfficeImoAgentService {
             return options;
         }
 
-        AgentPageView Draw(string kind, int count, IReadOnlyList<string>? names, Func<int, int, IReadOnlyList<OfficeImageExportResult>> render) {
+        AgentPageView Draw(string kind, int count, IReadOnlyList<string>? names, Func<int, int, IReadOnlyList<OfficeImageExportResult>> render,
+            IReadOnlyList<OfficeDiagnostic>? layout = null) {
             if (count == 0) throw new AgentUsageException("The document has nothing to draw.");
             int number;
             try {
@@ -119,7 +123,7 @@ internal sealed partial class OfficeImoAgentService {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (image.Length <= MaximumPageViewBytes) {
                     return new AgentPageView(image.Bytes, image.Width, image.Height, image.DpiX, kind, number, count, names?[number - 1],
-                        image.Diagnostics.Where(item => item.Severity != OfficeDiagnosticSeverity.Information).Select(item => item.Code).Distinct(StringComparer.Ordinal).ToArray());
+                        (layout ?? []).Concat(image.Diagnostics).Where(item => item.Severity != OfficeDiagnosticSeverity.Information).Select(item => item.Code).Distinct(StringComparer.Ordinal).ToArray());
                 }
                 // Photographs and scans compress badly; draw them again with fewer pixels until the client accepts the result.
                 size = Math.Max(64, (int)(Math.Max(image.Width, image.Height) * Math.Sqrt((double)MaximumPageViewBytes / image.Length) * 0.95));

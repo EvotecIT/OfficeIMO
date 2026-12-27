@@ -32,7 +32,7 @@ internal sealed partial class OfficeImoMcpTools {
             text += view.Kind == "Worksheet" ? " Small text may be unreadable; pass a smaller range."
                 : maxSize < OfficeImoAgentService.MaximumPageViewSize ? " Small text may be unreadable; try a larger maxSize." : " Small text may be unreadable.";
         }
-        if (view.DiagnosticCodes.Count > 0) text += " Not drawn exactly: " + string.Join(", ", view.DiagnosticCodes.Take(8)) + ".";
+        if (view.DiagnosticCodes.Count > 0) text += " Not drawn exactly in this file: " + string.Join(", ", view.DiagnosticCodes.Take(8)) + ".";
         return text;
     }
 
