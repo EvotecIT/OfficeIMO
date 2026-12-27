@@ -52,6 +52,15 @@ public sealed partial class WordPdfWordLayoutTests {
             shape + "</wpg:wgp></a:graphicData></a:graphic>", width);
     }
 
+    // A footer keeps the layout of its paragraphs when one of them holds a group in line.
+    [Fact]
+    public void SaveAsPdf_FooterDrawsAnInlineGroupAndKeepsItsIndents() {
+        string text = Paragraph("FOOT", 240).Replace("</w:pPr>", "<w:ind w:left=\"800\"/></w:pPr>");
+        using PdfPigDocument pdf = Render(Paragraph("BODY", 240), footer: "<w:p><w:r>" + InlineGroup(100D) + "</w:r></w:p>" + text);
+        Assert.Contains(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (0D, 1D, 0D));
+        Assert.Equal(76D, pdf.GetPage(1).GetWords().Single(word => word.Text == "FOOT").Letters[0].StartBaseLine.X, 0.1D);
+    }
+
     // The space after a paragraph with only a group is left out where the page ends, as after text.
     [Fact]
     public void SaveAsPdf_GroupParagraphFitsThePageWithoutTheSpaceAfterIt() {
