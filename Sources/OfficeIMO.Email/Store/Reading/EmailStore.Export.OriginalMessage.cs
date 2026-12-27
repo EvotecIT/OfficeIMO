@@ -16,7 +16,7 @@ public sealed partial class EmailStore {
     /// </remarks>
     private void KeepOriginal(EmailStoreItemReference reference, EmailDocument document, EmailSaveOptions options,
         CancellationToken cancellationToken, params string[] heldByTarget) {
-        if (!options.IncludeBccHeader && MimeSubjectEditSource.EmbeddedMessagesMayHoldBcc(document) ||
+        if (!options.IncludeBccHeader && MimeSubjectEditSource.EmbeddedMessagesMayHoldBcc(document, options.MaxNestedMessageDepth) ||
             !TryReadOriginalMessage(reference, out byte[]? original, cancellationToken)) return;
 
         List<EmailHeader> stored = MimeHeaderEdit.Read(original);

@@ -30,6 +30,7 @@ internal sealed class ThunderbirdMigrationBundle {
     internal int FolderCount => _folders.Count;
     internal bool HasLoss { get; private set; }
     internal bool HasItemLoss { get; private set; }
+    internal bool HasRemovedSignatures { get; private set; }
 
     internal static ThunderbirdMigrationBundle Inspect(string root, CancellationToken cancellationToken,
         ThunderbirdMigrationCheckpoint? checkpoint = null) {
@@ -145,7 +146,11 @@ internal sealed class ThunderbirdMigrationBundle {
                 folder.Bytes = checked(folder.Bytes + length);
                 ItemCount = checked(ItemCount + 1);
                 AttachmentCount = checked(AttachmentCount + attachments);
-                HasItemLoss |= row[8].Length != 0;
+                foreach (string code in row[8].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) {
+                    // Whether this one counts as a loss depends on the policy, and the footer has the answer.
+                    if (code == EmailTransportIntegrity.Code) HasRemovedSignatures = true;
+                    else HasItemLoss = true;
+                }
             }
         } finally {
             if (current != null) {

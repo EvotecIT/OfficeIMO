@@ -44,16 +44,24 @@ internal static class EmailTransportIntegrity {
         name.Equals("Repr-Digest", StringComparison.OrdinalIgnoreCase) ||
         name.Equals("Digest", StringComparison.OrdinalIgnoreCase);
 
-    internal static bool ShouldOmit(string name, EmailSaveOptions options, bool writesMime) => IsPayloadDependent(name) ||
+    /// <summary>
+    /// Whether the header is left out of a message that is written again. <see cref="Analyze"/> reports each one. ARC
+    /// authentication results are part of an ARC chain, and stay when the message has no ARC signature.
+    /// </summary>
+    internal static bool ShouldOmit(EmailDocument document, string name, EmailSaveOptions options, bool writesMime) => IsPayloadDependent(name) ||
         (options.GetSignaturePolicy(writesMime) == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures &&
-         IsSignatureChain(name));
+         LeavesWithSignatures(name, document.Headers));
+
+    internal static bool LeavesWithSignatures(string name, IEnumerable<EmailHeader> headers) => IsBodySignature(name) ||
+        IsSignatureChain(name) && headers.Any(static header =>
+            IsBodySignature(header.Name.Trim()) && header.Name.TrimStart().StartsWith("ARC-", StringComparison.OrdinalIgnoreCase));
 
     internal static void EnsureMutationAllowed(EmailDocument document, OfficeSignatureMutationPolicy policy) {
         if (policy == OfficeSignatureMutationPolicy.BlockSave && document.Headers.Any(header => IsBodySignature(header.Name)))
             throw new InvalidOperationException("Regeneration invalidates transport signatures. Preserve the unchanged source, or set SignatureMutationPolicy to RemoveInvalidatedSignatures or PreserveSignatureMarkup.");
     }
 
-    private const string Code = "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED";
+    internal const string Code = "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED";
 
     /// <summary>
     /// Whether the diagnostic reports a transport signature that the signature policy let go. A refused one is an error, so
@@ -97,7 +105,7 @@ internal static class EmailTransportIntegrity {
             ReportPayloadHeaders(item.Document.Headers, item.Path);
             // The portable envelope omits every address that is not one mailbox.
             if (writesMime && !options.RequirePortableMailboxAddresses) ReportAddresses(item.Document, item.Path);
-            if (writesMime) ReportOverlongHeaders(item.Document.Headers, item.Path);
+            if (writesMime) ReportOverlongHeaders(item.Document, item.Path);
             ReportPayloadHeaders(item.Document.Body.HtmlMimeHeaders, item.Path + "/html");
             IList<EmailAttachment> attachments = writesMime ? item.Document.AttachmentList :
                 OutlookTaskCommunicationAttachmentProjection.GetAttachmentsForPreflight(item.Document);
@@ -135,8 +143,8 @@ internal static class EmailTransportIntegrity {
             }
         }
 
-        void ReportOverlongHeaders(IEnumerable<EmailHeader> headers, string location) {
-            foreach (EmailHeader header in headers.Where(header => !ShouldOmit(header.Name, options, writesMime: true) && MimeWriter.HasOverlongLine(header))) {
+        void ReportOverlongHeaders(EmailDocument document, string location) {
+            foreach (EmailHeader header in document.Headers.Where(header => !ShouldOmit(document, header.Name, options, writesMime: true) && MimeWriter.HasOverlongLine(header))) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_HEADER_LINE_TOO_LONG",
                     string.Concat("Header '", header.Name, "' has a value that cannot be folded into lines of 998 characters. Mail servers can refuse or cut it."),
                     OfficeDiagnosticSeverity.Warning, location));

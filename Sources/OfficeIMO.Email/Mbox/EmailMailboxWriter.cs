@@ -265,7 +265,7 @@ internal sealed class EmailMailboxWriter {
         if (!changesLines && Lengths(MimeHeaderEdit.Read(message)).SequenceEqual(Lengths(headers))) return true;
         OfficeSignatureMutationPolicy policy = _options.MessageOptions.GetSignaturePolicy(writesMime: true);
         List<EmailHeader> invalidated = changesLines
-            ? headers.Where(static field => EmailTransportIntegrity.IsSignatureChain(field.Name.Trim())).ToList()
+            ? headers.Where(field => EmailTransportIntegrity.LeavesWithSignatures(field.Name.Trim(), headers)).ToList()
             : EmailTransportIntegrity.FindInvalidated(headers, new[] { ContentLength }, policy);
         if (!invalidated.Any(static field => EmailTransportIntegrity.IsBodySignature(field.Name.Trim()))) return true;
         if (policy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures) {

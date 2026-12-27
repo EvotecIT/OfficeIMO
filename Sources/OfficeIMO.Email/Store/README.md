@@ -608,7 +608,8 @@ retain Bcc and is intended for private archives.
 
 The plan reports the sibling directory where a durable checkpoint is kept after interruption. If the run stops
 before that checkpoint exists and the destination is still absent, start a fresh migration. To resume from a
-checkpoint or reconcile an existing bundle, reuse the same source, destination, loss policy and item budget.
+checkpoint or reconcile an existing bundle, reuse the same source, destination, loss policy and item budget. Leaving `LossPolicy`
+unset is not the same as setting it to `Fail`, because only the second refuses messages whose DKIM signature would be removed.
 
 ```csharp
 using OfficeIMO;

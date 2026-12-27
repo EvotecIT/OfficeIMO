@@ -15,6 +15,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
     private readonly string _requestFingerprint;
     private int _nextSourceDiagnostic;
     private bool _reportedSourceError;
+    private bool _reportedSignatureRemoval;
 
     internal ThunderbirdMailboxMigration(string source, string destination, EmailStoreThunderbirdMigrationOptions options) {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
@@ -77,6 +78,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             if (state.HasLoss) Add("EMAIL_STORE_MAILBOX_MIGRATION_PRIOR_LOSS",
                 "The resumed checkpoint includes reported loss. Earlier item diagnostic codes are in its manifest.",
                 OfficeDiagnosticSeverity.Warning);
+            ReportEarlierSignatureRemoval(retained);
         } else {
             Initialize(folders, sourceFingerprint, initialCatalogLoss, state, cancellationToken);
         }
@@ -234,6 +236,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             _destination, cancellationToken, out ThunderbirdMigrationBundle? published);
         if (published == null) return Result(new ThunderbirdMigrationCheckpoint(), false, true, verification);
         MatchRequest(published, sourceFingerprint, folders);
+        ReportEarlierSignatureRemoval(published);
         var state = new ThunderbirdMigrationCheckpoint {
             ItemsScanned = published.ItemsScanned,
             ItemsWritten = published.ItemCount,
@@ -245,9 +248,20 @@ internal sealed partial class ThunderbirdMailboxMigration {
 
     private void MatchRequest(ThunderbirdMigrationBundle bundle, string sourceFingerprint,
         IReadOnlyList<ThunderbirdMailboxFolder> folders) {
-        if (sourceFingerprint != bundle.SourceFingerprint || _requestFingerprint != bundle.RequestFingerprint)
-            throw new InvalidDataException("The mailbox checkpoint or publication belongs to a different source, destination, or migration policy.");
+        if (sourceFingerprint != bundle.SourceFingerprint)
+            throw new InvalidDataException("The mailbox checkpoint or publication belongs to a different source.");
+        if (_requestFingerprint != bundle.RequestFingerprint)
+            throw new InvalidDataException("The mailbox checkpoint or publication was made for another destination, LossPolicy or MaxItems. " +
+                "One that version 4.0 made with LossPolicy set to Fail cannot be continued with that setting. Start again with a new destination.");
         bundle.MatchPlan(folders);
+    }
+
+    private void ReportEarlierSignatureRemoval(ThunderbirdMigrationBundle bundle) {
+        if (!bundle.HasRemovedSignatures) return;
+        _reportedSignatureRemoval = true;
+        _diagnostics.Add(EmailDiagnostic.ForStore(EmailTransportIntegrity.Code,
+            "An earlier run removed transport signatures that no longer match the message. The manifest lists the messages.",
+            OfficeDiagnosticSeverity.Warning));
     }
 
     private void RemoveSpentWorkspace(ThunderbirdMigrationBundle? published = null) {

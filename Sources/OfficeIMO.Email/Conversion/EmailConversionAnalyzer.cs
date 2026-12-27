@@ -475,10 +475,10 @@ internal static class EmailConversionAnalyzer {
     /// For a DKIM, DomainKeys or ARC signature that gives way when the original would show Bcc recipients that were not asked for.
     /// </remarks>
     internal static byte[]? FindReusableSource(EmailDocument document, EmailFileFormat targetFormat, EmailSaveOptions options) =>
+        document.Format == targetFormat && document.RawSource != null && document.RawSourceModelFingerprint != null &&
         (options.PreserveRawSource || document.Protection.IsProtected ||
          document.Headers.Any(static header => EmailTransportIntegrity.IsBodySignature(header.Name)) &&
-         (options.IncludeBccHeader || !MimeSubjectEditSource.RequiresIncludingBcc(document))) && document.Format == targetFormat &&
-        document.RawSource != null && document.RawSourceModelFingerprint != null &&
+         (options.IncludeBccHeader || !MimeSubjectEditSource.RequiresIncludingBcc(document, options.MaxNestedMessageDepth))) &&
         EmailDocumentStateFingerprint.Matches(document, document.RawSourceModelFingerprint) ? document.RawSource : null;
 
     internal static EmailDiagnostic CreateLossDiagnostic(OfficeLossPolicy policy, string code,

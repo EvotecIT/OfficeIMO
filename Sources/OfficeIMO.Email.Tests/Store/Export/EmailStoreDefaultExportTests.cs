@@ -111,6 +111,37 @@ public sealed class EmailStoreDefaultExportTests {
     });
 
     [Fact]
+    public void AResumedMigrationStillReportsTheSignaturesAnEarlierRunRemoved() => WithFolder(root => {
+        string source = Path.Combine(root, "mail.pst"), profile = Path.Combine(root, "profile");
+        using (EmailStorePstWriter writer = EmailStorePstWriter.Create(source)) {
+            EmailStoreFolderId folder = writer.AddFolder("Mail");
+            foreach (string kind in new[] { "dkim", "plain" })
+                writer.AddItem(folder, EmailDocument.Load(CreateMessage(kind, kind == "dkim" ? TestDkimSigner.Rsa(1024) : null)));
+            writer.Complete();
+        }
+        using var cancellation = new CancellationTokenSource();
+        EmailStoreThunderbirdMigrationOptions Options(bool resume) => new() { CheckpointInterval = 1, Resume = resume };
+        EmailStoreThunderbirdMigrationOptions interrupted = Options(resume: false);
+        interrupted.Progress = new EmailStoreThunderbirdMigrationTests.InlineProgress(status => {
+            if (status.CompletedCount == 1) cancellation.Cancel();
+        });
+        Assert.ThrowsAny<OperationCanceledException>(() => EmailStore.MigrateToThunderbird(source, profile, interrupted, cancellation.Token));
+
+        EmailStoreThunderbirdMigrationOptions strict = Options(resume: true);
+        strict.LossPolicy = OfficeLossPolicy.Fail;
+        Assert.Contains("LossPolicy", Assert.Throws<InvalidDataException>(() => EmailStore.MigrateToThunderbird(source, profile, strict)).Message);
+
+        // The second run finds the published mailbox.
+        for (int run = 0; run < 2; run++) {
+            EmailStoreThunderbirdMigrationReport report = EmailStore.MigrateToThunderbird(source, profile, Options(resume: true));
+            Assert.True(report.IsCommitted);
+            Assert.False(report.HasLoss);
+            Assert.Equal(2, report.ItemsWritten);
+            Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == SignatureCode);
+        }
+    });
+
+    [Fact]
     public void AnMboxExportWhereEveryMessageFailsNamesTheReasonInItsReport() => WithFolder(root => {
         using EmailStore store = CreateStore(root, "maildir", CreateMessage("plain", null));
         string destination = Path.Combine(root, "mail.mbox");

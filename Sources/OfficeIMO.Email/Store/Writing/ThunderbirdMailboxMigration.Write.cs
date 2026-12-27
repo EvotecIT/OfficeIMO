@@ -135,12 +135,15 @@ internal sealed partial class ThunderbirdMailboxMigration {
             return SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_FAILED",
                 exception.Message);
         }
-        string[] lossCodes = write.NativeDiagnostics
-            // Under Fail, a removed transport signature is a warning that does not stop the migration.
-            .Where(diagnostic => IsWriteLoss(diagnostic) &&
-                (_options.LossPolicy != OfficeLossPolicy.Fail || !EmailTransportIntegrity.IsAcceptedLoss(diagnostic)))
+        string[] lossCodes = write.NativeDiagnostics.Where(IsWriteLoss)
             .Select(static diagnostic => diagnostic.Code).Concat(sourceLoss).Distinct(StringComparer.Ordinal).ToArray();
         foreach (EmailDiagnostic diagnostic in write.NativeDiagnostics) {
+            // A full report still says once that signatures were removed.
+            if (EmailTransportIntegrity.IsAcceptedLoss(diagnostic) && !_reportedSignatureRemoval) {
+                _reportedSignatureRemoval = true;
+                _diagnostics.Add(EmailDiagnostic.ForStore(diagnostic.Code, diagnostic.Message, diagnostic.Severity, "item/" + reference.Id.Value));
+                continue;
+            }
             OfficeDiagnosticSeverity severity = IsWriteLoss(diagnostic) ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Warning;
             if (diagnostic.Severity == OfficeDiagnosticSeverity.Information) severity = OfficeDiagnosticSeverity.Information;
             string location = "item/" + reference.Id.Value;
@@ -158,7 +161,8 @@ internal sealed partial class ThunderbirdMailboxMigration {
         }
         _writtenBytes += output.Position - start;
         ThrowIfOverOutputLimit();
-        state.HasLoss |= lossCodes.Length > 0;
+        // The manifest lists a removed transport signature. Under Fail it does not stop the migration.
+        state.HasLoss |= lossCodes.Any(code => _options.LossPolicy != OfficeLossPolicy.Fail || code != EmailTransportIntegrity.Code);
         journal.Append("item", ThunderbirdMigrationJournal.Number(folderIndex),
             ThunderbirdMigrationJournal.Encode(reference.Id.Value), ThunderbirdMigrationJournal.Number(write.BytesWritten),
             rawFingerprint, ThunderbirdMigrationJournal.Number(flags),

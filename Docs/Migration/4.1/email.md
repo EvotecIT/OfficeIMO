@@ -97,7 +97,7 @@ An ordinary Outlook message now converts to EML under the default `LossPolicy.Fa
 
 ### Received mail with DKIM signatures saves by default
 
-A DKIM, DomainKeys or ARC signature that no longer matches is removed with a warning, unless you chose `LossPolicy.Fail` or a `SignatureMutationPolicy` yourself. Before, saving such a message was refused. `SignatureMutationPolicy` is now nullable, and null means that it was not chosen. To refuse these messages as before, set `LossPolicy = OfficeLossPolicy.Fail` or `SignatureMutationPolicy = OfficeSignatureMutationPolicy.BlockSave`. The same rule applies to mbox files and all exports of a mail store. S/MIME and PGP messages are protected as before.
+A DKIM, DomainKeys or ARC signature that no longer matches is removed with a warning, unless you chose `LossPolicy.Fail` or a `SignatureMutationPolicy` yourself. Before, saving such a message was refused. `SignatureMutationPolicy` is now nullable, and null means that it was not chosen. To refuse these messages as before, set `LossPolicy = OfficeLossPolicy.Fail` or `SignatureMutationPolicy = OfficeSignatureMutationPolicy.BlockSave`. The same rule applies to mbox files and all exports of a mail store. `Security.Sign`, `Encrypt` and `SignAndEncrypt` follow the rule too and report it in `Diagnostics`. S/MIME and PGP messages are protected as before.
 
 ### Failed saves carry their report
 
@@ -196,7 +196,7 @@ Set `EmailStoreQuery.Resumable = true` to page through results. A checkpoint ide
 
 ### Saved checkpoints from 4.0
 
-Checkpoints that 4.0 saved for a store search, an address book search or a conversion to PST are refused with a message that says so. Finish such work with 4.0 or start it again. Checkpoints of `EmailStorePstWriter` and of a Thunderbird migration still work.
+Checkpoints that 4.0 saved for a store search, an address book search or a conversion to PST are refused with a message that says so. Finish such work with 4.0 or start it again. Checkpoints of `EmailStorePstWriter` and of a Thunderbird migration still work, except for a Thunderbird migration that set `LossPolicy.Fail` itself: it is refused with that setting, so start it again with a new destination.
 
 ### Exporting and converting a mail store
 

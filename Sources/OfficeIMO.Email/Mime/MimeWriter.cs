@@ -297,7 +297,7 @@ internal static partial class MimeWriter {
             }
             WriteTransportAddressHeader(output, document, "Reply-To", null, EmailRecipientKind.ReplyTo);
             foreach (EmailHeader header in document.Headers) {
-                if (IsAddressHeader(header.Name) || EmailTransportIntegrity.ShouldOmit(header.Name, options, writesMime: false)) continue;
+                if (IsAddressHeader(header.Name) || EmailTransportIntegrity.ShouldOmit(document, header.Name, options, writesMime: false)) continue;
                 WriteLine(output, string.Concat(MimeHeaderSafety.SanitizeName(header.Name), ": ",
                     MimeHeaderSafety.SanitizeValue(header.RawValue ?? header.Value)));
             }

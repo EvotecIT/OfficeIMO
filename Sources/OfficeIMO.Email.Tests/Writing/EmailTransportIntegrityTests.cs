@@ -43,6 +43,7 @@ public sealed class EmailTransportIntegrityTests {
     [InlineData(OfficeSignatureMutationPolicy.PreserveSignatureMarkup, true)]
     public void ExplicitPoliciesReportInvalidationAndNeverCopyOldPayloadDigests(OfficeSignatureMutationPolicy policy, bool keep) {
         EmailDocument document = Message("DKIM-Signature");
+        document.AddHeader(new EmailHeader("ARC-Seal", "i=1; b=BBBB"));
         document.AddHeader(new EmailHeader("ARC-Authentication-Results", "i=1; example.test; dkim=pass"));
         string[] payloadHeaders = { "Content-Length", "Content-MD5", "Content-Digest", "Repr-Digest", "Digest" };
         foreach (string name in payloadHeaders) document.AddHeader(new EmailHeader(name, "original"));
@@ -102,18 +103,18 @@ public sealed class EmailTransportIntegrityTests {
     [InlineData(EmailFileFormat.Eml, EmailFileFormat.OutlookMsg)]
     [InlineData(EmailFileFormat.Eml, EmailFileFormat.Tnef)]
     [InlineData(EmailFileFormat.OutlookMsg, EmailFileFormat.Eml)]
-    [InlineData(EmailFileFormat.Emlx, EmailFileFormat.Eml)]
+    [InlineData(EmailFileFormat.Emlx, EmailFileFormat.Emlx)]
     public void AReceivedMessageSavesUnderTheDefaults(EmailFileFormat from, EmailFileFormat to) {
         EmailDocument document = EmailDocument.Load(Encoding.ASCII.GetBytes(Received));
-        if (from != EmailFileFormat.Eml) document = EmailDocument.Load(document.ToBytes(new EmailSaveOptions {
+        if (from != EmailFileFormat.Eml) document = Reload(document.ToBytes(new EmailSaveOptions {
             Format = from, SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup
-        }));
+        }), from);
         bool isMime = to is EmailFileFormat.Eml or EmailFileFormat.Emlx;
         OfficeConversionReport? delivered = null;
 
         byte[] bytes = document.ToBytes(new EmailSaveOptions { Format = to, OnReport = report => delivered = report });
 
-        EmailDocument saved = EmailDocument.Load(bytes);
+        EmailDocument saved = Reload(bytes, to);
         Assert.Equal("Received", saved.Subject);
         // An Outlook file keeps the received header as a record.
         Assert.Equal(!isMime, saved.Headers.Any(header => header.Name == "DKIM-Signature"));
@@ -121,6 +122,58 @@ public sealed class EmailTransportIntegrityTests {
             diagnostic.Severity == (isMime ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information));
         if (isMime) Assert.Throws<OfficeConversionException>(() => document.ToBytes(
             new EmailSaveOptions { Format = to, LossPolicy = OfficeLossPolicy.Fail }.Clone()));
+
+        // Only the name of the source tells an EMLX file from an EML file.
+        static EmailDocument Reload(byte[] bytes, EmailFileFormat format) {
+            EmailDocument loaded = EmailDocument.Load(bytes, new EmailLoadOptions { SourceName = format == EmailFileFormat.Emlx ? "1.emlx" : null });
+            Assert.Equal(format, loaded.Format);
+            Assert.Equal("Body", loaded.Body.Text?.Trim());
+            return loaded;
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ASignedMessageThatContainsItselfFailsWithoutEndingTheProcess(bool hasSource) {
+        EmailDocument document = EmailDocument.Load(Encoding.ASCII.GetBytes(Received), new EmailLoadOptions { PreserveRawSource = hasSource });
+        document.AddAttachment(new EmailAttachment { FileName = "self.eml", EmbeddedDocument = document });
+
+        Assert.ThrowsAny<Exception>(() => document.ToBytes());
+        Assert.True(MimeSubjectEditSource.RequiresIncludingBcc(EmailCompositionTests.CreateCyclicOrDeepMessage(cycle: false), maxDepth: 16));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ArcResultsLeaveOnlyWithTheirSignature(bool hasSignature) {
+        EmailDocument document = Message("ARC-Authentication-Results");
+        if (hasSignature) document.AddHeader(new EmailHeader("ARC-Seal", "i=1; b=BBBB"));
+        OfficeConversionReport? delivered = null;
+
+        string text = Encoding.ASCII.GetString(document.ToBytes(new EmailSaveOptions { OnReport = report => delivered = report }));
+
+        Assert.Equal(!hasSignature, text.Contains("ARC-Authentication-Results:"));
+        Assert.Equal(hasSignature, delivered!.Diagnostics.Any(diagnostic => diagnostic.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED"));
+    }
+
+    [Fact]
+    public void ProtectingAReceivedMessageReportsTheRemovedSignature() {
+        using var certificate = EmailSmimeTests.CreateCertificate("OfficeIMO received message");
+        EmailDocument document = EmailDocument.Load(Encoding.ASCII.GetBytes(Received));
+        var provider = OfficeIMO.Security.OfficeSecurityProvider.Default;
+
+        foreach (Func<EmailSaveOptions?, EmailSmimeCreationResult> create in new Func<EmailSaveOptions?, EmailSmimeCreationResult>[] {
+            options => document.Security.Sign(certificate, provider, saveOptions: options),
+            options => document.Security.Encrypt(new[] { certificate }, provider, saveOptions: options),
+            options => document.Security.SignAndEncrypt(certificate, new[] { certificate }, provider, saveOptions: options)
+        }) {
+            EmailSmimeCreationResult created = create(null);
+            Assert.DoesNotContain("DKIM-Signature", Encoding.ASCII.GetString(created.Message), StringComparison.Ordinal);
+            Assert.Contains(created.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED" &&
+                diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
+            Assert.Throws<OfficeConversionException>(() => create(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        }
     }
 
     [Fact]
