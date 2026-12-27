@@ -130,22 +130,14 @@ Console.WriteLine(message.ToPlainText());
 using OfficeIMO.Email;
 
 using EmailDocument message = EmailDocument.Load("message.msg");
-Directory.CreateDirectory("attachments");
-int number = 0;
-foreach (EmailAttachment attachment in message.Attachments.Where(item => !item.IsInline)) {
-    if (attachment.EmbeddedDocument is { } attached) {
-        Console.WriteLine($"Attached message: {attached.Subject}");
-        continue;
-    }
-
-    using Stream content = attachment.OpenContentStream();
-    using Stream target = File.Create(Path.Combine("attachments", $"{++number}.bin"));
-    content.CopyTo(target);
-    Console.WriteLine($"{number}.bin was {attachment.FileName}");
+EmailAttachmentExtractionResult result = message.ExtractAttachments("attachments",
+    new EmailAttachmentExtractionOptions { UseOriginalNames = true, IncludeInline = false });
+foreach (EmailAttachmentExtractionEntry entry in result.Entries) {
+    Console.WriteLine(entry.OutputPath ?? $"{entry.OriginalName} not saved: {entry.Diagnostics[0].Message}");
 }
 ```
 
-The sample numbers the files because the name in a message can hold a path. `message.ExtractAttachments(folder)` does the same in one call.
+Existing files are never replaced. A name that is taken gets a number, and characters that a file name can't have become underscores. An attached message is saved as EML. To read the content yourself, use `attachment.OpenContentStream()`.
 
 ### Create a message and save it as EML and MSG
 
@@ -169,21 +161,21 @@ message.Save("report.msg");
 
 ### Save received mail again
 
-Most received mail has a DKIM signature. Any rewrite breaks it, so `Save` refuses by default. Keep the original bytes for an unchanged copy, or say that the signature can go.
+Most received mail has a DKIM signature, and writing the message again breaks it. `Save` removes a DKIM, DomainKeys or ARC signature that no longer matches and reports a warning.
 
 ```csharp
-using OfficeIMO;
 using OfficeIMO.Email;
 
-using EmailDocument message = EmailDocument.Load("received.eml", new EmailLoadOptions { PreserveRawSource = true });
-message.Save("copy.eml", new EmailSaveOptions { PreserveRawSource = true });
-
+using EmailDocument message = EmailDocument.Load("received.eml");
 message.Subject = "Reviewed: " + message.Subject;
-message.Save("edited.eml", new EmailSaveOptions {
-    SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures,
-    LossPolicy = OfficeLossPolicy.Report
-});
+
+EmailSaveReport report = message.Save("reviewed.eml");
+foreach (EmailDiagnostic diagnostic in report.NativeDiagnostics) {
+    Console.WriteLine($"{diagnostic.Severity}: {diagnostic.Message}");
+}
 ```
+
+Set `LossPolicy` to `OfficeLossPolicy.Fail` to refuse instead, or choose with `SignatureMutationPolicy`. To keep the signature of a message you didn't change, copy the file. Messages with an S/MIME or OpenPGP signature are not changed silently: an edit that would break one is refused.
 
 ### Read a PST or OST file
 
@@ -207,6 +199,7 @@ foreach (EmailStoreItemReference item in store.EnumerateItems()) {
 ### Read an mbox file and turn it into a PST
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
@@ -215,11 +208,12 @@ foreach (var result in EmailMailbox.ReadMessages("inbox.mbox")) {
 }
 
 using EmailStore store = EmailStore.Open("inbox.mbox");
-EmailStorePstExportReport report = store.SaveAsPst("inbox.pst");
+EmailStorePstExportReport report = store.SaveAsPst("inbox.pst",
+    new EmailStorePstExportOptions { FileConflict = OfficeFileConflictPolicy.Fail });
 Console.WriteLine($"{report.ItemsWritten} messages written");
 ```
 
-`SaveAsPst` replaces a file that is already there.
+Without `FileConflict`, `SaveAsPst` replaces a file that is already there.
 
 ### Send with MailKit
 
@@ -235,7 +229,7 @@ smtpClient.Send(mime);
 ## Check when you switch
 
 - **`Save` can refuse.** If the target format cannot hold something, `Save` throws `OfficeConversionException` and names what would be lost. Set `LossPolicy` to `OfficeLossPolicy.Report` to save anyway and read the report.
-- **Bcc is left out of saved EML files.** MimeKit's `WriteTo` writes it. Set `IncludeBccHeader` to do the same.
+- **Bcc is left out when an EML file is written new.** MimeKit's `WriteTo` writes it. Set `IncludeBccHeader` to do the same. A copy kept with `PreserveRawSource` has the original bytes, including a Bcc header if there was one.
 - **`Date` and `Message-ID` are yours to set.** `new MimeMessage()` fills in both, and `EmailDocument.Create()` doesn't.
 - **An edit rebuilds the MIME parts.** Text, attachments and most headers stay, but nested multiparts and headers on single parts can change. MimeKit keeps the tree.
 - **`Attachments` includes inline pictures.** Filter with `IsInline`. In MimeKit those are in `BodyParts`.
@@ -243,6 +237,6 @@ smtpClient.Send(mime);
 - **Limits are on.** The defaults are 256 MiB per message and 128 MiB per attachment. `EmailLoadOptions` changes them.
 - **Unusual addresses are kept.** An address without a domain, or with two dots in a row, stays in the list where MimeKit can drop it. The [parser comparison](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-parser-comparison.md) lists more differences with examples.
 - **A folder of MSG files is not a mailbox.** `EmailStore.Open` reads the EML files in a folder and reports the MSG files it left out. Open each one with `EmailDocument.Load`.
-- **Reading only the subject costs more.** OfficeIMO reads the whole message, so listing many loose files can take longer than with a reader that stops at the headers. In a mailbox, use `ReadSummary`.
+- **Reading only the subject costs more.** OfficeIMO reads the whole message, so listing many loose files can take longer than with a reader that stops at the headers. In a PST or OST file, use `ReadSummary`.
 
 Continue with [messages and conversion](/docs/email/messages-and-conversion/), [mailbox stores](/docs/email/mailbox-stores/), and [email safety and verification](/docs/email/safety-and-verification/).

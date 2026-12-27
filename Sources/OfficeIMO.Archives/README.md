@@ -148,9 +148,10 @@ boot images appear under a `[BOOT]` folder. See
 using OfficeIMO.Archives;
 using System;
 
+IReadOnlyList<ArchiveWriteEntry> entries = ArchiveWriteEntry.FromDirectory("disc");
 using (ArchiveWriter writer = ArchiveWriter.Create("disc.iso", ArchiveFormat.Iso9660,
     new Iso9660ArchiveWriterOptions { Timestamp = DateTimeOffset.FromUnixTimeSeconds(0) })) {
-    foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory("disc"))
+    foreach (ArchiveWriteEntry entry in entries)
         writer.Add(entry);
     writer.Complete();
 }
@@ -173,7 +174,7 @@ files use, is not supported. See
 
 ## Create archives
 
-`ArchiveWriter.Create` starts a writer for ZIP, TAR (plain or compressed), 7z, CAB, ar, cpio or ISO 9660. Add entries in order with `Add` or `AddAsync`, then call `Complete` or `CompleteAsync`, which return an `OfficeConversionReport` with the entry count and the published files. A path writer stages the archive beside the target and moves it into place only when it is finished, so the path never holds a partial archive; an existing file is replaced unless `FileConflict = OfficeFileConflictPolicy.Fail`. Disposing a writer without `Complete` also finishes the archive, with the entries added so far, even when an exception from your own code ends the `using` block. After an `Add` or `Complete` that failed or was cancelled, or in which your progress callback or content stream threw, disposal leaves no file and keeps an existing one. The one exception is an entry that asks for its own compression in a format other than ZIP: it is refused, but the writer stays usable, and disposal finishes the archive with the entries before it. A progress callback that throws once the finished archive is in place doesn't undo it. A stream writer writes from the stream's current position and keeps the stream open unless the options set `LeaveOpen = false`.
+`ArchiveWriter.Create` starts a writer for ZIP, TAR (plain or compressed), 7z, CAB, ar, cpio or ISO 9660. Add entries in order with `Add` or `AddAsync`, then call `Complete` or `CompleteAsync`, which return an `OfficeConversionReport` with the entry count and the published files. A path writer stages the archive beside the target and moves it into place only when it is finished, so the path never holds a partial archive; an existing file is replaced unless `FileConflict = OfficeFileConflictPolicy.Fail`. Disposing a writer without `Complete` also finishes the archive, with the entries added so far, even when an exception from your own code ends the `using` block. Prepare the entries before you create the writer, so that a missing source file can't replace a good archive with an empty one. After an `Add` or `Complete` that failed or was cancelled, or in which your progress callback or content stream threw, disposal leaves no file and keeps an existing one. The one exception is an entry that asks for its own compression in a format other than ZIP: it is refused, but the writer stays usable, and disposal finishes the archive with the entries before it. A progress callback that throws once the finished archive is in place doesn't undo it. A stream writer writes from the stream's current position and keeps the stream open unless the options set `LeaveOpen = false`.
 
 `ArchiveWriter.CreateFromDirectory("site", "site.zip")` archives a whole folder in one call and takes the format from the file name unless you pass one. The archive can be inside the folder; it is left out of itself.
 
@@ -185,8 +186,9 @@ using System.Text;
 ArchiveWriter.CreateFromDirectory("site", "site.tar.gz");
 
 // The same with file times, which are left out by default so equal content gives equal bytes.
+IReadOnlyList<ArchiveWriteEntry> siteEntries = ArchiveWriteEntry.FromDirectory("site", preserveFileTimes: true);
 using (ArchiveWriter writer = ArchiveWriter.Create("site.zip", ArchiveFormat.Zip)) {
-    foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory("site", preserveFileTimes: true))
+    foreach (ArchiveWriteEntry entry in siteEntries)
         writer.Add(entry);
     writer.Complete();
 }
@@ -276,8 +278,9 @@ for the profile and limits.
 ```csharp
 using OfficeIMO.Archives;
 
+byte[] report = File.ReadAllBytes("report.txt");
 using (ArchiveWriter writer = ArchiveWriter.Create("report.cab", ArchiveFormat.Cab)) {
-    writer.Add(ArchiveWriteEntry.File("docs/report.txt", File.ReadAllBytes("report.txt")));
+    writer.Add(ArchiveWriteEntry.File("docs/report.txt", report));
     writer.Add(ArchiveWriteEntry.File("empty.txt", Array.Empty<byte>()));
     writer.Complete();
 }
@@ -305,8 +308,9 @@ See [7z limits and codec coverage](https://github.com/EvotecIT/OfficeIMO/blob/ma
 ```csharp
 using OfficeIMO.Archives;
 
+IReadOnlyList<ArchiveWriteEntry> entries = ArchiveWriteEntry.FromDirectory("site");
 using (ArchiveWriter writer = ArchiveWriter.Create("site.tar.gz", ArchiveFormat.TarGZip)) {
-    foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory("site"))
+    foreach (ArchiveWriteEntry entry in entries)
         writer.Add(entry);
     writer.Complete();
 }
@@ -355,16 +359,21 @@ using OfficeIMO.Archives;
 using Stream upload = File.OpenRead("upload.zip"); // or the body of a web request
 var options = new ArchiveReaderOptions { ReadZipForward = true };
 var received = new List<(string Name, string TemporaryFile)>();
-foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(upload, options)) {
-    if (item.Entry.Kind != ArchiveEntryKind.File) continue;
-    using Stream content = item.OpenRead();
-    string temporaryFile = Path.GetTempFileName();
-    using Stream target = File.Create(temporaryFile);
-    content.CopyTo(target);
-    received.Add((item.Entry.Path, temporaryFile));
+try {
+    foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(upload, options)) {
+        if (item.Entry.Kind != ArchiveEntryKind.File) continue;
+        using Stream content = item.OpenRead();
+        string temporaryFile = Path.GetTempFileName();
+        received.Add((item.Entry.Path, temporaryFile));
+        using Stream target = File.Create(temporaryFile);
+        content.CopyTo(target);
+    }
+    // The enumeration ended without an exception, so the directory agrees with what was read.
+    foreach (var (name, temporaryFile) in received)
+        Console.WriteLine($"{name}: {new FileInfo(temporaryFile).Length} bytes"); // use the files here
+} finally {
+    foreach (var (_, temporaryFile) in received) File.Delete(temporaryFile);
 }
-// The enumeration ended without an exception, so the directory agrees with what was read.
-Console.WriteLine($"{received.Count} files received");
 ```
 
 - Keep what you read apart until the enumeration has ended. The headers and the directory can disagree, and other programs follow the directory. At the end the reader checks the directory with the rules `Open` uses and compares the name, position, sizes, checksum, method and encryption of every member. It throws `OfficeInvalidFileException` when a member is missing, added, repeated or different. `ArchiveStreamEntry.IsProvisional` is true until that check has passed. If you stop early, it was never made.
@@ -380,12 +389,15 @@ A ZIP that doesn't start with a member, such as a self-extracting program, is st
 `ArchiveCodec` handles one compressed stream at a time. `Compress` and `CompressAsync` write gzip, bzip2, xz, lzip, LZ4, Zstandard and Brotli, and `CreateCompressionStream` returns a stream that compresses what is written to it and finishes the stream when disposed. `Decompress` and `DecompressAsync` also read LZMA-alone and Unix compress, detect the method from the content, verify every checksum the format carries, and return an `ArchiveDecompressionResult` with the `Method`, decoded `Length`, `MemberCount` and, for gzip, the stored `FileName` and `ModificationTime`. Brotli and LZMA-alone have no signature: set `ArchiveDecompressionOptions.Method` for them. `Decompress` writes output as it is decoded, so a failure can leave partial output; `DecompressAsync` writes to the destination only after the whole stream is decoded and verified.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
-using (var source = File.OpenRead("logs.xz"))
-using (var target = File.Create("logs")) {
-    ArchiveDecompressionResult result = ArchiveCodec.Decompress(source, target);
-    Console.WriteLine($"{result.Method}: {result.Length} bytes");
+using (var source = File.OpenRead("logs.xz")) {
+    // Writes beside the target and replaces it only when everything was read.
+    OfficeFile.Write("logs", target => {
+        ArchiveDecompressionResult result = ArchiveCodec.Decompress(source, target);
+        Console.WriteLine($"{result.Method}: {result.Length} bytes");
+    });
 }
 ```
 
@@ -471,16 +483,16 @@ int read = content.Read(buffer, 0, buffer.Length);    // decodes only the frame 
 ## Decompress Zstandard
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
 using (var source = File.OpenRead("events.json.zst"))
-using (var target = File.Create("events.json"))
-    ArchiveCodec.Decompress(source, target);
+    OfficeFile.Write("events.json", target => ArchiveCodec.Decompress(source, target));
 
 ZstandardDictionary dictionary = ZstandardDictionary.Load(File.ReadAllBytes("messages.dict"));
 using (var source = File.OpenRead("message.zst"))
-using (var target = File.Create("message.txt"))
-    ArchiveCodec.Decompress(source, target, new ArchiveDecompressionOptions { ZstandardDictionary = dictionary });
+    OfficeFile.Write("message.txt", target => ArchiveCodec.Decompress(source, target,
+        new ArchiveDecompressionOptions { ZstandardDictionary = dictionary }));
 ```
 
 The Zstandard writer writes one checksummed frame, against a dictionary when `ArchiveCompressionOptions.ZstandardDictionary` sets one (see [Zstandard dictionaries](#zstandard-dictionaries)). The five compression levels select windows of 64 KiB, 256 KiB, 2 MiB, 4 MiB and 8 MiB from Fastest through Smallest. The encoder can match across blocks, reuse recent distances, and build Huffman and FSE tables from the observed symbols. ZIP members and compressed TAR streams use the same encoder.
@@ -509,6 +521,7 @@ The Zstandard decoder reads RFC 8878 frames in managed code on every target fram
 ## Work with xz and lzip
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
 using (var source = File.OpenRead("report.txt"))
@@ -516,8 +529,7 @@ using (var target = File.Create("report.txt.xz"))
     ArchiveCodec.Compress(source, target, ArchiveCompression.Xz);
 
 using (var source = File.OpenRead("notes.lz"))
-using (var target = File.Create("notes"))
-    ArchiveCodec.Decompress(source, target);
+    OfficeFile.Write("notes", target => ArchiveCodec.Decompress(source, target));
 ```
 
 The xz reader reads concatenated xz streams with stream padding. A block can use up to three Delta, x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V filters before LZMA2. It verifies CRC-32, CRC-64 or SHA-256 block checks on the restored bytes and checks declared block sizes, the index and the footer. The lzip reader reads concatenated lzip members and verifies each member's CRC-32, data size and member size. It rejects data after the last member.
@@ -592,15 +604,17 @@ Set `MaxCompressionRatio` on reader or extraction options to stop an operation w
 ## Recover members from a damaged archive
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
-using (var damaged = File.OpenRead("damaged.tar.gz"))
-using (var repaired = File.Create("repaired.tar.gz")) {
-    ArchiveRecoveryResult report = ArchiveRecovery.Recover(damaged, repaired);
-    foreach (ArchiveSkippedRange range in report.SkippedRanges)
-        Console.WriteLine($"Skipped {range.Length} bytes at {range.Offset}: {range.Reason}");
-    foreach (ArchiveSkippedMember member in report.SkippedMembers)
-        Console.WriteLine($"Skipped {member.Path}: {member.Reason}");
+using (var damaged = File.OpenRead("damaged.tar.gz")) {
+    OfficeFile.Write("repaired.tar.gz", repaired => {
+        ArchiveRecoveryResult report = ArchiveRecovery.Recover(damaged, repaired);
+        foreach (ArchiveSkippedRange range in report.SkippedRanges)
+            Console.WriteLine($"Skipped {range.Length} bytes at {range.Offset}: {range.Reason}");
+        foreach (ArchiveSkippedMember member in report.SkippedMembers)
+            Console.WriteLine($"Skipped {member.Path}: {member.Reason}");
+    });
 }
 ```
 
@@ -705,13 +719,14 @@ uses a random IV, so encrypted archives differ on every run.
 ```csharp
 using OfficeIMO.Archives;
 
+ArchiveWriteEntry readme = ArchiveWriteEntry.FromFile("readme.txt"); // before the writer, so a missing file changes nothing
 using (ArchiveWriter sevenZip = ArchiveWriter.Create("private.7z", ArchiveFormat.SevenZip,
     new SevenZipArchiveWriterOptions {
         Compression = ArchiveCompression.Lzma2,
         Password = "correct horse battery staple",
         EncryptHeader = true
     })) {
-    sevenZip.Add(ArchiveWriteEntry.FromFile("readme.txt"));
+    sevenZip.Add(readme);
     sevenZip.Complete();
 }
 using var archive = ArchiveReader.Open("private.7z",

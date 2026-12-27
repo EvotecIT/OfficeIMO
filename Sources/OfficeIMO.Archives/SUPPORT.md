@@ -20,7 +20,7 @@ What to know before you rely on the package. The tables below have the details.
 **Loses or changes data**
 
 - **File dates are not stored unless you ask.** Pass `preserveFileTimes: true` to `ArchiveWriteEntry.FromDirectory` or `FromFile`. `CreateFromDirectory` gives every file the same date.
-- **Editing a TAR drops file owners and global pax records.** Encrypted 7z archives, 7z archives with links and archives with device files can't be edited.
+- **Editing a TAR drops file owners and global pax records.** Renaming or removing a file that a kept hard link points to fails and leaves the archive unchanged. Encrypted 7z archives, 7z archives with links and archives with device files can't be edited.
 - **Old file names.** ZIP and TAR names that are not UTF-8 need `ZipLegacyCodePage` or `TarLegacyCodePage`.
 
 **Not tested, or only partly**

@@ -131,16 +131,19 @@ foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(input)) {
 ## Compress and decompress single streams
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
 using (var source = File.OpenRead("data.csv"))
 using (var target = File.Create("data.csv.gz"))
     ArchiveCodec.Compress(source, target, ArchiveCompression.GZip, new ArchiveCompressionOptions { FileName = "data.csv" });
 
-using (var source = File.OpenRead("logs.xz"))
-using (var target = File.Create("logs")) {
-    ArchiveDecompressionResult result = ArchiveCodec.Decompress(source, target);
-    Console.WriteLine($"{result.Method}: {result.Length} bytes");
+using (var source = File.OpenRead("logs.xz")) {
+    // Writes beside the target and replaces it only when everything was read.
+    OfficeFile.Write("logs", target => {
+        ArchiveDecompressionResult result = ArchiveCodec.Decompress(source, target);
+        Console.WriteLine($"{result.Method}: {result.Length} bytes");
+    });
 }
 ```
 
@@ -157,7 +160,7 @@ ArchiveEditor.Update("bundle.zip", edits => {
 });
 ```
 
-`ArchiveEditor.Update` adds, removes, renames and replaces members of a ZIP, TAR (plain or compressed) or 7z file. The result is built beside the archive and replaces it only if the original has not changed meanwhile. ZIP keeps the compressed bytes of unchanged members; TAR and 7z are rewritten in the same format. A TAR keeps its symbolic and hard links but not file owners. Archives with other special files, 7z archives with links and encrypted 7z archives are refused.
+`ArchiveEditor.Update` adds, removes, renames and replaces members of a ZIP, TAR (plain or compressed) or 7z file. The result is built beside the archive and replaces it only if the original has not changed meanwhile. ZIP keeps the compressed bytes of unchanged members; TAR and 7z are rewritten in the same format. A TAR keeps its symbolic and hard links but not file owners. Renaming or removing a file that a kept hard link points to fails and leaves the archive unchanged. Archives with other special files, 7z archives with links and encrypted 7z archives are refused.
 
 ## Read documents inside large archives
 

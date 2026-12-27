@@ -67,7 +67,7 @@ The libraries also differ in what happens while reading:
 | Behavior | OfficeIMO.Archives | SharpCompress | SharpZipLib |
 | --- | --- | --- | --- |
 | ZIP from a stream that cannot seek | Stored privately first, within `MaxInputBytes`, or read as it arrives with `ReadZipForward` and compared with the directory at the end | Read as it arrives | Read as it arrives |
-| When ZIP checksums are checked | Before you get the first byte of a file. With `ReadZipForward`, some files are checked only when you have read them | When extracting to a folder. Reading a damaged file with `OpenEntryStream` raised no error in our check | `ZipInputStream` checks as you read. With `ZipFile` and `FastZip`, call `TestArchive(true)` first |
+| When ZIP checksums are checked | Before you get the first byte of a file. With `ReadZipForward` too, but the list of files at the end is compared only when the loop finishes | When extracting to a folder. Reading a damaged file with `OpenEntryStream` raised no error in our check | `ZipInputStream` checks as you read. With `ZipFile` and `FastZip`, call `TestArchive(true)` first |
 | Limits on expanded size and file count | On by default, set per call | Dictionary limits for the whole process; output limits are up to you | Up to you |
 | Extracting into a folder that has files | Refused unless you choose `Skip`, `Overwrite` or `OverwriteIfNewer` | `Overwrite` option | `FastZip.Overwrite` option |
 | Failed extraction | Leaves no partly written folder by default | Files written so far stay | Files written so far stay |
@@ -164,7 +164,7 @@ foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(input)) {
 }
 ```
 
-For a ZIP, `ReadZipForward` avoids storing the whole archive first. Its list of files is at the end, so nothing is confirmed until the loop finishes without an exception. Keep what you wrote apart until then.
+For a ZIP, `ReadZipForward` avoids storing the whole archive first. Its list of files is at the end, so nothing is confirmed until the loop finishes without an exception. Keep what you wrote apart until then. It refuses ZIP files that give a size only after the content, unless that content is unencrypted Deflate. Some programs write encrypted or stored files that way. If you must accept those, leave `ReadZipForward` off from the start, because a network stream can't be read twice.
 
 ```csharp
 using OfficeIMO.Archives;
@@ -196,14 +196,15 @@ report.CopyTo(target);
 using OfficeIMO.Archives;
 
 var options = new ZipArchiveWriterOptions { Password = "correct horse" };
+ArchiveWriteEntry report = ArchiveWriteEntry.FromFile("report.pdf"); // fails here if the file is missing
 using ArchiveWriter writer = ArchiveWriter.Create("reports.zip", ArchiveFormat.Zip, options);
-writer.Add(ArchiveWriteEntry.FromFile("report.pdf"));
+writer.Add(report);
 writer.Complete();
 ```
 
 This uses AES-256, which Windows Explorer cannot open. `Encryption = ZipEncryptionMethod.WeakZipCrypto` writes the old, weak ZIP encryption that it can.
 
-Call `Complete` when every file is in; it returns a report. Disposing the writer without it also finishes the archive with the files added so far, even when your own code threw between two files. After an `Add` or `Complete` that failed or was cancelled, disposal leaves no archive and keeps an existing one. The one exception is an entry with its own compression outside ZIP, whose refusal doesn't stop the writer. A progress callback that throws once the archive is in place doesn't undo it.
+Call `Complete` when every file is in; it returns a report. Disposing the writer without it also finishes the archive with the files added so far, even when your own code threw between two files. So prepare the entries before you create the writer, as here; otherwise a missing file could replace a good archive with an empty one. After an `Add` or `Complete` that failed or was cancelled, disposal leaves no archive and keeps an existing one. The one exception is an entry with its own compression outside ZIP, whose refusal doesn't stop the writer. A progress callback that throws once the archive is in place doesn't undo it.
 
 ### Change files in a ZIP
 
@@ -221,16 +222,16 @@ ArchiveEditor.Update("site.zip", edits => {
 ### Compress one stream
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
-using (Stream source = File.OpenRead("events.log"))
-using (Stream target = File.Create("events.log.zst")) {
-    ArchiveCodec.Compress(source, target, ArchiveCompression.Zstandard);
+using (Stream source = File.OpenRead("events.log")) {
+    OfficeFile.Write("events.log.zst", target => ArchiveCodec.Compress(source, target, ArchiveCompression.Zstandard));
 }
 
-using (Stream source = File.OpenRead("events.log.zst"))
-using (Stream target = File.Create("events-copy.log")) {
-    ArchiveCodec.Decompress(source, target);
+using (Stream source = File.OpenRead("events.log.zst")) {
+    // Writes beside the target and replaces it only when everything was read.
+    OfficeFile.Write("events-copy.log", target => ArchiveCodec.Decompress(source, target));
 }
 ```
 

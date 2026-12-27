@@ -19,9 +19,9 @@ What to know before you rely on the package. The tables below have the details.
 
 **Loses or changes data**
 
-- **DKIM and ARC signatures break when a message is written again.** `Save` refuses by default. To copy an unchanged message, set `PreserveRawSource` when loading and when saving. Converting a whole mailbox removes these signatures and reports it.
+- **DKIM, DomainKeys and ARC signatures break when an EML message is written again.** A signature that no longer matches is removed, with a warning. `LossPolicy.Fail` or a `SignatureMutationPolicy` that you set yourself changes that. To keep the signatures of an unchanged EML file, copy the file, or set `PreserveRawSource` when loading and saving. Store exports copy an unchanged message when the store holds the original. S/MIME and OpenPGP messages are stricter: an edit or conversion that would break them is refused. MSG, OFT and TNEF files keep the received headers, but the signatures can be checked only against the original message.
 - **An edited EML file is rebuilt.** Nested multiparts, address groups and headers on single parts can change.
-- **Bcc is left out of saved EML files** unless you set `IncludeBccHeader`.
+- **Bcc is left out when an EML file is written new,** unless you set `IncludeBccHeader`. A copy kept with `PreserveRawSource` has the original bytes, including a Bcc header if there was one. Don't share such a copy when the Bcc recipients must stay hidden.
 - **Zimbra archives keep only the date and the read state.** Tags and other flags are reported as lost. Contact groups, journals and notes are not written.
 - **Outlook for Mac (OLM).** Only simple weekly series become recurring appointments. Other patterns and exceptions stay as source data. Contact groups are not read, and contact photos are missing when the export has no picture data.
 - **Notes (NSF).** The read state is not read. Encrypted messages and attachments stored outside the database (DAOS) are reported as incomplete, and encrypted databases are refused.
@@ -36,7 +36,7 @@ What to know before you rely on the package. The tables below have the details.
 **Limits and speed**
 
 - **Folder depth.** Mailbox folders deeper than 64 levels are refused by default. Raise `EmailStoreReaderOptions.MaxDirectoryDepth`.
-- **Reading only the subject of loose files** is slower than with libraries that stop at the headers. In a mailbox, `ReadSummary` avoids reading the whole message.
+- **Reading only the subject of loose files** is slower than with libraries that stop at the headers. In a PST or OST file, `ReadSummary` avoids reading the whole message. In a folder of EML files it doesn't, the first time.
 
 ## Formats and workflows
 
