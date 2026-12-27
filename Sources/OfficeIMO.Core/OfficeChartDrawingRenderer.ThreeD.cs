@@ -13,6 +13,7 @@ public static partial class OfficeChartDrawingRenderer {
     // Measured in PowerPoint's own output: the least distance of two values along an upright 3-D axis.
     private const double ThreeDIntervalFontHeights = 1.6D;
     private static readonly OfficeChartSpacePoint SurfaceLight = new(0.33D, 0.38D, -0.48D);
+    private const double ThreeDTableGap = 30D;
     private const double RibbonEdgeWidth = 1.5D;
 
     /// <summary>The space of a 3-D chart: its size, its view and where its walls stand.</summary>
@@ -175,10 +176,11 @@ public static partial class OfficeChartDrawingRenderer {
         view.SeriesAlongDepth || IsStacked(snapshot.ChartType) ? 1 : Math.Max(1, snapshot.Data.Series.Count);
 
     /// <summary>Draws the walls, axes, series and labels of a 3-D column, bar, line, area or surface chart.</summary>
-    private static void AddThreeDPlot(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartStyle style, OfficeChartLayout layout,
+    /// <summary>Draws the plot, and returns where the front edge of its floor begins and ends across the page.</summary>
+    private static (double Left, double Right) AddThreeDPlot(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartStyle style, OfficeChartLayout layout,
         OfficeChartThreeD view, ValueRange range, IReadOnlyList<double> majorTicks, IReadOnlyList<double> minorTicks, AxisCrossings crossings, bool percentLabels,
         double left, double top, double width, double height, Action<OfficeChartPointPlacement>? pointRendered) {
-        if (snapshot.Data.Categories.Count == 0 || snapshot.Data.Series.Count == 0) return;
+        if (snapshot.Data.Categories.Count == 0 || snapshot.Data.Series.Count == 0) return default;
         ThreeDSpace space = CreateThreeDSpace(drawing, snapshot, layout, view, left, top, width, height);
         AddThreeDWalls(space, style, layout, snapshot, range, majorTicks, minorTicks);
         var labels = new List<Action>();
@@ -195,6 +197,8 @@ public static partial class OfficeChartDrawingRenderer {
             ReportRenderApproximation(snapshot.Name, "Drop lines and high-low lines are left out of a 3-D chart.");
         if (GetCategoryLevels(snapshot, layout) != null && !ReplacesCategoryLabels(snapshot, layout))
             ReportRenderApproximation(snapshot.Name, "The outer levels of nested category names are left out of a 3-D chart.");
+        double from = space.Project(new OfficeChartSpacePoint(0D, 0D, space.Front)).X, to = space.Project(new OfficeChartSpacePoint(1D, 0D, space.Front)).X;
+        return (Math.Min(from, to), Math.Max(from, to));
     }
 
     private static bool IsStacked(OfficeChartType kind) => IsStackedBarOrColumnChart(kind) || IsPercentStackedBarOrColumnChart(kind) ||

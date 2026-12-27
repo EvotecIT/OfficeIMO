@@ -142,7 +142,7 @@ public static partial class OfficeChartDrawingRenderer {
             }
         }
 
-        if (layout.ShowCategoryAxis && layout.ShowCategoryAxisLabels && !ReplacesCategoryLabels(snapshot, layout) && (space.Horizontal ? uprightLength > fontSize : !below)) {
+        if (layout.ShowCategoryAxis && layout.ShowCategoryAxisLabels && !(space.View.RightAngles && ReplacesCategoryLabels(snapshot, layout)) && (space.Horizontal ? uprightLength > fontSize : !below)) {
             OfficeChartAxisTickLabelPosition position = space.Horizontal ? layout.VerticalAxisTickLabelPosition : layout.HorizontalAxisTickLabelPosition;
             double at = inside && position == OfficeChartAxisTickLabelPosition.NextTo ? crossing : position == OfficeChartAxisTickLabelPosition.High ? 1D : 0D;
             var names = new List<(string, OfficePoint)>();
@@ -191,7 +191,7 @@ public static partial class OfficeChartDrawingRenderer {
             OfficePoint first = items[0].Point, last = items[items.Count - 1].Point;
             double x = Math.Abs(last.X - first.X);
             OfficePoint from = space.Project(start), to = space.Project(end);
-            if (Math.Abs(to.Y - from.Y) > Math.Abs(to.X - from.X) * FlatEdgeSlope) {
+            if (Math.Abs(to.Y - from.Y) >= Math.Abs(to.X - from.X) * FlatEdgeSlope) {
                 OfficePoint center = space.Project(new OfficeChartSpacePoint(0.5D, 0D, space.Depth / 2D));
                 AddSideLabels(items, (first.X + last.X) / 2D >= center.X ? 1D : -1D);
                 return;

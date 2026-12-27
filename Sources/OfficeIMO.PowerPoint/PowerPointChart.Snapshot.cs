@@ -437,10 +437,13 @@ namespace OfficeIMO.PowerPoint {
             if (!forDataUpdate && kind == PowerPointChartSnapshotKind.Bubble)
                 style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(SharedChartPart, chart, OfficeChartType.Bubble,
                     colorScheme, style, data.Categories.Count, presentation: true, visibility: visibility);
+            // A 3-D pie keeps drawing when only a part of its formatting can be expressed, and reports it.
+            if (!forDataUpdate && kind == PowerPointChartSnapshotKind.Pie && plot.Child(CNs, "pie3DChart").Exists)
+                style = OfficeOpenXmlChartFidelityScope.ReadApproximately(() => OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(
+                    SharedChartPart, chart, OfficeChartType.Pie, colorScheme, style, data.Categories.Count, presentation: true, visibility: visibility));
             if (!forDataUpdate &&
                 (plot.Child(CNs, "radarChart").Exists ||
                  plot.Child(CNs, "pieChart").Exists ||
-                 plot.Child(CNs, "pie3DChart").Exists ||
                  plot.Child(CNs, "ofPieChart").Exists ||
                  plot.Child(CNs, "doughnutChart").Exists) &&
                 kind is PowerPointChartSnapshotKind.Radar or PowerPointChartSnapshotKind.Pie or

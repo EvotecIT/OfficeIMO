@@ -162,5 +162,15 @@ add('Pie labels outside', pie(SLICES, tail=LABELS % ('<c:dLblPos val="outEnd"/>'
 add('Pie with a legend', pie(SLICES), turned(0, 30), '', legend=True)
 add('Columns with a legend', bars([A, B]), turned(), legend=True)
 
+# 85-90: views without angles, data tables
+FLAT = '<c:view3D><c:perspective val="30"/></c:view3D>'
+TABLE = '<c:dTable><c:showHorzBorder val="1"/><c:showVertBorder val="1"/><c:showOutline val="1"/><c:showKeys val="1"/></c:dTable>'
+add('Pie, view without angles', pie(SLICES), FLAT, '')
+add('Lines, view without angles', lines([A, B]), FLAT, deep=True)
+add('Columns behind each other, view without angles', bars([A, B], 'standard', deep=True), FLAT, deep=True)
+add('Columns with a table', bars([A, B]), axes=g.axes() + TABLE)
+add('Columns with a table, perspective', bars([A, B]), turned(), axes=g.axes() + TABLE)
+add('Columns with a table, view without angles', bars([A, B]), FLAT, axes=g.axes() + TABLE)
+
 g.build_presentation(HERE / 'three-d.pptx')
 print(len(g.SLIDES))

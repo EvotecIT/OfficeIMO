@@ -25,7 +25,6 @@ internal static class OfficeOpenXmlChartThreeD {
         if (group.IsNone || !IsThreeD(group)) return null;
         OfficeXmlNode chart = plot.Parent, view = chart.Child(NsC, "view3D");
         bool pie = group.IsChart("pie3DChart"), surface = group.IsChart("surfaceChart") || group.IsChart("surface3DChart");
-        bool angles = view.Child(NsC, "rotX").Exists || view.Child(NsC, "rotY").Exists;
         bool? rightAngles = view.Child(NsC, "rAngAx") is { IsNone: false } right ? right.BoolVal() != false : null;
         string? grouping = group.ChildVal(NsC, "grouping");
         // PowerPoint turns a chart without a view, and leaves one with a view that has no angles facing the reader.
@@ -33,8 +32,8 @@ internal static class OfficeOpenXmlChartThreeD {
             Elevation = Limit(view.Child(NsC, "rotX").DoubleVal() ?? (view.IsNone ? 15D : 0D), -90D, 90D),
             Rotation = Limit(view.Child(NsC, "rotY").DoubleVal() ?? (view.IsNone && !pie ? 20D : 0D), 0D, 360D),
             Perspective = Limit(view.Child(NsC, "perspective").DoubleVal() ?? (pie && view.IsNone ? 0D : 30D), 0D, 240D),
-            // Turned pies have no right angles, and neither has a view that stores perspective alone.
-            RightAngles = !pie && (rightAngles ?? angles),
+            // A view has right angles unless it says otherwise; a pie never has them.
+            RightAngles = !pie && (rightAngles ?? view.Exists),
             HeightPercent = view.Child(NsC, "hPercent") is { IsNone: false } height ? Limit(height.DoubleVal() ?? 100D, 5D, 500D) : null,
             DepthPercent = Limit(view.Child(NsC, "depthPercent").DoubleVal() ?? 100D, 20D, 2000D),
             GapDepthPercent = Limit(group.Child(NsC, "gapDepth").DoubleVal() ?? 150D, 0D, 500D),

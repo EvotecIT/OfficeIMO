@@ -62,6 +62,8 @@ public static partial class OfficeChartDrawingRenderer {
             }
             AddRim();
             bool above = _camera.Faces(At(0D, 0D, 0D, 0D, _thickness), new OfficeChartSpacePoint(0D, 1D, 0D));
+            // A pie that is seen straight from its side shows neither of its faces.
+            if (!above && _sin >= 0D) return;
             double level = above ? _thickness : 0D;
             OfficePoint[] top = angles.Select(angle => _camera.Project(At(angle, 1D, offsetX, offsetY, level)))
                 .Concat(whole ? Array.Empty<OfficePoint>() : new[] { _camera.Project(At(0D, 0D, offsetX, offsetY, level)) }).ToArray();

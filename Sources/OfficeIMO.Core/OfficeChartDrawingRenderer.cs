@@ -371,6 +371,7 @@ public static partial class OfficeChartDrawingRenderer {
                 style.PlotAreaBorderDashStyle ?? OfficeStrokeDashStyle.Solid);
         }
 
+        double tableLeft = plotLeft, tableWidth = plotWidth, tableOffset = 0D;
         if (layout.PlotDetails?.ThreeD is { } threeD) {
             // The space of a 3-D chart comes closer to its labels than a flat plot does, unless its place is stored.
             double spaceLeft = plotLeft, spaceTop = plotTop, spaceWidth = plotWidth, spaceHeight = plotHeight;
@@ -381,6 +382,12 @@ public static partial class OfficeChartDrawingRenderer {
                 spaceTop = Math.Max(0D, plotTop - 0.5D);
                 spaceWidth = Math.Max(minimumPlotWidth, plotLeft + plotWidth - (barChart ? 7D : 5D) - spaceLeft);
                 spaceHeight = Math.Min(height - spaceTop, plotHeight + (barChart ? 15D : 12D));
+                if (replacesCategoryLabels) {
+                    // The table hangs on the front edge of the floor, or stands below the names along a floor that is seen askew.
+                    tableOffset = spaceTop + spaceHeight - plotBottomY;
+                    if (threeD.RightAngles) (spaceLeft, spaceWidth) = (plotLeft, plotWidth);
+                    else spaceHeight = Math.Max(minimumPlotHeight, spaceHeight - ThreeDTableGap);
+                }
             }
             layout = WithThreeDAxisSteps(snapshot, layout, threeD, barChart, crossings, spaceLeft, spaceTop, spaceWidth, spaceHeight);
             axisRange = GetPrimaryValueAxisRange(snapshot, layout, barChart, hasSecondaryAxis);
@@ -399,8 +406,9 @@ public static partial class OfficeChartDrawingRenderer {
                 if (topLegendHeight > 0D && layout.LegendLayout == null)
                     AddSeriesLegendBand(drawing, legendSeries, 8D, contentTop + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartType);
             }
-            AddThreeDPlot(drawing, snapshot, style, layout, threeD, axisRange, valueAxisMajorTicks, valueAxisMinorTicks,
+            (double Left, double Right) front = AddThreeDPlot(drawing, snapshot, style, layout, threeD, axisRange, valueAxisMajorTicks, valueAxisMinorTicks,
                 GetAxisCrossings(snapshot, layout, barChart, axisRange), valueAxisUsesPercentDefaults, spaceLeft, spaceTop, spaceWidth, spaceHeight, pointRendered);
+            if (replacesCategoryLabels && threeD.RightAngles && front.Right > front.Left) (tableLeft, tableWidth) = (front.Left, front.Right - front.Left);
             AddAxisTitles(drawing, layout.ShowValueAxis && !barChart ? layout.ValueAxisTitle : barChart && layout.ShowCategoryAxis ? layout.CategoryAxisTitle : null,
                 layout.ShowCategoryAxis && !barChart ? layout.CategoryAxisTitle : barChart && layout.ShowValueAxis ? layout.ValueAxisTitle : null,
                 plotLeft, plotTop, plotBottomY + labelBandBelow, plotWidth, plotHeight, style, layout, verticalAxisTitleLeft);
@@ -801,9 +809,9 @@ public static partial class OfficeChartDrawingRenderer {
         // The table, the legend and a title over the plot.
         OfficeDrawing Finish() {
             if (layout.PlotDetails?.DataTable != null && !IsScatterChart(snapshot.ChartType)) {
-                double tableHeight = CreateDataTable(snapshot, layout, plotWidth).Height;
-                AddDataTable(drawing, snapshot, storedData, plotLeft, plotWidth,
-                    replacesCategoryLabels ? plotBottomY : plotBottomY + labelBandBelow + PlainLabelBand - tableHeight, style, layout);
+                double tableHeight = CreateDataTable(snapshot, layout, tableWidth).Height;
+                AddDataTable(drawing, snapshot, storedData, tableLeft, tableWidth,
+                    replacesCategoryLabels ? plotBottomY + tableOffset : plotBottomY + labelBandBelow + PlainLabelBand - tableHeight, style, layout);
             }
 
             if (hasSecondaryAxisTitle)
