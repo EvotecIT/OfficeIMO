@@ -48,6 +48,11 @@ public sealed partial class PdfDocument {
                 PdfWriter.ApplyDefaultFontEmbedding(_blocks, _options);
                 found = AnalyzeWithScriptFallbacks(cancellationToken);
                 if (found.Count > 0 && AddDefaultFontFallbacks(found)) found = AnalyzeWithScriptFallbacks(cancellationToken);
+                // A space has nothing to draw, so it needs only its width and no other font.
+                if (found.Any(IsBlankSpaceDiagnostic) && LayoutOptions().All(options => options.CanKeepUncoveredSpaces)) {
+                    foreach (PdfCreateOptions options in LayoutOptions()) options.KeepUncoveredSpaces = true;
+                    found = found.Where(diagnostic => !IsBlankSpaceDiagnostic(diagnostic)).ToArray();
+                }
             }
             return found;
         }
@@ -81,7 +86,7 @@ public sealed partial class PdfDocument {
     }
 
     private bool AddDefaultFontFallbacks(IEnumerable<PdfTextEncodingDiagnostic> uncovered) {
-        string[] characters = uncovered.Where(diagnostic => !diagnostic.IsControlCharacter)
+        string[] characters = uncovered.Where(diagnostic => !diagnostic.IsControlCharacter && !IsBlankSpaceDiagnostic(diagnostic))
             .Select(diagnostic => diagnostic.Text).Distinct(StringComparer.Ordinal).ToArray();
         if (characters.Length == 0) return false;
         bool added = false;
@@ -172,6 +177,9 @@ public sealed partial class PdfDocument {
         exception = new PdfTextEncodingPreflightException(diagnostics);
         return true;
     }
+
+    private static bool IsBlankSpaceDiagnostic(PdfTextEncodingDiagnostic diagnostic) =>
+        PdfBlankSpaceFont.IsBlankSpace(diagnostic.Text) && IsSubstitutableTextDiagnostic(diagnostic);
 
     private static bool IsSubstitutableTextDiagnostic(PdfTextEncodingDiagnostic diagnostic) =>
         !diagnostic.IsUnpaintableColorGlyph &&

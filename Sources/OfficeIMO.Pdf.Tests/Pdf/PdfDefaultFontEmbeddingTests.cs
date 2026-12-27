@@ -168,4 +168,18 @@ public class PdfDefaultFontEmbeddingTests {
         document.Paragraph(p => p.AddText("A\U000F1234"));
         Assert.Throws<PdfTextEncodingPreflightException>(() => document.ToBytes());
     }
+
+    [Fact]
+    public void ASpaceTheDefaultFontLacksKeepsItsWidthWithoutAnotherVisibleFont() {
+        if (!HasInstalledDefaultSansFont()) return;
+        var document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = true });
+        document.Paragraph(p => p.AddText("A\u3000B\u2009C"));
+        using var pdf = PdfPigDocument.Open(document.ToBytes());
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal("A\u3000B\u2009C", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.Single(letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).Select(letter => letter.FontName).Distinct());
+
+        document.Paragraph(p => p.AddText("\u3000\U000F1234"));
+        Assert.Throws<PdfTextEncodingPreflightException>(() => document.ToBytes());
+    }
 }

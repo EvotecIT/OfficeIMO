@@ -96,7 +96,7 @@ public sealed partial class PdfCreateOptions {
     /// <returns>True when a font was added.</returns>
     internal bool AddDefaultFontFallbacks(IEnumerable<string> characters) {
         if (!EmbedDefaultFonts || !ResourcePolicy.AllowSystemFontEmbedding || TextFallbacks == PdfTextFallbackFeatures.None ||
-            _embeddedFontFallbacks != null && (_defaultFallbackCharacters == null || HasCallerFallback(_embeddedFontFallbacks.Candidates)) || !IsDefaultEmbeddedFontFamily(DefaultFont)) return false;
+            _embeddedFontFallbacks != null && _defaultFallbackCharacters == null || HasCallerFallbackFont || !IsDefaultEmbeddedFontFamily(DefaultFont)) return false;
         var required = new HashSet<string>(_defaultFallbackCharacters ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
         int known = required.Count;
         required.UnionWith(characters);
