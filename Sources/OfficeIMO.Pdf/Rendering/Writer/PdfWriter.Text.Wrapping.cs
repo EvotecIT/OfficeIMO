@@ -503,6 +503,7 @@ internal static partial class PdfWriter {
         // Marks where the run just wrapped starts and gives its segments its hyphenation, line break rules and stated direction.
         void RetainRunProvenance() {
             if (PdfTextRun.HasLayoutAnchorEdges(currentRunAnchor)) KeepRunAnchorEdges();
+            if (options?.TextPlacement is { WholeAdvances: true } && currentTextRun is { Text.Length: > PdfTextPlacement.RunBlockLength } run) MarkRunBlocks(run.Text);
             bool started = false;
             for (int line = runStartLine; line < lines.Count; line++) {
                 for (int index = line == runStartLine ? runStartSegment : 0; index < lines[line].Count; index++) {
@@ -515,6 +516,26 @@ internal static partial class PdfWriter {
                     segment.Embedding ??= currentRunEmbedding;
                     segment.IsLabel |= currentRunIsLabel;
                     segment.LineBreakRules ??= currentRunBreakRules;
+                }
+            }
+        }
+
+        // Finds the segments in which the next blocks of a long run start, following the run's text from segment to segment.
+        void MarkRunBlocks(string text) {
+            int position = 0, block = PdfTextPlacement.RunBlockLength;
+            for (int line = runStartLine; line < lines.Count; line++) {
+                for (int index = line == runStartLine ? runStartSegment : 0; index < lines[line].Count; index++) {
+                    RichSeg segment = lines[line][index];
+                    if (segment.Text.Length == 0) continue;
+                    while (position < text.Length && char.IsWhiteSpace(text[position])) position++;
+                    // Text that is not painted as it was written has no known place in the run.
+                    if (string.CompareOrdinal(text, position, segment.Text, 0, segment.Text.Length) != 0) return;
+                    int end = position + segment.Text.Length;
+                    if (block < end) {
+                        segment.BlockStart = Math.Max(0, block - position);
+                        while (block < end) block += PdfTextPlacement.RunBlockLength;
+                    }
+                    position = end;
                 }
             }
         }

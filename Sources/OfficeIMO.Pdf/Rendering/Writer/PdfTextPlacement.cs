@@ -12,6 +12,8 @@ namespace OfficeIMO.Pdf;
 /// </param>
 /// <param name="PageWidth">The width of the page the text is painted on, in points.</param>
 internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double WrittenUnit = 0D, double PageWidth = 0D) {
+    /// <summary>A run is painted in blocks of this many characters, and each block starts exactly on the grid.</summary>
+    internal const int RunBlockLength = 256;
     private const double TwipsPerPoint = 20D;
     private const double WrittenStretch = 0.04D * 72D / 25.4D;
 
@@ -21,6 +23,12 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     internal double AdvanceScale => PageWidth > 0D ? 1D + 1D / (PageWidth * TwipsPerPoint) : 1D;
 
     internal double SnapLength(double length) => Math.Max(1D, Math.Round(length / Unit)) * Unit;
+
+    /// <summary>
+    /// Returns the whole steps a glyph of the given width advances. The device scales the width to 1/64 of a step first, so a
+    /// width a hair below one half still rounds up.
+    /// </summary>
+    internal double GetAdvanceSteps(double width) => Math.Floor(Math.Floor(width / Unit * 64D + 0.5D) / 64D + 0.5D);
 
     internal double GetGridLine(double position) => Math.Floor(position / Unit + 0.5D + 1E-6D);
 

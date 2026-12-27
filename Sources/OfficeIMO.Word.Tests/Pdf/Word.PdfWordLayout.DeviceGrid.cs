@@ -81,6 +81,11 @@ public sealed partial class WordPdfWordLayoutTests {
     // The device writes its page 0.04 mm larger than it is.
     private static int Step(double position, double pageExtent) => (int)Math.Round(position / 0.12D / (1D + 0.04D * 72D / 25.4D / pageExtent));
 
+    private static int[] Columns(PdfPigDocument pdf, string letters) {
+        var page = pdf.GetPage(1);
+        return letters.Select(letter => Step(Assert.Single(page.Letters, candidate => candidate.Value == letter.ToString()).StartBaseLine.X, page.Width)).ToArray();
+    }
+
     // A4 is 595.3 by 841.9 points in the document and 4961 by 7016 steps on the device. Rows count from the top of the device's page.
     [Fact]
     public void ThePageIsAsLargeAsTheDevicesPage() {
@@ -90,6 +95,35 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(595.32D, page.Width, 3);
         Assert.Equal(841.92D, page.Height, 3);
         Assert.Equal(46.32D, page.Height - Assert.Single(page.Letters).StartBaseLine.Y, 2);
+    }
+
+    // Text in another font starts where the painted text ends, not where the unrounded layout does.
+    [Fact]
+    public void RunsContinueWhereThePaintedTextEnds() {
+        const string Times = "Times New Roman";
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText("A", 21, Times) + GridText("B", 21, Times, "<w:b/>") + GridText("C", 21, Times) +
+            GridText("D", 21) + GridText("E", 21, Times, "<w:i/>") + GridText("F", 21, Times)), 1440);
+
+        Assert.Equal(new[] { 600, 664, 722, 780, 844, 897 }, Columns(pdf, "ABCDEF"));
+    }
+
+    // The font gives "w" 1479 of 2048 units. The width a PDF lists for it, 722 thousandths, would round to a step less.
+    [Fact]
+    public void GlyphsAdvanceByTheWidthOfTheirFont() {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText("wZ", 28)), 1440);
+
+        Assert.Equal(new[] { 600, 685 }, Columns(pdf, "wZ"));
+    }
+
+    // Word paints a run in blocks of 256 characters, each of which starts on a whole step. The letters before it lag a little behind, which leaves
+    // 21.67 steps between the last of them and the block. The gap is what the reader of the file does not round.
+    [Fact]
+    public void EveryBlockOfALongRunStartsOnAWholeStep() {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText(new string('i', 256) + "A" + new string('i', 40), 17, "Times New Roman")), 1440);
+
+        var letters = pdf.GetPage(1).Letters;
+        int block = letters.ToList().FindIndex(letter => letter.Value == "A");
+        Assert.InRange((letters[block].StartBaseLine.X - letters[block - 1].StartBaseLine.X) / 0.12D, 21.5D, 21.8D);
     }
 
     // A 12 point Arial line is 57 whole steps high in Word for Mac. Half of that, the leading of one and a half lines, counts as 28 steps,

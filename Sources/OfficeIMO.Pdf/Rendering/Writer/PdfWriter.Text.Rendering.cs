@@ -641,6 +641,7 @@ internal static partial class PdfWriter {
                     ApplyRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                 }
                 if (s.StartsRun) content.RestartGlyphGrid();
+                else if (s.BlockStart is { } blockStart) content.RestartGlyphGridAt(blockStart);
                 bool outlined = s.Effects is { Outline: true };
                 if (s.Effects is { Shadow: true } && s.Text.Length > 0)
                     AppendRunShadow(runShadows ??= new StringBuilder(), s, textCommand, fontRes, runFontSize, syntheticOblique, syntheticBold, textRise, lineXOrigin + xCursor, lineY);

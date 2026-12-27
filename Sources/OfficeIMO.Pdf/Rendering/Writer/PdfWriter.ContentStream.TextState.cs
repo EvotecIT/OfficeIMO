@@ -29,6 +29,7 @@ internal sealed partial class ContentStreamBuilder {
         // where the current measure starts on the grid and in the layout, and the font size in force.
         internal double _penOffset, _gridPosition, _gridDrift, _gridStart, _gridStartLayout, _paintedFontSize;
         internal bool _onGrid, _gridAfterSpace, _gridRestart;
+        internal int _gridBlockStart = int.MaxValue;
         internal PdfTextPlacement? _gridPlacement;
         internal bool _lastNumberPrecise;
         // Made on first use: most builders write an operator or two and never encode glyph codes.
@@ -53,7 +54,7 @@ internal sealed partial class ContentStreamBuilder {
             _showStart = -1; _showEnd = -1; _showElements = 0; _lastNumberStart = 0;
             _showArray = false; _showEndsWithNumber = false;
             _showFontSize = 0; _lastNumber = 0;
-            _penOffset = 0; _gridPosition = 0; _gridDrift = 0; _gridStart = 0; _gridStartLayout = 0; _paintedFontSize = 0; _onGrid = false; _gridAfterSpace = false; _gridRestart = false; _gridPlacement = null;
+            _penOffset = 0; _gridPosition = 0; _gridDrift = 0; _gridStart = 0; _gridStartLayout = 0; _paintedFontSize = 0; _onGrid = false; _gridAfterSpace = false; _gridRestart = false; _gridBlockStart = int.MaxValue; _gridPlacement = null;
             _lastNumberPrecise = false;
             _syntheticBold = false; _syntheticWeightScope = false; _outlined = false;
             _textObjectStart = 0;
