@@ -126,6 +126,7 @@ public static partial class ExcelOdsConverterExtensions {
         }
         var series = new List<OfficeSeries>(chart.Series.Count);
         double[]? sharedX = null;
+        bool hasSharedX = false;
         for (int seriesIndex = 0; seriesIndex < chart.Series.Count; seriesIndex++) {
             OdsChartSeries sourceSeries = chart.Series[seriesIndex];
             string expectedSeriesClass = chart.ChartClass == "chart:ring" ? "chart:circle" : chart.ChartClass;
@@ -146,13 +147,16 @@ public static partial class ExcelOdsConverterExtensions {
                 && type is not (OfficeChartType.Line or OfficeChartType.Scatter);
             var target = new OfficeSeries(name, numbers) { PointStyles = keepsPoints ? sourceSeries.PointStyles : null };
             if (type == OfficeChartType.Scatter) {
-                // Series after the first use its X values unless they name their own.
+                // Series without X values of their own use the first ones that the chart names.
+                double[]? x = sharedX;
                 if (sourceSeries.DomainAddress != null) {
                     if (!TryReadCells(sourceSeries.DomainAddress, out OdsCellValue[] domain, ref sourceLimitExceeded)) return false;
                     // Text cannot be placed on an axis of numbers, so the points are counted instead.
-                    sharedX = TryReadNumbers(domain, out double[] xValues) ? xValues : null;
+                    x = TryReadNumbers(domain, out double[] xValues) ? xValues : null;
+                    if (!hasSharedX) sharedX = x;
+                    hasSharedX = true;
                 }
-                double[] x = sharedX ?? Enumerable.Range(1, numbers.Length).Select(static number => (double)number).ToArray();
+                x ??= Enumerable.Range(1, numbers.Length).Select(static number => (double)number).ToArray();
                 if (x.Length != numbers.Length) return false;
                 target = target with { XValues = x };
             }

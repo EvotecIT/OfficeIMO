@@ -439,7 +439,7 @@ public static partial class ExcelOdsConverterExtensions {
 
         long expandedCells = 0;
         int cells = 0, formulas = 0, formulaTranslationFailures = 0, styles = 0, hyperlinks = 0, externalHyperlinks = 0, comments = 0, sourceComments = 0, combinedComments = 0, metadataTranscriptComments = 0, merges = 0, rowLayouts = 0, columnLayouts = 0;
-        int invalidValues = 0, roundedValues = 0, normalizedDateTimeOffsets = 0, validations = 0, convertedValidations = 0, unsupportedValidationAssignments = 0, sortedValidationLists = 0, unsupportedHyperlinks = 0, unsupportedMeasurements = 0, unsupportedDataStyleFormats = 0, skippedStyles = 0, renamedSheets = 0, worksheetCount = 0;
+        int invalidValues = 0, approximatedValues = 0, normalizedDateTimeOffsets = 0, validations = 0, convertedValidations = 0, unsupportedValidationAssignments = 0, sortedValidationLists = 0, unsupportedHyperlinks = 0, unsupportedMeasurements = 0, unsupportedDataStyleFormats = 0, skippedStyles = 0, renamedSheets = 0, worksheetCount = 0;
         int approximatedFontFamilyLists = 0, unsupportedFontFamilies = 0;
         int approximatedTextDecorations = 0, unsupportedCapitalization = 0, unsupportedCellLayout = 0;
         int unsupportedInheritedBlankStyles = 0, unmaterializedBlankTailRows = 0, paintedBlankTailRows = 0;
@@ -593,7 +593,8 @@ public static partial class ExcelOdsConverterExtensions {
             if (unusedRows != null && (unusedRows.Hidden || !RunsToSheetEnd(unusedRows) || !unusedRows.Height.HasValue ||
                     !TryGetPoints(unusedRows.Height, out double unusedHeight) || unusedHeight <= 0D ||
                     !unusedRows.CellRuns.All(IsBlankCellRun) || rowRuns.Any(static run => !run.Height.HasValue))) unusedRows = null;
-            if (unusedRows != null) sheet.DefaultRowHeight(unusedRows.Height!.Value);
+            // No row in Excel is higher than 409 points.
+            if (unusedRows != null) sheet.DefaultRowHeight(OfficeLength.Points(Math.Min(409D, unusedRows.Height!.Value.ToPoints())));
             foreach (OdsRowRun rowRun in rowRuns) {
                 IReadOnlyList<OdsCellRun> cellRuns = rowRun.CellRuns;
                 bool hiddenRowRun = rowRun.Hidden;
@@ -735,7 +736,7 @@ public static partial class ExcelOdsConverterExtensions {
                             ExcelCell converted = sheet.Cell(excelRow, excelColumn);
                             ExcelValueProjectionStatus valueStatus = SetExcelValue(converted, cellRun);
                             if (valueStatus == ExcelValueProjectionStatus.Invalid) invalidValues++;
-                            else if (valueStatus == ExcelValueProjectionStatus.Rounded) roundedValues++;
+                            else if (valueStatus == ExcelValueProjectionStatus.Approximated) approximatedValues++;
                             else if (valueStatus == ExcelValueProjectionStatus.TimeZoneNormalized) normalizedDateTimeOffsets++;
                             if (!string.IsNullOrWhiteSpace(cellRun.Formula)) {
                                 var translation = SpreadsheetAddressConverter.OpenFormulaToExcel(cellRun.Formula!);
@@ -978,8 +979,8 @@ public static partial class ExcelOdsConverterExtensions {
         AddUnsupported(report, "validation-display-lists", sortedValidationLists,
             "Excel preserves the authored validation-list order but cannot request ODF's ascending display order.");
         AddUnsupported(report, "invalid-values", invalidValues, "Invalid typed lexemes were transferred as display text.");
-        if (roundedValues > 0) report.Add("cell-value-precision", OdfConversionMappingStatus.Approximated, roundedValues,
-            "Whole numbers with more digits than Excel can hold were rounded.");
+        if (approximatedValues > 0) report.Add("approximated-values", OdfConversionMappingStatus.Approximated, approximatedValues,
+            "Whole numbers with more digits than Excel can hold were rounded, and numbered errors that Excel does not have became #VALUE!.");
         AddUnsupported(report, "date-time-offsets", normalizedDateTimeOffsets,
             "Offset-bearing ODF date/time values were normalized to their UTC instant before Excel serial storage; Excel cannot retain the authored offset.");
         AddUnsupported(report, "relative-measurements", unsupportedMeasurements,

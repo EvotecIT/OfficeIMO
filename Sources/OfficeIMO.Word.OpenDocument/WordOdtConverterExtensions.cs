@@ -450,7 +450,7 @@ public static partial class WordOdtConverterExtensions {
         }
 
         if (allowNotes) foreach (XElement comment in comments) CopyOdtComment(comment, target, context);
-        SizeParagraphWithoutText(source, target);
+        SizeParagraphWithoutText(source, target, context);
         if (hiddenContent) HideEmptyParagraphMark(target, hidden);
         target.PageBreakBefore = source.PageBreakBefore;
         context.UnsupportedMeasurements += ApplyOdtParagraphFormatting(source, target, context);
@@ -657,7 +657,7 @@ public static partial class WordOdtConverterExtensions {
         OfficeXmlNode borders = default;
         foreach (string side in new[] { "top", "left", "bottom", "right" }) {
             (OfficeBorderSide? line, double padding) = source.ReadBorder(side);
-            double inset = padding + (line?.Width.ToPoints() ?? 0D);
+            double inset = BorderInset(source, side);
             if (inset <= 0D) continue;
             WordMargins margins = target.PageSetup.Margins;
             if (side == "top") margins.Top = Twips(top += inset);

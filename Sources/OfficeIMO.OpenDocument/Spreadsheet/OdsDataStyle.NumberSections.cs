@@ -119,6 +119,12 @@ public sealed partial class OdsDataStyle {
             || !TryReadNonNegativeInteger(component, "decimal-places", 0, out int decimals)
             || integers > MaxExcelNumberFormatCodeLength || decimals > MaxExcelNumberFormatCodeLength) return false;
         bool grouping = OdfBoolean.ReadCompatible((string?)component.Attribute(OdfNamespaces.Number + "grouping"), fallback: false);
+        XAttribute? minimum = component.Attribute(OdfNamespaces.Number + "min-decimal-places")
+            ?? component.Attribute(OdfNamespaces.LoExt + "min-decimal-places");
+        int required = decimals;
+        if (minimum != null && !int.TryParse(minimum.Value, NumberStyles.None, CultureInfo.InvariantCulture, out required)) return false;
+        required = Math.Min(required, decimals);
+        string decimalPart = decimals == 0 ? string.Empty : "." + new string('0', required) + new string('#', decimals - required);
         string integerPart = (integers == 0 ? (grouping ? "#,###" : "#") : (grouping ? "#,##" : string.Empty)) + new string('0', integers);
         if (component.Name == OdfNamespaces.Number + "number") {
             if (!OnlyHas("min-integer-digits", "decimal-places", "min-decimal-places", "grouping")) return false;
@@ -128,13 +134,7 @@ public sealed partial class OdsDataStyle {
                 number = "General";
                 return true;
             }
-            XAttribute? minimum = component.Attribute(OdfNamespaces.Number + "min-decimal-places")
-                ?? component.Attribute(OdfNamespaces.LoExt + "min-decimal-places");
-            int required = decimals;
-            if (minimum != null && !int.TryParse(minimum.Value, NumberStyles.None, CultureInfo.InvariantCulture, out required)) return false;
-            required = Math.Min(required, decimals);
-            number = integerPart + (decimals == 0 ? string.Empty
-                : "." + new string('0', required) + new string('#', decimals - required));
+            number = integerPart + decimalPart;
         } else if (component.Name == OdfNamespaces.Number + "scientific-number") {
             if (!OnlyHas("min-integer-digits", "decimal-places", "min-decimal-places", "grouping", "min-exponent-digits", "forced-exponent-sign", "exponent-interval")
                 || component.Attribute(OdfNamespaces.Number + "min-exponent-digits") == null
@@ -142,7 +142,7 @@ public sealed partial class OdsDataStyle {
                 || !TryReadNonNegativeInteger(component, "exponent-interval", Math.Max(1, integers), out int interval)
                 || interval != Math.Max(1, integers)) return false;
             bool sign = OdfBoolean.ReadCompatible((string?)component.Attribute(OdfNamespaces.Number + "forced-exponent-sign"), fallback: true);
-            number = integerPart + (decimals == 0 ? string.Empty : "." + new string('0', decimals)) + (sign ? "E+" : "E-") + new string('0', Math.Max(1, exponents));
+            number = integerPart + decimalPart + (sign ? "E+" : "E-") + new string('0', Math.Max(1, exponents));
         } else if (component.Name == OdfNamespaces.Number + "fraction") {
             if (!OnlyHas("min-integer-digits", "grouping", "min-numerator-digits", "min-denominator-digits", "denominator-value", "max-denominator-value")
                 || component.Attribute(OdfNamespaces.Number + "min-numerator-digits") == null

@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel.OpenDocument;
 public static partial class ExcelOdsConverterExtensions {
     private enum ExcelValueProjectionStatus {
         Exact,
-        Rounded,
+        Approximated,
         Invalid,
         TimeZoneNormalized
     }
@@ -36,7 +36,7 @@ public static partial class ExcelOdsConverterExtensions {
                 : !string.IsNullOrWhiteSpace(source.Formula);
             if (canBeError && TryGetExcelError(value, out string error)) {
                 target.SetError(error);
-                return ExcelValueProjectionStatus.Exact;
+                return error == value.DisplayText ? ExcelValueProjectionStatus.Exact : ExcelValueProjectionStatus.Approximated;
             }
             switch (value.Kind) {
                 case OdsCellValueKind.Empty: return ExcelValueProjectionStatus.Exact;
@@ -45,11 +45,12 @@ public static partial class ExcelOdsConverterExtensions {
                 case OdsCellValueKind.Percentage:
                 case OdsCellValueKind.Currency:
                     double number = value.AsDouble();
+                    if (double.IsNaN(number) || double.IsInfinity(number)) throw new OverflowException();
                     target.Value(number);
                     // Excel calculates with doubles, as the applications that write ODS do. Longer whole numbers lose digits.
                     return Math.Abs(number) >= 9007199254740992D && Math.Abs(number) < 1E28D && value.AsDecimal() is var exact &&
                         (decimal.TryParse(number.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out decimal kept) && kept != exact)
-                        ? ExcelValueProjectionStatus.Rounded : ExcelValueProjectionStatus.Exact;
+                        ? ExcelValueProjectionStatus.Approximated : ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Boolean: target.Value(value.AsBoolean()); return ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Date:
                     DateTimeOffset dateTime = value.AsDateTimeOffset();

@@ -39,16 +39,21 @@ public static partial class WordOdtConverterExtensions {
     }
 
     /// <summary>The height of a line without text follows the font of the paragraph mark in Word.</summary>
-    private static void SizeParagraphWithoutText(OdtParagraph source, WordParagraph target) {
+    private static void SizeParagraphWithoutText(OdtParagraph source, WordParagraph target, OdtImportContext context) {
         OfficeXmlNode paragraph = target.Node();
         if (paragraph.Elements(WordXml.W, "r").Any(run => run.WChild("t").Exists)) return;
         int approximated = 0, unsupported = 0;
         string? font = SelectOdfFontFamily(source.FontFamily, ref approximated, ref unsupported);
         double size = source.FontSizeValue is { } value && value.TryToPoints(out double points) && points is >= 0.5D and <= 1638D ? points : 0D;
-        // The defaults of the file are the defaults of the Word document already.
+        // The defaults of the file are the defaults of the Word document already, unless the named style says something else.
         OdfStyle? defaults = source.Document.Styles.FindDefault(OdfStyleFamily.Paragraph);
-        if (font != null && font == SelectOdfFontFamily(defaults?.FontFamily, ref approximated, ref unsupported)) font = null;
-        if (size > 0D && defaults?.FontSize is { } usual && Math.Abs(usual.ToPoints() - size) < 0.01D) size = 0D;
+        List<OdfStyle> named = context.Styles.NamedStyleOf(source) is { } style ? source.Document.Styles.Resolve(style).ToList() : new List<OdfStyle>();
+        string? namedFont = named.Select(static item => item.FontFamily).FirstOrDefault(static family => family != null);
+        OdfLength? namedSize = named.Select(static item => item.FontSizeValue).FirstOrDefault(static length => length != null);
+        if (font != null && font == SelectOdfFontFamily(defaults?.FontFamily, ref approximated, ref unsupported) &&
+            (namedFont == null || font == SelectOdfFontFamily(namedFont, ref approximated, ref unsupported))) font = null;
+        if (size > 0D && defaults?.FontSize is { } usual && Math.Abs(usual.ToPoints() - size) < 0.01D &&
+            (namedSize == null || namedSize.Value.TryToPoints(out double namedPoints) && Math.Abs(namedPoints - size) < 0.01D)) size = 0D;
         if (font == null && size == 0D) return;
         OfficeXmlNode mark = paragraph.GetOrPrependChild(WordXml.W, "pPr").GetOrAddChild(WordXml.W, "rPr", WPPrView.Order);
         if (font != null) {

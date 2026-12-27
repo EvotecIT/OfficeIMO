@@ -140,10 +140,14 @@ public class OpenDocumentPackageKernelTests {
         Assert.Equal(loaded.ToBytes(), OdtDocument.Load(new MemoryStream(loaded.ToBytes())).ToBytes());
         loaded.AddParagraph("Added");
         Assert.True(OdtDocument.Load(new MemoryStream(loaded.ToBytes())).Validate().IsValid);
+        loaded.Save(new MemoryStream());
+        loaded.AddParagraph("Added after saving");
         using (var saved = new ZipArchive(new MemoryStream(loaded.ToBytes()), ZipArchiveMode.Read))
             foreach (ZipArchiveEntry entry in saved.Entries) {
                 using var reader = new StreamReader(entry.Open());
-                Assert.DoesNotContain("openoffice.org/2001", reader.ReadToEnd());
+                string xml = reader.ReadToEnd();
+                Assert.DoesNotContain("openoffice.org/2001", xml);
+                if (entry.FullName is "content.xml" or "styles.xml") Assert.DoesNotContain("1999/XSL/Format", xml);
             }
         byte[] escaping = Rename(document.ToBytes(), name => name == "meta.xml" ? "..\\meta.xml" : name, xml => xml);
         Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.Load(new MemoryStream(escaping)));

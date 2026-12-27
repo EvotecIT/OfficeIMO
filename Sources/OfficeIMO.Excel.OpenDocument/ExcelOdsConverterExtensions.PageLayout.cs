@@ -75,6 +75,9 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     /// <summary>Moves the rows and columns that repeat on each page, and the page breaks a person set.</summary>
+    // Excel keeps this many manual breaks of a sheet.
+    private const int MaximumPageBreaks = 1026;
+
     private static void ApplyOdsPageFlow(OdsDocument source, OdsSheet odsSheet, ExcelSheet sheet, OdsExcelExportOptions options,
         ref int printTitles, ref int pageBreaks) {
         (int First, int Last)? titleRows = ReadHeaderExtent(odsSheet.Element, "row", options.MaxRows, out List<int> rowBreaks);
@@ -105,20 +108,26 @@ public static partial class ExcelOdsConverterExtensions {
                     else if (name == "table-" + axis) {
                         long next = SaturatingAdd(position, OdsRepeatModel.Read(child, OdfNamespaces.Table + ("number-" + axis + "s-repeated")));
                         if (inHeader) titles = (titles?.First ?? (int)position + 1, (int)Math.Min(next, maximum));
-                        // Excel stores a break with the row or column before it. A repeated row that asks for one is padding.
-                        if (position > 0 && next == position + 1 && StartsPage((string?)child.Attribute(OdfNamespaces.Table + "style-name")))
-                            found.Add((int)position);
+                        // Excel stores a break with the row or column before it. Repeated ones without content are padding.
+                        if ((next == position + 1 || HasContent(child)) && StartsPage((string?)child.Attribute(OdfNamespaces.Table + "style-name"))) {
+                            for (long start = Math.Max(1, position); start < Math.Min(next, maximum) && (start == position || found.Count < MaximumPageBreaks); start++)
+                                found.Add((int)start);
+                        }
                         position = next;
                     }
                 }
             }
 
+            static bool HasContent(XElement row) => row.Elements(OdfNamespaces.Table + "table-cell").Any(static cell =>
+                cell.HasElements || cell.Attribute(OdfNamespaces.Office + "value-type") != null || cell.Attribute(OdfNamespaces.Table + "formula") != null);
+
             bool StartsPage(string? styleName) {
                 if (styleName == null) return false;
                 if (!breakStyles.TryGetValue(styleName, out bool starts)) {
                     OdfStyle? style = source.Styles.FindInPart(axis == "row" ? OdfStyleFamily.TableRow : OdfStyleFamily.TableColumn, styleName, "content.xml");
-                    starts = (string?)style?.Element.Element(OdfNamespaces.Style + ("table-" + axis + "-properties"))?
-                        .Attribute(OdfNamespaces.Fo + "break-before") == "page";
+                    starts = style != null && source.Styles.Resolve(style)
+                        .Select(item => (string?)item.Element.Element(OdfNamespaces.Style + ("table-" + axis + "-properties"))?.Attribute(OdfNamespaces.Fo + "break-before"))
+                        .FirstOrDefault(static value => value != null) == "page";
                     breakStyles.Add(styleName, starts);
                 }
                 return starts;

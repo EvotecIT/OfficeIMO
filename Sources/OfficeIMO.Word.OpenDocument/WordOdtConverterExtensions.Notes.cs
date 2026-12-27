@@ -430,7 +430,7 @@ public static partial class WordOdtConverterExtensions {
             if (classes.Contains("footnote")) notes.UnsupportedOdtNoteConfigurations += document.Descendants(style + "footnote-sep").Count(separator =>
                 !Is(separator, style + "line-style", "solid") || !Is(separator, style + "adjustment", "left") ||
                 !Is(separator, style + "rel-width", "25%", "33%") || !Is(separator, style + "color", "#000000") ||
-                !IsAtMost(separator, style + "width", 0.55D) || !IsAtMost(separator, style + "distance-before-sep", 3D) || !IsAtMost(separator, style + "distance-after-sep", 3D));
+                !IsAbout(separator, style + "width", 0.5D) || !IsAbout(separator, style + "distance-before-sep", 2.85D) || !IsAbout(separator, style + "distance-after-sep", 2.85D));
         }
     }
 
@@ -447,8 +447,8 @@ public static partial class WordOdtConverterExtensions {
             Is(settings, text + "master-page-name", "Footnote", "Endnote");
     }
 
-    private static bool IsAtMost(System.Xml.Linq.XElement element, System.Xml.Linq.XName attribute, double points) =>
-        (string?)element.Attribute(attribute) is not { } value || OfficeLength.TryParse(value, out OfficeLength length) && length.ToPoints() <= points;
+    private static bool IsAbout(System.Xml.Linq.XElement element, System.Xml.Linq.XName attribute, double points) =>
+        (string?)element.Attribute(attribute) is not { } value || OfficeLength.TryParse(value, out OfficeLength length) && Math.Abs(length.ToPoints() - points) <= 0.1D;
 
     private static bool Is(System.Xml.Linq.XElement element, System.Xml.Linq.XName attribute, params string[] usual) =>
         (string?)element.Attribute(attribute) is not { } value || usual.Contains(value);

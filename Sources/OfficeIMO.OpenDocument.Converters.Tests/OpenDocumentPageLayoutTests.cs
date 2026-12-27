@@ -114,6 +114,92 @@ public sealed class OpenDocumentPageLayoutTests {
         Assert.Equal("Value Added", Flat(Export(workbook.ToPdf()).ExtractText()));
     }
 
+    [Fact]
+    public void RowBreaksOfParentStylesAndRepeatedRowsStartPages() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        for (int row = 0; row < 3; row++) sheet.Cell(row, 0).Text("Row");
+        OdfStyle parent = source.Styles.CreateNamed("NewPage", OdfStyleFamily.TableRow);
+        parent.Element.Add(new XElement(OdfNamespaces.Style + "table-row-properties", new XAttribute(OdfNamespaces.Fo + "break-before", "page")));
+        OdfStyle child = source.Styles.CreateAutomatic(OdfStyleFamily.TableRow);
+        child.ParentStyleName = parent.Name;
+        XElement[] rows = source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-row").ToArray();
+        XElement last = rows[rows.Length - 1];
+        foreach (XElement row in rows.Skip(1)) if (row != last) row.Remove();
+        last.SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", "2");
+        last.SetAttributeValue(OdfNamespaces.Table + "style-name", child.Name);
+        source.Package.MarkXmlDirty("content.xml");
+
+        Assert.Equal(new[] { "Row", "Row", "Row" }, Export(source.ToPdf(null, out _)).Pages.Select(page => Flat(page.ExtractText())));
+    }
+
+    [Fact]
+    public void ValuesThatExcelCannotHoldAreReportedAndHighUnusedRowsConvert() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        sheet.Cell(0, 0).Number(1);
+        sheet.Cell(1, 0).Text("x");
+        Fill(source, "content.xml", "automatic-styles", """<style:style style:name="High" style:family="table-row"><style:table-row-properties style:row-height="500pt"/></style:style>""");
+        XElement table = source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table").Single();
+        XElement[] cells = table.Descendants(OdfNamespaces.Table + "table-cell").ToArray();
+        cells[0].SetAttributeValue(OdfNamespaces.Office + "value", "1e400");
+        cells[1].ReplaceWith(new XElement(OdfNamespaces.Table + "table-cell", new XAttribute(OdfNamespaces.Office + "value-type", "string"),
+            new XAttribute(OdfNamespaces.Office + "string-value", string.Empty), new XElement(OdfNamespaces.Text + "p", "Err:522")));
+        table.Add(new XElement(OdfNamespaces.Table + "table-row", new XAttribute(OdfNamespaces.Table + "number-rows-repeated", "1048574"),
+            new XElement(OdfNamespaces.Table + "table-cell", new XAttribute(OdfNamespaces.Table + "number-columns-repeated", "16384"))));
+        foreach (XElement row in table.Elements(OdfNamespaces.Table + "table-row")) row.SetAttributeValue(OdfNamespaces.Table + "style-name", "High");
+        source.Package.MarkXmlDirty("content.xml");
+
+        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
+        using ExcelDocument workbook = result.Value;
+
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "invalid-values" && mapping.Count == 1);
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "approximated-values" && mapping.Count == 1);
+    }
+
+    [Fact]
+    public void ReplacementTextKeepsBlankCellsAtTheEndOfASheet() {
+        using ExcelDocument workbook = ExcelDocument.Create();
+        ExcelSheet sheet = workbook.AddSheet("Data");
+        sheet.CellValue(1, 1, "Value");
+        sheet.CellBold(3, 1, true);
+
+        Assert.Equal("Value", Flat(Export(workbook.ToPdf()).ExtractText()));
+        Assert.Equal("Value - -", Flat(Export(workbook.ToPdf(new ExcelPdfExportOptions { EmptyCellText = "-" })).ExtractText()));
+    }
+
+    [Fact]
+    public void AnEmptyLineKeepsItsOwnSizeOverItsNamedStyle() {
+        OdtDocument source = Text("""<style:style style:name="Small" style:family="paragraph" style:parent-style-name="Big"><style:text-properties fo:font-size="12pt"/></style:style>""",
+            """<text:p text:style-name="Small"/><text:p>Text</text:p>""");
+        source.Styles.CreateNamed("Big", OdfStyleFamily.Paragraph).FontSizeValue = OdfLength.Points(24);
+        Fill(source, "styles.xml", "automatic-styles", string.Empty);
+        XElement styles = source.GetXml("styles.xml").Root!.Element(OdfNamespaces.Office + "styles")!;
+        styles.Elements(OdfNamespaces.Style + "default-style").Remove();
+        styles.AddFirst(new XElement(OdfNamespaces.Style + "default-style", new XAttribute(OdfNamespaces.Style + "family", "paragraph"),
+            new XElement(OdfNamespaces.Style + "text-properties", new XAttribute(OdfNamespaces.Fo + "font-size", "12pt"))));
+
+        using WordDocument word = source.ConvertToWordWithEvidence().Value;
+
+        Assert.Contains("<w:sz w:val=\"24\"", PartText(word.ToBytes(), "word/document.xml"));
+    }
+
+    [Fact]
+    public void ATableStaysInsideThePageBorder() {
+        OdtDocument source = Text("""<style:style style:name="Ta" style:family="table"><style:table-properties style:width="16cm" table:align="margins"/></style:style>""",
+            """<table:table table:style-name="Ta"><table:table-column/><table:table-row><table:table-cell><text:p>Cell</text:p></table:table-cell></table:table-row></table:table>""");
+        Fill(source, "styles.xml", "automatic-styles", """
+            <style:page-layout style:name="Framed"><style:page-layout-properties fo:page-width="20cm" fo:page-height="20cm" fo:margin="2cm" fo:border="1pt solid #000000" fo:padding="1cm"/></style:page-layout>
+            """);
+        Fill(source, "styles.xml", "master-styles", """<style:master-page style:name="Standard" style:page-layout-name="Framed"/>""");
+
+        using WordDocument word = source.ConvertToWordWithEvidence().Value;
+
+        string xml = PartText(word.ToBytes(), "word/document.xml");
+        double width = XElement.Parse(xml).Descendants().Where(element => element.Name.LocalName == "gridCol").Sum(column => (double)column.Attributes().Single());
+        Assert.InRange(width, 1D, (14D / 2.54D * 72D - 2D) * 20D + 1D);
+    }
+
     [Theory]
     [InlineData("2.5cm", 70.87)]
     [InlineData("0.75in", 54)]
@@ -152,6 +238,12 @@ public sealed class OpenDocumentPageLayoutTests {
         if (element != "automatic-styles") target.RemoveNodes();
         target.Add(parsed.Elements());
         document.Package.MarkXmlDirty(part);
+    }
+
+    private static string PartText(byte[] package, string part) {
+        using var archive = new System.IO.Compression.ZipArchive(new MemoryStream(package));
+        using var reader = new StreamReader(archive.GetEntry(part)!.Open());
+        return reader.ReadToEnd();
     }
 
     private static PdfDocument Export(PdfDocument pdf) =>

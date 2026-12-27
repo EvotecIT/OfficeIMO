@@ -354,6 +354,31 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
             mapping.Count == 1);
     }
 
+    [Fact]
+    public void OdsScatterSeriesWithoutXValuesUseTheFirstOnesOfTheChart() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        for (int row = 0; row < 3; row++)
+            for (int column = 0; column < 5; column++) sheet.Cell(row, column).Number(column * 10 + row);
+        sheet.AddChart(OfficeChartType.Line, "Data.$A$1:.$A$3", new[] { "C", "D", "E" }.Select(column =>
+            new OdsChartSeries("Data.$" + column + "$1:.$" + column + "$3")).ToArray(), 6L, 1L, OdfTestGeometry.Cm(0, 0, 10, 7), "Points");
+        XDocument chart = XDocument.Parse(Encoding.UTF8.GetString(source.GetPackageEntryBytes("Object 1/content.xml")));
+        chart.Descendants(OdfNamespaces.Chart + "chart").Single().SetAttributeValue(OdfNamespaces.Chart + "class", "chart:scatter");
+        XElement[] series = chart.Descendants(OdfNamespaces.Chart + "series").ToArray();
+        for (int index = 0; index < 3; index++) {
+            series[index].Attribute(OdfNamespaces.Chart + "class")?.Remove();
+            string column = index == 0 ? "A" : "B";
+            if (index < 2) series[index].AddFirst(new XElement(OdfNamespaces.Chart + "domain",
+                new XAttribute(OdfNamespaces.Table + "cell-range-address", "Data.$" + column + "$1:.$" + column + "$3")));
+        }
+        source.Package.AddOrReplaceEntry("Object 1/content.xml", Encoding.UTF8.GetBytes(chart.ToString(SaveOptions.DisableFormatting)), "text/xml");
+
+        using ExcelDocument converted = source.ConvertToExcelWithEvidence().Value;
+
+        Assert.True(Assert.Single(converted["Data"].Charts).TryGetSnapshot(out ExcelChartInfo snapshot));
+        Assert.Equal(new[] { 0D, 10D, 0D }, snapshot.Data.Series.Select(item => item.XValues![0]));
+    }
+
     private static OdsDocument CreateStyledOdsChart(OfficeChartType type) {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");

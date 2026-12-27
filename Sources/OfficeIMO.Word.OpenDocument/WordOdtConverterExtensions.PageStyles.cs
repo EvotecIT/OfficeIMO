@@ -127,7 +127,13 @@ public static partial class WordOdtConverterExtensions {
     }
 
     private static double TextWidthOf(OdtPageLayout layout) =>
-        Math.Max(72D, (layout.Width - layout.MarginLeft - layout.MarginRight).ToPoints());
+        Math.Max(72D, (layout.Width - layout.MarginLeft - layout.MarginRight).ToPoints() - BorderInset(layout, "left") - BorderInset(layout, "right"));
+
+    /// <summary>The space that a page border and its padding take from the text.</summary>
+    private static double BorderInset(OdtPageLayout layout, string side) {
+        (OfficeBorderSide? line, double padding) = layout.ReadBorder(side);
+        return padding + (line?.Width.ToPoints() ?? 0D);
+    }
 
     private static bool HaveSamePaper(OdtPageLayout first, OdtPageLayout second) {
         double[] one = Measure(first), other = Measure(second);

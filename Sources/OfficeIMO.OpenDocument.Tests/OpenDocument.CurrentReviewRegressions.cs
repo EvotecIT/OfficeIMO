@@ -674,6 +674,17 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
     }
 
     [Fact]
+    public void OptionalDecimalPlacesOfAScientificNumberStayOptional() {
+        OdsDocument document = OdsDocument.Create();
+        OdsDataStyle style = document.AddNumberStyle("Scientific", 0);
+        style.Element.ReplaceNodes(new XElement(OdfNamespaces.Number + "scientific-number",
+            new XAttribute(OdfNamespaces.Number + "min-integer-digits", "1"), new XAttribute(OdfNamespaces.Number + "decimal-places", "3"),
+            new XAttribute(OdfNamespaces.Number + "min-decimal-places", "1"), new XAttribute(OdfNamespaces.Number + "min-exponent-digits", "2")));
+
+        Assert.Equal("0.0##E+00", style.ToExcelNumberFormatCode());
+    }
+
+    [Fact]
     public void TransparentTextBackgroundStopsParentStyleInheritance() {
         OdtDocument document = OdtDocument.Create();
         OdfStyle parent = document.Styles.CreateNamed("ParentText", OdfStyleFamily.Text);

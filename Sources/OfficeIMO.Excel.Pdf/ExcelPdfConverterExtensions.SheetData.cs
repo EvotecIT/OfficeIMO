@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel.Pdf {
                 : Array.Empty<string>();
             if (areas.Count == 0) {
                 string used = NormalizeA1Range(sheet.GetUsedRangeA1());
-                if (workbookSheet != null && !IsBoundedWorksheetRead(options)) used = workbookSheet.TrimBlankEnd(used, options.CancellationToken);
+                if (workbookSheet != null && string.IsNullOrEmpty(options.EmptyCellText) && !IsBoundedWorksheetRead(options)) used = workbookSheet.TrimBlankEnd(used, options.CancellationToken);
                 return new[] { ExtendUsedRangeToMergedCells(used, workbookSheet, options) };
             }
 

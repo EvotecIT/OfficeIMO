@@ -668,6 +668,7 @@ public sealed class WordOdtNotesConversionTests {
 
     [Theory]
     [InlineData("width", "0.02in")]
+    [InlineData("width", "0pt")]
     [InlineData("distance-before-sep", "3cm")]
     public void OdtFootnoteSeparatorConfigurationIsExplicitLoss(string setting, string value) {
         OdtDocument source = OdtDocument.Create();
