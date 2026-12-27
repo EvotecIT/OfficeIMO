@@ -213,7 +213,7 @@ public sealed class MsgSerializationRegressionTests {
         object value = type == MapiPropertyType.String8 ? "a\ud83d" : new object[] { "\u0142\u00f3d\u017a", "a\ud83d" };
         source.AddMapiProperty(new MapiProperty(0x66AB, type, value));
 
-        var exception = Assert.Throws<InvalidDataException>(() => new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg));
+        var exception = Assert.Throws<OfficeConversionException>(() => new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg));
 
         Assert.Contains("EMAIL_MSG_PROPERTY_WRITE_INVALID: Property " + tag, exception.Message, StringComparison.Ordinal);
     }
