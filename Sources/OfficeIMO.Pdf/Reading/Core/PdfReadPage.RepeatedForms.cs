@@ -14,7 +14,11 @@ public sealed partial class PdfReadPage {
         Effects = 8,
         /// <summary>A transparency group, which is drawn as an object of its own even when it paints nothing.</summary>
         Group = 16,
-        All = Text | Images | Paint | Effects | Group
+        /// <summary>Shadings and paint selected by a pattern, whose geometry belongs to the place it is drawn at.</summary>
+        Patterns = 32,
+        /// <summary>Other forms.</summary>
+        Forms = 64,
+        All = Text | Images | Paint | Effects | Group | Patterns | Forms
     }
 
     /// <summary>
@@ -68,8 +72,14 @@ public sealed partial class PdfReadPage {
                     case "BI":
                         contents |= FormContents.Images;
                         break;
-                    case "f": case "F": case "f*": case "B": case "B*": case "b": case "b*": case "S": case "s": case "sh":
+                    case "f": case "F": case "f*": case "B": case "B*": case "b": case "b*": case "S": case "s":
                         contents |= FormContents.Paint;
+                        break;
+                    case "sh":
+                        contents |= FormContents.Paint | FormContents.Patterns;
+                        break;
+                    case "scn": case "SCN":
+                        if (operation.Operands.Count > 0 && operation.Operands[operation.Operands.Count - 1] is string) contents |= FormContents.Patterns;
                         break;
                     case "gs": case "ri":
                         contents |= FormContents.Effects;
@@ -80,6 +90,7 @@ public sealed partial class PdfReadPage {
                             contents |= FormContents.Images;
                             break;
                         }
+                        contents |= FormContents.Forms;
                         var key = (nested, ResolveFormResources(nested, names));
                         if (known.TryGetValue(key, out FormContents nestedContents)) contents |= nestedContents;
                         else if (reached.Add(key)) pending.Push(key);
