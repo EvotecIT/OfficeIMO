@@ -55,7 +55,7 @@ try {
 
     # Each group needs the output of the one before it.
     $groups = @(
-        @('Sync-PSWriteOfficeApiDocs.ps1 -GuidesOnly', '../../Build/Test-AotProjectCoverage.ps1 -JsonOutputPath ../static/data/aot-compatibility.json',
+        @('Sync-PSWriteOfficeApiDocs.ps1 -GuidesOnly', "../../Build/Test-AotProjectCoverage.ps1 -JsonOutputPath '$copy/Website/static/data/aot-compatibility.json'",
             'Build-Releases.ps1', 'Test-AgentIntegrations.ps1', 'Test-ShowcaseGenerationEvidence.ps1'),
         @('Build-CapabilityCatalog.ps1'),
         @('Test-CapabilityClaims.ps1', 'Build-ApiCrossLinks.ps1'),
