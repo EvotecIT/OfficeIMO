@@ -37,6 +37,7 @@ public static partial class WordOdtConverterExtensions {
         if (plain && underlined == null) target.UnderlineToken = WordUnderlineStyle.Single;
         OdfColor? color = source.Color ?? (plain ? null : paragraph.Color);
         if (color.HasValue) target.RunColorValue = color.Value.ToString();
+        else if (plain) target.RunColorValue = paragraph.Document.Styles.FindInPart(OdfStyleFamily.Text, "Internet_20_link", "styles.xml")?.Color?.ToString() ?? "#000080";
         ApplyOdfTextBackground(source.HasTextBackgroundOverride
             ? source.BackgroundColor : paragraph.TextBackgroundColor, target);
         return unsupported;

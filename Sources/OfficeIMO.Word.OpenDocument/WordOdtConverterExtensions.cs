@@ -206,6 +206,7 @@ public static partial class WordOdtConverterExtensions {
 
         int skippedFallbackImages = ApplyPageStyles(context, effective.IncludeHeadersAndFooters && sourceHeaderFooters.Length > 0, out int unsupportedPageMeasurements);
         context.UnsupportedMeasurements += unsupportedPageMeasurements;
+        ApplyPageFill(context);
         report.Add("page-layout", unsupportedPageMeasurements == 0
             ? OdfConversionMappingStatus.Converted
             : OdfConversionMappingStatus.Approximated, pageStyles.Layouts.Count,

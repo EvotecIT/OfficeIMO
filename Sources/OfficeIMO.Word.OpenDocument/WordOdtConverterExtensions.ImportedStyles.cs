@@ -52,6 +52,10 @@ public static partial class WordOdtConverterExtensions {
             return style == null ? null : document.Styles.Resolve(style).FirstOrDefault(candidate => candidate.Element.Parent?.Name == OdfNamespaces.Office + "styles");
         }
 
+        /// <summary>The style that the document itself has for headings of a level.</summary>
+        internal OdfStyle? HeadingStyle(int level) =>
+            document.Styles.FindInPart(OdfStyleFamily.Paragraph, "Heading_20_" + level.ToString(CultureInfo.InvariantCulture), "styles.xml");
+
         /// <summary>Whether the spaces between two paragraphs add up. Only the larger one counts otherwise.</summary>
         internal bool AddsParagraphSpacing => ReadSetting("AddParaTableSpacing") != "false";
 
@@ -139,6 +143,19 @@ public static partial class WordOdtConverterExtensions {
     /// </summary>
     private static void ApplyNamedStyle(OdtParagraph source, WordParagraph target, bool listItem, OdtImportContext context) {
         OdfStyle? named = context.Styles.NamedStyleOf(source);
+        if (named == null && source.IsHeading && context.Styles.StyleOf(source) == null) {
+            string id = target.StyleId!;
+            int level = WordBuiltInStyleNames.GetHeadingLevel(id);
+            named = context.Styles.HeadingStyle(level);
+            if (named == null) {
+                if (context.WordStyles.ContainsValue(id)) return;
+                context.WordStyles.Add("\nheading " + id, id);
+                OfficeXmlNode heading = FindWordStyle(context, id, null);
+                FillStyle(heading, null, context);
+                WriteDefaultHeading(heading, level);
+                return;
+            }
+        }
         if (named == null) {
             // Text without a style looks like the document's defaults and not like Word's list style.
             if (listItem && context.Styles.StyleOf(source) != null) SetStyleId(target, null);
@@ -177,6 +194,28 @@ public static partial class WordOdtConverterExtensions {
             context.WordStyles.Add((string?)named.Element.Attribute(OdfNamespaces.Style + "display-name") ?? named.Name, styleId);
         }
         SetStyleId(target, styleId);
+    }
+
+    /// <summary>A heading that has no style, in a document without styles for headings, looks as LibreOffice draws it.</summary>
+    private static void WriteDefaultHeading(OfficeXmlNode style, int level) {
+        (double size, double before, double after) = level switch { 1 => (18D, 12D, 6D), 2 => (16D, 10D, 6D), 3 => (14D, 7D, 6D), 4 => (13.5D, 6D, 6D), 5 => (12D, 6D, 3D), _ => (12D, 3D, 3D) };
+        OfficeXmlNode paragraph = style.GetOrAddChild(WordXml.W, "pPr", WStyleView.Order), run = style.GetOrAddChild(WordXml.W, "rPr", WStyleView.Order);
+        WordXmlEdits.ReplaceChild(paragraph, "keepNext", WPPrView.Order);
+        OfficeXmlNode spacing = WordXmlEdits.ReplaceChild(paragraph, "spacing", WPPrView.Order);
+        spacing.SetAttribute(WordXml.W, "before", Twips(before));
+        spacing.SetAttribute(WordXml.W, "after", Twips(after));
+        OfficeXmlNode fonts = WordXmlEdits.ReplaceChild(run, "rFonts", WRPrView.Order);
+        foreach (string script in new[] { "ascii", "hAnsi", "eastAsia", "cs" }) fonts.SetAttribute(WordXml.W, script, "Arial");
+        WordXmlEdits.ReplaceChild(run, "b", WRPrView.Order);
+        if (level is 4 or 6) WordXmlEdits.ReplaceChild(run, "i", WRPrView.Order);
+        WordXmlEdits.ReplaceChild(run, "sz", WRPrView.Order, ((int)(size * 2D)).ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Text that states no weight takes that of its heading.</summary>
+    private static void KeepHeadingWeight(WordParagraph heading) {
+        foreach (OfficeXmlNode run in heading.ParagraphNode.Elements(WordXml.W, "r").ToList())
+            foreach (string name in new[] { "b", "bCs", "i", "iCs" })
+                if (run.WChild("rPr").WChild(name) is { Exists: true } toggle && toggle.WVal() == "false") toggle.Remove();
     }
 
     private static string UniqueStyleId(string display, OdtImportContext context) {

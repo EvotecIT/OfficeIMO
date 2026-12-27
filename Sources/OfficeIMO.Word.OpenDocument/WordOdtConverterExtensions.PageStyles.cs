@@ -186,6 +186,19 @@ public static partial class WordOdtConverterExtensions {
         return skippedImages;
     }
 
+    /// <summary>Fills the pages. Word has one color for all of them, so page styles that differ keep that of the first pages.</summary>
+    private static void ApplyPageFill(OdtImportContext context) {
+        List<OdfColor?> fills = context.PageSections.Select(static item => item.Start.Main.ReadFill()).ToList();
+        if (fills.Count == 0 || fills[0] is not { } fill) return;
+        OfficeColor color = (OfficeColor)fill;
+        context.Target.Settings.BackgroundColor = color;
+        if (fills.Any(other => !Equals(other, fills[0]))) context.UnsupportedMeasurements++;
+        // Text without a color of its own is light on a dark page.
+        if (0.299D * color.R + 0.587D * color.G + 0.114D * color.B >= 80D) return;
+        OfficeXmlNode run = WordRunFormatting.GetStylesRoot(context.Target).WChild("docDefaults").WChild("rPrDefault").WChild("rPr");
+        if (run.Exists && !run.WChild("color").Exists) WordXmlEdits.ReplaceChild(run, "color", WRPrView.Order, "FFFFFF");
+    }
+
     /// <summary>Draws the lines around a header or footer area at its first and last paragraph or table row, as Word has no such area.</summary>
     private static void ApplyStoryBorders(OdtPageStyles.Story story, WordHeaderFooter target, OdtImportContext context) {
         const int W = WordXml.W;

@@ -56,6 +56,9 @@ public static partial class WordOdtConverterExtensions {
         internal int Hyperlinks, ExternalHyperlinks, Images, Bookmarks, MappedFields, UnsupportedFields;
         internal int ApproximatedRuns, ApproximatedBookmarkRanges, ApproximatedFontFamilyLists;
         internal int UnsupportedMeasurements, UnsupportedFontFamilies;
+        /// <summary>Where the paragraph that is being written belongs, or null inside a text box.</summary>
+        internal OdtWordTarget? Story { get; set; }
+        internal int TextBoxes;
         internal int Comments, Equations, FormControls, TablesOfContents;
         internal HashSet<XElement> Scripts { get; } = new();
         /// <summary>The stored objects behind the equations. A repeated table cell writes one object several times.</summary>
@@ -98,6 +101,10 @@ public static partial class WordOdtConverterExtensions {
         /// <summary>Word has no footnotes, endnotes or comments in headers and footers.</summary>
         internal bool AllowsNotes { get; }
         internal bool IsBody { get; private init; }
+
+        /// <summary>The same place for the content of a text box, which has no sections, outline or notes.</summary>
+        internal OdtWordTarget ForTextBox() => new(AddParagraph, AddList, AppendItem, AddTable, allowsNotes: false) { IsTextBox = true };
+        internal bool IsTextBox { get; private init; }
         internal bool IsCell { get; private init; }
 
         internal static OdtWordTarget For(WordDocument document) => new(() => document.AddParagraph(), style => document.AddList(style), item => {
@@ -159,7 +166,11 @@ public static partial class WordOdtConverterExtensions {
             }
             ApplyNamedStyle(paragraph, converted, block.IsListItem, context);
             if (target.IsBody && (block.IsListItem || !paragraph.IsHeading)) context.Paragraphs++;
+            OdtWordTarget? outer = context.Story;
+            if (!target.IsTextBox) context.Story = target;
             CopyParagraph(paragraph, converted, context, target.AllowsNotes);
+            context.Story = outer;
+            if (paragraph.IsHeading && context.Styles.StyleOf(paragraph) == null) KeepHeadingWeight(converted);
             if (startsSection) converted.PageBreakBefore = false;
         }
     }
@@ -178,6 +189,7 @@ public static partial class WordOdtConverterExtensions {
             "Tables of contents, indexes and bibliographies keep their stored entries as text that Word does not update.");
         if (elements.Count > indexes) report.Add("page-anchored-shapes", OdfConversionMappingStatus.Approximated, elements.Count - indexes,
             "Drawings anchored to a page are placed in the text where the ODT stores them.");
+        AddCount(report, "text-boxes", context.TextBoxes);
         AddCount(report, "comments", context.Comments);
         AddCount(report, "equations", context.Equations);
         if (context.FormControls > 0) report.Add("form-controls", OdfConversionMappingStatus.Approximated, context.FormControls,
