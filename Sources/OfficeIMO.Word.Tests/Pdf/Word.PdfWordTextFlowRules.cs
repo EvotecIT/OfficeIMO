@@ -415,6 +415,15 @@ public partial class Word {
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains(family.Split(' ')[0], letter.FontName, StringComparison.Ordinal));
     }
 
+    // A number that starts left of the margin hangs out into it, also when its text starts right of the margin.
+    [Fact]
+    public void SaveAsPdf_ListMarkerLeftOfTheMarginHangsIntoIt() {
+        using PdfPigDocument pdf = RenderTextFlow("<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), "<w:pPr><w:ind w:left=\"360\" w:hanging=\"720\"/></w:pPr>");
+        Assert.Equal(54D, TextFlowWord(pdf, "1.").X, 0);
+        Assert.Equal(90D, TextFlowWord(pdf, "Item").X, 0);
+    }
+
     private static (double X, double Y) TextFlowWord(PdfPigDocument pdf, string text) {
         var letter = pdf.GetPages().SelectMany(page => page.GetWords()).First(word => word.Text == text).Letters[0];
         return (letter.StartBaseLine.X, letter.StartBaseLine.Y);

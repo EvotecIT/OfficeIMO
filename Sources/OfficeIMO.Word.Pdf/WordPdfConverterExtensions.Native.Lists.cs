@@ -178,6 +178,10 @@ namespace OfficeIMO.Word.Pdf {
             // List blocks have no tab stops of their own; text with tabs is laid out as a paragraph.
             if (content.IndexOf('\t') >= 0) return false;
 
+            // Its marker starts inside the text area too. One that hangs out of it is laid out as a paragraph.
+            (double textIndent, double firstLineIndent) = ResolveNativeListIndentation(paragraph, GetNativeParagraphStyleDefaults(paragraph), info.Value);
+            if (textIndent + Math.Min(0D, firstLineIndent) < 0D) return false;
+
             bool itemOrdered = info.Value.Ordered;
             string displayMarker = itemOrdered
                 ? marker.Marker
