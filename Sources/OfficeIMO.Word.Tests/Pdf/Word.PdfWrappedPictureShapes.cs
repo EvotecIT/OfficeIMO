@@ -66,7 +66,7 @@ public sealed class PdfWrappedPictureShapeTests {
     [InlineData("bar")]
     public void SaveAsPdf_TightWrapResumesWhereThePolygonLeavesRoom(string shape) {
         IReadOnlyList<double> rows = RowsBeside(AddPicture("tight", polygon: shape == "wedge" ? Wedge : BarOverStem,
-            width: 450D, height: 200D, word: "longerword"));
+            width: 450D, height: 200D, word: "longerword", font: "Arial"));
         Assert.True(rows.Count >= 5, $"Rows resume beside the picture: {rows.Count}.");
         if (shape == "wedge") {
             Assert.True(rows[0] > 400D, $"The first row starts in the narrow room at the right: {rows[0]}.");
@@ -84,7 +84,7 @@ public sealed class PdfWrappedPictureShapeTests {
     [Fact]
     public void SaveAsPdf_TightWrapFindsRoomBetweenPolygonVertices() {
         long[] notch = { 0, 0, 21600, 0, 4320, 10800, 21600, 21600, 0, 21600 };
-        WordDocument document = AddPicture("tight", polygon: notch, width: 100D, height: 100D);
+        WordDocument document = AddPicture("tight", polygon: notch, width: 100D, height: 100D, font: "Arial");
         document.Paragraphs[0].Edit(p => {
             DW.Anchor anchor = p.Descendants<DW.Anchor>().Single();
             anchor.DistanceFromLeft = anchor.DistanceFromRight = anchor.DistanceFromTop = anchor.DistanceFromBottom = 0U;
@@ -142,10 +142,12 @@ public sealed class PdfWrappedPictureShapeTests {
     }
 
     private static WordDocument AddPicture(string? wrap, long effect = 0L, long[]? polygon = null,
-        double width = Size, double height = Size, string word = "word", bool distancesOnWrap = false) {
+        double width = Size, double height = Size, string word = "word", bool distancesOnWrap = false, string? font = null) {
         WordDocument document = WordDocument.Create();
         string text = string.Join(" ", Enumerable.Range(1, 120).Select(index => word + index));
         WordParagraph paragraph = document.AddParagraph(text);
+        // Lines move down by their own height, so a test of where they land names a font with the same measurements everywhere.
+        if (font != null) paragraph.FontFamily = font;
         using var stream = new MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(20, 20, OfficeColor.Parse("1E5AC8")), OfficeImageExportFormat.Png));
         WordImage image = paragraph.AddImage(stream, OfficeLength.Points(width), OfficeLength.Points(height), new WordImageOptions { FileName = "shape.png", Wrapping = WordTextWrapping.Square });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Column;
