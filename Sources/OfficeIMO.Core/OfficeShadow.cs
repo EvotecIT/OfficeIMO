@@ -52,7 +52,7 @@ public sealed class OfficeShadow {
         BlurRadius = blurRadius;
     }
 
-    /// <summary>Creates a detached copy.</summary>
+    /// <summary>Creates a detached copy with the same values, spread included.</summary>
     public OfficeShadow Clone() => new OfficeShadow(Color, Opacity, OffsetX, OffsetY, BlurRadius) { SpreadRadius = SpreadRadius };
 
     internal OfficeShadow WithColor(OfficeColor color) => new OfficeShadow(color, Opacity, OffsetX, OffsetY, BlurRadius) { SpreadRadius = SpreadRadius };

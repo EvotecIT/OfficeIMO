@@ -303,7 +303,7 @@ internal static partial class PdfWriter {
             if (scope.Style.Background.HasValue || scope.Style.Shadow != null) {
                 var background = new StringBuilder();
                 (double fillX, double fillWidth) = scope.Style.GetFillFrame(scope.OuterX, scope.OuterWidth);
-                DrawPanelShadow(background, scope.Style, fillX, bottom, fillWidth, fragmentHeight, rounded: top || end);
+                DrawPanelShadow(background, scope.Style, fillX, bottom, fillWidth, fragmentHeight, cutTop: !top, cutBottom: !end);
                 if (scope.Style.Background.HasValue)
                     DrawRoundedRowFill(background, scope.Style.Background.Value, fillX, bottom, fillWidth, fragmentHeight, scope.Style.CornerRadius.ToPoints(), top, top, end, end, emitGeneratedStructure);
                 sb.Insert(scope.InsertionIndex, background.ToString());

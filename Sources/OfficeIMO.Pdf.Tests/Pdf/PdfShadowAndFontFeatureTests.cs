@@ -26,20 +26,30 @@ public class PdfShadowAndFontFeatureTests {
     }
 
     [Fact]
-    public void ATableCastsOneShadowOnEachPageAroundAllItsRows() {
-        using PdfDocument document = PdfDocument.Create();
-        document.Content.Table(Enumerable.Range(0, 60).Select(i => new[] { "Row", "value" }),
-            new PdfTableOptions { Style = new PdfTableStyle { Shadow = new OfficeShadow(OfficeColor.Red, 1, 5, 5) } });
-
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes());
-
-        Assert.True(pdf.NumberOfPages > 1);
-        foreach (var page in pdf.GetPages()) {
-            var shadow = Assert.Single(page.Paths, path => path.IsFilled && path.FillColor!.ToRGBValues() is (1d, 0d, 0d))
-                .GetBoundingRectangle()!.Value;
-            Assert.True(shadow.Top > page.GetWords().Max(word => word.BoundingBox.Top) - 5D);
-            Assert.True(shadow.Bottom < page.GetWords().Min(word => word.BoundingBox.Bottom));
+    public void ATableCastsOneShadowThatPageBreaksCutWithoutMovingTheLayout() {
+        byte[] Create(OfficeShadow? shadow) {
+            using PdfDocument document = PdfDocument.Create();
+            document.Content.Table(Enumerable.Range(0, 100).Select(i => new[] { "Row", "value" }),
+                new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 1, RepeatHeaderRowCount = 1, Shadow = shadow } });
+            return document.ToBytes();
         }
+
+        using var plain = UglyToad.PdfPig.PdfDocument.Open(Create(null));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(Create(new OfficeShadow(OfficeColor.Red, 1, 5, 5)), new UglyToad.PdfPig.ParsingOptions { ClipPaths = true });
+
+        var above = new List<double>();
+        var below = new List<double>();
+        Assert.Equal(3, pdf.NumberOfPages);
+        for (int number = 1; number <= 3; number++) {
+            var page = pdf.GetPage(number);
+            Assert.Equal(plain.GetPage(number).GetWords().Select(word => (word.Text, word.BoundingBox)), page.GetWords().Select(word => (word.Text, word.BoundingBox)));
+            var shadow = Assert.Single(page.Paths, path => path.IsFilled && path.FillColor!.ToRGBValues() is (1d, 0d, 0d)).GetBoundingRectangle()!.Value;
+            above.Add(shadow.Top - page.GetWords().Max(word => word.BoundingBox.Top));
+            below.Add(page.GetWords().Min(word => word.BoundingBox.Bottom) - shadow.Bottom);
+        }
+        // The shadow is 5 points lower than the table. Only the first page has its upper edge and only the last one its lower edge.
+        Assert.Equal(new[] { 0D, 5D, 5D }, above.Select(value => Math.Round(value - above[0], 2)));
+        Assert.Equal(new[] { 0D, 0D, 5D }, below.Select(value => Math.Round(value - below[0], 2)));
     }
 
     [Fact]

@@ -24,6 +24,10 @@ internal static partial class PdfWriter {
             public double Top { get; set; }
             public double Bottom { get; set; }
             public double CornerRadius { get; set; }
+            /// <summary>Whether the table began before this part.</summary>
+            public bool CutTop { get; init; }
+            /// <summary>Whether the table goes on after this part.</summary>
+            public bool CutBottom { get; set; }
         }
 
         private static bool CastsShadow(OfficeShadow? shadow) => shadow != null && shadow.Opacity > 0D && shadow.Color.A > 0;
@@ -35,7 +39,9 @@ internal static partial class PdfWriter {
         /// <param name="bottom">Bottom edge of the outline.</param>
         /// <param name="opaque">Whether the block hides everything below it. The shadow is cut out of any other box.</param>
         /// <param name="onCanvas">Whether the block has its place in a canvas, whose items keep their order.</param>
-        private void DrawBlockShadow(OfficeShadow? shadow, OfficeShape outline, double x, double bottom, bool opaque, bool onCanvas = false) {
+        /// <param name="slice">The lowest and highest place the shadow may reach, or null for no limit.</param>
+        private void DrawBlockShadow(OfficeShadow? shadow, OfficeShape outline, double x, double bottom, bool opaque, bool onCanvas = false,
+            (double Low, double High)? slice = null) {
             if (!CastsShadow(shadow) || outline.Width <= 0D || outline.Height <= 0D) return;
             outline.FillColor = global::OfficeIMO.OfficeColor.Black;
             outline.StrokeColor = null;
@@ -48,22 +54,45 @@ internal static partial class PdfWriter {
                 StringBuilder page = sb;
                 sb = new StringBuilder();
                 try {
-                    PaintBlockShadow(shadow!, outline, x, bottom, opaque);
+                    PaintBlockShadow(shadow!, outline, x, bottom, opaque, slice);
                     behindTextCanvases.Add((long.MinValue, sb.ToString()));
                 } finally {
                     sb = page;
                 }
                 return;
             }
-            PaintBlockShadow(shadow!, outline, x, bottom, opaque);
+            PaintBlockShadow(shadow!, outline, x, bottom, opaque, slice);
         }
 
-        private void PaintBlockShadow(OfficeShadow shadow, OfficeShape outline, double x, double bottom, bool opaque) {
+        /// <summary>How far a shadow reaches past the outline that casts it, at most.</summary>
+        private static double ShadowReach(OfficeShadow shadow) =>
+            Math.Abs(shadow.OffsetX) + Math.Abs(shadow.OffsetY) + shadow.BlurRadius * 2D + Math.Abs(shadow.SpreadRadius) + 2D;
+
+        /// <summary>
+        /// Paints the shadow of one part of a box that a page or column break cuts. The shadow of the whole box is cut there too,
+        /// so an edge that the break made casts none.
+        /// </summary>
+        private void DrawBoxPartShadow(OfficeShadow? shadow, double x, double bottom, double boxWidth, double boxHeight, double cornerRadius,
+            bool opaque, bool cutTop, bool cutBottom) {
+            if (!CastsShadow(shadow) || boxWidth <= 0D || boxHeight <= 0D) return;
+            if (!cutTop && !cutBottom) {
+                DrawBlockShadow(shadow, CreateBoxOutline(boxWidth, boxHeight, cornerRadius), x, bottom, opaque);
+                return;
+            }
+            // The outline goes on past the cut far enough that its far edge leaves no trace in this part.
+            double reach = ShadowReach(shadow!) + cornerRadius, above = cutTop ? reach : 0D, below = cutBottom ? reach : 0D;
+            DrawBlockShadow(shadow, CreateBoxOutline(boxWidth, boxHeight + above + below, cornerRadius), x, bottom - below, opaque,
+                slice: (cutBottom ? bottom : bottom - reach, bottom + boxHeight + (cutTop ? 0D : reach)));
+        }
+
+        private void PaintBlockShadow(OfficeShadow shadow, OfficeShape outline, double x, double bottom, bool opaque, (double Low, double High)? slice) {
             bool artifact = emitGeneratedStructure && !_suppressCanvasAccessibilityWrappers;
             AppendArtifactBegin(sb, artifact);
+            double reach = ShadowReach(shadow);
+            if (slice is { } part)
+                new ContentStreamBuilder(sb).SaveState().Rectangle(x - reach, part.Low, outline.Width + reach * 2D, part.High - part.Low).ClipPath().EndPath();
             if (!opaque) {
                 var content = new ContentStreamBuilder(sb).SaveState();
-                double reach = Math.Abs(shadow.OffsetX) + Math.Abs(shadow.OffsetY) + shadow.BlurRadius * 2D + Math.Abs(shadow.SpreadRadius) + 2D;
                 // The outline turns around its center, while the cut-out is written in page space.
                 OfficeTransform? turn = outline.Transform is { } local
                     ? new OfficeTransform(local.M11, -local.M12, -local.M21, local.M22,
@@ -80,6 +109,7 @@ internal static partial class PdfWriter {
             }
             DrawShapeShadowAt(outline, x, bottom);
             if (!opaque) new ContentStreamBuilder(sb).RestoreState();
+            if (slice.HasValue) new ContentStreamBuilder(sb).RestoreState();
             AppendArtifactEnd(sb, artifact);
             pageDirty = true;
         }
@@ -89,13 +119,13 @@ internal static partial class PdfWriter {
             : OfficeShape.Rectangle(boxWidth, boxHeight);
 
         /// <summary>Writes a panel's shadow into <paramref name="target"/>, which goes below the panel's background.</summary>
-        private void DrawPanelShadow(StringBuilder target, PdfPanelStyle style, double x, double bottom, double boxWidth, double boxHeight, bool rounded) {
+        private void DrawPanelShadow(StringBuilder target, PdfPanelStyle style, double x, double bottom, double boxWidth, double boxHeight, bool cutTop, bool cutBottom) {
             if (!CastsShadow(style.Shadow)) return;
             StringBuilder page = sb;
             sb = target;
             try {
-                DrawBlockShadow(style.Shadow, CreateBoxOutline(boxWidth, boxHeight, rounded ? style.CornerRadius.ToPoints() : 0D), x, bottom,
-                    opaque: style.Background is { } background && PdfThemeColors.Literal(background).A == 255);
+                DrawBoxPartShadow(style.Shadow, x, bottom, boxWidth, boxHeight, style.CornerRadius.ToPoints(),
+                    opaque: style.Background is { } background && PdfThemeColors.Literal(background).A == 255, cutTop, cutBottom);
             } finally {
                 sb = page;
             }
@@ -148,7 +178,7 @@ internal static partial class PdfWriter {
         /// the shadow is drawn there once the height of the part is known.
         /// </summary>
         private void AddTableShadowRow(OfficeShadow? shadow, double left, double tableWidth, double top, double rowHeight,
-            double gap, double cornerRadius) {
+            double gap, double cornerRadius, bool startsTable, bool endsTable) {
             if (!CastsShadow(shadow) || rowHeight <= 0D) return;
             for (int index = _tableShadows.Count - 1; index >= 0; index--) {
                 TableShadow open = _tableShadows[index];
@@ -156,13 +186,15 @@ internal static partial class PdfWriter {
                 if (!ReferenceEquals(open.Shadow, shadow) || !ReferenceEquals(open.Content, sb) ||
                     Math.Abs(open.Left - left) > .001D || Math.Abs(open.Bottom - gap - top) > .01D) continue;
                 open.Bottom = top - rowHeight;
+                open.CutBottom = !endsTable;
                 open.CornerRadius = Math.Max(open.CornerRadius, cornerRadius);
                 return;
             }
             // A comment, so a place that is never filled still leaves valid content.
             string token = "%OfficeIMO-table-shadow-" + (++_tableShadowCount).ToString("D6", CultureInfo.InvariantCulture) + "\n";
             _tableShadows.Add(new TableShadow(shadow!, sb, token) {
-                Left = left, Width = tableWidth, Top = top, Bottom = top - rowHeight, CornerRadius = cornerRadius
+                Left = left, Width = tableWidth, Top = top, Bottom = top - rowHeight, CornerRadius = cornerRadius,
+                CutTop = !startsTable, CutBottom = !endsTable
             });
             sb.Append(token);
             pageDirty = true;
@@ -189,7 +221,7 @@ internal static partial class PdfWriter {
                 var paint = new StringBuilder();
                 sb = paint;
                 try {
-                    DrawBlockShadow(open.Shadow, CreateBoxOutline(open.Width, open.Top - open.Bottom, open.CornerRadius), open.Left, open.Bottom, opaque: false);
+                    DrawBoxPartShadow(open.Shadow, open.Left, open.Bottom, open.Width, open.Top - open.Bottom, open.CornerRadius, opaque: false, open.CutTop, open.CutBottom);
                 } finally {
                     sb = page;
                 }
