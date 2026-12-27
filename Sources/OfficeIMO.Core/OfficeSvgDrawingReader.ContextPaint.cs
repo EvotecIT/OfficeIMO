@@ -91,7 +91,7 @@ public static partial class OfficeSvgDrawingReader {
             if (Pattern == null) return LinearGradient != null || RadialGradient != null || DeferredGradient is { UserSpaceOnUse: false };
             IReadOnlyList<XElement> chain = paintServers.GetReferenceChain(Pattern);
             return FindSvgAttribute(chain, "patternUnits")?.Trim() != "userSpaceOnUse"
-                || FindSvgAttribute(chain, "patternContentUnits")?.Trim() == "objectBoundingBox";
+                || (FindSvgAttribute(chain, "patternContentUnits")?.Trim() == "objectBoundingBox" && !HasSvgPatternViewBox(chain, out _));
         }
 
         /// <summary>Ties a gradient or pattern to an element. Paint that already belongs to an outer element keeps it.</summary>

@@ -91,6 +91,9 @@ public sealed class DrawingSvgBrowserRenderingTests {
     [InlineData("<pattern id='p' width='4' height='2' patternUnits='userSpaceOnUse'><rect width='10%' height='2' fill='red'/></pattern><symbol id='s' viewBox='0 0 4 2'><rect width='4' height='2' fill='url(#p)'/></symbol><use href='#s' width='40' height='20'/>", Red, Red)]
     // A filter that shows another element does not hide context paint after it.
     [InlineData("<filter id='f' x='0' y='0' width='1' height='1'><feImage href='#a'/></filter><defs><rect id='a' width='10' height='20' fill='lime'/><rect id='c' x='20' width='20' height='20' fill='context-fill'/></defs><rect width='10' height='20' filter='url(#f)'/><use href='#c' fill='red'/>", Lime, Red)]
+    // The opacity around a marker's definition is not that of the marker, and a view box replaces the content units of a pattern.
+    [InlineData("<g opacity='.5'><marker id='m' markerUnits='userSpaceOnUse' markerWidth='10' markerHeight='20' refX='5' refY='10'><rect width='10' height='20' fill='red'/></marker></g><path d='M5 10H30' marker-start='url(#m)' marker-end='url(#m)'/>", Red, Red)]
+    [InlineData("<pattern id='p' width='10' height='20' patternUnits='userSpaceOnUse' viewBox='0 0 10 20' patternContentUnits='objectBoundingBox'><rect width='10' height='20' fill='red'/></pattern><marker id='m' markerUnits='userSpaceOnUse' markerWidth='10' markerHeight='20' refX='5' refY='10'><rect width='10' height='20' fill='context-stroke'/></marker><path d='M5 10H30' stroke='url(#p)' marker-start='url(#m)' marker-end='url(#m)'/>", Red, Red)]
     public void DrawsWhatABrowserShows(string content, string left, string right) {
         OfficeRasterImage image = Render(content);
 

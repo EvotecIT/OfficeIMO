@@ -486,6 +486,8 @@ public static partial class OfficeSvgDrawingReader {
             context = ResolvePaintContext(ancestor, context, paintServers, ref unsupported);
             context.RootFontSize = paintServers.RootFontSize;
         }
+        // Opacity is not inherited: it applies to what an ancestor shows, and definitions are shown elsewhere.
+        context.Opacity = 1D;
         return ResolvePaintContext(definition, context, paintServers, ref unsupported);
     }
 
