@@ -20,8 +20,11 @@ internal static partial class VisioForeignImage {
         if (foreign == null && MasterShape(shape) is VisioShape master) { owner = master; foreign = ForeignData(master); }
         string? id = (string?)foreign?.Element(Ns + "Rel")?.Attribute(Relationships + "id");
         VisioForeignResource? resource = owner.ForeignResources.FirstOrDefault(candidate => candidate.RelationshipId == id);
+        // An embedded object is shown by the picture stored with it.
+        bool preview = resource?.Preview != null;
+        resource = resource?.Preview ?? resource;
         return resource != null && resource.RelationshipType.EndsWith("/image", StringComparison.Ordinal) &&
-            (string?)foreign?.Attribute("ForeignType") is "Bitmap" or "Metafile" or "EnhMetaFile" ? resource : null;
+            (preview || (string?)foreign?.Attribute("ForeignType") is "Bitmap" or "Metafile" or "EnhMetaFile") ? resource : null;
     }
 
     /// <summary>Gets the bytes of a Windows metafile that can be drawn, so a drawing keeps it as a vector picture.</summary>
@@ -71,7 +74,7 @@ internal static partial class VisioForeignImage {
                 return raster;
             }
         }
-        // OLE and unrecognized payloads never enter the image codec, even when they resemble images.
+        // The object itself and unrecognized payloads never enter the image codec, even when they resemble images.
         new OfficeRasterImageFallbackCodec(null, diagnostics, location).TryDecode(Array.Empty<byte>(),
             image ? "unsupported image or image outside the decoding limits" : "unsupported or unavailable Visio foreign content", out OfficeRasterImage? placeholder);
         return placeholder!;

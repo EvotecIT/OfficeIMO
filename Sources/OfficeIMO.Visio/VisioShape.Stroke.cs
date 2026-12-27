@@ -69,7 +69,12 @@ namespace OfficeIMO.Visio {
             if (!arrowCode.HasValue) return null;
             if (arrowCode.Value == 0) return OfficeLineMarkerKind.None;
             // Arrowheads without a qualified shared shape read as the filled triangle the projection draws for them.
-            return VisioDrawingProjection.TryMapArrow(arrowCode.Value, out OfficeLineMarkerKind marker, out _) ? marker : OfficeLineMarkerKind.Triangle;
+            return arrowCode.Value switch {
+                1 => OfficeLineMarkerKind.Arrow,
+                20 => OfficeLineMarkerKind.Oval,
+                22 => OfficeLineMarkerKind.Diamond,
+                _ => OfficeLineMarkerKind.Triangle
+            };
         }
 
         internal static int? FromMarkerKind(OfficeLineMarkerKind? kind, int? current) {

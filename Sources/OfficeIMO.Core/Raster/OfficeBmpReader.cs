@@ -129,6 +129,9 @@ internal static class OfficeBmpReader {
         if (bitfields) {
             int maskOffset = BitmapFileHeaderSize + 40;
             int requiredMasks = compression == 6 || dibHeaderSize >= 56 ? 16 : 12;
+            // Visio leaves the masks out of the pixel offset it stores; the file length shows that the pixels follow them.
+            if (dibHeaderSize == BitmapInfoHeaderSize && compression == 3 && bitsPerPixel == 32 && pixelOffset == maskOffset &&
+                bytes.Length == maskOffset + requiredMasks + Math.Abs((long)width * signedHeight) * 4L) pixelOffset += requiredMasks;
             if (bitsPerPixel is not (16 or 32) || maskOffset > bytes.Length - requiredMasks || pixelOffset < maskOffset + requiredMasks) return false;
             masks = new uint[4];
             for (int index = 0; index < requiredMasks / 4; index++) masks[index] = ReadUInt32LittleEndian(bytes, maskOffset + index * 4);

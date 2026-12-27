@@ -193,6 +193,7 @@ internal static partial class OfficeDrawingTextLayout {
                 run.StrikethroughStyle, run.Baseline, run.ParagraphIndent?.Scale(scale)) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold * scale, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName });
         }
         OfficeRichTextMeasurement paragraphMeasure = paragraph.UsesPublisherKerningContext ? measure.ForPublisherContext() : measure;
+        if (paragraph.KeepsStyledWords) paragraphMeasure = paragraphMeasure.ForStyledWords();
         OfficeTextTabStops? scaledTabs = paragraph.TabStops?.Scale(scale, originalLeft - margin.Left, fontScale);
         bool replayFlow = wrap && paragraph.NativeFlowPlan != null && fontScale == 1D
             && Math.Abs(availableWidth - paragraph.NativeFlowPlan.AvailableWidth * scale) <= .000001D;

@@ -518,6 +518,20 @@ namespace OfficeIMO.Visio {
 
         internal IList<PreservedShapeChildEntry> PreservedShapesChildren { get; } = new List<PreservedShapeChildEntry>();
 
+        /// <summary>
+        /// Shapes and connectors from back to front, in the order saving writes them. Exactly one of the two is set.
+        /// </summary>
+        internal IEnumerable<(VisioShape? Shape, VisioConnector? Connector)> InDrawingOrder() {
+            int shape = 0, connector = 0;
+            foreach (PreservedShapeChildEntry entry in PreservedShapesChildren) {
+                if (entry.RawElement != null) continue;
+                if (entry.Shape != null && shape < _shapes.Count) yield return (_shapes[shape++], null);
+                else if (entry.Connector != null && connector < _connectors.Count) yield return (null, _connectors[connector++]);
+            }
+            while (shape < _shapes.Count) yield return (_shapes[shape++], null);
+            while (connector < _connectors.Count) yield return (null, _connectors[connector++]);
+        }
+
         internal IList<XAttribute> PreservedConnectsAttributes { get; } = new List<XAttribute>();
 
         internal IList<XElement> PreservedConnectsElements { get; } = new List<XElement>();
