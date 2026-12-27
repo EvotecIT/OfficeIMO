@@ -9,7 +9,7 @@ namespace OfficeIMO.Security;
 /// </summary>
 internal sealed class C2paMediaWriter {
     private const int MaximumBoxes = 1_000_000;
-    private const int MaximumTables = 512 * 1024 * 1024;
+    private readonly long _maximumTableBytes;
     private const int MaximumDepth = 16;
     private readonly Stream _input;
     private readonly CancellationToken _cancellationToken;
@@ -20,7 +20,8 @@ internal sealed class C2paMediaWriter {
     private long _added, _tableBytes;
     private int _boxes;
 
-    internal C2paMediaWriter(Stream input, CancellationToken cancellationToken) {
+    internal C2paMediaWriter(Stream input, CancellationToken cancellationToken, long maximumTableBytes) {
+        _maximumTableBytes = Math.Min(64L * 1024 * 1024, maximumTableBytes);
         _input = input;
         _cancellationToken = cancellationToken;
         _root = ReadBoxes(0, input.Length);
@@ -101,7 +102,7 @@ internal sealed class C2paMediaWriter {
     private byte[] ReadContent(OfficeIsoMediaBox box, int minimum) {
         long length = box.EndOffset - box.DataOffset;
         if (length < minimum) throw new InvalidDataException("The media file contains a truncated box.");
-        if ((_tableBytes += length) > MaximumTables) throw new C2paLimitException("The tables of this media file are larger than the signer reads.");
+        if ((_tableBytes += length) > _maximumTableBytes) throw new C2paLimitException("The tables of this media file are larger than the signer reads.");
         return OfficeProvenanceIsoMedia.Read(_input, box.DataOffset, (int)length, _cancellationToken);
     }
 

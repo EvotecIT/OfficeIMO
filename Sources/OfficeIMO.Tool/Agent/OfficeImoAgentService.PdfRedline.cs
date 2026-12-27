@@ -80,14 +80,14 @@ internal sealed partial class OfficeImoAgentService {
     }
 
     // Reads through one stream and stops at the limit, so a file that grows after it was opened cannot exceed it.
-    private static byte[] ReadBoundedInput(string path, long maxBytes) {
+    internal static byte[] ReadBoundedInput(string path, long maxBytes, string error = "An input PDF exceeds maxInputBytes.") {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (stream.Length > maxBytes) throw new AgentUsageException("An input PDF exceeds maxInputBytes.");
+        if (stream.Length > maxBytes) throw new AgentUsageException(error);
         using var buffer = new MemoryStream((int)Math.Min(stream.Length, int.MaxValue));
         byte[] chunk = new byte[81920];
         int read;
         while ((read = stream.Read(chunk, 0, chunk.Length)) > 0) {
-            if (buffer.Length + read > maxBytes) throw new AgentUsageException("An input PDF exceeds maxInputBytes.");
+            if (buffer.Length + read > maxBytes) throw new AgentUsageException(error);
             buffer.Write(chunk, 0, read);
         }
 
