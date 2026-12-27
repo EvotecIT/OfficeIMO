@@ -537,7 +537,7 @@ public static partial class MapiKnownProperties {
         public static readonly MapiPropertyKey<int> ReactionsCount = new MapiPropertyKey<int>("ReactionsCount",
             MapiPropertySets.Reactions, "ReactionsCount", MapiPropertyType.Integer32);
         /// <summary>OfficeIMO PST writer provenance marker.</summary>
-        public static readonly MapiPropertyKey<string> OfficeImoPstWriter = new MapiPropertyKey<string>(
+        internal static readonly MapiPropertyKey<string> OfficeImoPstWriter = new MapiPropertyKey<string>(
             "OfficeImoPstWriter", MapiPropertySets.OfficeImoEmailStore, "OfficeIMO.PstWriter",
             MapiPropertyType.Unicode, MapiPropertyType.String8);
 

@@ -106,7 +106,7 @@ public sealed class ArchiveDeflateEncoderTests {
                     break;
                 case "cab":
                     using (var writer = new CabArchiveWriter(output, new() { CompressionLevel = level }, leaveOpen: true))
-                        writer.AddFile("input.bin", input);
+                        writer.Add(ArchiveWriteEntry.File("input.bin", input));
                     break;
                 default:
                     TestArchives.Write(ArchiveFormat.Zip, output, entries, new ZipArchiveWriterOptions {

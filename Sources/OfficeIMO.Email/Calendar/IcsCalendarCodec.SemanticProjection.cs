@@ -56,7 +56,7 @@ internal static partial class IcsCalendarCodec {
         bool allDay = IsAllDay(item);
         appointment.End = ParseDate(GetProperty(properties, "DTEND"), diagnostics, location, out _, zones);
         appointment.IsAllDay = allDay;
-        appointment.Location = Unescape(GetValue(properties, "LOCATION"));
+        appointment.Location = ContentLineText.Unescape(GetValue(properties, "LOCATION"));
         appointment.Sequence = ParseInt(GetValue(properties, "SEQUENCE"));
         appointment.IsRecurring = GetProperty(properties, "RRULE") != null;
         appointment.RecurrencePattern = GetValue(properties, "RRULE");
@@ -364,10 +364,10 @@ internal static partial class IcsCalendarCodec {
         task.BillingInformation = UnescapeOrNull(GetValue(properties, "X-OFFICEIMO-BILLING-INFORMATION"));
         task.Mileage = UnescapeOrNull(GetValue(properties, "X-OFFICEIMO-MILEAGE"));
         foreach (IcsProperty property in properties.Where(property => property.Name == "CONTACT")) {
-            task.Contacts.Add(Unescape(property.Value));
+            task.Contacts.Add(ContentLineText.Unescape(property.Value));
         }
         foreach (IcsProperty property in properties.Where(property => property.Name == "X-OFFICEIMO-COMPANY")) {
-            task.Companies.Add(Unescape(property.Value));
+            task.Companies.Add(ContentLineText.Unescape(property.Value));
         }
         if (!task.Ownership.HasValue && method != "REQUEST" && HasCalendarRecipients(document) && GetProperty(properties, "ATTENDEE") == null) task.Ownership = 0;
         AddAttendeeRecipients(properties, document, method);
@@ -396,7 +396,7 @@ internal static partial class IcsCalendarCodec {
         HashSet<string>? categories = null;
         foreach (IcsProperty property in properties.Where(property => property.Name == "CATEGORIES")) {
             categories ??= new HashSet<string>(document.MessageMetadata.Categories, StringComparer.OrdinalIgnoreCase);
-            foreach (string category in SplitEscapedValues(property.Value, ',')) {
+            foreach (string category in ContentLineText.Split(property.Value, ',')) {
                 if (!string.IsNullOrWhiteSpace(category) && !categories.Contains(category)) {
                     document.MessageMetadata.Categories.Add(category);
                     // The collection keeps the name trimmed.

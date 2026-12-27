@@ -8,7 +8,7 @@ public sealed class EmailStoreValidationReport {
         bool structuralIntegrityRequested = false,
         EmailStoreStructuralValidationResult? structural = null) {
         Mode = mode;
-        ItemsExamined = itemsExamined;
+        ItemsScanned = itemsExamined;
         ItemsFailed = itemsFailed;
         OrphanedItems = orphanedItems;
         WasTruncated = wasTruncated;
@@ -26,7 +26,7 @@ public sealed class EmailStoreValidationReport {
     public EmailStoreValidationMode Mode { get; }
 
     /// <summary>Number of item references examined.</summary>
-    public int ItemsExamined { get; }
+    public int ItemsScanned { get; }
 
     /// <summary>Number of selected items that could not be validated at the requested depth.</summary>
     public int ItemsFailed { get; }

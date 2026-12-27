@@ -24,7 +24,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                 report.NativeDiagnostics.Concat(report.Entries.SelectMany(entry => entry.Diagnostics))
                     .Select(diagnostic => diagnostic.Code + ": " + diagnostic.Message)));
             Assert.False(report.WasTruncated);
-            Assert.Equal(2, report.SucceededCount);
+            Assert.Equal(2, report.ItemsWritten);
             Assert.Equal(new[] { "Native first", "Native second" }, subjects);
             Assert.All(report.Entries, entry => Assert.True(File.Exists(entry.DestinationPath)));
             Assert.NotNull(report.ManifestPath);
@@ -168,7 +168,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                 });
 
             Assert.False(report.HasErrors);
-            Assert.Equal(2, report.SucceededCount);
+            Assert.Equal(2, report.ItemsWritten);
             Assert.All(report.Entries, entry => {
                 string maildirDirectory = Path.GetDirectoryName(entry.DestinationPath!)!;
                 string exportRoot = Path.GetDirectoryName(maildirDirectory)!;
@@ -301,7 +301,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                 });
 
             Assert.False(report.HasErrors);
-            Assert.Equal(2, report.SucceededCount);
+            Assert.Equal(2, report.ItemsWritten);
             Assert.Equal(2, report.Entries.Select(entry => entry.DestinationPath)
                 .Distinct(StringComparer.OrdinalIgnoreCase).Count());
         } finally {
@@ -349,7 +349,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                 });
 
             Assert.Equal(2, report.Entries.Count);
-            Assert.Equal(1, report.SucceededCount);
+            Assert.Equal(1, report.ItemsWritten);
             Assert.Contains(report.Entries, entry => entry.Diagnostics.Any(diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_EMLX_EXPORT_FAILED"));
         } finally {
@@ -381,7 +381,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                 });
 
             Assert.Equal(2, report.Entries.Count);
-            Assert.True(report.SucceededCount == 1, string.Join(Environment.NewLine,
+            Assert.True(report.ItemsWritten == 1, string.Join(Environment.NewLine,
                 report.Entries.SelectMany(entry => entry.Diagnostics)
                     .Select(diagnostic => diagnostic.Code + ": " + diagnostic.Message)));
             Assert.Contains(report.Entries, entry => entry.Diagnostics.Any(diagnostic =>

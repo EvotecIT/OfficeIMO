@@ -288,8 +288,6 @@ internal sealed partial class ZstandardBlockEncoder {
             throw new InvalidOperationException("The terminal symbol cannot be encoded with this FSE table.");
         }
 
-        internal int TransitionBits(int state) => _decode.Bits[state];
-
         /// <summary>Fixed-point units per bit in <see cref="Cost"/>.</summary>
         internal const int CostUnit = 256;
 

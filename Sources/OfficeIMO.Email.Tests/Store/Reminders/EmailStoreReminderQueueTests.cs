@@ -17,7 +17,7 @@ public sealed class EmailStoreReminderQueueTests {
 
         EmailStoreReminderQueueItem item = Assert.Single(queue.Items);
         Assert.Equal("included", item.Reference.Id.Value);
-        Assert.Equal(1, queue.ScannedItems);
+        Assert.Equal(1, queue.ItemsScanned);
         Assert.Equal(2, queue.ExcludedFolders);
         Assert.True(queue.IsComplete);
         Assert.Equal(new[] { "included" }, backend.ReadItemIds);
@@ -36,7 +36,7 @@ public sealed class EmailStoreReminderQueueTests {
         EmailStoreReminderQueue queue = session.GetReminders(options);
 
         Assert.Equal("excluded-draft", Assert.Single(queue.Items).Reference.Id.Value);
-        Assert.Equal(1, queue.ScannedItems);
+        Assert.Equal(1, queue.ItemsScanned);
         Assert.Equal(0, queue.ExcludedFolders);
         Assert.False(queue.IsComplete);
         Assert.Contains(queue.Diagnostics, diagnostic =>
@@ -54,7 +54,7 @@ public sealed class EmailStoreReminderQueueTests {
 
         Assert.Equal("included", Assert.Single(queue.Items).Reference.Id.Value);
         Assert.True(queue.IsComplete);
-        Assert.Equal(2, queue.ScannedItems);
+        Assert.Equal(2, queue.ItemsScanned);
         Assert.DoesNotContain(queue.Diagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_STORE_REMINDER_RESULT_LIMIT");
         Assert.Equal(new[] { "included", "included-extra" }, backend.ReadItemIds);
@@ -71,7 +71,7 @@ public sealed class EmailStoreReminderQueueTests {
 
         Assert.Equal("included", Assert.Single(queue.Items).Reference.Id.Value);
         Assert.False(queue.IsComplete);
-        Assert.Equal(2, queue.ScannedItems);
+        Assert.Equal(2, queue.ItemsScanned);
         Assert.Contains(queue.Diagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_STORE_REMINDER_RESULT_LIMIT");
         Assert.Equal(new[] { "included", "included-extra" }, backend.ReadItemIds);

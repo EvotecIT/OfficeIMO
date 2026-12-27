@@ -123,7 +123,7 @@ internal sealed class ZstandardDecoder {
                 break;
             }
             if (read < 4) throw Corrupt(frameOffset, "a 4-byte frame magic number");
-            uint magic = ReadUInt32(_small, 0);
+            uint magic = ArchiveLittleEndian.Read32(_small, 0);
             if ((magic & SkippableMagicMask) == SkippableMagic) {
                 SkipFrame(frameOffset);
                 skippable++;
@@ -140,7 +140,7 @@ internal sealed class ZstandardDecoder {
 
     private void SkipFrame(long frameOffset) {
         ReadExact(_small, 0, 4, frameOffset + 4, "the skippable frame size");
-        long size = ReadUInt32(_small, 0);
+        long size = ArchiveLittleEndian.Read32(_small, 0);
         long available = _source.Length - _source.Position;
         if (size > available) throw Corrupt(frameOffset + 8, $"{size} bytes of skippable frame data");
         Charge(0, Math.Max(4096, size + 8));
@@ -256,7 +256,7 @@ internal sealed class ZstandardDecoder {
         if (hasChecksum) {
             long checksumOffset = _offset;
             ReadExact(_small, 0, 4, checksumOffset, "the 4-byte content checksum");
-            if (ReadUInt32(_small, 0) != unchecked((uint)_checksum.Complete()))
+            if (ArchiveLittleEndian.Read32(_small, 0) != unchecked((uint)_checksum.Complete()))
                 throw Corrupt(checksumOffset, "a content checksum that matches the decoded frame");
         }
         return _frameProduced;
@@ -743,9 +743,6 @@ internal sealed class ZstandardDecoder {
         _offset += total;
         return total;
     }
-
-    private static uint ReadUInt32(byte[] data, int offset) =>
-        (uint)(data[offset] | data[offset + 1] << 8 | data[offset + 2] << 16 | data[offset + 3] << 24);
 }
 
 internal sealed class ZstandardDecoderSettings {
@@ -822,10 +819,10 @@ internal sealed class ZstandardDictionaryData {
     }
 
     internal static ZstandardDictionaryData Parse(byte[] bytes, long maxContent) {
-        if (bytes.Length >= 4 && Read32(bytes, 0) == DictionaryMagic && bytes.Length < 8)
+        if (bytes.Length >= 4 && ArchiveLittleEndian.Read32(bytes, 0) == DictionaryMagic && bytes.Length < 8)
             throw ArchiveCorruption.Create(FormatName, 4, "a 4-byte dictionary ID after the dictionary magic");
-        if (bytes.Length < 8 || Read32(bytes, 0) != DictionaryMagic) return Raw(bytes, maxContent);
-        uint id = Read32(bytes, 4);
+        if (bytes.Length < 8 || ArchiveLittleEndian.Read32(bytes, 0) != DictionaryMagic) return Raw(bytes, maxContent);
+        uint id = ArchiveLittleEndian.Read32(bytes, 4);
         if (id == 0) throw ArchiveCorruption.Create(FormatName, 4, "a non-zero dictionary ID");
         int position = 8;
         try {
@@ -837,7 +834,7 @@ internal sealed class ZstandardDictionaryData {
             var repeats = new int[3];
             int contentLength = bytes.Length - position - 12;
             for (int index = 0; index < 3; index++) {
-                uint value = Read32(bytes, position + 4 * index);
+                uint value = ArchiveLittleEndian.Read32(bytes, position + 4 * index);
                 if (value == 0 || value > contentLength)
                     throw ArchiveCorruption.Create(FormatName, position + 4 * index, $"a repeat offset between 1 and the content length {contentLength}");
                 repeats[index] = (int)value;
@@ -851,7 +848,4 @@ internal sealed class ZstandardDictionaryData {
             throw ArchiveCorruption.At(error.Offset ?? 0, $"{FormatName} dictionary: {error.Message}", error);
         }
     }
-
-    private static uint Read32(byte[] data, int offset) =>
-        (uint)(data[offset] | data[offset + 1] << 8 | data[offset + 2] << 16 | data[offset + 3] << 24);
 }

@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email;
 
 /// <summary>Overrides attachment content sources for one serialization operation.</summary>
@@ -42,6 +44,34 @@ internal sealed class EmailAttachmentStreamScope : IDisposable {
         }
         return attachment.ContentSource?.Length ?? (attachment.Length > 0 ? attachment.Length : (long?)null);
     }
+
+    /// <summary>Copies content of unknown length to a temporary file, which the caller deletes, and returns its length.</summary>
+    internal static long CopyToTemporaryFile(EmailAttachment attachment, long maximumBytes, out string path) {
+        path = Path.Combine(Path.GetTempPath(),
+            string.Concat("OfficeIMO.Email.", Guid.NewGuid().ToString("N"), ".content"));
+        try {
+            long copied = 0;
+            using Stream input = OpenRead(attachment);
+            using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read,
+                81920, FileOptions.SequentialScan);
+            var buffer = new byte[81920];
+            int read;
+            while ((read = input.Read(buffer, 0, buffer.Length)) != 0) {
+                copied = checked(copied + read);
+                if (copied > maximumBytes) {
+                    throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), copied, maximumBytes);
+                }
+                output.Write(buffer, 0, read);
+            }
+            return copied;
+        } catch {
+            OfficeFileCommit.DeleteIfExists(path);
+            throw;
+        }
+    }
+
+    internal static FileStream OpenTemporaryFile(string path) =>
+        new(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
 
     public void Dispose() {
         if (_disposed) return;

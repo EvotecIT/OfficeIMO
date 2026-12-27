@@ -587,7 +587,7 @@
       "status": "new",
       "synopsis": "Reads a short, fixed list of settings of a browser profile.",
       "outputType": [
-        "OfficeIMO.BrowserData.BrowserSettingsInfo"
+        "OfficeIMO.BrowserData.BrowserSettings"
       ],
       "parameterSets": [
         {

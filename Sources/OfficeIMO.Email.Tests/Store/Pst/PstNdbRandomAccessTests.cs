@@ -5,7 +5,7 @@ public sealed class PstNdbRandomAccessTests {
     [InlineData(false, false, false)]
     [InlineData(true, false, false)]
     [InlineData(false, true, true)]
-    public void Resolves_nodes_and_blocks_without_loading_complete_indexes(
+    public void Resolves_nodes_and_blocks(
         bool ansi, bool fourK, bool compressed) {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             ost: fourK, ansi: ansi, fourK: fourK, compressBlocks: compressed));
@@ -14,7 +14,6 @@ public sealed class PstNdbRandomAccessTests {
         var reader = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults,
             System.Threading.CancellationToken.None);
 
-        Assert.Throws<InvalidOperationException>(() => reader.Nodes.Count);
         Assert.Equal(4, reader.EnumerateNodes().Count());
         Assert.True(reader.TryGetNode(0x8004, out PstNodeReference? item));
         Assert.NotNull(item);
@@ -44,7 +43,7 @@ public sealed class PstNdbRandomAccessTests {
     public void EachLookupAndEachScanHasItsOwnTraversalBudget() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create());
         PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Pst);
-        var options = new EmailStoreReaderOptions { MaxNodeCount = 6 };
+        var options = new EmailStoreReaderOptions { MaxNodes = 6 };
         var reader = new PstNdbReader(stream, header, options,
             System.Threading.CancellationToken.None);
 
@@ -53,9 +52,9 @@ public sealed class PstNdbRandomAccessTests {
             Assert.Equal(4, reader.EnumerateNodes().Count());
         }
 
-        var limited = new PstNdbReader(stream, header, new EmailStoreReaderOptions { MaxNodeCount = 2 },
+        var limited = new PstNdbReader(stream, header, new EmailStoreReaderOptions { MaxNodes = 2 },
             System.Threading.CancellationToken.None);
-        Assert.Equal(nameof(EmailStoreReaderOptions.MaxNodeCount),
+        Assert.Equal(nameof(EmailStoreReaderOptions.MaxNodes),
             Assert.Throws<OfficeLimitExceededException>(() => limited.EnumerateNodes().Count()).LimitName);
     }
 

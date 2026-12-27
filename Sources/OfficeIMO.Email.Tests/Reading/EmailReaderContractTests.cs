@@ -113,9 +113,9 @@ public sealed class EmailReaderContractTests {
             "--x\r\nContent-Type: text/plain\r\n\r\na\r\n" +
             "--x\r\nContent-Type: text/plain\r\n\r\nb\r\n--x--\r\n";
         OfficeLimitExceededException partLimit = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailLoadOptions { MaxPartCount = 2 })
+            new EmailDocumentReader(new EmailLoadOptions { MaxParts = 2 })
                 .ReadDocument(Encoding.ASCII.GetBytes(multipart)));
-        Assert.Equal(nameof(EmailLoadOptions.MaxPartCount), partLimit.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxParts), partLimit.LimitName);
         Assert.Equal(3, partLimit.Actual);
 
         const string attachment = "Subject: x\r\nContent-Type: application/octet-stream\r\n\r\n12345";
@@ -219,7 +219,7 @@ public sealed class EmailReaderContractTests {
         byte[] msg = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentReader(
-            new EmailLoadOptions { MaxMapiPropertyCount = 1 }).ReadDocument(msg));
+            new EmailLoadOptions { MaxMapiProperties = 1 }).ReadDocument(msg));
         Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentWriter(
             new EmailSaveOptions { MaxOutputBytes = 10 }).ToBytes(source, EmailFileFormat.OutlookMsg));
     }

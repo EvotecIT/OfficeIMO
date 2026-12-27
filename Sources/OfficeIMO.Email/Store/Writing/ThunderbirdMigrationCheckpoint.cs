@@ -9,12 +9,12 @@ internal sealed class ThunderbirdMigrationCheckpoint {
 
     internal int FolderIndex { get; set; }
     internal int FolderItems { get; set; }
-    internal int InspectedItems { get; set; }
-    internal int WrittenItems { get; set; }
+    internal int ItemsScanned { get; set; }
+    internal int ItemsWritten { get; set; }
     internal bool HasLoss { get; set; }
     internal long JournalLength { get; set; }
     internal string JournalHash { get; set; } = string.Empty;
-    internal int SkippedItems => InspectedItems - WrittenItems;
+    internal int ItemsSkipped => ItemsScanned - ItemsWritten;
 
     internal static ThunderbirdMigrationCheckpoint Read(string workspace) {
         string path = Path.Combine(workspace, FileName);
@@ -26,15 +26,15 @@ internal sealed class ThunderbirdMigrationCheckpoint {
         var state = new ThunderbirdMigrationCheckpoint {
             FolderIndex = reader.ReadInt32(),
             FolderItems = reader.ReadInt32(),
-            InspectedItems = reader.ReadInt32(),
-            WrittenItems = reader.ReadInt32(),
+            ItemsScanned = reader.ReadInt32(),
+            ItemsWritten = reader.ReadInt32(),
             HasLoss = reader.ReadBoolean(),
             JournalLength = reader.ReadInt64(),
             JournalHash = reader.ReadString()
         };
         if (stream.Position != stream.Length || state.FolderIndex < 0 ||
-            state.FolderItems < 0 || state.FolderItems > state.InspectedItems ||
-            state.WrittenItems < 0 || state.WrittenItems > state.InspectedItems ||
+            state.FolderItems < 0 || state.FolderItems > state.ItemsScanned ||
+            state.ItemsWritten < 0 || state.ItemsWritten > state.ItemsScanned ||
             state.JournalLength <= 0 || !ThunderbirdMigrationJournal.IsDigest(state.JournalHash)) {
             throw InvalidCheckpoint();
         }
@@ -55,8 +55,8 @@ internal sealed class ThunderbirdMigrationCheckpoint {
                 writer.Write(Version);
                 writer.Write(FolderIndex);
                 writer.Write(FolderItems);
-                writer.Write(InspectedItems);
-                writer.Write(WrittenItems);
+                writer.Write(ItemsScanned);
+                writer.Write(ItemsWritten);
                 writer.Write(HasLoss);
                 writer.Write(JournalLength);
                 writer.Write(JournalHash);

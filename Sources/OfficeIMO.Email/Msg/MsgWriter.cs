@@ -57,7 +57,7 @@ internal static partial class MsgWriter {
 
         for (int index = 0; index < storageRecipients.Length; index++) {
             EmailRecipient recipient = storageRecipients[index];
-            string storage = MsgBinary.CombinePath(prefix,
+            string storage = EmailBinary.CombinePath(prefix,
                 string.Concat("__recip_version1.0_#", index.ToString("X8", CultureInfo.InvariantCulture)));
             MsgPropertyBuilder properties = CreateRecipientProperties(recipient, index);
             MsgPropertyWriter.Write(storage, MsgPropertyStreamKind.ChildObject, properties.Properties,
@@ -66,7 +66,7 @@ internal static partial class MsgWriter {
 
         for (int index = 0; index < writableAttachments.Length; index++) {
             EmailAttachment attachment = writableAttachments[index];
-            string storage = MsgBinary.CombinePath(prefix,
+            string storage = EmailBinary.CombinePath(prefix,
                 string.Concat("__attach_version1.0_#", index.ToString("X8", CultureInfo.InvariantCulture)));
             int method = attachment.MapiAttachMethod ?? (attachment.EmbeddedDocument != null ? 5 :
                 attachment.StructuredStorageStreams.Count > 0 ? 6 : 1);
@@ -80,7 +80,7 @@ internal static partial class MsgWriter {
                 EmailAttachmentStreamScope.GetLength(attachment));
             IReadOnlyDictionary<uint, OfficeCompoundStream>? streamOverrides = null;
             if (method == 1 && hasContent) {
-                string contentStreamName = MsgBinary.CombinePath(storage, "__substg1.0_37010102");
+                string contentStreamName = EmailBinary.CombinePath(storage, "__substg1.0_37010102");
                 AttachmentContentRegistration registration = AttachmentContentRegistration.Create(
                     attachment, contentStreamName, options.MaxOutputBytes);
                 resources.Add(registration);
@@ -93,18 +93,18 @@ internal static partial class MsgWriter {
                 0, 0, names, streams, diagnostics, codePage,
                 method == 5 ? 1U : method == 6 ? 4U : 0U, streamOverrides);
 
-            string objectStorage = MsgBinary.CombinePath(storage, "__substg1.0_3701000D");
+            string objectStorage = EmailBinary.CombinePath(storage, "__substg1.0_3701000D");
             if (method == 5 && embeddedDocument != null) {
                 BuildMessage(embeddedDocument, objectStorage, MsgPropertyStreamKind.EmbeddedMessage,
                     names, streams, resources, diagnostics, options, depth + 1);
             } else if (method == 5 && attachment.StructuredStorageStreams.Count > 0) {
                 foreach (KeyValuePair<string, byte[]> stream in attachment.StructuredStorageStreams
                     .OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase)) {
-                    streams.Add(new OfficeCompoundStream(MsgBinary.CombinePath(objectStorage, stream.Key), stream.Value));
+                    streams.Add(new OfficeCompoundStream(EmailBinary.CombinePath(objectStorage, stream.Key), stream.Value));
                 }
             } else if (method == 5 && content != null) {
                 streams.Add(new OfficeCompoundStream(
-                    MsgBinary.CombinePath(objectStorage, "CONTENTS"), content));
+                    EmailBinary.CombinePath(objectStorage, "CONTENTS"), content));
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_OPAQUE_EMBEDDED_CONTENT_WRAPPED",
                     "Opaque embedded attachment bytes were retained in the MSG object storage because the payload could not be projected as a nested message.",
                     OfficeDiagnosticSeverity.Warning, objectStorage));
@@ -119,7 +119,7 @@ internal static partial class MsgWriter {
         if (attachment.StructuredStorageStreams.Count > 0) {
             foreach (KeyValuePair<string, byte[]> stream in attachment.StructuredStorageStreams
                 .OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase)) {
-                streams.Add(new OfficeCompoundStream(MsgBinary.CombinePath(objectStorage, stream.Key), stream.Value));
+                streams.Add(new OfficeCompoundStream(EmailBinary.CombinePath(objectStorage, stream.Key), stream.Value));
             }
             return;
         }
@@ -127,19 +127,19 @@ internal static partial class MsgWriter {
         if (content == null) return;
         byte[] retained = content;
         byte[] compoundCandidate = retained.Length > 16 &&
-            new Guid(MsgBinary.Slice(retained, 0, 16)) == StorageInterfaceId
-                ? MsgBinary.Slice(retained, 16, retained.Length - 16)
+            new Guid(EmailBinary.Slice(retained, 0, 16)) == StorageInterfaceId
+                ? EmailBinary.Slice(retained, 16, retained.Length - 16)
                 : retained;
         if (OfficeCompoundFileReader.TryRead(compoundCandidate, out OfficeCompoundFile? compound, out _) &&
             compound != null) {
             foreach (KeyValuePair<string, byte[]> stream in compound.Streams
                 .OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase)) {
-                streams.Add(new OfficeCompoundStream(MsgBinary.CombinePath(objectStorage, stream.Key), stream.Value));
+                streams.Add(new OfficeCompoundStream(EmailBinary.CombinePath(objectStorage, stream.Key), stream.Value));
             }
             return;
         }
 
-        streams.Add(new OfficeCompoundStream(MsgBinary.CombinePath(objectStorage, "CONTENTS"), retained));
+        streams.Add(new OfficeCompoundStream(EmailBinary.CombinePath(objectStorage, "CONTENTS"), retained));
         diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_OPAQUE_STRUCTURED_CONTENT_WRAPPED",
             "Opaque structured attachment bytes were retained in the MSG object storage because the original compound payload could not be expanded.",
             OfficeDiagnosticSeverity.Warning, objectStorage));
@@ -399,11 +399,11 @@ internal static partial class MsgWriter {
     private static EmailDocument? TryReadOpaqueEmbeddedTnef(EmailAttachment attachment, byte[]? content,
         IList<EmailDiagnostic> diagnostics, string location) {
         if (attachment.MapiAttachMethod != 5 || content == null || content.Length < 20 ||
-            new Guid(MsgBinary.Slice(content, 0, 16)) != new Guid("00020307-0000-0000-C000-000000000046")) {
+            new Guid(EmailBinary.Slice(content, 0, 16)) != new Guid("00020307-0000-0000-C000-000000000046")) {
             return null;
         }
-        byte[] nested = MsgBinary.Slice(content, 16, content.Length - 16);
-        if (MsgBinary.ReadUInt32(nested, 0) != TnefConstants.Signature) return null;
+        byte[] nested = EmailBinary.Slice(content, 16, content.Length - 16);
+        if (EmailBinary.ReadUInt32(nested, 0) != TnefConstants.Signature) return null;
         diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_EMBEDDED_MESSAGE_REPROJECTED",
             "Opaque embedded TNEF content was projected while writing MSG storage.",
             OfficeDiagnosticSeverity.Warning, location));
@@ -436,32 +436,9 @@ internal static partial class MsgWriter {
                     () => EmailAttachmentStreamScope.OpenRead(attachment)), null);
             }
 
-            string path = Path.Combine(Path.GetTempPath(),
-                string.Concat("OfficeIMO.Email.Msg.", Guid.NewGuid().ToString("N"), ".content"));
-            try {
-                long copied = 0;
-                using (Stream input = EmailAttachmentStreamScope.OpenRead(attachment))
-                using (var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read,
-                           81920, FileOptions.SequentialScan)) {
-                    var buffer = new byte[81920];
-                    while (true) {
-                        int read = input.Read(buffer, 0, buffer.Length);
-                        if (read == 0) break;
-                        copied = checked(copied + read);
-                        if (copied > maximumBytes) {
-                            throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), copied,
-                                maximumBytes);
-                        }
-                        output.Write(buffer, 0, read);
-                    }
-                }
-                return new AttachmentContentRegistration(new OfficeCompoundStream(streamName, copied,
-                    () => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
-                        81920, FileOptions.SequentialScan)), path);
-            } catch {
-                OfficeFileCommit.DeleteIfExists(path);
-                throw;
-            }
+            long copied = EmailAttachmentStreamScope.CopyToTemporaryFile(attachment, maximumBytes, out string path);
+            return new AttachmentContentRegistration(new OfficeCompoundStream(streamName, copied,
+                () => EmailAttachmentStreamScope.OpenTemporaryFile(path)), path);
         }
 
         public void Dispose() => OfficeFileCommit.DeleteIfExists(_temporaryPath);

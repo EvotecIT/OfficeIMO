@@ -37,12 +37,12 @@ public static partial class EmailEvidenceWorkflow {
                 .Select(value => Clip(value.Address.ToString())).Take(1000)));
             var message = new EmailEvidenceMessage(id, ClipNullable(document.Subject), ClipNullable(document.From?.ToString()),
                 recipients(EmailRecipientKind.To), recipients(EmailRecipientKind.Cc), document.Date, document.ReceivedDate,
-                document.Protection.Kind.ToString(), "Unverified", text.SourceKind.ToString(), text.Truncated, attachments);
+                document.Protection.Kind.ToString(), "Unverified", text.SourceKind.ToString(), text.WasTruncated, attachments);
             messages.Add(message);
             AppendLiteral("Message", message.Subject ?? "Untitled message");
             AppendLiteral("Envelope", $"Item: {id}\nFrom: {message.From}\nTo: {message.To}\nCc: {message.Cc}\nSent: {message.Date:O}\nReceived: {message.ReceivedDate:O}\nProtection: {message.ProtectionKind}\nIntegrity: {message.IntegrityStatus}");
             AppendLiteral("Body", text.FullText);
-            if (text.Truncated) AppendLiteral("Body omission", "The configured text limit omitted part of this body.");
+            if (text.WasTruncated) AppendLiteral("Body omission", "The configured text limit omitted part of this body.");
             foreach (var attachment in attachments) {
                 token.ThrowIfCancellationRequested();
                 AppendLiteral("Attachment " + attachment.Index, $"Name: {attachment.Name}\nType: {attachment.ContentType}\nBytes: {attachment.Length}\nInline: {attachment.Inline}\nEmbedded message: {attachment.EmbeddedMessage}\nSHA-256: {attachment.Sha256 ?? "unavailable without deferred payload I/O"}");

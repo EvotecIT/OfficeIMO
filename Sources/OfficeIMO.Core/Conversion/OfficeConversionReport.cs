@@ -65,7 +65,7 @@ public class OfficeConversionReport {
     /// <summary>Gets the target path, format or description.</summary>
     public string Target { get; }
     /// <summary>Gets the written path, or null for a stream or in-memory result. A save of several images reports their folder.</summary>
-    public string? OutputPath { get; private set; }
+    public string? OutputPath { get; internal set; }
     /// <summary>
     /// Gets the full paths of the main files written, in order: every image of <c>SaveAsImages</c> under the name it really got, so
     /// <see cref="OfficeFileConflictPolicy.Rename"/> shows its numbered names, and otherwise <see cref="OutputPath"/> alone. Empty
@@ -73,7 +73,7 @@ public class OfficeConversionReport {
     /// </summary>
     public IReadOnlyList<string> OutputFiles => _outputFiles ?? (OutputPath == null ? Array.Empty<string>() : new[] { OutputPath });
     /// <summary>Gets pages or logical items written, as defined by the converter.</summary>
-    public long ItemsWritten { get; }
+    public long ItemsWritten { get; internal set; }
     /// <summary>Gets elapsed conversion time.</summary>
     public TimeSpan Elapsed { get; }
     /// <summary>Gets the common diagnostics. Format-owned reports keep their typed findings in their own members.</summary>

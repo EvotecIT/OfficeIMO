@@ -77,7 +77,7 @@ internal static class PstTableContextWriter {
                 foreach (PstWriterTableLayout.Column column in columns) {
                     int destination = rowOffset + column.DataOffset;
                     if (column.PropertyTag == PstWriterTableLayout.RowIdTag) {
-                        PstBinary.WriteUInt32(matrixBlock, destination, row.RowId);
+                        EmailBinary.WriteUInt32(matrixBlock, destination, row.RowId);
                     } else if (values.TryGetValue(column.PropertyTag, out MapiProperty? property)) {
                         byte[]? variable;
                         try {
@@ -103,7 +103,7 @@ internal static class PstTableContextWriter {
                             } else if (variable.Length > 0) {
                                 hnid = heap.Add(variable);
                             }
-                            PstBinary.WriteUInt32(matrixBlock, destination, hnid);
+                            EmailBinary.WriteUInt32(matrixBlock, destination, hnid);
                         }
                     } else if (column.PropertyTag != PstWriterTableLayout.RowVersionTag) {
                         continue;
@@ -112,8 +112,8 @@ internal static class PstTableContextWriter {
                         checked((byte)(1 << (7 - column.BitIndex % 8)));
                 }
 
-                PstBinary.WriteUInt32(indexRecord, 0, row.RowId);
-                PstBinary.WriteUInt32(indexRecord, 4, checked((uint)rowCount));
+                EmailBinary.WriteUInt32(indexRecord, 0, row.RowId);
+                EmailBinary.WriteUInt32(indexRecord, 4, checked((uint)rowCount));
                 rowIndex ??= file.CreateTemporary("table-row-index");
                 rowIndex.Write(indexRecord, 0, indexRecord.Length);
                 rowCount = checked(rowCount + 1);
@@ -134,18 +134,18 @@ internal static class PstTableContextWriter {
 
             info[0] = 0x7C;
             info[1] = checked((byte)columns.Length);
-            PstBinary.WriteUInt16(info, 2, layout.DataEnd);
-            PstBinary.WriteUInt16(info, 4, layout.TwoByteEnd);
-            PstBinary.WriteUInt16(info, 6, layout.OneByteEnd);
-            PstBinary.WriteUInt16(info, 8, rowSize);
-            PstBinary.WriteUInt32(info, 10, rowIndexHeaderHid);
-            PstBinary.WriteUInt32(info, 14, rowCount == 0 ? 0 : RowMatrixNid);
-            PstBinary.WriteUInt32(info, 18, 0);
+            EmailBinary.WriteUInt16(info, 2, layout.DataEnd);
+            EmailBinary.WriteUInt16(info, 4, layout.TwoByteEnd);
+            EmailBinary.WriteUInt16(info, 6, layout.OneByteEnd);
+            EmailBinary.WriteUInt16(info, 8, rowSize);
+            EmailBinary.WriteUInt32(info, 10, rowIndexHeaderHid);
+            EmailBinary.WriteUInt32(info, 14, rowCount == 0 ? 0 : RowMatrixNid);
+            EmailBinary.WriteUInt32(info, 18, 0);
             for (int index = 0; index < columns.Length; index++) {
                 PstWriterTableLayout.Column column = columns[index];
                 int offset = 22 + index * 8;
-                PstBinary.WriteUInt32(info, offset, column.PropertyTag);
-                PstBinary.WriteUInt16(info, offset + 4, column.DataOffset);
+                EmailBinary.WriteUInt32(info, offset, column.PropertyTag);
+                EmailBinary.WriteUInt16(info, offset + 4, column.DataOffset);
                 info[offset + 6] = checked((byte)column.Size);
                 info[offset + 7] = checked((byte)column.BitIndex);
             }
@@ -196,27 +196,27 @@ internal static class PstTableContextWriter {
     private static byte[]? EncodeCell(MapiProperty property, int codePage, byte[] row, int destination) {
         switch (property.PropertyType) {
             case MapiPropertyType.Integer16:
-                PstBinary.WriteUInt16(row, destination,
+                EmailBinary.WriteUInt16(row, destination,
                     Convert.ToInt16(property.Value ?? 0, CultureInfo.InvariantCulture));
                 return null;
             case MapiPropertyType.Integer32:
             case MapiPropertyType.ErrorCode:
-                PstBinary.WriteUInt32(row, destination,
+                EmailBinary.WriteUInt32(row, destination,
                     unchecked((uint)Convert.ToInt32(property.Value ?? 0, CultureInfo.InvariantCulture)));
                 return null;
             case MapiPropertyType.Floating32:
-                PstBinary.WriteUInt32(row, destination, PstPropertyValueWriter.EncodeInline(property));
+                EmailBinary.WriteUInt32(row, destination, PstPropertyValueWriter.EncodeInline(property));
                 return null;
             case MapiPropertyType.Boolean:
                 row[destination] = Convert.ToBoolean(property.Value ?? false, CultureInfo.InvariantCulture) ? (byte)1 : (byte)0;
                 return null;
             case MapiPropertyType.Integer64:
-                PstBinary.WriteUInt64(row, destination,
+                EmailBinary.WriteUInt64(row, destination,
                     unchecked((ulong)Convert.ToInt64(property.Value ?? 0L, CultureInfo.InvariantCulture)));
                 return null;
             case MapiPropertyType.Floating64:
             case MapiPropertyType.FloatingTime:
-                PstBinary.WriteUInt64(row, destination, unchecked((ulong)BitConverter.DoubleToInt64Bits(
+                EmailBinary.WriteUInt64(row, destination, unchecked((ulong)BitConverter.DoubleToInt64Bits(
                     OfficeIMO.Core.Internal.OfficeRoundTripText.ToDouble(property.Value ?? 0D, CultureInfo.InvariantCulture))));
                 return null;
             case MapiPropertyType.Currency:

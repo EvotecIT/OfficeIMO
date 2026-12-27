@@ -30,8 +30,9 @@ public sealed class EmailStoreMailboxConversionTests {
 
             AssertCommitted(report);
             Assert.Equal(EmailStoreFormat.Pst, report.SourceFormat);
-            Assert.Equal(2, report.SucceededCount);
-            Assert.Contains(report.Folders, folder => folder.Name == "Empty" && folder.SucceededCount == 0);
+            Assert.Equal(2, report.ItemsWritten);
+            Assert.Equal(report.DestinationPath, report.OutputPath);
+            Assert.Contains(report.Folders, folder => folder.Name == "Empty" && folder.ItemsWritten == 0);
             Assert.All(report.Folders, folder => Assert.StartsWith(destination, folder.DestinationPath, StringComparison.Ordinal));
             Assert.DoesNotContain(Directory.EnumerateDirectories(root), path =>
                 Path.GetFileName(path).Contains(".officeimo-staging-", StringComparison.Ordinal));
@@ -101,12 +102,12 @@ public sealed class EmailStoreMailboxConversionTests {
                 new EmailStoreFolderExportOptions { LossPolicy = policy });
 
             if (policy == OfficeLossPolicy.Fail) {
-                Assert.False(report.Committed);
+                Assert.False(report.IsCommitted);
                 Assert.Equal(new[] { "source.pst" }, Directory.GetFileSystemEntries(root).Select(Path.GetFileName));
                 return;
             }
             AssertCommitted(report);
-            Assert.Equal(4, report.SucceededCount);
+            Assert.Equal(4, report.ItemsWritten);
             // The flag has no place in the archive.
             Assert.Contains(report.Folders.SelectMany(folder => folder.Diagnostics), diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_ZIMBRA_STATE_NOT_WRITTEN" && diagnostic.Message.Contains("flagged", StringComparison.Ordinal));
@@ -303,7 +304,7 @@ public sealed class EmailStoreMailboxConversionTests {
                 // Without the manifest nothing holds the flags, so a conversion that allows no loss is refused.
                 EmailStoreFolderExportReport refused = Convert(mbox, Path.Combine(root, "no-manifest"), MailboxTarget.Maildir,
                     new EmailStoreFolderExportOptions { LossPolicy = OfficeLossPolicy.Fail, WriteManifest = false });
-                Assert.False(refused.Committed);
+                Assert.False(refused.IsCommitted);
                 Assert.True(refused.HasLoss);
             }
             AssertCommitted(StoreConversion.ToMailbox(maildir, back, MailboxTarget.Mbox));
@@ -360,7 +361,7 @@ public sealed class EmailStoreMailboxConversionTests {
             EmailStoreFolderExportReport report = StoreConversion.ToMailbox(session, Path.Combine(root, "out"), format);
 
             AssertCommitted(report);
-            Assert.Equal(20, report.SucceededCount);
+            Assert.Equal(20, report.ItemsWritten);
             Assert.True(stream.BytesRead < archive.Length * 8L,
                 $"Conversion read {stream.BytesRead} bytes from a {archive.Length}-byte archive.");
         } finally {
@@ -413,7 +414,7 @@ public sealed class EmailStoreMailboxConversionTests {
 
             Assert.True(report.WasTruncated);
             Assert.True(report.HasLoss);
-            Assert.Equal(committed, report.Committed);
+            Assert.Equal(committed, report.IsCommitted);
             Assert.Equal(committed, Directory.Exists(destination));
             Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_CONVERSION_TRUNCATED");
             if (!committed) {
@@ -462,17 +463,17 @@ public sealed class EmailStoreMailboxConversionTests {
                 MailboxTarget.Mbox, new EmailStoreFolderExportOptions { LossPolicy = policy });
 
             if (policy == OfficeLossPolicy.Fail) {
-                Assert.False(report.Committed);
-                Assert.Equal(1, report.FailedCount);
+                Assert.False(report.IsCommitted);
+                Assert.Equal(1, report.ItemsFailed);
                 Assert.False(Directory.Exists(destination));
                 return;
             }
-            Assert.True(report.Committed);
-            Assert.Equal(2, report.SucceededCount);
+            Assert.True(report.IsCommitted);
+            Assert.Equal(2, report.ItemsWritten);
             Assert.True(report.HasLoss);
             Assert.Contains(report.Folders.SelectMany(folder => folder.Diagnostics),
                 diagnostic => diagnostic.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
-            string mbox = File.ReadAllText(Assert.Single(report.Folders, folder => folder.SucceededCount == 2).DestinationPath);
+            string mbox = File.ReadAllText(Assert.Single(report.Folders, folder => folder.ItemsWritten == 2).DestinationPath);
             Assert.Contains("X-Status: F", mbox, StringComparison.Ordinal);
             Assert.Equal(2, CountOccurrences(mbox, "Status: RO"));
             Assert.DoesNotContain("DKIM-Signature", mbox, StringComparison.OrdinalIgnoreCase);
@@ -519,7 +520,7 @@ public sealed class EmailStoreMailboxConversionTests {
                 StoreConversion.ToMailbox(source, destination, MailboxTarget.Mbox);
 
             AssertCommitted(report);
-            string[] lines = File.ReadAllLines(Assert.Single(report.Folders, folder => folder.SucceededCount == 1).DestinationPath);
+            string[] lines = File.ReadAllLines(Assert.Single(report.Folders, folder => folder.ItemsWritten == 1).DestinationPath);
             Assert.Equal(new[] { "X-Status: AFT" }, lines.Where(line => line.StartsWith("X-Status:", StringComparison.OrdinalIgnoreCase)));
         } finally {
             Directory.Delete(root, recursive: true);
@@ -548,7 +549,7 @@ public sealed class EmailStoreMailboxConversionTests {
             Assert.Contains("_Aux.mbox", directories);
             Assert.Contains("_com1.mbox", directories);
             Assert.Contains("Console.mbox", directories);
-            Assert.Equal(1, report.SucceededCount);
+            Assert.Equal(1, report.ItemsWritten);
         } finally {
             Directory.Delete(root, recursive: true);
         }
@@ -862,7 +863,7 @@ public sealed class EmailStoreMailboxConversionTests {
             EmailStoreFolderExportReport report = StoreConversion.ToMailbox(session, destination, MailboxTarget.Maildir);
 
             AssertCommitted(report);
-            Assert.Equal(1, report.SucceededCount);
+            Assert.Equal(1, report.ItemsWritten);
             Assert.DoesNotContain(report.Folders, folder => folder.SourceFolderId.Value == "search-folder");
         } finally {
             Directory.Delete(root, recursive: true);
@@ -877,9 +878,9 @@ public sealed class EmailStoreMailboxConversionTests {
 
             EmailStorePstExportReport report = session.SaveAsPst(Path.Combine(root, "out.pst"));
 
-            Assert.Equal(2, report.InspectedItems);
-            Assert.Equal(1, report.ConvertedItems);
-            Assert.Equal(0, report.SkippedItems);
+            Assert.Equal(2, report.ItemsScanned);
+            Assert.Equal(1, report.ItemsWritten);
+            Assert.Equal(0, report.ItemsSkipped);
             Assert.False(report.HasLoss);
         } finally {
             Directory.Delete(root, recursive: true);
@@ -896,7 +897,7 @@ public sealed class EmailStoreMailboxConversionTests {
             EmailStoreFolderExportReport report = StoreConversion.ToMailbox(session, destination, MailboxTarget.Maildir,
                 options: new EmailStoreFolderExportOptions { LossPolicy = OfficeLossPolicy.Report, MaxItems = 1 });
 
-            Assert.Equal(1, report.SucceededCount);
+            Assert.Equal(1, report.ItemsWritten);
             Assert.True(report.WasTruncated);
         } finally {
             Directory.Delete(root, recursive: true);
@@ -974,11 +975,11 @@ public sealed class EmailStoreMailboxConversionTests {
     }
 
     private static void AssertCommitted(EmailStoreFolderExportReport report) {
-        Assert.True(report.Committed, string.Join(Environment.NewLine, report.NativeDiagnostics
+        Assert.True(report.IsCommitted, string.Join(Environment.NewLine, report.NativeDiagnostics
             .Concat(report.Folders.SelectMany(folder => folder.Diagnostics))
             .Select(diagnostic => diagnostic.Code + ": " + diagnostic.Message)));
         Assert.False(report.WasTruncated);
-        Assert.Equal(0, report.FailedCount);
+        Assert.Equal(0, report.ItemsFailed);
     }
 
     private static Dictionary<string, EmailDocument> ReadAll(EmailStore session) =>

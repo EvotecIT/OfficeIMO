@@ -34,7 +34,7 @@ internal static class MboxStreamReader {
                         totalBytes, options.MaxInputBytes);
                 }
 
-                byte[] envelopeLine = envelope == null && messageCount == 0 && totalBytes == lineBytes && HasUtf8Bom(line)
+                byte[] envelopeLine = envelope == null && messageCount == 0 && totalBytes == lineBytes && MboxFraming.HasUtf8Bom(line)
                     ? Slice(line, 3)
                     : line;
                 bool fromLine = MboxFraming.IsFromLine(envelopeLine, 0, envelopeLine.Length);
@@ -210,9 +210,6 @@ internal static class MboxStreamReader {
                 options.LoadOptions.MaxInputBytes);
         }
     }
-
-    private static bool HasUtf8Bom(byte[] data) => data.Length >= 3 &&
-        data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF;
 
     private static byte[] Slice(byte[] data, int offset) {
         var result = new byte[data.Length - offset];

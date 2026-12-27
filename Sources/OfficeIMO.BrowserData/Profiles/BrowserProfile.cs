@@ -4,7 +4,7 @@ namespace OfficeIMO.BrowserData;
 /// <remarks>
 /// A profile is read only when one of the methods here is called, and each reads only what it is named after. Passwords, cookies,
 /// form data, payment cards, sessions, encryption keys and what extensions stored are never opened. The browser's settings files also
-/// hold account names and tokens; only the settings in <see cref="BrowserSettingsInfo"/> and the list of extensions are taken from
+/// hold account names and tokens; only the settings in <see cref="BrowserSettings"/> and the list of extensions are taken from
 /// them. A profile name that looks like an email address is replaced with the folder's name.
 /// </remarks>
 public sealed class BrowserProfile {
@@ -84,7 +84,7 @@ public sealed class BrowserProfile {
     /// <exception cref="NotSupportedException">The browser is Safari, which documents no file with its extensions.</exception>
     /// <exception cref="FileNotFoundException">The profile has no list of extensions yet.</exception>
     /// <exception cref="OfficeInvalidFileException">The list is damaged.</exception>
-    public BrowserExtensionsResult LoadExtensions(BrowserExtensionsLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public BrowserExtensions LoadExtensions(BrowserExtensionsLoadOptions? options = null, CancellationToken cancellationToken = default) {
         BrowserExtensionsLoadOptions settings = (options ?? new BrowserExtensionsLoadOptions()).Snapshot();
         return Browser switch {
             BrowserKind.Firefox => FirefoxExtensions.Read(this, settings, cancellationToken),
@@ -93,7 +93,7 @@ public sealed class BrowserProfile {
         };
     }
 
-    /// <summary>Reads the few settings in <see cref="BrowserSettingsInfo"/>, and nothing else from the browser's settings files.</summary>
+    /// <summary>Reads the few settings in <see cref="BrowserSettings"/>, and nothing else from the browser's settings files.</summary>
     /// <remarks>
     /// The browser may be running; it can take some seconds to write a change to its files. Settings can't be put back into a browser.
     /// </remarks>
@@ -102,7 +102,7 @@ public sealed class BrowserProfile {
     /// <exception cref="NotSupportedException">The browser is Safari, which keeps its settings outside the profile's folder.</exception>
     /// <exception cref="FileNotFoundException">The profile has no settings yet.</exception>
     /// <exception cref="OfficeInvalidFileException">The settings are damaged.</exception>
-    public BrowserSettingsInfo LoadSettings(BrowserSettingsLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public BrowserSettings LoadSettings(BrowserSettingsLoadOptions? options = null, CancellationToken cancellationToken = default) {
         BrowserSettingsLoadOptions settings = (options ?? new BrowserSettingsLoadOptions()).Snapshot();
         return Browser switch {
             BrowserKind.Firefox => FirefoxSettings.Read(this, settings, cancellationToken),

@@ -48,7 +48,7 @@ internal sealed partial class RarLegacyArchive {
             throw new NotSupportedException("A legacy RAR volume beginning with the RAR 4 marker is required.");
         byte[] header = ReadPlainHeader(source, token);
         if (header[2] != MainHeader || header.Length < MainHeaderSize) throw Invalid("The legacy RAR main header is missing or truncated.");
-        int flags = U16(header, 3);
+        int flags = ArchiveLittleEndian.Read16(header, 3);
         bool comment = (flags & MainComment) != 0;
         if (comment && !IsCommentBlock(header, MainHeaderSize)) throw UnsupportedComment();
         // An embedded comment is outside the checksum. Readers disagree about a trailing encryption-version byte.
@@ -63,7 +63,7 @@ internal sealed partial class RarLegacyArchive {
     private byte[] ReadPlainHeader(Stream source, CancellationToken token) {
         var prefix = new byte[HeaderPrefixSize];
         Fill(source, prefix, 0, prefix.Length, token);
-        int size = U16(prefix, 5);
+        int size = ArchiveLittleEndian.Read16(prefix, 5);
         if (size < prefix.Length || size - prefix.Length > source.Length - source.Position)
             throw Invalid("The legacy RAR block header has an invalid or truncated extent.");
         var header = AllocateHeader(size);
@@ -88,7 +88,7 @@ internal sealed partial class RarLegacyArchive {
             if (whole) return header;
         } else {
             int end = FieldsEnd(header);
-            if (header[2] == FileHeader && (U16(header, 3) & FileComment) != 0) {
+            if (header[2] == FileHeader && (ArchiveLittleEndian.Read16(header, 3) & FileComment) != 0) {
                 if (end < 0 || !IsCommentBlock(header, end)) throw UnsupportedComment();
                 if (Matches(header, end)) return header;
             } else if (whole || end >= 0 && Matches(header, end)) {
@@ -100,7 +100,7 @@ internal sealed partial class RarLegacyArchive {
 
     /// <summary>Skips a service record or an old block with its data by the declared sizes. Neither is a member.</summary>
     private static void SkipBlock(byte[] header, Stream source) {
-        int flags = U16(header, 3);
+        int flags = ArchiveLittleEndian.Read16(header, 3);
         bool service = header[2] == ServiceHeader, large = service && (flags & LargeSizes) != 0;
         long data = 0;
         if (service || (flags & LongBlock) != 0) {
@@ -116,16 +116,16 @@ internal sealed partial class RarLegacyArchive {
     /// <summary>The offset after the last known field of a file or service header, or -1 when a field lies outside it.</summary>
     private static int FieldsEnd(byte[] header) {
         if (header.Length < 32) return -1;
-        int flags = U16(header, 3);
-        int end = ((flags & LargeSizes) != 0 ? 40 : 32) + U16(header, 26) + ((flags & SaltField) != 0 ? RarLegacyKeys.SaltBytes : 0);
+        int flags = ArchiveLittleEndian.Read16(header, 3);
+        int end = ((flags & LargeSizes) != 0 ? 40 : 32) + ArchiveLittleEndian.Read16(header, 26) + ((flags & SaltField) != 0 ? RarLegacyKeys.SaltBytes : 0);
         if (end > header.Length) return -1;
         return (flags & ExtendedTime) != 0 ? ExtendedTimeEnd(header, end) : end;
     }
 
     private static bool IsCommentBlock(byte[] header, int offset) => header.Length - offset >= 13
-        && header[offset + 2] == CommentBlock && U16(header, offset + 5) == header.Length - offset;
+        && header[offset + 2] == CommentBlock && ArchiveLittleEndian.Read16(header, offset + 5) == header.Length - offset;
 
-    private static bool Matches(byte[] header, int end) => (Checksum(header, 2, end - 2) & 0xffff) == U16(header, 0);
+    private static bool Matches(byte[] header, int end) => (Checksum(header, 2, end - 2) & 0xffff) == ArchiveLittleEndian.Read16(header, 0);
 
     private static uint Checksum(byte[] data, int offset, int count) =>
         OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), data, offset, count));
@@ -136,14 +136,14 @@ internal sealed partial class RarLegacyArchive {
         new("The legacy RAR header declares an embedded comment in an unsupported layout.");
 
     private FileRecord ReadFile(byte[] header, Stream source) {
-        int flags = U16(header, 3);
+        int flags = ArchiveLittleEndian.Read16(header, 3);
         if ((flags & ~FileFlags) != 0)
             throw new NotSupportedException("The legacy RAR file header has unsupported flags.");
         if (header.Length < 32 || (flags & LongBlock) == 0)
             throw Invalid("The legacy RAR file header is truncated or missing its packed-size flag.");
         bool large = (flags & LargeSizes) != 0;
         int nameStart = large ? 40 : 32;
-        int nameSize = U16(header, 26);
+        int nameSize = ArchiveLittleEndian.Read16(header, 26);
         if (nameSize == 0 || nameStart > header.Length || nameSize > header.Length - nameStart)
             throw Invalid("The legacy RAR member name lies outside its header.");
         int end = nameStart + nameSize;
@@ -168,10 +168,10 @@ internal sealed partial class RarLegacyArchive {
             throw Invalid("The legacy RAR packed member extends beyond its volume.");
         byte method = header[25];
         bool directory = (flags & DirectoryDictionary) == DirectoryDictionary;
-        if (directory && (packed != 0 || unpacked != 0 || method != Stored || U32(header, 16) != 0 ||
+        if (directory && (packed != 0 || unpacked != 0 || method != Stored || ArchiveLittleEndian.Read32(header, 16) != 0 ||
             (flags & (SplitBefore | SplitAfter)) != 0))
             throw Invalid("The legacy RAR directory has inconsistent payload or split fields.");
-        uint attributes = U32(header, 28);
+        uint attributes = ArchiveLittleEndian.Read32(header, 28);
         byte host = header[15];
         if (host > 5)
             throw new NotSupportedException("The legacy RAR member host system is unsupported.");
@@ -182,14 +182,14 @@ internal sealed partial class RarLegacyArchive {
         if (unixType == 0x4000 && !directory || unixType is 0x8000 or 0xa000 && directory ||
             host <= 2 && (attributes & 0x10) != 0 && !directory)
             throw Invalid("The legacy RAR member kind disagrees with its host attributes.");
-        return new FileRecord(name, packed, unpacked, U32(header, 16), U32(header, 20), host,
+        return new FileRecord(name, packed, unpacked, ArchiveLittleEndian.Read32(header, 16), ArchiveLittleEndian.Read32(header, 20), host,
             attributes, header[24], method, flags, directory,
             (flags & EncryptedMember) != 0 ? salt ?? Array.Empty<byte>() : null);
     }
 
     private static int ExtendedTimeEnd(byte[] header, int cursor) {
         if (header.Length - cursor < 2) return -1;
-        int descriptor = U16(header, cursor);
+        int descriptor = ArchiveLittleEndian.Read16(header, cursor);
         cursor += 2;
         // The high nibble uses the fixed DOS modification time. Other present slots carry their own DOS value.
         for (int shift = 12; shift >= 0; shift -= 4) {
@@ -200,7 +200,7 @@ internal sealed partial class RarLegacyArchive {
     }
 
     private static Footer ReadFooter(byte[] header, long offset, int volumeIndex) {
-        int flags = U16(header, 3);
+        int flags = ArchiveLittleEndian.Read16(header, 3);
         if ((flags & ~EndFlags) != 0)
             throw new NotSupportedException("The legacy RAR end header has unsupported flags.");
         int expected = HeaderPrefixSize + ((flags & 2) != 0 ? 4 : 0) +
@@ -210,11 +210,11 @@ internal sealed partial class RarLegacyArchive {
         int cursor = HeaderPrefixSize;
         uint? crc = null;
         if ((flags & 2) != 0) {
-            crc = U32(header, cursor);
+            crc = ArchiveLittleEndian.Read32(header, cursor);
             cursor += 4;
         }
         if ((flags & 8) != 0) {
-            if (U16(header, cursor) != volumeIndex)
+            if (ArchiveLittleEndian.Read16(header, cursor) != volumeIndex)
                 throw Invalid("The legacy RAR volume number does not match its position in the set.");
             cursor += 2;
         }
@@ -224,16 +224,11 @@ internal sealed partial class RarLegacyArchive {
     }
 
     private static long ReadExtent(byte[] header, int low, int? high) {
-        ulong value = U32(header, low);
-        if (high is int offset) value |= (ulong)U32(header, offset) << 32;
+        ulong value = ArchiveLittleEndian.Read32(header, low);
+        if (high is int offset) value |= (ulong)ArchiveLittleEndian.Read32(header, offset) << 32;
         if (value > long.MaxValue) throw Invalid("A legacy RAR member size exceeds the supported range.");
         return (long)value;
     }
-
-    private static int U16(byte[] bytes, int offset) => bytes[offset] | (bytes[offset + 1] << 8);
-
-    private static uint U32(byte[] bytes, int offset) =>
-        (uint)bytes[offset] | ((uint)bytes[offset + 1] << 8) | ((uint)bytes[offset + 2] << 16) | ((uint)bytes[offset + 3] << 24);
 
     private static void Fill(Stream source, byte[] buffer, int offset, int count, CancellationToken token) {
         int end = offset + count;

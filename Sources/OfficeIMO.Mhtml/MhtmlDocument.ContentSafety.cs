@@ -163,8 +163,8 @@ public sealed partial class MhtmlDocument {
         new EmailLoadOptions {
             MaxInputBytes = Math.Min(source.MaxInputBytes, safety.MaxInputBytes),
             MaxHeaderBytes = source.MaxHeaderBytes,
-            MaxHeaderCount = source.MaxHeaderCount,
-            MaxPartCount = Math.Min(source.MaxPartCount, safety.MaxPackageEntries),
+            MaxHeaders = source.MaxHeaders,
+            MaxParts = Math.Min(source.MaxParts, safety.MaxPackageEntries),
             MaxMimeDepth = source.MaxMimeDepth,
             MaxAttachmentBytes = Math.Min(source.MaxAttachmentBytes, safety.MaxInputBytes),
             MaxTotalAttachmentBytes = Math.Min(source.MaxTotalAttachmentBytes, safety.MaxExpandedPackageBytes),
@@ -172,9 +172,9 @@ public sealed partial class MhtmlDocument {
             IncludeAttachmentContent = true,
             PreserveRawSource = false,
             MaxCompoundDirectoryEntries = source.MaxCompoundDirectoryEntries,
-            MaxMapiPropertyCount = source.MaxMapiPropertyCount,
+            MaxMapiProperties = source.MaxMapiProperties,
             MaxDecodedPropertyBytes = Math.Min(source.MaxDecodedPropertyBytes, safety.MaxExpandedPackageBytes),
-            MaxTnefAttributeCount = source.MaxTnefAttributeCount,
+            MaxTnefAttributes = source.MaxTnefAttributes,
             MaxAttachments = Math.Min(source.MaxAttachments, safety.MaxPackageEntries),
             IncludeEmbeddedMessages = source.IncludeEmbeddedMessages
         };

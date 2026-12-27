@@ -125,6 +125,18 @@ public sealed class PackageContainerWriterTests {
         Assert.Equal(0, destination.Length);
     }
 
+    [Fact]
+    public void CancellingWhileTheArchiveIsWrittenStopsIt() {
+        using var destination = new MemoryStream();
+        using var cancellation = new CancellationTokenSource();
+        var options = new SevenZipArchiveWriterOptions { Password = "secret", InitializationVectorSource = _ => cancellation.Cancel() };
+        using (var writer = new SevenZipArchiveWriter(destination, options, leaveOpen: true)) {
+            writer.Add(ArchiveWriteEntry.File("file.bin", new byte[1 << 20]));
+            Assert.ThrowsAny<OperationCanceledException>(() => writer.Complete(cancellation.Token));
+        }
+        Assert.Equal(0, destination.Length);
+    }
+
     private static ArchiveWriter CreateBufferedWriter(string kind, Stream destination) => kind switch {
         "cab" => new CabArchiveWriter(destination, leaveOpen: true),
         "ar" => new ArArchiveWriter(destination, leaveOpen: true),

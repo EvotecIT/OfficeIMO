@@ -50,7 +50,7 @@ public sealed class EmailStoreReaderOptions {
     /// Maximum index entries and blocks visited by one lookup or one pass over a tree of a PST, OST or DBX file. It is not
     /// used up by earlier reads, so a session can stay open for any number of items.
     /// </summary>
-    public int MaxNodeCount { get; set; } = 25_000_000;
+    public int MaxNodes { get; set; } = 25_000_000;
     /// <summary>Maximum tree traversal depth.</summary>
     public int MaxBTreeDepth { get; set; } = 32;
     /// <summary>Maximum PST/OST B-tree pages retained by the bounded random-access cache.</summary>
@@ -110,16 +110,16 @@ public sealed class EmailStoreReaderOptions {
     /// <summary>Maximum directory depth traversed by mailbox-directory sessions.</summary>
     public int MaxDirectoryDepth { get; set; } = 64;
     /// <summary>Maximum message and identified Apple attachment-storage files indexed by one mailbox-directory session.</summary>
-    public int MaxDirectoryFileCount { get; set; } = 1_000_000;
+    public int MaxDirectoryFiles { get; set; } = 1_000_000;
     /// <summary>Maximum decoded bytes traversed from one PST/OST table data tree.</summary>
     public long MaxDecodedTableBytes { get; set; } = 8L * 1024 * 1024 * 1024;
     /// <summary>Maximum filesystem entries visited, including directories, sidecars and unrelated files.</summary>
-    public int MaxDirectoryEntryCount { get; set; } = 2_000_000;
+    public int MaxDirectoryEntries { get; set; } = 2_000_000;
 
     internal EmailStoreReaderOptions Validated() {
         if (MboxVariant is < MboxVariant.Auto or > MboxVariant.Mboxcl2) throw new ArgumentOutOfRangeException(nameof(MboxVariant));
         Positive(MaxInputBytes, nameof(MaxInputBytes));
-        Positive(MaxNodeCount, nameof(MaxNodeCount));
+        Positive(MaxNodes, nameof(MaxNodes));
         Positive(MaxBTreeDepth, nameof(MaxBTreeDepth));
         Positive(MaxCachedBTreePages, nameof(MaxCachedBTreePages));
         Positive(MaxFolders, nameof(MaxFolders));
@@ -135,9 +135,9 @@ public sealed class EmailStoreReaderOptions {
         Positive(MaxXmlCharactersPerItem, nameof(MaxXmlCharactersPerItem));
         Positive(MaxMessageBytes, nameof(MaxMessageBytes));
         Positive(MaxDirectoryDepth, nameof(MaxDirectoryDepth));
-        Positive(MaxDirectoryFileCount, nameof(MaxDirectoryFileCount));
+        Positive(MaxDirectoryFiles, nameof(MaxDirectoryFiles));
         Positive(MaxDecodedTableBytes, nameof(MaxDecodedTableBytes));
-        Positive(MaxDirectoryEntryCount, nameof(MaxDirectoryEntryCount));
+        Positive(MaxDirectoryEntries, nameof(MaxDirectoryEntries));
         ArgumentOutOfRangeException.ThrowIfNegative(MaxNestedMessageDepth);
         return this;
     }

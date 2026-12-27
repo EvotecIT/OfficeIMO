@@ -15,10 +15,8 @@ internal sealed partial class Iso9660ImageWriter {
         _options = options; _token = token;
     }
 
-    internal static void Write(Stream output, IEnumerable<ArchiveWriteEntry> entries, Iso9660ArchiveWriterOptions? options,
+    internal static void Write(Stream output, IEnumerable<ArchiveWriteEntry> entries, Iso9660ArchiveWriterOptions options,
         CancellationToken token) {
-        ArgumentNullException.ThrowIfNull(entries);
-        options ??= new Iso9660ArchiveWriterOptions();
         if (options.Level is not (Iso9660InterchangeLevel.Level1 or Iso9660InterchangeLevel.Level2))
             throw new ArgumentOutOfRangeException(nameof(options.Level));
         var writer = new Iso9660ImageWriter(options, token);

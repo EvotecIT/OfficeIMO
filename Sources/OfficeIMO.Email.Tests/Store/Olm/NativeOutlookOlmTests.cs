@@ -151,7 +151,7 @@ public sealed class NativeOutlookOlmTests {
         OutlookTimeZoneDefinition zone = Assert.IsType<OutlookTimeZoneDefinition>(appointment.RecurrenceTimeZone);
         Assert.Equal("Central European Standard Time", zone.KeyName);
         OutlookRecurrenceExpansionResult expanded = recurrence.Expand();
-        Assert.False(expanded.Truncated);
+        Assert.False(expanded.WasTruncated);
         Assert.Equal(new[] { 18, 25, 1, 8 }, expanded.Occurrences.Select(value => value.Start.Day));
         Assert.All(expanded.Occurrences, value => Assert.Equal(9, value.Start.Hour));
         Assert.Equal(new[] { 7, 8, 8, 8 }, expanded.Occurrences.Select(value => value.ResolveStart(zone).UtcDateTime.Hour));

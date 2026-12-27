@@ -375,12 +375,6 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     private static string FormatId(uint nid) =>
         string.Concat("pst:", nid.ToString("X8", CultureInfo.InvariantCulture));
 
-    private static void TryDelete(string path) {
-        try { if (File.Exists(path)) File.Delete(path); }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
-    }
-
     private sealed class FolderState {
         internal FolderState(uint nid, uint parentNid, string name,
             string? containerClass, bool isSearchFolder,

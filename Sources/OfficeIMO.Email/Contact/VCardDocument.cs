@@ -30,14 +30,12 @@ public sealed partial class VCardDocument : IOfficeDocument {
 
     /// <summary>Creates a document with one card of the version on the options, vCard 4.0 by default.</summary>
     public static VCardDocument Create(VCardCreateOptions? options = null) {
-        var document = new VCardDocument(createDefault: false);
+        var document = new VCardDocument();
         document.AddCard(options?.Version ?? VCardVersion.V4_0);
         return document;
     }
 
-    private VCardDocument(bool createDefault) {
-        if (createDefault) AddCard(VCardVersion.V4_0);
-    }
+    private VCardDocument() { }
 
     /// <summary>Ordered VCARD roots. Repeated, grouped, unknown, and extension properties are retained.</summary>
     public IList<ContentLineComponent> Cards => _cards;
@@ -113,7 +111,7 @@ public sealed partial class VCardDocument : IOfficeDocument {
     public static VCardDocument Load(string path, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
-        VCardDocument document = Load(ContentLineDocumentIO.Read(path, effective, cancellationToken), effective);
+        VCardDocument document = Load(ContentLineDocumentIO.Read(path, effective, cancellationToken), effective, cancellationToken);
         document.FilePath = Path.GetFullPath(path);
         return document;
     }
@@ -122,7 +120,7 @@ public sealed partial class VCardDocument : IOfficeDocument {
     public static VCardDocument Load(Stream stream, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
-        return Load(ContentLineDocumentIO.Read(stream, effective, cancellationToken), effective);
+        return Load(ContentLineDocumentIO.Read(stream, effective, cancellationToken), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously loads a vCard file.</summary>
@@ -130,7 +128,7 @@ public sealed partial class VCardDocument : IOfficeDocument {
         CancellationToken cancellationToken = default) {
         ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         VCardDocument document = Load(await ContentLineDocumentIO.ReadAsync(path, effective, cancellationToken)
-            .ConfigureAwait(false), effective);
+            .ConfigureAwait(false), effective, cancellationToken);
         document.FilePath = Path.GetFullPath(path);
         return document;
     }
@@ -140,7 +138,7 @@ public sealed partial class VCardDocument : IOfficeDocument {
         CancellationToken cancellationToken = default) {
         ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         return Load(await ContentLineDocumentIO.ReadAsync(stream, effective, cancellationToken)
-            .ConfigureAwait(false), effective);
+            .ConfigureAwait(false), effective, cancellationToken);
     }
 
     /// <summary>Serializes this document to text using the configured output encoding.</summary>
@@ -239,7 +237,7 @@ public sealed partial class VCardDocument : IOfficeDocument {
     private static VCardDocument FromComponents(IReadOnlyList<ContentLineComponent> components) {
         if (components.Count == 0) throw new InvalidDataException("The vCard stream does not contain VCARD.");
         ValidateCards(components);
-        var document = new VCardDocument(false);
+        var document = new VCardDocument();
         foreach (ContentLineComponent component in components) {
             if (GetVersion(component) == VCardVersion.V4_0)
                 ContentLineCodec.DecodeRfc6868Parameters(component);

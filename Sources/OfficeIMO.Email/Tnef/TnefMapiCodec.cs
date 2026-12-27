@@ -9,9 +9,9 @@ internal static class TnefMapiCodec {
             var cursor = new PreflightCursor(data, offset, count);
             if (recipientTable) {
                 uint rowCount = cursor.ReadUInt32();
-                if (rowCount > state.Options.MaxPartCount) {
-                    throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxPartCount),
-                        rowCount, state.Options.MaxPartCount);
+                if (rowCount > state.Options.MaxParts) {
+                    throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxParts),
+                        rowCount, state.Options.MaxParts);
                 }
                 for (uint rowIndex = 0; rowIndex < rowCount; rowIndex++) {
                     PreflightPropertyArray(cursor, state, ref decodedPropertyBytes, ref attachmentPayloadLength);
@@ -34,9 +34,9 @@ internal static class TnefMapiCodec {
     private static void PreflightPropertyArray(PreflightCursor cursor, MsgParserState state,
         ref long decodedPropertyBytes, ref long attachmentPayloadLength) {
         uint propertyCount = cursor.ReadUInt32();
-        if (propertyCount > state.Options.MaxMapiPropertyCount) {
-            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiPropertyCount),
-                propertyCount, state.Options.MaxMapiPropertyCount);
+        if (propertyCount > state.Options.MaxMapiProperties) {
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiProperties),
+                propertyCount, state.Options.MaxMapiProperties);
         }
 
         for (uint propertyIndex = 0; propertyIndex < propertyCount; propertyIndex++) {
@@ -56,9 +56,9 @@ internal static class TnefMapiCodec {
             }
 
             uint valueCount = cursor.ReadUInt32();
-            if (valueCount > state.Options.MaxMapiPropertyCount) {
-                throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiPropertyCount),
-                    valueCount, state.Options.MaxMapiPropertyCount);
+            if (valueCount > state.Options.MaxMapiProperties) {
+                throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiProperties),
+                    valueCount, state.Options.MaxMapiProperties);
             }
             MapiPropertyType itemType = multiple ? MsgValueWriter.GetMultipleItemType(type) : type;
             RequireStoredValues(itemType);
@@ -87,8 +87,8 @@ internal static class TnefMapiCodec {
             return new List<List<MapiProperty>>();
         }
         uint rawCount = cursor.ReadUInt32();
-        if (rawCount > state.Options.MaxPartCount) {
-            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxPartCount), rawCount, state.Options.MaxPartCount);
+        if (rawCount > state.Options.MaxParts) {
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxParts), rawCount, state.Options.MaxParts);
         }
         var rows = new List<List<MapiProperty>>((int)rawCount);
         for (int index = 0; index < rawCount; index++) {
@@ -108,7 +108,7 @@ internal static class TnefMapiCodec {
         IList<EmailDiagnostic> diagnostics, string location) {
         MapiProperty[] values = PrepareProperties(properties, diagnostics, location);
         using (MemoryStream output = new MemoryStream()) {
-            WriteUInt32(output, unchecked((uint)values.Length));
+            EmailBinary.WriteUInt32(output, unchecked((uint)values.Length));
             foreach (MapiProperty property in values) WriteProperty(output, property, codePage, diagnostics, location);
             return output.ToArray();
         }
@@ -119,10 +119,10 @@ internal static class TnefMapiCodec {
         MapiProperty[][] values = rows.Select((row, index) => PrepareProperties(row, diagnostics,
             string.Concat(location, "/row[", index.ToString(CultureInfo.InvariantCulture), "]"))).ToArray();
         using (MemoryStream output = new MemoryStream()) {
-            WriteUInt32(output, unchecked((uint)values.Length));
+            EmailBinary.WriteUInt32(output, unchecked((uint)values.Length));
             for (int rowIndex = 0; rowIndex < values.Length; rowIndex++) {
                 IReadOnlyList<MapiProperty> row = values[rowIndex];
-                WriteUInt32(output, unchecked((uint)row.Count));
+                EmailBinary.WriteUInt32(output, unchecked((uint)row.Count));
                 foreach (MapiProperty property in row) {
                     WriteProperty(output, property, codePage, diagnostics,
                         string.Concat(location, "/row[", rowIndex.ToString(CultureInfo.InvariantCulture), "]"));
@@ -155,9 +155,9 @@ internal static class TnefMapiCodec {
             return new List<MapiProperty>();
         }
         uint rawCount = cursor.ReadUInt32();
-        if (rawCount > state.Options.MaxMapiPropertyCount) {
-            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiPropertyCount),
-                rawCount, state.Options.MaxMapiPropertyCount);
+        if (rawCount > state.Options.MaxMapiProperties) {
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiProperties),
+                rawCount, state.Options.MaxMapiProperties);
         }
         var properties = new List<MapiProperty>((int)rawCount);
         for (int index = 0; index < rawCount; index++) {
@@ -173,9 +173,9 @@ internal static class TnefMapiCodec {
                 byte[]? raw;
                 if (variable) {
                     uint valueCount = cursor.ReadUInt32();
-                    if (valueCount > state.Options.MaxMapiPropertyCount) {
-                        throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiPropertyCount),
-                            valueCount, state.Options.MaxMapiPropertyCount);
+                    if (valueCount > state.Options.MaxMapiProperties) {
+                        throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiProperties),
+                            valueCount, state.Options.MaxMapiProperties);
                     }
                     MapiPropertyType itemType = multiple ? MsgValueWriter.GetMultipleItemType(type) : type;
                     RequireStoredValues(itemType);
@@ -256,22 +256,22 @@ internal static class TnefMapiCodec {
         IList<EmailDiagnostic> diagnostics, string location) {
         switch (type) {
             case MapiPropertyType.Null: return null;
-            case MapiPropertyType.Integer16: return MsgBinary.ReadInt16(bytes, 0);
+            case MapiPropertyType.Integer16: return EmailBinary.ReadInt16(bytes, 0);
             case MapiPropertyType.Integer32:
-            case MapiPropertyType.ErrorCode: return MsgBinary.ReadInt32(bytes, 0);
-            case MapiPropertyType.Floating32: return MsgBinary.ReadSingle(bytes, 0);
-            case MapiPropertyType.Floating64: return MsgBinary.ReadDouble(bytes, 0);
-            case MapiPropertyType.Currency: return MsgBinary.ReadInt64(bytes, 0) / 10000m;
-            case MapiPropertyType.FloatingTime: return DateTime.FromOADate(MsgBinary.ReadDouble(bytes, 0));
-            case MapiPropertyType.Boolean: return MsgBinary.ReadUInt16(bytes, 0) != 0;
-            case MapiPropertyType.Integer64: return MsgBinary.ReadInt64(bytes, 0);
+            case MapiPropertyType.ErrorCode: return EmailBinary.ReadInt32(bytes, 0);
+            case MapiPropertyType.Floating32: return EmailBinary.ReadSingle(bytes, 0);
+            case MapiPropertyType.Floating64: return EmailBinary.ReadDouble(bytes, 0);
+            case MapiPropertyType.Currency: return EmailBinary.ReadInt64(bytes, 0) / 10000m;
+            case MapiPropertyType.FloatingTime: return DateTime.FromOADate(EmailBinary.ReadDouble(bytes, 0));
+            case MapiPropertyType.Boolean: return EmailBinary.ReadUInt16(bytes, 0) != 0;
+            case MapiPropertyType.Integer64: return EmailBinary.ReadInt64(bytes, 0);
             case MapiPropertyType.String8:
                 return MimeTextCodec.DecodeText(bytes, codePage, diagnostics, location).TrimEnd('\0');
             case MapiPropertyType.Unicode:
                 return Encoding.Unicode.GetString(bytes, 0, bytes.Length - bytes.Length % 2).TrimEnd('\0');
             case MapiPropertyType.Time:
-                return new DateTimeOffset(DateTime.FromFileTimeUtc(MsgBinary.ReadInt64(bytes, 0)), TimeSpan.Zero);
-            case MapiPropertyType.Guid: return new Guid(MsgBinary.Slice(bytes, 0, 16));
+                return new DateTimeOffset(DateTime.FromFileTimeUtc(EmailBinary.ReadInt64(bytes, 0)), TimeSpan.Zero);
+            case MapiPropertyType.Guid: return new Guid(EmailBinary.Slice(bytes, 0, 16));
             case MapiPropertyType.Binary:
             case MapiPropertyType.Object: return (byte[])bytes.Clone();
             default: return (byte[])bytes.Clone();
@@ -306,18 +306,18 @@ internal static class TnefMapiCodec {
         bool useReplacementEncoding) {
         ushort propertyId = property.Name != null && property.PropertyId < 0x8000 ? (ushort)0x8000 : property.PropertyId;
         uint tag = ((uint)propertyId << 16) | (ushort)property.PropertyType;
-        WriteUInt32(output, tag);
+        EmailBinary.WriteUInt32(output, tag);
         if (property.Name != null) WriteNamedProperty(output, property.Name);
         bool multiple = MsgValueWriter.IsMultiple(property.PropertyType);
         bool variable = IsVariableValue(property.PropertyType) || multiple;
         if (variable) {
             object[] values = multiple ? MsgValueWriter.GetMultipleValues(property) : new[] { property.Value ?? property.RawData ?? Array.Empty<byte>() };
-            WriteUInt32(output, unchecked((uint)values.Length));
+            EmailBinary.WriteUInt32(output, unchecked((uint)values.Length));
             MapiPropertyType itemType = multiple ? MsgValueWriter.GetMultipleItemType(property.PropertyType) : property.PropertyType;
             foreach (object value in values) {
                 var item = new MapiProperty(propertyId, itemType, value) { RawData = multiple ? null : property.RawData };
                 byte[] bytes = EncodeValue(item, codePage, useReplacementEncoding);
-                if (IsVariableValue(itemType)) WriteUInt32(output, unchecked((uint)bytes.Length));
+                if (IsVariableValue(itemType)) EmailBinary.WriteUInt32(output, unchecked((uint)bytes.Length));
                 output.Write(bytes, 0, bytes.Length);
                 Pad4(output);
             }
@@ -340,13 +340,13 @@ internal static class TnefMapiCodec {
     private static void WriteNamedProperty(Stream output, MapiNamedProperty name) {
         byte[] guid = name.PropertySet.ToByteArray();
         output.Write(guid, 0, guid.Length);
-        WriteUInt32(output, name.Name == null ? 0U : 1U);
+        EmailBinary.WriteUInt32(output, name.Name == null ? 0U : 1U);
         if (name.Name == null) {
-            WriteUInt32(output, name.LocalId.GetValueOrDefault());
+            EmailBinary.WriteUInt32(output, name.LocalId.GetValueOrDefault());
         } else {
             string text = string.Concat(name.Name, "\0");
             byte[] bytes = Encoding.Unicode.GetBytes(text);
-            WriteUInt32(output, unchecked((uint)bytes.Length));
+            EmailBinary.WriteUInt32(output, unchecked((uint)bytes.Length));
             output.Write(bytes, 0, bytes.Length);
             Pad4(output);
         }
@@ -393,12 +393,6 @@ internal static class TnefMapiCodec {
         return type != MapiPropertyType.Guid && MsgValueWriter.IsVariable(type);
     }
 
-    private static void WriteUInt32(Stream stream, uint value) {
-        byte[] bytes = new byte[4];
-        MsgBinary.WriteUInt32(bytes, 0, value);
-        stream.Write(bytes, 0, bytes.Length);
-    }
-
     private static void Pad4(Stream stream) {
         while (stream.Position % 4 != 0) stream.WriteByte(0);
     }
@@ -436,7 +430,7 @@ internal static class TnefMapiCodec {
 
         internal uint ReadUInt32() {
             if (Position > _end - 4) throw new InvalidDataException("TNEF MAPI property data is truncated.");
-            uint value = MsgBinary.ReadUInt32(_data, Position);
+            uint value = EmailBinary.ReadUInt32(_data, Position);
             Position += 4;
             return value;
         }
@@ -469,14 +463,14 @@ internal static class TnefMapiCodec {
 
         internal uint ReadUInt32() {
             Ensure(4);
-            uint value = MsgBinary.ReadUInt32(_data, _origin + Position);
+            uint value = EmailBinary.ReadUInt32(_data, _origin + Position);
             Position += 4;
             return value;
         }
 
         internal byte[] ReadBytes(int count) {
             Ensure(count);
-            byte[] value = MsgBinary.Slice(_data, _origin + Position, count);
+            byte[] value = EmailBinary.Slice(_data, _origin + Position, count);
             Position += count;
             return value;
         }

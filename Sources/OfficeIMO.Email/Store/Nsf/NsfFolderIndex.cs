@@ -220,8 +220,8 @@ internal sealed class NsfFolderIndex {
             return null;
         }
         if (value.Type != NsfItemType.Object || value.Length < 6 ||
-            (NsfSource.UInt16(value.Bytes, value.Start) & ObjectTypeMask) != FolderTableObject) return null;
-        return NsfSource.UInt32(value.Bytes, value.Start + 2);
+            (EmailBinary.ReadUInt16(value.Bytes, value.Start) & ObjectTypeMask) != FolderTableObject) return null;
+        return EmailBinary.ReadUInt32(value.Bytes, value.Start + 2);
     }
 
     /// <summary>Reads the identifiers in a folder. They are stored as runs of consecutive identifiers.</summary>
@@ -230,9 +230,9 @@ internal sealed class NsfFolderIndex {
         NsfRecord? record = folder.Table is { } identifier ? _database.OpenObject(identifier, out _, cancellationToken) : null;
         if (record == null) throw NsfSource.Invalid("The contents of a folder are missing.");
         byte[] header = record.Read(0, TableHeaderLength, cancellationToken);
-        int count = NsfSource.UInt16(header, 4);
-        int runs = NsfSource.UInt16(header, 6);
-        if (NsfSource.UInt32(header, 0) != TableSignature) throw NsfSource.Invalid("The contents of a folder have an unknown format.");
+        int count = EmailBinary.ReadUInt16(header, 4);
+        int runs = EmailBinary.ReadUInt16(header, 6);
+        if (EmailBinary.ReadUInt32(header, 0) != TableSignature) throw NsfSource.Invalid("The contents of a folder have an unknown format.");
         // Several folders of a damaged database can lead to the same list.
         _entries += count;
         if (_entries > MaximumEntries) throw NsfSource.Invalid("The folders have too many entries.");
@@ -241,7 +241,7 @@ internal sealed class NsfFolderIndex {
         ulong next = 1;
         for (int run = 0; run < runs; run++) {
             int length = table[run * TableRunLength] + 1;
-            uint first = NsfSource.UInt32(table, run * TableRunLength + 1);
+            uint first = EmailBinary.ReadUInt32(table, run * TableRunLength + 1);
             // The runs are sorted, and the header has the number of identifiers.
             if (first < next || length > count - identifiers.Count) throw NsfSource.Invalid("The contents of a folder are damaged.");
             for (int index = 0; index < length; index++) identifiers.Add(unchecked(first + (uint)(index * IdentifierStep)));

@@ -16,15 +16,15 @@ public sealed class EmailParentOnlyReaderContractsTests {
 
     [Theory]
     [InlineData(nameof(EmailLoadOptions.MaxHeaderBytes))]
-    [InlineData(nameof(EmailLoadOptions.MaxHeaderCount))]
-    [InlineData(nameof(EmailLoadOptions.MaxPartCount))]
+    [InlineData(nameof(EmailLoadOptions.MaxHeaders))]
+    [InlineData(nameof(EmailLoadOptions.MaxParts))]
     [InlineData(nameof(EmailLoadOptions.MaxMimeDepth))]
     public void EmlxRespectsMessageLimits(string limit) {
         var options = new EmailLoadOptions { SourceName = "parent.emlx" };
         switch (limit) {
             case nameof(EmailLoadOptions.MaxHeaderBytes): options.MaxHeaderBytes = 8; break;
-            case nameof(EmailLoadOptions.MaxHeaderCount): options.MaxHeaderCount = 1; break;
-            case nameof(EmailLoadOptions.MaxPartCount): options.MaxPartCount = 1; break;
+            case nameof(EmailLoadOptions.MaxHeaders): options.MaxHeaders = 1; break;
+            case nameof(EmailLoadOptions.MaxParts): options.MaxParts = 1; break;
             case nameof(EmailLoadOptions.MaxMimeDepth): options.MaxMimeDepth = 1; break;
         }
         var error = Assert.Throws<OfficeLimitExceededException>(() => EmailDocument.Load(AppleMailEnvelope(), options));

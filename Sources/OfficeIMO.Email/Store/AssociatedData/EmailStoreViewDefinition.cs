@@ -16,12 +16,12 @@ public sealed class EmailStoreViewDefinition {
         Binary = Copy(document.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.ViewDescriptorBinary));
         Strings = Copy(document.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.ViewDescriptorStrings));
         if (Binary != null && Binary.Length >= 64) {
-            BinaryVersion = ReadUInt32(Binary, 8);
-            SortFlags = ReadUInt32(Binary, 12);
-            ColumnCount = ReadUInt32(Binary, 20);
-            SortColumnIndex = ReadUInt32(Binary, 24);
-            GroupByColumnCount = ReadUInt32(Binary, 28);
-            GroupSortFlags = ReadUInt32(Binary, 32);
+            BinaryVersion = EmailBinary.ReadUInt32(Binary, 8);
+            SortFlags = EmailBinary.ReadUInt32(Binary, 12);
+            ColumnCount = EmailBinary.ReadUInt32(Binary, 20);
+            SortColumnIndex = EmailBinary.ReadUInt32(Binary, 24);
+            GroupByColumnCount = EmailBinary.ReadUInt32(Binary, 28);
+            GroupSortFlags = EmailBinary.ReadUInt32(Binary, 32);
         }
     }
 
@@ -64,9 +64,5 @@ public sealed class EmailStoreViewDefinition {
         Binary != null && Binary.Length >= 64 &&
         (SortFlags == 0 || SortFlags == 2) && GroupByColumnCount <= 4 &&
         ColumnCount.HasValue && GroupByColumnCount <= ColumnCount;
-
-    private static uint ReadUInt32(byte[] bytes, int offset) =>
-        (uint)(bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) |
-               (bytes[offset + 3] << 24));
     private static byte[]? Copy(byte[]? value) => value == null ? null : (byte[])value.Clone();
 }

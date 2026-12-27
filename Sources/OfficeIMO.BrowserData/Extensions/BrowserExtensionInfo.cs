@@ -157,8 +157,8 @@ public sealed class BrowserExtensionInfo {
 }
 
 /// <summary>The extensions a browser profile lists, with what couldn't be read.</summary>
-public sealed class BrowserExtensionsResult {
-    internal BrowserExtensionsResult(IReadOnlyList<BrowserExtensionInfo> extensions, IReadOnlyList<OfficeDiagnostic> diagnostics) =>
+public sealed class BrowserExtensions {
+    internal BrowserExtensions(IReadOnlyList<BrowserExtensionInfo> extensions, IReadOnlyList<OfficeDiagnostic> diagnostics) =>
         (Extensions, Diagnostics) = (extensions, diagnostics);
 
     /// <summary>

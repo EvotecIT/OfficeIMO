@@ -57,10 +57,10 @@ public sealed class MsgSerializationRegressionTests {
                 property.PropertyId == 0x007D || property.PropertyId == 0x0E1D ||
                 property.PropertyId == 0x1000 || property.PropertyId == 0x1013));
         Assert.DoesNotContain(roundTrip.MapiProperties, property =>
-            property.Name?.PropertySet == MsgProjection.PsetidReactions &&
+            property.Name?.PropertySet == MapiPropertySets.Reactions &&
             string.Equals(property.Name.Name, "OwnerReactionType", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(roundTrip.MapiProperties, property =>
-            property.Name?.PropertySet == MsgProjection.PsPublicStrings &&
+            property.Name?.PropertySet == MapiPropertySets.PublicStrings &&
             string.Equals(property.Name.Name, "Keywords", StringComparison.OrdinalIgnoreCase));
     }
 
@@ -142,9 +142,9 @@ public sealed class MsgSerializationRegressionTests {
         byte[] msg = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailLoadOptions { MaxTnefAttributeCount = 1 }).ReadDocument(msg));
+            new EmailDocumentReader(new EmailLoadOptions { MaxTnefAttributes = 1 }).ReadDocument(msg));
 
-        Assert.Equal(nameof(EmailLoadOptions.MaxTnefAttributeCount), exception.LimitName);
+        Assert.Equal(nameof(EmailLoadOptions.MaxTnefAttributes), exception.LimitName);
         Assert.Equal(2, exception.Actual);
     }
 

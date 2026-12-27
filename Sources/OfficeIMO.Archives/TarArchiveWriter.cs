@@ -156,7 +156,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
     }
 
     /// <summary>Writes the end-of-archive blocks, record padding and the wrapper trailer, if any. Dispose also finishes.</summary>
-    private protected override void FinishCore() {
+    private protected override void FinishCore(CancellationToken cancellationToken) {
         if (_finished) return;
         ThrowIfUnavailable();
         Guard(() => {

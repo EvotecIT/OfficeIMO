@@ -35,12 +35,12 @@ internal static class TnefSourceAttributes {
             case 0x00030007: // attDateEnd
                 return HasDate(data, Values(document, 0x0061), document.Appointment?.End);
             case 0x00050008: // attAidOwner
-                return data.Length >= 4 && Values(document, 0x0062).Any(value => value is int id && id == MsgBinary.ReadInt32(data, 0));
+                return data.Length >= 4 && Values(document, 0x0062).Any(value => value is int id && id == EmailBinary.ReadInt32(data, 0));
             case 0x00040009: // attRequestRes
-                return data.Length >= 2 && Values(document, 0x0063).Any(value => value is bool requested && requested == (MsgBinary.ReadUInt16(data, 0) != 0));
+                return data.Length >= 2 && Values(document, 0x0063).Any(value => value is bool requested && requested == (EmailBinary.ReadUInt16(data, 0) != 0));
             case 0x0004800D: // attPriority: 1 high, 2 normal, 3 low. Importance counts from 0 for low and priority from -1.
                 if (data.Length < 2) return false;
-                int priority = MsgBinary.ReadUInt16(data, 0);
+                int priority = EmailBinary.ReadUInt16(data, 0);
                 object?[] ranks = Values(document, 0x0017).Select(value => value is int importance ? importance - 1 : value)
                     .Concat(Values(document, 0x0026)).ToArray();
                 return ranks.Length == 0 ? priority == 2 : ranks.Any(value => value is int rank && rank == 2 - priority);
@@ -62,8 +62,8 @@ internal static class TnefSourceAttributes {
     /// <summary>Reads the one-off TRP structure of attFrom: type, size, name length and address length, then both texts.</summary>
     private static bool TryReadSender(EmailDocument document, byte[] data, out string name, out string address) {
         name = address = string.Empty;
-        if (data.Length < 8 || MsgBinary.ReadUInt16(data, 0) != 4) return false;
-        int nameLength = MsgBinary.ReadUInt16(data, 4), addressLength = MsgBinary.ReadUInt16(data, 6);
+        if (data.Length < 8 || EmailBinary.ReadUInt16(data, 0) != 4) return false;
+        int nameLength = EmailBinary.ReadUInt16(data, 4), addressLength = EmailBinary.ReadUInt16(data, 6);
         if (8 + nameLength + addressLength > data.Length) return false;
         name = Decode(document, data, 8, nameLength);
         address = Decode(document, data, 8 + nameLength, addressLength);
@@ -74,9 +74,9 @@ internal static class TnefSourceAttributes {
     private static bool TryReadOwner(EmailDocument document, byte[] data, out string name, out string address) {
         name = address = string.Empty;
         if (data.Length < 4) return false;
-        int nameLength = MsgBinary.ReadUInt16(data, 0);
+        int nameLength = EmailBinary.ReadUInt16(data, 0);
         if (4 + nameLength > data.Length) return false;
-        int addressLength = MsgBinary.ReadUInt16(data, 2 + nameLength);
+        int addressLength = EmailBinary.ReadUInt16(data, 2 + nameLength);
         if (4 + nameLength + addressLength > data.Length) return false;
         name = Decode(document, data, 2, nameLength);
         address = Decode(document, data, 4 + nameLength, addressLength);

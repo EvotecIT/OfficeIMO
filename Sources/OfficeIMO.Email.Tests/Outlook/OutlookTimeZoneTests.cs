@@ -139,13 +139,15 @@ public sealed class OutlookTimeZoneTests {
         OutlookTimeZoneDefinition definition = OutlookTimeZoneBinary.DecodeDefinition(
             FromHex(MicrosoftPacificRecurrenceDefinition));
 
-        OutlookTimeZoneConsistencyReport consistent = OutlookTimeZoneConsistency.Compare(legacy, definition, 2007);
+        var appointment = new OutlookAppointment { LegacyTimeZone = legacy, RecurrenceTimeZone = definition };
+
+        OutlookTimeZoneConsistencyReport consistent = appointment.CheckTimeZoneConsistency(2007);
         definition.Rules[1].DaylightBiasMinutes = -30;
-        OutlookTimeZoneConsistencyReport mismatch = OutlookTimeZoneConsistency.Compare(legacy, definition, 2007);
+        OutlookTimeZoneConsistencyReport mismatch = appointment.CheckTimeZoneConsistency(2007);
 
         Assert.True(consistent.IsConsistent);
         Assert.Equal(OutlookTimeZoneConsistencyStatus.Inconsistent, mismatch.Status);
-        Assert.Contains(mismatch.Issues, issue => issue.Location == "DaylightBiasMinutes");
+        Assert.Contains(mismatch.Diagnostics, issue => issue.Location == "DaylightBiasMinutes");
     }
 
     [Fact]

@@ -31,7 +31,7 @@ internal readonly record struct SevenZipBranchFilter(ArchiveBranchFilter Kind, u
         if (properties.Length == 0) return new SevenZipBranchFilter(kind, 0);
         if (kind is not (ArchiveBranchFilter.Arm64 or ArchiveBranchFilter.RiscV) || properties.Length != 4)
             throw new NotSupportedException("The 7z branch filter properties are unsupported.");
-        uint start = SevenZipInput.UInt32At(properties, 0);
+        uint start = ArchiveLittleEndian.Read32(properties, 0);
         if (start % BranchFilter.Alignment(kind) != 0)
             throw new NotSupportedException("The 7z branch filter start is misaligned.");
         return new SevenZipBranchFilter(kind, start);

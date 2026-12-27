@@ -165,7 +165,7 @@ public sealed class EmlxPartialMessageRecoveryTests {
             Assert.Throws<InvalidDataException>(() => session.ReadItem(Assert.Single(session.EnumerateItems())));
         }
         Assert.Throws<OfficeLimitExceededException>(() => EmailStore.Open(tree.Root,
-            new EmailStoreReaderOptions { MaxDirectoryFileCount = 1 }));
+            new EmailStoreReaderOptions { MaxDirectoryFiles = 1 }));
     }
 
 #if NET8_0_OR_GREATER

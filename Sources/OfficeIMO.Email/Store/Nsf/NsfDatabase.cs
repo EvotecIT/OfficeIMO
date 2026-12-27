@@ -53,7 +53,7 @@ internal sealed class NsfDatabase {
         if (source.Length < FileHeaderLength) throw NsfSource.Invalid("The file header is truncated.");
         byte[] header = source.Read(0, FileHeaderLength, cancellationToken);
         if (!HasSignature(header, header.Length)) throw NsfSource.Invalid("The file header is invalid.");
-        uint version = NsfSource.UInt32(header, 6);
+        uint version = EmailBinary.ReadUInt32(header, 6);
         if (version is not (43 or 52 or 53 or 55)) {
             throw NsfSource.Invalid("On-disk structure (ODS) version " + version.ToString(CultureInfo.InvariantCulture) +
                 " is not supported. Versions 43, 52, 53 and 55 are; compact a copy of the database in Notes or Domino to one of them.");
@@ -63,8 +63,8 @@ internal sealed class NsfDatabase {
                 version.ToString(CultureInfo.InvariantCulture) + ". Reading this version was checked only on application databases, not on mail.",
                 OfficeDiagnosticSeverity.Information, "nsf:header"));
         }
-        bool encrypted = NsfSource.UInt32(header, 640) != 0;
-        _rrvBucketLength = NsfSource.UInt16(header, 76);
+        bool encrypted = EmailBinary.ReadUInt32(header, 640) != 0;
+        _rrvBucketLength = EmailBinary.ReadUInt16(header, 76);
         if (_rrvBucketLength < SectorLength || _rrvBucketLength % SectorLength != 0)
             throw NsfSource.Invalid("The note index has an invalid bucket size.");
 
@@ -85,8 +85,8 @@ internal sealed class NsfDatabase {
 
     internal static bool HasSignature(byte[] header, int length) {
         if (length < 10 || header[0] != 0x1A || header[1] != 0) return false;
-        uint headerLength = NsfSource.UInt32(header, 2);
-        uint version = NsfSource.UInt32(header, 6);
+        uint headerLength = EmailBinary.ReadUInt32(header, 2);
+        uint version = EmailBinary.ReadUInt32(header, 6);
         return headerLength >= SectorLength && headerLength <= 65536 && headerLength % 4 == 0 && version >= 16 && version < 256;
     }
 
@@ -123,8 +123,8 @@ internal sealed class NsfDatabase {
         byte[] bucket = TryLoadRrvBucket(bucketIndex, cancellationToken) ?? throw NsfSource.Invalid("A note index bucket is damaged.");
         int entry = (int)(distance / 4);
         if (!IsInUse(bucket, entry)) return null;
-        uint location = NsfSource.UInt32(bucket, RrvHeaderLength + entry * RrvEntryLength);
-        uint slot = NsfSource.UInt32(bucket, RrvHeaderLength + entry * RrvEntryLength + 4);
+        uint location = EmailBinary.ReadUInt32(bucket, RrvHeaderLength + entry * RrvEntryLength);
+        uint slot = EmailBinary.ReadUInt32(bucket, RrvHeaderLength + entry * RrvEntryLength + 4);
         return (location & SlotFlag) != 0
             ? OpenSlot(_summaryBuckets, location & 0xFFFFFF, (int)(slot & 0x7FF), cancellationToken)
             : new NsfRecord(_source, (long)location << PageShift);
@@ -142,7 +142,7 @@ internal sealed class NsfDatabase {
         byte[] header = record.Read(0, (int)Math.Max(ShortObjectHeaderLength, Math.Min(LongObjectHeaderLength, record.Length)), cancellationToken);
         int headerLength = header[1] != 0 ? 0 : header[0] == 0x07 ? ShortObjectHeaderLength
             : header[0] == 0x1B && header.Length == LongObjectHeaderLength ? LongObjectHeaderLength : 0;
-        long length = NsfSource.UInt32(header, 2) - (long)headerLength;
+        long length = EmailBinary.ReadUInt32(header, 2) - (long)headerLength;
         if (headerLength == 0 || length <= 0 || headerLength + length > record.Length) throw NsfSource.Invalid("An object record is damaged.");
         if (headerLength == LongObjectHeaderLength)
             checksum = System.Text.Encoding.ASCII.GetString(header, ObjectChecksumOffset, ObjectChecksumLength);
@@ -161,10 +161,10 @@ internal sealed class NsfDatabase {
         CancellationToken cancellationToken) {
         var copies = new List<(uint WriteCount, long Offset, byte[] Header)>();
         for (int index = 0; index < 4; index++) {
-            long offset = (long)NsfSource.UInt32(fileHeader, 560 + 8 * index) << PageShift;
+            long offset = (long)EmailBinary.ReadUInt32(fileHeader, 560 + 8 * index) << PageShift;
             if (offset == 0 || offset > _source.Length - SuperblockHeaderLength) continue;
             byte[] header = _source.Read(offset, SuperblockHeaderLength, cancellationToken);
-            if (header[0] == 0x0E && header[1] == 0) copies.Add((NsfSource.UInt32(header, 60), offset, header));
+            if (header[0] == 0x0E && header[1] == 0) copies.Add((EmailBinary.ReadUInt32(header, 60), offset, header));
         }
         copies.Sort((left, right) => right.WriteCount.CompareTo(left.WriteCount));
 
@@ -172,10 +172,10 @@ internal sealed class NsfDatabase {
         for (int index = 0; index < copies.Count; index++) {
             (_, long offset, byte[] header) = copies[index];
             try {
-                byte[] body = ReadBody(offset, header, SuperblockHeaderLength, NsfSource.UInt32(header, 10),
-                    NsfSource.UInt32(header, 64), compressed: header[68] != 0, cancellationToken);
-                byte[]? current = ReadBucketMaps(header, body, NsfSource.UInt16(fileHeader, 0x3C), cancellationToken);
-                TrashCount = NsfSource.UInt32(header, 78);
+                byte[] body = ReadBody(offset, header, SuperblockHeaderLength, EmailBinary.ReadUInt32(header, 10),
+                    EmailBinary.ReadUInt32(header, 64), compressed: header[68] != 0, cancellationToken);
+                byte[]? current = ReadBucketMaps(header, body, EmailBinary.ReadUInt16(fileHeader, 0x3C), cancellationToken);
+                TrashCount = EmailBinary.ReadUInt32(header, 78);
                 if (index > 0) {
                     report(EmailDiagnostic.ForStore("EMAIL_STORE_NSF_SUPERBLOCK_DAMAGED",
                         "The newest copy of the database index is damaged. An older copy was used, so the newest messages can be missing.",
@@ -201,10 +201,10 @@ internal sealed class NsfDatabase {
     }
 
     private byte[]? ReadBucketMaps(byte[] header, byte[] body, int bitmapCount, CancellationToken cancellationToken) {
-        long residentSummary = NsfSource.UInt32(header, 14);
-        long residentNonSummary = NsfSource.UInt32(header, 18);
-        long summaryPages = NsfSource.UInt32(header, 70);
-        long nonSummaryPages = NsfSource.UInt32(header, 74);
+        long residentSummary = EmailBinary.ReadUInt32(header, 14);
+        long residentNonSummary = EmailBinary.ReadUInt32(header, 18);
+        long summaryPages = EmailBinary.ReadUInt32(header, 70);
+        long nonSummaryPages = EmailBinary.ReadUInt32(header, 74);
         if (summaryPages < 1 || summaryPages > body.Length / SummaryDescriptorLength ||
             nonSummaryPages > body.Length / NonSummaryDescriptorLength)
             throw NsfSource.Invalid("The bucket map declares an invalid size.");
@@ -234,7 +234,7 @@ internal sealed class NsfDatabase {
 
         // The newest note index bucket is kept here, and its copy in the file can lack the newest notes. The header has the
         // size of the bucket, or zero when all buckets are only in the file.
-        if (NsfSource.UInt32(header, 26) == 0) return null;
+        if (EmailBinary.ReadUInt32(header, 26) == 0) return null;
         offset += (long)bitmapCount * BitmapDescriptorLength;
         if (offset > body.Length - _rrvBucketLength) throw NsfSource.Invalid("The newest note index is missing.");
         var current = new byte[_rrvBucketLength];
@@ -246,7 +246,7 @@ internal sealed class NsfDatabase {
     private void ReadMapPage(byte[] body, int descriptorOffset, int entryOffset, int entryCount, int entryLength,
         List<uint> buckets, CancellationToken cancellationToken) {
         if (descriptorOffset > body.Length - 4) throw NsfSource.Invalid("The bucket map ends early.");
-        byte[] page = _source.Read((long)NsfSource.UInt32(body, descriptorOffset) << PageShift, MapPageLength, cancellationToken);
+        byte[] page = _source.Read((long)EmailBinary.ReadUInt32(body, descriptorOffset) << PageShift, MapPageLength, cancellationToken);
         if (page[0] != 0x11 || page[1] != 0) throw NsfSource.Invalid("A bucket map page is damaged.");
         for (int sector = 0; sector < MapPageLength / SectorLength; sector++) {
             byte packed = page[22 + sector / 2];
@@ -257,24 +257,24 @@ internal sealed class NsfDatabase {
 
     private static void ReadMap(byte[] bytes, long offset, long count, int entryLength, List<uint> buckets) {
         if (count > bytes.Length || offset + count * entryLength > bytes.Length) throw NsfSource.Invalid("The bucket map ends early.");
-        for (long index = 0; index < count; index++) buckets.Add(NsfSource.UInt32(bytes, (int)(offset + index * entryLength)));
+        for (long index = 0; index < count; index++) buckets.Add(EmailBinary.ReadUInt32(bytes, (int)(offset + index * entryLength)));
     }
 
     private void ReadBucketDescriptorBlock(byte[] fileHeader, CancellationToken cancellationToken) {
         var copies = new List<(uint WriteCount, long Offset, byte[] Header)>();
         for (int index = 0; index < 2; index++) {
-            long offset = (long)NsfSource.UInt32(fileHeader, 628 + 8 * index) << PageShift;
+            long offset = (long)EmailBinary.ReadUInt32(fileHeader, 628 + 8 * index) << PageShift;
             if (offset == 0 || offset > _source.Length - DescriptorBlockHeaderLength) continue;
             byte[] header = _source.Read(offset, DescriptorBlockHeaderLength, cancellationToken);
-            if (header[0] == 1 && header[1] == 0) copies.Add((NsfSource.UInt32(header, 10), offset, header));
+            if (header[0] == 1 && header[1] == 0) copies.Add((EmailBinary.ReadUInt32(header, 10), offset, header));
         }
         copies.Sort((left, right) => right.WriteCount.CompareTo(left.WriteCount));
 
         InvalidDataException? failure = null;
         foreach ((_, long offset, byte[] header) in copies) {
             try {
-                byte[] body = ReadBody(offset, header, DescriptorBlockHeaderLength, NsfSource.UInt32(header, 6),
-                    NsfSource.UInt32(header, 14), compressed: true, cancellationToken);
+                byte[] body = ReadBody(offset, header, DescriptorBlockHeaderLength, EmailBinary.ReadUInt32(header, 6),
+                    EmailBinary.ReadUInt32(header, 14), compressed: true, cancellationToken);
                 ReadDescriptors(header, body);
                 return;
             } catch (InvalidDataException exception) {
@@ -287,10 +287,10 @@ internal sealed class NsfDatabase {
     private void ReadDescriptors(byte[] header, byte[] body) {
         const int rrvDescriptorLength = 8;
         const int fieldDescriptorLength = 10;
-        long rrvCount = NsfSource.UInt32(header, 38);
-        long fieldCount = NsfSource.UInt32(header, 26);
+        long rrvCount = EmailBinary.ReadUInt32(header, 38);
+        long fieldCount = EmailBinary.ReadUInt32(header, 26);
         long fieldOffset = rrvCount * rrvDescriptorLength;
-        long nameOffset = fieldOffset + fieldCount * fieldDescriptorLength + 4 * Math.Max(1L, NsfSource.UInt32(header, 30));
+        long nameOffset = fieldOffset + fieldCount * fieldDescriptorLength + 4 * Math.Max(1L, EmailBinary.ReadUInt32(header, 30));
         if (nameOffset > body.Length) throw NsfSource.Invalid("The bucket descriptor block ends early.");
         if (fieldCount > MaximumFieldCount) throw NsfSource.Invalid("It declares too many fields.");
 
@@ -298,8 +298,8 @@ internal sealed class NsfDatabase {
         _fields.Clear();
         for (int index = 0; index < rrvCount; index++) {
             // The lowest bit separates buckets of documents from those of other notes and objects.
-            uint page = NsfSource.UInt32(body, index * rrvDescriptorLength) & ~1u;
-            _rrvBuckets.Add(new RrvDescriptor(page, NsfSource.UInt32(body, index * rrvDescriptorLength + 4)));
+            uint page = EmailBinary.ReadUInt32(body, index * rrvDescriptorLength) & ~1u;
+            _rrvBuckets.Add(new RrvDescriptor(page, EmailBinary.ReadUInt32(body, index * rrvDescriptorLength + 4)));
         }
         _rrvBuckets.Sort((left, right) => left.FirstIdentifier.CompareTo(right.FirstIdentifier));
         // A bucket can begin before the end of the previous one. Its identifiers then belong to it, and Notes leaves the
@@ -315,8 +315,8 @@ internal sealed class NsfDatabase {
         long remainingNames = body.Length - nameOffset;
         for (int index = 0; index < fieldCount; index++) {
             int offset = (int)fieldOffset + index * fieldDescriptorLength;
-            long start = nameOffset + NsfSource.UInt32(body, offset);
-            int length = NsfSource.UInt16(body, offset + 4);
+            long start = nameOffset + EmailBinary.ReadUInt32(body, offset);
+            int length = EmailBinary.ReadUInt16(body, offset + 4);
             if (start + length > body.Length) throw NsfSource.Invalid("A field name lies outside the bucket descriptor block.");
             // Every name is stored once, so together they cannot be longer than the space they are stored in.
             if ((remainingNames -= length) < 0) throw NsfSource.Invalid("Its field names overlap.");
@@ -349,7 +349,7 @@ internal sealed class NsfDatabase {
     private byte[]? TryLoadRrvBucket(int index, CancellationToken cancellationToken) {
         if (_loadedRrvIndex == index) return _loadedRrvBucket;
         byte[]? bucket = ReadRrvBucket(index, cancellationToken);
-        if (bucket == null || !IsRrvBucket(bucket) || NsfSource.UInt32(bucket, 6) != _rrvBuckets[index].FirstIdentifier) return null;
+        if (bucket == null || !IsRrvBucket(bucket) || EmailBinary.ReadUInt32(bucket, 6) != _rrvBuckets[index].FirstIdentifier) return null;
         _loadedRrvBucket = bucket;
         _loadedRrvIndex = index;
         return bucket;
@@ -358,7 +358,7 @@ internal sealed class NsfDatabase {
     private byte[]? ReadRrvBucket(int index, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         RrvDescriptor descriptor = _rrvBuckets[index];
-        return _currentRrvBucket != null && NsfSource.UInt32(_currentRrvBucket, 6) == descriptor.FirstIdentifier
+        return _currentRrvBucket != null && EmailBinary.ReadUInt32(_currentRrvBucket, 6) == descriptor.FirstIdentifier
             ? _currentRrvBucket
             : (long)descriptor.Page << PageShift > _source.Length - _rrvBucketLength ? null
             : _source.Read((long)descriptor.Page << PageShift, _rrvBucketLength, cancellationToken);
@@ -367,7 +367,7 @@ internal sealed class NsfDatabase {
     private static bool IsRrvBucket(byte[] bucket) => bucket[0] == 6 && bucket[1] == 0x20;
 
     private static bool IsInUse(byte[] bucket, int entry) {
-        uint location = NsfSource.UInt32(bucket, RrvHeaderLength + entry * RrvEntryLength);
+        uint location = EmailBinary.ReadUInt32(bucket, RrvHeaderLength + entry * RrvEntryLength);
         if (location == 0 || location == 0x7FFFFFFF || location == uint.MaxValue) return false;
         uint slotBucket = location & 0xFFFFFF;
         return (location & SlotFlag) == 0 || slotBucket != 0 && slotBucket != 0xFFFFFF;
@@ -376,12 +376,12 @@ internal sealed class NsfDatabase {
     private NsfRecord OpenSlot(List<uint> map, uint bucketNumber, int slot, CancellationToken cancellationToken) {
         if (bucketNumber == 0 || bucketNumber > map.Count) throw NsfSource.Invalid("A note refers to a missing bucket.");
         byte[] bucket = LoadBucket(map[(int)bucketNumber - 1], cancellationToken);
-        long table = bucket.Length - (long)NsfSource.UInt32(bucket, 50);
+        long table = bucket.Length - (long)EmailBinary.ReadUInt32(bucket, 50);
         long entry = table - 4L * slot;
-        if (slot == 0 || slot > NsfSource.UInt32(bucket, 44) || table > bucket.Length - 4 || entry < BucketHeaderLength)
+        if (slot == 0 || slot > EmailBinary.ReadUInt32(bucket, 44) || table > bucket.Length - 4 || entry < BucketHeaderLength)
             throw NsfSource.Invalid("A note refers to a missing bucket slot.");
-        int offset = NsfSource.UInt16(bucket, (int)entry);
-        int length = NsfSource.UInt16(bucket, (int)entry + 2);
+        int offset = EmailBinary.ReadUInt16(bucket, (int)entry);
+        int length = EmailBinary.ReadUInt16(bucket, (int)entry + 2);
         if (offset < BucketHeaderLength || offset + length > entry) throw NsfSource.Invalid("A bucket slot is damaged.");
         return new NsfRecord(_source, bucket, offset, length);
     }
@@ -390,7 +390,7 @@ internal sealed class NsfDatabase {
         if (_bucketCache.TryGetValue(page, out byte[]? cached)) return cached;
         long offset = (long)page << PageShift;
         byte[] header = _source.Read(offset, BucketHeaderLength, cancellationToken);
-        uint length = NsfSource.UInt32(header, 6);
+        uint length = EmailBinary.ReadUInt32(header, 6);
         if (header[0] != 2 || header[1] != 0x42 || length < SectorLength || length > MaximumBucketLength || length % SectorLength != 0)
             throw NsfSource.Invalid("A bucket is damaged.");
         byte[] bucket = _source.Read(offset, (int)length, cancellationToken);

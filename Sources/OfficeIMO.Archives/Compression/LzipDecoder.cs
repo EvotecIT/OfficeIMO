@@ -73,7 +73,7 @@ internal sealed class LzipDecoder {
 
         long trailerOffset = Offset;
         ReadExact(TrailerSize, trailerOffset, "the 20-byte member trailer");
-        uint crc = (uint)(_buffer[0] | _buffer[1] << 8 | _buffer[2] << 16 | _buffer[3] << 24);
+        uint crc = ArchiveLittleEndian.Read32(_buffer, 0);
         long dataSize = ReadInt64(4);
         long memberSize = ReadInt64(12);
         if (crc != sink.Crc) throw Corrupt(trailerOffset, "a CRC32 that matches the member data");

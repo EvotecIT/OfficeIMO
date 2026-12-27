@@ -30,11 +30,7 @@ public sealed partial class VCardDocument {
     }
 
     private static bool IsValidRevisionProperty(ContentLineProperty property, VCardVersion version) {
-        ContentLineParameter[] valueParameters = property.Parameters.Where(parameter =>
-            string.Equals(parameter.Name, "VALUE", StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (valueParameters.Length > 1 || valueParameters.Any(parameter =>
-            parameter.Values.Count != 1 || string.IsNullOrWhiteSpace(parameter.Values[0]))) return false;
-        string? valueType = valueParameters.FirstOrDefault()?.Values[0];
+        if (!ContentLineText.TryGetSingleParameter(property, "VALUE", out string? valueType)) return false;
         if (version == VCardVersion.V4_0) {
             if (valueType != null && !string.Equals(valueType, "timestamp",
                 StringComparison.OrdinalIgnoreCase)) return false;
@@ -55,11 +51,7 @@ public sealed partial class VCardDocument {
     }
 
     private static bool IsValidDateProperty(ContentLineProperty property, VCardVersion version) {
-        ContentLineParameter[] valueParameters = property.Parameters.Where(parameter =>
-            string.Equals(parameter.Name, "VALUE", StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (valueParameters.Length > 1 || valueParameters.Any(parameter =>
-            parameter.Values.Count != 1 || string.IsNullOrWhiteSpace(parameter.Values[0]))) return false;
-        string? valueType = valueParameters.FirstOrDefault()?.Values[0];
+        if (!ContentLineText.TryGetSingleParameter(property, "VALUE", out string? valueType)) return false;
         if (version == VCardVersion.V4_0) {
             if (string.Equals(valueType, "text", StringComparison.OrdinalIgnoreCase))
                 return property.Value.Length > 0;

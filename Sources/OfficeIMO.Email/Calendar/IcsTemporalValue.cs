@@ -79,8 +79,8 @@ public readonly struct IcsTemporalValue : IEquatable<IcsTemporalValue> {
         valueType = null;
         timeZoneId = null;
         return property != null &&
-            TryGetOptionalSingletonParameter(property, "VALUE", out valueType) &&
-            TryGetOptionalSingletonParameter(property, "TZID", out timeZoneId);
+            ContentLineText.TryGetSingleParameter(property, "VALUE", out valueType) &&
+            ContentLineText.TryGetSingleParameter(property, "TZID", out timeZoneId);
     }
 
     internal static bool TryParseValue(string text, string? valueType, string? timeZoneId,
@@ -154,21 +154,6 @@ public readonly struct IcsTemporalValue : IEquatable<IcsTemporalValue> {
             if (string.Equals(property.Parameters[index].Name, name, StringComparison.OrdinalIgnoreCase))
                 property.Parameters.RemoveAt(index);
         }
-    }
-
-    private static bool TryGetOptionalSingletonParameter(ContentLineProperty property, string name,
-        out string? value) {
-        value = null;
-        ContentLineParameter? found = null;
-        foreach (ContentLineParameter parameter in property.Parameters) {
-            if (!string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase)) continue;
-            if (found != null) return false;
-            found = parameter;
-        }
-        if (found == null) return true;
-        if (found.Values.Count != 1 || string.IsNullOrWhiteSpace(found.Values[0])) return false;
-        value = found.Values[0];
-        return true;
     }
 
     private static bool TryParseDate(string text, out DateTime value) {

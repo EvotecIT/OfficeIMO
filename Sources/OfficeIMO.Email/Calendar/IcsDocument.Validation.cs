@@ -390,16 +390,8 @@ public sealed partial class IcsDocument {
     }
 
     private static bool ValidateRecurrenceDateValues(ContentLineProperty property, bool allowPeriod) {
-        ContentLineParameter[] valueParameters = property.Parameters.Where(parameter =>
-            string.Equals(parameter.Name, "VALUE", StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (valueParameters.Length > 1 || valueParameters.Any(parameter => parameter.Values.Count != 1 ||
-            string.IsNullOrWhiteSpace(parameter.Values[0])))
-            return false;
-        ContentLineParameter[] timeZoneParameters = property.Parameters.Where(parameter =>
-            string.Equals(parameter.Name, "TZID", StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (timeZoneParameters.Length > 1 || timeZoneParameters.Any(parameter =>
-            parameter.Values.Count != 1 || string.IsNullOrWhiteSpace(parameter.Values[0]))) return false;
-        string? valueType = valueParameters.FirstOrDefault()?.Values[0];
+        if (!ContentLineText.TryGetSingleParameter(property, "VALUE", out string? valueType) ||
+            !ContentLineText.TryGetSingleParameter(property, "TZID", out _)) return false;
         bool isPeriod = string.Equals(valueType, "PERIOD", StringComparison.OrdinalIgnoreCase);
         if (isPeriod && !allowPeriod) return false;
         string[] values = property.Value.Split(',');

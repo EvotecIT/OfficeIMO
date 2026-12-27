@@ -141,7 +141,7 @@ internal static class EmailTargets {
     private static void ExamineStore(byte[] bytes) {
         using EmailStore store = EmailStore.Open(new MemoryStream(bytes), new EmailStoreReaderOptions { SourceName = "fuzz.pst", IncludeOrphanedItems = true, IncludeAssociatedItems = true });
         ArchiveTargets.EachStep(
-            () => _ = store.Validate(new EmailStoreValidationOptions { VerifyStructuralIntegrity = true }).ItemsExamined,
+            () => _ = store.Validate(new EmailStoreValidationOptions { VerifyStructuralIntegrity = true }).ItemsScanned,
             () => _ = store.DiscoverRecoverableItems().RecoveredItems.Count,
             () => _ = store.ReadAssociatedData(),
             () => _ = store.GetReminders(),
@@ -224,15 +224,19 @@ internal static class EmailTargets {
         EmailDocument document = EmailDocument.Load(bytes);
         foreach (EmailFileFormat format in new[] { EmailFileFormat.Eml, EmailFileFormat.OutlookMsg, EmailFileFormat.Tnef }) {
             var output = new MemoryStream();
+            bool same;
             try {
                 EmailSaveReport report = document.Save(output, new EmailSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report });
                 // The copy may differ where the report says so.
-                if (report.NativeDiagnostics.Any(static diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information)) continue;
+                same = report.NativeDiagnostics.All(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Information);
             } catch (Exception exception) when (ContractExceptions.IsExpected(exception)) {
                 continue;
             }
             byte[] written = output.ToArray();
-            ArchiveTargets.Written(format, () => Compare(document, EmailDocument.Load(written), format.ToString()));
+            ArchiveTargets.Written(format, () => {
+                EmailDocument copy = EmailDocument.Load(written);
+                if (same) Compare(document, copy, format.ToString());
+            });
         }
     }
 

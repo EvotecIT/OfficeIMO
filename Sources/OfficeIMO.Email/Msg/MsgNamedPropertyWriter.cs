@@ -26,9 +26,9 @@ internal sealed class MsgNamedPropertyWriter {
             foreach (Entry entry in _entries) {
                 MapiNamedProperty name = entry.Name;
                 int guidIndex;
-                if (name.PropertySet == MsgNamedPropertyMap.PsMapi) {
+                if (name.PropertySet == MapiPropertySets.Mapi) {
                     guidIndex = 1;
-                } else if (name.PropertySet == MsgNamedPropertyMap.PsPublicStrings) {
+                } else if (name.PropertySet == MapiPropertySets.PublicStrings) {
                     guidIndex = 2;
                 } else if (!guidIndexes.TryGetValue(name.PropertySet, out guidIndex)) {
                     guidIndex = guidOrder.Count + 3;
@@ -41,22 +41,22 @@ internal sealed class MsgNamedPropertyWriter {
                 if (stringNamed) {
                     identifier = checked((uint)stringStream.Length);
                     byte[] text = Encoding.Unicode.GetBytes(name.Name!);
-                    WriteUInt32(stringStream, checked((uint)text.Length));
+                    EmailBinary.WriteUInt32(stringStream, checked((uint)text.Length));
                     stringStream.Write(text, 0, text.Length);
                     while (stringStream.Length % 4 != 0) stringStream.WriteByte(0);
                 } else {
                     identifier = name.LocalId.GetValueOrDefault();
                 }
 
-                WriteUInt32(entryStream, identifier);
+                EmailBinary.WriteUInt32(entryStream, identifier);
                 ushort propertyIndex = unchecked((ushort)(entry.PropertyId - 0x8000));
                 ushort guidAndKind = checked((ushort)(guidIndex << 1));
                 if (stringNamed) guidAndKind |= 0x0001;
-                WriteUInt16(entryStream, guidAndKind);
-                WriteUInt16(entryStream, propertyIndex);
+                EmailBinary.WriteUInt16(entryStream, guidAndKind);
+                EmailBinary.WriteUInt16(entryStream, propertyIndex);
 
                 uint lookupIdentifier = stringNamed
-                    ? ComputeNameCrc(name.PropertySet == MsgProjection.PsInternetHeaders
+                    ? ComputeNameCrc(name.PropertySet == MapiPropertySets.InternetHeaders
                         ? name.Name!.ToLowerInvariant()
                         : name.Name!)
                     : identifier;
@@ -68,9 +68,9 @@ internal sealed class MsgNamedPropertyWriter {
                     lookupStream = new MemoryStream();
                     lookupStreams[lookupName] = lookupStream;
                 }
-                WriteUInt32(lookupStream, lookupIdentifier);
-                WriteUInt16(lookupStream, guidAndKind);
-                WriteUInt16(lookupStream, propertyIndex);
+                EmailBinary.WriteUInt32(lookupStream, lookupIdentifier);
+                EmailBinary.WriteUInt16(lookupStream, guidAndKind);
+                EmailBinary.WriteUInt16(lookupStream, propertyIndex);
             }
 
             using (MemoryStream guidStream = new MemoryStream()) {
@@ -93,16 +93,6 @@ internal sealed class MsgNamedPropertyWriter {
         byte[] bytes = Encoding.Unicode.GetBytes(name);
         // MS-OXMSG name hash: seed zero, no final inversion.
         return OfficeCrc32.Append(0, bytes, 0, bytes.Length);
-    }
-
-    private static void WriteUInt32(Stream stream, uint value) {
-        WriteUInt16(stream, unchecked((ushort)value));
-        WriteUInt16(stream, unchecked((ushort)(value >> 16)));
-    }
-
-    private static void WriteUInt16(Stream stream, ushort value) {
-        stream.WriteByte(unchecked((byte)value));
-        stream.WriteByte((byte)(value >> 8));
     }
 
     private sealed class Entry {

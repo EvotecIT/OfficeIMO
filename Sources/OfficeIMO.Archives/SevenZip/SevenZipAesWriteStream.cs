@@ -1,10 +1,11 @@
+using OfficeIMO.Core.Internal;
 using System.Security.Cryptography;
 
 namespace OfficeIMO.Archives.SevenZip;
 
 /// <summary>Encrypts one 7z packed stream with AES-256-CBC. <see cref="Finish"/> zero-fills the final block, so the
 /// ciphertext is the logical length rounded up to 16 bytes. The destination stays open.</summary>
-internal sealed class SevenZipAesWriteStream : Stream {
+internal sealed class SevenZipAesWriteStream : OfficeForwardWriteStream {
     private const int BufferSize = 64 * 1024;
     private readonly Stream _destination;
     private readonly Aes _aes;
@@ -31,10 +32,7 @@ internal sealed class SevenZipAesWriteStream : Stream {
     /// <summary>The unpadded bytes written, which the AES coder declares as its output size.</summary>
     internal long LogicalLength { get; private set; }
 
-    public override bool CanRead => false;
-    public override bool CanSeek => false;
     public override bool CanWrite => !_finished;
-    public override long Length => throw new NotSupportedException();
     public override long Position { get => LogicalLength; set => throw new NotSupportedException(); }
 
     public override void Write(byte[] buffer, int offset, int count) {
@@ -71,9 +69,6 @@ internal sealed class SevenZipAesWriteStream : Stream {
     }
 
     public override void Flush() { }
-    public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-    public override void SetLength(long value) => throw new NotSupportedException();
 
     protected override void Dispose(bool disposing) {
         if (disposing) {

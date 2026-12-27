@@ -17,7 +17,7 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
         EmailStoreThunderbirdMigrationReport result = Migrate(fixture);
 
         AssertPublished(result);
-        Assert.Equal(0, result.SkippedItems);
+        Assert.Equal(0, result.ItemsSkipped);
         Assert.DoesNotContain(result.Diagnostics,
             diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_FOLDER_COUNT");
     }
@@ -30,7 +30,7 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
 
         AssertPublished(result);
         Assert.True(result.HasLoss);
-        Assert.Equal(2, result.InspectedItems);
+        Assert.Equal(2, result.ItemsScanned);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_INCONSISTENT");
     }
 
@@ -42,9 +42,9 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
 
         Assert.True(result.IsCommitted);
         Assert.True(result.HasLoss);
-        Assert.Equal(2, result.InspectedItems);
-        Assert.Equal(1, result.WrittenItems);
-        Assert.Equal(1, result.SkippedItems);
+        Assert.Equal(2, result.ItemsScanned);
+        Assert.Equal(1, result.ItemsWritten);
+        Assert.Equal(1, result.ItemsSkipped);
         const string code = "EMAIL_STORE_MAILBOX_MIGRATION_READ_FAILED";
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == code);
         Assert.Single(File.ReadLines(Path.Combine(fixture.Destination, "officeimo-mailbox-manifest.tsv")),
@@ -62,7 +62,7 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
 
         Assert.Equal(publishes, result.IsCommitted);
         Assert.Equal(publishes, Directory.Exists(fixture.Destination));
-        Assert.Equal(2, result.WrittenItems);
+        Assert.Equal(2, result.ItemsWritten);
         Assert.True(result.HasLoss);
         Assert.Equal(256, result.Diagnostics.Count(diagnostic =>
             diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_MISSING"));
@@ -88,9 +88,9 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
 
         Assert.False(result.IsCommitted);
         Assert.True(result.HasLoss);
-        Assert.Equal(3, result.InspectedItems);
-        Assert.Equal(2, result.WrittenItems);
-        Assert.Equal(1, result.SkippedItems);
+        Assert.Equal(3, result.ItemsScanned);
+        Assert.Equal(2, result.ItemsWritten);
+        Assert.Equal(1, result.ItemsSkipped);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == Duplicate);
         Assert.False(Directory.Exists(fixture.Destination));
     }
@@ -107,8 +107,8 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
         AssertPublished(result);
         Assert.True(result.WasResumed);
         Assert.True(result.HasLoss);
-        Assert.Equal(3, result.InspectedItems);
-        Assert.Equal(1, result.SkippedItems);
+        Assert.Equal(3, result.ItemsScanned);
+        Assert.Equal(1, result.ItemsSkipped);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == Duplicate);
         string manifest = Path.Combine(fixture.Destination, "officeimo-mailbox-manifest.tsv");
         Assert.Single(File.ReadLines(manifest),
@@ -169,7 +169,7 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
             diagnostic.Severity == OfficeDiagnosticSeverity.Error && diagnostic.Location == workspace);
         Assert.False(report.IsCommitted);
         Assert.False(report.WasResumed);
-        Assert.Equal(0, report.InspectedItems);
+        Assert.Equal(0, report.ItemsScanned);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == invalidCheckpoint);
         Assert.Equal("existing file", File.ReadAllText(workspace));
         Assert.False(Directory.Exists(fixture.Destination));
@@ -184,7 +184,7 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
     private static void AssertPublished(EmailStoreThunderbirdMigrationReport result) {
         string diagnostics = string.Join(Environment.NewLine, result.Diagnostics.Select(item => item.Message));
         Assert.True(result.IsCommitted, diagnostics);
-        Assert.Equal(2, result.WrittenItems);
+        Assert.Equal(2, result.ItemsWritten);
         var verification = Assert.IsType<EmailStoreThunderbirdMigrationVerification>(result.Verification);
         Assert.True(verification.IsSuccessful);
         Assert.Equal(2, verification.ItemCount);
@@ -285,27 +285,27 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
             int rowCount = messageIds.Length + (invalidFinalIndex ? 1 : 0);
             var rowIndex = new byte[8 * rowCount];
             for (int index = 0; index < rowCount; index++) {
-                PstBinary.WriteUInt32(rowIndex, index * 8, messageIds[0] + (uint)index * 0x20U);
-                PstBinary.WriteUInt32(rowIndex, index * 8 + 4, (uint)index);
+                EmailBinary.WriteUInt32(rowIndex, index * 8, messageIds[0] + (uint)index * 0x20U);
+                EmailBinary.WriteUInt32(rowIndex, index * 8 + 4, (uint)index);
             }
             var rowIndexHeader = new byte[8];
             PstWriterBth.Complete(heap, rowIndexHeader, 4, 4, rowIndex);
             var rowMatrix = new byte[messageIds.Length * rowSize];
             for (int index = 0; index < messageIds.Length; index++) {
                 int offset = index * rowSize;
-                PstBinary.WriteUInt32(rowMatrix, offset, messageIds[index]);
+                EmailBinary.WriteUInt32(rowMatrix, offset, messageIds[index]);
                 rowMatrix[offset + 4] = 0x80;
             }
             var info = new byte[30];
             info[0] = 0x7C;
             info[1] = 1;
-            PstBinary.WriteUInt16(info, 2, 4);
-            PstBinary.WriteUInt16(info, 4, 4);
-            PstBinary.WriteUInt16(info, 6, 4);
-            PstBinary.WriteUInt16(info, 8, rowSize);
-            PstBinary.WriteUInt32(info, 10, heap.Add(rowIndexHeader));
-            PstBinary.WriteUInt32(info, 14, heap.Add(rowMatrix));
-            PstBinary.WriteUInt32(info, 22, 0x67F20003); // PidTagLtpRowId
+            EmailBinary.WriteUInt16(info, 2, 4);
+            EmailBinary.WriteUInt16(info, 4, 4);
+            EmailBinary.WriteUInt16(info, 6, 4);
+            EmailBinary.WriteUInt16(info, 8, rowSize);
+            EmailBinary.WriteUInt32(info, 10, heap.Add(rowIndexHeader));
+            EmailBinary.WriteUInt32(info, 14, heap.Add(rowMatrix));
+            EmailBinary.WriteUInt32(info, 22, 0x67F20003); // PidTagLtpRowId
             info[28] = 4;
             return new PstWriterNode((folder & ~0x1FU) | 0x0EU, 0, file.WriteDataTreeBlocks(heap.Build(heap.Add(info))));
         }

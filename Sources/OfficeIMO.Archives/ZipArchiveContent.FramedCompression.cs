@@ -58,19 +58,11 @@ internal static partial class ZipArchiveContent {
     }
 
     // Verification can decode straight to Stream.Null or the caller's single private verified-copy spool.
-    private sealed class ZipChecksumOutput(Stream destination) : Stream {
+    private sealed class ZipChecksumOutput(Stream destination) : OfficeForwardWriteStream {
         private uint _crc = OfficeCrc32.Begin();
         internal uint Crc32 => OfficeCrc32.Complete(_crc);
 
-        public override bool CanRead => false;
-        public override bool CanSeek => false;
-        public override bool CanWrite => true;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
         public override void Flush() => destination.Flush();
-        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) {
             _crc = OfficeCrc32.Append(_crc, buffer, offset, count);
             destination.Write(buffer, offset, count);

@@ -172,8 +172,8 @@ public sealed class AppleMailboxPackageTests {
         tree.Write("unrelated.txt", "not a message");
         Directory.CreateDirectory(System.IO.Path.Combine(tree.Path, "Empty"));
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailStore.Open(tree.Path, new EmailStoreReaderOptions { MaxDirectoryEntryCount = 1 }));
-        Assert.Equal(nameof(EmailStoreReaderOptions.MaxDirectoryEntryCount), error.LimitName);
+            EmailStore.Open(tree.Path, new EmailStoreReaderOptions { MaxDirectoryEntries = 1 }));
+        Assert.Equal(nameof(EmailStoreReaderOptions.MaxDirectoryEntries), error.LimitName);
         Assert.Equal(2, error.Actual);
     }
 

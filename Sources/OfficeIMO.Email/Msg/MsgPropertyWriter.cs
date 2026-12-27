@@ -13,23 +13,23 @@ internal static class MsgPropertyWriter {
             kind == MsgPropertyStreamKind.EmbeddedMessage ? 24 : 8;
         byte[] propertyStream = new byte[checked(headerLength + resolved.Count * 16)];
         if (kind != MsgPropertyStreamKind.ChildObject) {
-            MsgBinary.WriteUInt32(propertyStream, 8, unchecked((uint)recipientCount));
-            MsgBinary.WriteUInt32(propertyStream, 12, unchecked((uint)attachmentCount));
-            MsgBinary.WriteUInt32(propertyStream, 16, unchecked((uint)recipientCount));
-            MsgBinary.WriteUInt32(propertyStream, 20, unchecked((uint)attachmentCount));
+            EmailBinary.WriteUInt32(propertyStream, 8, unchecked((uint)recipientCount));
+            EmailBinary.WriteUInt32(propertyStream, 12, unchecked((uint)attachmentCount));
+            EmailBinary.WriteUInt32(propertyStream, 16, unchecked((uint)recipientCount));
+            EmailBinary.WriteUInt32(propertyStream, 20, unchecked((uint)attachmentCount));
         }
 
         for (int index = 0; index < resolved.Count; index++) {
             MapiProperty property = resolved[index];
             uint tag = ResolveTag(property, names);
             int offset = headerLength + index * 16;
-            MsgBinary.WriteUInt32(propertyStream, offset, tag);
-            MsgBinary.WriteUInt32(propertyStream, offset + 4, property.Flags);
+            EmailBinary.WriteUInt32(propertyStream, offset, tag);
+            EmailBinary.WriteUInt32(propertyStream, offset + 4, property.Flags);
             try {
                 if (MsgValueWriter.IsMultiple(property.PropertyType)) {
                     byte[] valueStream = WriteMultiple(prefix, tag, property, streams,
                         string8CodePage);
-                    MsgBinary.WriteUInt32(propertyStream, offset + 8, unchecked((uint)valueStream.Length));
+                    EmailBinary.WriteUInt32(propertyStream, offset + 8, unchecked((uint)valueStream.Length));
                 } else if (MsgValueWriter.IsVariable(property.PropertyType)) {
                     if (streamOverrides != null && streamOverrides.TryGetValue(tag,
                             out OfficeCompoundStream? streamOverride)) {
@@ -37,16 +37,16 @@ internal static class MsgPropertyWriter {
                             throw new OverflowException("A MSG property stream exceeds the CFB v3 property length limit.");
                         }
                         streams.Add(streamOverride);
-                        MsgBinary.WriteUInt32(propertyStream, offset + 8, unchecked((uint)streamOverride.Length));
+                        EmailBinary.WriteUInt32(propertyStream, offset + 8, unchecked((uint)streamOverride.Length));
                     } else if (property.PropertyType == MapiPropertyType.Object) {
-                        MsgBinary.WriteUInt32(propertyStream, offset + 8, 0xffffffffU);
-                        MsgBinary.WriteUInt32(propertyStream, offset + 12, objectReserved);
+                        EmailBinary.WriteUInt32(propertyStream, offset + 8, 0xffffffffU);
+                        EmailBinary.WriteUInt32(propertyStream, offset + 12, objectReserved);
                     } else {
                         byte[] value = EncodeVariable(property, string8CodePage);
-                        streams.Add(new OfficeCompoundStream(MsgBinary.CombinePath(prefix,
+                        streams.Add(new OfficeCompoundStream(EmailBinary.CombinePath(prefix,
                             string.Concat("__substg1.0_", tag.ToString("X8", CultureInfo.InvariantCulture))), value));
                         uint size = unchecked((uint)value.Length);
-                        MsgBinary.WriteUInt32(propertyStream, offset + 8, size);
+                        EmailBinary.WriteUInt32(propertyStream, offset + 8, size);
                     }
                 } else {
                     MsgValueWriter.WriteFixedValue(property, propertyStream, offset + 8);
@@ -58,7 +58,7 @@ internal static class MsgPropertyWriter {
                         " could not be serialized: ", ex.Message), OfficeDiagnosticSeverity.Error, prefix));
             }
         }
-        streams.Add(new OfficeCompoundStream(MsgBinary.CombinePath(prefix, "__properties_version1.0"), propertyStream));
+        streams.Add(new OfficeCompoundStream(EmailBinary.CombinePath(prefix, "__properties_version1.0"), propertyStream));
     }
 
     private static byte[] WriteMultiple(string prefix, uint tag, MapiProperty property,
@@ -74,11 +74,11 @@ internal static class MsgPropertyWriter {
             for (int index = 0; index < values.Length; index++) {
                 var item = new MapiProperty(property.PropertyId, itemType, values[index]);
                 byte[] value = EncodeVariable(item, string8CodePage);
-                MsgBinary.WriteUInt32(lengths, index * lengthEntrySize, unchecked((uint)value.Length));
-                streams.Add(new OfficeCompoundStream(MsgBinary.CombinePath(prefix,
+                EmailBinary.WriteUInt32(lengths, index * lengthEntrySize, unchecked((uint)value.Length));
+                streams.Add(new OfficeCompoundStream(EmailBinary.CombinePath(prefix,
                     string.Concat(baseName, "-", index.ToString("X8", CultureInfo.InvariantCulture))), value));
             }
-            streams.Add(new OfficeCompoundStream(MsgBinary.CombinePath(prefix, baseName), lengths));
+            streams.Add(new OfficeCompoundStream(EmailBinary.CombinePath(prefix, baseName), lengths));
             return lengths;
         }
 
@@ -89,7 +89,7 @@ internal static class MsgPropertyWriter {
                 output.Write(bytes, 0, bytes.Length);
             }
             byte[] result = output.ToArray();
-            streams.Add(new OfficeCompoundStream(MsgBinary.CombinePath(prefix, baseName), result));
+            streams.Add(new OfficeCompoundStream(EmailBinary.CombinePath(prefix, baseName), result));
             return result;
         }
     }

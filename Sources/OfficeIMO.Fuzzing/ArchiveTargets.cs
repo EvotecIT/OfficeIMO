@@ -86,9 +86,11 @@ internal static class ArchiveTargets {
     private static void UseDictionary(ZstandardDictionary dictionary) {
         var packed = new MemoryStream();
         ArchiveCodec.Compress(new MemoryStream(Sample), packed, ArchiveCompression.Zstandard, new ArchiveCompressionOptions { ZstandardDictionary = dictionary });
-        var unpacked = new MemoryStream();
-        ArchiveCodec.Decompress(new MemoryStream(packed.ToArray()), unpacked, new ArchiveDecompressionOptions { Method = ArchiveCompression.Zstandard, ZstandardDictionary = dictionary });
-        Same(Sample, unpacked.ToArray(), "Zstandard with a dictionary");
+        Written("Zstandard with a dictionary", () => {
+            var unpacked = new MemoryStream();
+            ArchiveCodec.Decompress(new MemoryStream(packed.ToArray()), unpacked, new ArchiveDecompressionOptions { Method = ArchiveCompression.Zstandard, ZstandardDictionary = dictionary });
+            Same(Sample, unpacked.ToArray(), "Zstandard with a dictionary");
+        });
     }
 
     private static void EnumerateForward(byte[] bytes) => EachStep(
@@ -150,7 +152,7 @@ internal static class ArchiveTargets {
             ArchiveReader.Extract(new MemoryStream(bytes), destination, options);
         } finally {
             string[] outside = Directory.EnumerateFileSystemEntries(folder, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint })
-                .Where(path => !path.StartsWith(destination, StringComparison.OrdinalIgnoreCase) && path != Path.Combine(folder, "inside")).ToArray();
+                .Where(path => path != destination && !path.StartsWith(destination + Path.DirectorySeparatorChar, StringComparison.Ordinal) && path != Path.Combine(folder, "inside")).ToArray();
             if (outside.Length != 0) throw new InvalidOperationException("Extraction wrote outside its folder: " + Path.GetRelativePath(folder, outside[0]));
         }
     });

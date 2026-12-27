@@ -70,7 +70,7 @@ public sealed class IcsOccurrenceExpansionResult {
         Occurrences = occurrences;
         Diagnostics = diagnostics;
         CandidatesInspected = candidatesInspected;
-        Truncated = truncated;
+        WasTruncated = truncated;
     }
 
     /// <summary>Occurrences that overlap the window, ordered by start.</summary>
@@ -80,5 +80,5 @@ public sealed class IcsOccurrenceExpansionResult {
     /// <summary>Number of recurrence periods, calendar dates and candidate times inspected.</summary>
     public long CandidatesInspected { get; }
     /// <summary>Whether a configured limit left out occurrences. A diagnostic names the limit.</summary>
-    public bool Truncated { get; }
+    public bool WasTruncated { get; }
 }

@@ -68,7 +68,7 @@ public sealed class EmailAuthenticationClaim {
     public bool IsMalformed { get; internal set; }
 
     /// <summary>True when the field is longer or has more results or properties than are read. The rest is left out.</summary>
-    public bool Truncated { get; internal set; }
+    public bool WasTruncated { get; internal set; }
 }
 
 /// <summary>One stated authentication result, such as <c>dkim=pass header.d=example.com</c>.</summary>
@@ -116,7 +116,7 @@ internal static class EmailAuthenticationResultsParser {
         var claim = new EmailAuthenticationClaim(headerName, headerIndex);
         if (value.Length > MaxFieldCharacters) {
             value = value.Substring(0, MaxFieldCharacters);
-            claim.Truncated = true;
+            claim.WasTruncated = true;
         }
         if (headerName.Equals("ARC-Authentication-Results", StringComparison.OrdinalIgnoreCase)) {
             int instance = EmailArc.ReadAuthenticationResultsInstance(value, out string? payload);
@@ -149,7 +149,7 @@ internal static class EmailAuthenticationResultsParser {
                     if (method.Length == 0 || pairValue.Length == 0) {
                         claim.IsMalformed = true;
                     } else if (results.Count >= MaxResults) {
-                        claim.Truncated = true;
+                        claim.WasTruncated = true;
                     } else {
                         result = new EmailAuthenticationClaimResult(method, pairValue.ToLowerInvariant());
                         results.Add(result);
@@ -159,7 +159,7 @@ internal static class EmailAuthenticationResultsParser {
                 } else if (properties.Count < MaxProperties) {
                     properties.Add(new EmailAuthenticationClaimProperty(name.ToLowerInvariant(), pairValue));
                 } else {
-                    claim.Truncated = true;
+                    claim.WasTruncated = true;
                 }
                 word++;
             }

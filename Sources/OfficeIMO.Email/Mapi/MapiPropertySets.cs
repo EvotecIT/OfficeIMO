@@ -29,5 +29,5 @@ public static class MapiPropertySets {
     /// <summary>Outlook reaction properties.</summary>
     public static readonly Guid Reactions = new Guid("41F28F13-83F4-4114-A584-EEDB5A6B0BFF");
     /// <summary>OfficeIMO.Email.Store artifact provenance properties.</summary>
-    public static readonly Guid OfficeImoEmailStore = new Guid("0A5A57A3-CF06-4989-AE40-5A65BFC0C126");
+    internal static readonly Guid OfficeImoEmailStore = new Guid("0A5A57A3-CF06-4989-AE40-5A65BFC0C126");
 }

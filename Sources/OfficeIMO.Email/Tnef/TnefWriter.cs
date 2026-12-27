@@ -3,7 +3,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 internal static class TnefWriter {
-    private static readonly Guid IidMessage = new Guid("00020307-0000-0000-C000-000000000046");
+    internal static readonly Guid IidMessage = new Guid("00020307-0000-0000-C000-000000000046");
     private static readonly Guid IidStorage = new Guid("0000000B-0000-0000-C000-000000000046");
     private static readonly HashSet<uint> ManagedMessageAttributes = new HashSet<uint> {
         TnefConstants.TnefVersion, TnefConstants.OemCodePage, TnefConstants.MessageClass,
@@ -35,11 +35,11 @@ internal static class TnefWriter {
         IList<EmailDiagnostic> diagnostics, int depth) {
         if (depth > options.MaxNestedMessageDepth) throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxNestedMessageDepth", options.MaxNestedMessageDepth, message: "The embedded-message write depth exceeds the configured maximum.");
         int codePage = MapiStringEncodingContext.FromCodePage(document.OutlookCodePage ?? 65001).PrimaryCodePage;
-        WriteUInt32(output, TnefConstants.Signature);
-            WriteUInt16(output, 1);
+        EmailBinary.WriteUInt32(output, TnefConstants.Signature);
+            EmailBinary.WriteUInt16(output, 1);
             WriteAttribute(output, TnefAttributeLevel.Message, TnefConstants.TnefVersion, EncodeUInt32(TnefConstants.Version));
             byte[] codePageBytes = new byte[8];
-            MsgBinary.WriteUInt32(codePageBytes, 0, unchecked((uint)codePage));
+            EmailBinary.WriteUInt32(codePageBytes, 0, unchecked((uint)codePage));
             WriteAttribute(output, TnefAttributeLevel.Message, TnefConstants.OemCodePage, codePageBytes);
             WriteStringAttribute(output, TnefAttributeLevel.Message, TnefConstants.MessageClass, codePage,
                 MsgWriter.ResolveMessageClass(document), diagnostics, "tnef/message-class");
@@ -86,8 +86,8 @@ internal static class TnefWriter {
             EmailAttachmentStreamScope.HasStagedContent(attachment);
         byte[]? content = method == 1 ? null : EmailAttachmentContent.ReadOrNull(attachment, options.MaxOutputBytes);
         byte[] rendition = new byte[14];
-        MsgBinary.WriteUInt16(rendition, 0, method == 6 ? (ushort)2 : (ushort)1);
-        MsgBinary.WriteUInt32(rendition, 2, attachment.IsInline ? 0U : 0xffffffffU);
+        EmailBinary.WriteUInt16(rendition, 0, method == 6 ? (ushort)2 : (ushort)1);
+        EmailBinary.WriteUInt32(rendition, 2, attachment.IsInline ? 0U : 0xffffffffU);
         WriteAttribute(output, TnefAttributeLevel.Attachment, TnefConstants.AttachRendData, rendition);
         string attachmentLocation = string.Concat("tnef/attachment[", index.ToString(CultureInfo.InvariantCulture), "]");
         WriteStringAttribute(output, TnefAttributeLevel.Attachment, TnefConstants.AttachTitle, codePage,
@@ -112,7 +112,7 @@ internal static class TnefWriter {
                 Combine(IidMessage.ToByteArray(), nested), MapiPropertyType.Object);
         } else if (method == 5 && content != null) {
             byte[] opaque = content.Length >= 16 &&
-                new Guid(MsgBinary.Slice(content, 0, 16)) == IidMessage
+                new Guid(EmailBinary.Slice(content, 0, 16)) == IidMessage
                     ? (byte[])content.Clone()
                     : Combine(IidMessage.ToByteArray(), content);
             mapi.SetValue(MapiKnownProperties.PidTag.AttachData, opaque, MapiPropertyType.Object);
@@ -124,7 +124,7 @@ internal static class TnefWriter {
                 Combine(IidStorage.ToByteArray(), compound), MapiPropertyType.Object);
         } else if (method == 6 && content != null) {
             byte[] opaque = content.Length >= 16 &&
-                new Guid(MsgBinary.Slice(content, 0, 16)) == IidStorage
+                new Guid(EmailBinary.Slice(content, 0, 16)) == IidStorage
                     ? (byte[])content.Clone()
                     : Combine(IidStorage.ToByteArray(), content);
             mapi.SetValue(MapiKnownProperties.PidTag.AttachData, opaque, MapiPropertyType.Object);
@@ -177,10 +177,10 @@ internal static class TnefWriter {
 
     private static void WriteAttribute(Stream output, TnefAttributeLevel level, uint tag, byte[] data) {
         output.WriteByte((byte)level);
-        WriteUInt32(output, tag);
-        WriteUInt32(output, unchecked((uint)data.Length));
+        EmailBinary.WriteUInt32(output, tag);
+        EmailBinary.WriteUInt32(output, unchecked((uint)data.Length));
         output.Write(data, 0, data.Length);
-        WriteUInt16(output, CalculateChecksum(data));
+        EmailBinary.WriteUInt16(output, CalculateChecksum(data));
     }
 
     private static void WriteAttribute(Stream output, TnefAttributeLevel level, uint tag, Stream input,
@@ -194,8 +194,8 @@ internal static class TnefWriter {
                 maximumInputBytes);
         }
         output.WriteByte((byte)level);
-        WriteUInt32(output, tag);
-        WriteUInt32(output, unchecked((uint)length));
+        EmailBinary.WriteUInt32(output, tag);
+        EmailBinary.WriteUInt32(output, unchecked((uint)length));
         var buffer = new byte[81920];
         long remaining = length;
         uint checksum = 0;
@@ -209,7 +209,7 @@ internal static class TnefWriter {
         if (input.ReadByte() >= 0) {
             throw new InvalidDataException("The attachment content exceeds its declared length.");
         }
-        WriteUInt16(output, unchecked((ushort)checksum));
+        EmailBinary.WriteUInt16(output, unchecked((ushort)checksum));
     }
 
     private static byte[] WriteMessageToBytes(EmailDocument document, EmailSaveOptions options,
@@ -224,27 +224,9 @@ internal static class TnefWriter {
         long? length = EmailAttachmentStreamScope.GetLength(attachment);
         if (length.HasValue) return new ContentLease(EmailAttachmentStreamScope.OpenRead(attachment), length.Value);
 
-        string path = Path.Combine(Path.GetTempPath(),
-            string.Concat("OfficeIMO.Email.Tnef.", Guid.NewGuid().ToString("N"), ".content"));
+        long copied = EmailAttachmentStreamScope.CopyToTemporaryFile(attachment, maximumInputBytes, out string path);
         try {
-            long copied = 0;
-            using (Stream input = EmailAttachmentStreamScope.OpenRead(attachment))
-            using (var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read,
-                       81920, FileOptions.SequentialScan)) {
-                var buffer = new byte[81920];
-                while (true) {
-                    int read = input.Read(buffer, 0, buffer.Length);
-                    if (read == 0) break;
-                    copied = checked(copied + read);
-                    if (copied > maximumInputBytes) {
-                        throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), copied,
-                            maximumInputBytes);
-                    }
-                    output.Write(buffer, 0, read);
-                }
-            }
-            return new ContentLease(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
-                81920, FileOptions.SequentialScan), copied, path);
+            return new ContentLease(EmailAttachmentStreamScope.OpenTemporaryFile(path), copied, path);
         } catch {
             OfficeFileCommit.DeleteIfExists(path);
             throw;
@@ -269,19 +251,19 @@ internal static class TnefWriter {
     private static byte[] EncodeDate(DateTimeOffset value) {
         DateTime utc = value.UtcDateTime;
         byte[] result = new byte[14];
-        MsgBinary.WriteUInt16(result, 0, unchecked((ushort)utc.Year));
-        MsgBinary.WriteUInt16(result, 2, unchecked((ushort)utc.Month));
-        MsgBinary.WriteUInt16(result, 4, unchecked((ushort)utc.Day));
-        MsgBinary.WriteUInt16(result, 6, unchecked((ushort)utc.Hour));
-        MsgBinary.WriteUInt16(result, 8, unchecked((ushort)utc.Minute));
-        MsgBinary.WriteUInt16(result, 10, unchecked((ushort)utc.Second));
-        MsgBinary.WriteUInt16(result, 12, unchecked((ushort)utc.DayOfWeek));
+        EmailBinary.WriteUInt16(result, 0, unchecked((ushort)utc.Year));
+        EmailBinary.WriteUInt16(result, 2, unchecked((ushort)utc.Month));
+        EmailBinary.WriteUInt16(result, 4, unchecked((ushort)utc.Day));
+        EmailBinary.WriteUInt16(result, 6, unchecked((ushort)utc.Hour));
+        EmailBinary.WriteUInt16(result, 8, unchecked((ushort)utc.Minute));
+        EmailBinary.WriteUInt16(result, 10, unchecked((ushort)utc.Second));
+        EmailBinary.WriteUInt16(result, 12, unchecked((ushort)utc.DayOfWeek));
         return result;
     }
 
     private static byte[] EncodeUInt32(uint value) {
         byte[] result = new byte[4];
-        MsgBinary.WriteUInt32(result, 0, value);
+        EmailBinary.WriteUInt32(result, 0, value);
         return result;
     }
 
@@ -296,29 +278,5 @@ internal static class TnefWriter {
         uint result = 0;
         for (int index = 0; index < data.Length; index++) result += data[index];
         return unchecked((ushort)result);
-    }
-
-    private static void WriteUInt16(Stream output, ushort value) {
-        byte[] bytes = new byte[2];
-        MsgBinary.WriteUInt16(bytes, 0, value);
-        output.Write(bytes, 0, bytes.Length);
-    }
-
-    private static void WriteUInt32(Stream output, uint value) {
-        byte[] bytes = new byte[4];
-        MsgBinary.WriteUInt32(bytes, 0, value);
-        output.Write(bytes, 0, bytes.Length);
-    }
-
-    private static string DefaultMessageClass(OutlookItemKind kind) {
-        switch (kind) {
-            case OutlookItemKind.Appointment: return "IPM.Appointment";
-            case OutlookItemKind.Contact: return "IPM.Contact";
-            case OutlookItemKind.Task: return "IPM.Task";
-            case OutlookItemKind.Journal: return "IPM.Activity";
-            case OutlookItemKind.Note: return "IPM.StickyNote";
-            case OutlookItemKind.DistributionList: return "IPM.DistList";
-            default: return "IPM.Note";
-        }
     }
 }

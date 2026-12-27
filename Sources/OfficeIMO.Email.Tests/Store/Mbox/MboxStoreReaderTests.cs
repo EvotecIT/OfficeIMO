@@ -203,7 +203,7 @@ public sealed class MboxStoreReaderTests {
             EmailStoreExportReport report = session.SaveAsMbox(destination);
             EmailMailboxEntry exported = Assert.Single(EmailMailbox.Load(destination).Messages);
 
-            Assert.Equal(1, report.SucceededCount);
+            Assert.Equal(1, report.ItemsWritten);
             Assert.StartsWith(rawFromLine + "\n", File.ReadAllText(destination),
                 StringComparison.Ordinal);
             Assert.Equal(rawFromLine, exported.RawFromLine);
@@ -250,7 +250,7 @@ public sealed class MboxStoreReaderTests {
                 new EmailStoreMboxExportOptions { LossPolicy = OfficeLossPolicy.Report, MessageOptions = { MaxOutputBytes = 4_096 } });
 
             Assert.Equal(2, report.Entries.Count);
-            Assert.Equal(1, report.SucceededCount);
+            Assert.Equal(1, report.ItemsWritten);
             Assert.Contains(report.Entries, entry => entry.Diagnostics.Any(diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_EXPORT_ITEM_LIMIT" &&
                 diagnostic.Message.Contains(nameof(EmailSaveOptions.MaxOutputBytes),

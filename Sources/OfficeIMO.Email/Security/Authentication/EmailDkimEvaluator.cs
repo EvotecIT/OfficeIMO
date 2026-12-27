@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using OfficeIMO.Security;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Email;
 
@@ -335,7 +336,7 @@ internal sealed class EmailDkimEvaluator {
             _bodyHashes[cacheKey] = hash;
         }
 
-        result.BodyHashMatched = FixedTimeEquals(hash, signature.BodyHash);
+        result.BodyHashMatched = OfficeRuntimeCompatibility.FixedTimeEquals(hash, signature.BodyHash);
         if (result.BodyHashMatched != true) {
             return result.Set(EmailDkimResult.Fail, EmailDkimFailureReason.BodyHashMismatch,
                 "The body hash does not match bh=; the body was changed after signing.");
@@ -560,13 +561,6 @@ internal sealed class EmailDkimEvaluator {
     private static byte[] Sha256(byte[] data) {
         using SHA256 sha256 = SHA256.Create();
         return sha256.ComputeHash(data);
-    }
-
-    private static bool FixedTimeEquals(byte[] left, byte[] right) {
-        if (left.Length != right.Length) return false;
-        int difference = 0;
-        for (int index = 0; index < left.Length; index++) difference |= left[index] ^ right[index];
-        return difference == 0;
     }
 
     private sealed class Signature {

@@ -61,7 +61,7 @@ using OfficeIMO.Email.Store;
 using EmailStore session = EmailStore.Open("archive.pst");
 EmailStoreExportReport report = session.SaveAsMessages("messages");
 
-Console.WriteLine($"{report.SucceededCount} messages exported, {report.FailedCount} failed");
+Console.WriteLine($"{report.ItemsWritten} messages exported, {report.ItemsFailed} failed");
 foreach (EmailStoreExportEntry entry in report.Entries.Where(entry => !entry.Succeeded)) {
     Console.WriteLine($"{entry.Reference.Id.Value}: {string.Join(" ", entry.Diagnostics.Select(diagnostic => diagnostic.Message))}");
 }
@@ -108,7 +108,7 @@ using OfficeIMO.Email.Store;
 using EmailStore session = EmailStore.Open("jdoe.nsf");
 EmailStoreExportReport report = session.SaveAsMessages("Exported EML");
 
-Console.WriteLine($"{report.SucceededCount} messages exported, {report.FailedCount} failed");
+Console.WriteLine($"{report.ItemsWritten} messages exported, {report.ItemsFailed} failed");
 foreach (EmailStoreExportEntry entry in report.Entries.Where(entry => !entry.Succeeded)) {
     Console.WriteLine($"{entry.Reference.Id.Value}: {string.Join(" ", entry.Diagnostics.Select(diagnostic => diagnostic.Message))}");
 }
@@ -138,8 +138,8 @@ EmailStorePstExportReport report = source.SaveAsPst(
         Scope = { IncludeAssociatedItems = true, IncludeOrphanedItems = true }
     });
 
-Console.WriteLine($"Converted: {report.ConvertedItems}");
-Console.WriteLine($"Skipped: {report.SkippedItems}");
+Console.WriteLine($"Converted: {report.ItemsWritten}");
+Console.WriteLine($"Skipped: {report.ItemsSkipped}");
 Console.WriteLine($"Verified: {report.Verification?.IsSuccessful}");
 ```
 
@@ -160,7 +160,7 @@ EmailStorePstExportReport report = source.SaveAsPst(
     "archive.pst",
     new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report });
 
-Console.WriteLine($"{report.ConvertedItems} converted, {report.SkippedItems} skipped");
+Console.WriteLine($"{report.ItemsWritten} converted, {report.ItemsSkipped} skipped");
 ```
 
 ## Read or create a Zimbra TGZ archive
@@ -178,7 +178,7 @@ Console.WriteLine($"{session.Folders.Count} folders, {session.EnumerateItems().C
 using EmailStore archive = EmailStore.Open("archive.pst");
 EmailStoreFolderExportReport report = archive.SaveAsZimbraArchive("mailbox.tgz");
 
-Console.WriteLine($"{report.SucceededCount} written, loss reported: {report.HasLoss}");
+Console.WriteLine($"{report.ItemsWritten} written, loss reported: {report.HasLoss}");
 ```
 
 The created archive keeps folders, dates and the read state. Tags and other flags are listed in the report as a loss, because Zimbra's import does not read them from such an archive. Reading is tested with exports that Zimbra published from its own test servers. No created archive has been imported into a Zimbra server yet, so try the import with a test account first.

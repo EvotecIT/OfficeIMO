@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Puts the stored header fields and MIME parts of a note back together as an RFC message.</summary>
@@ -192,12 +194,12 @@ internal sealed class NsfMimeWriter {
         internal PartLayout(NsfValue part) {
             byte[] bytes = part.Bytes;
             int start = part.Start;
-            if (part.Length < PartHeaderLength || NsfSource.UInt16(bytes, start) != 2) throw NsfSource.Invalid("A MIME part is damaged.");
+            if (part.Length < PartHeaderLength || EmailBinary.ReadUInt16(bytes, start) != 2) throw NsfSource.Invalid("A MIME part is damaged.");
             Type = bytes[start + 6];
-            IsStoredAsFile = Type != PartRetrieveInformation && (NsfSource.UInt32(bytes, start + 2) & FlagStoredAsFile) != 0;
-            int length = NsfSource.UInt16(bytes, start + 8);
-            int boundaryLength = NsfSource.UInt16(bytes, start + 10);
-            HeadersLength = NsfSource.UInt16(bytes, start + 12);
+            IsStoredAsFile = Type != PartRetrieveInformation && (EmailBinary.ReadUInt32(bytes, start + 2) & FlagStoredAsFile) != 0;
+            int length = EmailBinary.ReadUInt16(bytes, start + 8);
+            int boundaryLength = EmailBinary.ReadUInt16(bytes, start + 10);
+            HeadersLength = EmailBinary.ReadUInt16(bytes, start + 12);
             DataLength = length - boundaryLength - HeadersLength;
             if (length > part.Length - PartHeaderLength || DataLength < 0) throw NsfSource.Invalid("A MIME part is damaged.");
             Boundary = start + PartHeaderLength;
@@ -213,16 +215,8 @@ internal sealed class NsfMimeWriter {
         internal string FileName(byte[] bytes) => NsfText.Decode(bytes, Headers + HeadersLength, DataLength).TrimEnd('\n');
     }
 
-    private abstract class OutputStream : Stream {
-        public override bool CanRead => false;
-        public override bool CanSeek => false;
-        public override bool CanWrite => true;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+    private abstract class OutputStream : OfficeForwardWriteStream {
         public override void Flush() { }
-        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
     }
 
     private sealed class LimitedOutput : OutputStream {

@@ -25,8 +25,6 @@ internal sealed class OabSource {
     internal string SourceName { get; }
     internal long BaseOffset { get; }
     internal long Length { get; }
-    internal bool UsesCallerStream => _stream != null;
-
     internal static OabSource FromFile(string path) {
         string fullPath = Path.GetFullPath(path);
         var file = new FileInfo(fullPath);

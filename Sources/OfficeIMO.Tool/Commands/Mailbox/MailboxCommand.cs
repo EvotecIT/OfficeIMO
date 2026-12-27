@@ -46,19 +46,19 @@ The commands write versioned JSON to standard output.
                     EmailStoreThunderbirdMigrationPlan plan = EmailStore.PlanThunderbirdMigration(
                         arguments.Source!, arguments.Destination, arguments.Options, token);
                     await WriteJsonAsync(output, "officeimo.mailbox.plan.v1", plan,
-                        MailboxCommandJsonContext.Default.MailboxPlanResult).ConfigureAwait(false);
+                        MailboxCommandJsonContext.V1.MailboxPlanResult).ConfigureAwait(false);
                     return (int)(plan.CanMigrate ? OfficeImoToolExitCode.Success : OfficeImoToolExitCode.ValidationFailed);
                 case MailboxOperation.Migrate:
                     EmailStoreThunderbirdMigrationReport migration = EmailStore.MigrateToThunderbird(
                         arguments.Source!, arguments.Destination, arguments.Options, cancellationToken: token);
                     await WriteJsonAsync(output, "officeimo.mailbox.migrate.v1", migration,
-                        MailboxCommandJsonContext.Default.MailboxMigrationResult).ConfigureAwait(false);
+                        MailboxCommandJsonContext.V1.MailboxMigrationResult).ConfigureAwait(false);
                     return (int)MigrationExitCode(migration);
                 case MailboxOperation.Verify:
                     EmailStoreThunderbirdMigrationVerification verification = EmailStore.VerifyThunderbirdMigration(
                         arguments.Destination, token);
                     await WriteJsonAsync(output, "officeimo.mailbox.verify.v1", verification,
-                        MailboxCommandJsonContext.Default.MailboxVerificationResult).ConfigureAwait(false);
+                        MailboxCommandJsonContext.V1.MailboxVerificationResult).ConfigureAwait(false);
                     return (int)(verification.IsSuccessful ? OfficeImoToolExitCode.Success : OfficeImoToolExitCode.ValidationFailed);
                 default:
                     throw new InvalidOperationException("The mailbox operation is unsupported.");
@@ -96,8 +96,20 @@ The commands write versioned JSON to standard output.
 
 internal sealed record MailboxCommandResult<T>(string Schema, T Result);
 
-[JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
+[JsonSourceGenerationOptions(UseStringEnumConverter = true)]
 [JsonSerializable(typeof(MailboxCommandResult<EmailStoreThunderbirdMigrationPlan>), TypeInfoPropertyName = "MailboxPlanResult")]
 [JsonSerializable(typeof(MailboxCommandResult<EmailStoreThunderbirdMigrationReport>), TypeInfoPropertyName = "MailboxMigrationResult")]
 [JsonSerializable(typeof(MailboxCommandResult<EmailStoreThunderbirdMigrationVerification>), TypeInfoPropertyName = "MailboxVerificationResult")]
-internal sealed partial class MailboxCommandJsonContext : JsonSerializerContext;
+internal sealed partial class MailboxCommandJsonContext : JsonSerializerContext {
+    internal static MailboxCommandJsonContext V1 { get; } = new(new JsonSerializerOptions { WriteIndented = true, PropertyNamingPolicy = new V1Names() });
+
+    // Scripts read these names, so they stay when a property of the report is renamed.
+    private sealed class V1Names : JsonNamingPolicy {
+        public override string ConvertName(string name) => name switch {
+            "ItemsScanned" => "inspectedItems",
+            "ItemsWritten" => "writtenItems",
+            "ItemsSkipped" => "skippedItems",
+            _ => CamelCase.ConvertName(name)
+        };
+    }
+}

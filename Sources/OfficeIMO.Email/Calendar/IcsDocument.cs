@@ -15,16 +15,14 @@ public sealed partial class IcsDocument : IOfficeDocument {
     /// <summary>Creates a document with one RFC 5545 VCALENDAR object.</summary>
     public static IcsDocument Create(IcsCreateOptions? options = null) {
         string productId = options?.ProductId ?? DefaultProductId;
-        var document = new IcsDocument(createDefault: false);
+        var document = new IcsDocument();
         ContentLineComponent calendar = document.AddCalendar();
         calendar.AddProperty("PRODID", productId);
         calendar.AddProperty("VERSION", "2.0");
         return document;
     }
 
-    private IcsDocument(bool createDefault) {
-        if (createDefault) AddCalendar();
-    }
+    private IcsDocument() { }
 
     /// <summary>Ordered VCALENDAR roots. Unknown properties and nested components are retained.</summary>
     public IList<ContentLineComponent> Calendars => _calendars;
@@ -69,7 +67,7 @@ public sealed partial class IcsDocument : IOfficeDocument {
     public static IcsDocument Load(string path, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
-        IcsDocument document = Load(ContentLineDocumentIO.Read(path, effective, cancellationToken), effective);
+        IcsDocument document = Load(ContentLineDocumentIO.Read(path, effective, cancellationToken), effective, cancellationToken);
         document.FilePath = Path.GetFullPath(path);
         return document;
     }
@@ -78,7 +76,7 @@ public sealed partial class IcsDocument : IOfficeDocument {
     public static IcsDocument Load(Stream stream, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
-        return Load(ContentLineDocumentIO.Read(stream, effective, cancellationToken), effective);
+        return Load(ContentLineDocumentIO.Read(stream, effective, cancellationToken), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously loads an iCalendar file.</summary>
@@ -86,7 +84,7 @@ public sealed partial class IcsDocument : IOfficeDocument {
         CancellationToken cancellationToken = default) {
         ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         IcsDocument document = Load(await ContentLineDocumentIO.ReadAsync(path, effective, cancellationToken)
-            .ConfigureAwait(false), effective);
+            .ConfigureAwait(false), effective, cancellationToken);
         document.FilePath = Path.GetFullPath(path);
         return document;
     }
@@ -96,7 +94,7 @@ public sealed partial class IcsDocument : IOfficeDocument {
         CancellationToken cancellationToken = default) {
         ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         return Load(await ContentLineDocumentIO.ReadAsync(stream, effective, cancellationToken)
-            .ConfigureAwait(false), effective);
+            .ConfigureAwait(false), effective, cancellationToken);
     }
 
     /// <summary>Serializes this document to text using the configured output encoding.</summary>
@@ -194,7 +192,7 @@ public sealed partial class IcsDocument : IOfficeDocument {
 
     private static IcsDocument FromComponents(IReadOnlyList<ContentLineComponent> components) {
         ValidateCalendars(components);
-        var document = new IcsDocument(false);
+        var document = new IcsDocument();
         foreach (ContentLineComponent component in components) {
             if (UsesRfc6868(component)) ContentLineCodec.DecodeRfc6868Parameters(component);
             document._calendars.Add(component);
