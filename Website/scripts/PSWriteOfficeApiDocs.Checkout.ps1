@@ -14,17 +14,20 @@ function Get-PSWriteOfficeSnapshotState {
     $isBuilt = @('PSWriteOffice.psd1', 'PSWriteOffice-Help.xml', 'command-metadata.json', 'bundle-manifest.json' |
         Where-Object { -not (Test-Path -LiteralPath (Join-Path $reference $_) -PathType Leaf) }).Count -eq 0
     $snapshot = if ($isBuilt) { Import-PowerShellDataFile -LiteralPath (Join-Path $reference 'PSWriteOffice.psd1') }
+    # Writing only the guides refreshes the manifest, so the rest of the reference is current only when it was built with it.
+    $matchesBundle = $isBuilt -and (Get-FileHash -LiteralPath (Join-Path $reference 'PSWriteOffice.psd1') -Algorithm SHA256).Hash -ieq
+        (Get-Content -LiteralPath (Join-Path $reference 'bundle-manifest.json') -Raw | ConvertFrom-Json).components.manifest.sha256
     $getCommands = { param($manifest) @(@($manifest.CmdletsToExport) + @($manifest.FunctionsToExport) | Where-Object { $_ -and $_ -ne '*' } | Sort-Object -Unique) }
     $current = @(& $getCommands $checkout)
     $documented = @(if ($isBuilt) { & $getCommands $snapshot })
     $newer = @($current | Where-Object { $documented -cnotcontains $_ })
     $gone = @($documented | Where-Object { $current -cnotcontains $_ })
-    $isCurrent = $isBuilt -and $newer.Count -eq 0 -and $gone.Count -eq 0 -and $checkout.ModuleVersion -ceq $snapshot.ModuleVersion
+    $isCurrent = $matchesBundle -and $newer.Count -eq 0 -and $gone.Count -eq 0 -and $checkout.ModuleVersion -ceq $snapshot.ModuleVersion
     $message = if (-not $isBuilt) {
         'This checkout has no built PowerShell reference, so commands and help come from the module sources. ' +
         'Run Website/scripts/Sync-PSWriteOfficeApiDocs.ps1 to build it.'
     } elseif (-not $isCurrent) {
-        "The built PowerShell reference describes PSWriteOffice $($snapshot.ModuleVersion); this checkout has $($checkout.ModuleVersion), " +
+        "The built PowerShell reference is not from PSWriteOffice $($checkout.ModuleVersion), the version of this checkout, " +
         'so commands and help come from the module sources. Run Website/scripts/Sync-PSWriteOfficeApiDocs.ps1 to rebuild it. ' +
         "New since the reference: $(if ($newer) { $newer -join ', ' } else { 'none' }). " +
         "No longer exported: $(if ($gone) { $gone -join ', ' } else { 'none' })."
@@ -97,6 +100,7 @@ function Write-PSWriteOfficeDocumentation {
     $docs = Join-Path $Destination 'content/docs'
     $api = Join-Path $Destination 'data/apidocs/powershell'
     New-Item -ItemType Directory -Path $docs, $api -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $Snapshot.ModuleRoot 'PSWriteOffice.psd1') -Destination $api -Force
     $source = Join-Path $Snapshot.ModuleRoot 'Website/content/project-docs/docs'
     Sync-DocumentationPages -Source $source -Destination (Join-Path $docs 'pswriteoffice')
     Sync-DocumentationToc -Source $source -TocPath (Join-Path $docs 'toc.json')
@@ -120,9 +124,7 @@ function New-PSWriteOfficeCheckoutSite {
     )
 
     $docs = Join-Path $Destination 'content/docs'
-    $api = Join-Path $Destination 'data/apidocs/powershell'
-    New-Item -ItemType Directory -Path $docs, $api -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $Snapshot.ModuleRoot 'PSWriteOffice.psd1') -Destination $api
+    New-Item -ItemType Directory -Path $docs -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $SiteRoot 'content/docs/toc.json') -Destination $docs
     Write-PSWriteOfficeDocumentation -Snapshot $Snapshot -Destination $Destination
     $Destination
