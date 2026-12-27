@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
 using OfficeIMO.Email;
 using System.Security.Cryptography;
 
@@ -206,7 +208,7 @@ internal sealed partial class PstStoreWriterCore {
             }
             byte[] actual;
             using (SHA256 sha = SHA256.Create()) actual = sha.ComputeHash(payload);
-            if (!FixedTimeEquals(expected, actual)) {
+            if (!OfficeRuntimeCompatibility.FixedTimeEquals(expected, actual)) {
                 throw new InvalidDataException("The PST writer checkpoint failed its integrity check.");
             }
             try {
@@ -477,13 +479,6 @@ internal sealed partial class PstStoreWriterCore {
 
     private static string? ReadNullableString(BinaryReader reader) =>
         reader.ReadBoolean() ? reader.ReadString() : null;
-
-    private static bool FixedTimeEquals(byte[] left, byte[] right) {
-        if (left.Length != right.Length) return false;
-        int difference = 0;
-        for (int index = 0; index < left.Length; index++) difference |= left[index] ^ right[index];
-        return difference == 0;
-    }
 
     private sealed class WriterCheckpointState {
         internal string DestinationPath { get; set; } = string.Empty;
