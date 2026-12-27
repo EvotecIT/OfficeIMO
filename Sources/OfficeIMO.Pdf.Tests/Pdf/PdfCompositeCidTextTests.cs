@@ -87,6 +87,7 @@ public sealed class PdfCompositeCidTextTests {
 
         PdfPageRenderResult result = Render(pdf);
         Assert.Contains(result.CapabilityDiagnostics, static diagnostic => diagnostic.Code == "render.text.glyph-unresolved");
+        Assert.Equal(RenderPng(BuildCompositePdf(encoding, "Unlisted", "", followingText: "After")), result.Bytes);
         Assert.NotEqual(RenderPng(BuildCompositePdf(encoding, "Unlisted", code)), result.Bytes);
         Assert.Throws<PdfUnsupportedTextMappingException>(() => PdfDocument.Load(pdf).Read());
     }
