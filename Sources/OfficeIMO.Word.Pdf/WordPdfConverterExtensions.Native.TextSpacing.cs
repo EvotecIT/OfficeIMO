@@ -85,6 +85,7 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>
             /// How far the shadow makes the font's line box reach up and down. Word draws a shadow at its stated size only under
             /// 72-point text and a smaller one under smaller text, and counts it as a part of the text it falls from.
+            /// The curve follows heights measured in Word at twelve font sizes; Word does not document its own.
             /// </summary>
             public (double Above, double Below) ResolveReach(double fontSize) {
                 double scale = fontSize > 0D ? Math.Pow(fontSize / 72D, 0.69D) : 0D;
