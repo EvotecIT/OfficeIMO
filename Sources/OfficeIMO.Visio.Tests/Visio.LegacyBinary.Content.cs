@@ -28,6 +28,48 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void NamesAndShapeDataMatchTheXmlVisioSavedForTheSameDrawing() {
+            XDocument expected = XDocument.Load(Fixture("vdx"));
+            XDocument actual = new VisioLegacyBinaryCodec(File.ReadAllBytes(Fixture("vsd")), new VsdImportOptions(), CancellationToken.None).Read();
+
+            Assert.Equal(Names(expected), Names(actual));
+            // The XML also lists the rows a shape leaves to its master, and writes a zero for a field without a value.
+            Dictionary<string, XElement> expectedRows = Rows(expected).ToDictionary(Key);
+            XElement[] rows = Rows(actual).ToArray();
+            Assert.NotEmpty(rows);
+            foreach (XElement row in rows) {
+                XElement original = expectedRows[Key(row)];
+                Assert.Equal((string?)original.Attribute("NameU"), (string?)row.Attribute("NameU"));
+                foreach (XElement cell in row.Elements()) {
+                    string value = (string)original.Element(cell.Name)!;
+                    if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)) Assert.Equal(number, double.Parse(cell.Value, CultureInfo.InvariantCulture), 9);
+                    else Assert.Equal(value, cell.Value);
+                }
+            }
+            Assert.Contains(rows, row => (string?)row.Element(Ns + "Value") == "4 in." && (string?)row.Element(Ns + "Label") == "Wall thickness" && (string?)row.Element(Ns + "SortKey") == "visWall02");
+            Assert.Equal("Building Component", VisioLegacyRoutes.LoadBinary(Fixture("vsd")).Value.Masters.Single(master => master.NameU == "Room").Shape.Data["ShapeClass"]);
+
+            static string[] Names(XDocument document) => document.Descendants().Where(item => item.Name.LocalName is "Master" or "Page" or "Shape" && item.Attribute("NameU") != null)
+                .Select(item => item.Name.LocalName + " " + (string?)item.Attribute("ID") + " " + (string?)item.Attribute("NameU")).ToArray();
+            static IEnumerable<XElement> Rows(XDocument document) => document.Descendants(Ns + "Prop");
+            static string Key(XElement row) => string.Join("/", row.AncestorsAndSelf().Where(item => item.Name.LocalName is "Prop" or "Shape" or "Page" or "Master").Select(item => item.Name.LocalName + (string?)item.Attribute("ID")));
+        }
+
+        [Fact]
+        public void UnusedAndUnterminatedNamesOfABinaryDrawingAreRead() {
+            // The name of the page, an unused entry and a list that also refers to the unused entry.
+            byte[] name = Join(Data(4, (0, 1)), Encoding.Unicode.GetBytes("Plan"));
+            byte[] list = Join(Data(4, (0, 2)), Data(13, (0, 0), (4, 0), (8, 0)), Data(13, (0, 1), (4, 1), (8, 1)));
+            byte[] page = Join(Record(0x15, 0, 0, Data(12, (8, uint.MaxValue))), Record(0x46, 0, 1, new byte[4]), Record(0x92, 1, 2, PageSize(8, 8)),
+                Record(0x48, 5, 1, ShapeHeader()), Record(0x9b, 1, 2, Frame(4, 4, 2, 1)));
+            byte[] source = Drawing(new Node(0x32, 0x50, null, new Node(0x33, 0x40, name), new Node(0x33, 0x40, new byte[4])),
+                new Node(0x27, 0x50, null, new Node(0x15, 0x81, page), new Node(0xc9, 0x40, list), new Node(0x15, 0x81, page)));
+
+            XElement[] pages = new VisioLegacyBinaryCodec(source, new VsdImportOptions(), CancellationToken.None).Read().Descendants(Ns + "Page").ToArray();
+            Assert.Equal(new[] { "Plan", "Page-3" }, pages.Select(item => (string?)item.Attribute("Name")));
+        }
+
+        [Fact]
         public void DrawingOrderCurvesPicturesAndLineTextOfABinaryDrawingAreRead() {
             // Rows and shapes are stored in the order they were added. Lists hold the order they are drawn in.
             byte[] curve = Join(

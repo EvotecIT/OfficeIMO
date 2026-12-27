@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Visio"
+  ],
+  "description": "Binary Visio files (`.vsd`, `.vss` and `.vst`) load with their page, master and shape names, shape data, user cells and shadows, and with curves that take their points from a master."
+}
