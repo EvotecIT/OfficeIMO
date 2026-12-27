@@ -1,0 +1,4 @@
+{{~ for package in card.packages ~}}
+<div class="imo-sample__package"><code>dotnet add package {{ package }}</code><button type="button" data-copy="dotnet add package {{ package }}" aria-label="Copy the install command for {{ package }}">Copy</button></div>
+{{~ end ~}}
+{{~ if card.requires ~}}<p class="imo-sample__requires">Needs {{ card.requires }}.</p>{{~ end ~}}
