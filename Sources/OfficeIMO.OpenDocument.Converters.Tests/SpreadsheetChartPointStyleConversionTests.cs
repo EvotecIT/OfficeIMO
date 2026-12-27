@@ -154,22 +154,32 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
             mapping.Feature == "chart-radial-layout" && mapping.Status == OdfConversionMappingStatus.Unsupported);
     }
 
-    [Fact]
-    public void OdsPointLookThatExcelCannotShowKeepsTheChartAndIsReported() {
+    [Theory]
+    [InlineData("hatch")]
+    [InlineData("shadow")]
+    [InlineData("pie-offset")]
+    public void OdsPointLookThatExcelCannotShowKeepsTheChartAndIsReported(string look) {
         OdsDocument source = CreateStyledOdsChart(OfficeChartType.Pie);
-        XDocument styles = XDocument.Parse(Encoding.UTF8.GetString(
-            source.GetPackageEntryBytes("Object 1/styles.xml")));
-        Assert.Single(styles.Descendants(OdfNamespaces.Draw + "hatch"))
-            .SetAttributeValue(OdfNamespaces.Draw + "distance", "0.8cm");
-        source.Package.AddOrReplaceEntry("Object 1/styles.xml",
-            Encoding.UTF8.GetBytes(styles.ToString(SaveOptions.DisableFormatting)), "text/xml");
+        string path = look == "hatch" ? "Object 1/styles.xml" : "Object 1/content.xml";
+        XDocument part = XDocument.Parse(Encoding.UTF8.GetString(source.GetPackageEntryBytes(path)));
+        if (look == "hatch") {
+            Assert.Single(part.Descendants(OdfNamespaces.Draw + "hatch")).SetAttributeValue(OdfNamespaces.Draw + "distance", "0.8cm");
+        } else {
+            string name = (string)part.Descendants(OdfNamespaces.Chart + "data-point").First().Attribute(OdfNamespaces.Chart + "style-name")!;
+            XElement definition = Assert.Single(part.Descendants(OdfNamespaces.Style + "style"),
+                item => (string?)item.Attribute(OdfNamespaces.Style + "name") == name);
+            if (look == "shadow") definition.Element(OdfNamespaces.Style + "graphic-properties")!.SetAttributeValue(OdfNamespaces.Draw + "shadow", "visible");
+            else definition.Add(new XElement(OdfNamespaces.Style + "chart-properties", new XAttribute(OdfNamespaces.Chart + "pie-offset", "25")));
+        }
+        source.Package.AddOrReplaceEntry(path, Encoding.UTF8.GetBytes(part.ToString(SaveOptions.DisableFormatting)), "text/xml");
 
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
         using ExcelDocument converted = result.Value;
         Assert.Single(converted["Data"].Charts);
-        Assert.Contains(result.Report.Mappings, mapping =>
-            mapping.Feature == "charts" &&
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "charts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
+            new OdsExcelExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
