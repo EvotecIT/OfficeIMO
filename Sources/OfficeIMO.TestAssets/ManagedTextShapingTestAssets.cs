@@ -61,10 +61,16 @@ internal static partial class ManagedTextShapingTestAssets {
 
     /// <summary>The same font, whose OS/2 table also declares the Japanese code page.</summary>
     internal static byte[] CreateEastAsianFontWithLineBoxMetrics(short ascender, short descender, short lineGap,
+        ushort windowsDescent, params int[] scalars) =>
+        CreateFontWithCodePages(0x00020000, ascender, descender, lineGap, windowsDescent, scalars);
+
+    /// <summary>The same font, whose OS/2 table declares the given code pages.</summary>
+    internal static byte[] CreateFontWithCodePages(int codePages, short ascender, short descender, short lineGap,
         ushort windowsDescent, params int[] scalars) {
         var os2 = new byte[86];
         WriteUInt16(os2, 0, 1);
-        WriteUInt16(os2, 78, 0x0002);
+        WriteUInt16(os2, 78, (ushort)(codePages >> 16));
+        WriteUInt16(os2, 80, (ushort)codePages);
         return CreateFontWithLineBoxMetrics(os2, ascender, descender, lineGap, windowsDescent, scalars);
     }
 

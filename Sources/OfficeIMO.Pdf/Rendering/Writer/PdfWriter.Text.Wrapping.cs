@@ -520,7 +520,7 @@ internal static partial class PdfWriter {
 
         // The run whose optional hyphen ends the line draws the hyphen, also when the word goes on in another run.
         void ShowOptionalHyphen(List<RichSeg> line) {
-            if (options?.UseFontUnitTextLayout != true || line.Count == 0) return;
+            if (options == null || line.Count == 0) return;
             RichSeg last = line[line.Count - 1];
             if (last.EndsWithHardBreak || last.EndsWithTextSeparator || last.InlineElement != null || last.Text.Length == 0 ||
                 last.Text[last.Text.Length - 1] != PdfTextLineBreakRules.OptionalHyphen) return;

@@ -24,6 +24,10 @@ public sealed class WordPdfScriptFontSelectionTests {
     [InlineData("a\u0414\u2019b", "eastAsia", "LHHL", "Times New Roman")]
     // A font without East Asian letters gives way to Word's substitute, which is not available here.
     [InlineData("a\u2019b", "eastAsia", "LLL", Western)]
+    // Word goes by the code pages the font declares: a subset without any East Asian letter keeps the hint, and a font that
+    // has such letters but declares only a Western code page does not.
+    [InlineData("a\u2019b", "eastAsia", "LEL", "OfficeIMO Asian Subset")]
+    [InlineData("a\u2019b", "eastAsia", "LLL", "OfficeIMO Asian Undeclared")]
     public void EachCharacterTakesTheFontOfItsScript(string text, string? hint, string expected, string eastAsianFont = EastAsian) {
         using WordDocument document = WordDocument.Create();
         AddRun(document, text, new W.RunFonts {
@@ -168,6 +172,10 @@ public sealed class WordPdfScriptFontSelectionTests {
         foreach (string family in new[] { Latin, HighAnsi, EastAsian, "Times New Roman" })
             options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(scalars)));
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Western, ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('a', 'b', 0x2019)));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("OfficeIMO Asian Subset",
+            ManagedTextShapingTestAssets.CreateFontWithCodePages(0x00020000, 800, -200, 0, 200, 'a', 'b', 0x2019)));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("OfficeIMO Asian Undeclared",
+            ManagedTextShapingTestAssets.CreateFontWithCodePages(0x00000001, 800, -200, 0, 200, 'a', 'b', 0x2019, 0x304B, 0x4E00)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return string.Concat(pdf.GetPage(1).Letters.Select(letter =>

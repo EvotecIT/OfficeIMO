@@ -41,19 +41,23 @@ namespace OfficeIMO.Word.Pdf {
         private sealed class NativeEastAsianFont {
             private readonly OfficeOpenTypeReader _reader;
             private readonly Dictionary<int, bool> _covered = new();
+            private readonly bool? _declaresEastAsian;
 
             internal NativeEastAsianFont(string family, OfficeOpenTypeReader reader) {
                 Family = family;
                 _reader = reader;
+                _declaresEastAsian = reader.ReadEastAsianCodePages();
             }
 
             internal string Family { get; }
 
-            // Word draws no character that only the hint sends here with a font without kana, ideographs and Hangul.
+            // Word draws no character that only the hint sends here with a font that declares no East Asian code page. A subset
+            // keeps that declaration whatever characters it has; a font without one is judged by its kana, ideographs and Hangul.
             internal bool Covers(int codePoint) {
                 if (!_covered.TryGetValue(codePoint, out bool covered))
                     _covered[codePoint] = covered = _reader.MapGlyph(codePoint) != 0 &&
-                        (ClassifyNativeCharacter(codePoint, false) == NativeFontSlot.EastAsia || Covers(0x304B) || Covers(0x4E00) || Covers(0xAC00));
+                        (ClassifyNativeCharacter(codePoint, false) == NativeFontSlot.EastAsia ||
+                         (_declaresEastAsian ?? (Covers(0x304B) || Covers(0x4E00) || Covers(0xAC00))));
                 return covered;
             }
         }
