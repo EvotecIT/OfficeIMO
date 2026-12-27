@@ -12,6 +12,8 @@ namespace OfficeIMO.Tests {
         private const string PrintAuditTrailNativePngBaseline = "officeimo-visio-premium-print-audit-trail-native-page1.png";
         private const string LinuxPrintAuditTrailNativePngBaseline = "officeimo-visio-premium-print-audit-trail-native-page1.linux.png";
         private const string WindowsPrintAuditTrailNativePngBaseline = "officeimo-visio-premium-print-audit-trail-native-page1.windows.png";
+        // The fallback font of Linux is much wider than the one of the shared picture.
+        private const string LinuxReleaseTimelineNativePngBaseline = "officeimo-visio-premium-release-timeline-native-page1.linux.png";
 
         private static readonly IReadOnlyDictionary<string, string> BaselinePrefixes = new Dictionary<string, string>(StringComparer.Ordinal) {
             ["Premium Cloud Architecture"] = "officeimo-visio-premium-cloud-architecture",
@@ -126,7 +128,7 @@ namespace OfficeIMO.Tests {
                 AssertNativePngBaselineIsNonBlank(pngPath);
             }
 
-            foreach (string platformBaseline in new[] { LinuxPrintAuditTrailNativePngBaseline, WindowsPrintAuditTrailNativePngBaseline }) {
+            foreach (string platformBaseline in new[] { LinuxPrintAuditTrailNativePngBaseline, WindowsPrintAuditTrailNativePngBaseline, LinuxReleaseTimelineNativePngBaseline }) {
                 string platformPngPath = Path.Combine(baselineDirectory, platformBaseline);
                 Assert.True(File.Exists(platformPngPath), "Missing approved platform native PNG baseline: " + platformPngPath);
                 AssertNativePngBaselineIsNonBlank(platformPngPath);
@@ -418,6 +420,10 @@ namespace OfficeIMO.Tests {
             baselineName.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
 
         private static string ResolveExpectedBaselineName(string baselineName) {
+            if (string.Equals(baselineName, "officeimo-visio-premium-release-timeline-native-page1.png", StringComparison.OrdinalIgnoreCase)) {
+                return RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? LinuxReleaseTimelineNativePngBaseline : baselineName;
+            }
+
             if (!string.Equals(baselineName, PrintAuditTrailNativePngBaseline, StringComparison.OrdinalIgnoreCase)) {
                 return baselineName;
             }
