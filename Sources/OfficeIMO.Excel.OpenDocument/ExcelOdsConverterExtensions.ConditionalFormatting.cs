@@ -37,18 +37,25 @@ public static partial class ExcelOdsConverterExtensions {
         internal bool? Strike { get; }
         internal string? FontName { get; }
         internal double? FontSizePoints { get; }
+        /// <summary>Whether the style states only what an Excel condition cannot change.</summary>
+        internal bool IsWithoutMappedLook { get; init; }
     }
 
     private static void CollectOdsConditionalTarget(OdsDocument source, string styleName,
         int row, int column, Dictionary<string, IReadOnlyList<OdsConditionalStylePlan>?> plans,
-        Dictionary<string, List<string>> targets, HashSet<string> limits, IReadOnlyList<SpreadsheetRangeReference> sheetConditionRanges) {
+        Dictionary<string, List<string>> targets, HashSet<string> limits, OdsSheetConditions sheetConditions,
+        HashSet<string> repeatedStyles, HashSet<string> unrepeatedStyles) {
         if (!plans.TryGetValue(styleName, out IReadOnlyList<OdsConditionalStylePlan>? stylePlans)) {
             stylePlans = CreateOdsConditionalStylePlans(source, styleName);
             plans.Add(styleName, stylePlans);
         }
+        // Conditions of the sheet itself that cover this cell stand in for those of its style.
+        if (sheetConditions.Replaced.Contains(row, column)) {
+            (sheetConditions.Incomplete.Contains(row, column) ? unrepeatedStyles : repeatedStyles).Add(styleName);
+            return;
+        }
+        unrepeatedStyles.Add(styleName);
         if (stylePlans == null || limits.Contains(styleName)) return;
-        // The conditions of the sheet itself cover this cell, and its style repeats them.
-        if (sheetConditionRanges.Any(range => Covers(range, row, column))) return;
         if (!targets.TryGetValue(styleName, out List<string>? references)) {
             references = new List<string>();
             targets.Add(styleName, references);
@@ -80,10 +87,8 @@ public static partial class ExcelOdsConverterExtensions {
                 out ExcelConditionalFormattingOperator comparison, out string formula1,
                 out string? formula2)) return null;
         OdsConditionalStylePlan? plan = ReadConditionalStyle(source, map.ApplyStyleName, comparison, formula1, formula2);
-        // Nothing of a style that states only what Excel conditions cannot change would arrive, so the map is reported instead.
-        return plan is { FillColor: null, FontColor: null, Bold: null, Italic: null, Underline: null, Strike: null, FontName: null, FontSizePoints: null } &&
-            source.Styles.FindNamed(OdfStyleFamily.TableCell, map.ApplyStyleName) is { } style &&
-            style.Element.Elements().Any(static properties => properties.HasAttributes) ? null : plan;
+        // Nothing of such a style would arrive, so the map is reported instead.
+        return plan is { IsWithoutMappedLook: true } ? null : plan;
     }
 
     /// <summary>Reads what the style of a condition changes: its fill and font, also those it takes from its parents.</summary>
@@ -121,7 +126,10 @@ public static partial class ExcelOdsConverterExtensions {
             // A malformed optional size does not discard other supported conditional styling.
         }
         // A condition whose style changes nothing still counts: the conditions after it do not apply to its cells.
-        return new OdsConditionalStylePlan(comparison, formula1, formula2, fill, fontColor, bold, italic, underline, strike, fontName, fontSizePoints);
+        return new OdsConditionalStylePlan(comparison, formula1, formula2, fill, fontColor, bold, italic, underline, strike, fontName, fontSizePoints) {
+            IsWithoutMappedLook = fill == null && fontColor == null && bold == null && italic == null && underline == null && strike == null && fontName == null &&
+                fontSizePoints == null && applied[0].Element.Elements().Any(static properties => properties.HasAttributes)
+        };
     }
 
     private static bool TryParseNumericCellCondition(string condition,

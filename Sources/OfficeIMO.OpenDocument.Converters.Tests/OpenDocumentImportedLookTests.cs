@@ -183,6 +183,74 @@ public sealed class OpenDocumentImportedLookTests {
             look => Assert.Contains(look.Descendants(), element => element.Name.LocalName == "strike"));
     }
 
+    [Fact]
+    public void StyleConditionsAreReportedOnlyWhereSheetConditionsDoNotReplaceThem() {
+        OdsDocument source = OdsDocument.Create();
+        source.AddSheet("Data");
+        Fill(source, "styles.xml", "styles", """
+            <style:style style:name="Alarm" style:family="table-cell"><style:table-cell-properties fo:background-color="#FF0000"/></style:style>
+            <style:style style:name="Turned" style:family="table-cell"><style:table-cell-properties style:rotation-angle="45"/></style:style>
+            """);
+        Fill(source, "content.xml", "automatic-styles", """
+            <style:style style:name="Repeated" style:family="table-cell"><style:map style:condition="cell-content()&gt;3" style:apply-style-name="Alarm" style:base-cell-address="Data.A1"/></style:style>
+            <style:style style:name="Kept" style:family="table-cell"><style:map style:condition="cell-content()&gt;2" style:apply-style-name="Alarm" style:base-cell-address="Data.B1"/></style:style>
+            <style:style style:name="Lost" style:family="table-cell"><style:map style:condition="is-true-formula([.A1]&gt;2)" style:apply-style-name="Alarm" style:base-cell-address="Data.C1"/></style:style>
+            """);
+        Fill(source, "content.xml", "spreadsheet", """
+            <table:table table:name="Data"><table:table-column/><table:table-row>
+            <table:table-cell table:style-name="Repeated" office:value-type="float" office:value="5"><text:p>5</text:p></table:table-cell>
+            <table:table-cell table:style-name="Kept" office:value-type="float" office:value="5"><text:p>5</text:p></table:table-cell>
+            <table:table-cell table:style-name="Lost" office:value-type="float" office:value="5"><text:p>5</text:p></table:table-cell></table:table-row>
+            <calcext:conditional-formats>
+            <calcext:conditional-format calcext:target-range-address="Data.A1:Data.A1"><calcext:condition calcext:apply-style-name="Alarm" calcext:value="&gt;3" calcext:base-cell-address="Data.A1"/></calcext:conditional-format>
+            <calcext:conditional-format calcext:target-range-address="Data.B1:Data.B1"><calcext:color-scale/></calcext:conditional-format>
+            <calcext:conditional-format calcext:target-range-address="Data.D1:Data.D1"><calcext:condition calcext:apply-style-name="Turned" calcext:value="&gt;3" calcext:base-cell-address="Data.D1"/></calcext:conditional-format>
+            </calcext:conditional-formats></table:table>
+            """);
+
+        var result = source.ConvertToExcelWithEvidence();
+        using ExcelDocument workbook = result.Value;
+
+        Assert.Equal(new[] { "A1", "B1", "D1" }, workbook["Data"].GetConditionalFormattingRules().Select(rule => rule.Range).OrderBy(range => range, StringComparer.Ordinal));
+        // The color scale, and the turned text that a condition cannot set.
+        Assert.Equal(2, Assert.Single(result.Report.ForFeature("conditional-formatting"), mapping => mapping.Status == OdfConversionMappingStatus.Unsupported).Count);
+        Assert.Contains(result.Report.ForFeature("source-conditional-style-maps"), mapping => mapping.Status == OdfConversionMappingStatus.Unsupported);
+    }
+
+    [Fact]
+    public void FormattedErrorsStayErrorsAndLinesBeforeFormattedTextStay() {
+        OdsDocument source = OdsDocument.Create();
+        source.AddSheet("Data");
+        Fill(source, "content.xml", "automatic-styles", """<style:style style:name="Loud" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>""");
+        Fill(source, "content.xml", "spreadsheet", """
+            <table:table table:name="Data"><table:table-column/><table:table-row>
+            <table:table-cell office:value-type="string" calcext:value-type="error"><text:p><text:span text:style-name="Loud">#DIV/0!</text:span></text:p></table:table-cell>
+            <table:table-cell office:value-type="string"><text:p/><text:p><text:span text:style-name="Loud">X</text:span></text:p></table:table-cell>
+            </table:table-row></table:table>
+            """);
+
+        using ExcelDocument workbook = source.ConvertToExcelWithEvidence().Value;
+        byte[] saved = workbook.ToBytes();
+
+        XElement[] cells = XElement.Parse(PartText(saved, "xl/worksheets/sheet1.xml")).Descendants().Where(element => element.Name.LocalName == "c").ToArray();
+        Assert.Equal("e", (string?)cells[0].Attribute("t"));
+        XElement[] texts = new[] { "xl/sharedStrings.xml", "xl/worksheets/sheet1.xml" }.SelectMany(part => XElement.Parse(PartText(saved, part)).Descendants()).ToArray();
+        Assert.Contains(texts, element => element.Name.LocalName == "r" && element.Value.EndsWith("X", StringComparison.Ordinal) && element.Descendants().Any(child => child.Name.LocalName == "b"));
+    }
+
+    [Fact]
+    public void TextBoxWithoutUsableWidthTakesItsLeastWidthAndKeepsADashedLine() {
+        OdtDocument source = Text("""
+            <style:style style:name="Box" style:family="graphic"><style:graphic-properties fo:border="1pt dashed #000000" style:wrap="none" style:vertical-pos="from-top" style:horizontal-pos="from-left" style:vertical-rel="paragraph" style:horizontal-rel="paragraph"/></style:style>
+            """, """<text:p><draw:frame draw:style-name="Box" text:anchor-type="paragraph" svg:width="0pt" svg:height="72pt"><draw:text-box fo:min-width="144pt"><text:p>Box</text:p></draw:text-box></draw:frame>Beside</text:p>""");
+
+        using WordDocument word = source.ConvertToWordWithEvidence().Value;
+        XElement body = XElement.Parse(PartText(word.ToBytes(), "word/document.xml"));
+
+        Assert.Equal((144 * 12700).ToString(System.Globalization.CultureInfo.InvariantCulture), (string?)body.Descendants().First(element => element.Name.LocalName == "extent").Attribute("cx"));
+        Assert.Equal("dash", (string?)Assert.Single(body.Descendants(), element => element.Name.LocalName == "prstDash").Attribute("val"));
+    }
+
     [Theory]
     [InlineData(3, true)]
     [InlineData(4, false)]

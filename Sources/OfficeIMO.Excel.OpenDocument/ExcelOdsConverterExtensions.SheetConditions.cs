@@ -7,68 +7,61 @@ namespace OfficeIMO.Excel.OpenDocument;
 
 public static partial class ExcelOdsConverterExtensions {
     private const int MaximumSheetConditions = 4096;
+    private const int MaximumSheetConditionAreas = 16384;
 
-    // LibreOffice lists the conditions of a sheet in one place and repeats some of them as maps of the cell styles.
-    private static bool HasSheetConditionalFormats(OdsSheet sheet) =>
-        sheet.Element.Element(OdfNamespaces.CalcExt + "conditional-formats")?.HasElements == true;
-
-    private static IReadOnlyList<SpreadsheetRangeReference> ReadSheetConditionRanges(OdsSheet sheet) {
-        var ranges = new List<SpreadsheetRangeReference>();
-        foreach (XElement format in sheet.Element.Elements(OdfNamespaces.CalcExt + "conditional-formats").Elements(OdfNamespaces.CalcExt + "conditional-format"))
-            foreach (string token in SplitOdfAddressList((string?)format.Attribute(OdfNamespaces.CalcExt + "target-range-address") ?? string.Empty))
-                if (SpreadsheetRangeReference.TryParse(token, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? range) && range is { Start.IsCell: true })
-                    ranges.Add(range);
-        return ranges;
-    }
-
-    private static bool Covers(SpreadsheetRangeReference range, int row, int column) {
-        SpreadsheetCellReference end = range.End ?? range.Start;
-        return row >= range.Start.Row && column >= range.Start.Column && row <= (end.Row ?? long.MaxValue) && column <= (end.Column ?? int.MaxValue);
-    }
-
-    private static void ApplySheetConditionalFormats(OdsDocument source, OdsSheet odsSheet, ExcelSheet sheet, OdsExcelExportOptions options,
-        IReadOnlyDictionary<string, string> sheetNames, HashSet<string> convertedStyles, ref int converted, ref int unsupported) {
-        int seen = 0, unsupportedBefore = unsupported;
-        var rules = new List<ExcelConditionalFormat>();
-        foreach (XElement format in odsSheet.Element.Element(OdfNamespaces.CalcExt + "conditional-formats")!
-            .Elements(OdfNamespaces.CalcExt + "conditional-format")) {
-            string? range = ReadConditionalRange((string?)format.Attribute(OdfNamespaces.CalcExt + "target-range-address"),
-                (string?)format.Elements(OdfNamespaces.CalcExt + "condition").FirstOrDefault()?.Attribute(OdfNamespaces.CalcExt + "base-cell-address"), options, out string origin);
+    /// <summary>
+    /// Reads the conditions that LibreOffice lists for a whole sheet. It repeats some of them as maps of the cell styles, which the
+    /// cells that these conditions cover then do without.
+    /// </summary>
+    private static OdsSheetConditions ReadSheetConditions(OdsDocument source, OdsSheet odsSheet, OdsExcelExportOptions options,
+        IReadOnlyDictionary<string, string> sheetNames) {
+        var result = new OdsSheetConditions();
+        int seen = 0, areasLeft = MaximumSheetConditionAreas;
+        foreach (XElement format in odsSheet.Element.Elements(OdfNamespaces.CalcExt + "conditional-formats").Elements(OdfNamespaces.CalcExt + "conditional-format")) {
+            var areas = new List<(int Row, int Column, int LastRow, int LastColumn)>();
+            string origin = "A1";
+            string? range = seen >= MaximumSheetConditions ? null : ReadConditionalRange((string?)format.Attribute(OdfNamespaces.CalcExt + "target-range-address"),
+                (string?)format.Elements(OdfNamespaces.CalcExt + "condition").FirstOrDefault()?.Attribute(OdfNamespaces.CalcExt + "base-cell-address"), options,
+                areas, ref areasLeft, out origin);
+            int unsupported = result.Unsupported, rules = result.Rules.Count;
             foreach (XElement condition in format.Elements()) {
+                bool incomplete = false;
                 if (++seen <= MaximumSheetConditions && range != null && condition.Name == OdfNamespaces.CalcExt + "condition" &&
-                    CreateSheetCondition(source, condition, range, origin, sheetNames) is { } rule) {
-                    rules.Add(rule);
-                    converted++;
-                } else unsupported++;
+                    CreateSheetCondition(source, condition, range, origin, sheetNames, out incomplete) is { } rule) result.Rules.Add(rule);
+                else incomplete = true;
+                if (incomplete) result.Unsupported++;
+                else result.Converted++;
             }
+            if (result.Rules.Count > rules) result.Replaced.Add(areas);
+            if (result.Unsupported > unsupported) result.Incomplete.Add(areas);
         }
-        AddConditionalRules(sheet, rules);
-        // The cell styles of the sheet repeat conditions that have arrived.
-        if (unsupported == unsupportedBefore)
-            foreach (XAttribute name in odsSheet.Element.Descendants().Attributes().Where(static attribute => attribute.Name == OdfNamespaces.Table + "style-name" &&
-                    attribute.Parent!.Name.LocalName is "table-cell" or "covered-table-cell" || attribute.Name == OdfNamespaces.Table + "default-cell-style-name"))
-                convertedStyles.Add(name.Value);
+        return result;
     }
 
     /// <summary>Reads the cells a conditional format covers. The origin is the cell its formulas are written for, which Excel takes from the first area.</summary>
-    private static string? ReadConditionalRange(string? addresses, string? baseCell, OdsExcelExportOptions options, out string origin) {
+    private static string? ReadConditionalRange(string? addresses, string? baseCell, OdsExcelExportOptions options,
+        List<(int Row, int Column, int LastRow, int LastColumn)> cells, ref int areasLeft, out string origin) {
         var areas = new List<string>();
         origin = "A1";
+        int first = 0;
         string? stated = ReadConditionalBaseCell(baseCell);
         foreach (string token in SplitOdfAddressList(addresses ?? string.Empty)) {
-            if (!SpreadsheetRangeReference.TryParse(token, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? range) || range == null) return null;
+            if (--areasLeft < 0 || !SpreadsheetRangeReference.TryParse(token, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? range) || range == null) return null;
             SpreadsheetCellReference end = range.End ?? range.Start;
             if (!TryGetPrintCell(range.Start, options, out int row, out int column) || !end.IsCell) return null;
             int lastRow = (int)Math.Min(end.Row!.Value, options.MaxRows), lastColumn = Math.Min(end.Column!.Value, options.MaxColumns);
             if (lastRow < row || lastColumn < column) return null;
             string start = SpreadsheetAddressConverter.ToA1(row, column);
-            string area = row == lastRow && column == lastColumn ? start : start + ":" + SpreadsheetAddressConverter.ToA1(lastRow, lastColumn);
             if (areas.Count == 0 || start == stated) {
-                areas.Insert(0, area);
+                first = areas.Count;
                 origin = start;
-            } else areas.Add(area);
+            }
+            areas.Add(row == lastRow && column == lastColumn ? start : start + ":" + SpreadsheetAddressConverter.ToA1(lastRow, lastColumn));
+            cells.Add((row, column, lastRow, lastColumn));
         }
-        return areas.Count == 0 ? null : string.Join(" ", areas);
+        if (areas.Count == 0) return null;
+        (areas[0], areas[first]) = (areas[first], areas[0]);
+        return string.Join(" ", areas);
     }
 
     private static string? ReadConditionalBaseCell(string? address) =>
@@ -76,7 +69,8 @@ public static partial class ExcelOdsConverterExtensions {
             ? SpreadsheetAddressConverter.ToA1((int)Math.Min(int.MaxValue, cell.Start.Row!.Value), cell.Start.Column!.Value) : null;
 
     private static ExcelConditionalFormat? CreateSheetCondition(OdsDocument source, XElement condition, string range, string origin,
-        IReadOnlyDictionary<string, string> sheetNames) {
+        IReadOnlyDictionary<string, string> sheetNames, out bool incomplete) {
+        incomplete = false;
         string value = ((string?)condition.Attribute(OdfNamespaces.CalcExt + "value"))?.Trim() ?? string.Empty;
         string? styleName = (string?)condition.Attribute(OdfNamespaces.CalcExt + "apply-style-name");
         if (value.Length == 0 || styleName == null) return null;
@@ -158,6 +152,8 @@ public static partial class ExcelOdsConverterExtensions {
         if (ReadConditionalStyle(source, styleName, comparison, first ?? string.Empty, second) is not { } plan) return null;
         ExcelConditionalFormat result = CreateConditionalFormat(range, plan, type);
         adjust?.Invoke(result);
+        // The rule still keeps the conditions after it from applying, but the look of its style is lost.
+        incomplete = plan.IsWithoutMappedLook;
         return result;
 
         string? Translate(string expression) {

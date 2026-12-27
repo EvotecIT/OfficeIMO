@@ -35,6 +35,33 @@ public sealed class WordPdfTableSourceFormattingTests {
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_ParagraphShadingFollowsTheThemeColorMappingOfTheDocument(bool darkPages) {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("SOURCE");
+        WordPartXml.EditBody(document, body => {
+            W.Paragraph paragraph = body.Elements<W.Paragraph>().First();
+            paragraph.ParagraphProperties ??= new W.ParagraphProperties();
+            paragraph.ParagraphProperties.Shading = new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "FF0000", ThemeFill = W.ThemeColorValues.Background1 };
+        });
+        WordPartXml.EditSettings(document, settings => {
+            settings.RemoveAllChildren<W.ColorSchemeMapping>();
+            settings.AddChild(new W.ColorSchemeMapping {
+                Background1 = darkPages ? W.ColorSchemeIndexValues.Dark1 : W.ColorSchemeIndexValues.Light1,
+                Text1 = darkPages ? W.ColorSchemeIndexValues.Light1 : W.ColorSchemeIndexValues.Dark1
+            }, true);
+        });
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(ConvertSourceTable(document));
+        var word = Assert.Single(Assert.Single(pdf.GetPages()).GetWords(), item => item.Text == "SOURCE");
+
+        // The automatic text color shows which fill is behind it.
+        byte expected = darkPages ? (byte)255 : (byte)0;
+        Assert.All(word.Letters, letter => AssertRgb(letter.Color.ToRGBValues(), expected, expected, expected));
+    }
+
+    [Theory]
     [InlineData("table")]
     [InlineData("cell-style")]
     [InlineData("conditional")]

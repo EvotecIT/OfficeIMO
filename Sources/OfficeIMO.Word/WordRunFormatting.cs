@@ -60,17 +60,35 @@ internal static partial class WordRunFormatting {
     }
 
     // Word draws a document without a theme part in the colours of its own current theme.
-    private static readonly Lazy<OfficeXmlTree> DefaultColorScheme = new(() => {
-        const string slots = "dk1:000000 lt1:FFFFFF dk2:0E2841 lt2:E8E8E8 accent1:156082 accent2:E97132 accent3:196B24 accent4:0F9ED5 " +
-            "accent5:A02B93 accent6:4EA72E hlink:467886 folHlink:96607D";
+    private static readonly Lazy<OfficeXmlTree> DefaultColorScheme = new(static () => CreateColorScheme(
+        "dk1:000000 lt1:FFFFFF dk2:0E2841 lt2:E8E8E8 accent1:156082 accent2:E97132 accent3:196B24 accent4:0F9ED5 " +
+            "accent5:A02B93 accent6:4EA72E hlink:467886 folHlink:96607D"));
+
+    private static OfficeXmlTree CreateColorScheme(string slots) {
         byte[] markup = System.Text.Encoding.UTF8.GetBytes("<a:clrScheme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"Office\">" +
             string.Concat(slots.Split(' ').Select(slot => slot.Split(':')).Select(slot => $"<a:{slot[0]}><a:srgbClr val=\"{slot[1]}\"/></a:{slot[0]}>")) + "</a:clrScheme>");
         return OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
-    });
+    }
 
-    private static OfficeXmlNode ReadDrawnColorScheme(WordDocument document) =>
-        WordPackageView.For(document).Main is { } main && main.FirstPart(WordPackageView.ThemeRelationshipType) == null
+    private static OfficeXmlNode ReadDrawnColorScheme(WordDocument document) {
+        OfficeXmlNode scheme = WordPackageView.For(document).Main is { } main && main.FirstPart(WordPackageView.ThemeRelationshipType) == null
             ? new OfficeXmlNode(DefaultColorScheme.Value, DefaultColorScheme.Value.Root) : ReadColorScheme(document);
+        // The settings can give the text and background colors other places of the theme, for example light text on dark pages.
+        OfficeXmlNode mapping = document.GetSettingsRoot().WChild("clrSchemeMapping");
+        if (scheme.IsNone || mapping.IsNone) return scheme;
+        string light1 = Slot("bg1", "lt1"), dark1 = Slot("t1", "dk1"), light2 = Slot("bg2", "lt2"), dark2 = Slot("t2", "dk2");
+        if (light1 == "lt1" && dark1 == "dk1" && light2 == "lt2" && dark2 == "dk2") return scheme;
+        string slots = string.Join(" ", new[] { ("lt1", light1), ("dk1", dark1), ("lt2", light2), ("dk2", dark2) }
+            .Concat(new[] { "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink" }.Select(static slot => (slot, slot)))
+            .Select(entry => (Slot: entry.Item1, Color: OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scheme, entry.Item2)))
+            .Where(static entry => entry.Color.HasValue).Select(static entry => entry.Slot + ":" + entry.Color!.Value.ToRgbHex()));
+        OfficeXmlTree mapped = CreateColorScheme(slots);
+        return new OfficeXmlNode(mapped, mapped.Root);
+
+        string Slot(string name, string usual) => mapping.WAttr(name) switch {
+            "light1" => "lt1", "dark1" => "dk1", "light2" => "lt2", "dark2" => "dk2", { Length: > 0 } other => other, _ => usual
+        };
+    }
 
     internal static OfficeXmlNode ReadColorScheme(WordDocument document) {
         OfficeXmlNode theme = WordPackageView.For(document).Main?.FirstPart(WordPackageView.ThemeRelationshipType)?.Root ?? default;

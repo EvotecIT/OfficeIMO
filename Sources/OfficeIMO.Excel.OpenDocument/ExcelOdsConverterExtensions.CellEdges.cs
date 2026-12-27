@@ -148,6 +148,8 @@ public static partial class ExcelOdsConverterExtensions {
     /// <summary>Reads the differently formatted parts of a text cell, or null when the text has one format.</summary>
     private static List<ExcelRichTextRun>? ReadCellTextRuns(OdsDocument source, OdsCellRun cell) {
         if (cell.Value.Kind != OdsCellValueKind.String || cell.Formula != null) return null;
+        // Text parts would turn an error value into a text.
+        if (cell.IsMarkedAsError && TryGetExcelError(cell.Value, out _)) return null;
         List<XElement> paragraphs = cell.Element.Elements(OdfNamespaces.Text + "p").ToList();
         if (!paragraphs.Any(static paragraph => paragraph.Descendants(OdfNamespaces.Text + "span").Any(static span => span.Attribute(OdfNamespaces.Text + "style-name") != null)))
             return null;
@@ -157,7 +159,7 @@ public static partial class ExcelOdsConverterExtensions {
         bool styled = false;
         int remaining = OdfTextCodec.MaximumDecodedCharacters;
         foreach (XElement paragraph in paragraphs) {
-            if (runs.Count > 0) Append("\n", paragraph);
+            if (paragraph != paragraphs[0]) Append("\n", paragraph);
             OdfTextCodec.TextSnapshot decoded = OdfTextCodec.Snapshot(paragraph);
             foreach ((XElement owner, XNode node) in EnumerateTextNodes(paragraph)) {
                 string text = decoded.ReadNodes(new[] { node }, ref remaining);

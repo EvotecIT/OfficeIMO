@@ -58,7 +58,8 @@ internal static class OdfTextStyleResolver {
     internal static IEnumerable<OdfStyle> ResolveShape(OdfStyleRepository styles, XElement text, XElement owner, string part) {
         if (owner.Name == OdfNamespaces.Table + "table-cell") return OdfPresentationTableStyles.Resolve(styles, owner, part);
         IEnumerable<OdfStyle> result = Referenced(styles, owner, OdfNamespaces.Draw + "text-style-name", OdfStyleFamily.Paragraph, part);
-        if (owner.Attribute(OdfNamespaces.Presentation + "style-name") == null) return result.Concat(Referenced(styles, owner, OdfNamespaces.Draw + "style-name", OdfStyleFamily.Graphic, part));
+        // A presentation style that is missing leaves the look to the drawing style, as for the shape itself.
+        if ((string?)owner.Attribute(OdfNamespaces.Presentation + "style-name") is not { } name || styles.FindInPart(OdfStyleFamily.Presentation, name, part) == null) return result.Concat(Referenced(styles, owner, OdfNamespaces.Draw + "style-name", OdfStyleFamily.Graphic, part));
         int level = (string?)owner.Attribute(OdfNamespaces.Presentation + "class") == "outline"
             ? text.Ancestors(OdfNamespaces.Text + "list").Count(list => list.Ancestors().Contains(owner)) : 0;
         // A level that inherits the first one names its styles twice. A relative size counts once.

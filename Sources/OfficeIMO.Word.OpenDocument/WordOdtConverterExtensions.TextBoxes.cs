@@ -29,7 +29,7 @@ public static partial class WordOdtConverterExtensions {
         XElement box = frame.Element(draw + "text-box")!;
         OdtWordTarget story = context.Story!;
         // A box without a width of its own is as wide as its longest line.
-        double width = ReadPoints((string?)frame.Attribute(svg + "width")) ??
+        double width = ReadPoints((string?)frame.Attribute(svg + "width")) is > 0D and double stated ? stated :
             Math.Min(context.TextWidth, Math.Max(ReadPoints((string?)box.Attribute(fo + "min-width")) ?? 0D, 16D + 7D * box.Descendants()
                 .Where(OdfTextTraversal.IsParagraph).Select(paragraph => new OdtParagraph(context.Document, paragraph).Text.Length).DefaultIfEmpty(0).Max()));
         double? height = ReadPoints((string?)frame.Attribute(svg + "height")), least = ReadPoints((string?)box.Attribute(fo + "min-height"));
@@ -77,13 +77,18 @@ public static partial class WordOdtConverterExtensions {
         List<OfficeBorderSide> lines = new[] { "top", "left", "bottom", "right" }
             .Select(side => OdfBorder.Parse(Read(fo + ("border-" + side), fo + "border"))).Where(static line => line is { } known && known.Width.ToPoints() > 0D)
             .Select(static line => line!.Value).ToList();
-        // Word draws one line around the whole box.
-        if (lines.Count is > 0 and < 4 || lines.Distinct().Count() > 1) context.UnsupportedMeasurements++;
+        // Word draws one single line around the whole box.
+        if (lines.Count is > 0 and < 4 || lines.Distinct().Count() > 1 || lines.Count == 4 && lines[0].LineKind == OfficeBorderLineKind.Double) context.UnsupportedMeasurements++;
         if (lines.Count == 4) {
             OfficeXmlNode line = shape.CreateElement(WordXml.A, "ln");
             line.SetAttribute("w", Emus(lines[0].Width.ToPoints()));
             line.Append(line.CreateElement(WordXml.A, "solidFill")).Append(line.CreateElement(WordXml.A, "srgbClr"))
                 .SetAttribute("val", OfficeColor.FromRgb(lines[0].Color.R, lines[0].Color.G, lines[0].Color.B).ToRgbHex());
+            string? dash = lines[0].DashStyle switch {
+                OfficeStrokeDashStyle.Dash => "dash", OfficeStrokeDashStyle.Dot => "sysDot", OfficeStrokeDashStyle.DashDot => "dashDot",
+                OfficeStrokeDashStyle.DashDotDot => "lgDashDotDot", _ => null
+            };
+            if (dash != null) line.Append(line.CreateElement(WordXml.A, "prstDash")).SetAttribute("val", dash);
             shape.Append(line);
         }
 

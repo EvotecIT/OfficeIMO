@@ -470,8 +470,10 @@ public static partial class ExcelOdsConverterExtensions {
         ExcelSheet? firstTarget = null;
         var conditionalPlans = new Dictionary<string, IReadOnlyList<OdsConditionalStylePlan>?>(StringComparer.Ordinal);
         var convertedConditionalStyles = new HashSet<string>(StringComparer.Ordinal);
-        // Styles whose conditions a sheet also lists itself, where they were converted.
+        // Styles with a cell where conditions of the sheet itself arrived in place of theirs, and with one where that is not so.
         var repeatedConditionalStyles = new HashSet<string>(StringComparer.Ordinal);
+        var unrepeatedConditionalStyles = new HashSet<string>(StringComparer.Ordinal);
+        var blankConditionalStyles = new HashSet<string>(StringComparer.Ordinal);
         int conditionalTargetLimitFailures = 0, sheetConditions = 0, unsupportedSheetConditions = 0;
         var paintedDefaultStyles = new Dictionary<string, bool>(StringComparer.Ordinal);
         var cellEdges = new Dictionary<string, OdsCellEdges>(StringComparer.Ordinal);
@@ -496,8 +498,7 @@ public static partial class ExcelOdsConverterExtensions {
             var layoutStyleIndexes = new Dictionary<(uint BaseStyle, ExcelHorizontalAlignment? Horizontal,
                 ExcelVerticalAlignment? Vertical, bool? Wrap), uint>();
             var conditionalTargetLimits = new HashSet<string>(StringComparer.Ordinal);
-            bool hasSheetConditions = HasSheetConditionalFormats(odsSheet);
-            IReadOnlyList<SpreadsheetRangeReference> sheetConditionRanges = ReadSheetConditionRanges(odsSheet);
+            OdsSheetConditions listedConditions = effective.IncludeBasicStyles ? ReadSheetConditions(source, odsSheet, effective, sheetNameMap) : new OdsSheetConditions();
             firstTarget ??= sheet;
             worksheetCount++;
             if (!string.Equals(sheet.Name, odsSheet.Name, StringComparison.Ordinal)) renamedSheets++;
@@ -859,7 +860,8 @@ public static partial class ExcelOdsConverterExtensions {
                                 styles++;
                                 if (styledCellRun.EffectiveStyleName != null)
                                     CollectOdsConditionalTarget(source, styledCellRun.EffectiveStyleName, excelRow, excelColumn,
-                                        conditionalPlans, conditionalTargets, conditionalTargetLimits, sheetConditionRanges);
+                                        conditionalPlans, conditionalTargets, conditionalTargetLimits, listedConditions,
+                                        repeatedConditionalStyles, unrepeatedConditionalStyles);
                                 edgeKey = styledCellRun.EffectiveStyleName ?? string.Empty;
                                 if (!cellEdges.TryGetValue(edgeKey, out OdsCellEdges? edges)) cellEdges.Add(edgeKey, edges = ReadCellEdges(source, styledCellRun.EffectiveStyleName));
                                 if (edges.Approximated) approximatedEdges++;
@@ -982,7 +984,13 @@ public static partial class ExcelOdsConverterExtensions {
             ApplyOdsConditionalStyles(sheet, conditionalPlans, conditionalTargets,
                 conditionalTargetLimits, convertedConditionalStyles);
             conditionalTargetLimitFailures += conditionalTargetLimits.Count;
-            if (hasSheetConditions && effective.IncludeBasicStyles) ApplySheetConditionalFormats(source, odsSheet, sheet, effective, sheetNameMap, repeatedConditionalStyles, ref sheetConditions, ref unsupportedSheetConditions);
+            AddConditionalRules(sheet, listedConditions.Rules);
+            sheetConditions += listedConditions.Converted;
+            unsupportedSheetConditions += listedConditions.Unsupported;
+            // Blank cells are not copied, so nothing is known yet about a style that only they have.
+            if (listedConditions.Rules.Count > 0 && listedConditions.Unsupported == 0)
+                blankConditionalStyles.UnionWith(odsSheet.Element.Descendants().Attributes().Where(static attribute => attribute.Name == OdfNamespaces.Table + "style-name" &&
+                    attribute.Parent!.Name.LocalName is "table-cell" or "covered-table-cell" || attribute.Name == OdfNamespaces.Table + "default-cell-style-name").Select(static attribute => attribute.Value));
         }
 
         if (target.Sheets.Count == 0) activeTarget = target.AddSheet("Sheet1");
@@ -1112,7 +1120,8 @@ public static partial class ExcelOdsConverterExtensions {
         if (truncated) report.Add("expansion-limits", OdfConversionMappingStatus.Skipped, 1,
             "Content outside the configured row, column, or expanded-cell limits was not materialized.");
         AddUnmappedOdfFindings(source.InspectFeatures(), report, formulas, convertedValidations,
-            externalHyperlinks, sourceComments, namedRanges, convertedConditionalMapCount + repeatedConditionalStyles.Where(name => !convertedConditionalStyles.Contains(name))
+            externalHyperlinks, sourceComments, namedRanges, convertedConditionalMapCount + repeatedConditionalStyles.Union(blankConditionalStyles)
+                .Where(name => !unrepeatedConditionalStyles.Contains(name) && !convertedConditionalStyles.Contains(name))
                 .Sum(name => source.Styles.Find(OdfStyleFamily.TableCell, name)?.ConditionalMaps.Count ?? 0), convertedCharts,
             source.DataPilotTables.Count, headerFields.Count);
         // Files whose sheets are all left out print anyway.
