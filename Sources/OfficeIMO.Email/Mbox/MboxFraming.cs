@@ -132,8 +132,8 @@ internal static class MboxFraming {
             maySeparate = false;
             if (!firstLine && !isSecondMessage && IsFromLine(line, 0, length)) {
                 bool dated = IsDatedSeparator(line, 0, length);
-                EmailMailboxReader.ParseEnvelope(Encoding.ASCII.GetString(line, 0, length), out string? sender, out DateTimeOffset? date);
-                isSecondMessage = dated && date.HasValue;
+                EmailMailboxReader.ParseEnvelope(Encoding.ASCII.GetString(line, 0, length), out string? sender, out _);
+                isSecondMessage = dated && HasEnvelopeDate(line, 0, length);
                 maySeparate = dated || IsEnvelopeSender(sender);
             }
             firstLine = false;
@@ -162,13 +162,17 @@ internal static class MboxFraming {
     /// <param name="variant">Convention requested by the caller.</param>
     /// <param name="insideDeclaredBody">Whether a usable Content-Length covers the line.</param>
     /// <param name="afterDeclaredBody">Whether a usable Content-Length ended before the line.</param>
+    /// <param name="precedesHeader">Whether the next line is a header field.</param>
     internal static bool StartsNextMessage(byte[] data, int start, int end, MboxVariant variant,
-        bool insideDeclaredBody, bool afterDeclaredBody) {
+        bool insideDeclaredBody, bool afterDeclaredBody, bool precedesHeader) {
         if (afterDeclaredBody) return true;
         // Without a stated variant, a stale length that happens to reach a later separator must not hide the messages before it.
         if (insideDeclaredBody) return variant == MboxVariant.Auto && IsDatedSeparator(data, start, end);
         // An mboxcl2 body holds unescaped "From " lines, so recovery accepts only lines that look like real separators.
-        return variant != MboxVariant.Mboxcl2 || IsDatedSeparator(data, start, end);
+        bool dated = IsDatedSeparator(data, start, end);
+        if (variant == MboxVariant.Mboxcl2) return dated;
+        // Some programs do not escape a sentence that starts with "From ".
+        return precedesHeader || dated && HasEnvelopeDate(data, start, end);
     }
 
     /// <summary>Selects the escaping convention of one message.</summary>
@@ -187,6 +191,11 @@ internal static class MboxFraming {
         if (end - start < Separator.Length) return false;
         for (int index = 0; index < Separator.Length; index++) if (data[start + index] != Separator[index]) return false;
         return true;
+    }
+
+    private static bool HasEnvelopeDate(byte[] data, int start, int end) {
+        EmailMailboxReader.ParseEnvelope(Encoding.ASCII.GetString(data, start, end - start), out _, out DateTimeOffset? date);
+        return date.HasValue;
     }
 
     // Separators carry a time and a year; prose that starts with "From " rarely has both.

@@ -16,6 +16,36 @@ public sealed class ContentLineCodecTests {
         Assert.Equal("-//BOM//EN", document.Calendars[0].GetFirstProperty("PRODID")?.Value);
     }
 
+    [Theory]
+    [InlineData("iso-8859-1")]
+    [InlineData("utf-16")]
+    [InlineData("utf-16BE")]
+    public void CardsOfOldPhonesAndOutlookOpenInTheirOwnEncoding(string encoding) {
+        bool isLatin = encoding == "iso-8859-1";
+        // The second name carries another CHARSET, so one encoding for the whole file is not enough.
+        string card = "BEGIN:VCARD\r\nVERSION:2.1\r\nFN" + (isLatin ? ";CHARSET=ISO-8859-1" : "") + ":J\u00f6rg M\u00fcller\r\n" +
+            (isLatin ? "NOTE;CHARSET=ISO-8859-2:\u00b1\r\n" : "NOTE:\u0105\r\n") + "END:VCARD\r\n";
+        Encoding wire = Encoding.GetEncoding(encoding);
+
+        VCardDocument document = VCardDocument.Load(wire.GetPreamble().Concat(wire.GetBytes(card)).ToArray());
+
+        Assert.Equal("J\u00f6rg M\u00fcller", document.Cards[0].GetFirstProperty("FN")!.Value);
+        Assert.Equal("\u0105", document.Cards[0].GetFirstProperty("NOTE")!.Value);
+        Assert.Equal("J\u00f6rg M\u00fcller", VCardDocument.Load(document.ToBytes()).Cards[0].GetFirstProperty("FN")!.Value);
+    }
+
+    [Fact]
+    public void ControlCharactersAreRemovedAndReported() {
+        var reports = new List<OfficeConversionReport>();
+        IcsDocument calendar = IcsDocument.Load(Encoding.UTF8.GetBytes("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nBEGIN:VEVENT\r\n" +
+            "UID:1\r\nDTSTAMP:20260101T000000Z\r\nDTSTART:20260102T000000Z\r\nSUMMARY:Plan\u0001ning\u0000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"),
+            new ContentLineLoadOptions { OnReport = reports.Add });
+
+        Assert.Equal("Planning", Assert.Single(calendar.ToEmails()).Subject);
+        Assert.Contains(Assert.Single(reports).Diagnostics,
+            diagnostic => diagnostic.Code == "EMAIL_CONTENT_LINE_CONTROL_CHARACTERS_REMOVED");
+    }
+
     [Fact]
     public void CharactersTheEncodingCannotHoldAreReportedOrRefused() {
         VCardDocument card = VCardDocument.Parse("BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Zażółć\r\nEND:VCARD\r\n");

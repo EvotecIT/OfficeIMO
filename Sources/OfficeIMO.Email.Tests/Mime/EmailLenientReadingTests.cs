@@ -127,6 +127,9 @@ public sealed class EmailLenientReadingTests {
     [InlineData("Message-ID: <one@\r\n example.test>\r\n\r\nT", "id=one@example.test|text=T")]
     [InlineData("Message-ID: <\"a \\\" b\" @example.test>\r\n\r\nT", "id=\"a \\\" b\"@example.test|text=T")]
     [InlineData("Message-ID: <one\u00c2\u00a0two@ example.test>\r\n\r\nT", "id=one\u00a0two@example.test|text=T")]
+    // Browsers read this label as Windows-1252, which has printable characters where ISO-8859-1 has controls.
+    [InlineData("Content-Type: text/plain; charset=iso-8859-1\r\n\r\n\u0080 5 \u0096 7 \u0093x\u0094", "text=\u20ac 5 \u2013 7 \u201cx\u201d")]
+    [InlineData("To: Anna Example <anna@example.test> trailing\r\n\r\nT", "to=anna@example.test|text=T")]
     // Nothing separates the headers from the body.
     [InlineData("Subject: One\r\nSee you at 10:00.\r\nNote: moved", "subject=One|text=See you at 10:00.\r\nNote: moved")]
     [InlineData(OpenMixed + "Content-Type: application/pdf; name=a.pdf\r\nContent-Transfer-Encoding: base64\r\nSGVsbG8=\r\n--x--\r\n", "a.pdf=Hello")]

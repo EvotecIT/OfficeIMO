@@ -46,6 +46,11 @@ public sealed class EmailBody {
     internal MimeUndecodedBody? UndecodedHtmlSource { private get; set; }
     internal MimeUndecodedBody? UndecodedRtfSource { private get; set; }
 
+    internal MimeBodySequence? SequenceSource { private get; set; }
+
+    /// <summary>The separate parts that this body was joined from, until the caller sets another body.</summary>
+    internal MimeBodySequence? Sequence => SequenceSource?.IfUnchanged(this);
+
     /// <summary>The encoded source of a body that could not be decoded, until the caller sets another body.</summary>
     internal MimeUndecodedBody? UndecodedText => UndecodedTextSource?.IfUnchanged(Text);
     internal MimeUndecodedBody? UndecodedHtml => UndecodedHtmlSource?.IfUnchanged(Html);
@@ -67,6 +72,7 @@ public sealed class EmailBody {
         target.UndecodedTextSource = UndecodedTextSource;
         target.UndecodedHtmlSource = UndecodedHtmlSource;
         target.UndecodedRtfSource = UndecodedRtfSource;
+        target.SequenceSource = SequenceSource;
         foreach (KeyValuePair<string, string> parameter in _relatedContentTypeParameters)
             target._relatedContentTypeParameters[parameter.Key] = parameter.Value;
     }

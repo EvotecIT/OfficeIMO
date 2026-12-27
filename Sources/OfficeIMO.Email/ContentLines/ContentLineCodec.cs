@@ -9,24 +9,59 @@ internal enum ContentLineParameterEncoding {
 
 internal static class ContentLineCodec {
     internal static IReadOnlyList<ContentLineComponent> Parse(byte[] bytes, ContentLineLoadOptions options,
-        bool decodeRfc6868Parameters = true) {
+        bool decodeRfc6868Parameters = true, ICollection<EmailDiagnostic>? diagnostics = null) {
         ArgumentNullException.ThrowIfNull(bytes);
         ArgumentNullException.ThrowIfNull(options);
         options.Validated();
         if (bytes.LongLength > options.MaxInputBytes)
             throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxInputBytes", options.MaxInputBytes, message: "The content-line document exceeds the configured byte limit.");
-        return Parse(options.Encoding.GetString(bytes), options, decodeRfc6868Parameters);
+        if (!options.DetectsEncoding) return ParseText(options.Encoding.GetString(bytes), options, decodeRfc6868Parameters, diagnostics);
+        if (bytes.Length >= 2 && (bytes[0] == 0xFF && bytes[1] == 0xFE || bytes[0] == 0xFE && bytes[1] == 0xFF)) {
+            string text = new UnicodeEncoding(bytes[0] == 0xFE, false, true).GetString(bytes);
+            return ParseText(text, options, decodeRfc6868Parameters, diagnostics, static (value, _) => value);
+        }
+        try {
+            return ParseText(options.Encoding.GetString(bytes), options, decodeRfc6868Parameters, diagnostics);
+        } catch (DecoderFallbackException) {
+            // Each character stands for one byte until the property that has it names its character set.
+            return ParseText(MimeTextCodec.DecodeLatin1(bytes), options, decodeRfc6868Parameters, diagnostics, DecodeBytes);
+        }
+    }
+
+    private static string DecodeBytes(string value, string? charset) {
+        if (value.All(static character => character < 0x80)) return value;
+        var bytes = new byte[value.Length];
+        for (int index = 0; index < bytes.Length; index++) bytes[index] = (byte)value[index];
+        return MimeTextCodec.TryDecodeTextStrict(bytes, string.IsNullOrWhiteSpace(charset) ? "utf-8" : charset, out string text) ||
+            MimeTextCodec.TryDecodeTextStrict(bytes, "utf-8", out text) ? text : MimeTextCodec.DecodeWindows1252(bytes);
+    }
+
+    /// <summary>Reads the values of a property from its own character set. The document is written in one, so its name goes.</summary>
+    private static void DecodeProperty(ContentLineProperty property, Func<string, string?, string> decode) {
+        ContentLineParameter? charset = property.GetParameter("CHARSET");
+        string? name = charset?.Values.FirstOrDefault();
+        property.Value = decode(property.Value, name);
+        foreach (ContentLineParameter parameter in property.Parameters) {
+            for (int index = 0; index < parameter.Values.Count; index++) parameter.Values[index] = decode(parameter.Values[index], name);
+        }
+        // Quoted-printable text is still in it.
+        if (charset != null && !IsQuotedPrintableProperty(property)) property.Parameters.Remove(charset);
     }
 
     internal static IReadOnlyList<ContentLineComponent> Parse(string text, ContentLineLoadOptions options,
-        bool decodeRfc6868Parameters = true) {
+        bool decodeRfc6868Parameters = true, ICollection<EmailDiagnostic>? diagnostics = null) {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(options);
         options.Validated();
         if (options.Encoding.GetByteCount(text) > options.MaxInputBytes)
             throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxInputBytes", options.MaxInputBytes, message: "The content-line document exceeds the configured byte limit.");
+        return ParseText(text, options, decodeRfc6868Parameters, diagnostics);
+    }
 
+    private static IReadOnlyList<ContentLineComponent> ParseText(string text, ContentLineLoadOptions options,
+        bool decodeRfc6868Parameters, ICollection<EmailDiagnostic>? diagnostics, Func<string, string?, string>? decode = null) {
         try {
+            text = RemoveControlCharacters(text, diagnostics);
             var roots = new List<ContentLineComponent>();
             var stack = new Stack<ContentLineComponent>();
             int componentCount = 0;
@@ -34,6 +69,7 @@ internal static class ContentLineCodec {
             foreach (string line in Unfold(text, options)) {
                 if (line.Length == 0) continue;
                 ContentLineProperty property = ParseProperty(line, decodeRfc6868Parameters);
+                if (decode != null) DecodeProperty(property, decode);
                 if (property.Group == null && string.Equals(property.Name, "BEGIN", StringComparison.OrdinalIgnoreCase)) {
                     if (property.Parameters.Count != 0)
                         throw new InvalidDataException("BEGIN component delimiters cannot contain parameters.");
@@ -68,6 +104,20 @@ internal static class ContentLineCodec {
         } catch (ArgumentException exception) {
             throw new InvalidDataException("The content-line document contains an invalid token.", exception);
         }
+    }
+
+    /// <summary>Neither format allows these characters, so a document that kept them could not be written again.</summary>
+    private static string RemoveControlCharacters(string text, ICollection<EmailDiagnostic>? diagnostics) {
+        int count = text.Count(IsProhibitedControl);
+        if (count == 0) return text;
+        var kept = new StringBuilder(text.Length);
+        foreach (char character in text) if (!IsProhibitedControl(character)) kept.Append(character);
+        diagnostics?.Add(new EmailDiagnostic("EMAIL_CONTENT_LINE_CONTROL_CHARACTERS_REMOVED",
+            string.Concat("The source has ", count.ToString(CultureInfo.InvariantCulture), " control characters that the format does not allow. They were removed."),
+            OfficeDiagnosticSeverity.Warning, null, OfficeConversionLossKind.Omission));
+        return kept.ToString();
+
+        static bool IsProhibitedControl(char character) => character < '\u0020' && character is not ('\t' or '\r' or '\n') || character == '\u007F';
     }
 
     internal static byte[] Serialize(IEnumerable<ContentLineComponent> components, ContentLineSaveOptions options,

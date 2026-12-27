@@ -1,0 +1,243 @@
+using System.Net;
+
+namespace OfficeIMO.Email;
+
+/// <summary>
+/// The separate body parts of a message whose text is split by pictures or files, or followed by the footer of a mailing
+/// list. The message model shows them as one body. EML output keeps the parts as long as that body is not changed.
+/// </summary>
+internal sealed class MimeBodySequence {
+    private readonly string? _text;
+    private readonly string? _html;
+    private readonly string? _rtf;
+    private readonly string? _contentId;
+    private readonly string? _contentLocation;
+    private readonly bool _isRelatedRoot;
+
+    internal MimeBodySequence(EmailBody joined, IReadOnlyList<MimeBodyBlock> blocks) {
+        Blocks = blocks;
+        _text = joined.Text;
+        _html = joined.Html;
+        _rtf = joined.Rtf;
+        _contentId = joined.HtmlContentId;
+        _contentLocation = joined.HtmlContentLocation;
+        _isRelatedRoot = joined.IsHtmlRelatedRoot;
+    }
+
+    internal IReadOnlyList<MimeBodyBlock> Blocks { get; }
+
+    internal MimeBodySequence? IfUnchanged(EmailBody body) =>
+        string.Equals(body.Text, _text, StringComparison.Ordinal) && string.Equals(body.Html, _html, StringComparison.Ordinal) &&
+        string.Equals(body.Rtf, _rtf, StringComparison.Ordinal) && body.HtmlContentId == _contentId &&
+        body.HtmlContentLocation == _contentLocation && body.IsHtmlRelatedRoot == _isRelatedRoot ? this : null;
+
+    internal static string TextToHtml(string text) =>
+        string.Concat("<div style=\"white-space:pre-wrap\">", WebUtility.HtmlEncode(text), "</div>");
+
+    internal static string JoinText(IEnumerable<string> parts) {
+        var result = new StringBuilder();
+        foreach (string part in parts) {
+            if (part.Length == 0) continue;
+            if (result.Length > 0 && result[result.Length - 1] != '\n') result.Append("\r\n");
+            result.Append(part);
+        }
+        return result.ToString();
+    }
+
+    /// <summary>Puts the other parts inside the body of one HTML document, in front of and behind its own content.</summary>
+    internal static string JoinHtml(string document, IReadOnlyList<string> before, IReadOnlyList<string> after) {
+        int start = before.Count == 0 ? 0 : FindBodyStart(document);
+        int end = after.Count == 0 ? document.Length : FindBodyEnd(document, start);
+        return string.Concat(document.Substring(0, start), string.Concat(before), document.Substring(start, end - start),
+            string.Concat(after), document.Substring(end));
+    }
+
+    /// <summary>Keeps a complete document apart from the text next to it. An HTML parser ignores its outer elements.</summary>
+    internal static string WrapHtml(string html) => string.Concat("<div>", html, "</div>");
+
+    private static int FindBodyStart(string html) {
+        int start = 0;
+        for (int index = html.IndexOf('<'); index >= 0 && index < html.Length; index = html.IndexOf('<', index)) {
+            if (string.CompareOrdinal(html, index, "<!--", 0, 4) == 0) {
+                int comment = html.IndexOf("-->", index + 4, StringComparison.Ordinal);
+                if (comment < 0) break;
+                index = comment + 3;
+                continue;
+            }
+            int close = html.IndexOf('>', index);
+            if (close < 0) break;
+            if (IsTag(html, index, "<body")) return close + 1;
+            if (IsTag(html, index, "<!doctype") || IsTag(html, index, "<html") || IsTag(html, index, "</head")) start = close + 1;
+            index = close + 1;
+        }
+        return start;
+    }
+
+    private static int FindBodyEnd(string html, int start) {
+        int end = html.LastIndexOf("</body", StringComparison.OrdinalIgnoreCase);
+        if (end < start) end = html.LastIndexOf("</html", StringComparison.OrdinalIgnoreCase);
+        return end < start ? html.Length : end;
+    }
+
+    private static bool IsTag(string html, int index, string tag) =>
+        string.Compare(html, index, tag, 0, tag.Length, StringComparison.OrdinalIgnoreCase) == 0 &&
+        index + tag.Length < html.Length && !char.IsLetterOrDigit(html[index + tag.Length]);
+}
+
+/// <summary>One of several bodies that a message shows one after the other, with its own alternative forms.</summary>
+internal sealed class MimeBodyBlock {
+    private List<string>? _moreText;
+    private List<string>? _moreHtml;
+    private readonly HashSet<string> _forms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    internal MimeBodyBlock(EmailBody body, int attachmentsBefore) {
+        Body = body;
+        AttachmentsBefore = attachmentsBefore;
+    }
+
+    internal EmailBody Body { get; }
+
+    /// <summary>Number of attachments that come before this body in the message.</summary>
+    internal int AttachmentsBefore { get; }
+
+    internal bool Supplies(string contentType) => _forms.Contains(contentType);
+
+    /// <summary>Returns true for the first part of a form. Later ones continue it.</summary>
+    internal bool Start(string contentType) => _forms.Add(contentType);
+
+    internal void AddText(string text) => (_moreText ??= new List<string>()).Add(text);
+    internal void AddHtml(string html) => (_moreHtml ??= new List<string>()).Add(html);
+
+    /// <summary>Joins the parts of each form. Returns false when every form was a single part.</summary>
+    internal bool Complete() {
+        if (_moreText == null && _moreHtml == null) return false;
+        if (_moreText != null) Body.Text = MimeBodySequence.JoinText(new[] { Body.Text! }.Concat(_moreText));
+        if (_moreHtml != null) {
+            Body.Html = MimeBodySequence.JoinHtml(Body.Html!, Array.Empty<string>(), _moreHtml);
+            Body.HtmlDecodedBytes = null;
+        }
+        _moreText = _moreHtml = null;
+        return true;
+    }
+}
+
+/// <summary>
+/// Collects the displayable parts of one message. Forms of the same content, as in multipart/alternative, belong to one
+/// body. Parts of a mixed message follow each other.
+/// </summary>
+internal sealed class MimeBodyAssembler {
+    internal const string PlainText = "text/plain";
+    internal const string Html = "text/html";
+    private const string RichText = "text/rtf";
+
+    private readonly List<MimeBodyBlock> _blocks = new List<MimeBodyBlock>();
+    private readonly Stack<Alternative> _alternatives = new Stack<Alternative>();
+    private MimeBodyBlock? _alternativeBlock;
+    private bool _firstIsAlternative;
+
+    internal static bool IsBodyType(string contentType) => contentType.ToLowerInvariant() is PlainText or Html or RichText;
+
+    internal bool HasHtml => _blocks.Any(block => block.Supplies(Html));
+
+    internal void EnterAlternative() => _alternatives.Push(new Alternative());
+
+    /// <summary>Ends one child of the current multipart/alternative entity. The next one is another form of the same content.</summary>
+    internal void EndForm() {
+        Alternative current = _alternatives.Peek();
+        current.Earlier.UnionWith(current.Form);
+        current.Form.Clear();
+    }
+
+    internal void LeaveAlternative() {
+        _alternatives.Pop();
+        if (_alternatives.Count == 0) _alternativeBlock = null;
+    }
+
+    /// <summary>
+    /// Finds the body that a displayable part belongs to, or null when the message already has another form of its content.
+    /// </summary>
+    /// <param name="contentType">Type of the part.</param>
+    /// <param name="document">Message that is being read. Its own body object is the first body.</param>
+    /// <param name="joinsHtml">True for plain text that continues the HTML form, which has no text part of its own.</param>
+    internal MimeBodyBlock? Claim(string contentType, EmailDocument document, out bool joinsHtml) {
+        contentType = contentType.ToLowerInvariant();
+        joinsHtml = false;
+        if (_alternatives.Count > 0) {
+            if (_alternatives.Any(level => level.Earlier.Contains(contentType))) {
+                joinsHtml = contentType == PlainText && _alternatives.Peek().Form.Contains(Html);
+                return joinsHtml ? _alternativeBlock : null;
+            }
+            if (contentType == RichText && _alternativeBlock?.Supplies(RichText) == true) return null;
+            if (_alternativeBlock == null) {
+                _firstIsAlternative |= _blocks.Count == 0;
+                _alternativeBlock = AddBlock(document);
+            }
+            foreach (Alternative level in _alternatives) level.Form.Add(contentType);
+            return _alternativeBlock;
+        }
+        if (_blocks.Count == 1 && !_firstIsAlternative && !_blocks[0].Supplies(contentType)) {
+            // Older mailers send the forms of one body in a mixed container, with the plain text first.
+            if (contentType == RichText || contentType == Html && !_blocks[0].Supplies(RichText) && document.Attachments.Count == 0) return _blocks[0];
+        }
+        return contentType == RichText && _blocks.Count > 0 ? null : AddBlock(document);
+    }
+
+    private MimeBodyBlock AddBlock(EmailDocument document) {
+        var block = new MimeBodyBlock(_blocks.Count == 0 ? document.Body : new EmailBody(), document.Attachments.Count);
+        _blocks.Add(block);
+        return block;
+    }
+
+    /// <summary>Shows all bodies as the one body of the message. Returns false when a form consists of joined parts.</summary>
+    internal bool Complete(EmailDocument document, EmailProcessingBudget budget, CancellationToken cancellationToken) {
+        bool keepsParts = true;
+        foreach (MimeBodyBlock block in _blocks) {
+            if (!block.Complete()) continue;
+            keepsParts = false;
+            Count(block.Body);
+        }
+        if (_blocks.Count < 2) return keepsParts;
+
+        var first = new EmailBody();
+        document.Body.CopyTo(first);
+        _blocks[0] = new MimeBodyBlock(first, _blocks[0].AttachmentsBefore);
+        int root = _blocks.FindIndex(block => block.Body.Html != null);
+        if (root > 0) UseHtmlOf(_blocks[root].Body, document.Body);
+        if (_blocks.Any(block => block.Body.Text != null)) {
+            document.Body.Text = MimeBodySequence.JoinText(_blocks.Select(GetText));
+        }
+        if (root >= 0) {
+            document.Body.Html = MimeBodySequence.JoinHtml(_blocks[root].Body.Html!,
+                _blocks.Take(root).Select(GetHtml).ToArray(), _blocks.Skip(root + 1).Select(GetHtml).ToArray());
+            document.Body.HtmlDecodedBytes = null;
+        }
+        Count(document.Body);
+        document.Body.SequenceSource = new MimeBodySequence(document.Body, _blocks.ToArray());
+        return keepsParts;
+
+        string GetText(MimeBodyBlock block) =>
+            block.Body.Text ?? Store.PstHtmlBodyText.FromRichBody(block.Body, int.MaxValue, cancellationToken);
+
+        string GetHtml(MimeBodyBlock block) => block.Body.Html != null
+            ? MimeBodySequence.WrapHtml(block.Body.Html) : MimeBodySequence.TextToHtml(GetText(block));
+
+        void Count(EmailBody body) => budget.CountDecodedPropertyBytes(
+            ((long)(body.Text?.Length ?? 0) + (body.Html?.Length ?? 0)) * sizeof(char));
+    }
+
+    private static void UseHtmlOf(EmailBody source, EmailBody target) {
+        target.HtmlCharset = source.HtmlCharset;
+        target.HtmlContentId = source.HtmlContentId;
+        target.HtmlContentLocation = source.HtmlContentLocation;
+        target.IsHtmlRelatedRoot = source.IsHtmlRelatedRoot;
+        target.HtmlTransferEncoding = source.HtmlTransferEncoding;
+        target.HtmlMimeDecodingWasAmbiguous = source.HtmlMimeDecodingWasAmbiguous;
+        target.HtmlMimeTransferDecodingWasAmbiguous = source.HtmlMimeTransferDecodingWasAmbiguous;
+        foreach (EmailHeader header in source.HtmlMimeHeaders) target.HtmlMimeHeaders.Add(header);
+    }
+
+    private sealed class Alternative {
+        internal HashSet<string> Earlier { get; } = new HashSet<string>(StringComparer.Ordinal);
+        internal HashSet<string> Form { get; } = new HashSet<string>(StringComparer.Ordinal);
+    }
+}

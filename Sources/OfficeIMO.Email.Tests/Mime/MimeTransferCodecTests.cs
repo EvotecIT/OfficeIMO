@@ -21,8 +21,9 @@ public sealed class MimeTransferCodecTests {
     }
 
     [Theory]
-    [InlineData("a b=\r\nc\n", "a=20b=3D\r\nc=0A\r\n")]
-    [InlineData("line\r\n", "line\r\n")]
+    [InlineData("a b=\r\nc\n", "a b=3D\r\nc=0A\r\n")]
+    [InlineData("line\r\n", "line\r\n\r\n")]
+    [InlineData("end \t\r\n>From here ", "end =09\r\n=3EFrom here=20\r\n")]
     [InlineData("", "\r\n")]
     public void PreservedQuotedPrintablePartsKeepExactHexAndLineEndingBytes(string text, string expected) {
         const string source = "Content-Type: application/octet-stream\r\n" +
@@ -41,6 +42,8 @@ public sealed class MimeTransferCodecTests {
         int boundary = output.IndexOf("\r\n--", start, StringComparison.Ordinal);
         Assert.True(boundary >= start);
         Assert.Equal(expected, output.Substring(start, boundary - start + 2));
+        using var reopened = new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes(output));
+        Assert.Equal(text, Encoding.ASCII.GetString(Assert.Single(reopened.Document.Attachments).Content!));
     }
 
     [Fact]

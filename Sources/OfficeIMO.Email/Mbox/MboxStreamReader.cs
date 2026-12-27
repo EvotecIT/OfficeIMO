@@ -40,7 +40,8 @@ internal static class MboxStreamReader {
                 bool fromLine = MboxFraming.IsFromLine(envelopeLine, 0, envelopeLine.Length);
                 bool insideBody = envelope != null && message.Length < envelope.BodyEnd;
                 if (fromLine && (envelope == null || !singleEntry && MboxFraming.StartsNextMessage(envelopeLine, 0,
-                        envelopeLine.Length, options.MboxVariant, insideBody, envelope.BodyEnd >= 0 && !insideBody))) {
+                        envelopeLine.Length, options.MboxVariant, insideBody, envelope.BodyEnd >= 0 && !insideBody,
+                        PrecedesHeader(source, cancellationToken)))) {
                     if (envelope != null) {
                         if (insideBody) envelope.BodyEnd = -1;
                         yield return ParseEntry(message.ToArray(), envelope, entryBytes, options, cancellationToken);
@@ -106,6 +107,12 @@ internal static class MboxStreamReader {
             message.Dispose();
             if (stream.CanSeek) stream.Position = originalPosition;
         }
+    }
+
+    private static bool PrecedesHeader(MboxByteSource source, CancellationToken cancellationToken) {
+        // Longer than the name of any header field.
+        var next = new byte[256];
+        return MboxFraming.IsHeaderField(next, 0, Math.Max(0, source.Peek(0, next, cancellationToken)));
     }
 
     private static EmailMailboxEntryReadResult ParseEntry(byte[] messageBytes, Envelope envelope, long bytesRead,

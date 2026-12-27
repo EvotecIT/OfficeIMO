@@ -50,18 +50,72 @@ public sealed class PstMimeSourceFidelityTests {
     [InlineData(EmailStoreFormat.MailboxDirectory, "PRS", "")]
     [InlineData(EmailStoreFormat.Emlx, "", "<key>flags</key><integer>16777217</integer>")]
     [InlineData(EmailStoreFormat.Emlx, "", "<key>conversation-id</key><integer>1</integer><key>vendor-value</key><string>only here</string>")]
-    public void Mailbox_state_a_pst_drops_blocks_the_default_conversion(EmailStoreFormat format, string flags,
+    public void Mailbox_state_a_pst_drops_is_reported_and_blocks_a_strict_conversion(EmailStoreFormat format, string flags,
         string metadata) => WithRoot(root => {
             if (format == EmailStoreFormat.MailboxDirectory && !MaildirFlagsFitFileNames) return;
             string destination = Path.Combine(root, "converted.pst");
             string source = CreateStore(root, format, flags, PropertyList(metadata));
 
-            Assert.Throws<InvalidOperationException>(() => StoreConversion.ToPst(source, destination));
+            Assert.Throws<InvalidOperationException>(() => StoreConversion.ToPst(source, destination, conversionOptions: Strict));
             Assert.False(File.Exists(destination));
+            Assert.True(StoreConversion.ToPst(source, destination).HasLoss);
         });
 
     [Fact]
-    public void Deeply_nested_attached_messages_convert_under_the_default_settings() => WithRoot(root => {
+    public void A_damaged_attachment_does_not_stop_the_other_messages() => WithRoot(root => {
+        string source = Path.Combine(root, "source.pst");
+        string destination = Path.Combine(root, "converted.pst");
+        byte[] payload = Enumerable.Repeat((byte)0xA7, 200_000).ToArray();
+        using (EmailStorePstWriter writer = EmailStorePstWriter.Create(source)) {
+            EmailStoreFolderId folder = writer.AddFolder("Inbox");
+            EmailDocument damaged = EmailDocument.Create().Subject("Damaged");
+            damaged.AddAttachment(new EmailAttachment { FileName = "scan.bin", Content = payload, Length = payload.Length });
+            writer.AddItem(folder, damaged);
+            writer.AddItem(folder, EmailDocument.Create().Subject("Intact"));
+            writer.Complete();
+        }
+        byte[] stored = File.ReadAllBytes(source);
+        // MS-PST 2.2.2.8.3.2.1: type, level, count and total size of the block list, then the first block, which is now missing.
+        int blocks = stored.AsSpan().IndexOf(new byte[] { 1, 1, 25, 0, 0x40, 0x0D, 0x03, 0 });
+        Encoding.ASCII.GetBytes("missing!").CopyTo(stored, blocks + 8);
+        File.WriteAllBytes(source, stored);
+
+        EmailStorePstExportReport report = StoreConversion.ToPst(source, destination);
+
+        Assert.Equal((1, 1), (report.ItemsWritten, report.ItemsSkipped));
+        Assert.True(report.Verification!.IsSuccessful);
+        EmailDiagnostic skipped = Assert.Single(report.NativeDiagnostics,
+            diagnostic => diagnostic.Code == "EMAIL_STORE_PST_CONVERT_ITEM_SKIPPED");
+        using (EmailStore input = EmailStore.Open(source)) {
+            Assert.Equal(input.EnumerateItems().First().Id.Value, skipped.Location);
+        }
+        using (EmailStore written = EmailStore.Open(destination)) {
+            Assert.Equal("Intact", written.ReadItem(Assert.Single(written.EnumerateItems())).Document.Subject);
+        }
+        Assert.ThrowsAny<Exception>(() => StoreConversion.ToPst(source, Path.Combine(root, "stopped.pst"),
+            conversionOptions: new EmailStorePstExportOptions { ContinueOnError = false }));
+    });
+
+    [Fact]
+    public void Mime_details_of_an_attachment_survive_a_pst() => WithRoot(root => {
+        const string message = "Subject: Export\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
+            "--x\r\nContent-Type: text/plain\r\n\r\nText\r\n" +
+            "--x\r\nContent-Type: text/csv; charset=\"iso-8859-2\"; header=present; name=list.csv\r\n" +
+            "Content-ID: <f_1@mail.example.test>\r\nContent-Disposition: attachment; filename=list.csv\r\n\r\na;b\r\n--x--\r\n";
+
+        EmailAttachment attachment = Assert.Single(Convert(root, CreateStore(root, EmailStoreFormat.Mbox, "", "", message)).Attachments);
+
+        Assert.False(attachment.IsInline);
+        Assert.False(attachment.IsHidden);
+        Assert.Equal("f_1@mail.example.test", attachment.ContentId);
+        Assert.Equal(new[] { "charset=iso-8859-2", "header=present" },
+            attachment.ContentTypeParameters.Select(item => item.Key + "=" + item.Value).OrderBy(item => item, StringComparer.Ordinal));
+    });
+
+    private static EmailStorePstExportOptions Strict => new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+
+    [Fact]
+    public void Deeply_nested_attached_messages_convert_with_the_default_limits() => WithRoot(root => {
         const int depth = 15;
         string message = "Subject: Innermost\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nText\r\n";
         for (int level = 0; level < depth; level++) {
@@ -200,7 +254,7 @@ public sealed class PstMimeSourceFidelityTests {
     public void Verification_rejects_every_altered_source_value() => WithRoot(root => {
         string destination = Path.Combine(root, "converted.pst");
         string source = CreateStore(root, EmailStoreFormat.Mbox, "", "");
-        StoreConversion.ToPst(source, destination);
+        StoreConversion.ToPst(source, destination, conversionOptions: Strict);
         using EmailStore written = EmailStore.Open(destination);
         EmailDocument stored = written.ReadItem(Assert.Single(written.EnumerateItems())).Document;
 
@@ -230,7 +284,7 @@ public sealed class PstMimeSourceFidelityTests {
 
     private static EmailDocument Convert(string root, string source, out EmailStorePstExportReport report) {
         string destination = Path.Combine(root, "converted.pst");
-        report = StoreConversion.ToPst(source, destination);
+        report = StoreConversion.ToPst(source, destination, conversionOptions: Strict);
         Assert.True(report.Verification!.IsSuccessful);
         Assert.False(report.HasLoss);
         // Attachment bytes are copied on read, so the document outlives the session.

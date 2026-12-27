@@ -159,7 +159,7 @@ public sealed class EmailMsgRoundTripTests {
     }
 
     [Fact]
-    public void StringPropertyStreamsContainAdvertisedTerminators() {
+    public void StringPropertySizesCountATerminatorThatTheStreamsDoNotHold() {
         var source = EmailDocument.Create().Subject("Terminated subject");
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
@@ -180,10 +180,9 @@ public sealed class EmailMsgRoundTripTests {
             }
         }
 
-        Assert.Equal(unchecked((uint)subject.Length), advertisedLength);
-        Assert.True(subject.Length >= 2);
-        Assert.Equal(0, subject[subject.Length - 2]);
-        Assert.Equal(0, subject[subject.Length - 1]);
+        // MS-OXMSG 2.4.2.2, and what Outlook writes.
+        Assert.Equal("Terminated subject", Encoding.Unicode.GetString(subject));
+        Assert.Equal((uint)subject.Length + 2, advertisedLength);
     }
 
     [Fact]

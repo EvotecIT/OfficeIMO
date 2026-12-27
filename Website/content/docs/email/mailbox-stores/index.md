@@ -121,7 +121,7 @@ The reader supports file versions 43 and 52, the defaults of release 9 and of re
 
 ## Convert an OST, OLM, or mbox store to PST
 
-`SaveAsPst` writes a new PST and, by default, verifies it against the source after writing. A conversion that would lose content stops and leaves the destination unchanged; the examples set `LossPolicy` to `Report`, which skips what cannot be read and lists every loss in the report.
+`SaveAsPst` writes a new PST and, by default, verifies it against the source after writing. It skips what cannot be read or stored and lists every loss in the report. Set `LossPolicy` to `Fail` to stop at a loss instead and leave the destination unchanged.
 
 ### C#
 

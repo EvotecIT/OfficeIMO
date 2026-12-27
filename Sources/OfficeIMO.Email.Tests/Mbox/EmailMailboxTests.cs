@@ -408,7 +408,7 @@ public sealed class EmailMailboxTests {
     }
 
     [Fact]
-    public void AcceptsUtf8BomAndRecoversUnescapedBodyFromLinesAsEntries() {
+    public void AcceptsUtf8BomAndKeepsAnUnescapedSentenceInItsMessage() {
         byte[] source = new byte[] { 0xEF, 0xBB, 0xBF }.Concat(Encoding.ASCII.GetBytes(
             "From -\r\nSubject: First\r\n\r\nFrom Russia with love\r\n" +
             "From -\r\nSubject: Second\r\n\r\nbody\r\n")).ToArray();
@@ -417,14 +417,10 @@ public sealed class EmailMailboxTests {
         EmailMailboxReadResult aggregate = reader.Read(source);
         EmailMailboxEntryReadResult[] streamed = reader.ReadEntries(new MemoryStream(source)).ToArray();
 
-        Assert.Equal(3, aggregate.Mailbox.Messages.Count);
-        Assert.Equal(3, streamed.Length);
-        Assert.Equal("First", aggregate.Mailbox.Messages[0].Document.Subject);
-        Assert.Equal("Second", aggregate.Mailbox.Messages[2].Document.Subject);
-        Assert.Contains(aggregate.Diagnostics, diagnostic =>
-            diagnostic.Code == "EMAIL_MBOX_MESSAGE_HEADERS_MISSING");
-        Assert.DoesNotContain(streamed.SelectMany(entry => entry.Diagnostics), diagnostic =>
-            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
+        Assert.Equal(new[] { "First", "Second" }, aggregate.Mailbox.Messages.Select(entry => entry.Document.Subject));
+        Assert.Equal(new[] { "First", "Second" }, streamed.Select(entry => entry.Entry.Document.Subject));
+        Assert.StartsWith("From Russia with love", aggregate.Mailbox.Messages[0].Document.Body.Text, StringComparison.Ordinal);
+        Assert.StartsWith("From Russia with love", streamed[0].Entry.Document.Body.Text, StringComparison.Ordinal);
     }
 
     [Theory]

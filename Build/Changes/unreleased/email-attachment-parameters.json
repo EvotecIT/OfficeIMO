@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "`Content-Type` parameters of an attachment, such as `charset`, are kept in MSG and PST files. Converting an mbox file with such an attachment to PST no longer fails its verification."
+}

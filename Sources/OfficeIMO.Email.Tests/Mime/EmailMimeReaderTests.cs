@@ -478,27 +478,37 @@ public sealed class EmailMimeReaderTests {
         Assert.Empty(document.Attachments);
     }
 
-    [Fact]
-    public void RetainsAdditionalInlineTextPartsAfterSelectingThePrimaryBody() {
-        const string eml = "Subject: multiple inline bodies\r\n" +
+    [Theory]
+    [InlineData("text/plain", "First text", "text/plain", "Last text", "First text\r\nLast text", null)]
+    [InlineData("text/html", "<p>First</p>", "text/plain", "1 < 2", null, "<p>First</p>")]
+    public void ShowsTheTextBeforeAndAfterAPictureInOrderAndWritesTheSamePartsAgain(string firstType, string first, string lastType,
+        string last, string? expectedText, string? expectedHtmlStart) {
+        string eml = "Subject: Pictures between the lines\r\nMIME-Version: 1.0\r\n" +
             "Content-Type: multipart/mixed; boundary=x\r\n\r\n" +
-            "--x\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nprimary body\r\n" +
-            "--x\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nadditional text\r\n" +
-            "--x--\r\n";
+            "--x\r\nContent-Type: " + firstType + "; charset=utf-8\r\n\r\n" + first + "\r\n" +
+            "--x\r\nContent-Type: image/png; name=dot.png\r\nContent-Disposition: inline; filename=dot.png\r\n" +
+            "Content-Transfer-Encoding: base64\r\n\r\nAAECAw==\r\n" +
+            "--x\r\nContent-Type: " + lastType + "; charset=utf-8\r\n\r\n" + last + "\r\n--x--\r\n";
 
         EmailDocument document = new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes(eml)).Document;
+        using var streamed = new EmailDocumentReader().ReadDocument(new MemoryStream(Encoding.ASCII.GetBytes(eml)),
+            EmailReadContentStorage.TemporaryFiles, "message.eml");
+        byte[] written = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = false }).ToBytes(document);
+        EmailDocument reopened = new EmailDocumentReader().ReadDocument(written).Document;
 
-        Assert.Equal("primary body", document.Body.Text!.Trim());
-        EmailAttachment additional = Assert.Single(document.Attachments);
-        Assert.True(additional.IsInline);
-        Assert.Equal("text/plain", additional.ContentType);
-        Assert.Equal("additional text", Encoding.UTF8.GetString(Assert.IsType<byte[]>(additional.Content)).Trim());
-
-        EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(
-            new EmailDocumentWriter().ToBytes(document)).Document;
-        Assert.Equal("primary body", roundTrip.Body.Text!.Trim());
-        Assert.Equal("additional text", Encoding.UTF8.GetString(
-            Assert.IsType<byte[]>(Assert.Single(roundTrip.Attachments).Content)).Trim());
+        foreach (EmailDocument read in new[] { document, streamed.Document, reopened }) {
+            Assert.Equal("dot.png", Assert.Single(read.Attachments).FileName);
+            if (expectedText != null) Assert.Equal(expectedText, read.Body.Text);
+            if (expectedHtmlStart != null) {
+                Assert.StartsWith(expectedHtmlStart, read.Body.Html, StringComparison.Ordinal);
+                Assert.Contains("1 &lt; 2", read.Body.Html, StringComparison.Ordinal);
+            }
+        }
+        // Other programs find the same parts in the same order.
+        string output = Encoding.ASCII.GetString(written);
+        int image = output.IndexOf("Content-Type: image/png", StringComparison.Ordinal);
+        Assert.InRange(output.IndexOf(first, StringComparison.Ordinal), 0, image);
+        Assert.True(output.IndexOf(last, StringComparison.Ordinal) > image);
     }
 
     [Fact]

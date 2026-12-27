@@ -151,7 +151,7 @@ internal sealed class EmailMailboxReader {
             bool insideBody = current != null && lineStart < current.BodyEnd;
             bool fromLine = MboxFraming.IsFromLine(data, lineStart, lineEnd);
             if (fromLine && (current == null || MboxFraming.StartsNextMessage(data, lineStart, lineEnd, options.MboxVariant,
-                    insideBody, current.BodyEnd >= 0 && !insideBody))) {
+                    insideBody, current.BodyEnd >= 0 && !insideBody, MboxFraming.IsHeaderField(data, nextLine, data.Length)))) {
                 if (insideBody) current!.BodyEnd = -1;
                 string raw = Encoding.ASCII.GetString(data, lineStart, lineEnd - lineStart);
                 ParseEnvelope(raw, out string? sender, out DateTimeOffset? date);

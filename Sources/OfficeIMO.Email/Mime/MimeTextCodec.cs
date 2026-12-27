@@ -105,7 +105,8 @@ internal static class MimeTextCodec {
                 case "iso-8859-1":
                 case "latin1":
                 case "latin-1":
-                    return DecodeLatin1(bytes);
+                // Mailers use this name for text in the Windows code page. The bytes that differ are control characters
+                // in ISO 8859-1, so the WHATWG encoding standard reads both names the same way.
                 case "windows-1252":
                 case "cp1252":
                     return DecodeWindows1252(bytes);
@@ -267,6 +268,10 @@ internal static class MimeTextCodec {
 
     internal static bool TryDecodeTextStrict(byte[] bytes, string? charset, out string value) {
         value = string.Empty;
+        if (charset != null && NormalizeCharset(charset) is "iso-8859-1" or "latin1" or "latin-1") {
+            value = DecodeWindows1252(bytes);
+            return true;
+        }
         try {
             value = ResolveStrictEncoding(charset).GetString(bytes);
             return true;
@@ -649,7 +654,7 @@ internal static class MimeTextCodec {
         return false;
     }
 
-    private static string DecodeLatin1(byte[] bytes) => DecodeLatin1(bytes, bytes.Length);
+    internal static string DecodeLatin1(byte[] bytes) => DecodeLatin1(bytes, bytes.Length);
 
     private static string DecodeLatin1(byte[] bytes, int count) {
         char[] characters = new char[count];

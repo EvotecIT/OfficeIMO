@@ -1,6 +1,13 @@
 namespace OfficeIMO.Email;
 
 internal static class ContentLineDocumentIO {
+    /// <summary>Loads a document and reports what the reader found in its source.</summary>
+    internal static T Load<T>(string format, ContentLineLoadOptions? options, Func<List<EmailDiagnostic>, T> read) {
+        var diagnostics = new List<EmailDiagnostic>();
+        return OfficeIMO.Core.Internal.OfficeReportDelivery.LoadValue(format, options?.OnReport, () => read(diagnostics),
+            _ => EmailConversionReport.Project(diagnostics));
+    }
+
     internal static byte[] Read(string filePath, ContentLineLoadOptions options,
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(filePath);

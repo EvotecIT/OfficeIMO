@@ -20,6 +20,7 @@ public sealed partial class EmailDocument {
             ReceivedRepresenting = CopyAddress(ReceivedRepresenting),
             MessageId = MessageId,
             Date = Date,
+            ComposedAt = ComposedAt,
             ReceivedDate = ReceivedDate,
             MimeRegenerationLosses = MimeRegenerationLosses == null ? null : new List<MimeRegenerationLoss>(MimeRegenerationLosses),
             MimeHasRelatedScope = MimeHasRelatedScope,

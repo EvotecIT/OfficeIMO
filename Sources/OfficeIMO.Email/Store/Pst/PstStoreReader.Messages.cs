@@ -67,6 +67,7 @@ internal sealed partial class PstStoreReader {
         if (options.Parts != EmailStoreItemReadParts.None) {
             ProjectItem(document, properties, location,
                 ResolveMaximumDecodedBytes(options, decodedObjectBudget));
+            EmailAttachmentPlacement.Apply(document);
             if (options.Includes(EmailStoreItemReadParts.Bodies) && document.Body.Text == null) {
                 // Outlook stores some items with only HTML or compressed RTF, but exposes a plain body.
                 // The rich bodies are charged to the decoded budget with the generated text, so the text gets what they leave.

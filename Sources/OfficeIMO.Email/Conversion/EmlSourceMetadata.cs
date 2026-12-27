@@ -248,7 +248,8 @@ internal static class EmlSourceMetadata {
     private static bool IsAttachmentPropertyKept(MapiProperty property) {
         if (IsEmpty(property)) return true;
         if (property.Name is MapiNamedProperty name) {
-            return name.PropertySet == AttachmentSet && name.Name == "AttachmentWasSavedToCloud" && IsUnset(property.Value);
+            return EmailAttachmentPlacement.ContentTypeField.Name!.Equals(name) ||
+                EmailAttachmentPlacement.ContentDispositionField.Name!.Equals(name) || name.PropertySet == AttachmentSet && name.Name == "AttachmentWasSavedToCloud" && IsUnset(property.Value);
         }
         ushort id = property.PropertyId;
         return AttachmentContent.Contains(id) && (property.Value != null || property.PropertyType == MapiPropertyType.Object) ||
