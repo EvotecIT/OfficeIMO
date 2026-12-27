@@ -4,7 +4,9 @@ function checkAbort(signal) {
     if (signal?.aborted)
         throw signal.reason;
 }
-/** Race a pending producer or sink operation without leaving abort listeners behind. */
+/** Race a pending producer or sink operation without leaving abort listeners behind.
+ * Finish or cancel a stream reader afterwards, but do not call its releaseLock(): a garbage collection that starts
+ * inside that call freezes the page in Safari for good (https://bugs.webkit.org/show_bug.cgi?id=330031). */
 function withAbort(promise, signal) {
     if (!signal)
         return Promise.resolve(promise);
@@ -284,7 +286,6 @@ async function* streamBytes(stream, signal) {
     finally {
         if (!done)
             void reader.cancel(signal?.reason).catch(() => { });
-        reader.releaseLock();
     }
 }
 function* textBytes(source) {
@@ -930,7 +931,6 @@ async function* inflate(source, start, length, signal) {
     finally {
         if (!drained)
             void reader.cancel(signal?.reason).catch(() => { });
-        reader.releaseLock();
     }
 }
 /** Index a classic ZIP package and read requested entries without walking unused payloads. */
