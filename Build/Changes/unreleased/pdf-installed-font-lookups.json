@@ -1,9 +1,0 @@
-{
-  "kind": "performance",
-  "pr": 4957,
-  "packages": [
-    "OfficeIMO.Core",
-    "OfficeIMO.Pdf"
-  ],
-  "description": "Documents with emoji, symbols or other characters that need extra installed fonts convert to PDF several times faster when one process converts many of them, because these fonts are no longer read from disk for every document."
-}

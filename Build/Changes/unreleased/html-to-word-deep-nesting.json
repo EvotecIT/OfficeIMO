@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4941,
-  "packages": [
-    "OfficeIMO.Word.Html"
-  ],
-  "description": "HTML converts to Word at every nesting depth that `MaxHtmlDepth` allows, also on threads with a small stack."
-}

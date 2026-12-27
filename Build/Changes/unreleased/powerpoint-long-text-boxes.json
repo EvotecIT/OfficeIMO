@@ -1,8 +1,0 @@
-{
-  "kind": "performance",
-  "pr": 4955,
-  "packages": [
-    "OfficeIMO.PowerPoint"
-  ],
-  "description": "Checking and drawing slides whose text boxes hold thousands of characters, lines or list items takes about a second instead of many. Markdown to PowerPoint benefits most."
-}
