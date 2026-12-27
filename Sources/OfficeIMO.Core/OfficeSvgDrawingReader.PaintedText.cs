@@ -80,6 +80,9 @@ public static partial class OfficeSvgDrawingReader {
             commands);
         ApplyPaint(outline, run.Style);
         var positioned = new OfficeDrawingShape(outline, minimumX, minimumY);
+        OfficeTransform textTransform = Math.Abs(run.RotationDegrees) <= 0.0000001D
+            ? run.Transform
+            : OfficeTransform.RotateDegrees(run.RotationDegrees, run.RotationCenterX, run.RotationCenterY).Then(run.Transform);
         ApplyDeferredPaint(
             positioned.Shape,
             run.Style,
@@ -89,15 +92,14 @@ public static partial class OfficeSvgDrawingReader {
             drawing.Height,
             viewX,
             viewY,
+            textTransform,
             ref unsupported);
 
-        OfficeTransform textTransform = Math.Abs(run.RotationDegrees) <= 0.0000001D
-            ? run.Transform
-            : OfficeTransform.RotateDegrees(run.RotationDegrees, run.RotationCenterX, run.RotationCenterY).Then(run.Transform);
         ApplyTransform(positioned, textTransform);
         var featureBudget = references.CaptureSurfaceBudget();
         bool hasPattern = TryAddSvgPatternFill(
             run.Style.FillPattern,
+            run.Style.FillPatternAnchor,
             positioned,
             drawing,
             run.Style,
@@ -119,6 +121,7 @@ public static partial class OfficeSvgDrawingReader {
         featureBudget = references.CaptureSurfaceBudget();
         bool hasStrokePattern = TryAddSvgPatternStroke(
             run.Style.StrokePattern,
+            run.Style.StrokePatternAnchor,
             positioned,
             drawing,
             run.Style,

@@ -44,6 +44,13 @@ public static partial class OfficeSvgDrawingReader {
         layer.Fonts.AddRange(drawing.Fonts);
         var layerBudget = references.CaptureSurfaceBudget();
         bool rendered = false;
+        SvgPaintContext shown = style;
+        if (references.UsesContextPaint) {
+            SetContextPaint(ref shown, style, new SvgPaintAnchor {
+                Box = new SvgInteractiveBounds(shape.X, shape.Y, shape.X + shape.Shape.Width, shape.Y + shape.Shape.Height),
+                ViewX = viewX, ViewY = viewY, ViewWidth = drawing.Width, ViewHeight = drawing.Height, Transform = elementTransform
+            }, paintServers);
+        }
         foreach (SvgMarkerPlacement placement in placements) {
             string? reference = placement.Kind switch {
                 SvgMarkerPlacementKind.Start => style.MarkerStart,
@@ -52,7 +59,7 @@ public static partial class OfficeSvgDrawingReader {
             };
             if (reference == null) continue;
             var placementBudget = references.CaptureSurfaceBudget();
-            if (!TryRenderSvgMarker(reference, placement, elementTransform, layer, style, paintServers, references,
+            if (!TryRenderSvgMarker(reference, placement, elementTransform, layer, shown, paintServers, references,
                     maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
                     ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported)) {
                 references.RestoreSurfaceBudget(placementBudget);
@@ -144,9 +151,20 @@ public static partial class OfficeSvgDrawingReader {
             scene.Fonts.AddRange(layer.Fonts);
             // Marker content inherits from the marker's own ancestors, not from the shape that shows it.
             SvgPaintContext markerStyle = ResolveDefinitionPaintContext(marker, paintServers, ref unsupported);
-            markerStyle.ContextFill = inheritedStyle.Fill;
-            markerStyle.ContextStroke = inheritedStyle.Stroke;
+            OfficeTransform viewportTransform = ResolveViewportTransform(viewBox[2], viewBox[3], markerWidth, markerHeight, alignment, slice);
+            OfficePoint refPoint = viewportTransform.TransformPoint(new OfficePoint(refX - viewBox[0], refY - viewBox[1]));
+            OfficeTransform placementTransform = viewportTransform
+                .Then(OfficeTransform.Translate(-refPoint.X, -refPoint.Y))
+                .Then(OfficeTransform.RotateDegrees(angle))
+                .Then(OfficeTransform.Translate(placement.Point.X, placement.Point.Y))
+                .Then(elementTransform);
+            markerStyle.ContextFill = inheritedStyle.ContextFill;
+            markerStyle.ContextStroke = inheritedStyle.ContextStroke;
+            markerStyle.EnterDrawing(placementTransform);
             markerStyle.Displayed = true;
+            markerStyle.DashPercentageReference = NormalizedSvgDiagonal(viewBox[2], viewBox[3]);
+            double markerOpacity = markerStyle.Opacity;
+            if (markerOpacity <= 0D) return false;
             markerStyle.Opacity = inheritedStyle.Opacity;
             markerStyle.MarkerStart = null;
             markerStyle.MarkerMid = null;
@@ -161,38 +179,38 @@ public static partial class OfficeSvgDrawingReader {
                 return false;
             }
 
-            OfficeTransform viewportTransform = ResolveViewportTransform(viewBox[2], viewBox[3], markerWidth, markerHeight, alignment, slice);
-            OfficePoint refPoint = viewportTransform.TransformPoint(new OfficePoint(refX - viewBox[0], refY - viewBox[1]));
-            OfficeTransform placementTransform = viewportTransform
-                .Then(OfficeTransform.Translate(-refPoint.X, -refPoint.Y))
-                .Then(OfficeTransform.RotateDegrees(angle))
-                .Then(OfficeTransform.Translate(placement.Point.X, placement.Point.Y))
-                .Then(elementTransform);
             if (viewportTransform.TryInvert(out OfficeTransform inverseViewport)) {
                 // The marker viewport clips its content. It can be larger than the viewBox, or smaller with "slice".
                 var clip = inverseViewport.TransformRectangleBounds(0D, 0D, markerWidth, markerHeight);
-                if (IsSvgOverflowVisible(marker)) {
+                bool visible = IsSvgOverflowVisible(marker), overflows = HasOverflowingLocalGeometry(scene);
+                bool smaller = clip.Left > 0.000001D || clip.Top > 0.000001D || clip.Right < viewBox[2] - 0.000001D || clip.Bottom < viewBox[3] - 0.000001D;
+                if (visible) {
                     clip = (Math.Min(clip.Left, -viewBox[2] * 4D), Math.Min(clip.Top, -viewBox[3] * 4D),
                         Math.Max(clip.Right, viewBox[2] * 5D), Math.Max(clip.Bottom, viewBox[3] * 5D));
-                } else if (clip.Left > 0.000001D || clip.Top > 0.000001D || clip.Right < viewBox[2] - 0.000001D || clip.Bottom < viewBox[3] - 0.000001D) {
-                    double left = Math.Max(0D, clip.Left), top = Math.Max(0D, clip.Top);
-                    var clipped = new OfficeDrawing(viewBox[2], viewBox[3]);
-                    clipped.AddClippedDrawing(scene, left, top, OfficeClipPath.Rectangle(Math.Min(viewBox[2], clip.Right) - left, Math.Min(viewBox[3], clip.Bottom) - top), -left, -top);
-                    scene = clipped;
                 }
-                if (HasOverflowingLocalGeometry(scene)) {
+                double offsetX = 0D, offsetY = 0D;
+                if (overflows) {
                     double before = scene.MeasureRetainedViewportSurfacePixels();
-                    if (scene.TryExpandViewportCanvas(clip.Left, clip.Top, clip.Right, clip.Bottom, maximumViewportDimension, maximumViewportPixels,
-                            out OfficeDrawing expanded, out double offsetX, out double offsetY)
+                    if (scene.TryExpandViewportCanvas(Math.Min(0D, clip.Left), Math.Min(0D, clip.Top), Math.Max(viewBox[2], clip.Right), Math.Max(viewBox[3], clip.Bottom),
+                            maximumViewportDimension, maximumViewportPixels, out OfficeDrawing expanded, out double expandedX, out double expandedY)
                         && references.TryChargeIntermediateSurfaceExpansion(expanded.MeasureRetainedViewportSurfacePixels() - before)) {
                         scene = expanded;
+                        (offsetX, offsetY) = (expandedX, expandedY);
                         placementTransform = OfficeTransform.Translate(offsetX, offsetY).Then(placementTransform);
                     } else {
                         unsupported++;
                     }
                 }
+                if (!visible && (overflows || smaller)) {
+                    double left = Math.Max(0D, clip.Left - offsetX), top = Math.Max(0D, clip.Top - offsetY);
+                    double right = Math.Min(scene.Width, clip.Right - offsetX), bottom = Math.Min(scene.Height, clip.Bottom - offsetY);
+                    if (right <= left || bottom <= top) return false;
+                    var clipped = new OfficeDrawing(scene.Width, scene.Height);
+                    clipped.AddClippedDrawing(scene, left, top, OfficeClipPath.Rectangle(right - left, bottom - top), -left, -top);
+                    scene = clipped;
+                }
             }
-            layer.AddEffectDrawing(scene, placementTransform);
+            layer.AddEffectDrawing(scene, placementTransform, OfficeBlendMode.Normal, null, markerOpacity);
             return true;
         } finally {
             references.Exit(id);

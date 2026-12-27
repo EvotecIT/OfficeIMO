@@ -14,9 +14,9 @@ public static partial class OfficeSvgDrawingReader {
 
     private static bool ApplySvgStylesheets(XElement root, OfficeFontFaceCollection fonts, ref int unsupported,
         System.Threading.CancellationToken cancellationToken = default, bool requireCompleteCss = false,
-        double mediaWidth = double.NaN, double mediaHeight = double.NaN) {
+        double mediaWidth = double.NaN, double mediaHeight = double.NaN, SvgFontBudget? fontBudget = null, bool contained = false) {
         var rules = new List<SvgCssRule>();
-        var fontImports = new SvgEmbeddedFontImports(fonts, cancellationToken);
+        var fontImports = new SvgEmbeddedFontImports(fonts, cancellationToken, fontBudget, contained);
         var media = new SvgCssMedia(mediaWidth, mediaHeight);
         int declarations = 0;
         bool complete = true;
@@ -410,7 +410,7 @@ public static partial class OfficeSvgDrawingReader {
                 continue;
             }
             // A transform with a missing or wrong unit is dropped, so an earlier one stays.
-            if (name.Equals("transform", StringComparison.OrdinalIgnoreCase) && !OfficeSvgTransformParser.TryParse(value, css: true, out _, out bool invalidUnit) && invalidUnit) continue;
+            if (name.Equals("transform", StringComparison.OrdinalIgnoreCase) && !OfficeSvgTransformParser.TryParse(value, css: true, out _, out bool ignored) && ignored) continue;
             result.Add(new SvgCssDeclaration(name, value, important));
             declarationCount++;
         }
@@ -453,9 +453,9 @@ public static partial class OfficeSvgDrawingReader {
                 break;
             case "transform":
                 if (!value.Equals("none", StringComparison.OrdinalIgnoreCase) &&
-                    !OfficeSvgTransformParser.TryParse(value, css: true, out _, out bool invalidUnit)) {
+                    !OfficeSvgTransformParser.TryParse(value, css: true, out _, out bool ignored)) {
                     // Browsers ignore a transform with a missing or wrong unit.
-                    if (invalidUnit) return false;
+                    if (ignored) return false;
                     unsupported++;
                 }
                 break;
@@ -640,7 +640,7 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     private static bool IsInheritedSvgCssPropertyName(string propertyName) => propertyName.ToLowerInvariant() switch {
-        "color" or "color-interpolation" or "fill" or "fill-opacity" or "fill-rule" or "font-family" or "font-size" or
+        "color" or "color-interpolation" or "color-interpolation-filters" or "fill" or "fill-opacity" or "fill-rule" or "font-family" or "font-size" or
         "font-style" or "font-stretch" or "font-weight" or "font-variation-settings" or "font-feature-settings" or "font-language-override" or
         "font-palette" or "line-height" or "letter-spacing" or "word-spacing" or "marker-end" or "marker-mid" or "marker-start" or "image-rendering" or "shape-rendering" or
         "stroke" or "stroke-dasharray" or "stroke-dashoffset" or "stroke-linecap" or "stroke-linejoin" or

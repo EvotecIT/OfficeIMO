@@ -396,9 +396,10 @@ public static partial class OfficeSvgDrawingReader {
         string normalized = TrimSvgCssWhitespace(value!);
         if (!normalized.StartsWith("url(", StringComparison.OrdinalIgnoreCase)) {
             if (normalized.Equals("none", StringComparison.OrdinalIgnoreCase) ||
-                normalized.Equals("currentColor", StringComparison.OrdinalIgnoreCase) ||
-                normalized.Equals("context-fill", StringComparison.OrdinalIgnoreCase) ||
-                normalized.Equals("context-stroke", StringComparison.OrdinalIgnoreCase)) return false;
+                normalized.Equals("currentColor", StringComparison.OrdinalIgnoreCase)) return false;
+            // The paint of another element can be a gradient or a pattern.
+            if (normalized.Equals("context-fill", StringComparison.OrdinalIgnoreCase) ||
+                normalized.Equals("context-stroke", StringComparison.OrdinalIgnoreCase)) return requireCompleteNativeProjection;
             return !OfficeColor.TryParse(normalized, OfficeColorSyntax.Css, out _);
         }
         int close = FindSvgCssBlockEnd(normalized, 4, '(', ')');

@@ -8,15 +8,16 @@ public static partial class OfficeSvgDrawingReader {
         private readonly ISet<string> _ambiguousIds;
 
         private SvgDefinitionRegistry(
-            XNamespace nativeNamespace,
+            XElement root,
             IReadOnlyDictionary<string, XElement> definitions,
             ISet<string> ambiguousIds) {
-            NativeNamespace = nativeNamespace;
+            Root = root;
             _definitions = definitions;
             _ambiguousIds = ambiguousIds;
         }
 
-        internal XNamespace NativeNamespace { get; }
+        internal XElement Root { get; }
+        internal XNamespace NativeNamespace => Root.Name.Namespace;
 
         internal static SvgDefinitionRegistry Create(XElement root, bool useProjectedIds = false, bool useFirstDuplicate = false) {
             var definitions = new Dictionary<string, XElement>(StringComparer.Ordinal);
@@ -34,7 +35,7 @@ public static partial class OfficeSvgDrawingReader {
                 }
                 definitions.Add(id!, element);
             }
-            return new SvgDefinitionRegistry(root.Name.Namespace, definitions, ambiguousIds);
+            return new SvgDefinitionRegistry(root, definitions, ambiguousIds);
         }
 
         internal bool IsAmbiguous(string id) => _ambiguousIds.Contains(id);
