@@ -72,13 +72,13 @@ internal static partial class OfficeMetafileSvgConverter {
         /// <summary>Combines this bitmap with the next one in the same place.</summary>
         internal bool TryCombine(SvgCanvas canvas, uint operation, OfficeRasterImage image, ImageFrame frame) {
             if (_clipIds != canvas.State.ClipIds || !_frame.Matches(frame, Math.Max(canvas.Hairline, 0.01D))) return false;
-            // XOR image, AND mask, XOR image leaves the image where the mask is black.
+            // XOR image, AND mask and XOR of the same image leaves the image where the mask is black and the page elsewhere.
             if (_operation == SourceInvert && _mask == null && operation == SourceAnd) {
                 canvas.Pending = new PendingBitmap(canvas, SourceInvert, _image, _frame, image);
                 return true;
             }
             OfficeRasterImage? combined = null;
-            if (_mask != null && operation == SourceInvert) combined = ApplyMask(canvas, image, _mask, opaqueWhite: false);
+            if (_mask != null && operation == SourceInvert && SamePixels(_image, image)) combined = ApplyMask(canvas, image, _mask, opaqueWhite: false);
             else if (_operation == SourceAnd && operation is SourcePaint or SourceInvert) combined = ApplyMask(canvas, image, _image, opaqueWhite: false);
             else if (_operation == SourcePaint && operation == SourceAnd) combined = ApplyMask(canvas, image, _image, opaqueWhite: true);
             if (combined == null) return false;
@@ -86,6 +86,9 @@ internal static partial class OfficeMetafileSvgConverter {
             Draw(canvas, combined);
             return true;
         }
+
+        private static bool SamePixels(OfficeRasterImage first, OfficeRasterImage second) =>
+            first.Width == second.Width && first.Height == second.Height && first.PixelBuffer.SequenceEqual(second.PixelBuffer);
 
         /// <summary>Draws the bitmap when no counterpart follows.</summary>
         internal void DrawAlone(SvgCanvas canvas) {

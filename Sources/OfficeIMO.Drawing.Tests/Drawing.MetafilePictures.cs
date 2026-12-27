@@ -243,6 +243,40 @@ public partial class DrawingTests {
         Assert.Equal(text, XDocument.Load(new MemoryStream(svg)).Descendants().Single(element => element.Name.LocalName == "text").Value);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void InvertedBitmapsAroundAMaskAreOnePictureOnlyWhenTheyAreTheSame(bool same) {
+        // SRCINVERT, SRCAND with a black and a white pixel, SRCINVERT again.
+        byte[] red = { 0, 0, 255, 0, 0, 255, 0, 0 }, blue = { 255, 0, 0, 255, 0, 0, 0, 0 }, mask = { 0, 0, 0, 255, 255, 255, 0, 0 };
+        var records = new List<byte[]> { Bitmap(red, 0x00660046), Bitmap(mask, 0x008800C6), Bitmap(same ? red : blue, 0x00660046), EmfRecord(43, 0, 0, 5, 5) };
+
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg, out string? omitted, CancellationToken.None));
+
+        Assert.Equal(same ? null : "SRCINVERT bitmap", omitted);
+        Assert.Equal(same, XDocument.Load(new MemoryStream(svg)).Descendants(SvgNamespace + "image").Count() == 1);
+
+        static byte[] Bitmap(byte[] pixels, int operation) {
+            byte[] record = StretchDibRecord(10, 10, 80, 80, pixels);
+            WriteInt32LittleEndian(record, 68, operation);
+            return record;
+        }
+    }
+
+    [Fact]
+    public void LinesOfTransparentTextAreAsTransparentAsTheText() {
+        // DrawString in half transparent red with an underlined and struck out font.
+        byte[] font = Ints(unchecked((int)0xDBC01002), Single(20), 2, 12, 0, 5).Concat(Encoding.Unicode.GetBytes("Arial\0")).ToArray();
+        byte[] value = Ints(unchecked((int)0x80FF0000), 9, 4, Single(0), Single(0), Single(100), Single(50)).Concat(Encoding.Unicode.GetBytes("Text")).ToArray();
+        byte[] plus = PlusRecord(0x4008, 0x0600, font).Concat(PlusRecord(0x401C, 0x8000, value)).ToArray();
+
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { PlusComment(plus) }), out byte[] svg));
+
+        List<string?> opacities = XDocument.Load(new MemoryStream(svg)).Root!.Elements().Select(element => (string?)element.Attribute("fill-opacity")).ToList();
+        Assert.Equal(3, opacities.Count);
+        Assert.Equal("0.502", Assert.Single(opacities.Distinct()));
+    }
+
     [Fact]
     public void MetafilesNestedThroughBitmapObjectsShareOneDepthLimit() {
         byte[] picture = BuildEmf(100, 100, new List<byte[]> { EmfRecord(43, 10, 10, 90, 90) });

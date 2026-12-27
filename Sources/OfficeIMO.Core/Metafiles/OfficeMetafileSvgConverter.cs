@@ -852,7 +852,7 @@ internal static partial class OfficeMetafileSvgConverter {
         double centerX = left + width / 2D, centerY = baseline - size / 2D;
         if (!canvas.Muted) canvas.PlaceShape((centerX, centerY, centerX, centerY));
         // An opaque background mode paints the character cells in the background colour before the glyphs.
-        if (state.BackgroundMode == 2) AddBar(baseline - size * 0.905D, size * 1.117D, state.BackgroundColor);
+        if (state.BackgroundMode == 2) AddBar(baseline - size * 0.905D, size * 1.117D, state.BackgroundColor, 1D);
 
         bool staggered = verticalAdvances != null && verticalAdvances.Count == text.Length && verticalAdvances.Any(advance => advance != 0);
         double highest = 0, lowest = 0, rise = 0;
@@ -906,13 +906,13 @@ internal static partial class OfficeMetafileSvgConverter {
 
         // Decorations are drawn as filled bars: the SVG drawing reader does not paint text-decoration.
         double thickness = Math.Max(size * 0.05D, 0.5D);
-        if (font.Underline) AddBar(baseline + size * 0.1D, thickness, state.TextColor);
-        if (font.StrikeOut) AddBar(baseline - size * 0.28D, thickness, state.TextColor);
+        if (font.Underline) AddBar(baseline + size * 0.1D, thickness, state.TextColor, state.TextOpacity);
+        if (font.StrikeOut) AddBar(baseline - size * 0.28D, thickness, state.TextColor, state.TextOpacity);
 
         if (updatePosition) state.Position = (x + logicalAdvance, y + (staggered ? Sum(verticalAdvances!) : 0));
 
-        void AddBar(double top, double height, int color) => canvas.AddElement("<rect x=\"" + Number(left) + "\" y=\"" + Number(top) +
-            "\" width=\"" + Number(width) + "\" height=\"" + Number(height) + "\"" + rotation + " fill=\"" + Color(canvas.Paint(color)) + "\"/>");
+        void AddBar(double top, double height, int color, double opacity) => canvas.AddElement("<rect x=\"" + Number(left) + "\" y=\"" + Number(top) +
+            "\" width=\"" + Number(width) + "\" height=\"" + Number(height) + "\"" + rotation + " fill=\"" + Color(canvas.Paint(color)) + "\"" + OpacityAttribute("fill-opacity", opacity) + "/>");
     }
 
     private static double Sum(IReadOnlyList<double> values) {

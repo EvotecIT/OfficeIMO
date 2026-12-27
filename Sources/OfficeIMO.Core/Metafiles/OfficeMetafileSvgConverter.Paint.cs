@@ -176,7 +176,7 @@ internal static partial class OfficeMetafileSvgConverter {
 
     private static bool SameBrush(MetafileBrush first, MetafileBrush second) =>
         first.IsNull == second.IsNull && first.Color == second.Color && first.Hatch == second.Hatch &&
-        (first.Pattern == null ? second.Pattern == null : second.Pattern != null && first.Pattern.Pixels.SequenceEqual(second.Pattern.Pixels));
+        (first.Pattern == null ? second.Pattern == null : second.Pattern != null && first.Pattern.Width == second.Pattern.Width && first.Pattern.Pixels.SequenceEqual(second.Pattern.Pixels));
 
     /// <summary>Fixes the text and background colours a monochrome pattern takes at this point.</summary>
     private static MetafileBrush ResolveBrush(SvgCanvas canvas, MetafileBrush brush) {
