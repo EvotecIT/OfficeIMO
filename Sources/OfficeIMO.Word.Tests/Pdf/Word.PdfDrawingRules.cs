@@ -131,6 +131,26 @@ public partial class Word {
         Assert.InRange(FindColor(RenderDrawingRulePage(document), IsRed).Top / 4D, top - .5D, top + .5D);
     }
 
+    // The strike of deleted text runs near the bottom of a picture, so Word adds a bar through the middle of a deleted one.
+    // An older VML picture has only the strike, and through its middle.
+    [Theory]
+    [InlineData(true, false, 5, 8, true)]
+    [InlineData(false, false, 0, 0, true)]
+    [InlineData(true, true, 1, 4, false)]
+    public void SaveAsPdf_CrossesOutADeletedPicture(bool deleted, bool vml, int minimum, int maximum, bool struckLikeText) {
+        using WordDocument document = LoadPictureRuleDocument(drawing => {
+            string picture = vml ? DrawingRuleVmlPicture(drawing) : drawing;
+            return "<w:p>" + (deleted ? "<w:del w:id=\"5\" w:author=\"Reviewer\" w:date=\"2026-12-03T21:09:00Z\"><w:r>" + picture + "</w:r></w:del>"
+                : "<w:r><w:rPr><w:strike/></w:rPr>" + picture + "</w:r>") + "</w:p>";
+        });
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        (int left, int top, int right, int bottom) = FindColor(page, IsRed);
+        int middle = Enumerable.Range(-8, 17).Count(offset => !IsRed(page.GetPixel((left + right) / 2, (top + bottom) / 2 + offset)));
+
+        Assert.InRange(middle, minimum, maximum);
+        Assert.Equal(struckLikeText, Enumerable.Range(1, 32).Any(offset => !IsRed(page.GetPixel((left + right) / 2, bottom - offset))));
+    }
+
     private static string DrawingRuleVmlPicture(string drawing, string attributes = "") =>
         "<w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\">" +
         "<v:shape id=\"picture\" type=\"#_x0000_t75\" style=\"width:60pt;height:40pt\" " + attributes + "><v:imagedata r:id=\"" +

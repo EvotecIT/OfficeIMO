@@ -40,6 +40,9 @@ internal static partial class PdfWriter {
         return (topRow, bottomRow);
     }
 
+    /// <summary>The bar through the middle of a crossed-out picture, in points, whatever the size of its run.</summary>
+    private const double CrossedOutPictureBar = 1.5D;
+
     /// <summary>
     /// Measures a rule from the baseline to its centre. Text painted on a device grid takes the position and thickness the
     /// font asks for, where the position is the rule's upper edge; other text uses fixed proportions of the font size.
@@ -55,9 +58,6 @@ internal static partial class PdfWriter {
         }
         return (fallbackOffset, fallbackThickness);
     }
-
-    private static OfficeIMO.OfficeTextDecorationStyle RunStrikethroughStyle(OfficeIMO.OfficeTextDecorationStyle style) =>
-        style == OfficeIMO.OfficeTextDecorationStyle.None ? OfficeIMO.OfficeTextDecorationStyle.Single : style;
 
     /// <summary>
     /// Measures the two lines of a double rule from the baseline to their centres, on the device grid the text is painted on.
@@ -109,6 +109,9 @@ internal static partial class PdfWriter {
         AddTextRule(ref rules, new TextRule(x1, x2, baseline + offset, thickness, color, style));
     }
 
+    private static OfficeIMO.OfficeTextDecorationStyle RunStrikethroughStyle(OfficeIMO.OfficeTextDecorationStyle style) =>
+        style == OfficeIMO.OfficeTextDecorationStyle.None ? OfficeIMO.OfficeTextDecorationStyle.Single : style;
+
     private static void AddSegmentTextRules(ref List<TextRule>? rules, RichSeg segment, PdfTextShowCommand? command, PdfCreateOptions options,
         double x, double width, double baseline, double fontSize, global::OfficeIMO.OfficeColor defaultColor) {
         if (!segment.Underline && !segment.Strike) return;
@@ -117,10 +120,10 @@ internal static partial class PdfWriter {
             if (segment.UnderlineStyle == OfficeIMO.OfficeTextDecorationStyle.Words) {
                 // A gap without text has no words to rule.
                 if (command != null) {
+                    (double offset, double thickness) = MeasureTextRule(segment.Font, segment.NamedFont, fontSize, underline: true, options, fontSize * -0.15D, 0.5D);
                     List<TextRule> words = rules ??= new List<TextRule>();
                     VisitRichWordDecorationAdvances(segment, command, options, (start, end) =>
                         words.Add(new TextRule(x + start, x + end, baseline + offset, thickness, color, OfficeIMO.OfficeTextDecorationStyle.Single)));
-                    (double offset, double thickness) = MeasureTextRule(segment.Font, segment.NamedFont, fontSize, underline: true, options, fontSize * -0.15D, 0.5D);
                 }
             } else {
                 AddMeasuredTextRule(ref rules, x, x + width, baseline, segment.Font, segment.NamedFont, fontSize, underline: true, options, color, segment.UnderlineStyle);

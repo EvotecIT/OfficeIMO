@@ -87,6 +87,11 @@ namespace OfficeIMO.Word.Pdf {
         private static void MapNativeRevisionMarkupRun(OfficeXmlNode source, OfficeXmlNode markupRun, bool reuse) =>
             CurrentNativeReviewMarkup?.MapRevisionRun(source, markupRun, reuse);
 
+        /// <summary>Whether a run drawn as markup was deleted or moved away.</summary>
+        private static bool IsNativeDeletedRevisionRun(OfficeXmlNode markupRun) =>
+            CurrentNativeReviewMarkup?.GetRevisionSource(markupRun) is { Exists: true } source &&
+            source.Ancestors().TakeWhile(ancestor => !ancestor.IsW("p")).Any(ancestor => ancestor.IsW("del") || ancestor.IsW("moveFrom"));
+
         /// <summary>Installs the page overlay when the view draws change bars or the markup pane.</summary>
         private static void ConfigureNativeReviewMarkupOverlay(PdfCore.PdfCreateOptions options) {
             NativeReviewMarkup? markup = CurrentNativeReviewMarkup;

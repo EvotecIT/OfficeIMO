@@ -568,18 +568,19 @@ internal static partial class PdfWriter {
                         textStructElementIndex,
                         suppressInlineAccessibility);
                     if (pictureClip) new ContentStreamBuilder(sb).RestoreState();
-                    if (s.InlineElement is PdfInlineImage) {
-                        // A picture takes its run's underline where text has it and its strike through the middle.
+                    if (s.InlineElement is PdfInlineImage picture) {
+                        // A picture takes its run's underline where text has it.
                         double pictureEnd = inlineX + s.InlineElement.Width.ToPoints();
                         var decoration = (s.DecorationColor ?? s.Color ?? block.DefaultColor ?? opts.DefaultTextColor) ?? global::OfficeIMO.OfficeColor.Black;
-                        if (s.Underline && s.UnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.Words) {
-                            (double offset, double thickness) = MeasureTextRule(s.Font, s.NamedFont, runFontSize, underline: true, opts, runFontSize * -0.15D, 0.5D);
-                            AddTextRule(ref textRules, new TextRule(inlineX, pictureEnd, lineY + offset, thickness, decoration, s.UnderlineStyle));
-                        }
+                        if (s.Underline && s.UnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.Words)
+                            AddMeasuredTextRule(ref textRules, inlineX, pictureEnd, lineY, s.Font, s.NamedFont, runFontSize, underline: true, opts, decoration, s.UnderlineStyle);
                         if (s.Strike) {
-                            (_, double thickness) = MeasureTextRule(s.Font, s.NamedFont, runFontSize, underline: false, opts, 0D, 0.5D);
-                            AddTextRule(ref textRules, new TextRule(inlineX, pictureEnd, lineY + s.InlineElement.BaselineOffset.ToPoints() + s.InlineElement.Height.ToPoints() / 2D,
-                                thickness, decoration, s.StrikethroughStyle));
+                            (double offset, double thickness) = MeasureTextRule(s.Font, s.NamedFont, runFontSize, underline: false, opts, runFontSize * 0.32D, 0.5D);
+                            double middle = picture.BaselineOffset.ToPoints() + picture.Height.ToPoints() / 2D;
+                            AddTextRule(ref textRules, inlineX, pictureEnd, lineY, picture.StrikePlacement == PdfInlineImageStrike.Middle ? middle : offset, thickness,
+                                s.Font, s.NamedFont, runFontSize, underline: false, opts, decoration, s.StrikethroughStyle);
+                            if (picture.StrikePlacement == PdfInlineImageStrike.TextAndBar)
+                                AddTextRule(ref textRules, new TextRule(inlineX, pictureEnd, lineY + middle, CrossedOutPictureBar, decoration, OfficeIMO.OfficeTextDecorationStyle.Single));
                         }
                         if (s.LayoutAnchor != null)
                             AddLayoutAnchorRectangle(annots, s.LayoutAnchor, inlineX, lineY - GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts),
