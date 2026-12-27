@@ -204,7 +204,8 @@ namespace OfficeIMO.Excel {
             unsupportedReason = null;
             try {
                 ExcelPartRef chartPart = ChartPartRef();
-                ExcelChartDataRange? range = _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart);
+                bool pivot = ExcelChartUtils.UsesPivotPoints(chartPart);
+                ExcelChartDataRange? range = pivot ? null : _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart);
                 ExcelSheet sheet = DataContextSheet(range);
                 ExcelChartData? chartData = range == null
                     ? ExcelChartUtils.TryReadChartData(chartPart, sheet)
@@ -221,7 +222,7 @@ namespace OfficeIMO.Excel {
                 ExcelSheet? selectVisibleAmountsFrom = null;
                 if (OfficeOpenXmlChartSourceVisibility.PlotsVisibleCellsOnly(chartPart.Root.Child(C, "chart"))) {
                     ExcelChartData? allPoints = chartData;
-                    chartData = ExcelChartUtils.SelectVisiblePoints(chartPart, sheet, chartData, out hiddenSeries);
+                    chartData = ExcelChartUtils.SelectVisiblePoints(chartPart, sheet, chartData, pivot, out hiddenSeries);
                     if (chartData == null) {
                         data = null!;
                         return false;

@@ -238,6 +238,9 @@ internal sealed record OfficeChartPlotDetails {
     /// <summary>Whether the bubbles of a chart that varies colours by point keep the stored fill of their series.</summary>
     internal bool KeepsBubbleFill { get; init; }
 
+    /// <summary>Whether bubbles are drawn as spheres.</summary>
+    internal bool SphericalBubbles { get; init; }
+
     /// <summary>The diameter of the largest bubble, set while the chart is rendered.</summary>
     internal double? BubbleDiameter { get; init; }
 

@@ -12,9 +12,11 @@ public static partial class OfficeChartDrawingRenderer {
             OfficeChartType kind = current.ChartType ?? snapshot.ChartType;
             bool zero = IsAreaChart(kind) && !LeavesAreaGap(snapshot, kind) || zeroRequested && !IsPieChart(kind) && !IsDoughnutChart(kind) &&
                 kind != OfficeChartType.Bubble && current.BubbleSizes == null;
-            if (!zero || !HasMissingValue(current.Values)) continue;
+            // Office draws nothing past the end of a series that is shorter than the axis. Only stacks need a value there.
+            int end = current.StoredPoints is int stored && !IsStackedAreaChart(kind) && !IsPercentStackedAreaChart(kind) ? stored : current.Values.Count;
+            if (!zero || !HasMissingValue(current.Values, end)) continue;
             var values = new double[current.Values.Count];
-            for (int i = 0; i < values.Length; i++) values[i] = IsFiniteChartValue(current.Values[i]) ? current.Values[i] : 0D;
+            for (int i = 0; i < values.Length; i++) values[i] = i >= end || IsFiniteChartValue(current.Values[i]) ? current.Values[i] : 0D;
             replaced ??= series.ToArray();
             replaced[s] = current.WithValues(values);
         }
@@ -49,8 +51,8 @@ public static partial class OfficeChartDrawingRenderer {
         return missing;
     }
 
-    private static bool HasMissingValue(IReadOnlyList<double> values) {
-        for (int i = 0; i < values.Count; i++) if (!IsFiniteChartValue(values[i])) return true;
+    private static bool HasMissingValue(IReadOnlyList<double> values, int end) {
+        for (int i = 0; i < end; i++) if (!IsFiniteChartValue(values[i])) return true;
         return false;
     }
 
