@@ -12,8 +12,10 @@ namespace OfficeIMO.Word.Pdf {
             bool hasSpacing = HasNativeTextSpacing(
                 ResolveNativeTextRunStyle(paragraph, nativeFontMap: fontMap).TextSpacing);
             bool hasLiteralPageTokens = false;
+            var pageNumberStyles = new HashSet<string>();
             foreach (var item in GetNativeHeaderFooterVisibleTextRuns(paragraph)) {
                 hasSpacing |= ResolveNativeTextRunStyle(item.Run, paragraph, nativeFontMap: fontMap).SmallCaps;
+                if (item.IsField && item.Text == "{page}") pageNumberStyles.Add(item.FieldStyle.ToString()!);
                 foreach (NativeHeaderFooterStyledReplacement replacement in CreateNativeHeaderFooterSpacingReplacements(
                     paragraph, item.Run, item.Text, item.IsField, item.FieldStyle, fontMap)) {
                     hasSpacing |= replacement.StyledRun.HorizontalTextScaling != 100D || (replacement.StyledRun.CharacterSpacing.ToPoints()) != 0D ||
@@ -29,8 +31,9 @@ namespace OfficeIMO.Word.Pdf {
                     replacements.Add(replacement);
                 }
             }
-            // Keep authored braces distinct from fields even when another paragraph enables styled output.
-            return hasSpacing || hasLiteralPageTokens ? replacements : null;
+            // Keep authored braces distinct from fields even when another paragraph enables styled output, and page numbers of one
+            // paragraph that differ in format apart.
+            return hasSpacing || hasLiteralPageTokens || pageNumberStyles.Count > 1 ? replacements : null;
         }
 
         private static IEnumerable<(WordParagraph Run, string Text, bool IsField, OfficeIMO.Pdf.PdfPageNumberStyle? FieldStyle)> GetNativeHeaderFooterVisibleTextRuns(WordParagraph paragraph) {

@@ -6,6 +6,13 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private static void ApplyNativeHeaderFooterPageNumberStyle(PdfCore.PdfPageBuilder page, params NativeHeaderFooterText?[] parts) {
+            // Fields that differ in format, or that leave out the dashes of their section, each keep their own.
+            List<PdfCore.PdfPageNumberStyle?> fields = parts.SelectMany(part => part?.PageNumberStyles ?? Enumerable.Empty<PdfCore.PdfPageNumberStyle?>()).Distinct().ToList();
+            if (fields.Count > 1 || page.Options.PageNumberInDashes && fields.Any(field => field.HasValue)) {
+                foreach (NativeHeaderFooterText? part in parts) part?.KeepFieldNumberFormats();
+                return;
+            }
+
             PdfCore.PdfPageNumberStyle? style = null;
             foreach (NativeHeaderFooterText? part in parts) {
                 if (part?.PageNumberStyle == null) {

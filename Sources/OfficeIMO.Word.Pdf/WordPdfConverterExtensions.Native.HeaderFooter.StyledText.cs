@@ -35,6 +35,13 @@ namespace OfficeIMO.Word.Pdf {
             public List<PdfCore.PdfFooterSegment> CenterSegments { get; } = new List<PdfCore.PdfFooterSegment>();
             public List<PdfCore.PdfFooterSegment> RightSegments { get; } = new List<PdfCore.PdfFooterSegment>();
             public bool HasStyledZones { get; private set; }
+
+            /// <summary>The own format of each page number, or null where it takes the section's.</summary>
+            public IEnumerable<PdfCore.PdfPageNumberStyle?> PageNumberStyles => LeftSegments.Concat(CenterSegments).Concat(RightSegments)
+                .Where(segment => segment.Kind == PdfCore.PdfFooterSegmentKind.PageNumber).Select(segment => segment.PageNumberStyle);
+
+            public void KeepFieldNumberFormats() => HasStyledZones |= PageNumberStyles.Any();
+
             private bool _hasConflictingPageNumberStyles;
             private int _leftParagraphCount;
             private int _centerParagraphCount;
