@@ -35,7 +35,7 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
                 OfficeConversionLossKind.Omission,
                 writeReport.DestinationPath));
         }
-        if (sources.Any(static source => !source.Completed)) {
+        if (sources.Any(static source => !source.IsComplete)) {
             aggregate.Add(EmailStoreFidelityProjection.Create(
                 "EMAIL_STORE_MERGE_SOURCE_INCOMPLETE",
                 "At least one merge source was not enumerated to completion.",

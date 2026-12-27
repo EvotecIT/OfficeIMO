@@ -29,16 +29,18 @@ public static partial class OfficeConverter {
 
         bool intoEml = target == EmailFileFormat.Eml;
         var writer = new EmailDocumentWriter(new EmailSaveOptions {
+            LossPolicy = OfficeLossPolicy.Fail,
             IncludeBccHeader = intoEml,
             MaxOutputBytes = settings.MaxOutputBytes
         });
-        bool acceptsSourceMetadataLoss = false;
+        bool acceptsLoss = false;
         EmailSaveReport write;
         try {
-            // EML preserves portable message content. Outlook-specific metadata remains in the source MSG.
-            if (intoEml && settings.LossPolicy != OfficeLossPolicy.Fail && HasOnlySourceMetadataLoss(
+            // EML preserves portable message content. Outlook-specific metadata remains in the source MSG. A transport signature
+            // cannot match the message that is written from it.
+            if (intoEml && settings.LossPolicy != OfficeLossPolicy.Fail && HasOnlyExpectedLoss(
                 writer.AnalyzeConversion(read.Document, target).NativeDiagnostics)) {
-                acceptsSourceMetadataLoss = true;
+                acceptsLoss = true;
                 writer = new EmailDocumentWriter(new EmailSaveOptions {
                     LossPolicy = OfficeLossPolicy.Report,
                     IncludeBccHeader = true,
@@ -52,7 +54,7 @@ public static partial class OfficeConverter {
         diagnostics.AddRange(write.NativeDiagnostics.Select(ToOfficeEmailDiagnostic));
         bool hasLoss = write.LossDisposition != EmailConversionLossDisposition.None || write.NativeDiagnostics.Any(IsEmailLoss);
         bool completed = write.SourceSelection != EmailArtifactSourceSelection.None && !write.HasErrors &&
-            (!hasLoss || acceptsSourceMetadataLoss && HasOnlySourceMetadataLoss(write.NativeDiagnostics));
+            (!hasLoss || acceptsLoss && HasOnlyExpectedLoss(write.NativeDiagnostics));
         var report = new OfficeConversionReport(settings.SourceName!, target.ToString(),
             itemsWritten: completed ? 1 : 0, diagnostics: diagnostics);
         if (!completed)
@@ -60,10 +62,10 @@ public static partial class OfficeConverter {
         return report;
     }
 
-    private static bool HasOnlySourceMetadataLoss(IReadOnlyList<EmailDiagnostic> diagnostics) {
+    private static bool HasOnlyExpectedLoss(IReadOnlyList<EmailDiagnostic> diagnostics) {
         EmailDiagnostic[] losses = diagnostics.Where(IsEmailLoss).ToArray();
         return losses.Length != 0 && losses.All(diagnostic =>
-            diagnostic.Code == EmailDiagnosticCodes.SourceMetadataNotRepresentedInEml);
+            diagnostic.Code is EmailDiagnosticCodes.SourceMetadataNotRepresentedInEml or "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
     }
 
     private static bool IsEmailLoss(EmailDiagnostic diagnostic) => diagnostic.LossKind != OfficeConversionLossKind.None;

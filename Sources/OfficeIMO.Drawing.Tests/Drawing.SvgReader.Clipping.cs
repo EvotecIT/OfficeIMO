@@ -125,14 +125,19 @@ public sealed class DrawingSvgClippingTests {
     }
 
     [Theory]
-    [InlineData("clipPathUnits='objectBoundingBox'", "<rect width='1' height='1'/>")]
+    [InlineData("clipPathUnits='objectBoundingBox'", "<rect width='.625' height='.6'/>")]
     [InlineData("", "<circle cx='10' cy='10' r='5'/><circle cx='20' cy='10' r='5'/>")]
-    public void SvgClipGeometryOutsideTheSupportedSubsetIsDiagnosed(string attributes, string geometry) {
+    public void SvgClipsUseBoxUnitsAndTheUnionOfTheirShapes(string attributes, string geometry) {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='30'><defs>" +
             "<clipPath id='clip' " + attributes + ">" + geometry + "</clipPath></defs>" +
             "<rect width='40' height='30' fill='red' clip-path='url(#clip)'/></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out _, out int unsupported));
-        Assert.True(unsupported > 0);
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
+        Assert.Equal(0, unsupported);
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!);
+        Assert.Equal(OfficeColor.Red, image.GetPixel(10, 10));
+        Assert.Equal(OfficeColor.Red, image.GetPixel(20, 10));
+        Assert.Equal(0, image.GetPixel(35, 10).A);
+        Assert.Equal(0, image.GetPixel(10, 25).A);
     }
 
     [Theory]

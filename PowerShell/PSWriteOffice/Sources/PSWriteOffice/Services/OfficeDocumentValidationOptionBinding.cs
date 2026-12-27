@@ -71,6 +71,7 @@ internal static class OfficeDocumentValidationOptionBinding {
         merged.Profile ??= earlier.Profile;
         merged.Proof |= earlier.Proof;
         merged.ExternalValidationResults ??= earlier.ExternalValidationResults;
+        merged.VeraPdfPath ??= earlier.VeraPdfPath;
         merged.Capabilities ??= earlier.Capabilities;
         merged.DifferenceDocument ??= earlier.DifferenceDocument;
         merged.DifferencePath ??= earlier.DifferencePath;
@@ -79,7 +80,7 @@ internal static class OfficeDocumentValidationOptionBinding {
     }
     private static OfficePdfValidationOptions CopyPdf(OfficePdfValidationOptions source) => new() {
         Profile = source.Profile, Proof = source.Proof, ExternalValidationResults = source.ExternalValidationResults,
-        Capabilities = source.Capabilities, DifferenceDocument = source.DifferenceDocument, DifferencePath = source.DifferencePath, Rewrite = source.Rewrite
+        VeraPdfPath = source.VeraPdfPath, Capabilities = source.Capabilities, DifferenceDocument = source.DifferenceDocument, DifferencePath = source.DifferencePath, Rewrite = source.Rewrite
     };
 
     private sealed class Slots {

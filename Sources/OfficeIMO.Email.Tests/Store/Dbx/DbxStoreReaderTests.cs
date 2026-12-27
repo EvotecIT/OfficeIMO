@@ -389,8 +389,11 @@ public sealed partial class DbxStoreReaderTests {
         Assert.DoesNotContain(chunks, chunk => chunk.Text.Contains("Archived receipt", StringComparison.Ordinal));
     }
 
-    internal static byte[] CreateDatabase() {
-        var bytes = new byte[0x4000];
+    /// <summary>Two messages. The second is <paramref name="message"/> when it is given.</summary>
+    internal static byte[] CreateDatabase(byte[]? message = null) {
+        const int added = 0x4000;
+        int fragments = ((message?.Length ?? 0) + 511) / 512;
+        var bytes = new byte[added + fragments * 528];
         byte[] headerSignature = {
             0xcf, 0xad, 0x12, 0xfe, 0xc5, 0xfd, 0x74, 0x6f, 0x66, 0xe3, 0xd1, 0x11,
             0x9a, 0x4e, 0x00, 0xc0, 0x4f, 0xa3, 0x09, 0xd4, 0x05, 0x00, 0x00, 0x00
@@ -421,7 +424,7 @@ public sealed partial class DbxStoreReaderTests {
         bytes[SecondRecord + 10] = 2;
         UInt32(bytes, SecondRecord + 12, (0x09 << 8) | 0x81);
         UInt32(bytes, SecondRecord + 16, 0x04);
-        UInt32(bytes, SecondRecord + 20, OtherMessage);
+        UInt32(bytes, SecondRecord + 20, message == null ? OtherMessage : added);
 
         byte[] first = Encoding.ASCII.GetBytes(
             "From: sender@example.test\r\nSubject: Archived receipt\r\nMIME-Version: 1.0\r\n" +
@@ -433,6 +436,10 @@ public sealed partial class DbxStoreReaderTests {
         WriteFragment(bytes, SecondFragment, first, 512, first.Length - 512, 0);
         byte[] other = Encoding.ASCII.GetBytes("Subject: Other message\r\n\r\nBody\r\n");
         WriteFragment(bytes, OtherMessage, other, 0, other.Length, 0);
+        for (int index = 0; index < fragments; index++) {
+            int next = index + 1 < fragments ? added + (index + 1) * 528 : 0;
+            WriteFragment(bytes, added + index * 528, message!, index * 512, Math.Min(512, message!.Length - index * 512), next);
+        }
         return bytes;
     }
 

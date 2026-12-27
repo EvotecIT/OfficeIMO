@@ -1,5 +1,6 @@
 // Compiles the C# code blocks in the website documentation and the READMEs it is given against the current source,
-// and runs the ones whose result is pictured on the page.
+// and runs the ones whose result is pictured on the page. A .cs file is one complete program: it always runs and
+// writes a PDF named after itself.
 // Build/Test-DocsCodeExamples.ps1 generates the project that references the engines and runs this.
 using System.Globalization;
 using System.Reflection;
@@ -39,9 +40,10 @@ var parseOptions = new CSharpParseOptions(LanguageVersion.Preview);
 int blocks = 0, skipped = 0, failed = 0, pictured = 0;
 
 foreach (string root in args.Skip(1)) {
-    string[] files = File.Exists(root) ? [root] : Directory.EnumerateFiles(root, "*.md", SearchOption.AllDirectories).Order(StringComparer.Ordinal).ToArray();
+    string[] files = File.Exists(root) ? [root] : Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+        .Where(path => path.EndsWith(".md", StringComparison.Ordinal) || path.EndsWith(".cs", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToArray();
     foreach (string file in files) {
-        foreach (CodeBlock block in ExtractBlocks(file)) {
+        foreach (CodeBlock block in file.EndsWith(".cs", StringComparison.Ordinal) ? [ReadProgram(file)] : ExtractBlocks(file)) {
             if (block.Skip) {
                 skipped++;
                 continue;
@@ -139,6 +141,11 @@ static bool IsManagedAssembly(string path) {
     } catch (BadImageFormatException) {
         return false;
     }
+}
+
+static CodeBlock ReadProgram(string file) {
+    string name = Path.GetFileNameWithoutExtension(file);
+    return new CodeBlock(file, 1, File.ReadAllText(file), false, new Picture(name, name + ".pdf"));
 }
 
 static IEnumerable<CodeBlock> ExtractBlocks(string file) {

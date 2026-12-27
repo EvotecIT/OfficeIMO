@@ -20,7 +20,7 @@ namespace OfficeIMO.Pdf.Tests {
         }
 
         [Theory]
-        [InlineData("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><foreignObject width='40' height='20'/></svg>")]
+        [InlineData("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><image width='40' height='20' href='https://example.com/a.png'/></svg>")]
         [InlineData("<svg xmlns='http://www.w3.org/2000/svg' width='3000' height='3000'><rect width='3000' height='3000'/></svg>")]
         public void UnsupportedOrOversizedSvgIsRejected(string svg) {
             Assert.False(PdfDocument.TryPrepareImageBytes(Encoding.UTF8.GetBytes(svg), out _, out _, out _, out string? reason));

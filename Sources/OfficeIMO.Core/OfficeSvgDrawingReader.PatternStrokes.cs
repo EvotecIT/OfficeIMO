@@ -7,7 +7,7 @@ public static partial class OfficeSvgDrawingReader {
         XElement? pattern,
         OfficeDrawingShape shape,
         OfficeDrawing drawing,
-        SvgPaintContext style,
+        in SvgPaintContext style,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
         OfficeTransform elementTransform,
@@ -28,9 +28,10 @@ public static partial class OfficeSvgDrawingReader {
             ClearShapeStroke(shape.Shape);
             return false;
         }
-        if (!TryResolveSvgPatternGeometry(pattern, shape, drawing.Width, drawing.Height, viewX, viewY,
+        IReadOnlyList<XElement> chain = paintServers.GetReferenceChain(pattern);
+        if (!TryResolveSvgPatternGeometry(chain, shape, drawing.Width, drawing.Height, viewX, viewY,
                 out double originX, out double originY, out double tileWidth, out double tileHeight,
-                out OfficeTransform patternTransform, out bool objectBoundingBoxContent)
+                out OfficeTransform patternTransform, out OfficeTransform contentTransform, out (double Width, double Height)? contentViewport)
             || !TryCreateShapeStrokeClipPath(shape.Shape, references, out OfficeClipPath? strokeClip, out OfficePoint clipOffset)) {
             unsupported++;
             ClearShapeStroke(shape.Shape);
@@ -39,13 +40,12 @@ public static partial class OfficeSvgDrawingReader {
 
         var tile = new OfficeDrawing(tileWidth, tileHeight);
         tile.Fonts.AddRange(drawing.Fonts);
+        pattern = chain.FirstOrDefault(server => server.HasElements) ?? pattern;
         SvgPaintContext tileStyle = ResolveDefinitionPaintContext(pattern, paintServers, ref unsupported);
-        OfficeTransform contentTransform = objectBoundingBoxContent
-            ? OfficeTransform.Scale(shape.Shape.Width, shape.Shape.Height)
-            : OfficeTransform.Identity;
         long chargedTiles = references.NestedPatternTiles;
         // Pattern x/y places the tile. Its content starts at the tile origin.
-        AddChildren(pattern, tile, tileStyle, paintServers, references, contentTransform, 0D, 0D,
+        AddSvgPatternTile(pattern, tile, tileStyle, paintServers, references, contentTransform,
+            contentViewport ?? references.PatternViewport ?? (drawing.Width, drawing.Height),
             maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
             ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
         if (tile.Elements.Count == 0) {

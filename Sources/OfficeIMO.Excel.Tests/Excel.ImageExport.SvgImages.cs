@@ -9,7 +9,7 @@ public sealed class ExcelSvgImageExportTests {
     private const string SupportedSvg = "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='16'>"
         + "<rect width='16' height='16' fill='red'/><rect x='16' width='16' height='16' fill='blue'/></svg>";
     private const string UnsupportedSvg = "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='16'>"
-        + "<foreignObject width='32' height='16'><div xmlns='http://www.w3.org/1999/xhtml'>Label</div></foreignObject></svg>";
+        + "<image width='32' height='16' href='https://example.com/a.png'/></svg>";
 
     [Fact]
     public void PersistedSupportedSvgRendersWithoutDecodeFallback() {

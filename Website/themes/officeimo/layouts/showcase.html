@@ -35,6 +35,7 @@
         <a href="/docs/integrations/report-email/">Mailozaurr email package</a>
       </nav>
       {{ powershell_count = 0 }}{{ for card in data.showcase.cards }}{{ if card.languages | array.contains "powershell" }}{{ powershell_count = powershell_count + 1 }}{{ end }}{{ end }}<a class="imo-gallery__walkthroughs" href="/showcase/?language=powershell"><strong>{{ powershell_count }} examples in PowerShell</strong><span>Switch between C# and PowerShell on the same page and see what each one writes <span aria-hidden="true">&rarr;</span></span></a>
+      {{ sample_count = 0 }}{{ for card in data.showcase.cards }}{{ if card.collection == "pdf-samples" }}{{ sample_count = sample_count + 1 }}{{ end }}{{ end }}<a class="imo-gallery__walkthroughs" href="/showcase/pdf/"><strong>{{ sample_count }} PDF samples to copy</strong><span>Invoice, report, contract, form, label and more, each one a complete C# program <span aria-hidden="true">&rarr;</span></span></a>
       <form id="showcase-controls" class="imo-gallery__controls" role="search" aria-label="Find a showcase example">
         <label class="imo-gallery__search" for="showcase-query"><span>Search examples</span>
           <input id="showcase-query" name="q" type="search" maxlength="160" placeholder="Try charts, mail merge, forms…" autocomplete="off" />

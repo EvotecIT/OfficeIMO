@@ -44,27 +44,20 @@ public static partial class OfficeSvgDrawingReader {
         ref int pathCommands,
         ref bool pathCommandLimitExceeded,
         ref int unsupported) {
-        if (!references.TryEnterLocal(ReadPresentationProperty(element, "mask"), out string maskId, out XElement? mask)) {
-            unsupported++;
+        string? reference = ReadPresentationProperty(element, "mask");
+        if (!references.TryEnterLocal(reference, out string maskId, out XElement? mask)) {
+            if (!references.IsMissingLocal(reference, "mask")) unsupported++;
             return null;
         }
         try {
             if (mask == null || !mask.Name.LocalName.Equals("mask", StringComparison.OrdinalIgnoreCase)) {
-                unsupported++;
                 return null;
             }
             bool objectRegion = IsObjectUnit(mask, "maskUnits", true), objectContent = IsObjectUnit(mask, "maskContentUnits", false);
             SvgInteractiveBounds bounds = default;
             if (objectRegion || objectContent) {
-                if (content == null || !TryGetSvgFilterGeometryBounds(content.Elements, out SvgInteractiveBounds drawn)) return null;
-                // The box of turned or skewed content is not the turned box of the object.
-                bool aligned = Math.Abs(transform.M12) < 0.000001D && Math.Abs(transform.M21) < 0.000001D
-                    || Math.Abs(transform.M11) < 0.000001D && Math.Abs(transform.M22) < 0.000001D;
-                if (!aligned || !transform.TryInvert(out OfficeTransform inverse)) {
-                    unsupported++;
-                    return null;
-                }
-                bounds = drawn.Transform(inverse);
+                if (content == null || !transform.TryInvert(out OfficeTransform inverse)
+                    || !TryGetSvgFilterGeometryBounds(content.Elements, out bounds, inverse)) return null;
             }
 
             double regionX, regionY, regionWidth, regionHeight;
@@ -83,12 +76,18 @@ public static partial class OfficeSvgDrawingReader {
                     .Then(OfficeTransform.Translate(bounds.Left, bounds.Top)).Then(transform)
                 : transform;
             double originX = objectContent ? 0D : viewX, originY = objectContent ? 0D : viewY;
-            OfficeTransform maskTransform = ResolveTransform(mask, units, originX, originY, ref unsupported);
-            AddChildren(objectContent ? references.GetObjectUnitContent(mask) : mask, maskContent, maskStyle, paintServers, references, maskTransform, originX, originY,
+            // Inside a pattern the drawing has the size of the tile, which percentages do not refer to.
+            references.UseContentViewport(mask, references.PatternViewport);
+            AddChildren(mask, maskContent, maskStyle, paintServers, references, units, originX, originY,
                 maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
                 ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
             OfficeDrawing maskDrawing = ClipMaskToRegion(maskContent, regionX, regionY, regionWidth, regionHeight, transform);
-            OfficeSoftMaskMode mode = ReadPresentationProperty(mask, "mask-type")?.Trim().Equals("alpha", StringComparison.OrdinalIgnoreCase) == true
+            string[]? maskModes = ReadPresentationProperty(element, "mask-mode", styleOnly: true)?.Split(',').Select(value => value.Trim().ToLowerInvariant()).ToArray();
+            string? maskMode = maskModes?.All(value => value is "alpha" or "luminance" or "match-source") == true ? maskModes[0] : null;
+            if (maskMode is null or "match-source") {
+                maskMode = ReadPresentationProperty(mask, "mask-type")?.Trim();
+            }
+            OfficeSoftMaskMode mode = maskMode?.Equals("alpha", StringComparison.OrdinalIgnoreCase) == true
                 ? OfficeSoftMaskMode.Alpha
                 : OfficeSoftMaskMode.Luminosity;
             return new OfficeDrawingSoftMask(maskDrawing, mode);
@@ -97,21 +96,46 @@ public static partial class OfficeSvgDrawingReader {
         }
     }
 
-    private static readonly string[] MaskContentLengths = {
-        "x", "y", "width", "height", "cx", "cy", "r", "rx", "ry", "x1", "y1", "x2", "y2", "stroke-width"
-    };
-
-    /// <summary>Writes percentages of mask content in object units as fractions, since they are relative to a box of one by one.</summary>
-    private static void NormalizeObjectPercentages(XElement parent, int depth) {
-        if (depth > MaximumSvgNestingDepth) return;
+    /// <summary>
+    /// Writes percentages of a view box as lengths, so they scale with the lengths around them. This is needed before a view
+    /// box beyond the limits is scaled down and for the content of patterns.
+    /// </summary>
+    private static void ResolveSvgViewPercentages(XElement parent, double width, double height, int depth,
+        List<(XElement Element, string Name, string? Value)>? authored = null) {
+        // Deeper elements are not drawn either.
+        if (depth > MaximumSvgNestingDepth || !HasStackForSvgLevel()) return;
         foreach (XElement element in parent.Elements()) {
-            foreach (string name in MaskContentLengths) {
-                if (element.Attribute(name) is { } length && length.Value.IndexOf('%') >= 0
-                    && TryViewportLength(length.Value, 1D, out double value, out bool percentage) && percentage)
-                    length.Value = value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            string name = element.Name.LocalName;
+            bool viewport = name is "svg" or "symbol";
+            string? units = name switch {
+                "linearGradient" or "radialGradient" => "gradientUnits",
+                "pattern" => "patternUnits",
+                "mask" => "maskUnits",
+                "filter" => "filterUnits",
+                _ => null
+            };
+            if (units == null || element.Attribute(units)?.Value.Trim() == "userSpaceOnUse") {
+                foreach (string length in new[] { "x", "y", "width", "height", "cx", "cy", "r", "rx", "ry", "fx", "fy", "fr", "x1", "y1", "x2", "y2", "dx", "dy" }) {
+                    double basis = length is "r" or "fr" ? NormalizedSvgDiagonal(width, height)
+                        : length is "y" or "height" or "cy" or "ry" or "fy" or "y1" or "y2" or "dy" ? height : width;
+                    if (element.Attribute(length) is { } attribute && attribute.Value.IndexOf('%') >= 0
+                        && TryViewportLength(attribute.Value, basis, out double value, out bool percentage) && percentage) {
+                        authored?.Add((element, length, attribute.Value));
+                        attribute.Value = value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+                // A viewport without a size fills the one around it.
+                if (viewport && element.Attribute("width") == null) {
+                    authored?.Add((element, "width", null));
+                    element.SetAttributeValue("width", width.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                }
+                if (viewport && element.Attribute("height") == null) {
+                    authored?.Add((element, "height", null));
+                    element.SetAttributeValue("height", height.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                }
             }
-            // Other containers have a viewport or units of their own.
-            if (element.Name.LocalName.ToLowerInvariant() is "g" or "a" or "switch") NormalizeObjectPercentages(element, depth + 1);
+            // The content of these has a viewport of its own.
+            if (!viewport && name is not "marker" && (name != "pattern" || element.Attribute("viewBox") == null)) ResolveSvgViewPercentages(element, width, height, depth + 1, authored);
         }
     }
 

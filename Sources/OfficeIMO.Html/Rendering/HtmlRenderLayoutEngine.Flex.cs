@@ -463,9 +463,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private static bool IsRightToLeft(HtmlRenderBoxStyle style) => string.Equals(style.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
 
-    // The offsets of a row are measured from its left or right edge, while start and end follow the writing direction.
-    private static string ResolveRowJustification(HtmlRenderBoxStyle style) => !IsRightToLeft(style) ? style.JustifyContent
-        : style.JustifyContent switch { "start" => "right", "end" => "left", _ => style.JustifyContent };
+    /// <summary>The main axis alignment of a flex container. A column has no left or right, so these are its start.</summary>
+    private static string ResolveFlexJustification(HtmlRenderBoxStyle style, bool vertical) {
+        string value = WithoutUnsafe(style.JustifyContent);
+        if (vertical) return value is "left" or "right" ? "start" : value;
+        // The offsets of a row are measured from its left or right edge, while start and end follow the writing direction.
+        return !IsRightToLeft(style) ? value : value switch { "start" => "right", "end" => "left", _ => value };
+    }
+
+    /// <summary>Flex items leave their container on either side by default, which is what "unsafe" asks for.</summary>
+    private static string WithoutUnsafe(string value) =>
+        value.StartsWith("unsafe ", StringComparison.Ordinal) ? value.Substring(7).TrimStart() : value;
 
     /// <summary>Stretch allocations retain their source height; start-aligned flows use their projected cross extent.</summary>
     private double ResolveRowFlexLineCrossSize(IReadOnlyList<FlexItem> items, HtmlRenderBoxStyle containerStyle) {
@@ -538,7 +546,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private void ResolveFlexMainOffsets(IReadOnlyList<FlexItem> items, HtmlRenderBoxStyle style, double availableMainSize, double gap, bool reverse, bool vertical, string source) {
         if (items.Count == 0) return;
         double used = items.Sum(item => item.MainSize) + gap * Math.Max(0, items.Count - 1);
-        double remaining = Math.Max(0D, availableMainSize - used);
+        double free = availableMainSize - used;
+        double remaining = Math.Max(0D, free);
         int autoMarginCount = items.Sum(item => CountFlexMainAutoMargins(item.Style, vertical));
         if (autoMarginCount > 0 && remaining > 0D) {
             double autoMargin = remaining / autoMarginCount;
@@ -553,7 +562,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return;
         }
 
-        ResolveJustification(vertical ? style.JustifyContent : ResolveRowJustification(style), items.Count, remaining, gap, reverse, source, out double start, out double between);
+        ResolveJustification(ResolveFlexJustification(style, vertical), items.Count, free, gap, reverse, source, out double start, out double between);
         double cursor = start;
         foreach (FlexItem item in items) {
             item.MainOffset = reverse ? availableMainSize - cursor - item.MainSize : cursor;
@@ -575,8 +584,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return reverse ? style.MarginLeftAuto : style.MarginRightAuto;
     }
 
-    private void ResolveJustification(string value, int itemCount, double remaining, double gap, bool reverse, string source, out double start, out double between) {
+    private void ResolveJustification(string value, int itemCount, double free, double gap, bool reverse, string source, out double start, out double between) {
         string normalized = value == "normal" ? "flex-start" : value;
+        // Items larger than their container overflow it on both sides of a centre and before an end. Spacing never gets smaller.
+        double remaining = normalized.StartsWith("space-", StringComparison.Ordinal) ? Math.Max(0D, free) : free;
         start = 0D;
         between = gap;
         switch (normalized) {
@@ -619,8 +630,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private double ResolveFlexCrossOffset(FlexItem item, HtmlRenderBoxStyle containerStyle, double crossSize) {
         string alignment = ResolveFlexAlignment(item.Style.AlignSelf, containerStyle.AlignItems);
-        double remaining = Math.Max(0D, crossSize - item.Block!.Height);
+        double remaining = crossSize - item.Block!.Height;
         if (item.Style.MarginTopAuto || item.Style.MarginBottomAuto) {
+            remaining = Math.Max(0D, remaining);
             if (item.Style.MarginTopAuto && item.Style.MarginBottomAuto) return remaining / 2D;
             return item.Style.MarginTopAuto ? remaining : 0D;
         }
@@ -636,7 +648,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private static string ResolveFlexAlignment(string alignSelf, string alignItems) {
-        string resolved = alignSelf == "auto" ? alignItems : alignSelf;
+        string resolved = WithoutUnsafe(alignSelf == "auto" ? alignItems : alignSelf);
         return resolved == "normal" ? "stretch" : resolved == "first baseline" ? "baseline" : resolved;
     }
 

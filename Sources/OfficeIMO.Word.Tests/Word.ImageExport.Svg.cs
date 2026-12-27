@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><foreignObject width='40' height='40'/></svg>")]
+        [InlineData("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><image width='40' height='40' href='https://example.com/a.png'/></svg>")]
         [InlineData("<svg this is broken")]
         [InlineData(null)]
         public void UnrenderableOrMissingSvgExtensionUsesBitmapFallback(string? svg) {
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void UnsupportedSvgWithoutFallbackRetainsOmissionDiagnostic() {
             using WordDocument document = CreateDocument("body", extension: false,
-                "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><foreignObject width='40' height='40'/></svg>");
+                "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><image width='40' height='40' href='https://example.com/a.png'/></svg>");
             Assert.Contains(document.ConvertToPdfWithEvidence().Warnings, warning =>
                 warning.Code == "NativeBodyImageUnsupported" && warning.LossKind == OfficeConversionLossKind.Omission);
         }

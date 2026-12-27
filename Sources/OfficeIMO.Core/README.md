@@ -35,6 +35,7 @@ OfficeColor rgb = accent.Resolve(theme);
 - **Themes, colors and lengths** shared by Word, Excel, PowerPoint, PDF and the other engines, with the built-in `Modern`, `Classic`, `Minimal`, `Boardroom` and `Dark` themes.
 - **Conversion reports and diagnostics**: `OfficeConversionReport`, loss kinds and `ThrowIfLoss`, used by every converter.
 - **Document lifecycle and package safety**: shared load, create and persistence options, bounded package and embedded payload reads, and atomic saves.
+- **Safe file writes**: `OfficeFile` writes text, bytes or a stream to any file through a temporary file, waits for a program that has it open, and can keep it private to the account that writes it.
 - **Data**: per-column row mapping, `RowsAs<T>`, JSON data and JSON Schema, and sequence and text comparison.
 - **Text**: TrueType, OpenType and variable font measurement, managed multilingual shaping, vertical text and hyphenation. Reads single-face WOFF 2 with managed Brotli on every target.
 - **Drawing and charts**: vector shapes, gradients, transforms and chart snapshots that the format packages and PDF render.

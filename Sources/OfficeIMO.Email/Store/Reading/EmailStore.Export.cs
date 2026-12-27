@@ -87,7 +87,7 @@ public sealed partial class EmailStore {
                 Diagnostics.Concat(reportDiagnostics).ToArray();
             var candidateReport = new EmailStoreExportReport(
                 destination, truncated, manifestPath: null, entries, candidateDiagnostics, isMbox: true);
-            if (throwOnFailure && effective.LossPolicy == OfficeLossPolicy.Fail && candidateReport.HasLoss) {
+            if (throwOnFailure && effective.LossPolicy == OfficeLossPolicy.Fail && candidateReport.NativeDiagnostics.Any(EmailStoreFidelityProjection.IsRefusedLoss)) {
                 refusal = EmailStoreFidelityProjection.BlockedMessage("Mbox export",
                     candidateDiagnostics.Concat(entries.SelectMany(static entry => entry.Diagnostics)));
                 reportDiagnostics.Add(EmailDiagnostic.ForStore(
@@ -249,7 +249,7 @@ public sealed partial class EmailStore {
 
     /// <summary>Returns the report, or throws it when the caller asked for a loss to be an error.</summary>
     private static EmailStoreExportReport AcceptDirectoryExport(EmailStoreExportReport report, OfficeLossPolicy lossPolicy) {
-        if (lossPolicy != OfficeLossPolicy.Fail || !report.HasLoss) return report;
+        if (lossPolicy != OfficeLossPolicy.Fail || !report.NativeDiagnostics.Any(EmailStoreFidelityProjection.IsRefusedLoss)) return report;
         throw new OfficeConversionException(EmailStoreFidelityProjection.IncompleteMessage(report.ItemsWritten, report.Entries.Count,
             report.Entries.SelectMany(static entry => entry.Diagnostics).Concat(report.SessionDiagnostics)), report);
     }
@@ -293,7 +293,7 @@ public sealed partial class EmailStore {
             }
 
             temporaryPath = OfficeFileCommit.CreateStagingPath(path);
-            if (format == EmailFileFormat.Eml) KeepSignedOriginal(reference, item.Document, writer.Options, cancellationToken);
+            if (format == EmailFileFormat.Eml) KeepOriginal(reference, item.Document, writer.Options, cancellationToken);
             EmailSaveReport result;
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
                 result = writer.Write(item.Document, stream, format);
@@ -343,7 +343,7 @@ public sealed partial class EmailStore {
             // travels in its own header instead.
             MboxReceivedTime.WriteToHeaders(item.Document);
             MboxStatusFlags.WriteToHeaders(item.Document);
-            KeepSignedOriginal(reference, item.Document, writer.Options.MessageOptions, cancellationToken);
+            KeepOriginal(reference, item.Document, writer.Options.MessageOptions, cancellationToken);
             EmailMailboxEntry mailboxEntry = CreateMboxEntry(item.Document);
             EmailSaveReport result = writer.AppendEntries(
                 new[] { mailboxEntry }, output, cancellationToken);
@@ -567,7 +567,7 @@ public sealed partial class EmailStore {
 
     /// <summary>Whether a message stays out of the export because it would lose something the message writer does not see.</summary>
     private static bool RefusesLoss(OfficeLossPolicy lossPolicy, string itemId, List<EmailDiagnostic> diagnostics) {
-        if (lossPolicy != OfficeLossPolicy.Fail || !diagnostics.Any(EmailStoreFidelityProjection.HasLoss)) return false;
+        if (lossPolicy != OfficeLossPolicy.Fail || !diagnostics.Any(EmailStoreFidelityProjection.IsRefusedLoss)) return false;
         diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EXPORT_LOSS_REFUSED",
             "The message was not written because it would lose content and LossPolicy is Fail. Set LossPolicy to Report to write it and keep the loss in the report.",
             OfficeDiagnosticSeverity.Error, "item/" + itemId));

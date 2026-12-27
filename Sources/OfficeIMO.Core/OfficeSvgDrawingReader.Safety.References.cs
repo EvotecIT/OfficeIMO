@@ -14,6 +14,7 @@ public static partial class OfficeSvgDrawingReader {
         double viewX,
         double viewY,
         SvgRasterWorkBudget rasterWork) {
+        if (HasSeveralSvgReferences(element)) return false;
         SvgElementReferenceEntryResult result = references.TryEnterDetailed(
             element,
             expectedTargetName,
@@ -40,6 +41,10 @@ public static partial class OfficeSvgDrawingReader {
             references.Exit(referenceId);
         }
     }
+
+    /// <summary>Viewers can differ on which of two references they follow, and only one of them is measured.</summary>
+    private static bool HasSeveralSvgReferences(XElement element) =>
+        element.Attributes().Count(attribute => attribute.Name.LocalName.Equals("href", StringComparison.Ordinal)) > 1;
 
     private static bool HasLocalSvgElementReference(XElement element) {
         XAttribute[] hrefAttributes = element.Attributes()
