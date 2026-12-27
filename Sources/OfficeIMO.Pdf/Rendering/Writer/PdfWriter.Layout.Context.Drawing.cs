@@ -129,7 +129,8 @@ internal static partial class PdfWriter {
             }
 
             OfficeShape marked = shape;
-            shape = OfficeLineMarkerGeometry.TrimLine(shape);
+            shape = OfficeLineMarkerGeometry.TrimLine(shape, out OfficeShape? markedFill);
+            if (markedFill != null) DrawShapeGeometryAt(markedFill, xShape, bottomY);
             string? opacityState = EnsureOpacityState(shape);
             if (opacityState != null) {
                 new ContentStreamBuilder(sb)

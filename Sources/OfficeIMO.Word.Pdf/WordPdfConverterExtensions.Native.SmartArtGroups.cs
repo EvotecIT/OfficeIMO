@@ -148,14 +148,17 @@ public static partial class WordPdfConverterExtensions {
                 marker.Append(marker.CreateElement(W, "tab"));
             }
             bulleted = true;
-            OfficeXmlNode run = AddRun(runProperties);
             if (child.Is(A, "br")) {
-                run.Append(run.CreateElement(W, "br"));
+                OfficeXmlNode lineBreak = AddRun(runProperties);
+                lineBreak.Append(lineBreak.CreateElement(W, "br"));
                 continue;
             }
-            OfficeXmlNode text = run.Append(run.CreateElement(W, "t"));
-            text.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
-            text.SetInnerText(child.Child(A, "t").InnerText);
+            foreach ((string part, bool complexScript) in SplitNativeComplexScriptText(child.Child(A, "t").InnerText)) {
+                OfficeXmlNode run = AddRun(runProperties, complexScript: complexScript);
+                OfficeXmlNode text = run.Append(run.CreateElement(W, "t"));
+                text.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+                text.SetInnerText(part);
+            }
         }
         return true;
 
@@ -175,17 +178,19 @@ public static partial class WordPdfConverterExtensions {
         static void SetTwips(OfficeXmlNode node, string name, double points) =>
             node.SetAttribute(W, name, ((int)Math.Round(Math.Max(0D, Math.Min(points, 1584D)) * 20D)).ToString(CultureInfo.InvariantCulture));
 
-        OfficeXmlNode AddRun(OfficeXmlNode runProperties, string? font = null) {
+        OfficeXmlNode AddRun(OfficeXmlNode runProperties, string? font = null, bool complexScript = false) {
             OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(W, "r"));
             OfficeXmlNode format = run.Append(run.CreateElement(W, "rPr"));
-            string? face = font ?? runProperties.Child(A, "latin").Attr("typeface");
             OfficeXmlNode fonts = format.Append(format.CreateElement(W, "rFonts"));
-            string themeFont = face == "+mj-lt" || face == null && fontReference.Attr("idx") == "major" ? "majorHAnsi" : "minorHAnsi";
-            bool named = face is { Length: > 0 } && face[0] != '+';
-            foreach (string script in new[] { "ascii", "hAnsi" })
-                fonts.SetAttribute(W, named ? script : script + "Theme", named ? face : themeFont);
-            AddSwitch(format, "b", runProperties.Attr("b"));
-            AddSwitch(format, "i", runProperties.Attr("i"));
+            SetFace("latin", "HAnsi", "asciiTheme", "ascii");
+            SetFace("latin", "HAnsi", "hAnsiTheme", "hAnsi");
+            SetFace("ea", "EastAsia", "eastAsiaTheme", "eastAsia");
+            SetFace("cs", "Bidi", "cstheme", "cs");
+            if (complexScript) AddSwitch(format, "cs", "1");
+            foreach (string suffix in new[] { "", "Cs" }) {
+                AddSwitch(format, "b" + suffix, runProperties.Attr("b"));
+                AddSwitch(format, "i" + suffix, runProperties.Attr("i"));
+            }
             OfficeColor color = OfficeColor.Black;
             // The colours of the diagram come before the text colour of the shape's style.
             if (!TryGetNativeDrawingColor(runProperties.Child(A, "solidFill"), out color, theme) && !TryGetNativeDrawingColor(textColors, out color, theme) &&
@@ -202,14 +207,39 @@ public static partial class WordPdfConverterExtensions {
             if (ReadPercentValue(runProperties.Attr("baseline")) is { } raised && raised != 0D)
                 format.Append(format.CreateElement(W, "vertAlign")).SetAttribute(W, "val", raised > 0D ? "superscript" : "subscript");
             return run;
+
+            // Each script takes its own font of the run, or that of the theme fonts the shape's style names.
+            void SetFace(string script, string themeScript, string themeAttribute, string attribute) {
+                string? face = font ?? runProperties.Child(A, script).Attr("typeface");
+                bool named = face is { Length: > 0 } && face[0] != '+';
+                bool major = face?.StartsWith("+mj", StringComparison.Ordinal) ?? fontReference.Attr("idx") == "major";
+                fonts.SetAttribute(W, named ? attribute : themeAttribute, named ? face : (major ? "major" : "minor") + themeScript);
+            }
         }
 
         void SetSize(OfficeXmlNode format, OfficeXmlNode runProperties) {
             int halfPoints = (int)Math.Round((runProperties.Int32Attr("sz") ?? size * 100D) / 50D);
-            format.Append(format.CreateElement(W, "sz")).SetAttribute(W, "val", Math.Max(2, Math.Min(halfPoints, 3276)).ToString(CultureInfo.InvariantCulture));
+            foreach (string name in new[] { "sz", "szCs" })
+                format.Append(format.CreateElement(W, name)).SetAttribute(W, "val", Math.Max(2, Math.Min(halfPoints, 3276)).ToString(CultureInfo.InvariantCulture));
         }
 
         static void AddSwitch(OfficeXmlNode format, string name, string? value) =>
             format.Append(format.CreateElement(W, name)).SetAttribute(W, "val", ParseBoolean(value) == true ? "1" : "0");
+    }
+
+    /// <summary>
+    /// Splits text where it changes to or from a complex script, which a drawing recognizes by its characters and Word markup by
+    /// the run. The spaces between its words are not part of it.
+    /// </summary>
+    private static IEnumerable<(string Text, bool ComplexScript)> SplitNativeComplexScriptText(string text) {
+        int start = 0;
+        bool complex = false;
+        for (int index = 0; index < text.Length; index += NativeCharacterLength(text, index)) {
+            bool next = GetNativeRunScripts(text.Substring(index, NativeCharacterLength(text, index))).ComplexScript;
+            if (next == complex) continue;
+            if (index > start) yield return (text.Substring(start, index - start), complex);
+            (start, complex) = (index, next);
+        }
+        yield return (text.Substring(start), complex);
     }
 }

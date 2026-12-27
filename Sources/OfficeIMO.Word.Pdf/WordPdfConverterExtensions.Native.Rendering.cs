@@ -327,6 +327,10 @@ namespace OfficeIMO.Word.Pdf {
             if (RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.GetValueOrDefault().ToPoints())) {
                 KeepNativeAnchorsAboveLeadingSpace(style, style.SpacingBefore.GetValueOrDefault().ToPoints());
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+            } else if (style.AnchoredCanvas != null && pdf is NativeSpacingCollapseFlow preserving &&
+                preserving.EmitPreservedSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints()) is double preserved) {
+                KeepNativeAnchorsAboveLeadingSpace(style, preserved);
+                style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
             }
             global::OfficeIMO.OfficeColor? headingColor = GetNativeHeadingColor(headingLevel, defaultColor);
             PdfCore.PdfHorizontalRuleStyle? topBorderRuleStyle = CreateNativeTopBorderRuleStyle(paragraph, style);

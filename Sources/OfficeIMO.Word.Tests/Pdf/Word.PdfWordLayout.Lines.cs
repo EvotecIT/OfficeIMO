@@ -201,6 +201,23 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(top - 100D, FilledBox(pdf, 1D, 0D, 0D).Bottom, 0.1D);
     }
 
+    // Only the line of an open path stops inside its arrow head. The fill keeps its full area, in the text and in a header.
+    [Theory]
+    [InlineData(false, "")]
+    [InlineData(true, "")]
+    [InlineData(false, " rot=\"5400000\"")]
+    public void SaveAsPdf_FilledPathWithAnArrowHeadKeepsItsFullFill(bool header, string turn) {
+        string shape = AnchoredShape("line", 100D, 100D, turn, "<a:tailEnd type=\"triangle\"/>").Replace("<a:prstGeom prst=\"line\"><a:avLst/></a:prstGeom><a:noFill/>",
+            "<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l=\"0\" t=\"0\" r=\"r\" b=\"b\"/><a:pathLst><a:path w=\"100\" h=\"100\"><a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo>" +
+            "<a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo><a:lnTo><a:pt x=\"100\" y=\"100\"/></a:lnTo></a:path></a:pathLst></a:custGeom><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill>");
+        string line = Paragraph("LINE", 240, shape);
+        using PdfPigDocument pdf = header ? Render(Paragraph("BODY", 240), line) : Render(line);
+        var fill = FilledBox(pdf, 0D, 0D, 1D);
+        var stroke = RedPath(pdf).GetBoundingRectangle()!.Value;
+        Assert.Equal((100D, 100D), (Math.Round(fill.Width, 1), Math.Round(fill.Height, 1)));
+        Assert.Equal((95D, 100D), (Math.Round(Math.Min(stroke.Width, stroke.Height), 1), Math.Round(Math.Max(stroke.Width, stroke.Height), 1)));
+    }
+
     // A piece without a length at the end of a path does not hide the piece that ends inside the head.
     [Theory]
     [InlineData("<a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo><a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo>")]
@@ -261,6 +278,25 @@ public sealed partial class WordPdfWordLayoutTests {
             if (floating) Assert.Equal(150D + top, page.Height - box.Top, 0.5D);
             Assert.Equal(text ? 1 : 0, page.Letters.Count(letter => letter.Value == "X"));
         }
+    }
+
+    // A group behind the text of a cell is placed from its cell like one in front of the text, also between text columns.
+    [Theory]
+    [InlineData("page", 0D, "")]
+    [InlineData("column", 5.4D, "")]
+    [InlineData("margin", 5.4D, "")]
+    [InlineData("column", 5.4D, "<w:p><w:pPr><w:sectPr><w:type w:val=\"continuous\"/><w:cols w:num=\"2\" w:space=\"720\"/></w:sectPr></w:pPr></w:p>")]
+    public void SaveAsPdf_GroupBehindTheTextOfACellIsPlacedFromTheCell(string horizontal, double inside, string end) {
+        string size = $"cx=\"{Emus(20D)}\" cy=\"{Emus(8D)}\"";
+        string shape = AnchoredShape("rect", 20D, 8D).Replace("behindDoc=\"0\"", "behindDoc=\"1\"").Replace("positionH relativeFrom=\"page\"", $"positionH relativeFrom=\"{horizontal}\"")
+            .Replace("2010/wordprocessingShape\"><wps:wsp>", "2010/wordprocessingGroup\"><wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/>" +
+                $"<wpg:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext {size}/><a:chOff x=\"0\" y=\"0\"/><a:chExt {size}/></a:xfrm></wpg:grpSpPr><wps:wsp>")
+            .Replace("</wps:wsp>", "</wps:wsp></wpg:wgp>").Replace(Emus(100D), Emus(30D)).Replace(Emus(150D), Emus(25D));
+        using PdfPigDocument pdf = Render(Table(300D, Row(Cell(150D, Paragraph("LEFT", 240)) + Cell(150D, Paragraph("CELL", 240, shape)))) + end + "<w:p/>");
+        double text = pdf.GetPage(1).GetWords().Single(word => word.Text == "CELL").Letters[0].StartBaseLine.X;
+        var box = RedPath(pdf).GetBoundingRectangle()!.Value;
+        Assert.Equal(text - 5.4D + inside + 30D, box.Left, 0.5D);
+        Assert.Equal((20D, 8D), (Math.Round(box.Width, 1), Math.Round(box.Height, 1)));
     }
 
     // The middle part of a connector stands where the document puts it, also outside the frame.

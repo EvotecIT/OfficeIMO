@@ -513,6 +513,11 @@ namespace OfficeIMO.Word.Pdf {
                         registeredFontSlots,
                         allowSystemFontEmbedding,
                         nativeFontMap);
+                    // A diagram drawn from its stored drawing has text of its own.
+                    foreach (OfficeXmlNode text in run.EffectiveRunContentNodes()
+                        .SelectMany(content => GetNativeSmartArtGroup(paragraph, run, content, null).DescendantElements(WordXml.W, "p")))
+                        RegisterNativeParagraphContentFonts(paragraph._document.ParagraphView(text), NativeTableRunStyleDefaults.Empty,
+                            pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
                 }
             }
 

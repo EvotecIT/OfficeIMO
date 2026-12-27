@@ -93,7 +93,7 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>
     /// Drawings are measured from above everything their paragraph puts before its text: the space reserved for the
-    /// document's first paragraph, or the border above a paragraph and the spacing on either side of it.
+    /// document's or a section's first paragraph, or the border above a paragraph and the spacing on either side of it.
     /// </summary>
     private static void KeepNativeAnchorsAboveLeadingSpace(PdfCore.PdfParagraphStyle style, double spacing) {
         if (spacing > 0D && style.AnchoredCanvas is { } canvas)
