@@ -10,16 +10,13 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode properties = GetNativeRunProperties(paragraph);
             OfficeXmlNode fonts = properties.WChild("rFonts");
             NativeRunScripts scripts = GetNativeRunScripts(paragraph.Text);
-            bool hasComplexScriptFont = !string.IsNullOrWhiteSpace(fonts.WAttr("cs")) || !string.IsNullOrWhiteSpace(fonts.WAttr("cstheme"));
-            bool complexRun = hasComplexScriptFont && IsNativeComplexScriptRun(paragraph, properties);
+            string? complexScript = IsNativeComplexScriptRun(paragraph, properties)
+                ? ResolveNativeComplexScriptFontFamily(paragraph, properties) : null;
             string? eastAsian = GetNativeRunFontFamilies(paragraph._document, fonts).EastAsia;
             bool eastAsianOnly = !scripts.Latin && (scripts.EastAsian || HasNativeEastAsiaHint(paragraph, eastAsian));
             if (!scripts.EastAsian && !eastAsianOnly) eastAsian = null;
-            string? complexScript = complexRun
-                ? FirstNonWhiteSpace(ResolveNativeThemeScriptFontFamily(paragraph._document, fonts.WAttr("cstheme"), "cs"), fonts.WAttr("cs"))
-                : null;
             IEnumerable<string?> latin = EnumerateNativeRunFontFamilies(paragraph._document, fonts);
-            IEnumerable<string?> ordered = complexRun
+            IEnumerable<string?> ordered = complexScript != null
                 ? new[] { complexScript }.Concat(latin).Concat(new[] { eastAsian })
                 : eastAsianOnly
                     ? new[] { eastAsian }.Concat(latin)
@@ -27,6 +24,20 @@ namespace OfficeIMO.Word.Pdf {
             foreach (string? familyName in ordered) {
                 if (!string.IsNullOrWhiteSpace(familyName)) yield return familyName!;
             }
+        }
+
+        /// <summary>Resolves a run's complex-script font from the run, its character style, its paragraph style and the document defaults.</summary>
+        private static string? ResolveNativeComplexScriptFontFamily(WordParagraph run, OfficeXmlNode properties) {
+            WordDocument? document = run._document;
+            string? Read(OfficeXmlNode runProperties) => FirstNonWhiteSpace(
+                ResolveNativeThemeScriptFontFamily(document, runProperties.WChild("rFonts").WAttr("cstheme"), "cs"), runProperties.WChild("rFonts").WAttr("cs"));
+            if (Read(properties) is { } direct) return direct;
+            string? family = Read(WordStyleCatalog.For(document).DocumentDefaultsNode().WChild("rPrDefault").WChild("rPr"));
+            foreach (OfficeXmlNode style in GetNativeParagraphStyleChain(document, WordRunFormatting.GetParagraphStyleId(run)))
+                family = Read(style.WChild("rPr")) ?? family;
+            foreach (OfficeXmlNode style in GetNativeCharacterStyleChain(document, properties.WChild("rStyle").WVal()))
+                family = Read(style.WChild("rPr")) ?? family;
+            return family;
         }
 
         /// <summary>

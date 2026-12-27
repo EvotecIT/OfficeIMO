@@ -9,6 +9,21 @@ internal static partial class PdfWriter {
                 style.PaddingTopOverride = style.FrameStartPaddingTopOverride;
                 style.TopBorder = style.FrameStartTopBorder;
             }
+            if (container.FrameTable?.Style?.FitRowsToPage == true) {
+                // A Word table keeps a little room for its rows, also where its cell spacing takes the whole page.
+                double page = Math.Max(1D, GetMaximumBlockContinuationHeight() - 1D);
+                double frame = Math.Max(style.TopPadding, style.GetFragmentTopPadding(isContinuation: true)) + Math.Max(style.FragmentBottomInset.ToPoints(),
+                    Math.Max(style.BottomPadding, style.GetFragmentBottomPadding(continues: true)));
+                if (frame > page) {
+                    double fit = page / frame;
+                    style = style.Clone();
+                    style.PaddingTopOverride = style.TopPadding * fit;
+                    style.ContinuationPaddingTopOverride = style.ContinuationPaddingTopOverride * fit;
+                    style.PaddingBottomOverride = style.BottomPadding * fit;
+                    style.ContinuationPaddingBottomOverride = style.ContinuationPaddingBottomOverride * fit;
+                    style.FragmentBottomInset = global::OfficeIMO.OfficeLength.Points(style.FragmentBottomInset.ToPoints() * fit);
+                }
+            }
             return style;
         }
 

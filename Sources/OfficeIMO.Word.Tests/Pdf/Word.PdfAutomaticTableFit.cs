@@ -91,8 +91,7 @@ public partial class Word {
         using PdfPigDocument pdf = RenderTextFlow(FitTable(0, new[] { 1000, 1000, 1000 }, "<w:tr>" + FitCell("i", "") + FitCell("j", "") + FitCell("k", "") + "</w:tr><w:tr>" +
             FitCell("m" + new string('w', 20), "<w:gridSpan w:val=\"2\"/>") + FitCell("n", "") + "</w:tr>"), "",
             tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, ColumnWidths = set ? widths : null, ColumnMaxWidths = set ? null : widths });
-        var letters = pdf.GetPage(1).Letters;
-        double word = letters.First(letter => letter.Value == "m").Width + 20D * letters.First(letter => letter.Value == "w").Width + FitCellMargins;
+        double word = FitWord(pdf, "m", 21) + FitCellMargins;
         Assert.Equal(60D, FitColumn(pdf, "i", "j"), .1D);
         Assert.InRange(FitColumn(pdf, "i", "k") - word, -.2D, .2D);
     }
@@ -158,8 +157,7 @@ public partial class Word {
     public void SaveAsPdf_AutomaticTableGrowsToItsWordsWithinTheWidthLimitOfTheCaller(double limit, bool fits) {
         using PdfPigDocument pdf = RenderTextFlow(FitTable(1000, new[] { 500, 500 }, "<w:tr>" + FitCell("iwwwwwwwwww", "") + FitCell("jwwwwwwwwww", "") + "</w:tr>"), "",
             tableStyle: new OfficeIMO.Pdf.PdfTableStyle { AutoFitColumns = true, MaxWidth = OfficeLength.Points(limit) });
-        var letters = pdf.GetPage(1).Letters;
-        double word = letters.First(letter => letter.Value == "i").Width + 10D * letters.First(letter => letter.Value == "w").Width + FitCellMargins;
+        double word = FitWord(pdf, "i", 11) + FitCellMargins;
         Assert.InRange(FitColumn(pdf, "i", "j") - (fits ? word : limit / 2D), -2D, 2D);
     }
 
@@ -187,7 +185,7 @@ public partial class Word {
     public void SaveAsPdf_AutomaticColumnHoldsItsLongestWordAtTheIndentWordGivesIt(int layout, string indent, string before, double expected) {
         using PdfPigDocument pdf = RenderTextFlow(FitTable(500, new[] { 4000, 4000 }, "<w:tr>" + FitCell("k", "") + FitCell("x", "") + "</w:tr><w:tr><w:tc><w:tcPr/><w:p><w:pPr>" + indent + "</w:pPr><w:r><w:t>" + before + "wwwwwwww</w:t></w:r></w:p></w:tc>" +
             FitCell("y", "") + "</w:tr>"), "", compatibilityMode: layout);
-        double word = pdf.GetPage(1).Letters.First(letter => letter.Value == "w").Width * 8D + FitCellMargins;
+        double word = FitWord(pdf, "w", 8) + FitCellMargins;
         Assert.InRange(FitColumn(pdf, "k", "x") - word - expected, -.2D, .2D);
     }
 
@@ -373,6 +371,13 @@ public partial class Word {
     }
 
     private static string Words(int count) => string.Join(" ", Enumerable.Repeat("w", count));
+
+    // The width of a word that repeats its second letter to the end, with the kerning between its letters.
+    private static double FitWord(PdfPigDocument pdf, string first, int length) {
+        var letters = pdf.GetPage(1).Letters.SkipWhile(letter => letter.Value != first).Take(3).ToArray();
+        double Advance(int letter) => letters[letter + 1].StartBaseLine.X - letters[letter].StartBaseLine.X;
+        return Advance(0) + (length - 2) * Advance(1) + letters[2].Width;
+    }
 
     private static double FitColumn(PdfPigDocument pdf, string first, string second) {
         var letters = pdf.GetPage(1).Letters;

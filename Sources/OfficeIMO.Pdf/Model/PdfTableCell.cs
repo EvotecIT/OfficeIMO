@@ -282,19 +282,39 @@ public sealed partial class PdfTableCell {
     }
 }
 
-/// <summary>A border of a cell paragraph: its distance from the text, then its strokes and the gaps between them from the top down.</summary>
+/// <summary>A border of a cell paragraph: its distance from the text, then its strokes and the gaps between them, from the top down or from left to right.</summary>
 internal sealed record PdfTableCellParagraphRule(double Space, IReadOnlyList<double> Strokes, OfficeColor Color) {
     internal double Height => Space + Strokes.Sum();
-
-    /// <summary>How far a paragraph's first line, painted in an earlier frame, hung before the lines that continue it.</summary>
-    internal double Hanging { get; init; }
-
-    /// <summary>How far the strokes reach past each side of the text.</summary>
-    internal double SideOutset { get; init; }
 }
 
-/// <summary>The color behind a cell paragraph, and how far its first line, painted in an earlier frame, hung before the lines that continue it.</summary>
-internal readonly record struct PdfTableCellParagraphFill(OfficeColor Color, double Hanging = 0D);
+/// <summary>The shading and borders of a cell paragraph. The paragraph's spacing holds the height of its top and bottom borders.</summary>
+internal sealed record PdfTableCellParagraphFrame {
+    internal OfficeColor? Background { get; init; }
+
+    internal PdfTableCellParagraphRule? Top { get; init; }
+
+    internal PdfTableCellParagraphRule? Bottom { get; init; }
+
+    internal PdfTableCellParagraphRule? Left { get; init; }
+
+    internal PdfTableCellParagraphRule? Right { get; init; }
+
+    /// <summary>The shading and side borders also cover the paragraph's space above, up to the paragraph before it.</summary>
+    internal bool JoinsPrevious { get; init; }
+
+    /// <summary>The shading and side borders also cover the paragraph's space below, down to the paragraph after it.</summary>
+    internal bool JoinsNext { get; init; }
+
+    /// <summary>How far the frame starts before the lines painted with it, because of a hanging line painted in an earlier frame.</summary>
+    internal double Hanging { get; init; }
+
+    /// <summary>How far the frame reaches past each side of the text, before the space of a side border.</summary>
+    internal double SideOutset { get; init; }
+
+    internal double TopHeight => Top?.Height ?? 0D;
+
+    internal double BottomHeight => Bottom?.Height ?? 0D;
+}
 
 internal sealed class PdfTableCellParagraph {
     public PdfTableCellParagraph(System.Collections.Generic.IEnumerable<PdfTextRun> runs, global::OfficeIMO.OfficeLength spacingAfter = default, OfficeAlignment? alignment = null, global::OfficeIMO.OfficeLength spacingBefore = default, global::OfficeIMO.OfficeLength leftIndent = default, global::OfficeIMO.OfficeLength rightIndent = default, global::OfficeIMO.OfficeLength firstLineIndent = default, double? lineHeight = null, global::OfficeIMO.OfficeLength? defaultTabStopWidth = null, System.Collections.Generic.IEnumerable<PdfTabStop>? tabStops = null, global::OfficeIMO.OfficeLength? fontSize = null, PdfLineSpacing? lineSpacing = null, bool? widowControl = null, bool keepTogether = false, bool keepWithNext = false, PdfJustificationMode justificationMode = PdfJustificationMode.Words, bool justifyExplicitLineBreaks = false, bool justifyLastLine = false, bool useWordJustificationSpacing = false, bool fitText = false) {
@@ -423,10 +443,7 @@ internal sealed class PdfTableCellParagraph {
     internal PdfCanvasBlock? AnchoredCanvas { get; init; }
 
     /// <summary>The line drawn below the paragraph's text. Its room is part of <see cref="SpacingAfter"/>.</summary>
-    internal PdfTableCellParagraphRule? BottomRule { get; init; }
-
-    /// <summary>The color behind the paragraph from its start to its end, also where no text is.</summary>
-    internal PdfTableCellParagraphFill? Background { get; init; }
+    internal PdfTableCellParagraphFrame? Frame { get; init; }
 
     internal RichParagraphBlock ToBlock() {
         var style = new PdfParagraphStyle {
@@ -437,12 +454,12 @@ internal sealed class PdfTableCellParagraph {
             KeepTogether = KeepTogether, KeepWithNext = KeepWithNext,
             JustificationMode = JustificationMode, JustifyExplicitLineBreaks = JustifyExplicitLineBreaks,
             JustifyLastLine = JustifyLastLine, AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, IndentsFromRight = IndentsFromRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces,
-            UseWordJustificationSpacing = UseWordJustificationSpacing, AnchoredCanvas = AnchoredCanvas, CellBottomRule = BottomRule, CellBackground = Background
+            UseWordJustificationSpacing = UseWordJustificationSpacing, AnchoredCanvas = AnchoredCanvas, CellFrame = Frame
         };
         foreach (PdfTabStop stop in TabStops) style.AddTabStop(stop.Clone());
         return new RichParagraphBlock(Runs, Alignment ?? OfficeAlignment.Left, null, style);
     }
 
-    internal PdfTableCellParagraph WithRuns(System.Collections.Generic.IEnumerable<PdfTextRun> runs) => new PdfTableCellParagraph(runs, SpacingAfter, Alignment, SpacingBefore, LeftIndent, RightIndent, FirstLineIndent, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, IndentsFromRight = IndentsFromRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces, AnchoredCanvas = AnchoredCanvas, BottomRule = BottomRule, Background = Background };
-    internal PdfTableCellParagraph Clone() => new PdfTableCellParagraph(Runs, SpacingAfter, Alignment, SpacingBefore, LeftIndent, RightIndent, FirstLineIndent, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, IndentsFromRight = IndentsFromRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces, AnchoredCanvas = AnchoredCanvas, BottomRule = BottomRule, Background = Background };
+    internal PdfTableCellParagraph WithRuns(System.Collections.Generic.IEnumerable<PdfTextRun> runs) => new PdfTableCellParagraph(runs, SpacingAfter, Alignment, SpacingBefore, LeftIndent, RightIndent, FirstLineIndent, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, IndentsFromRight = IndentsFromRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces, AnchoredCanvas = AnchoredCanvas, Frame = Frame };
+    internal PdfTableCellParagraph Clone() => new PdfTableCellParagraph(Runs, SpacingAfter, Alignment, SpacingBefore, LeftIndent, RightIndent, FirstLineIndent, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, IndentsFromRight = IndentsFromRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces, AnchoredCanvas = AnchoredCanvas, Frame = Frame };
 }

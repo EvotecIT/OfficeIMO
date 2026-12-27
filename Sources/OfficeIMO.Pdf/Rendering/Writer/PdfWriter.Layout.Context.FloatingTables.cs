@@ -171,17 +171,36 @@ internal static partial class PdfWriter {
             return top - alignment - position.VerticalOffset.ToPoints() - position.BorderOutsets.Top;
         }
 
+        /// <summary>Whether Word 2013 layout keeps the rows of a floating table above the bottom of the text area.</summary>
+        private static bool SplitsAtWordTextBottom(PdfTablePosition position) =>
+            position.UsesWordOutsideEdges && position.SplitsAtTextBottom && !position.StaysOnPage;
+
+        /// <summary>Where a Word table starts on the page and the lowest place its rows there may reach, or that it goes to the next page.</summary>
+        private readonly record struct WordTablePlacement(double Top, double Bottom, bool NextPage = false);
+
         /// <summary>
-        /// Places a Word table anchored to the page or its margins. Word first breaks the table as if it stood in the text,
-        /// from the flow position to the end of the text area, and puts what that page holds of it at the table's own
-        /// position, moved up where it would run past the page edge. Since Word 2013 layout, the rows that then stand below the text
-        /// area go to the next page, apart from the first row or its first lines. Returns the lowest place the
-        /// rows on this page may reach, or null when the page holds none of them.
+        /// Places a floating Word table. Word first breaks the table as if it stood in the text, from the flow position to
+        /// the end of the text area, and puts what that page holds of it at the table's own position, moved up where it would
+        /// run past the page edge. Since Word 2013 layout, the rows that then stand below the text area go to the next page.
+        /// There, the whole table goes to the next page when its first row, or the first lines of it, would stand below the text
+        /// area, or when it starts above its text and does not fit the page. A table anchored to the text stays at its offset;
+        /// only a first row that cannot break moves it up. Returns null for a table that stands like other content.
         /// </summary>
-        private double? PlaceSplitWordTable(PdfTablePosition position, PdfTableStyle style, double[] rowHeights, double rowGap, double flowTop, double bodyBottom,
-            Func<int, double, double> measureSplitRow, double firstUnitHeight) {
-            if (!position.UsesWordOutsideEdges || position.VerticalAnchor == PdfTableAnchor.Flow || isRunningContent) return null;
+        private WordTablePlacement? PlaceWordTable(PdfTablePosition position, PdfTableStyle style, double[] rowHeights, double rowGap, double flowTop, double bodyBottom,
+            Func<int, double, double> measureSplitRow, double firstUnitHeight, bool canAdvance) {
+            if (!position.UsesWordOutsideEdges || isRunningContent || rowHeights.Length == 0) return null;
+            bool modern = SplitsAtWordTextBottom(position);
+            double pageHeight = currentOpts.PageHeight.ToPoints();
             double room = flowTop - bodyBottom - position.BorderOutsets.Bottom, height = 0D;
+            double ClampToPage(double top, double taken) => Math.Max(top, Math.Min(pageHeight, taken + position.BorderOutsets.Bottom));
+            if (position.VerticalAnchor == PdfTableAnchor.Flow) {
+                double offsetTop = PositionTableY(position, 0D);
+                if (offsetTop - firstUnitHeight >= bodyBottom - .001D) return null;
+                if (canAdvance && (modern || firstUnitHeight > room + .001D)) return new(offsetTop, bodyBottom, NextPage: true);
+                // A minimum height gives way to the end of the text area instead.
+                if (!modern || GetTableRowFixedHeight(style, 0).HasValue) offsetTop = ClampToPage(offsetTop, firstUnitHeight);
+                return new(offsetTop, Math.Min(bodyBottom, offsetTop - firstUnitHeight));
+            }
             // Rows from a page break on stand on the next page and move nothing here.
             int row = 0, rows = 1;
             while (rows < rowHeights.Length && !GetTableRowPageBreakBefore(style, rows)) rows++;
@@ -191,13 +210,15 @@ internal static partial class PdfWriter {
             if (!whole) height += measureSplitRow(row, room - height);
             // Where not even the first row fits below the text, it stays on the page alone.
             if (height <= 0D) {
-                if (firstUnitHeight > GetFullPageContentHeight()) return null;
+                if (modern && canAdvance) return new(flowTop, bodyBottom, NextPage: true);
                 height = firstUnitHeight;
             }
-            y = Math.Max(PositionTableY(position, height), height + position.BorderOutsets.Bottom);
-            double end = y - height;
-            if (position.SplitsAtTextBottom && end < bodyBottom - .001D) return Math.Max(end, Math.Min(bodyBottom, y - firstUnitHeight));
-            return whole ? Math.Min(end, bodyBottom) : end;
+            double top = ClampToPage(PositionTableY(position, height), height), end = top - height;
+            if (!modern) return new(top, whole ? Math.Min(end, bodyBottom) : end);
+            if (canAdvance && (!whole && top > flowTop + .001D || top - firstUnitHeight < bodyBottom - .001D))
+                return new(top, bodyBottom, NextPage: true);
+            return new(top, end < bodyBottom - .001D ? Math.Max(end, Math.Min(bodyBottom, top - firstUnitHeight))
+                : whole ? bodyBottom : end);
         }
 
         /// <summary>The narrowest room beside a page-anchored table where Word lets the text before it run.</summary>

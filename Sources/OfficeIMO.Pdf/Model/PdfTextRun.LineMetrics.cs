@@ -64,7 +64,7 @@ public sealed partial class PdfTextRun {
             LinkDestinationName, TabLeader, TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikethroughStyle, DecorationColor));
         // A raised or lowered run keeps its own offset on top of the script offset.
         copy.BaselineShift = BaselineShift + baselineShift;
-        copy.ScriptLineBox = new PdfScriptLineBox(FontSize?.ToPoints() ?? 0D, baselineShift);
+        copy.ScriptLineBox = ScriptLineBox with { FontSize = FontSize?.ToPoints() ?? 0D, Rise = baselineShift };
         return copy;
     }
 }
@@ -75,9 +75,18 @@ public sealed partial class PdfTextRun {
 /// </summary>
 internal readonly record struct PdfTextEmbedding(bool RightToLeft, bool ParagraphRightToLeft);
 
-/// <summary>How imported superscript or subscript text takes part in its line.</summary>
+/// <summary>How imported superscript, subscript or shadowed text takes part in its line.</summary>
 /// <param name="FontSize">The stated size of the text, or 0 for ordinary text. Word-processor line boxes measure script text at
 /// this size, so a line set only in it keeps its baseline. <see cref="double.Epsilon"/> marks a glyph that adds no height, such as
 /// a fallback glyph of a numbering label.</param>
 /// <param name="Rise">The part of the run's baseline shift that comes from the script itself and does not make the line taller.</param>
-internal readonly record struct PdfScriptLineBox(double FontSize, double Rise);
+internal readonly record struct PdfScriptLineBox(double FontSize, double Rise) {
+    /// <summary>How far an effect of the text, such as its shadow, makes the font's line box reach up.</summary>
+    internal double EffectAbove { get; init; }
+
+    /// <summary>How far an effect of the text makes the font's line box reach down.</summary>
+    internal double EffectBelow { get; init; }
+
+    internal PdfScriptLineBox WithEffectReach(string text, double above, double below) =>
+        string.IsNullOrWhiteSpace(text) ? this with { EffectAbove = 0D, EffectBelow = 0D } : this with { EffectAbove = above, EffectBelow = below };
+}

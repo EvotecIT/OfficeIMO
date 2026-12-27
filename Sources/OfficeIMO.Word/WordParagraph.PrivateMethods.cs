@@ -30,7 +30,7 @@ namespace OfficeIMO.Word {
         /// <summary>The run properties of a hyperlink's run, creating the run and its first child when needed.</summary>
         private static OfficeXmlNode VerifyHyperlinkRunPropertiesNode(OfficeXmlNode hyperlink, OfficeXmlNode run) {
             if (run.IsNone) run = hyperlink.Append(hyperlink.CreateElement(W, "r"));
-            return run.GetOrPrependChild(W, "rPr");
+            return WordXmlNodes.EditRunProperties(run);
         }
 
         /// <summary>
@@ -43,9 +43,9 @@ namespace OfficeIMO.Word {
                 if (content.IsNone) content = control.Append(control.CreateElement(W, "sdtContent"));
                 OfficeXmlNode run = content.DescendantElements(excludeUnknownContent: true).FirstOrDefault(node => node.Is(W, "r"));
                 if (run.IsNone) run = content.Append(content.CreateElement(W, "r"));
-                return run.GetOrPrependChild(W, "rPr");
+                return WordXmlNodes.EditRunProperties(run);
             }
-            return VerifyRunNode().GetOrPrependChild(W, "rPr");
+            return WordXmlNodes.EditRunProperties(VerifyRunNode());
         }
 
     }

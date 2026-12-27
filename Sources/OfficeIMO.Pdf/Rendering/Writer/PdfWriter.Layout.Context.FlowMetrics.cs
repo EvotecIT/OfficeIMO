@@ -177,9 +177,14 @@ internal static partial class PdfWriter {
             var blocks = ExpandTransparentMeasurementBlocks(container.Blocks).Where(block => !IsNonVisualFlowMarker(block)).Take(2).ToArray();
             if (blocks.Length == 0) return (0D, PdfKeepTogetherOverflowBehavior.Reject);
             ContainerClosingSpace closingSpace = blocks.Length == 1 ? enclosingClosingSpace.Include(style) : default;
-            return MeasureWithContainerPaddingReservation(style, () =>
+            var visual = MeasureWithContainerPaddingReservation(style, () =>
                 MeasureFirstVisualAdmission(blocks[0], contentX, contentWidth, currentOpts.DefaultFontSize.ToPoints(),
                     allowTableFragments: true, closingSpace: closingSpace));
+            // A row that no page has room for runs past the end of its page, so it needs a whole page and no more.
+            return container.FrameTable?.Style?.FitRowsToPage != true ? visual : visual with {
+                Height = Math.Min(visual.Height, Math.Max(0D, GetMaximumBlockContinuationHeight() - style.TopPadding -
+                    style.FragmentPaddingReservation - style.FragmentBottomInset.ToPoints()))
+            };
         }
 
         // Far more blocks than a page usually holds. A longer chain is measured until it is too tall to keep together.
@@ -789,14 +794,14 @@ internal static partial class PdfWriter {
             ValidateTableColumnStyleBounds(style, columns);
             ValidateTableRowStyleBounds(style, table.Rows.Count);
             ValidateTableRowSpansWithinRoleBoundaries(table, columns, headerRowCount, footerStartRowIndex);
-            style = FitSetRowHeightsToPage(PreparePairedTableBorders(table, style));
+            style = FitSetRowHeightsToPage(table, PreparePairedTableBorders(table, style));
             double tableFontSize = GetTableBodyFontSize(style, fontSize);
             TableColumnLayout columnLayout = ResolveTableColumnLayout(table, currentOpts, style, columns, frameWidth, tableFontSize, headerRowCount, footerStartRowIndex);
 
             PreparedFlowTableRows prepared = PrepareFlowTableRows(table, style, columns, columnLayout.Widths,
                 columnGap, rowGap, headerRowCount, footerStartRowIndex, fallbackFontSize: fontSize);
             double[] rowHeights = prepared.Heights;
-            style = FitRowsToPage(style, rowHeights);
+            style = FitRowsToPage(table, style, rowHeights);
             double captionHeight = 0D;
             if (!string.IsNullOrWhiteSpace(style.Caption)) {
                 double captionSize = style.CaptionFontSize?.ToPoints() ?? fontSize;

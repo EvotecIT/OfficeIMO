@@ -68,9 +68,8 @@ namespace OfficeIMO.Word.Pdf {
             /// </summary>
             public IEnumerable<string> GetLatinSubstitutes(string familyName, PdfCore.PdfCreateOptions options) {
                 if (PdfCore.PdfStandardFontMapper.TryMapFontFamily(OfficeFontFamilyParser.Quote(familyName), out _)) return Array.Empty<string>();
-                IReadOnlyList<string> candidates = string.Equals(familyName.Trim(), "Palatino", StringComparison.OrdinalIgnoreCase) ? NativePalatinoSubstitutes
-                    : _latinSubstitutes.TryGetValue(NormalizeNativeFontFamily(familyName), out IReadOnlyList<string>? substitutes)
-                    ? substitutes : NativeUndescribedFontSubstitutes;
+                IReadOnlyList<string> candidates = _latinSubstitutes.TryGetValue(NormalizeNativeFontFamily(familyName), out IReadOnlyList<string>? substitutes) ? substitutes
+                    : NativeKnownFontSubstitutes.TryGetValue(familyName.Trim(), out string[]? known) ? known : NativeUndescribedFontSubstitutes;
                 return UsesInstalledFonts ? candidates
                     : candidates.Where(candidate => options.TryResolveNamedOfficeFontFamily(OfficeFontFamilyParser.Quote(candidate), out _));
             }

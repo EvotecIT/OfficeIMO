@@ -550,6 +550,9 @@ internal static partial class PdfWriter {
         return GetTableCellLayoutCache(table, columnCount).MaxRowSpan;
     }
 
+    private static bool AnchorsDrawings(PdfTableCell cell) => cell.Paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null) ||
+        cell.Blocks.Any(block => block is RichParagraphBlock { Style.AnchoredCanvas: not null });
+
     private static System.Collections.Generic.List<TableCellLayout>[] GetTableCellLayoutsByRow(TableBlock table, int columnCount) {
         var layouts = new System.Collections.Generic.List<TableCellLayout>[table.Cells.Count];
         var activeRowSpans = new int[columnCount];
@@ -575,7 +578,8 @@ internal static partial class PdfWriter {
                 var paragraphs = ProjectTableCellInlineImageParagraphs(cell.Paragraphs, cell.TextRotation);
                 rowLayouts.Add(new TableCellLayout(rightToLeft ? columnCount - column - columnSpan : column, columnSpan, rowSpan, cell.Text, runs, paragraphs, cell.LinkUri, cell.LinkDestinationName, cell.LinkContents, cell.NamedDestinationName, cell.CheckBoxes, cell.FormFields, cell.Images, cell.NoWrap, cell.Viewport, cell.TextRotation) {
                     OrientedRowTextHeight = cell.OrientedRowTextHeight, ShrinkTextToFit = cell.ShrinkTextToFit,
-                    Blocks = cell.Blocks, SuppressEmptyLine = cell.SuppressEmptyLine, IsGridFiller = cell.IsGridFiller
+                    Blocks = cell.Blocks, SuppressEmptyLine = cell.SuppressEmptyLine, IsGridFiller = cell.IsGridFiller,
+                    AnchorOutsets = AnchorsDrawings(cell) ? GetTableCellAnchorOutsets(table.Style, currentRow, rightToLeft ? columnCount - column - columnSpan : column) : default
                 });
                 for (int c = column; c < column + columnSpan; c++) {
                     activeRowSpans[c] = System.Math.Max(activeRowSpans[c], rowSpan);
@@ -747,6 +751,10 @@ internal static partial class PdfWriter {
                     paddings[(rowIndex, cell.Column)] = padding;
                     padLeft = GetTableCellPaddingLeft(style, rowIndex, cell.Column);
                     padRight = GetTableCellPaddingRight(style, rowIndex, cell.Column);
+                    if (cellWidth - padLeft - padRight <= 0.001) {
+                        (style.CellsNarrowerThanBorders ??= new System.Collections.Generic.HashSet<(int Row, int Column)>()).Add((rowIndex, cell.Column));
+                        padLeft = padRight = 0D;
+                    }
                 }
                 if (cellWidth - padLeft - padRight <= 0.001) {
                     throw new ArgumentException("Table horizontal cell padding must leave a positive text width.");
@@ -812,6 +820,9 @@ internal static partial class PdfWriter {
             if (requiredHeight <= currentHeight + 0.001) {
                 continue;
             }
+
+            // A last row of exact height cuts the merged text as it cuts its own; no other row grows for it.
+            if (style.GrowLastSpannedRow && GetTableRowFixedHeight(style, rowIndex + rowSpan - 1).HasValue) continue;
 
             var flexibleRows = new System.Collections.Generic.List<int>(rowSpan);
             for (int spanRow = rowIndex; spanRow < rowIndex + rowSpan; spanRow++) {

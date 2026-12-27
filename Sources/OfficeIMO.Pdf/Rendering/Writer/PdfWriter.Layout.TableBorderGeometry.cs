@@ -22,11 +22,11 @@ internal static partial class PdfWriter {
 
     private static double GetCellBorderPairOutset(PdfCellBorderSide? side) =>
         IsRenderableCellBorderSide(side) && side!.LineStyle == PdfCellBorderLineStyle.TwoLine
-            ? side.CenteredPair ? GetDoubleBorderGap(side.Width.ToPoints()) / 2D : 0D : 0D;
+            ? side.CenteredPair ? side.PairGap / 2D : 0D : 0D;
 
     private static double GetCellBorderPairInset(PdfCellBorderSide? side) =>
         IsRenderableCellBorderSide(side) && side!.LineStyle == PdfCellBorderLineStyle.TwoLine
-            ? GetDoubleBorderGap(side.Width.ToPoints()) - GetCellBorderPairOutset(side) : 0D;
+            ? side.PairGap - GetCellBorderPairOutset(side) : 0D;
 
     private static bool HasPairedCellBorder(PdfCellBorder border) =>
         HasPair(border.Top, ResolveCellBorderSide(border.TopBorderSnapshot, border)) ||
@@ -40,6 +40,7 @@ internal static partial class PdfWriter {
     // The prepared snapshot reserves both authored and incoming paired paint.
     private static double GetTablePairedBorderClearance(PdfTableStyle style, int row, int column, TableCellBorderEdge edge) {
         if (style.CellBorders == null || !style.CellBorders.TryGetValue((row, column), out PdfCellBorder? border)) return 0D;
+        if (edge is TableCellBorderEdge.Left or TableCellBorderEdge.Right && style.CellsNarrowerThanBorders?.Contains((row, column)) == true) return 0D;
         PdfCellBorderSide? side = edge switch {
             TableCellBorderEdge.Top => border.Top ? ResolveCellBorderSide(border.TopBorderSnapshot, border) : null,
             TableCellBorderEdge.Right => border.Right ? ResolveCellBorderSide(border.RightBorderSnapshot, border) : null,
@@ -49,6 +50,10 @@ internal static partial class PdfWriter {
         return IsRenderableCellBorderSide(side) && side!.LineStyle == PdfCellBorderLineStyle.TwoLine
             ? GetCellBorderPairInset(side) + side.Width.ToPoints() / 2D : 0D;
     }
+
+    private static double GetCellBorderInsideThickness(PdfCellBorder border, bool right) =>
+        (right ? border.Right : border.Left)
+            ? ResolveCellBorderSide(right ? border.RightBorderSnapshot : border.LeftBorderSnapshot, border)?.PaintThickness ?? 0D : 0D;
 
     private static PdfTableStyle PreparePairedTableBorders(TableBlock table, PdfTableStyle style) {
         bool addBorderInsets = style.CellPaddingFromBorderInterior;
@@ -72,9 +77,9 @@ internal static partial class PdfWriter {
             if (!layouts.TryGetValue(entry.Key, out TableCellLayout? cell)) continue;
             PdfCellBorder border = entry.Value;
             border.TopBorder = PrepareSide(border.Top, border.TopBorderSnapshot, border, !border.PaintInsideFrame && entry.Key.Row > 0);
-            border.RightBorder = PrepareSide(border.Right, border.RightBorderSnapshot, border, !border.PaintInsideFrame && cell.Column + cell.ColumnSpan < columns);
+            border.RightBorder = PrepareSide(border.Right, border.RightBorderSnapshot, border, !border.PaintInsideFrame && (style.CenterOuterBorderPairs || cell.Column + cell.ColumnSpan < columns));
             border.BottomBorder = PrepareSide(border.Bottom, border.BottomBorderSnapshot, border, !border.PaintInsideFrame && entry.Key.Row + cell.RowSpan < table.Rows.Count);
-            border.LeftBorder = PrepareSide(border.Left, border.LeftBorderSnapshot, border, !border.PaintInsideFrame && cell.Column > 0);
+            border.LeftBorder = PrepareSide(border.Left, border.LeftBorderSnapshot, border, !border.PaintInsideFrame && (style.CenterOuterBorderPairs || cell.Column > 0));
         }
         if (addBorderInsets) {
             foreach (var anchor in layouts.Keys) {
@@ -116,8 +121,8 @@ internal static partial class PdfWriter {
                 if (!prepared.EditableCellPaddings.TryGetValue(entry.Key, out PdfCellPadding? padding))
                     prepared.EditableCellPaddings[entry.Key] = padding = new PdfCellPadding();
                 PdfCellPadding? authored = GetTableCellPaddingOverride(style, entry.Key.Row, entry.Key.Column);
-                padding.Left = global::OfficeIMO.OfficeLength.Points((authored?.Left?.ToPoints() ?? GetTableCellPaddingLeft(style)) + InsideThickness(entry.Value, false));
-                padding.Right = global::OfficeIMO.OfficeLength.Points((authored?.Right?.ToPoints() ?? GetTableCellPaddingRight(style)) + InsideThickness(entry.Value, true));
+                padding.Left = global::OfficeIMO.OfficeLength.Points((authored?.Left?.ToPoints() ?? GetTableCellPaddingLeft(style)) + GetCellBorderInsideThickness(entry.Value, right: false));
+                padding.Right = global::OfficeIMO.OfficeLength.Points((authored?.Right?.ToPoints() ?? GetTableCellPaddingRight(style)) + GetCellBorderInsideThickness(entry.Value, right: true));
             }
             // The prepared snapshot already includes the inset. Deferred slices
             // and nested measurements must not add it a second time.
@@ -125,10 +130,6 @@ internal static partial class PdfWriter {
             prepared.CellTextClipIncludesVerticalPadding = true;
         }
         return prepared;
-
-        static double InsideThickness(PdfCellBorder border, bool right) =>
-            (right ? border.Right : border.Left)
-                ? ResolveCellBorderSide(right ? border.RightBorderSnapshot : border.LeftBorderSnapshot, border)?.PaintThickness ?? 0D : 0D;
 
         static PdfCellBorderSide? PrepareSide(bool enabled, PdfCellBorderSide? side, PdfCellBorder border, bool internalBoundary) {
             PdfCellBorderSide? resolved = ResolveCellBorderSide(side, border);

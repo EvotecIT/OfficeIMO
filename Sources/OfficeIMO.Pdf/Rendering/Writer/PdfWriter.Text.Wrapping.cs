@@ -1035,7 +1035,7 @@ internal static partial class PdfWriter {
             bool usesSourceTextMetrics = UsesInlineRunTextMetrics(run.InlineElement);
             currentRunIsInline = run.InlineElement != null && !usesSourceTextMetrics;
             GetRichRunLineMetrics(fontForRun, currentRunNamedFont, runLineBoxSize, baseline, options, lineSpacing,
-                out currentRunAscent, out currentRunDescent);
+                out currentRunAscent, out currentRunDescent, run.ScriptLineBox);
             if (!currentRunContributesDescent) currentRunDescent = 0D;
             if (run.IsLineBoxStrut) {
                 // A tab after a picture that no stop on the line can take moves to the next line with the paragraph mark.
@@ -1722,7 +1722,9 @@ internal static partial class PdfWriter {
                     // that fit the previous frame must obtain enough space again.
                     PrepareLineFrame(RunLineHeight(wordFontSize), Math.Min(wrappingWidth, maxWidthPts));
                     // A word wider than the new line that goes on in the next run can end this line at one of its dashes too.
-                    if (preserveWhitespace && continuation.Width > 0D && !pendingLeadingIsTab && wordWidth > CurrentMaxWidth() + RichTextWidthTolerance) {
+                    // In the only room beside a drawing in Word 2010 layout, a word is broken when it does not fit.
+                    if (!pendingLeadingIsTab && (preserveWhitespace && continuation.Width > 0D && wordWidth > CurrentMaxWidth() + RichTextWidthTolerance ||
+                        (rowComposition != null || lineLayout != null) && wrappingWidth <= maxWidthPts + RichTextWidthTolerance && wrappingWidth > CurrentMaxWidth() + RichTextWidthTolerance)) {
                         ResetPendingLeading();
                         oversizedWordContinuation = false;
                         resumedWordStart = wordStart;
