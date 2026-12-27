@@ -621,7 +621,6 @@ public sealed partial class PdfReadPage {
         EnsureAnnotationBudget(annotations);
 
         var result = new List<PdfAnnotation>();
-        var textStreams = _annotationStreams.AnnotationText(_objects);
         foreach (var item in annotations.Items) {
             cancellationToken.ThrowIfCancellationRequested();
             int? objectNumber = item is PdfReference reference ? reference.ObjectNumber : null;
@@ -656,7 +655,6 @@ public sealed partial class PdfReadPage {
             ReadAnnotationAppearanceMetadata(
                 annotation,
                 subtype!,
-                textStreams,
                 out string? defaultAppearance,
                 out string? defaultStyle,
                 out string? richContents,
@@ -2401,7 +2399,6 @@ public sealed partial class PdfReadPage {
     private void ReadAnnotationAppearanceMetadata(
         PdfDictionary annotation,
         string subtype,
-        PdfTextStreamReader textStreams,
         out string? defaultAppearance,
         out string? defaultStyle,
         out string? richContents,
@@ -2421,7 +2418,7 @@ public sealed partial class PdfReadPage {
         PdfObject? richContentsObject = annotation.Items.TryGetValue("RC", out PdfObject? richContentsEntry) ? ResolveObject(richContentsEntry) : null;
         if (richContentsObject is PdfStream richContentsStream) {
             cancellationToken.ThrowIfCancellationRequested();
-            lock (_annotationStreams) (richContents, richContentsPlainText) = textStreams.ReadRich(richContentsStream, cancellationToken);
+            (richContents, richContentsPlainText) = _annotationStreams.ReadAnnotationRichText(_objects, richContentsStream, cancellationToken);
         } else {
             TryGetString(richContentsObject, out richContents);
             richContentsPlainText = PdfFreeTextStyleParser.ExtractPlainText(richContents, cancellationToken);
