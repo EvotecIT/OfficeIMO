@@ -58,6 +58,39 @@ public sealed class PdfDrawingPositionedTextTests {
     }
 
     [Fact]
+    public void RightToLeftPreparedGlyphsKeepTheirReadingOrderForEveryReader() {
+        const string family = "Prepared Font", text = "\u0645\u0644\u0627";
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 0x0627, 0x0644, 0x0645);
+        byte[] bytes = Save(font);
+
+        // Common readers turn right-to-left replacement text around once more, so none may hold several letters.
+        string content = System.Text.Encoding.ASCII.GetString(bytes);
+        Assert.DoesNotMatch("/ActualText <FEFF06[0-9A-F]{2}06", content);
+        Assert.Contains("/ActualText <FEFFFEFB>", content, StringComparison.Ordinal);
+        Assert.Equal(text, PdfReadDocument.Open(bytes).ExtractText().Trim());
+
+        // A font with tracking keeps its outlines, because the text commands would lose the distance between the letters.
+        byte[] tracked = Save(ManagedTextShapingTestAssets.AddTrackingTable(font,
+            ManagedTextShapingTestAssets.CreateTrackingTable(new[] { 10D, 20D }, new[] { 0D }, new[] { new short[] { 100, 100 } })));
+        Assert.DoesNotContain("/ActualText <FEFFFEFB>", System.Text.Encoding.ASCII.GetString(tracked), StringComparison.Ordinal);
+
+        static byte[] Save(byte[] data) {
+            OfficeTrueTypeFont program = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(data));
+            // The first glyph joins the last two letters, which the font does not say.
+            var prepared = new OfficePreparedTextShaping(program, text, new OfficeTextShapingResult(new[] {
+                new OfficeShapedGlyph(1, "\u0644\u0627", 1), new OfficeShapedGlyph(4, "\u0645", 0)
+            }, OfficeTextDirection.RightToLeft));
+            var drawing = new OfficeDrawing(100D, 80D).AddPositionedText(text, 10D, 20D, 80D, 40D,
+                new OfficeFontInfo(family, 20D), OfficeColor.Black, textAdvanceWidth: prepared.Measure(20D));
+            drawing.Fonts.Add(family, data);
+            drawing.MarkLastTextWithPreparedShaping(prepared);
+
+            return PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false }
+                .EmbedStandardFont(PdfStandardFont.Helvetica, data, family)).Drawing(drawing).ToBytes();
+        }
+    }
+
+    [Fact]
     public void SinglePositionedLineKeepsItsExplicitAdvance() {
         var drawing = new OfficeDrawing(100, 80).AddPositionedText("A", 10, 10, 80, 60,
             new OfficeFontInfo("Helvetica", 20), alignment: OfficeAlignment.Center, textAdvanceWidth: 50);

@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4993,
-  "packages": [
-    "OfficeIMO.Core"
-  ],
-  "description": "`OfficeFile.IsSameOrInside` works on Android and in browsers instead of throwing `PlatformNotSupportedException`. On Linux, it no longer accepts a different folder whose name differs only in letter case. On Linux and macOS, it follows a link target that contains `..` after another link the way the system does."
-}

@@ -266,6 +266,18 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public string? CachedText { get; }
 
+        /// <summary>The kind of the saved result of a formula; null when it has none.</summary>
+        internal ExcelCellDataKind? ResultKind { get; private set; }
+
+        /// <summary>A formula with its saved result, whose kind is what the cell type says and not what the text looks like.</summary>
+        internal static ExcelCellData ForFormula(object? value, ExcelCellValueType? type, string? formula, string? cachedText) =>
+            new(ExcelCellDataKind.Formula, value, formula, cachedText) {
+                ResultKind = value == null ? null
+                    : type == ExcelCellValueType.Boolean ? ExcelCellDataKind.Boolean
+                    : type == ExcelCellValueType.Error ? ExcelCellDataKind.Error
+                    : value is double ? ExcelCellDataKind.Number : ExcelCellDataKind.Text
+            };
+
         /// <summary>
         /// Gets a value indicating whether the cell is blank.
         /// </summary>

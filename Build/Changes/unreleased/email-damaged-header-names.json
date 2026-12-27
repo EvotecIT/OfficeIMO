@@ -1,7 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": [
-    "OfficeIMO.Email"
-  ],
-  "description": "Saving a message no longer turns a damaged header name such as \"Sub ject\" into the real subject or sender. The field is saved with the prefix X-. Header names with valid characters such as _ and . are kept unchanged."
-}

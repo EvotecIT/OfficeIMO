@@ -1049,11 +1049,12 @@ public sealed partial class PdfReadPage {
         Action<OfficeDrawing, OfficeTransform, double, PdfContentOrderKey?, PdfPageDrawingEffect>? type3GroupVisitor = null,
         bool scaleStrokeWidthWithTransform = false,
         bool outlineStrokes = false,
+        bool skipType3Text = false,
         CancellationToken cancellationToken = default) {
         var primitives = new PdfChunkedList<PdfPageVisualPrimitive>();
         VisitVisualPrimitives(primitives.Add, pageWidth, pageHeight, pageTransform, textOutputBudget, pageContentBudget,
             renderedType3PaintOrders, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget,
-            type3ImageVisitor, type3PrimitiveVisitor, type3GroupVisitor, scaleStrokeWidthWithTransform, outlineStrokes, cancellationToken);
+            type3ImageVisitor, type3PrimitiveVisitor, type3GroupVisitor, scaleStrokeWidthWithTransform, outlineStrokes, skipType3Text, cancellationToken);
         return primitives.Count == 0 ? Array.Empty<PdfPageVisualPrimitive>() : primitives;
     }
 
@@ -1074,6 +1075,7 @@ public sealed partial class PdfReadPage {
         Action<OfficeDrawing, OfficeTransform, double, PdfContentOrderKey?, PdfPageDrawingEffect>? type3GroupVisitor,
         bool scaleStrokeWidthWithTransform,
         bool outlineStrokes,
+        bool skipType3Text,
         CancellationToken cancellationToken) {
         textOutputBudget ??= CreateTextOutputBudget();
         pageContentBudget ??= new PageContentBudget(this, cancellationToken);
@@ -1096,6 +1098,7 @@ public sealed partial class PdfReadPage {
                 activeType3Glyphs: activeType3Glyphs,
                 renderedType3PaintOrders: renderedType3PaintOrders,
                 type3GlyphBudget: type3GlyphBudget,
+                skipType3Text: skipType3Text,
                 type3ImageVisitor: type3ImageVisitor,
                 type3PrimitiveVisitor: type3PrimitiveVisitor,
                 type3GroupVisitor: type3GroupVisitor,
@@ -1115,7 +1118,8 @@ public sealed partial class PdfReadPage {
 
     /// <summary>
     /// Visits the identity-transform primitives an <see cref="GetIdentityVisualPrimitives(CancellationToken)"/> would return, under the
-    /// same limits, without keeping them: for readers that need a few properties of some primitives.
+    /// same limits, without the letters of Type 3 fonts and without keeping them: for readers that need a few properties
+    /// of some primitives.
     /// </summary>
     internal void VisitIdentityVisualPrimitives(Action<PdfPageVisualPrimitive> visitor, CancellationToken cancellationToken) {
         (double width, double height) = GetVisualPageSize();
@@ -1123,17 +1127,20 @@ public sealed partial class PdfReadPage {
             renderedType3PaintOrders: null, new Type3GlyphBudget(_limits.MaxType3GlyphInvocationsPerPage),
             invocationTextClippingBudget: null, patternTextClippingBudget: null, type3ImageVisitor: null,
             type3PrimitiveVisitor: null, type3GroupVisitor: null, scaleStrokeWidthWithTransform: false,
-            outlineStrokes: false, cancellationToken);
+            outlineStrokes: false, skipType3Text: true, cancellationToken);
     }
 
     internal IReadOnlyList<PdfPageVisualPrimitive> GetIdentityVisualPrimitives(CancellationToken cancellationToken = default) =>
         GetIdentityVisualPrimitives(scaleStrokeWidthWithTransform: false, cancellationToken: cancellationToken);
 
+    /// <param name="scaleStrokeWidthWithTransform">Whether stroke widths follow the page's transform.</param>
+    /// <param name="skipType3Text">Whether to leave out what the glyphs of Type 3 fonts paint, which is text to a reader.</param>
+    /// <param name="cancellationToken">Stops the pass.</param>
     internal IReadOnlyList<PdfPageVisualPrimitive> GetIdentityVisualPrimitives(bool scaleStrokeWidthWithTransform,
-        CancellationToken cancellationToken = default) {
+        bool skipType3Text = false, CancellationToken cancellationToken = default) {
         (double width, double height) = GetVisualPageSize();
         return GetVisualPrimitives(width, height, GetVisualPageTransform(), cancellationToken: cancellationToken,
-            scaleStrokeWidthWithTransform: scaleStrokeWidthWithTransform);
+            scaleStrokeWidthWithTransform: scaleStrokeWidthWithTransform, skipType3Text: skipType3Text);
     }
 
     private void CollectVisualPrimitivesAndForms(
@@ -1172,6 +1179,7 @@ public sealed partial class PdfReadPage {
         bool allowSupportedType3Patterns = false,
         bool allowSupportedType3TransparencyGroups = false,
         bool requireNestedType3Uncolored = false,
+        bool skipType3Text = false,
         Action<string>? unrenderedPatternVisitor = null,
         Action<PdfImagePlacement, PdfExtractedImage, PdfPageDrawingEffect>? type3ImageVisitor = null,
         Action<PdfPageVisualPrimitive, PdfPageDrawingEffect>? type3PrimitiveVisitor = null,
@@ -1427,6 +1435,7 @@ public sealed partial class PdfReadPage {
                       fonts: fonts,
                       fontWidthProviders: widthProviders,
                       type3TextVisitor: invocation => {
+                          if (skipType3Text) return true;
                           if (requireNestedType3Uncolored) {
                               for (int glyphIndex = 0; glyphIndex < invocation.Glyphs.Count; glyphIndex++) {
                                   if (invocation.Glyphs[glyphIndex].Font.Type3 is not PdfType3FontResource nestedType3 ||
@@ -1748,6 +1757,7 @@ public sealed partial class PdfReadPage {
                     allowSupportedType3Patterns: allowSupportedType3Patterns,
                     allowSupportedType3TransparencyGroups: allowSupportedType3TransparencyGroups,
                     requireNestedType3Uncolored: requireNestedType3Uncolored,
+                    skipType3Text: skipType3Text,
                     unrenderedPatternVisitor: unrenderedPatternVisitor,
                     type3ImageVisitor: type3ImageVisitor,
                     type3PrimitiveVisitor: type3PrimitiveVisitor,
@@ -2413,7 +2423,8 @@ public sealed partial class PdfReadPage {
             return result;
         }
 
-        Dictionary<PdfDictionary, string> declaredFontNames = GetDeclaredFontNames(resources);
+        // Each Type 3 glyph asks for the states of its page, whose fonts matter only to a state that selects one.
+        Dictionary<PdfDictionary, string>? declaredFontNames = null;
         int nextFontAliasSuffix = 0;
 
         foreach (KeyValuePair<string, PdfObject> entry in extGStates.Items) {
@@ -2429,9 +2440,11 @@ public sealed partial class PdfReadPage {
             PdfStrokeDashPattern? strokeDashPattern = ReadStrokeDashPattern(state);
             OfficeStrokeLineCap? strokeLineCap = ReadStrokeLineCap(state);
             OfficeStrokeLineJoin? strokeLineJoin = ReadStrokeLineJoin(state);
-            bool hasInvalidFont = !TryReadExtGStateFont(state, declaredFontNames, decoders, widthProviders, fonts,
-                ref nextFontAliasSuffix,
-                out string? fontResource, out double? fontSize);
+            string? fontResource = null;
+            double? fontSize = null;
+            bool hasInvalidFont = state.Items.ContainsKey("Font") &&
+                !TryReadExtGStateFont(state, declaredFontNames ??= GetDeclaredFontNames(resources), decoders, widthProviders, fonts,
+                    ref nextFontAliasSuffix, out fontResource, out fontSize);
             OfficeBlendMode? blendMode = ReadBlendMode(state);
             bool hasInvalidRenderingIntent = !TryReadSupportedExtGStateRenderingIntent(
                 state,

@@ -1,8 +1,0 @@
-{
-  "kind": "changed",
-  "pr": 4985,
-  "packages": [
-    "OfficeIMO.Pdf"
-  ],
-  "description": "PDF text and choice fields added without a width fill the row column, text column, table cell or narrower panel they are in. They were 180 points wide in columns, which failed in a narrower one, and at most 120 points in table cells. Fields placed directly on the page stay 180 points wide, or as wide as the page content when that is less. Pass `width` to keep a fixed size."
-}

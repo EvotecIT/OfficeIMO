@@ -1,8 +1,0 @@
-{
-  "kind": "added",
-  "packages": [
-    "OfficeIMO.Visio",
-    "OfficeIMO.Visio.Pdf"
-  ],
-  "description": "Shapes and connectors in Visio drawings cast their shadows in SVG, PNG and PDF, whether the shadow comes from the shape, the page or the theme. A drawing scene or PDF leaves out soft shadows that would exceed its image limits and reports them in one warning."
-}

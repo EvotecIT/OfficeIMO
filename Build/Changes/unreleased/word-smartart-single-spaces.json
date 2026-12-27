@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": ["OfficeIMO.Word"],
-  "description": "Reading and editing the text of a SmartArt diagram keeps a space that stands alone between two differently formatted parts of a label. Before, the space was missing from the text and was lost from the document when any label was changed.",
-  "pr": 4948
-}

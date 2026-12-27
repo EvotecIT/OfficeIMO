@@ -944,7 +944,7 @@ namespace OfficeIMO.Excel {
                         formulaValue = cachedNumber;
                     }
                 }
-                return new ExcelCellData(ExcelCellDataKind.Formula, formulaValue, cell.FormulaText, cached);
+                return ExcelCellData.ForFormula(formulaValue, type, cell.FormulaText, cached);
             }
 
             if (cell.ValueText == null && !cell.HasInlineString) return new ExcelCellData(ExcelCellDataKind.Blank, null);

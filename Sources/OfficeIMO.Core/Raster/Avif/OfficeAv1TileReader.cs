@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>One-shot Main-8 reduced-still tile traversal from restoration units through entropy termination.</summary>
+/// <summary>One-shot still tile traversal from restoration units through entropy termination.</summary>
 /// <remarks>Each tile owns all mutable probability and neighbor contexts. A consumer receives one leaf's
 /// immutable syntax and residuals at a time; pixel prediction, inverse transforms and filters are separate.
 /// Failure, cancellation or a consumer exception permanently retires this reader and its partial output.</remarks>
@@ -21,7 +21,7 @@ internal sealed class OfficeAv1TileReader {
     private readonly OfficeAv1CoefficientReader _coefficients;
     private readonly OfficeAv1RestorationReader _restoration;
     private readonly CancellationToken _cancellation;
-    private readonly bool _disableCdfUpdate;
+    private readonly bool _disableCdfUpdate, _portraitBlocks;
     private readonly int _maximumEncodedBytes;
     private readonly long _retainedContextBytes;
     private bool _started;
@@ -34,14 +34,16 @@ internal sealed class OfficeAv1TileReader {
         _geometry=new OfficeAv1TileGeometry(frame,tile,sequence.Use128Superblock?128:64);
         _geometry.EnsurePixelBudget(options.MaxDecodedPixels);
         _cancellation=options.CancellationToken; _disableCdfUpdate=frame.DisableCdfUpdate;
+        // 4:2:2 chroma has no block shape for half-width leaves (Subsampled_Size is BLOCK_INVALID).
+        _portraitBlocks=frame.SubsamplingX<=frame.SubsamplingY;
         _maximumEncodedBytes=options.MaxEncodedBytes;
         long axis=(long)(tile.MiColEnd-tile.MiColStart)+(tile.MiRowEnd-tile.MiRowStart);
         long area=(long)(tile.MiColEnd-tile.MiColStart)*(tile.MiRowEnd-tile.MiRowStart);
         // Reserve all simultaneously live contexts, including one-leaf temporaries, before allocating any.
         // The partition owner has no options parameter; its CDFs and border storage are included here.
         long preludeBytes=1024+axis+(frame.SegmentationEnabled?area:0);
-        long modeBytes=8192+axis, paletteBytes=16384+34*axis, transformBytes=65536+3*axis;
-        long coefficientBytes=196608+4*axis, motionBytes=frame.AllowIntraBlockCopy?4096+8*area:0;
+        long modeBytes=8192+axis, paletteBytes=OfficeAv1PaletteReader.FixedBytes(frame)+34*axis, transformBytes=OfficeAv1TransformReader.FixedBytes(frame)+3*axis;
+        long coefficientBytes=196608+(frame.WideChroma?6:4)*axis, motionBytes=frame.AllowIntraBlockCopy?4096+8*area:0;
         const long restorationBytes=2048;
         long all=ContextBytes(frame,tile);
         if(options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-all)
@@ -62,7 +64,8 @@ internal sealed class OfficeAv1TileReader {
     internal static long ContextBytes(OfficeAv1StillFrame frame,OfficeAv1Tile tile) {
         long axis=(long)(tile.MiColEnd-tile.MiColStart)+(tile.MiRowEnd-tile.MiRowStart);
         long area=(long)(tile.MiColEnd-tile.MiColStart)*(tile.MiRowEnd-tile.MiRowStart);
-        return 293888+44*axis+(frame.SegmentationEnabled?area:0)+(frame.AllowIntraBlockCopy?4096+8*area:0);
+        long chroma=frame.WideChroma?OfficeAv1PaletteReader.FixedBytes(frame)-16384+OfficeAv1TransformReader.FixedBytes(frame)-65536+2*axis:0;
+        return 293888+44*axis+chroma+(frame.SegmentationEnabled?area:0)+(frame.AllowIntraBlockCopy?4096+8*area:0);
     }
 
     /// <summary>Consumes the bounded tile once. CompleteTile is called only after the mandatory trailing bits pass.</summary>
@@ -111,6 +114,8 @@ internal sealed class OfficeAv1TileReader {
     private void ReadPartition(OfficeAv1SymbolReader symbols,int row,int col,int pixels,IOfficeAv1TileConsumer consumer) {
         _cancellation.ThrowIfCancellationRequested();
         var layout=_partitions.Read(symbols,row,col,pixels);
+        if(!_portraitBlocks && layout.Kind is OfficeAv1Partition.Vertical or OfficeAv1Partition.VerticalA or OfficeAv1Partition.VerticalB or OfficeAv1Partition.Vertical4)
+            throw new FormatException("AV1 4:2:2 partition has no chroma block size.");
         for(int i=0;i<layout.Count;i++) {
             var block=layout.Child(i);
             if(block.MiRow>=_geometry.MiRows || block.MiCol>=_geometry.MiCols) continue;

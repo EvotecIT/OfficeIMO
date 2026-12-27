@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": [
-    "OfficeIMO.Security",
-    "OfficeIMO.Tool"
-  ],
-  "description": "PDF signing checks certificate and image sizes before loading them. Content Credentials verification checks signing usage for allowlisted certificates and reports incomplete media coverage when playback metadata is partly excluded."
-}

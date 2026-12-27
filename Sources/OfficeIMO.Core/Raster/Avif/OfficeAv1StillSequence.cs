@@ -7,7 +7,11 @@ internal sealed class OfficeAv1StillSequence {
     internal int ForceIntegerMv { get; set; } = 2;
     internal int OrderHintBits { get; set; }
     internal int FrameIdBits { get; set; }
+    /// <summary>0 Main, 1 High (4:4:4) or 2 Professional (4:2:2 and twelve-bit).</summary>
+    internal int Profile { get; set; }
     internal int BitDepth { get; set; } = 8;
+    internal int SubsamplingX { get; set; } = 1;
+    internal int SubsamplingY { get; set; } = 1;
     internal int MaximumWidth { get; set; }
     internal int MaximumHeight { get; set; }
     internal int WidthBits { get; set; }

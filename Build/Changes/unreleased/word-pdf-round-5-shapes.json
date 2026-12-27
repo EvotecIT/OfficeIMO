@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Core"],
-  "description": "Word to PDF export draws the diagram that Word stored for SmartArt in its own fonts, lines and connectors with their arrow heads and bends, and the outer shadows of shapes and text boxes, and it turns rotated shapes that stand in the line of text. Drawings keep the place Word gives them beside their line or paragraph, in table cells, in headers and footers and at the end of a page, and paragraph borders, shading, text around turned shapes and text after positional tabs are laid out as in Word.",
-  "pr": 4948
-}

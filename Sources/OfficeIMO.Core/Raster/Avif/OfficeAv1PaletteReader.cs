@@ -1,13 +1,13 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Tile-owned eight/ten-bit palette/filter-intra syntax and palette tokens through the transform-size boundary.</summary>
+/// <summary>Tile-owned palette/filter-intra syntax and palette tokens through the transform-size boundary.</summary>
 /// <remarks>The caller supplies the parsed modes and follows partition order. CompleteBlock publishes palettes
 /// only after the remaining transform/residual syntax succeeds. Above color reuse resets on each 64-pixel row,
 /// independently of the above palette-presence context. Intra-block-copy motion remains a separate owner.</remarks>
 internal sealed partial class OfficeAv1PaletteReader {
     private readonly OfficeAv1TileGeometry _geometry;
     private readonly bool _screen, _filter;
-    private readonly int _bitDepth, _sampleRange;
+    private readonly int _bitDepth, _sampleRange, _subX, _subY;
     private readonly CancellationToken _cancellation;
     private readonly byte[] _aboveSizes, _leftSizes;
     private readonly ushort[] _aboveColors, _leftColors;
@@ -20,21 +20,23 @@ internal sealed partial class OfficeAv1PaletteReader {
     private OfficeAv1BlockRegion _block;
     private OfficeAv1Palette? _palette;
 
+    /// <summary>Fixed CDF/scratch storage and the largest one-leaf colors/maps: 64x64 luma with 32x32 or 64x64 chroma.</summary>
+    internal static int FixedBytes(OfficeAv1StillFrame frame) => frame.WideChroma ? 20480 : 16384;
+
     internal OfficeAv1PaletteReader(OfficeAv1StillFrame frame, OfficeAv1StillSequence sequence, OfficeAv1Tile tile,
         OfficeRasterDecodeOptions options) {
         ArgumentNullException.ThrowIfNull(frame);
         ArgumentNullException.ThrowIfNull(sequence);
         ArgumentNullException.ThrowIfNull(options);
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
-        if ((sequence.BitDepth != 8 && sequence.BitDepth != 10) || frame.BitDepth != sequence.BitDepth)
-            throw new FormatException("AV1 palettes require matching eight-bit or ten-bit frame and sequence depths.");
-        _bitDepth = sequence.BitDepth; _sampleRange = 1 << _bitDepth;
+        if (sequence.BitDepth is not (8 or 10 or 12) || frame.BitDepth != sequence.BitDepth)
+            throw new FormatException("AV1 palettes require matching frame and sequence depths of eight, ten or twelve bits.");
+        _bitDepth = sequence.BitDepth; _sampleRange = 1 << _bitDepth; _subX = frame.SubsamplingX; _subY = frame.SubsamplingY;
         _geometry = new OfficeAv1TileGeometry(frame, tile, sequence.Use128Superblock ? 128 : 64);
         _geometry.EnsurePixelBudget(options.MaxDecodedPixels);
         _screen = frame.AllowScreenContentTools; _filter = sequence.FilterIntra; _cancellation = options.CancellationToken;
         const string limit = "AV1 palette context exceeds the retained-memory limit.";
-        // Includes fixed CDF/scratch storage and the largest one-leaf colors/maps (64x64 and 32x32).
-        const int fixedBytes = 16384;
+        int fixedBytes = FixedBytes(frame);
         if (options.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes - fixedBytes) throw new FormatException(limit);
         long retained = options.RetainedManagedBytes + fixedBytes;
         int cols = tile.MiColEnd - tile.MiColStart, rows = tile.MiRowEnd - tile.MiRowStart;
@@ -74,10 +76,10 @@ internal sealed partial class OfficeAv1PaletteReader {
             int onWidth = Math.Min(block.Width, (_geometry.MiCols - block.MiCol) * 4);
             int onHeight = Math.Min(block.Height, (_geometry.MiRows - block.MiRow) * 4);
             byte[] mapY = y.Length == 0 ? Array.Empty<byte>() : ReadMap(symbols, y.Length, block.Width, block.Height, onWidth, onHeight, _indexY);
-            int uvWidth = Math.Max(4, block.Width / 2), uvHeight = Math.Max(4, block.Height / 2);
-            int onUvWidth = onWidth / 2 + (block.Width < 8 ? 2 : 0), onUvHeight = onHeight / 2 + (block.Height < 8 ? 2 : 0);
+            int uvWidth = Math.Max(4, block.Width >> _subX), uvHeight = Math.Max(4, block.Height >> _subY);
+            int onUvWidth = (onWidth >> _subX) + (block.Width >> _subX < 4 ? 2 : 0), onUvHeight = (onHeight >> _subY) + (block.Height >> _subY < 4 ? 2 : 0);
             byte[] mapUv = u.Length == 0 ? Array.Empty<byte>() : ReadMap(symbols, u.Length, uvWidth, uvHeight, onUvWidth, onUvHeight, _indexUv);
-            _block = block; _palette = new OfficeAv1Palette(y, u, v, mapY, mapUv, block.Width, block.Height, filterMode);
+            _block = block; _palette = new OfficeAv1Palette(y, u, v, mapY, mapUv, block.Width, block.Height, filterMode, _subX, _subY);
             _pending = true;
             return _palette;
         } catch { _failed = true; throw; }

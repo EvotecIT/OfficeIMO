@@ -16,6 +16,42 @@ internal static class PdfGlyphClusters {
         return index;
     }
 
+    /// <summary>Whether the glyphs show right-to-left text, so every later cluster holds earlier source text.</summary>
+    internal static bool ReadRightToLeft(IReadOnlyList<PdfGlyphInfo> glyphs, int start, int limit) {
+        if (limit <= start || !PdfExternalTextShaper.ContainsRightToLeftCharacter(glyphs[limit - 1].UnicodeText)) return false;
+        for (int index = start + 1; index < limit; index++)
+            if (glyphs[index].LogicalClusterStart > glyphs[index - 1].LogicalClusterStart) return false;
+        return limit - start == 1 || glyphs[limit - 1].LogicalClusterStart < glyphs[start].LogicalClusterStart;
+    }
+
+    /// <summary>Finds the end of one source cluster among glyphs for which <see cref="ReadRightToLeft"/> holds.</summary>
+    internal static int EndRightToLeft(IReadOnlyList<PdfGlyphInfo> glyphs, int start, int limit) {
+        int index = start + 1;
+        // A glyph whose source text reaches into the cluster before it belongs to that cluster.
+        while (index < limit && Math.Max(glyphs[index].LogicalClusterStart + 1, glyphs[index].TextIndex + glyphs[index].UnicodeText.Length)
+            > glyphs[index - 1].LogicalClusterStart) index++;
+        return index;
+    }
+
+    // Readers turn the letters of a replacement text around with the line, which would swap this pair. Unicode has one
+    // character for it, and readers expand that into the two letters in reading order.
+    internal static string JoinLamAlef(string text) => text switch {
+        "\u0644\u0622" => "\uFEF5",
+        "\u0644\u0623" => "\uFEF7",
+        "\u0644\u0625" => "\uFEF9",
+        "\u0644\u0627" => "\uFEFB",
+        _ => text
+    };
+
+    /// <summary>The letters of a replacement text that is only the joined pair, isolated or at the end of a word.</summary>
+    internal static string SplitLamAlef(string text) => text switch {
+        "\uFEF5" or "\uFEF6" => "\u0644\u0622",
+        "\uFEF7" or "\uFEF8" => "\u0644\u0623",
+        "\uFEF9" or "\uFEFA" => "\u0644\u0625",
+        "\uFEFB" or "\uFEFC" => "\u0644\u0627",
+        _ => text
+    };
+
     /// <summary>
     /// Reports the source text of every cluster that contains glyphs without text of their own, such as the
     /// second and later glyphs of a conjunct or a reordered mark. Each such glyph receives the whole cluster's
