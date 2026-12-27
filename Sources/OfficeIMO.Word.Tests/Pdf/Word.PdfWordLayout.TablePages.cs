@@ -68,4 +68,15 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.InRange(Below(page, "T6"), 200D, 222D);
         Assert.Equal(140D, Below(page, "ANCHOR") - Below(page, "T6"), 0.2D);
     }
+
+    // A merge that ends in a row of exact height is cut there; no row grows for its text.
+    [Fact]
+    public void SaveAsPdf_MergeEndingInAnExactRowGrowsNoRow() {
+        string Merged(string merge, string content, string side, string rule) =>
+            Row(Cell(100D, content, merge) + Cell(200D, Exact(side, 20D)), 20D).Replace("<w:trHeight ", $"<w:trHeight w:hRule=\"{rule}\" ");
+        using PdfPigDocument pdf = Render(Table(300D, Merged("<w:vMerge w:val=\"restart\"/>", Lines("M", 8), "FIRST", "atLeast") +
+            Merged("<w:vMerge/>", "<w:p/>", "LAST", "exact")) + Exact("END", 20D));
+        Assert.Equal(20D, Baseline(pdf, "FIRST") - Baseline(pdf, "LAST"), 0.6D);
+        Assert.Equal(20D, Baseline(pdf, "LAST") - Baseline(pdf, "END"), 0.6D);
+    }
 }

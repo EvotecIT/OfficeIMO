@@ -817,6 +817,9 @@ internal static partial class PdfWriter {
                 continue;
             }
 
+            // A last row of exact height cuts the merged text as it cuts its own; no other row grows for it.
+            if (style.GrowLastSpannedRow && GetTableRowFixedHeight(style, rowIndex + rowSpan - 1).HasValue) continue;
+
             var flexibleRows = new System.Collections.Generic.List<int>(rowSpan);
             for (int spanRow = rowIndex; spanRow < rowIndex + rowSpan; spanRow++) {
                 if (!GetTableRowFixedHeight(style, spanRow).HasValue) {
