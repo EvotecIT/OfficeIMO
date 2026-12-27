@@ -182,7 +182,8 @@ internal static partial class PdfTextEditor {
             foreach (int copy in runsByGroup[repeated.GetGroup(index)]) {
                 budget.Charge(1L);
                 if (!included.Add(runs[copy].ContentOrderKey!)) continue;
-                foreach (PdfTextSpan span in spansByKey[runs[copy].ContentOrderKey!]) copies.Add((span, runs[copy].X - runs[index].X, runs[copy].Y - runs[index].Y));
+                (double x, double y) = repeated.GetOffset(index, copy);
+                foreach (PdfTextSpan span in spansByKey[runs[copy].ContentOrderKey!]) copies.Add((span, x, y));
             }
         }
         candidate.IncludeCopies(copies);
