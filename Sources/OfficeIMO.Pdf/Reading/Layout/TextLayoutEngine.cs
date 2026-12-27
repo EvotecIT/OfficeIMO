@@ -414,8 +414,7 @@ internal static partial class TextLayoutEngine {
 
     /// <summary>Builds line text for one span, where fragment order and spacing are already determined.</summary>
     internal static string BuildSingleSpanLineText(PdfTextSpan span) =>
-        NormalizeLineText(PdfTextDirectionAnalysis.RestoreLogicalOrderFromGlyphPaintSequence(
-            span.Text, span.GlyphSequenceProgressesLeftToRight));
+        NormalizeLineText(PdfTextDirectionAnalysis.GetLogicalText(span));
 
     private static string BuildLineText(List<PdfTextSpan> spans, Options? options, PdfReadingDirection direction,
         PdfTextBaselineCoordinates coordinates) {
@@ -438,9 +437,7 @@ internal static partial class TextLayoutEngine {
         t_lineText = null;
         for (int i = 0; i < textSpans.Count; i++) {
             var s = textSpans[i];
-            string logicalText = PdfTextDirectionAnalysis.RestoreLogicalOrderFromGlyphPaintSequence(
-                s.Text,
-                s.GlyphSequenceProgressesLeftToRight);
+            string logicalText = PdfTextDirectionAnalysis.GetLogicalText(s, direction);
             if (i > 0) {
                 var previous = textSpans[i - 1];
                 bool explicitBoundarySpace = direction == PdfReadingDirection.RightToLeft

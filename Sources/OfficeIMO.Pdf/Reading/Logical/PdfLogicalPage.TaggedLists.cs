@@ -18,6 +18,10 @@ public sealed partial class PdfLogicalPage {
         foreach (PdfLogicalTextBlock block in textBlocks) {
             Consume();
             if (represented.Contains(block)) continue;
+            if (TryTakeReorderedLine(block, out PdfTaggedListItemSource? lineItem, out TaggedListLine? line)) {
+                AddLine(lineItem!, line!, !block.IsTableContent && block.Kind is not (PdfLogicalElementKind.Heading or PdfLogicalElementKind.Table));
+                continue;
+            }
             var fragments = new Dictionary<PdfTaggedListItemSource, TaggedListLine>();
             int cursor = 0;
             bool exclusive = !block.IsTableContent && block.Kind is not (PdfLogicalElementKind.Heading or PdfLogicalElementKind.Table);
@@ -34,12 +38,7 @@ public sealed partial class PdfLogicalPage {
             }
             foreach (var pair in fragments) {
                 Consume();
-                if (!groups.TryGetValue(pair.Key, out TaggedListProjection? group)) {
-                    group = new TaggedListProjection();
-                    groups.Add(pair.Key, group);
-                }
-                group.Lines.Add(pair.Value);
-                group.CanProject &= exclusive && fragments.Count == 1;
+                AddLine(pair.Key, pair.Value, exclusive && fragments.Count == 1);
             }
         }
         foreach (var pair in groups) {
@@ -74,6 +73,44 @@ public sealed partial class PdfLogicalPage {
                 CanProjectAsList = group.CanProject
             });
             foreach (PdfLogicalTextBlock line in lines) represented.Add(line);
+        }
+
+        void AddLine(PdfTaggedListItemSource item, TaggedListLine line, bool canProject) {
+            if (!groups.TryGetValue(item, out TaggedListProjection? group)) {
+                group = new TaggedListProjection();
+                groups.Add(item, group);
+            }
+            group.Lines.Add(line);
+            group.CanProject &= canProject;
+        }
+
+        // The runs of a right-to-left line are listed in painted order and can hold reversed glyphs, so they cannot be
+        // found one after another in its text. When one item owns the whole line, the line's text is the item's text.
+        bool TryTakeReorderedLine(PdfLogicalTextBlock block, out PdfTaggedListItemSource? item, out TaggedListLine? line) {
+            item = null;
+            line = null;
+            if (!PdfTextDirectionAnalysis.HasRightToLeftFragment(block.Spans, static span => span.Text, default)) return false;
+            var label = new List<PdfTextSpan>();
+            PdfTextSpan? body = null;
+            foreach (PdfTextSpan span in block.Spans) {
+                Consume();
+                if (string.IsNullOrWhiteSpace(span.Text)) continue;
+                if (!owners.TryGetValue(span, out var owner) || item is not null && !ReferenceEquals(item, owner.Item)) return false;
+                item = owner.Item;
+                if (owner.Label) label.Add(span);
+                else body ??= span;
+            }
+            if (item is null) return false;
+            line = new TaggedListLine(block);
+            int bodyStart = 0;
+            if (label.Count > 0) {
+                string labelText = TextLayoutEngine.BuildLineText(label, new TextLayoutEngine.Options()).Trim();
+                if (body is null) bodyStart = block.Text.Length;
+                else if (block.Text.StartsWith(labelText, StringComparison.Ordinal)) bodyStart = labelText.Length;
+                if (bodyStart > 0) line.Label.Append(block.Text, 0, bodyStart, label[0]);
+            }
+            if (body is not null) line.Body.Append(block.Text, bodyStart, block.Text.Length, body);
+            return true;
         }
 
         void Consume() {

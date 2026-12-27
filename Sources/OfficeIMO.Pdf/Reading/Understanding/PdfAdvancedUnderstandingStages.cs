@@ -346,6 +346,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     if (!hasResolvedCharacterAdvances)
                         characterBoundaries = BuildUniformScalarBoundaries(text, run.Advance, run.FontSize);
                 }
+                PdfTextDirectionAnalysis.VisualRunReader? visualRun = run.VisualGlyphLengths is null ? null
+                    : new PdfTextDirectionAnalysis.VisualRunReader(run);
                 int cursor = 0;
                 while (cursor < text.Length) {
                     while (cursor < text.Length && char.IsWhiteSpace(text[cursor])) {
@@ -371,9 +373,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     double endX = run.LogicalLayoutX + alongX * endDistance;
                     double confidence = Math.Abs(run.RotationDegrees) <= 0.5D ? 0.96D : 0.9D;
                     int sourceSequence = result.Count;
-                    string wordText = PdfTextDirectionAnalysis.RestoreLogicalOrderFromGlyphPaintSequence(
-                        text.Substring(start, cursor - start),
-                        run.GlyphSequenceProgressesLeftToRight);
+                    string wordText = visualRun is null ? text.Substring(start, cursor - start) : visualRun.Read(start, cursor - start);
                     if (start == 0 && TryJoinKernedFragment(context, result, runs, runIndex, run, wordText, startX, startY, endX, endDistance - startDistance)) continue;
                     result.Add(new PdfUnderstandingWord(
                         wordText,
@@ -443,8 +443,10 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 new PdfInferenceEvidence("word-kerned-fragment-join",
                     "Adjacent same-baseline glyph runs without whitespace were joined into one word.", 0.9D)
             };
+            // The fragment painted to the right of a right-to-left word starts it.
+            bool precedes = run.VisualGlyphLengths is not null || previousRun.VisualGlyphLengths is not null;
             result[result.Count - 1] = new PdfUnderstandingWord(
-                previous.Text + wordText,
+                precedes ? wordText + previous.Text : previous.Text + wordText,
                 Math.Min(previous.XStart, Math.Min(startX, endX)),
                 Math.Max(previous.XEnd, Math.Max(startX, endX)),
                 previous.BaselineY,

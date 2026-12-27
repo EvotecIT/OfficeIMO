@@ -288,7 +288,8 @@ public sealed class PdfManagedInspectionEvidenceTests {
             Profile = profile, IncludeImages = false, IncludeFormWidgets = false
         });
         string expected = mapping == "only" ? string.Empty :
-            mapping == "actual" ? "Readable content Recovered text" : "Readable content";
+            mapping == "actual" ? "Readable content Recovered text" :
+            mapping == "partial" ? "Readable content A\uFFFD" : "Readable content";
         Assert.Equal(expected, string.Join(" ", result.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
         Assert.Equal(expected, string.Join(" ", result.ExtractMarkdown().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
         if (mapping == "actual") Assert.Empty(result.TextDecodingDiagnostics);

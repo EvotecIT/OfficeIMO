@@ -1,0 +1,12 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Pdf.Word",
+    "OfficeIMO.Reader.Pdf",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Reading text from PDFs keeps more of difficult pages. Arabic and Hebrew painted from left to right comes back in reading order with its punctuation, digits, brackets and ligatures, and tagged right-to-left list items keep all their words in Markdown. Tables of numbers without lines become one table with separate columns instead of loose numbers. A run with one unmapped character keeps the others in `Read()`, with U+FFFD in its place. Pages with many Type 3 fonts read many times faster."
+}

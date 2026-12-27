@@ -471,8 +471,7 @@ internal static partial class TableDetector {
                 if (runs is null) { values[row][column] = string.Empty; continue; }
                 if (runs.Count == 1) {
                     // Most cells hold one run; it is its own line, read in logical order as line layout reads it.
-                    values[row][column] = PdfTextDirectionAnalysis.RestoreLogicalOrderFromGlyphPaintSequence(
-                        runs[0].Text, runs[0].GlyphSequenceProgressesLeftToRight).Trim();
+                    values[row][column] = PdfTextDirectionAnalysis.GetLogicalText(runs[0]).Trim();
                     baselines.Add((runs[0].Y, column));
                 } else {
                     List<TextLayoutEngine.TextLine> cellLines = TextLayoutEngine.BuildLines(runs, context.LayoutOptions.ToEngineOptions(),

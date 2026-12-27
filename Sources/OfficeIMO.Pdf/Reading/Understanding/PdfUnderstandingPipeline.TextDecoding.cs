@@ -2,7 +2,7 @@ namespace OfficeIMO.Pdf;
 
 internal sealed partial class PdfUnderstandingPipeline {
     // Retain raw parser/paint evidence for inspection and fail-closed redaction.
-    // Only the semantic input loses runs that cannot supply Unicode text.
+    // Only the semantic input loses glyphs that cannot supply Unicode text.
     private static IReadOnlyList<PdfTextSpan> FilterUndecodableRuns(
         PdfUnderstandingPageContext context, IReadOnlyList<PdfTextSpan> runs) {
         List<PdfTextSpan>? retained = null;
@@ -20,6 +20,7 @@ internal sealed partial class PdfUnderstandingPipeline {
                 for (int previous = 0; previous < index; previous++) retained.Add(runs[previous]);
                 diagnostics ??= new PdfTextDecodingDiagnosticsBuilder(context);
             }
+            if (run.PartlyMappedText is { } mapped) retained.Add(run.WithVisualText(mapped));
             diagnostics!.Add(code, run.FontResource, run.ContentStreamObjectNumber);
         }
         if (diagnostics is not null) context.TextDecodingDiagnostics = diagnostics.ToDiagnostics();

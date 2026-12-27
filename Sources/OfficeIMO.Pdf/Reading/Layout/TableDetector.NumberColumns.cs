@@ -1,0 +1,549 @@
+namespace OfficeIMO.Pdf;
+
+internal static partial class TableDetector {
+    private const int MinimumNumberColumns = 3;
+    private const int MinimumNumberRows = 3;
+
+    /// <summary>
+    /// Finds tables without rules by their columns of numbers. Statistical tables set many narrow columns with less
+    /// space between them than ordinary cell gaps, and often draw several values with one operator, so each word is
+    /// placed on its own: a table is a run of lines whose values fall into the same separate, aligned columns.
+    /// </summary>
+    private static void RecoverNumberColumnTables(List<PdfStructuredTable> tables, List<List<TextLayoutEngine.TextLine>> bands,
+        Action<long>? consumeWork, Action? cancellationCheck) {
+        var lines = new List<TextLayoutEngine.TextLine>();
+        foreach (List<TextLayoutEngine.TextLine> band in bands) {
+            foreach (TextLayoutEngine.TextLine line in band) {
+                if (lines.Count == MaximumPositionedRecoveryLines) break;
+                lines.Add(line);
+            }
+        }
+        if (lines.Count < MinimumNumberRows) return;
+        PdfStableSort.Sort(lines, static (first, second) => second.Y.CompareTo(first.Y));
+        lines = JoinRowParts(lines);
+
+        var rows = new NumberLine[lines.Count];
+        int cells = 0;
+        bool hasValueLine = false;
+        for (int index = 0; index < lines.Count; index++) {
+            cancellationCheck?.Invoke();
+            consumeWork?.Invoke(lines[index].Spans.Count);
+            rows[index] = new NumberLine(lines[index]);
+            cells += rows[index].Pieces.Count;
+            if (cells > MaximumPositionedRecoveryCells) return;
+            hasValueLine |= rows[index].ValueCount >= MinimumNumberColumns;
+        }
+        if (!hasValueLine) return;
+
+        for (int index = 0; index < rows.Length;) {
+            cancellationCheck?.Invoke();
+            if (rows[index].ValueCount < MinimumNumberColumns) {
+                index++;
+                continue;
+            }
+            int end = CollectNumberRows(rows, index, out NumberColumnSet columns, consumeWork);
+            if (columns.LineCount >= MinimumNumberRows && columns.AreAligned() &&
+                BuildNumberTable(rows, index, end, columns) is PdfStructuredTable table) {
+                ReplaceWithNumberTable(tables, table, consumeWork);
+            }
+            index = end;
+        }
+    }
+
+    // Cells whose baselines differ by a fraction of a point arrive as separate lines of one row.
+    private static List<TextLayoutEngine.TextLine> JoinRowParts(List<TextLayoutEngine.TextLine> lines) {
+        var rows = new List<TextLayoutEngine.TextLine>(lines.Count);
+        for (int index = 0; index < lines.Count;) {
+            TextLayoutEngine.TextLine first = lines[index];
+            double tolerance = first.Spans.Max(static span => span.FontSize) * 0.15D;
+            int end = index + 1;
+            while (end < lines.Count && first.Y - lines[end].Y <= tolerance) end++;
+            if (end == index + 1) rows.Add(first);
+            else {
+                List<PdfTextSpan> spans = lines.GetRange(index, end - index).SelectMany(static line => line.Spans).ToList();
+                PdfStableSort.Sort(spans, static (left, right) => left.X.CompareTo(right.X));
+                rows.Add(new TextLayoutEngine.TextLine(first.Y, spans[0].X, spans.Max(static span => span.X + Math.Max(0D, span.Advance)),
+                    string.Empty, spans, first.ReadingDirection));
+            }
+            index = end;
+        }
+        return rows;
+    }
+
+    // Returns the index after the last line of the table that starts at the given line.
+    private static int CollectNumberRows(NumberLine[] rows, int start, out NumberColumnSet columns, Action<long>? consumeWork) {
+        columns = new NumberColumnSet();
+        columns.TryAdd(rows[start], start);
+        int end = start + 1;
+        var pitches = new List<double>();
+        double previousY = rows[start].Line.Y;
+        int crossing = 0;
+        for (int index = start + 1; index < rows.Length; index++) {
+            NumberLine row = rows[index];
+            consumeWork?.Invoke(1L + row.Pieces.Count);
+            double gap = previousY - row.Line.Y;
+            double pitch = pitches.Count == 0 ? row.FontSize * 1.6D : Median(new List<double>(pitches));
+            if (gap > Math.Max(row.FontSize * 2.8D, pitch * 2.4D)) break;
+            previousY = row.Line.Y;
+            // Years and footnote marks at the end of a label stand left of the first column.
+            if (columns.LineCount >= MinimumNumberRows && row.ValueCount > columns.GetColumns().Count)
+                row.SkipValuesBefore(columns.GetColumns()[0].From);
+            bool isRow = row.ValueCount >= MinimumNumberColumns || columns.Contains(row);
+            if (row.ValueCount == 0 || !isRow) {
+                // Section labels and wrapped labels sit between rows of values; a caption or paragraph does not.
+                if (columns.IsCrossedBy(row)) crossing++;
+                if (index - end >= 3 || crossing >= 2) break;
+                continue;
+            }
+            crossing = 0;
+            if (!columns.TryAdd(row, index)) break;
+            if (gap > 0.5D) pitches.Add(gap);
+            end = index + 1;
+        }
+        return end;
+    }
+
+    private static PdfStructuredTable? BuildNumberTable(NumberLine[] rows, int start, int end, NumberColumnSet columns) {
+        List<NumberColumn> values = columns.GetColumns();
+        if (values.Count < MinimumNumberColumns || values.Count >= MaximumPositionedRecoveryColumns) return null;
+        double firstValue = values[0].From;
+
+        // Text of a neighbouring page column can share the baselines of the rows. The labels are what stays together
+        // next to the values.
+        double labelFrom = GetLabelStart(rows, start, end, firstValue);
+        var table = new PdfStructuredTable { YTop = rows[start].Line.Y, YBottom = rows[end - 1].Line.Y, Kind = "number-columns" };
+        var sourceRuns = new List<PdfTextSpan>();
+        var sourceLines = new List<TextLayoutEngine.TextLine>();
+        bool hasLabels = labelFrom < firstValue;
+        int offset = hasLabels ? 1 : 0;
+        double right = values[values.Count - 1].To;
+
+        int headerStart = FindNumberTableHeader(rows, start, values, labelFrom);
+        if (headerStart < start) {
+            var header = new string[values.Count + offset];
+            for (int index = 0; index < header.Length; index++) header[index] = string.Empty;
+            for (int index = headerStart; index < start; index++) {
+                foreach (NumberPiece phrase in rows[index].GetPhrases()) {
+                    if (phrase.To <= labelFrom - 0.5D || phrase.From >= right) continue;
+                    int column = FindHeaderColumn(phrase, values, labelFrom);
+                    int cell = column < 0 ? 0 : column + offset;
+                    header[cell] = header[cell].Length == 0 ? phrase.Text : header[cell] + " " + phrase.Text;
+                    AddRuns(rows[index], phrase.From, phrase.To);
+                }
+                sourceLines.Add(rows[index].Line);
+            }
+            table.YTop = rows[headerStart].Line.Y;
+            table.MutableRows.Add(header);
+        }
+
+        for (int index = start; index < end; index++) {
+            NumberLine row = rows[index];
+            var cells = new string[values.Count + offset];
+            for (int cell = 0; cell < cells.Length; cell++) cells[cell] = string.Empty;
+            bool placesValues = columns.HasLine(index);
+            var label = new List<NumberPiece>();
+            for (int piece = 0; piece < row.Pieces.Count; piece++) {
+                NumberPiece value = row.Pieces[piece];
+                if (value.To <= labelFrom - 0.5D) continue;
+                if (placesValues && piece >= row.FirstValue && piece < row.FirstValue + row.ValueCount) {
+                    int column = values.FindIndex(candidate => value.From < candidate.To && value.To > candidate.From);
+                    if (column < 0) return null;
+                    int cell = column + offset;
+                    cells[cell] = cells[cell].Length == 0 ? value.Text : cells[cell] + " " + value.Text;
+                } else if (!placesValues || piece < row.FirstValue) {
+                    label.Add(value);
+                } else {
+                    continue;
+                }
+                AddRuns(row, value.From, value.To);
+            }
+            if (label.Count > 0) {
+                string text = JoinLabel(label);
+                cells[0] = cells[0].Length == 0 ? text : text + " " + cells[0];
+            }
+            if (cells.All(static cell => cell.Length == 0)) continue;
+            table.MutableRows.Add(cells);
+            sourceLines.Add(row.Line);
+        }
+
+        if (hasLabels) table.MutableColumns.Add(new PdfStructuredTableColumn { From = labelFrom, To = firstValue });
+        for (int index = 0; index < values.Count; index++) {
+            table.MutableColumns.Add(new PdfStructuredTableColumn {
+                From = index == 0 ? firstValue : (values[index - 1].To + values[index].From) / 2D,
+                To = index == values.Count - 1 ? right : (values[index].To + values[index + 1].From) / 2D
+            });
+        }
+        table.SourceRuns = sourceRuns.Distinct().ToArray();
+        table.SourceLines = sourceLines;
+        return table;
+
+        void AddRuns(NumberLine row, double from, double to) {
+            foreach (PdfTextSpan span in row.Line.Spans) {
+                if (span.X < to && span.X + Math.Max(0D, span.Advance) > from) sourceRuns.Add(span);
+            }
+        }
+    }
+
+    // The labels start after the widest gap that separates every row's words from what precedes them, if those
+    // preceding words read as prose; otherwise they are part of the labels.
+    private static double GetLabelStart(NumberLine[] rows, int start, int end, double firstValue) {
+        var labels = new NumberColumnSet();
+        for (int index = start; index < end; index++) {
+            foreach (NumberPiece phrase in rows[index].GetPhrases()) {
+                if (phrase.From >= firstValue) break;
+                labels.AddInterval(phrase.From, Math.Min(phrase.To, firstValue), index);
+            }
+        }
+        List<NumberColumn> columns = labels.GetColumns();
+        if (columns.Count == 0) return firstValue;
+        int first = columns.Count - 1;
+        while (first > 0) {
+            NumberColumn previous = columns[first - 1];
+            double fontSize = rows[start].FontSize;
+            if (columns[first].From - previous.To >= fontSize && previous.To - previous.From >= fontSize * MinimumProseColumnWidthInFontSizes &&
+                previous.LineCount * 2 >= end - start && ReadsAsProse(previous)) break;
+            first--;
+        }
+        return columns[first].From;
+
+        bool ReadsAsProse(NumberColumn column) {
+            int prose = 0, count = 0;
+            for (int index = start; index < end; index++) {
+                NumberPiece[] words = rows[index].Pieces.Where(piece => piece.From >= column.From - 0.5D && piece.To <= column.To + 0.5D).ToArray();
+                if (words.Length == 0) continue;
+                count++;
+                if (words.Length >= 4 && words[words.Length - 1].To - words[0].From >= (column.To - column.From) * MinimumProseLineFill) prose++;
+            }
+            return prose * 2 >= count;
+        }
+    }
+
+    // Header lines are the ones right above the values whose phrases each stay over one column.
+    private static int FindNumberTableHeader(NumberLine[] rows, int start, List<NumberColumn> values, double labelFrom) {
+        var named = new HashSet<int>();
+        int header = start;
+        double previousY = rows[start].Line.Y;
+        for (int index = start - 1; index >= 0 && start - index <= 6; index--) {
+            NumberLine row = rows[index];
+            if (previousY - row.Line.Y > 0D || row.Line.Y - previousY > row.FontSize * 2.2D) break;
+            bool fits = false, hasLabel = false;
+            int numbers = 0;
+            var used = new HashSet<int>();
+            foreach (NumberPiece phrase in row.GetPhrases()) {
+                if (phrase.To <= labelFrom - 0.5D || phrase.From >= values[values.Count - 1].To) continue;
+                int column = FindHeaderColumn(phrase, values, labelFrom);
+                if (column < -1 || column >= 0 && !used.Add(column)) {
+                    fits = false;
+                    used.Clear();
+                    break;
+                }
+                fits |= column >= 0;
+                hasLabel |= column < 0;
+                if (column >= 0 && IsNumberValue(phrase.Text) && !IsYear(phrase.Text)) numbers++;
+            }
+            // A labelled line of numbers is a row whose cells could not be placed, not a header.
+            if (!fits || hasLabel && numbers * 2 >= used.Count) break;
+            named.UnionWith(used);
+            header = index;
+            previousY = row.Line.Y;
+        }
+        // A caption or a heading over a few columns names too little to be the header.
+        return named.Count * 2 >= values.Count ? header : start;
+    }
+
+    // The value column a header phrase belongs to, -1 for the label column, or -2 when it reaches over several.
+    private static int FindHeaderColumn(NumberPiece phrase, List<NumberColumn> values, double labelFrom) {
+        int found = -2;
+        for (int index = 0; index < values.Count; index++) {
+            if (phrase.From >= values[index].To || phrase.To <= values[index].From) continue;
+            if (found >= 0) return -2;
+            found = index;
+        }
+        if (found >= 0) return phrase.From < values[0].From && phrase.From <= labelFrom + 1D ? -2 : found;
+        if (phrase.To <= values[0].From) return values[0].From - phrase.To < phrase.From - labelFrom ? 0 : -1;
+        // A phrase between two columns names the nearer one.
+        double best = double.MaxValue;
+        for (int index = 0; index < values.Count; index++) {
+            double distance = Math.Max(values[index].From - phrase.To, phrase.From - values[index].To);
+            if (distance < best) { best = distance; found = index; }
+        }
+        return found;
+    }
+
+    private static bool IsYear(string text) =>
+        text.Length == 4 && (text[0] is '1' or '2') && PdfUnicodeScalarAnalysis.IsAllDecimalDigits(text);
+
+    private static string JoinLabel(List<NumberPiece> pieces) {
+        string text = string.Join(" ", pieces.Select(static piece => piece.Text));
+        // Dot leaders lead to the value; a single point can end an abbreviation.
+        int end = text.Length, dots = 0;
+        while (end > 0 && (text[end - 1] is '.' or '\u2026' || char.IsWhiteSpace(text[end - 1]))) {
+            if (text[end - 1] == '.') dots++;
+            else if (text[end - 1] == '\u2026') dots += 3;
+            end--;
+        }
+        return dots > 1 ? text.Substring(0, end) : text;
+    }
+
+    private static bool IsDotLeader(string text) {
+        foreach (char character in text) if (character != '.' && character != '\u2026') return false;
+        return text.Length > 0;
+    }
+
+    private static void ReplaceWithNumberTable(List<PdfStructuredTable> tables, PdfStructuredTable table, Action<long>? consumeWork) {
+        var runs = new PdfRunSet();
+        foreach (PdfTextSpan run in table.SourceRuns) runs.Add(run);
+        consumeWork?.Invoke(table.SourceRuns.Count);
+        var replaced = new List<PdfStructuredTable>();
+        int replacedRuns = 0, lostRuns = 0;
+        foreach (PdfStructuredTable existing in tables) {
+            int shared = 0, own = 0;
+            consumeWork?.Invoke(existing.SourceRuns.Count);
+            foreach (PdfTextSpan run in existing.SourceRuns) {
+                if (string.IsNullOrWhiteSpace(run.Text)) continue;
+                if (runs.Contains(run)) shared++;
+                else own++;
+            }
+            if (shared == 0) continue;
+            bool moreDetailed = table.Columns.Count > existing.Columns.Count ||
+                table.Columns.Count == existing.Columns.Count && table.Rows.Count > existing.Rows.Count;
+            // A table that already separates these columns stays, and so do tables with rows the numbers do not reach.
+            if (!moreDetailed) return;
+            replacedRuns += shared;
+            lostRuns += own;
+            replaced.Add(existing);
+        }
+        if (lostRuns * 5 > replacedRuns) return;
+        foreach (PdfStructuredTable existing in replaced) tables.Remove(existing);
+        tables.Add(table);
+    }
+
+    private readonly struct NumberPiece {
+        internal NumberPiece(string text, double from, double to) {
+            Text = text;
+            From = from;
+            To = to;
+        }
+
+        internal string Text { get; }
+        internal double From { get; }
+        internal double To { get; }
+    }
+
+    /// <summary>One line cut into its words, with the longest unbroken sequence of values among them.</summary>
+    private sealed class NumberLine {
+        internal NumberLine(TextLayoutEngine.TextLine line) {
+            Line = line;
+            PdfTextSpan[] spans = line.VisibleSpansByX;
+            FontSize = spans.Length == 0 ? 0D : spans.Max(static span => span.FontSize);
+            if (line.ReadingDirection == PdfReadingDirection.RightToLeft) {
+                Pieces = new List<NumberPiece>();
+                return;
+            }
+            Pieces = JoinPieces(CutSpans(spans), FontSize);
+            int first = 0;
+            for (int index = 0; index <= Pieces.Count; index++) {
+                if (index < Pieces.Count && (IsNumberValue(Pieces[index].Text) || index > first && IsEmptyMark(index))) continue;
+                if (index - first > ValueCount) {
+                    FirstValue = first;
+                    ValueCount = index - first;
+                }
+                first = index + 1;
+            }
+            // Signs and dashes alone say nothing about numbers, and a number set close to the label belongs to it.
+            bool hasDigits = false;
+            for (int index = FirstValue; index < FirstValue + ValueCount; index++) hasDigits |= PdfUnicodeScalarAnalysis.ContainsDecimalDigit(Pieces[index].Text);
+            if (!hasDigits) ValueCount = 0;
+            else if (ValueCount > 0 && FirstValue > 0 && !IsDotLeader(Pieces[FirstValue - 1].Text) &&
+                Pieces[FirstValue].From - Pieces[FirstValue - 1].To < FontSize * 0.5D) {
+                FirstValue++;
+                ValueCount--;
+            }
+        }
+
+        // Dots between two numbers stand for a value that is not there; after a label they lead to the first number.
+        private bool IsEmptyMark(int index) => Pieces[index].Text.Length >= 3 && IsDotLeader(Pieces[index].Text) &&
+            (index + 1 == Pieces.Count || IsNumberValue(Pieces[index + 1].Text) || IsDotLeader(Pieces[index + 1].Text));
+
+        internal TextLayoutEngine.TextLine Line { get; }
+        internal double FontSize { get; }
+        internal List<NumberPiece> Pieces { get; }
+        internal int FirstValue { get; private set; }
+        internal int ValueCount { get; private set; }
+
+        internal void SkipValuesBefore(double x) {
+            while (ValueCount > 0 && Pieces[FirstValue].To <= x) {
+                FirstValue++;
+                ValueCount--;
+            }
+        }
+
+        /// <summary>Words that follow one another at ordinary word spacing.</summary>
+        internal IEnumerable<NumberPiece> GetPhrases() {
+            for (int index = 0; index < Pieces.Count;) {
+                int end = index + 1;
+                while (end < Pieces.Count && Pieces[end].From - Pieces[end - 1].To < FontSize * 0.6D) end++;
+                yield return new NumberPiece(string.Join(" ", Pieces.Skip(index).Take(end - index).Select(static piece => piece.Text)),
+                    Pieces[index].From, Pieces[end - 1].To);
+                index = end;
+            }
+        }
+
+        private static List<NumberPiece> CutSpans(PdfTextSpan[] spans) {
+            var pieces = new List<NumberPiece>();
+            foreach (PdfTextSpan span in spans) {
+                string text = span.Text;
+                bool hasBoundaries = PdfTextAdvanceProjection.TryGetResolvedBoundaries(span, out double[] boundaries) &&
+                    boundaries.Length == text.Length + 1;
+                if (!hasBoundaries) {
+                    pieces.Add(new NumberPiece(text.Trim(), span.X, span.X + Math.Max(0D, span.Advance)));
+                    continue;
+                }
+                for (int index = 0; index < text.Length;) {
+                    if (char.IsWhiteSpace(text[index])) { index++; continue; }
+                    int end = index + 1;
+                    while (end < text.Length && !char.IsWhiteSpace(text[end])) end++;
+                    pieces.Add(new NumberPiece(text.Substring(index, end - index), span.X + boundaries[index], span.X + boundaries[end]));
+                    index = end;
+                }
+            }
+            return pieces;
+        }
+
+        // Kerning and font changes cut words into parts, and a currency sign can stand apart from its amount.
+        private static List<NumberPiece> JoinPieces(List<NumberPiece> pieces, double fontSize) {
+            var joined = new List<NumberPiece>(pieces.Count);
+            foreach (NumberPiece piece in pieces) {
+                if (joined.Count > 0) {
+                    NumberPiece previous = joined[joined.Count - 1];
+                    double gap = piece.From - previous.To;
+                    bool continues = gap < fontSize * 0.12D && !IsDotLeader(piece.Text) && !IsDotLeader(previous.Text);
+                    bool amount = previous.Text is "$" or "\u20AC" or "\u00A3" or "\u00A5" && IsNumberValue(piece.Text);
+                    if (continues || amount) {
+                        joined[joined.Count - 1] = new NumberPiece(previous.Text + piece.Text, Math.Min(previous.From, piece.From), Math.Max(previous.To, piece.To));
+                        continue;
+                    }
+                }
+                joined.Add(piece);
+            }
+            return joined;
+        }
+    }
+
+    // Numbers with their usual signs, and the marks tables use where there is no number: a dash, (NA), (X), n.a.
+    private static bool IsNumberValue(string text) {
+        if (text.Length == 0 || text.Length > 24 || IsDotLeader(text) && text.Length != 3) return false;
+        if (text is "-" or "\u2013" or "\u2014" or "\u2212" or "--" or "..." or "\u2026" or "*" or "NA" or "N/A" or "n.a." or "n/a" or "X") return true;
+        if (text.Length <= 5 && text[0] == '(' && text[text.Length - 1] == ')' && text.Skip(1).Take(text.Length - 2).All(static character => char.IsUpper(character))) return true;
+        int digits = 0, letters = 0;
+        for (int index = 0; index < text.Length; index++) {
+            char character = text[index];
+            if (char.IsDigit(character)) digits++;
+            else if (char.IsLetter(character)) letters++;
+            else if (!(character is '.' or ',' or '-' or '\u2013' or '\u2014' or '\u2212' or '+' or '%' or '(' or ')' or '$' or '\u20AC' or '\u00A3' or
+                '\u00A5' or '*' or '/' or ':' or '\u00B1' or '\u2020' or '\u2021' or '\'' or '\u2019' or '[' or ']' or '<' or '>' or '~' or '#')) return false;
+        }
+        // "(1," is part of a list of numbers; "(**)" marks an amount too small to show.
+        if (text[text.Length - 1] == ',') return false;
+        return digits > 0 ? letters <= 1 : text.All(static character => character is '(' or ')' or '*');
+    }
+
+    private sealed class NumberColumn {
+        internal double From;
+        internal double To;
+        internal readonly HashSet<int> Lines = new();
+        internal readonly List<(double From, double To)> Values = new();
+        internal int LineCount => Lines.Count;
+    }
+
+    /// <summary>The separate intervals the values of a run of lines occupy.</summary>
+    private sealed class NumberColumnSet {
+        private readonly List<NumberColumn> _columns = new();
+        private readonly HashSet<int> _lines = new();
+        private double _fontSize;
+
+        internal int LineCount => _lines.Count;
+        internal bool HasLine(int line) => _lines.Contains(line);
+        internal List<NumberColumn> GetColumns() => _columns;
+
+        /// <summary>Adds a line unless two of its values would share a column.</summary>
+        internal bool TryAdd(NumberLine row, int line) {
+            var touched = new HashSet<NumberColumn>();
+            for (int index = row.FirstValue; index < row.FirstValue + row.ValueCount; index++) {
+                NumberPiece value = row.Pieces[index];
+                NumberColumn? first = null;
+                foreach (NumberColumn column in _columns) {
+                    if (value.From >= column.To || value.To <= column.From) continue;
+                    if (!touched.Add(column) || first != null && first.Lines.Overlaps(column.Lines)) return false;
+                    first ??= column;
+                }
+            }
+            for (int index = row.FirstValue; index < row.FirstValue + row.ValueCount; index++)
+                AddInterval(row.Pieces[index].From, row.Pieces[index].To, line);
+            _lines.Add(line);
+            _fontSize = Math.Max(_fontSize, row.FontSize);
+            return true;
+        }
+
+        /// <summary>Whether every value of a line lies in a column of its own that is already there.</summary>
+        internal bool Contains(NumberLine row) {
+            var used = new HashSet<NumberColumn>();
+            for (int index = row.FirstValue; index < row.FirstValue + row.ValueCount; index++) {
+                NumberPiece value = row.Pieces[index];
+                NumberColumn? found = null;
+                foreach (NumberColumn column in _columns) {
+                    if (value.From >= column.To || value.To <= column.From) continue;
+                    if (found != null) return false;
+                    found = column;
+                }
+                if (found == null || !used.Add(found)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Whether running text of the line covers several columns.</summary>
+        internal bool IsCrossedBy(NumberLine row) {
+            foreach (NumberPiece phrase in row.GetPhrases()) {
+                if (_columns.Count(column => phrase.From < column.From && phrase.To > column.To) >= 2) return true;
+            }
+            return false;
+        }
+
+        internal void AddInterval(double from, double to, int line) {
+            int index = 0;
+            while (index < _columns.Count && _columns[index].To <= from) index++;
+            if (index == _columns.Count || _columns[index].From >= to) _columns.Insert(index, new NumberColumn { From = from, To = to });
+            NumberColumn column = _columns[index];
+            column.From = Math.Min(column.From, from);
+            column.To = Math.Max(column.To, to);
+            while (index + 1 < _columns.Count && _columns[index + 1].From < column.To) {
+                NumberColumn next = _columns[index + 1];
+                column.To = Math.Max(column.To, next.To);
+                column.Lines.UnionWith(next.Lines);
+                column.Values.AddRange(next.Values);
+                _columns.RemoveAt(index + 1);
+            }
+            column.Lines.Add(line);
+            column.Values.Add((from, to));
+        }
+
+        /// <summary>Whether most columns hold values in most lines and share a left edge, right edge or center.</summary>
+        internal bool AreAligned() {
+            if (_columns.Count < MinimumNumberColumns) return false;
+            int aligned = 0, values = 0;
+            double tolerance = Math.Max(0.75D, _fontSize * 0.35D);
+            foreach (NumberColumn column in _columns) {
+                values += column.Values.Count;
+                if (column.Values.Count >= 2 && (IsAligned(column.Values.Select(static value => value.To).ToList()) ||
+                    IsAligned(column.Values.Select(static value => value.From).ToList()) ||
+                    IsAligned(column.Values.Select(static value => (value.From + value.To) / 2D).ToList()))) aligned++;
+            }
+            return aligned * 4 >= _columns.Count * 3 && values * 2 >= _columns.Count * _lines.Count;
+
+            bool IsAligned(List<double> edges) {
+                double middle = Median(edges);
+                return edges.Count(edge => Math.Abs(edge - middle) <= tolerance) * 4 >= edges.Count * 3;
+            }
+        }
+    }
+}
