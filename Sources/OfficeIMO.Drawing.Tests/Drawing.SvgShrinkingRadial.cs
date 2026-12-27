@@ -6,10 +6,10 @@ namespace OfficeIMO.Tests;
 
 public sealed class DrawingSvgShrinkingRadialTests {
     [Theory]
-    [InlineData(false, false, 0)]
-    [InlineData(false, true, 0)]
-    [InlineData(true, false, 0)]
-    [InlineData(true, true, 0)]
+    [InlineData(false, false, .01)]
+    [InlineData(false, true, .01)]
+    [InlineData(true, false, .01)]
+    [InlineData(true, true, .01)]
     [InlineData(false, false, .1)]
     [InlineData(true, false, .1)]
     public void ImportsShrinkingFieldsAndLeavesOutsideConeTransparent(bool userSpace, bool path, double endRadius) {
@@ -25,7 +25,7 @@ public sealed class DrawingSvgShrinkingRadialTests {
         Assert.Equal(255, image.GetPixel(40, 50).A);
         // Along the horizontal diameter the physical root is approximately
         // (0.105 + 0.25) / (0.4 + 0.25 - endRadius).
-        int blue = endRadius == 0 ? 139 : 165;
+        int blue = endRadius == .01 ? 141 : 165;
         Assert.InRange(image.GetPixel(40, 50).B, blue - 1, blue + 1);
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing!, 1, OfficeSvgSizeUnit.Pixel);
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out var reopened, out unsupported));

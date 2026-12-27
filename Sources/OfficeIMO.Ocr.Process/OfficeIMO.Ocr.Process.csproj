@@ -25,13 +25,6 @@
     <ProjectReference Include="..\OfficeIMO.Ocr\OfficeIMO.Ocr.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Compile Include="..\OfficeIMO.SharedSource\Processes\OfficeProcessArguments.cs" Link="Internal\Processes\OfficeProcessArguments.cs" />
-    <Compile Include="..\OfficeIMO.SharedSource\Processes\OfficeUnixProcessGroup.cs" Link="Internal\Processes\OfficeUnixProcessGroup.cs" />
-    <Compile Include="..\OfficeIMO.SharedSource\Processes\OfficeWindowsProcessJob.cs" Link="Internal\Processes\OfficeWindowsProcessJob.cs" />
-    <Compile Include="..\OfficeIMO.SharedSource\Processes\OfficeWindowsSuspendedProcess.cs" Link="Internal\Processes\OfficeWindowsSuspendedProcess.cs" />
-  </ItemGroup>
-
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' Or '$(TargetFramework)' == 'net472'">
     <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>

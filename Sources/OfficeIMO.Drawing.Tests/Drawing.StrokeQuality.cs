@@ -64,7 +64,7 @@ public sealed class DrawingStrokeQualityTests {
 
     [Fact]
     public void DashedGradientStrokesRetainColorAndSinglePaintOpacity() {
-        var image = Svg("<defs><linearGradient id='g'><stop stop-color='red' stop-opacity='.5'/><stop offset='1' stop-color='blue' stop-opacity='.5'/></linearGradient></defs><path d='M10 30 H60 H110' fill='none' stroke='url(#g)' stroke-width='8' stroke-dasharray='20 10' stroke-linecap='butt'/>");
+        var image = Svg("<defs><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='10' x2='110'><stop stop-color='red' stop-opacity='.5'/><stop offset='1' stop-color='blue' stop-opacity='.5'/></linearGradient></defs><path d='M10 30 H60 H110' fill='none' stroke='url(#g)' stroke-width='8' stroke-dasharray='20 10' stroke-linecap='butt'/>");
         Assert.True(image.GetPixel(15, 30).R > image.GetPixel(15, 30).B);
         Assert.True(image.GetPixel(105, 30).B > image.GetPixel(105, 30).R);
         Assert.Equal(0, image.GetPixel(35, 30).A);

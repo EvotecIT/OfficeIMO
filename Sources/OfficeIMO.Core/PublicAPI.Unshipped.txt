@@ -4358,3 +4358,28 @@ override OfficeIMO.Drawing.OfficeAvifEncodeOptions.Format.get -> OfficeIMO.Offic
 OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Avif = 12 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat
 OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Heic = 13 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat
 OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Mp4 = 14 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat
+OfficeIMO.OfficeFileInUseException
+OfficeIMO.OfficeFileInUseException.Path.get -> string!
+OfficeIMO.OfficeFileWriteOptions
+OfficeIMO.OfficeFileWriteOptions.Clone() -> OfficeIMO.OfficeFileWriteOptions!
+OfficeIMO.OfficeFileWriteOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.OfficeFileWriteOptions.FileConflict.set -> void
+OfficeIMO.OfficeFileWriteOptions.FlushToDisk.get -> bool
+OfficeIMO.OfficeFileWriteOptions.FlushToDisk.set -> void
+OfficeIMO.OfficeFileWriteOptions.LockTimeout.get -> System.TimeSpan
+OfficeIMO.OfficeFileWriteOptions.LockTimeout.set -> void
+OfficeIMO.OfficeFileWriteOptions.OfficeFileWriteOptions() -> void
+OfficeIMO.OfficeFileWriteOptions.OwnerOnly.get -> bool
+OfficeIMO.OfficeFileWriteOptions.OwnerOnly.set -> void
+OfficeIMO.OfficeFileWriteOptionsFluent
+static OfficeIMO.OfficeFile.Write(string! path, System.Action<System.IO.Stream!>! write, OfficeIMO.OfficeFileWriteOptions? options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.OfficeFile.WriteAllBytes(string! path, byte[]! bytes, OfficeIMO.OfficeFileWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.OfficeFile.WriteAllBytesAsync(string! path, byte[]! bytes, OfficeIMO.OfficeFileWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+static OfficeIMO.OfficeFile.WriteAllText(string! path, string! text, OfficeIMO.OfficeFileWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.OfficeFile.WriteAllTextAsync(string! path, string! text, OfficeIMO.OfficeFileWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+static OfficeIMO.OfficeFile.WriteAsync(string! path, System.Func<System.IO.Stream!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! write, OfficeIMO.OfficeFileWriteOptions? options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+static OfficeIMO.OfficeFileWriteOptions.DefaultLockTimeout.get -> System.TimeSpan
+static OfficeIMO.OfficeFileWriteOptionsFluent.FileConflict(this OfficeIMO.OfficeFileWriteOptions! officeFileWriteOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.OfficeFileWriteOptions!
+static OfficeIMO.OfficeFileWriteOptionsFluent.FlushToDisk(this OfficeIMO.OfficeFileWriteOptions! officeFileWriteOptions, bool value = true) -> OfficeIMO.OfficeFileWriteOptions!
+static OfficeIMO.OfficeFileWriteOptionsFluent.LockTimeout(this OfficeIMO.OfficeFileWriteOptions! officeFileWriteOptions, System.TimeSpan value) -> OfficeIMO.OfficeFileWriteOptions!
+static OfficeIMO.OfficeFileWriteOptionsFluent.OwnerOnly(this OfficeIMO.OfficeFileWriteOptions! officeFileWriteOptions, bool value = true) -> OfficeIMO.OfficeFileWriteOptions!

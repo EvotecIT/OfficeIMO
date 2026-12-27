@@ -63,12 +63,7 @@ internal static partial class PdfComplianceAnalyzer {
         PdfComplianceReadinessReport artifactReadiness = AssessReadback(readiness.Profile, artifact, readOptions);
         PdfComplianceReadinessReport combinedReadiness = CombineReadiness(readiness, artifactReadiness);
         PdfExternalValidationResult[] validationSnapshot = SnapshotExternalValidations(externalValidations);
-        PdfComplianceProfile? invoiceArchivalProfile = null;
-        if (readiness.Profile.IsElectronicInvoice()) {
-            PdfXmpMetadataInfo? xmp = PdfInspector.Inspect(artifact, readOptions).XmpMetadata;
-            if (xmp?.PdfAPart is int part)
-                invoiceArchivalProfile = PdfComplianceProfileFacts.FindPdfA(part, xmp.PdfAConformance?.Trim().ToUpperInvariant() ?? string.Empty);
-        }
+        PdfComplianceProfile? invoiceArchivalProfile = readiness.Profile.IsElectronicInvoice() ? FindDeclaredPdfA(artifact, readOptions) : null;
         return new PdfComplianceProofReport(
             combinedReadiness,
             GetRequiredExternalValidators(combinedReadiness.Profile),
@@ -76,6 +71,14 @@ internal static partial class PdfComplianceAnalyzer {
             PdfArtifactFingerprint.ComputeSha256(artifact),
             artifact.LongLength,
             invoiceArchivalProfile);
+    }
+
+    /// <summary>The PDF/A profile named in the XMP metadata, or null when it names none.</summary>
+    internal static PdfComplianceProfile? FindDeclaredPdfA(byte[] artifact, PdfLoadOptions? readOptions) {
+        PdfXmpMetadataInfo? xmp = PdfInspector.Inspect(artifact, readOptions).XmpMetadata;
+        return xmp?.PdfAPart is int part
+            ? PdfComplianceProfileFacts.FindPdfA(part, xmp.PdfAConformance?.Trim().ToUpperInvariant() ?? string.Empty)
+            : null;
     }
 
     private static PdfComplianceReadinessReport CombineReadiness(PdfComplianceReadinessReport generated, PdfComplianceReadinessReport artifact) {

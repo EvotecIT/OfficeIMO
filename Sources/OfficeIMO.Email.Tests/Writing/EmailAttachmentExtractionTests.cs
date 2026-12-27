@@ -189,12 +189,15 @@ public sealed class EmailAttachmentExtractionTests {
             nested.AddAttachment(new EmailAttachment { ContentSource = source });
             var document = EmailDocument.Create();
             document.AddAttachment(new EmailAttachment { EmbeddedDocument = nested });
-            var result = document.ExtractAttachments(root);
-            var entry = Assert.Single(result.Entries);
-            Assert.Null(entry.OutputPath);
-            Assert.Contains(entry.Diagnostics, d => d.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
+            var refused = Assert.Throws<OfficeConversionException>(() =>
+                document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            Assert.Contains("EMAIL_TRANSPORT_SIGNATURE_INVALIDATED", refused.Report.Diagnostics.Select(d => d.Code));
             Assert.Equal(0, source.OpenCount);
             Assert.Empty(Directory.GetFiles(root));
+
+            var entry = Assert.Single(document.ExtractAttachments(root).Entries);
+            Assert.DoesNotContain("DKIM-Signature", File.ReadAllText(entry.OutputPath!), StringComparison.Ordinal);
+            Assert.Contains(entry.Diagnostics, d => d.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
         });
     }
     [Fact]

@@ -186,7 +186,7 @@ public sealed class SvgContentSafetyPaintProjectionAuditTests {
     public void UnsupportedStrokeDashGeometryMarksPaintProjectionIncomplete() {
         byte[] svg = Svg(
             "<text x='10' y='35'>dash-covered payload</text>" +
-            "<path d='M0 25h220' fill='none' stroke='white' stroke-width='20' stroke-dasharray='1em 1em'/>");
+            "<path d='M0 25h220' fill='none' stroke='white' stroke-width='20' stroke-dasharray='1furlong 1furlong'/>");
         var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(

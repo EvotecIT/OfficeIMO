@@ -6,14 +6,11 @@
     </ram:GuidelineSpecifiedDocumentContextParameter>
   </rsm:ExchangedDocumentContext>
   <rsm:ExchangedDocument>
-    <ram:ID>EVO-DEMO-2026-0917</ram:ID>
+    <ram:ID>2026-0148</ram:ID>
     <ram:TypeCode>380</ram:TypeCode>
     <ram:IssueDateTime>
-      <udt:DateTimeString format="102">20260917</udt:DateTimeString>
+      <udt:DateTimeString format="102">20261103</udt:DateTimeString>
     </ram:IssueDateTime>
-    <ram:IncludedNote>
-      <ram:Content>Demonstration document. Seller identifiers, address and bank account are intentionally non-operational sample data.</ram:Content>
-    </ram:IncludedNote>
   </rsm:ExchangedDocument>
   <rsm:SupplyChainTradeTransaction>
     <ram:IncludedSupplyChainTradeLineItem>
@@ -21,26 +18,26 @@
         <ram:LineID>1</ram:LineID>
       </ram:AssociatedDocumentLineDocument>
       <ram:SpecifiedTradeProduct>
-        <ram:Name>Document workflow discovery</ram:Name>
-        <ram:Description>Architecture workshop and conversion inventory</ram:Description>
+        <ram:Name>Brand workshop</ram:Name>
+        <ram:Description>Two sessions with the product team</ram:Description>
       </ram:SpecifiedTradeProduct>
       <ram:SpecifiedLineTradeAgreement>
         <ram:NetPriceProductTradePrice>
-          <ram:ChargeAmount>145</ram:ChargeAmount>
+          <ram:ChargeAmount>80</ram:ChargeAmount>
           <ram:BasisQuantity unitCode="HUR">1</ram:BasisQuantity>
         </ram:NetPriceProductTradePrice>
       </ram:SpecifiedLineTradeAgreement>
       <ram:SpecifiedLineTradeDelivery>
-        <ram:BilledQuantity unitCode="HUR">6</ram:BilledQuantity>
+        <ram:BilledQuantity unitCode="HUR">16</ram:BilledQuantity>
       </ram:SpecifiedLineTradeDelivery>
       <ram:SpecifiedLineTradeSettlement>
         <ram:ApplicableTradeTax>
           <ram:TypeCode>VAT</ram:TypeCode>
           <ram:CategoryCode>S</ram:CategoryCode>
-          <ram:RateApplicablePercent>23</ram:RateApplicablePercent>
+          <ram:RateApplicablePercent>19</ram:RateApplicablePercent>
         </ram:ApplicableTradeTax>
         <ram:SpecifiedTradeSettlementLineMonetarySummation>
-          <ram:LineTotalAmount>870.00</ram:LineTotalAmount>
+          <ram:LineTotalAmount>1280.00</ram:LineTotalAmount>
         </ram:SpecifiedTradeSettlementLineMonetarySummation>
       </ram:SpecifiedLineTradeSettlement>
     </ram:IncludedSupplyChainTradeLineItem>
@@ -49,26 +46,26 @@
         <ram:LineID>2</ram:LineID>
       </ram:AssociatedDocumentLineDocument>
       <ram:SpecifiedTradeProduct>
-        <ram:Name>Invoice automation implementation</ram:Name>
-        <ram:Description>Typed model, PDF layout and embedded CII delivery</ram:Description>
+        <ram:Name>Website design</ram:Name>
+        <ram:Description>Home, product and checkout pages</ram:Description>
       </ram:SpecifiedTradeProduct>
       <ram:SpecifiedLineTradeAgreement>
         <ram:NetPriceProductTradePrice>
-          <ram:ChargeAmount>145</ram:ChargeAmount>
+          <ram:ChargeAmount>80</ram:ChargeAmount>
           <ram:BasisQuantity unitCode="HUR">1</ram:BasisQuantity>
         </ram:NetPriceProductTradePrice>
       </ram:SpecifiedLineTradeAgreement>
       <ram:SpecifiedLineTradeDelivery>
-        <ram:BilledQuantity unitCode="HUR">18</ram:BilledQuantity>
+        <ram:BilledQuantity unitCode="HUR">48</ram:BilledQuantity>
       </ram:SpecifiedLineTradeDelivery>
       <ram:SpecifiedLineTradeSettlement>
         <ram:ApplicableTradeTax>
           <ram:TypeCode>VAT</ram:TypeCode>
           <ram:CategoryCode>S</ram:CategoryCode>
-          <ram:RateApplicablePercent>23</ram:RateApplicablePercent>
+          <ram:RateApplicablePercent>19</ram:RateApplicablePercent>
         </ram:ApplicableTradeTax>
         <ram:SpecifiedTradeSettlementLineMonetarySummation>
-          <ram:LineTotalAmount>2610.00</ram:LineTotalAmount>
+          <ram:LineTotalAmount>3840.00</ram:LineTotalAmount>
         </ram:SpecifiedTradeSettlementLineMonetarySummation>
       </ram:SpecifiedLineTradeSettlement>
     </ram:IncludedSupplyChainTradeLineItem>
@@ -77,137 +74,94 @@
         <ram:LineID>3</ram:LineID>
       </ram:AssociatedDocumentLineDocument>
       <ram:SpecifiedTradeProduct>
-        <ram:Name>Validation evidence</ram:Name>
-        <ram:Description>Artifact inspection, semantic readback and release notes</ram:Description>
+        <ram:Name>Printed lookbook</ram:Name>
+        <ram:Description>48 pages, uncoated paper</ram:Description>
       </ram:SpecifiedTradeProduct>
       <ram:SpecifiedLineTradeAgreement>
         <ram:NetPriceProductTradePrice>
-          <ram:ChargeAmount>145</ram:ChargeAmount>
-          <ram:BasisQuantity unitCode="HUR">1</ram:BasisQuantity>
+          <ram:ChargeAmount>6.4</ram:ChargeAmount>
+          <ram:BasisQuantity unitCode="C62">1</ram:BasisQuantity>
         </ram:NetPriceProductTradePrice>
       </ram:SpecifiedLineTradeAgreement>
       <ram:SpecifiedLineTradeDelivery>
-        <ram:BilledQuantity unitCode="HUR">7.5</ram:BilledQuantity>
+        <ram:BilledQuantity unitCode="C62">250</ram:BilledQuantity>
       </ram:SpecifiedLineTradeDelivery>
       <ram:SpecifiedLineTradeSettlement>
         <ram:ApplicableTradeTax>
           <ram:TypeCode>VAT</ram:TypeCode>
           <ram:CategoryCode>S</ram:CategoryCode>
-          <ram:RateApplicablePercent>23</ram:RateApplicablePercent>
+          <ram:RateApplicablePercent>19</ram:RateApplicablePercent>
         </ram:ApplicableTradeTax>
         <ram:SpecifiedTradeSettlementLineMonetarySummation>
-          <ram:LineTotalAmount>1087.50</ram:LineTotalAmount>
-        </ram:SpecifiedTradeSettlementLineMonetarySummation>
-      </ram:SpecifiedLineTradeSettlement>
-    </ram:IncludedSupplyChainTradeLineItem>
-    <ram:IncludedSupplyChainTradeLineItem>
-      <ram:AssociatedDocumentLineDocument>
-        <ram:LineID>4</ram:LineID>
-      </ram:AssociatedDocumentLineDocument>
-      <ram:SpecifiedTradeProduct>
-        <ram:Name>Team enablement</ram:Name>
-        <ram:Description>Developer handover and API walkthrough</ram:Description>
-      </ram:SpecifiedTradeProduct>
-      <ram:SpecifiedLineTradeAgreement>
-        <ram:NetPriceProductTradePrice>
-          <ram:ChargeAmount>145</ram:ChargeAmount>
-          <ram:BasisQuantity unitCode="HUR">1</ram:BasisQuantity>
-        </ram:NetPriceProductTradePrice>
-      </ram:SpecifiedLineTradeAgreement>
-      <ram:SpecifiedLineTradeDelivery>
-        <ram:BilledQuantity unitCode="HUR">4</ram:BilledQuantity>
-      </ram:SpecifiedLineTradeDelivery>
-      <ram:SpecifiedLineTradeSettlement>
-        <ram:ApplicableTradeTax>
-          <ram:TypeCode>VAT</ram:TypeCode>
-          <ram:CategoryCode>S</ram:CategoryCode>
-          <ram:RateApplicablePercent>23</ram:RateApplicablePercent>
-        </ram:ApplicableTradeTax>
-        <ram:SpecifiedTradeSettlementLineMonetarySummation>
-          <ram:LineTotalAmount>580.00</ram:LineTotalAmount>
+          <ram:LineTotalAmount>1600.00</ram:LineTotalAmount>
         </ram:SpecifiedTradeSettlementLineMonetarySummation>
       </ram:SpecifiedLineTradeSettlement>
     </ram:IncludedSupplyChainTradeLineItem>
     <ram:ApplicableHeaderTradeAgreement>
-      <ram:BuyerReference>NW-DOC-2048</ram:BuyerReference>
+      <ram:BuyerReference>MARLOW-DESIGN</ram:BuyerReference>
       <ram:SellerTradeParty>
-        <ram:Name>Evotec Services sp. z o.o.</ram:Name>
-        <ram:DefinedTradeContact>
-          <ram:PersonName>Finance team</ram:PersonName>
-          <ram:EmailURIUniversalCommunication>
-            <ram:URIID>contact@evotec.pl</ram:URIID>
-          </ram:EmailURIUniversalCommunication>
-        </ram:DefinedTradeContact>
+        <ram:Name>Pine &amp; Fjord Studio GmbH</ram:Name>
         <ram:PostalTradeAddress>
-          <ram:PostcodeCode>00-001</ram:PostcodeCode>
-          <ram:LineOne>ul. Przykładowa 1</ram:LineOne>
-          <ram:CityName>Warsaw</ram:CityName>
-          <ram:CountryID>PL</ram:CountryID>
+          <ram:PostcodeCode>28195</ram:PostcodeCode>
+          <ram:LineOne>Fischmarkt 12</ram:LineOne>
+          <ram:CityName>Bremen</ram:CityName>
+          <ram:CountryID>DE</ram:CountryID>
         </ram:PostalTradeAddress>
         <ram:URIUniversalCommunication>
-          <ram:URIID schemeID="EM">contact@evotec.pl</ram:URIID>
+          <ram:URIID schemeID="EM">accounts@pinefjord.example</ram:URIID>
         </ram:URIUniversalCommunication>
         <ram:SpecifiedTaxRegistration>
-          <ram:ID schemeID="VA">PL0000000000</ram:ID>
+          <ram:ID schemeID="VA">DE123456788</ram:ID>
         </ram:SpecifiedTaxRegistration>
       </ram:SellerTradeParty>
       <ram:BuyerTradeParty>
-        <ram:Name>Northwind Field Operations</ram:Name>
-        <ram:DefinedTradeContact>
-          <ram:PersonName>Accounts payable</ram:PersonName>
-          <ram:EmailURIUniversalCommunication>
-            <ram:URIID>accounts@example.test</ram:URIID>
-          </ram:EmailURIUniversalCommunication>
-        </ram:DefinedTradeContact>
+        <ram:Name>Marlow Outdoor GmbH</ram:Name>
         <ram:PostalTradeAddress>
-          <ram:PostcodeCode>1050</ram:PostcodeCode>
-          <ram:LineOne>12 Harbour Street</ram:LineOne>
-          <ram:CityName>Copenhagen</ram:CityName>
-          <ram:CountryID>DK</ram:CountryID>
+          <ram:PostcodeCode>20457</ram:PostcodeCode>
+          <ram:LineOne>Kaistraße 18</ram:LineOne>
+          <ram:CityName>Hamburg</ram:CityName>
+          <ram:CountryID>DE</ram:CountryID>
         </ram:PostalTradeAddress>
         <ram:URIUniversalCommunication>
-          <ram:URIID schemeID="EM">accounts@example.test</ram:URIID>
+          <ram:URIID schemeID="EM">invoices@marlow.example</ram:URIID>
         </ram:URIUniversalCommunication>
       </ram:BuyerTradeParty>
-      <ram:BuyerOrderReferencedDocument>
-        <ram:IssuerAssignedID>PO-2048-09</ram:IssuerAssignedID>
-      </ram:BuyerOrderReferencedDocument>
     </ram:ApplicableHeaderTradeAgreement>
     <ram:ApplicableHeaderTradeDelivery />
     <ram:ApplicableHeaderTradeSettlement>
-      <ram:PaymentReference>EVO-DEMO-2026-0917</ram:PaymentReference>
+      <ram:PaymentReference>2026-0148</ram:PaymentReference>
       <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
       <ram:SpecifiedTradeSettlementPaymentMeans>
         <ram:TypeCode>58</ram:TypeCode>
         <ram:Information>SEPA credit transfer</ram:Information>
         <ram:PayeePartyCreditorFinancialAccount>
-          <ram:IBANID>PL10105000997603123456789123</ram:IBANID>
-          <ram:AccountName>Evotec Services</ram:AccountName>
+          <ram:IBANID>DE89370400440532013000</ram:IBANID>
+          <ram:AccountName>Pine &amp; Fjord Studio GmbH</ram:AccountName>
         </ram:PayeePartyCreditorFinancialAccount>
       </ram:SpecifiedTradeSettlementPaymentMeans>
       <ram:ApplicableTradeTax>
-        <ram:CalculatedAmount>1183.93</ram:CalculatedAmount>
+        <ram:CalculatedAmount>1276.80</ram:CalculatedAmount>
         <ram:TypeCode>VAT</ram:TypeCode>
-        <ram:BasisAmount>5147.50</ram:BasisAmount>
+        <ram:BasisAmount>6720.00</ram:BasisAmount>
         <ram:CategoryCode>S</ram:CategoryCode>
-        <ram:RateApplicablePercent>23</ram:RateApplicablePercent>
+        <ram:RateApplicablePercent>19</ram:RateApplicablePercent>
       </ram:ApplicableTradeTax>
       <ram:SpecifiedTradePaymentTerms>
         <ram:Description>Payment due within 14 days. Use the invoice number as the transfer reference.</ram:Description>
         <ram:DueDateDateTime>
-          <udt:DateTimeString format="102">20261001</udt:DateTimeString>
+          <udt:DateTimeString format="102">20261117</udt:DateTimeString>
         </ram:DueDateDateTime>
       </ram:SpecifiedTradePaymentTerms>
       <ram:SpecifiedTradeSettlementHeaderMonetarySummation>
-        <ram:LineTotalAmount>5147.50</ram:LineTotalAmount>
+        <ram:LineTotalAmount>6720.00</ram:LineTotalAmount>
         <ram:ChargeTotalAmount>0.00</ram:ChargeTotalAmount>
         <ram:AllowanceTotalAmount>0.00</ram:AllowanceTotalAmount>
-        <ram:TaxBasisTotalAmount>5147.50</ram:TaxBasisTotalAmount>
-        <ram:TaxTotalAmount currencyID="EUR">1183.93</ram:TaxTotalAmount>
+        <ram:TaxBasisTotalAmount>6720.00</ram:TaxBasisTotalAmount>
+        <ram:TaxTotalAmount currencyID="EUR">1276.80</ram:TaxTotalAmount>
         <ram:RoundingAmount>0.00</ram:RoundingAmount>
-        <ram:GrandTotalAmount>6331.43</ram:GrandTotalAmount>
+        <ram:GrandTotalAmount>7996.80</ram:GrandTotalAmount>
         <ram:TotalPrepaidAmount>0.00</ram:TotalPrepaidAmount>
-        <ram:DuePayableAmount>6331.43</ram:DuePayableAmount>
+        <ram:DuePayableAmount>7996.80</ram:DuePayableAmount>
       </ram:SpecifiedTradeSettlementHeaderMonetarySummation>
     </ram:ApplicableHeaderTradeSettlement>
   </rsm:SupplyChainTradeTransaction>

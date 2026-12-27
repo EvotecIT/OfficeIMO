@@ -1523,7 +1523,7 @@ OfficeIMO.Email.EmailSaveOptions.MaxNestedMessageDepth.get -> int
 OfficeIMO.Email.EmailSaveOptions.MaxNestedMessageDepth.set -> void
 OfficeIMO.Email.EmailSaveOptions.PreserveRawSource.get -> bool
 OfficeIMO.Email.EmailSaveOptions.PreserveRawSource.set -> void
-OfficeIMO.Email.EmailSaveOptions.SignatureMutationPolicy.get -> OfficeIMO.OfficeSignatureMutationPolicy
+OfficeIMO.Email.EmailSaveOptions.SignatureMutationPolicy.get -> OfficeIMO.OfficeSignatureMutationPolicy?
 OfficeIMO.Email.EmailSaveOptions.SignatureMutationPolicy.set -> void
 OfficeIMO.Email.EmailSaveOptionsFluent
 OfficeIMO.Email.EmailSaveReport
@@ -3306,10 +3306,10 @@ OfficeIMO.Email.Store.EmailStoreMergeSource.EmailStoreMergeSource(string! path, 
 OfficeIMO.Email.Store.EmailStoreMergeSource.Path.get -> string!
 OfficeIMO.Email.Store.EmailStoreMergeSource.ReaderOptions.get -> OfficeIMO.Email.Store.EmailStoreReaderOptions?
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport
-OfficeIMO.Email.Store.EmailStoreMergeSourceReport.Completed.get -> bool
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport.DuplicateItems.get -> int
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport.FolderCount.get -> int
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport.Format.get -> OfficeIMO.Email.Store.EmailStoreFormat
+OfficeIMO.Email.Store.EmailStoreMergeSourceReport.IsComplete.get -> bool
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport.ItemsScanned.get -> int
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport.RetryCount.get -> int
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport.ItemsSkipped.get -> int
@@ -4571,7 +4571,7 @@ static OfficeIMO.Email.EmailSaveOptionsFluent.MaxNestedMessageDepth(this OfficeI
 static OfficeIMO.Email.EmailSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Email.EmailSaveOptions! emailSaveOptions, long value) -> OfficeIMO.Email.EmailSaveOptions!
 static OfficeIMO.Email.EmailSaveOptionsFluent.PreserveRawSource(this OfficeIMO.Email.EmailSaveOptions! emailSaveOptions, bool value = true) -> OfficeIMO.Email.EmailSaveOptions!
 static OfficeIMO.Email.EmailSaveOptionsFluent.Progress(this OfficeIMO.Email.EmailSaveOptions! emailSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Email.EmailSaveOptions!
-static OfficeIMO.Email.EmailSaveOptionsFluent.SignatureMutationPolicy(this OfficeIMO.Email.EmailSaveOptions! emailSaveOptions, OfficeIMO.OfficeSignatureMutationPolicy value) -> OfficeIMO.Email.EmailSaveOptions!
+static OfficeIMO.Email.EmailSaveOptionsFluent.SignatureMutationPolicy(this OfficeIMO.Email.EmailSaveOptions! emailSaveOptions, OfficeIMO.OfficeSignatureMutationPolicy? value) -> OfficeIMO.Email.EmailSaveOptions!
 static OfficeIMO.Email.EmailSemanticComparer.Compare(OfficeIMO.Email.EmailDocument! source, OfficeIMO.Email.EmailDocument! destination, OfficeIMO.Email.EmailSemanticComparisonOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailSemanticComparisonReport!
 static OfficeIMO.Email.EmailSemanticComparer.CompareAsync(OfficeIMO.Email.EmailDocument! source, OfficeIMO.Email.EmailDocument! destination, OfficeIMO.Email.EmailSemanticComparisonOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Email.EmailSemanticComparisonReport!>!
 static OfficeIMO.Email.EmailSemanticComparer.CreateFingerprint(OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.EmailSemanticComparisonOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailSemanticFingerprint!

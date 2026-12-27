@@ -22,13 +22,14 @@ public partial class DrawingSvgFontImportTests {
     [InlineData("src:url(data:font/ttf;base64,{FONT});unicode-range:U+110000")]
     [InlineData("src:url(data:font/ttf;base64,{FONT});font-weight:500!important")]
     [InlineData("src:url(data:font/ttf;base64,{FONT});broken-descriptor")]
-    public void EmbeddedSvgFontRejectedSourcesAndDescriptorsRemainDiagnostic(string descriptors) {
+    public void EmbeddedSvgFontRejectedSourcesAndDescriptorsLoadNoFont(string descriptors) {
         string font = Convert.ToBase64String(ManagedTextShapingTestAssets.CreateFont('A'));
         byte[] bytes = SvgFontImportDocument("@font-face{font-family:FixtureFont;" + descriptors.Replace("{FONT}", font) + "}"
             + ".paint{fill:red}", "<rect class='paint' width='10' height='10'/>");
 
         Assert.True(OfficeSvgDrawingReader.TryRead(bytes, null, out OfficeDrawing? drawing, out int unsupported));
-        Assert.True(unsupported > 0);
+        // A picture never loads font files, so only a rejected embedded font is a loss.
+        Assert.Equal(descriptors.Contains("data:"), unsupported > 0);
         Assert.Empty(drawing!.Fonts.Faces);
         Assert.Equal(OfficeColor.Red, Assert.Single(drawing.Shapes).Shape.FillColor);
         Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.InspectContentSafety(bytes));

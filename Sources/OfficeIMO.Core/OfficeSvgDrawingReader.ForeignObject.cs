@@ -6,7 +6,7 @@ public static partial class OfficeSvgDrawingReader {
     private static void TryAddForeignObject(
         XElement element,
         OfficeDrawing drawing,
-        SvgPaintContext style,
+        in SvgPaintContext style,
         SvgElementReferenceRegistry references,
         OfficeTransform transform,
         double viewX,
@@ -18,8 +18,11 @@ public static partial class OfficeSvgDrawingReader {
         if (style.Opacity <= 0D) return;
 
         OfficeSvgForeignObjectRenderer? renderer = references.ForeignObjectRenderer;
-        if (renderer == null
-            || !TryViewportLength(element, "width", drawing.Width, out double width)
+        if (renderer == null) {
+            AddForeignObjectText(element, drawing, style, references, transform, viewX, viewY, maximumElements, ref visited, ref unsupported);
+            return;
+        }
+        if (!TryViewportLength(element, "width", drawing.Width, out double width)
             || !TryViewportLength(element, "height", drawing.Height, out double height)
             || width <= 0D
             || height <= 0D) {

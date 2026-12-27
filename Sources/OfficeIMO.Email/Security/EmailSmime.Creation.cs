@@ -18,8 +18,7 @@ internal static partial class EmailSmime {
         ArgumentNullException.ThrowIfNull(signingCertificate);
         options ??= new CmsSigningOptions();
         EmailSaveOptions writer = EmailSaveOptions.Snapshot(writerOptions);
-        var diagnostics = new List<EmailDiagnostic>();
-        byte[] content = MimeWriter.WriteMimeEntity(document, writer, diagnostics);
+        byte[] content = CreateContent(document, writer, out List<EmailDiagnostic> diagnostics);
         return CreateSignedResult(document, signingCertificate, securityProvider, mode, options,
             certificateChain, writer, diagnostics, content);
     }
@@ -36,8 +35,7 @@ internal static partial class EmailSmime {
         options ??= new CmsEnvelopeOptions();
         EmailSaveOptions writer = EmailSaveOptions.Snapshot(writerOptions);
         X509Certificate2[] recipientArray = MaterializeRecipients(recipients, options.MaxRecipients);
-        var diagnostics = new List<EmailDiagnostic>();
-        byte[] content = MimeWriter.WriteMimeEntity(document, writer, diagnostics);
+        byte[] content = CreateContent(document, writer, out List<EmailDiagnostic> diagnostics);
         byte[] cms = securityProvider.EncryptCms(content, recipientArray, options);
         byte[] protectedEntity = CreateOpaqueEntity(cms, "enveloped-data", writer.Base64LineLength,
             writer.MaxOutputBytes);
@@ -64,8 +62,7 @@ internal static partial class EmailSmime {
         envelopeOptions ??= new CmsEnvelopeOptions();
         EmailSaveOptions writer = EmailSaveOptions.Snapshot(writerOptions);
         X509Certificate2[] recipientArray = MaterializeRecipients(recipients, envelopeOptions.MaxRecipients);
-        var diagnostics = new List<EmailDiagnostic>();
-        byte[] content = MimeWriter.WriteMimeEntity(document, writer, diagnostics);
+        byte[] content = CreateContent(document, writer, out List<EmailDiagnostic> diagnostics);
         byte[] signedEntity = CreateSignedEntity(signingCertificate, securityProvider, signatureMode, signingOptions,
             certificateChain, writer, content, out _, out _);
         byte[] cms = securityProvider.EncryptCms(signedEntity, recipientArray, envelopeOptions);
@@ -74,6 +71,15 @@ internal static partial class EmailSmime {
         byte[] message = ComposeMessage(document, writer, protectedEntity);
         return new EmailSmimeCreationResult(EmailProtectionKind.SmimeOpaque, message, protectedEntity, cms,
             diagnostics.AsReadOnly());
+    }
+
+    // The protected message is a new one, so the transport signatures of the original follow the signature policy.
+    private static byte[] CreateContent(EmailDocument document, EmailSaveOptions writer, out List<EmailDiagnostic> diagnostics) {
+        diagnostics = new List<EmailDiagnostic>();
+        EmailTransportIntegrity.Analyze(document, writer, diagnostics, writesMime: true);
+        new EmailSaveReport(0, document.Format, EmailFileFormat.Eml, diagnostics.AsReadOnly(), EmailArtifactSourceSelection.None,
+            EmailConversionLossDisposition.Blocked, EmailAttachmentContentLifetime.NotAccessed).ThrowIfFailed("The S/MIME message was not created");
+        return MimeWriter.WriteMimeEntity(document, writer, diagnostics);
     }
 
     private static EmailSmimeCreationResult CreateSignedResult(EmailDocument document,

@@ -329,7 +329,7 @@ public sealed class PstMigrationCompletionTests {
         string? preservedSubject = input.ReadSummary(readable).Subject;
         EmailStorePstMergeReport report = EmailStore.MergeToPst(
             new[] { new EmailStoreMergeSource(damaged) }, merged);
-        Assert.False(Assert.Single(report.Sources).Completed);
+        Assert.False(Assert.Single(report.Sources).IsComplete);
         Assert.False(report.WasTruncated);
         Assert.True(report.Verification?.IsSuccessful);
         Assert.Contains(report.NativeDiagnostics, diagnostic =>

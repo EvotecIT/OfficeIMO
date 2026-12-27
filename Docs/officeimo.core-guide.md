@@ -513,6 +513,43 @@ PNG optimal encoding preserves exact scan samples using grayscale, gray-alpha, R
 ## Shared contracts and primitives
 
 
+### Write any file safely
+
+`OfficeFile` writes state, settings and exports the way OfficeIMO saves documents. The content goes to a temporary file in the same folder, which takes the destination's place once it is complete. A reader gets the old content or the new, and a failed or canceled write leaves the old file as it was.
+
+```csharp
+using OfficeIMO;
+
+OfficeFile.WriteAllText("state.json", json);
+
+OfficeFile.Write("report.csv", stream => {
+    using var writer = new StreamWriter(stream);
+    writer.WriteLine("Name,Total");
+});
+
+try {
+    await OfficeFile.WriteAllTextAsync("settings.json", json, new OfficeFileWriteOptions {
+        LockTimeout = TimeSpan.FromSeconds(10),
+        OwnerOnly = true
+    }, cancellationToken);
+} catch (OfficeFileInUseException error) {
+    Console.WriteLine($"Close the program that uses {error.Path} and try again.");
+}
+```
+
+Every call creates a missing folder and returns the full path it wrote. `OfficeFileWriteOptions` has four settings:
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `FileConflict` | `Replace` | Replaces an existing file, fails, or writes to the first free numbered name. |
+| `LockTimeout` | 2 seconds | How long to wait for a program that has the destination open. `TimeSpan.Zero` doesn't wait; `Timeout.InfiniteTimeSpan` waits until the call is canceled. Only Windows blocks replacing an open file. |
+| `FlushToDisk` | `true` | Waits until the content is on the disk before publishing it, so a power failure can't leave an empty file under the name. Turn it off for large batches that are easy to produce again. |
+| `OwnerOnly` | `false` | Gives access only to the account that writes the file, plus SYSTEM and administrators on Windows, also when the replaced file was open to others. The write fails on a file system without permissions, such as FAT. |
+
+Without `OwnerOnly`, a replaced file keeps its permissions, and a new file gets the folder's. On Windows a replaced file also keeps its creation time and attributes and, without `OwnerOnly`, its compression and extra data streams, such as the mark of a downloaded file. Such a file, or an encrypted one, needs several steps to replace, so for a moment another program may not find it.
+
+`OfficeFile.WriteViaPath` does the same for a writer that takes a path, and `OfficeFile.Publish` puts a finished file in place.
+
 ### Document lifecycle policy
 
 ```csharp
@@ -661,27 +698,29 @@ checks matrix RGB, ICC v4 LUT RGB, and CMYK LUT swatches against LittleCMS.
 `OfficeImageOptimizer` still preserves or reports ICC metadata according to its metadata policy.
 It does not call the raster converter or claim that re-encoded pixels were normalized to sRGB.
 
-Routed SVG filters on non-text shape/group content support `SourceGraphic`,
-`SourceAlpha`, preceding named results, Gaussian blur, offset, matrix color transforms,
-source-over composition and separable blend modes. These operations use managed RGBA
-buffers at one pixel per drawing unit, then retain a PNG in the scene. The default
-filter color space is linear RGB; a uniform `sRGB` declaration is also supported.
-The filter region clips every input/result and the final paint. Simple unrouted
-blur/offset/drop-shadow filters retain their existing vector approximation.
+SVG import follows how browsers draw a file. That covers the filter primitives except
+`feTurbulence`, the CSS filter functions, pattern fills and strokes, clip paths and masks,
+symbols, nested and embedded SVG, HTML labels in `foreignObject`, and the first of several
+elements that share an id. A file that breaks a rule is drawn as far as a browser draws it, for
+example up to the first mistake in a path.
 
-Managed filter graphs accept at most 32 primitives, blur deviation up to 64 drawing
-pixels per axis, and cumulative document work/intermediate-surface limits. Rotated
-or sheared graphs, explicit primitive subregions, mixed filter color spaces,
-unsupported primitives and graphs containing text, logical `ActualText`, links or
-pattern cells report unsupported features and preserve source geometry. Links on
-the filtered container retain their original geometry. Pass
+The unsupported count of `TryRead` covers what a browser would show and the drawing does not.
+Editor metadata, unknown elements, animations, `:hover` rules, references to missing elements and
+files that a browser never loads for a picture do not count. Word, Excel, PowerPoint and PDF use
+the vector drawing only when the count is zero.
+
+Simple blurs, offsets and drop shadows keep a vector approximation. Other filters are
+drawn into a managed RGBA buffer that becomes a PNG in the scene. The buffer is finer than one
+pixel per unit for small drawings and gets coarser when the work budget of the document is
+short. One filter can have 128 primitives. Text, links and logical `ActualText` are never
+turned into pixels: a filter around them draws its shadows, and any other effect
+is reported as unsupported while the content stays as it is. Pass
 a cancellation token to `OfficeSvgDrawingReader.TryRead` to cancel import and filter work.
 
-SVG import loads embedded `@font-face` data through the bounded font loader into the drawing's scoped font collection. Font weight, stretch, slant and Unicode ranges participate in text fallback; remote and local font sources report unsupported features. CSS `image-rendering` retains nearest-neighbor sampling when a drawing is exported and reopened.
+SVG import loads embedded `@font-face` data through the bounded font loader into the drawing's scoped font collection. Font weight, stretch, slant and Unicode ranges participate in text fallback; an embedded font that cannot be used counts as unsupported, while remote and local font sources are skipped, as browsers do for pictures. CSS `image-rendering` retains nearest-neighbor sampling when a drawing is exported and reopened.
 
-The SVG drawing reader supports a single rectangle, rounded rectangle, circle, ellipse, polygon, or
-path inside a `userSpaceOnUse` clip path, including transforms and even-odd filling. Compound clip
-unions, `objectBoundingBox` clips, and referenced or text clip geometry report unsupported features.
+Clip paths can combine shapes, text and references, with their own transforms, even-odd filling
+and either coordinate system.
 Imported SVG text retains its full glyph paint inside an explicit root viewport
 clip. Text measurements determine layout, while the viewport and authored clip
 paths determine visible paint. Scene inspection should traverse drawing groups
