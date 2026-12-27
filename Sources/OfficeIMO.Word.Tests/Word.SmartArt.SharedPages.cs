@@ -185,6 +185,43 @@ public sealed class WordSmartArtSharedPageTests {
         return smartArt;
     }
 
+    // Text of the stored drawing that is not in the paragraphs of a shape is not drawn from it: the diagram keeps the approximate layout.
+    [Theory]
+    [InlineData("<a:r><a:t>Node0</a:t></a:r>")]
+    [InlineData("<a:p><a:r><a:t>Node</a:t></a:r></a:p><a:r><a:t>0</a:t></a:r>")]
+    [InlineData("<a:p><a:r><a:t>Node</a:t><a:t>0</a:t></a:r></a:p>")]
+    public void StoredDiagramWithTextOutsideItsParagraphsIsApproximated(string text) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        var part = Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType));
+        string stored = WordPackageXml.XDocument(part).ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+        int start = stored.IndexOf("<a:p>", StringComparison.Ordinal), end = stored.IndexOf("</dsp:txBody>", StringComparison.Ordinal);
+        WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(stored.Substring(0, start) + text + stored.Substring(end)));
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Contains(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        Assert.Contains("Node0", pdf.GetPage(1).Text);
+    }
+
+    // A size that nothing can be drawn at does not stop the export.
+    [Theory]
+    [InlineData("<a:ext cx=\"2540000\"", "<a:ext cx=\"9223372036854775807\"")]
+    [InlineData("blurRad=\"40000\"", "blurRad=\"2147483647\"")]
+    public void StoredDiagramWithAnImpossibleSizeIsApproximated(string size, string impossible) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        var part = Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType));
+        string stored = WordPackageXml.XDocument(part).ToString(System.Xml.Linq.SaveOptions.DisableFormatting)
+            .Replace("</dsp:spPr>", "<a:effectLst><a:outerShdw blurRad=\"40000\" dist=\"20000\" dir=\"5400000\"><a:srgbClr val=\"000000\"/></a:outerShdw></a:effectLst></dsp:spPr>");
+        foreach (bool changed in new[] { false, true }) {
+            WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(changed ? stored.Replace(size, impossible) : stored));
+            var conversion = document.ConvertToPdfWithEvidence();
+            Assert.Equal(changed, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+            Assert.Contains("Node0", pdf.GetPage(1).Text);
+        }
+    }
+
     // One shape can show several nodes, in the order in which the diagram connects them to it.
     [Theory]
     [InlineData("Node0", "Node1", false)]

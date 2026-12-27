@@ -54,11 +54,12 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>
     /// True when anything that takes up line space comes before the anchor in its paragraph: text, tabs, symbols,
     /// line breaks or inline objects. Only an anchor with none of these is known to be on the first line.
-    /// Hidden runs are skipped by the same rule the renderer uses, because they produce no line content. Deleted
+    /// Hidden runs are skipped by the same rule the renderer uses, because they produce no line content, as does an
+    /// optional hyphen away from the end of its line. Deleted
     /// text takes up line space only in a view that draws revision markup.
     /// </summary>
     private static bool HasNativeLineContentBefore(WordDocument document, OfficeXmlNode drawing) =>
-        EnumerateNativeLineContent(document, drawing).TakeWhile(item => !item.AfterAnchor).Any();
+        EnumerateNativeLineContent(document, drawing).TakeWhile(item => !item.AfterAnchor).Any(item => !item.Element.IsW("softHyphen"));
 
     /// <summary>
     /// The paragraph's content that takes up line space, in order: of alternatives the one that is drawn, and of fields the
@@ -68,16 +69,18 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
         if (paragraph.IsNone) yield break;
         bool deletedTextShown = ShowsNativeRevisionMarkup, after = false, shown = true;
+        IReadOnlyList<OfficeXmlNode>? visibleChildren = null;
         var fieldVisibility = WordConverterNodes.FieldVisibilityForParagraph(paragraph);
         foreach (OfficeXmlNode element in WordStoryContent.Descendants(paragraph, traverseOpaqueWrappers: true)) {
             if (element == drawing) after = true;
             if (element.IsW("r") && element.Ancestor(WordXml.W, "p") == paragraph)
-                shown = fieldVisibility.GetVisibleRunNode(element, out _).Exists;
-            if (shown && ((element.IsW("t") || deletedTextShown && element.IsW("delText")) && element.InnerText.Length > 0 ||
+                shown = fieldVisibility.GetVisibleRunNode(element, out visibleChildren).Exists;
+            // A run can hold the code of a field beside its result.
+            if (shown && (visibleChildren == null || visibleChildren.Contains(element) || element.Ancestors().Any(visibleChildren.Contains)) && ((element.IsW("t") || deletedTextShown && element.IsW("delText")) && element.InnerText.Length > 0 ||
                 IsNativeLineBreak(element) ||
                 element.IsW("tab") && element.Parent.IsW("r") || element.IsW("ptab") ||
                 element.IsW("sym") && TryMapNativeSymbol(element, out _) ||
-                element.IsW("noBreakHyphen") || element.IsW("object") || element.Is(WordXml.Wp, "inline")) &&
+                element.IsW("noBreakHyphen") || element.IsW("softHyphen") || element.IsW("object") || element.Is(WordXml.Wp, "inline")) &&
                 element.Ancestor(WordXml.W, "p") == paragraph &&
                 // A ruby's annotation stands above its base text and takes no place in the line.
                 element.Ancestor(WordXml.W, "rt").IsNone &&

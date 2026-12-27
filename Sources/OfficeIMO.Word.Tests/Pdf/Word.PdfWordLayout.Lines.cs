@@ -486,8 +486,12 @@ public sealed partial class WordPdfWordLayoutTests {
 
     // Word places a line-relative drawing beside the line that holds its anchor. The annotation of a ruby is no text of
     // the line, and after a line break the anchor is on the new line whether or not that line starts with a space. Only what
-    // is drawn counts: no symbol without a character, no alternative for other readers and no field code.
+    // is drawn counts: no symbol without a character, no alternative for other readers and no field code, also in the run
+    // that holds the result. An optional hyphen has a place in the line even where nothing shows it.
+    private const string LongPart = "<w:t>MMMMMMMMMMMMMMMMMMMM</w:t><w:softHyphen/>", LongWord = LongPart + LongPart + LongPart + LongPart + LongPart + LongPart;
+
     [Theory]
+    [InlineData("<w:r>" + LongWord + "<w:br/><w:t>B</w:t></w:r>", "<w:br/><w:t>NEXT</w:t>", "B")]
     [InlineData("<w:r><w:ruby><w:rubyPr/><w:rt><w:r><w:t>GUIDE</w:t></w:r></w:rt><w:rubyBase><w:r><w:t>BASE</w:t></w:r></w:rubyBase></w:ruby></w:r>", "<w:br/><w:t>NEXT</w:t>", "BASE")]
     [InlineData("<w:r><w:t>FIRST</w:t><w:br/></w:r>", "<w:t xml:space=\"preserve\"> SECOND</w:t>", "SECOND")]
     [InlineData("<w:r><w:t>FIRST</w:t><w:br/></w:r>", "<w:tab/><w:t>SECOND</w:t>", "SECOND")]
@@ -497,11 +501,26 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("<w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice Requires=\"wps\"><w:t>FIRST</w:t></mc:Choice><mc:Fallback><w:t>FALLBACK</w:t></mc:Fallback></mc:AlternateContent></w:r>", "<w:br/><w:t>NEXT</w:t>", "FIRST")]
     [InlineData("<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>IF </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>" +
         "<w:r><w:t>12345</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r><w:r><w:instrText> = 1 FIRST FIRST</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>FIRST</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>", "<w:br/><w:t>NEXT</w:t>", "FIRST")]
+    [InlineData("<w:r><w:fldChar w:fldCharType=\"begin\"/><w:instrText>QUOTE FIRST</w:instrText><w:t>HIDDEN</w:t><w:fldChar w:fldCharType=\"separate\"/><w:t>FIRST</w:t><w:fldChar w:fldCharType=\"end\"/></w:r>", "<w:br/><w:t>NEXT</w:t>", "FIRST")]
+    [InlineData("<w:r><w:t>ONE</w:t><w:softHyphen/><w:br/><w:t>FIRST</w:t></w:r>", "<w:br/><w:t>NEXT</w:t>", "FIRST")]
+    [InlineData("<w:r><w:t>A</w:t><w:softHyphen/><w:br/><w:t>B</w:t></w:r>", "<w:br/><w:t>NEXT</w:t>", "B")]
+    [InlineData("<w:r><w:t>A</w:t><w:br/><w:softHyphen/></w:r>", "<w:t>B</w:t><w:br/><w:t>NEXT</w:t>", "B")]
     public void SaveAsPdf_LineRelativeShapeStandsBesideTheLineOfItsAnchor(string before, string after, string beside) {
         using PdfPigDocument pdf = Render("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/></w:pPr>" + before +
             "<w:r>" + LineRelativeRectangle() + "</w:r><w:r>" + after + "</w:r></w:p>");
         // Each line is 20 points high.
         Assert.InRange(RedPath(pdf).GetBoundingRectangle()!.Value.Top - Baseline(pdf, beside), 5D, 19D);
+    }
+
+    // An optional hyphen inside a line takes no room there, so the picture after it still stands on the first line.
+    [Fact]
+    public void SaveAsPdf_WrappedPictureAfterAnOptionalHyphenStaysOnTheFirstLine() {
+        string picture = AnchoredPicture(40D, 8D, 200D, 30D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0).Replace("relativeFrom=\"paragraph\"", "relativeFrom=\"line\"");
+        using WordDocument document = Load("<w:p><w:r><w:softHyphen/>" + picture + "</w:r><w:r><w:t>TEXT</w:t></w:r></w:p>");
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-anchored-image-flowed");
+        using PdfPigDocument pdf = PdfPigDocument.Open(conversion.ToBytes());
+        Assert.InRange(Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox.Top - Baseline(pdf, "TEXT"), -26D, -11D);
     }
 
     // The anchor is on a line of the cell that comes on the next page. The part of the paragraph on this page holds the

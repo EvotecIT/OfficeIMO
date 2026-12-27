@@ -4,13 +4,18 @@ internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private readonly List<(long ZOrder, string Content)> behindTextCanvases = new();
         private readonly List<(long ZOrder, string Content)> inFrontOfTextCanvases = new();
-        private double? paragraphCanvasTop, paragraphCanvasLeft;
+        private double? paragraphCanvasTop, paragraphCanvasLineTop, paragraphCanvasLeft;
 
-        private void RenderParagraphCanvas(PdfCanvasBlock canvas, double top, double spaceBefore) {
-            (double? previous, double previousSpace) = (paragraphCanvasTop, paragraphCanvasSpaceAbove);
-            (paragraphCanvasTop, paragraphCanvasSpaceAbove) = (top, GetParagraphCanvasSpaceAbove(canvas, top, spaceBefore));
+        /// <summary>
+        /// Paints the drawings of a paragraph whose first line starts at <paramref name="lineTop"/>. Beside a float that line can be
+        /// below <paramref name="paragraphTop"/>, from which Word measures the drawings that are not placed from their line.
+        /// </summary>
+        private void RenderParagraphCanvas(PdfCanvasBlock canvas, double lineTop, double spaceBefore, double? paragraphTop = null) {
+            var previous = (paragraphCanvasTop, paragraphCanvasLineTop, paragraphCanvasSpaceAbove);
+            double top = paragraphTop ?? lineTop;
+            (paragraphCanvasTop, paragraphCanvasLineTop, paragraphCanvasSpaceAbove) = (top, lineTop, GetParagraphCanvasSpaceAbove(canvas, top, spaceBefore));
             try { RenderCanvasItems(canvas.Items); }
-            finally { (paragraphCanvasTop, paragraphCanvasSpaceAbove) = (previous, previousSpace); }
+            finally { (paragraphCanvasTop, paragraphCanvasLineTop, paragraphCanvasSpaceAbove) = previous; }
         }
 
         /// <summary>The space between the top a paragraph's drawings are measured from and its text. A frame drops the space at its own top.</summary>

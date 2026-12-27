@@ -44,6 +44,28 @@ public sealed partial class WordPdfWordLayoutTests {
         }
     }
 
+    // The text of the paragraph that starts the page moves below the wide float there. What the paragraph anchors still counts
+    // from the top of the page, and the text keeps clear of the place where the picture is painted.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010)]
+    [InlineData(WordCompatibilityMode.Word2013)]
+    public void SaveAsPdf_DrawingCountsFromTheTopOfThePageWhenAFloatMovesItsText(WordCompatibilityMode mode) {
+        const string Properties = "<w:pageBreakBefore/><w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"10\" w:color=\"0000FF\"/></w:pBdr>";
+        const string Square = "<wp:wrapSquare wrapText=\"bothSides\"/>";
+        string wide = AnchoredPicture(523D, 30D, 0D, 0D, Square, 0).Replace("relativeFrom=\"paragraph\"", "relativeFrom=\"margin\"");
+        foreach (string wrap in new[] { "<wp:wrapNone/>", Square }) {
+            string shape = AnchoredShape("rect", 20D, 8D).Replace("relativeFrom=\"page\"><wp:posOffset>" + Emus(150D), "relativeFrom=\"paragraph\"><wp:posOffset>0").Replace("<wp:wrapNone/>", wrap);
+            string target = Paragraph("TEXT", 240, wide + "</w:r><w:r>" + AnchoredPicture(40D, 8D, 200D, 0D, wrap, 0) + "</w:r><w:r>" + shape).Replace("<w:pPr>", "<w:pPr>" + Properties);
+            using PdfPigDocument pdf = RenderIn(mode, Exact("FIRST", 20D) + target);
+            var page = pdf.GetPage(2);
+            double top = page.Height - 36D;
+            Assert.True(page.GetWords().Single(word => word.Text == "TEXT").BoundingBox.Top < top - 30D);
+            Assert.All(page.GetImages(), image => Assert.Equal(top, image.BoundingBox.Top, 0.1D));
+            Assert.Equal(2, page.GetImages().Count());
+            Assert.Equal(top, Assert.Single(page.Paths, path => path.IsStroked && path.StrokeColor.ToRGBValues() == (1D, 0D, 0D)).GetBoundingRectangle()!.Value.Top, 0.1D);
+        }
+    }
+
     private static string Emus(double points) => ((long)(points * 12700D)).ToString(CultureInfo.InvariantCulture);
 
     private static string Inline(double extent, string graphic, double width = 100D, double height = BoxHeight) =>
