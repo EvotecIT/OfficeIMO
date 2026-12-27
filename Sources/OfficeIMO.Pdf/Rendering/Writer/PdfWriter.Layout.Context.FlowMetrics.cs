@@ -184,6 +184,7 @@ internal static partial class PdfWriter {
 
         // Far more blocks than a page usually holds. A longer chain is measured until it is too tall to keep together.
         private const int MaxKeepWithNextChainBlocks = 256;
+        private int _remainingKeepMeasurements = 1_000_000;
 
         private double MeasureKeepWithNextChainHeight(System.Collections.Generic.IList<IPdfBlock> blocks, int startIndex, double frameX, double frameWidth, double fontSize, double precedingHeight,
             bool measureExistingFloatingTables = false) =>
@@ -233,6 +234,8 @@ internal static partial class PdfWriter {
                     if (++inspectedBlocks > MaxKeepWithNextChainBlocks &&
                         (startY - y > GetFullPageContentHeight() || inspectedBlocks > 16 * MaxKeepWithNextChainBlocks)) break;
 
+                    if (--_remainingKeepMeasurements < 0)
+                        throw new System.IO.InvalidDataException("PDF layout exceeded one million keep-with-next measurements.");
                     bool keepWithNext = KeepsWithNext(block);
                     if (block is TableBlock floating && TryMeasureFloatingTable(floating, frameWidth, fontSize, out double floatingBottom, precedingBlock)) {
                         deepest = Math.Min(deepest, floatingBottom);

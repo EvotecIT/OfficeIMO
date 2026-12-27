@@ -4,6 +4,7 @@ internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         // What floats in the ordered cell being measured, or null when its text needs to clear nothing.
         private OrderedCellFloats? orderedCellFloats;
+        private int _remainingFloatPasses = 16_384;
         // The width the text of an ordered cell that does not wrap is broken at.
         private double? orderedCellNoWrapWidth;
 
@@ -38,6 +39,8 @@ internal static partial class PdfWriter {
                 block is RichParagraphBlock paragraph && paragraph.Style?.AnchoredCanvas != null) ? new() : null;
             try {
                 while (true) {
+                    if (exclusions != null && --_remainingFloatPasses < 0)
+                        throw new System.IO.InvalidDataException("PDF layout exceeded the nested floating table measurement limit.");
                     orderedCellFloats = exclusions == null ? null : new OrderedCellFloats(exclusions, leftPadding, rightPadding);
                     AppendFootnoteUnits(blocks, 0D, width, Array.Empty<FootnotePanel>(), units);
                     if (exclusions == null || exclusions.IsSettled || exclusions.NextPass() is not { } next) break;

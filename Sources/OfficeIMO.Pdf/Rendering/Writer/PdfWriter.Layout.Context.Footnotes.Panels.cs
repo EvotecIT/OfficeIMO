@@ -2,6 +2,9 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlyList<FootnoteUnit>,
+            ILookup<int, (FootnoteUnit unit, int index)>> _floatsByStart = new();
+
         private sealed class FootnotePanel {
             public FootnotePanel(PdfPanelStyle style, double x, double width, int start, ContainerBlock container) {
                 Style = style; X = x; Width = width; Start = start; Container = container;
@@ -80,7 +83,8 @@ internal static partial class PdfWriter {
             double DepthBeside(FootnoteUnit floating) => floating.PrefixHeight - floating.Height - floating.Rise -
                 (units[floating.FloatStart].PrefixHeight - units[floating.FloatStart].Height);
             // Tables of this place in the cell that are anchored to text of another fragment.
-            var otherFloats = units.Take(start).Concat(units.Skip(end)).Where(unit => unit.FloatingTable != null && StartsHere(unit)).ToList();
+            var floatsByStart = _floatsByStart.GetValue(units, static all => all.Select((unit, index) => (unit, index))
+                .Where(pair => pair.unit.FloatingTable != null).ToLookup(pair => pair.unit.FloatStart));
             for (int index = start; index < end;) {
                 FootnoteUnit unit = units[index];
                 double unitTop = top;
@@ -108,8 +112,10 @@ internal static partial class PdfWriter {
                             paint.TableContentBottom = top + table.After + table.Slices[table.Slices.Count - 1].GapAfter;
                     }
                 } else PaintFootnoteUnit(unit, ref top, originX, structureParent);
-                foreach (FootnoteUnit floating in otherFloats) {
-                    if (floating.FloatStart >= index && floating.FloatStart < next)
+                for (int anchor = index; anchor < next; anchor++)
+                foreach (var pair in floatsByStart[anchor]) {
+                    FootnoteUnit floating = pair.unit;
+                    if ((pair.index < start || pair.index >= end) && StartsHere(floating))
                         PaintFloatingCellTable(floating, unitTop - DepthBeside(floating) + (units[index].PrefixHeight - units[index].Height) -
                             (units[floating.FloatStart].PrefixHeight - units[floating.FloatStart].Height) +
                             (index == start && continuedTable && tables!.TryGetValue(index, out var rest)

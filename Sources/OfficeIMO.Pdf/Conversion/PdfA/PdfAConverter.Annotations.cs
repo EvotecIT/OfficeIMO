@@ -124,7 +124,7 @@ internal sealed partial class PdfAConverter {
     private void ProcessAppearance(PdfDictionary annotation, string subtype, string location) {
         PdfDictionary? appearances = ResolveDictionary(annotation.Items.TryGetValue("AP", out PdfObject? ap) ? ap : null);
         bool exempt = subtype is "Popup" or "Link" || (_part == 4 && subtype == "Projection") || HasZeroAreaRect(annotation, bothSides: true);
-        bool regenerate = subtype == "Widget" && _needAppearances && PdfFormFiller.IsVariableTextWidget(_objects, annotation);
+        bool regenerate = subtype == "Widget" && _needAppearances && PdfFormFiller.IsVariableTextWidget(_objects, annotation, _document.ReadOptions.Limits.MaxFormFieldDepth);
         if (appearances is null && !exempt && HasZeroAreaRect(annotation)) {
             // Viewers draw a line or an icon even in a rectangle without area, which no appearance stream can do.
             if (subtype is not ("Widget" or "Square" or "Circle" or "Highlight")) {
@@ -223,7 +223,7 @@ internal sealed partial class PdfAConverter {
         if (subtype == "Widget") {
             PdfReadLimits limits = _document.ReadOptions.Limits;
             if (!PdfFormFiller.TryCreateTransientWidgetAppearance(_objects, annotation, _acroForm, out stream,
-                    limits.MaxDecodedStreamBytes, limits.MaxDecodedTextCharacters, _cancellationToken)) return false;
+                    limits.MaxDecodedStreamBytes, limits.MaxDecodedTextCharacters, _cancellationToken, limits.MaxFormFieldDepth)) return false;
             if (GetInheritedFieldType(annotation) == "Btn") {
                 string state = GetName(annotation, "AS") ?? GetInheritedValueName(annotation) ?? "Off";
                 if (!_verifyOnly && GetName(annotation, "AS") is null) annotation.Items["AS"] = new PdfName(state);

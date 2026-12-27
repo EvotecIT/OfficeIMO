@@ -12,7 +12,8 @@ internal static partial class PdfFormFiller {
         PdfDictionary widget,
         PdfDictionary? acroForm,
         out PdfStream stream, int maximumDecodedBytes = 256 * 1024 * 1024,
-        int maximumVisibleTextCharacters = PdfReadLimits.DefaultMaxDecodedTextCharacters, CancellationToken cancellationToken = default) {
+        int maximumVisibleTextCharacters = PdfReadLimits.DefaultMaxDecodedTextCharacters, CancellationToken cancellationToken = default,
+        int maximumFieldDepth = 256) {
         cancellationToken.ThrowIfCancellationRequested();
         stream = null!;
         if (!IsWidget(widget) || !TryReadRect(widget, out double width, out double height) || !(width > 0D) || !(height > 0D)) return false;
@@ -25,10 +26,13 @@ internal static partial class PdfFormFiller {
         var resourceOwners = new Stack<PdfDictionary>();
         int? flags = null, quadding = null, maxLength = null;
         var visited = new HashSet<PdfDictionary>();
+        int widgetOffset = !widget.Items.ContainsKey("T") && widget.Items.ContainsKey("Parent") ? 1 : 0;
         PdfDictionary? field = widget;
         // The selected rows and the scroll position of a list belong to the field itself, not to its parents.
         bool isOwnField = true;
         while (field != null && visited.Add(field)) {
+            if (visited.Count - widgetOffset > maximumFieldDepth)
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxFormFieldDepth), maximumFieldDepth, visited.Count - widgetOffset);
             fieldType ??= TryReadName(objects, field, "FT");
             choiceOptions ??= TryReadChoiceOptions(objects, field);
             if (isOwnField) choiceIndices ??= ResolveObject(objects, field.Items.TryGetValue("I", out PdfObject? indicesObject) ? indicesObject : null) as PdfArray;
@@ -114,11 +118,14 @@ internal static partial class PdfFormFiller {
     }
 
     /// <summary>True for widgets of text and choice fields, whose appearance NeedAppearances asks viewers to regenerate.</summary>
-    internal static bool IsVariableTextWidget(Dictionary<int, PdfIndirectObject> objects, PdfDictionary widget) {
+    internal static bool IsVariableTextWidget(Dictionary<int, PdfIndirectObject> objects, PdfDictionary widget, int maximumFieldDepth = 256) {
         if (!IsWidget(widget)) return false;
         var visited = new HashSet<PdfDictionary>();
+        int widgetOffset = !widget.Items.ContainsKey("T") && widget.Items.ContainsKey("Parent") ? 1 : 0;
         PdfDictionary? field = widget;
         while (field != null && visited.Add(field)) {
+            if (visited.Count - widgetOffset > maximumFieldDepth)
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxFormFieldDepth), maximumFieldDepth, visited.Count - widgetOffset);
             string? fieldType = TryReadName(objects, field, "FT");
             if (fieldType != null) return fieldType is "Tx" or "Ch";
             field = ResolveDictionary(objects, field.Items.TryGetValue("Parent", out PdfObject? parentObject) ? parentObject : null);

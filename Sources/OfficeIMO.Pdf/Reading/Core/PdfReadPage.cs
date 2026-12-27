@@ -14,6 +14,7 @@ public sealed partial class PdfReadPage {
     private readonly int _maxDecodedStreamBytes;
     private readonly PdfReadLimits _limits;
     private readonly PdfFontResourceCache _fontResourceCache;
+    private readonly PdfDecodedStreamBudget _annotationStreams;
     private readonly bool _includeArtifactText;
     private readonly bool _preferToUnicode;
     private readonly bool _useWinAnsiFallback;
@@ -51,10 +52,10 @@ public sealed partial class PdfReadPage {
         bool includeArtifactText = false,
         PdfOutputIntentColorTransform? outputIntentColorTransform = null,
         PdfPageOptionalContentVisibility.DocumentState? optionalContentVisibilityState = null,
-        bool preferToUnicode = true, bool useWinAnsiFallback = true, bool adjustKerningFromTJ = true)
+        bool preferToUnicode = true, bool useWinAnsiFallback = true, bool adjustKerningFromTJ = true, PdfDecodedStreamBudget? annotationStreams = null)
         : this(objectNumber, pageDict, null, objects, limits, fontResourceCache,
             demandTextExtraction, demandContentExtraction, includeArtifactText, outputIntentColorTransform,
-            optionalContentVisibilityState, preferToUnicode, useWinAnsiFallback, adjustKerningFromTJ) { }
+            optionalContentVisibilityState, preferToUnicode, useWinAnsiFallback, adjustKerningFromTJ, annotationStreams) { }
 
     /// <summary>Creates a page whose dictionary is built from <paramref name="pageObject"/> when the page is first read.</summary>
     internal PdfReadPage(
@@ -68,10 +69,10 @@ public sealed partial class PdfReadPage {
         bool includeArtifactText,
         PdfOutputIntentColorTransform? outputIntentColorTransform,
         PdfPageOptionalContentVisibility.DocumentState? optionalContentVisibilityState,
-        bool preferToUnicode, bool useWinAnsiFallback, bool adjustKerningFromTJ)
+        bool preferToUnicode, bool useWinAnsiFallback, bool adjustKerningFromTJ, PdfDecodedStreamBudget? annotationStreams = null)
         : this(objectNumber, null, pageObject, objects, limits, fontResourceCache,
             demandTextExtraction, demandContentExtraction, includeArtifactText, outputIntentColorTransform,
-            optionalContentVisibilityState, preferToUnicode, useWinAnsiFallback, adjustKerningFromTJ) { }
+            optionalContentVisibilityState, preferToUnicode, useWinAnsiFallback, adjustKerningFromTJ, annotationStreams) { }
 
     private PdfReadPage(
         int objectNumber,
@@ -85,13 +86,14 @@ public sealed partial class PdfReadPage {
         bool includeArtifactText,
         PdfOutputIntentColorTransform? outputIntentColorTransform,
         PdfPageOptionalContentVisibility.DocumentState? optionalContentVisibilityState,
-        bool preferToUnicode, bool useWinAnsiFallback, bool adjustKerningFromTJ) {
+        bool preferToUnicode, bool useWinAnsiFallback, bool adjustKerningFromTJ, PdfDecodedStreamBudget? annotationStreams = null) {
         ObjectNumber = objectNumber;
         _pageDict = pageDict;
         _pageObject = pageObject;
         _objects = objects;
         _limits = limits;
         _fontResourceCache = fontResourceCache;
+        _annotationStreams = annotationStreams ?? new PdfDecodedStreamBudget(limits);
         _includeArtifactText = includeArtifactText;
         _preferToUnicode = preferToUnicode;
         _useWinAnsiFallback = useWinAnsiFallback;
@@ -110,7 +112,7 @@ public sealed partial class PdfReadPage {
     internal PdfReadPage WithOptionalContentVisibility(PdfPageOptionalContentVisibility.DocumentState state) =>
         new PdfReadPage(ObjectNumber, Volatile.Read(ref _pageDict), _pageObject, _objects, _limits, _fontResourceCache,
             _demandTextExtraction, _demandContentExtraction, _includeArtifactText,
-            _outputIntentColorTransform, state, _preferToUnicode, _useWinAnsiFallback, _adjustKerningFromTJ);
+            _outputIntentColorTransform, state, _preferToUnicode, _useWinAnsiFallback, _adjustKerningFromTJ, _annotationStreams);
 
     private PdfOutputIntentColorTransform? EffectiveOutputIntentColorTransform =>
         _outputIntentColorTransform != null && !GetOutputIntentCompositionInteraction(CancellationToken.None)
@@ -619,7 +621,7 @@ public sealed partial class PdfReadPage {
         EnsureAnnotationBudget(annotations);
 
         var result = new List<PdfAnnotation>();
-        var textStreams = new PdfTextStreamReader(_objects, new PdfDecodedStreamBudget(_limits));
+        var textStreams = new PdfTextStreamReader(_objects, _annotationStreams);
         foreach (var item in annotations.Items) {
             cancellationToken.ThrowIfCancellationRequested();
             int? objectNumber = item is PdfReference reference ? reference.ObjectNumber : null;
@@ -2418,7 +2420,7 @@ public sealed partial class PdfReadPage {
         effectiveTextAlign = null;
         PdfObject? richContentsObject = annotation.Items.TryGetValue("RC", out PdfObject? richContentsEntry) ? ResolveObject(richContentsEntry) : null;
         if (richContentsObject is PdfStream richContentsStream) {
-            (richContents, richContentsPlainText) = textStreams.ReadRich(richContentsStream, cancellationToken);
+            lock (_annotationStreams) (richContents, richContentsPlainText) = textStreams.ReadRich(richContentsStream, cancellationToken);
         } else {
             TryGetString(richContentsObject, out richContents);
             richContentsPlainText = PdfFreeTextStyleParser.ExtractPlainText(richContents, cancellationToken);

@@ -420,7 +420,14 @@ internal static partial class PdfWriter {
         // An older layout that squeezes its spaces adds words until the line is full without weighing how far it would stretch.
         bool WeighsExpansion() => currentRunBreakRules?.Punctuation.HasFlag(PdfPunctuationFit.Spaces) != true;
 
+        long remainingLineChecks = 16_777_216;
+        void ChargeLineChecks(int count) {
+            if ((remainingLineChecks -= count) < 0)
+                throw new System.IO.InvalidDataException("PDF paragraph exceeds the line measurement work limit.");
+        }
+
         Func<string, double> PunctuationFitMeasure(string text, bool startsLine, Func<string, double> measure) {
+            if (!startsLine) ChargeLineChecks(lines[lines.Count - 1].Count);
             RichSeg style = CreateRunKerningProbe(text.Substring(0, 1), currentTextRun!, baseFont, fontSize, options);
             List<RichSeg> line = lines[lines.Count - 1];
             PdfPunctuationFit punctuation = CurrentPunctuation(), run = currentRunBreakRules?.Punctuation ?? PdfPunctuationFit.None;
@@ -1333,6 +1340,7 @@ internal static partial class PdfWriter {
                         double advance = sourceAdvance;
                         AppendRetainedSpaceFragments(ref advance, clipped: true);
                         // The word after these spaces sizes the line only when it joins the line itself.
+                        ChargeLineChecks(lines[lines.Count - 1].Count);
                         if (!lines[lines.Count - 1].Any(IsLineTextSegment)) RegisterLineHeight(runLineBoxSize);
                         pendingLeadingAdvance -= sourceAdvance;
                         // Spaces that run past the end of the line leave no room for the next word, however far the kept ones could give way.
@@ -1722,6 +1730,7 @@ internal static partial class PdfWriter {
                 if (hadNewline) {
                     oversizedWordContinuation = false;
                     // The break's own font sizes and frames only a line it leaves empty.
+                    ChargeLineChecks(lines[lines.Count - 1].Count);
                     if (!lines[lines.Count - 1].Any(IsLineTextSegment)) {
                         PrepareLineFrame(RunLineHeight(runLineBoxSize));
                         RegisterLineHeight(runLineBoxSize);
@@ -1795,7 +1804,11 @@ internal static partial class PdfWriter {
         // True when the line may end before the token and the text from there to the next break does not fit.
         bool StartsBreakThatOverflows(string unfinished, string token, double tokenWidth, IReadOnlyList<RichSeg>? parts, double available,
             Func<string, double> measure) {
-            if (unfinished.Length == 0) return false;
+            if (unfinished.Length == 0 || token.Length > 4096 - unfinished.Length) return false;
+            int room = 4096 - unfinished.Length - token.Length;
+            if (parts != null)
+                foreach (RichSeg part in parts.Take(8))
+                    if ((room -= part.Text.Length) < 0) return false;
             // A break this far away belongs to a word wider than the line.
             string following = parts == null ? string.Empty : string.Concat(parts.Take(8).Select(part => part.Text));
             string word = unfinished + token + following;

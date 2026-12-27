@@ -128,7 +128,7 @@ internal sealed partial class PdfReadDocument {
             _options.IncludeArtifactText,
             _outputIntentColorTransform,
             _optionalContentVisibilityState,
-            _options.PreferToUnicode, _options.UseWinAnsiFallback, _options.AdjustKerningFromTJ);
+            _options.PreferToUnicode, _options.UseWinAnsiFallback, _options.AdjustKerningFromTJ, _decodedStreamBudget);
 
     private PdfReadPage CreateReadPage(PdfIndirectObject pageObject) =>
         new PdfReadPage(
@@ -142,7 +142,7 @@ internal sealed partial class PdfReadDocument {
             _options.IncludeArtifactText,
             _outputIntentColorTransform,
             _optionalContentVisibilityState,
-            _options.PreferToUnicode, _options.UseWinAnsiFallback, _options.AdjustKerningFromTJ);
+            _options.PreferToUnicode, _options.UseWinAnsiFallback, _options.AdjustKerningFromTJ, _decodedStreamBudget);
 
     // Every page shares the document's permission checks, so the delegates are created once.
     private Action DemandTextExtractionAction => _demandTextExtractionAction ??= DemandTextExtraction;

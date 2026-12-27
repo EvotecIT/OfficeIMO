@@ -26,9 +26,10 @@ internal static partial class PdfWriter {
                 LayoutAnchor = aboveLine ? SpaceAboveLineAnchor : SpaceBelowLineAnchor });
         }
 
-        private static (double Top, double Bottom) GetAnchoredLineExtent(LinkAnnotation annotation, List<LinkAnnotation> spaces) {
+        private static (double Top, double Bottom) GetAnchoredLineExtent(LinkAnnotation annotation, List<LinkAnnotation> spaces, ref int remainingChecks) {
             double top = annotation.Y2 + annotation.LineAbove, bottom = annotation.Y1 - annotation.LineBelow;
             for (int index = 0; index < spaces.Count; index++) {
+                if (--remainingChecks < 0) throw new System.IO.InvalidDataException("Page overlay exceeds the line spacing work limit.");
                 LinkAnnotation space = spaces[index];
                 if (space.LineFlow != annotation.LineFlow) continue;
                 if (space.LayoutAnchor == SpaceAboveLineAnchor && space.Y2 > top && Math.Abs(space.Y1 - top) < 0.01D) top = space.Y2;
@@ -49,11 +50,12 @@ internal static partial class PdfWriter {
             double pageHeight = page.Options.PageHeight.ToPoints();
             double pageWidth = page.Options.PageWidth.ToPoints();
             page.LayoutAnchors.Clear();
+            int remainingChecks = 4_194_304;
             List<LinkAnnotation> spaces = page.Annotations.Where(static annotation => annotation.LayoutAnchor is SpaceAboveLineAnchor or SpaceBelowLineAnchor).ToList();
             for (int index = 0; index < page.Annotations.Count; index++) {
                 LinkAnnotation annotation = page.Annotations[index];
                 if (annotation.LayoutAnchor is null or SpaceAboveLineAnchor or SpaceBelowLineAnchor) continue;
-                (double lineTop, double lineBottom) = GetAnchoredLineExtent(annotation, spaces);
+                (double lineTop, double lineBottom) = GetAnchoredLineExtent(annotation, spaces, ref remainingChecks);
                 page.LayoutAnchors.Add(new PdfLayoutAnchorRectangle(annotation.LayoutAnchor,
                     annotation.X1, pageHeight - annotation.Y2, annotation.X2, pageHeight - annotation.Y1,
                     pageHeight - lineTop, pageHeight - lineBottom));
