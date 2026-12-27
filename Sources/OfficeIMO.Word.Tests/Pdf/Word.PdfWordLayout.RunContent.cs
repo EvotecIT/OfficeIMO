@@ -22,14 +22,6 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(header[5].StartBaseLine.Y < header[0].StartBaseLine.Y - 10D);
     }
 
-    // A quotation mark typed in a right-to-left run takes the complex-script font, which its style can set.
-    [Fact]
-    public void SaveAsPdf_RightToLeftRunTakesTheComplexScriptFontOfItsStyle() {
-        using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Quoted\"/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t>\u201C</w:t></w:r></w:p>",
-            styles: "<w:style w:type=\"paragraph\" w:styleId=\"Quoted\"><w:name w:val=\"Quoted\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\" w:cs=\"Arial\"/></w:rPr></w:style>");
-        Assert.Contains("Arial", Assert.Single(pdf.GetPage(1).Letters).FontName, StringComparison.Ordinal);
-    }
-
     // The line of a shadowed run reaches as far as its shadow, in the body and in a header.
     [Theory]
     [InlineData(false)]
@@ -50,6 +42,14 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(1.2D, shadowed[1] - plain[1], 0.15D);
     }
 
+    // A quotation mark typed in a right-to-left run takes the complex-script font, which its style can set.
+    [Fact]
+    public void SaveAsPdf_RightToLeftRunTakesTheComplexScriptFontOfItsStyle() {
+        using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Quoted\"/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t>\u201C</w:t></w:r></w:p>",
+            styles: "<w:style w:type=\"paragraph\" w:styleId=\"Quoted\"><w:name w:val=\"Quoted\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\" w:cs=\"Arial\"/></w:rPr></w:style>");
+        Assert.Contains("Arial", Assert.Single(pdf.GetPage(1).Letters).FontName, StringComparison.Ordinal);
+    }
+
     // Some programs write the properties of a run in several elements; Word applies all of them.
     [Fact]
     public void SaveAsPdf_RunWithSeveralPropertyElementsTakesAllOfThem() {
@@ -57,5 +57,18 @@ public sealed partial class WordPdfWordLayoutTests {
         var letter = Assert.Single(pdf.GetPage(1).Letters);
         Assert.Equal(20D, letter.PointSize, 1);
         Assert.Contains("Bold", letter.FontName, StringComparison.Ordinal);
+    }
+
+    // Justification narrows the spaces between words, but not those before the first word of a line.
+    [Theory]
+    [InlineData("", 6558, true)]
+    [InlineData("mm", 6225, false)]
+    public void SaveAsPdf_SpacesBeforeTheFirstWordKeepTheirWidth(string before, int rightIndent, bool wraps) {
+        // The text is three points wider than its line.
+        using PdfPigDocument pdf = Render($"<w:p><w:pPr><w:ind w:right=\"{rightIndent}\"/><w:jc w:val=\"both\"/></w:pPr><w:r><w:rPr>{PlainArial}<w:sz w:val=\"20\"/></w:rPr>" +
+            $"<w:t xml:space=\"preserve\">{before}{new string(' ', 60)}WORD</w:t></w:r></w:p>");
+        double left = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "WORD").Letters[0].StartBaseLine.X;
+        if (wraps) Assert.Equal(Margin, left, 1);
+        else Assert.InRange(left, Margin + 150D, Margin + 200D);
     }
 }

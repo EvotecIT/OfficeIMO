@@ -31,14 +31,20 @@ internal static partial class PdfWriter {
         internal System.Collections.ObjectModel.ReadOnlyCollection<double> LeadingDeltas { get; }
     }
 
+    private static bool IsWordCompressionContent(RichSeg segment) => segment.Text.Length > 0 || segment.InlineElement != null;
+
+    // The spaces before the first word of a line keep their width.
     // A tab anchors its field independently of earlier text. Keep the existing
     // anchored-field contract: only ordinary spaces after a final left tab move.
     private static int WordCompressionStart(IReadOnlyList<RichSeg> candidate) {
+        int first = 0;
+        while (first < candidate.Count && !IsWordCompressionContent(candidate[first])) first++;
+        first = Math.Min(first + 1, candidate.Count);
         for (int index = candidate.Count - 1; index >= 0; index--) {
             if (!candidate[index].LeadingIsTab) continue;
-            return candidate[index].LeadingTabAlignment == PdfTabAlignment.Left ? index + 1 : candidate.Count;
+            return candidate[index].LeadingTabAlignment == PdfTabAlignment.Left ? Math.Max(first, index + 1) : candidate.Count;
         }
-        return 0;
+        return first;
     }
 
     private static double WordCompressionCapacity(RichSeg segment, PdfCreateOptions? options) =>
@@ -94,16 +100,20 @@ internal static partial class PdfWriter {
 
     /// <summary>
     /// Sums <see cref="WordCompressionCapacity"/> from <see cref="WordCompressionStart"/> in one forward pass: each tab
-    /// restarts the sum, and a final tab that is not left-aligned leaves no allowance.
+    /// restarts the sum, a final tab that is not left-aligned leaves no allowance, and spaces before the first word add none.
     /// </summary>
     private struct WordCompressionCapacityAccumulator(PdfCreateOptions? options) {
         private double _capacity;
         private bool _blocked;
+        private bool _hasContent;
 
         internal readonly double Capacity => _blocked ? 0D : _capacity;
 
-        internal void Add(RichSeg segment) => Add(segment.LeadingSpace, segment.LeadingIsOrdinarySpace,
-            segment.LeadingIsTab, segment.LeadingTabAlignment, segment.LeadingSpaceIsExpandable, segment.LeadingAdvance, segment, segment.LeadingSpaceCount);
+        internal void Add(RichSeg segment) {
+            Add(segment.LeadingSpace, segment.LeadingIsOrdinarySpace,
+                segment.LeadingIsTab, segment.LeadingTabAlignment, segment.LeadingSpaceIsExpandable, segment.LeadingAdvance, segment, segment.LeadingSpaceCount);
+            _hasContent |= IsWordCompressionContent(segment);
+        }
 
         internal void Add(bool leadingSpace, bool ordinarySpace, bool tab, PdfTabAlignment alignment,
             bool expandable, double advance, RichSeg source, int count) {
@@ -112,7 +122,7 @@ internal static partial class PdfWriter {
                 _blocked = alignment != PdfTabAlignment.Left;
                 return;
             }
-            if (!_blocked && leadingSpace && ordinarySpace && expandable && advance > 0D) _capacity += SpaceCompression(source, advance, count, options);
+            if (!_blocked && _hasContent && leadingSpace && ordinarySpace && expandable && advance > 0D) _capacity += SpaceCompression(source, advance, count, options);
         }
     }
 
