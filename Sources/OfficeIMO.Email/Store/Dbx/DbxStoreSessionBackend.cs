@@ -39,7 +39,6 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend, IEmai
             ? "Mailbox" : Path.GetFileNameWithoutExtension(sourceName) ?? "Mailbox";
         try {
             SourceLength = input.Length;
-            if (_ownsResources) _resources.SourceBytes = SourceLength;
             _guard = new EmailStoreSourceGuard(input, SourceLength, options.MaxInputBytes, _resources.Dispose,
                 cancellationToken, isSnapshot);
             _records = new DbxDatabase(input, options).ReadIndex(folderDatabase: false, cancellationToken,

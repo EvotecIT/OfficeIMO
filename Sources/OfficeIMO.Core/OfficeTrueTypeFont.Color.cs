@@ -100,6 +100,9 @@ public sealed partial class OfficeTrueTypeFont {
     internal bool IsPaintedColorGlyph(int glyphId, CancellationToken cancellationToken = default) =>
         _colorGlyphs?.HasColorGlyph(glyphId) == true && !_colorGlyphs.HasPaintGraph(glyphId) || HasPaintedColorGlyphs && TryGetBitmapGlyph(glyphId, null, OfficeColor.Black, out _, cancellationToken);
 
+    internal bool NeedsArtworkBudget(int glyph) =>
+        _colorGlyphs?.HasPaintGraph(glyph) == true || _svgGlyphs?.HasDocument(glyph) == true;
+
     internal bool HasPaintedColorGlyphs => _colorGlyphs != null || _bitmapGlyphs != null || _svgGlyphs != null;
 
     /// <summary>Whether a character of the text is painted from color artwork, which keeps its own colors.</summary>

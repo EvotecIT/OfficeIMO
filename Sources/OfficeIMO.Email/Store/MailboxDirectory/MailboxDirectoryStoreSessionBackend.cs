@@ -49,7 +49,6 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
             try { IndexDbxCatalog(dbxCatalogPath, cancellationToken); }
             catch { _resources.Dispose(); throw; }
         }
-        _resources.SourceBytes = _sourceLength;
     }
 
     public EmailStoreFormat Format => _dbxCatalogPath == null

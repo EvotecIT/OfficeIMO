@@ -58,7 +58,7 @@ internal sealed class FirefoxDatabaseBookmarks {
                 continue;
             }
             if (item.Guid == "root________") continue;
-            held++;
+            _building.CheckPendingNodes(++held);
             long parent = row.Integer("parent") ?? 0;
             if (!_children.TryGetValue(parent, out List<Item>? siblings)) _children[parent] = siblings = new List<Item>();
             siblings.Add(item);

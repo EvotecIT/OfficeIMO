@@ -26,7 +26,7 @@ internal sealed partial class OfficeOpenTypeCffFont {
     private byte[]? _staticData;
     private bool _staticDataUnavailable;
 
-    bool IOfficeGlyphRunFontProgram.TryGetStaticFontData(out byte[] data) {
+    bool IOfficeGlyphRunFontProgram.TryGetStaticFontData(out byte[] data, OfficeTrueTypeVariations.WorkBudget? work, CancellationToken cancellationToken) {
         if (!IsVariable) {
             data = _data;
             return true;
@@ -34,7 +34,7 @@ internal sealed partial class OfficeOpenTypeCffFont {
         lock (_staticDataSync) {
             if (_staticData == null && !_staticDataUnavailable) {
                 try {
-                    _staticData = BuildInstance(glyphIds: null);
+                    _staticData = BuildInstance(null, cancellationToken);
                     StaticFontSources.Add(_staticData, this);
                 } catch (Exception exception) when (IsUnsupportedOutline(exception)) {
                     _staticDataUnavailable = true;
@@ -90,7 +90,7 @@ internal sealed partial class OfficeOpenTypeCffFont {
         }
     }
 
-    private byte[] BuildInstance(HashSet<int>? glyphIds) {
+    private byte[] BuildInstance(HashSet<int>? glyphIds, CancellationToken cancellationToken = default) {
         var tables = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
         foreach (string tag in new[] { "OS/2", "cmap", "head", "hhea", "maxp", "name", "post" }) {
             if (!_reader.TryGetTable(tag, out int offset, out int length)) continue;
@@ -102,6 +102,7 @@ internal sealed partial class OfficeOpenTypeCffFont {
         var metrics = new byte[glyphCount * 4];
         var programs = new byte[glyphCount][];
         for (int glyph = 0; glyph < glyphCount; glyph++) {
+            if ((glyph & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
             int advance = Math.Max(0, Math.Min(ushort.MaxValue, AdvanceWidth(glyph)));
             OfficeTrueTypeFont.PutUInt16(metrics, glyph * 4, advance);
             InstanceOutline? outline = null;

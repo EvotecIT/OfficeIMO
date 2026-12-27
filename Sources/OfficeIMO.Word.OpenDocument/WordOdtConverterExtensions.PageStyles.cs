@@ -21,14 +21,21 @@ public static partial class WordOdtConverterExtensions {
         internal readonly record struct Story(OdtHeaderFooter? Content, OfficeHeaderFooterKind Kind, bool IsHeader, OdtPageLayout Layout);
 
         private readonly OdtDocument _document;
-        private readonly Dictionary<string, OdtPageLayout?> _layouts = new(StringComparer.Ordinal);
+        private readonly IReadOnlyDictionary<string, OdtPageLayout> _layouts;
         private readonly Dictionary<XElement, Start> _starts = new();
         private readonly OdtPageLayout? _withoutStories;
 
         internal OdtPageStyles(OdtDocument document) {
             _document = document;
+            _layouts = OdtPageLayout.Index(document);
             bool first = true, hasStated = false;
-            Initial = CreateStart(FindLayout("Standard") ?? document.PageLayout, null);
+            var initial = FindLayout("Standard");
+            if (initial == null) {
+                // Resolving the default can repair a master missing its page layout properties.
+                initial = document.PageLayout;
+                _layouts = OdtPageLayout.Index(document);
+            }
+            Initial = CreateStart(initial, null);
             // A page style that is only there for notes does not give the text its header.
             if (Initial.First.MasterPageName is { } usual && document.GetExistingXml("styles.xml")?.Descendants(OdfNamespaces.Text + "notes-configuration")
                 .Any(notes => (string?)notes.Attribute(OdfNamespaces.Text + "master-page-name") == usual) == true) _withoutStories = Initial.First;
@@ -102,7 +109,7 @@ public static partial class WordOdtConverterExtensions {
             name != start.Following.MasterPageName && FindLayout(name) != null;
 
         private OdtPageLayout? FindLayout(string name) {
-            if (!_layouts.TryGetValue(name, out OdtPageLayout? layout)) _layouts.Add(name, layout = OdtPageLayout.Find(_document, name));
+            _layouts.TryGetValue(name, out OdtPageLayout? layout);
             return layout;
         }
     }

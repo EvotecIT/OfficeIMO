@@ -31,14 +31,16 @@ namespace OfficeIMO.Drawing {
                 throw new NotSupportedException("Several frames can be written as GIF or WebP animations, TIFF pages, or icon entries.");
             }
             if (animation) EnsureEqualFrameSizes(frames);
-            if (applied.Metadata == null) return EncodeFramesCore(frames, format, applied.Resolve(format), applied.MaxEncodedBytes, 0L, cancellationToken);
+            long retained = checked(frames.Count * 64L);
+            for (int index = 0; index < frames.Count; index++)
+                retained = checked(retained + frames[index].Image.PixelBuffer.LongLength + 24L);
+            // The animation encoder already charges the first frame.
+            long otherFrames = animation ? retained - frames[0].Image.PixelBuffer.LongLength - 24L : 0L;
+            if (applied.Metadata == null) return EncodeFramesCore(frames, format, applied.Resolve(format), applied.MaxEncodedBytes, otherFrames, cancellationToken);
             OfficeImageMetadata snapshot = applied.Metadata.Clone();
             OfficeRasterEncodingOptions effective = MetadataEncodingOptions(format, snapshot, applied).Resolve(format);
             _ = snapshot.PrepareForEncoding(format.GetContainerFormat(), out _);
-            // Applying metadata to an animation touches only encoded bytes, so its source frames do not count as working memory.
-            long retained = checked(frames.Count * 64L);
-            for (int index = 0; !animation && index < frames.Count; index++) retained = checked(retained + frames[index].Image.PixelBuffer.LongLength + 24L);
-            byte[] bytes = EncodeFramesCore(frames, format, effective, MetadataCeiling(applied), snapshot.RetainedEncodingBytes, cancellationToken);
+            byte[] bytes = EncodeFramesCore(frames, format, effective, MetadataCeiling(applied), checked(snapshot.RetainedEncodingBytes + otherFrames), cancellationToken);
             return ApplyMetadata(snapshot, bytes, applied, cancellationToken, retained);
         }
 

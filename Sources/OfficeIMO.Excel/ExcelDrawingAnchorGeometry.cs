@@ -416,10 +416,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The zero-based column or row and the offset into it at a distance from the worksheet's edge.</summary>
         internal static (int Index, long OffsetEmu) MarkerAt(ExcelWorksheetGeometryIndex geometry, long distanceEmu, bool horizontal) =>
-            ResolveEndMarker(0, 0, Math.Max(0L, distanceEmu), horizontal ? ExcelA1.MaxColumns : ExcelA1.MaxRows,
-                index => horizontal ? geometry.GetColumnLength(index + 1).ToEmus() : geometry.GetRowLength(index + 1).ToEmus(),
-                // Counted from the first cell, a drawing may sit on any row.
-                maximumSpan: ExcelA1.MaxRows);
+            geometry.MarkerAt(Math.Max(0L, distanceEmu), horizontal);
 
         // A typed marker property setter: replaces the child, or adds it in schema order.
         private static void SetMarkerText(OfficeXmlNode marker, string localName, string text) =>

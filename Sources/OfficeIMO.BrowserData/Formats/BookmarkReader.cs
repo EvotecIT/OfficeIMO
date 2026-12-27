@@ -77,6 +77,12 @@ internal sealed class BookmarkBuilder {
     internal CancellationToken CancellationToken { get; }
 
     internal int MaxDepth => _options.MaxDepth;
+    internal int MaxNodes => _options.MaxNodes;
+
+    internal void CheckPendingNodes(int pending) {
+        if (pending > _options.MaxNodes - _count.Items)
+            throw new OfficeLimitExceededException(BrowserBookmarks.LimitOwner, nameof(BrowserBookmarksLoadOptions.MaxNodes), _options.MaxNodes);
+    }
 
     /// <summary>How many property list values the allowed number of bookmarks can need.</summary>
     internal int MaxValues => (int)Math.Min(int.MaxValue, 1000 + _options.MaxNodes * 64L);

@@ -26,18 +26,35 @@ internal static partial class PdfWriter {
                 LayoutAnchor = aboveLine ? SpaceAboveLineAnchor : SpaceBelowLineAnchor });
         }
 
-        private static (double Top, double Bottom) GetAnchoredLineExtent(LinkAnnotation annotation, List<LinkAnnotation> spaces) {
-            double top = annotation.Y2 + annotation.LineAbove, bottom = annotation.Y1 - annotation.LineBelow;
-            for (int index = 0; index < spaces.Count; index++) {
-                LinkAnnotation space = spaces[index];
-                if (space.LineFlow != annotation.LineFlow) continue;
-                if (space.LayoutAnchor == SpaceAboveLineAnchor && space.Y2 > top && Math.Abs(space.Y1 - top) < 0.01D) top = space.Y2;
-                else if (space.LayoutAnchor == SpaceBelowLineAnchor && space.Y1 < bottom && Math.Abs(space.Y2 - bottom) < 0.01D) bottom = space.Y1;
-                else continue;
-                // Another space can touch the line now. Each one has to extend it, so a space thinner than the tolerance counts once.
-                index = -1;
+        // Resolve touching spacers once per flow. In descending order the end of every extending
+        // spacer has already been resolved. Negate coordinates for the downward sweep.
+        private static Dictionary<double, double> LineExtents(IEnumerable<LinkAnnotation> flow, bool above) {
+            var edges = new List<(double Start, double End)>();
+            var positions = new SortedSet<double>();
+            foreach (LinkAnnotation item in flow) {
+                if (item.LayoutAnchor is SpaceAboveLineAnchor or SpaceBelowLineAnchor) {
+                    if (above != (item.LayoutAnchor == SpaceAboveLineAnchor)) continue;
+                    double end = above ? item.Y2 : -item.Y1;
+                    edges.Add((above ? item.Y1 : -item.Y2, end));
+                    positions.Add(end);
+                } else positions.Add(above ? item.Y2 + item.LineAbove : item.LineBelow - item.Y1);
             }
-            return (top, bottom);
+            var result = new Dictionary<double, double>();
+            if (edges.Count == 0) return result;
+            var entering = Enumerable.Range(0, edges.Count).OrderByDescending(i => Math.Min(edges[i].Start + .01D, edges[i].End)).ToArray();
+            var leaving = Enumerable.Range(0, edges.Count).OrderByDescending(i => edges[i].Start).ToArray();
+            var active = new SortedSet<int>();
+            int add = 0, remove = 0;
+            foreach (double position in positions.Reverse()) {
+                while (add < entering.Length && edges[entering[add]].Start + .01D > position && edges[entering[add]].End > position)
+                    active.Add(entering[add++]);
+                while (remove < leaving.Length && edges[leaving[remove]].Start - .01D >= position)
+                    active.Remove(leaving[remove++]);
+                if (active.Count == 0) continue;
+                double end = edges[active.Min].End;
+                result[position] = result.TryGetValue(end, out double resolved) ? resolved : end;
+            }
+            return result;
         }
 
         /// <summary>
@@ -49,16 +66,23 @@ internal static partial class PdfWriter {
             double pageHeight = page.Options.PageHeight.ToPoints();
             double pageWidth = page.Options.PageWidth.ToPoints();
             page.LayoutAnchors.Clear();
-            List<LinkAnnotation> spaces = page.Annotations.Where(static annotation => annotation.LayoutAnchor is SpaceAboveLineAnchor or SpaceBelowLineAnchor).ToList();
+            var extents = page.Annotations.Where(a => a.LayoutAnchor != null && a.LineFlow.HasValue)
+                .GroupBy(a => a.LineFlow!.Value)
+                .Where(group => group.Any(a => a.LayoutAnchor is SpaceAboveLineAnchor or SpaceBelowLineAnchor))
+                .ToDictionary(group => group.Key, group => (Above: LineExtents(group, true), Below: LineExtents(group, false)));
             for (int index = 0; index < page.Annotations.Count; index++) {
                 LinkAnnotation annotation = page.Annotations[index];
                 if (annotation.LayoutAnchor is null or SpaceAboveLineAnchor or SpaceBelowLineAnchor) continue;
-                (double lineTop, double lineBottom) = GetAnchoredLineExtent(annotation, spaces);
+                double lineTop = annotation.Y2 + annotation.LineAbove, lineBottom = annotation.Y1 - annotation.LineBelow;
+                if (annotation.LineFlow is { } flow && extents.TryGetValue(flow, out var spacing)) {
+                    if (spacing.Above.TryGetValue(lineTop, out double top)) lineTop = top;
+                    if (spacing.Below.TryGetValue(-lineBottom, out double bottom)) lineBottom = -bottom;
+                }
                 page.LayoutAnchors.Add(new PdfLayoutAnchorRectangle(annotation.LayoutAnchor,
                     annotation.X1, pageHeight - annotation.Y2, annotation.X2, pageHeight - annotation.Y1,
                     pageHeight - lineTop, pageHeight - lineBottom));
             }
-            if (page.LayoutAnchors.Count + spaces.Count > 0) page.Annotations.RemoveAll(static annotation => annotation.LayoutAnchor != null);
+            if (page.LayoutAnchors.Count + extents.Count > 0) page.Annotations.RemoveAll(static annotation => annotation.LayoutAnchor != null);
 
             Func<PdfPageOverlayContext, PdfPageOverlay?>? callback = page.Options.PageOverlay;
             page.ContentTransform = null;

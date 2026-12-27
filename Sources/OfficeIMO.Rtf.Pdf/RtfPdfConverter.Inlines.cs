@@ -411,15 +411,21 @@ internal static partial class RtfPdfConverter {
         RtfImage picture = formatting.AuthoredPicture!;
         double fontSize = (format.FontSize ?? state.FontOptions.DefaultFontSize).ToPoints();
         var key = (picture, fontSize, formatting.Level.PictureNoSize);
-        if (!state.MarkerPictures.TryGetValue(key, out PdfCore.PdfInlineImage? image)) state.MarkerPictures.Add(key, image = CreateImage());
-        return image == null ? null : PdfCore.PdfTextRun.Inline(image);
-
-        PdfCore.PdfInlineImage? CreateImage() {
-            if (RtfListPictures.ResolveLayout(picture) is not { } layout ||
-                !TryGetRenderableImage(picture, options, "Paragraph/List/Picture", out byte[] bytes, layout)) return null;
-            (double width, double height) = RtfListPictures.GetSize(formatting.Level, layout, fontSize);
-            return new PdfCore.PdfInlineImage(bytes, OfficeLength.Points(width), OfficeLength.Points(height), GetImageStyle(picture, layout), baselineOffset: OfficeLength.Zero);
+        if (!state.MarkerPictures.TryGetValue(key, out PdfCore.PdfInlineImage? image)) {
+            if (state.UnsupportedMarkerSources.Contains(picture)) return null;
+            if (!state.MarkerSources.TryGetValue(picture, out var source)) {
+                if (RtfListPictures.ResolveLayout(picture) is not { } layout ||
+                    !TryGetRenderableImage(picture, options, "Paragraph/List/Picture", out byte[] bytes, layout)) {
+                    state.UnsupportedMarkerSources.Add(picture);
+                    return null;
+                }
+                state.MarkerSources.Add(picture, source = (layout, PdfCore.PdfDocument.PrepareImageKeepingSvg(bytes)));
+            }
+            (double width, double height) = RtfListPictures.GetSize(formatting.Level, source.Layout, fontSize);
+            image = new PdfCore.PdfInlineImage(source.Image, OfficeLength.Points(width), OfficeLength.Points(height), GetImageStyle(picture, source.Layout), baselineOffset: OfficeLength.Zero, linkUri: null);
+            state.MarkerPictures.Add(key, image);
         }
+        return image == null ? null : PdfCore.PdfTextRun.Inline(image);
     }
 
     /// <summary>The marker takes the face and size of the text it shares the line with, and the emphasis of the paragraph's style.</summary>
