@@ -74,7 +74,8 @@ namespace OfficeIMO.Visio {
 
             // A shape that deletes every outline it has, its master's included, draws none.
             if (shape.PreservedGeometrySections.Count > 0 && shape.PreservedGeometrySections.All(IsDeleted) &&
-                masterShape?.PreservedGeometrySections.All(inherited => shape.PreservedGeometrySections.Any(own => IndexOf(own, "0") == IndexOf(inherited, "0"))) != false) {
+                (masterShape == null || new HashSet<string>(shape.PreservedGeometrySections.Select(own => IndexOf(own, "0")), StringComparer.Ordinal)
+                    .IsSupersetOf(masterShape.PreservedGeometrySections.Select(inherited => IndexOf(inherited, "0"))))) {
                 paths = new List<VisioShapeGeometryPath>();
                 return true;
             }

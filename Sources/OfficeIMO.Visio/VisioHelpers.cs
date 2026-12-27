@@ -39,7 +39,8 @@ namespace OfficeIMO.Visio {
         /// <summary>Reads a color cell that holds a color or the number of one in the document's palette.</summary>
         internal static bool TryResolveColor(string? value, VisioDocument? document, out Color color) {
             if (int.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int index)) {
-                string? own = document?.PreservedColorsElements.FirstOrDefault(entry =>
+                // Shapes look colors up one at a time, so only a palette of the usual size is searched.
+                string? own = document?.PreservedColorsElements.Take(256).FirstOrDefault(entry =>
                     int.TryParse((string?)entry.Attribute("IX"), out int number) && number == index)?.Attribute("RGB")?.Value;
                 return own != null && Color.TryParse(own, out color) || TryGetPaletteColor(index, out color);
             }
