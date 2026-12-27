@@ -19,9 +19,11 @@ internal static class OfficeLineMarkerGeometry {
 
     /// <summary>
     /// The shape whose open line stops before its end points where a marker asks for it. Markers keep the end points of
-    /// the original shape. A curve's last piece moves back along its own direction.
+    /// the original shape. A curve's last piece moves back along its own direction. The line of a filled path is shortened
+    /// alone: <paramref name="fill"/> is then the fill with its full area, to paint below the returned line.
     /// </summary>
-    internal static OfficeShape TrimLine(OfficeShape shape) {
+    internal static OfficeShape TrimLine(OfficeShape shape, out OfficeShape? fill) {
+        fill = null;
         double startInset = shape.StrokeStartMarker?.LineInset ?? 0D, endInset = shape.StrokeEndMarker?.LineInset ?? 0D;
         if (startInset <= 0D && endInset <= 0D || !TryEndpoints(shape, out _, out OfficePoint startOutward, out _, out OfficePoint endOutward)) return shape;
         OfficePoint start = Inward(startOutward, startInset), end = Inward(endOutward, endInset);
@@ -36,15 +38,28 @@ internal static class OfficeLineMarkerGeometry {
         // A path of several contours carries its markers on the first and the last one, which this does not shorten.
         if (commands.Count < 2 || commands.Skip(1).Any(command => command.Kind is OfficePathCommandKind.MoveTo or OfficePathCommandKind.Close)) return shape;
         // Pieces without a length at the ends have no direction to move back along.
-        while (commands.Count > 2 && HasNoLength(commands[0].Point, commands[1])) commands.RemoveAt(1);
-        while (commands.Count > 2 && HasNoLength(commands[commands.Count - 2].Point, commands[commands.Count - 1])) commands.RemoveAt(commands.Count - 1);
+        int kept = 1, lastKept = commands.Count - 1;
+        while (kept < lastKept && HasNoLength(commands[0].Point, commands[kept])) kept++;
+        while (lastKept > kept && HasNoLength(commands[lastKept - 1].Point, commands[lastKept])) lastKept--;
+        commands.RemoveRange(lastKept + 1, commands.Count - lastKept - 1);
+        commands.RemoveRange(1, kept - 1);
         int lastIndex = commands.Count - 1;
         commands[lastIndex] = ToCubic(commands[lastIndex - 1].Point, commands[lastIndex]);
         commands[1] = ToCubic(commands[0].Point, commands[1]);
         commands[0] = OfficePathCommand.MoveTo(Move(commands[0].Point, start));
         commands[1] = MoveCommand(commands[1], start, default);
         commands[lastIndex] = MoveCommand(commands[lastIndex], default, end);
-        return shape.WithPathCommands(commands);
+        OfficeShape line = shape.WithPathCommands(commands);
+        if (shape.FillColor.HasValue || shape.FillGradient != null || shape.FillRadialGradient != null) {
+            fill = shape.WithoutStroke();
+            fill.StrokeStartMarker = fill.StrokeEndMarker = null;
+            fill.Shadow = null;
+            fill.Glow = null;
+            line.FillColor = null;
+            line.FillGradient = null;
+            line.FillRadialGradient = null;
+        }
+        return line;
 
         static bool HasNoLength(OfficePoint from, OfficePathCommand command) => command.Point.Equals(from) &&
             (command.Kind == OfficePathCommandKind.LineTo || command.ControlPoint1.Equals(from) &&

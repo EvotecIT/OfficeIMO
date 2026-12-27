@@ -201,6 +201,23 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(top - 100D, FilledBox(pdf, 1D, 0D, 0D).Bottom, 0.1D);
     }
 
+    // Only the line of an open path stops inside its arrow head. The fill keeps its full area, in the text and in a header.
+    [Theory]
+    [InlineData(false, "")]
+    [InlineData(true, "")]
+    [InlineData(false, " rot=\"5400000\"")]
+    public void SaveAsPdf_FilledPathWithAnArrowHeadKeepsItsFullFill(bool header, string turn) {
+        string shape = AnchoredShape("line", 100D, 100D, turn, "<a:tailEnd type=\"triangle\"/>").Replace("<a:prstGeom prst=\"line\"><a:avLst/></a:prstGeom><a:noFill/>",
+            "<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l=\"0\" t=\"0\" r=\"r\" b=\"b\"/><a:pathLst><a:path w=\"100\" h=\"100\"><a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo>" +
+            "<a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo><a:lnTo><a:pt x=\"100\" y=\"100\"/></a:lnTo></a:path></a:pathLst></a:custGeom><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill>");
+        string line = Paragraph("LINE", 240, shape);
+        using PdfPigDocument pdf = header ? Render(Paragraph("BODY", 240), line) : Render(line);
+        var fill = FilledBox(pdf, 0D, 0D, 1D);
+        var stroke = RedPath(pdf).GetBoundingRectangle()!.Value;
+        Assert.Equal((100D, 100D), (Math.Round(fill.Width, 1), Math.Round(fill.Height, 1)));
+        Assert.Equal((95D, 100D), (Math.Round(Math.Min(stroke.Width, stroke.Height), 1), Math.Round(Math.Max(stroke.Width, stroke.Height), 1)));
+    }
+
     // A piece without a length at the end of a path does not hide the piece that ends inside the head.
     [Theory]
     [InlineData("<a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo><a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo>")]
