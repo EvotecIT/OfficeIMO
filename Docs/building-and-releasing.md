@@ -189,8 +189,7 @@ pwsh -File ./Build/Test-DocumentPackageConsumers.ps1 -WorkPath <scratch-director
 ```
 
 The script packs the candidate libraries into a local feed, restores consumers
-without project references into a fresh NuGet cache, and runs them on .NET 8 and
-.NET 10, plus a .NET Framework 4.7.2-targeted consumer on Windows. The source mapping binds the
+without project references into a fresh NuGet cache, and runs them on .NET 10 and, on Windows, .NET Framework 4.7.2. The source mapping binds the
 tested OfficeIMO package graph to the candidate feed. Use the printed evidence
 directory to inspect the packages and restore results, then remove it.
 
