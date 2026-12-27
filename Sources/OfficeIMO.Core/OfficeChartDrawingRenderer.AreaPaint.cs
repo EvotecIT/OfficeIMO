@@ -35,7 +35,7 @@ public static partial class OfficeChartDrawingRenderer {
         // Paint only the original boundary below: clipping an area must not invent an outline on the clip edge.
         OfficeChartPointStyle fillPaint = paint?.FillOnly() ?? new OfficeChartPointStyle(showOutline: false);
         // A bevel needs to know the inside, which changes sides where the area crosses its baseline.
-        IEnumerable<List<OfficePoint>> parts = paint?.Effects?.Bevel == null ? new[] { areaPoints }
+        IEnumerable<List<OfficePoint>> parts = paint?.Effects?.Bevel == null || paint.FillGradient != null || paint.Hatch != null ? new[] { areaPoints }
             : SplitAreaAtBaseline(topPoints, bottomPoints).Select(part => clipped ? ClipValuePolygon(part, range, bounds) : part);
         foreach (List<OfficePoint> part in parts)
             if (part.Count >= 3) AddStyledPointPolygon(drawing, part, color, fillPaint, null, 0);
@@ -81,8 +81,8 @@ public static partial class OfficeChartDrawingRenderer {
             OfficePoint before = top[index - 1], point = top[index];
             double from = before.Y - bottom[index - 1].Y, to = point.Y - bottom[index].Y;
             if (from < 0D && to > 0D || from > 0D && to < 0D) {
-                double share = from / (from - to);
-                yield return Close(new OfficePoint(before.X + (point.X - before.X) * share, before.Y + (point.Y - before.Y) * share));
+                double share = 1D / (1D - to / from);
+                yield return Close(new OfficePoint(before.X + (point.X - before.X) * share, before.Y * (1D - share) + point.Y * share));
             }
             part.Add(point);
             back.Add(bottom[index]);

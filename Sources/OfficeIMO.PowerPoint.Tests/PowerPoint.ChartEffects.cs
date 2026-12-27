@@ -59,7 +59,7 @@ public sealed class PowerPointChartEffectsTests {
 
         Assert.InRange(CountShapes(drawing), least, most);
         Assert.Equal(reported, diagnostics.Any(diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation &&
-            diagnostic.Severity == OfficeDiagnosticSeverity.Information && diagnostic.LossKind == OfficeConversionLossKind.None));
+            diagnostic.Severity == OfficeDiagnosticSeverity.Information && diagnostic.LossKind == OfficeConversionLossKind.Approximation));
     }
 
     // Every gap starts a new line with a shadow of its own.
@@ -134,9 +134,8 @@ public sealed class PowerPointChartEffectsTests {
         int changed = 0;
         for (int y = 0; y < plain.Height; y++)
             for (int x = 0; x < plain.Width; x++) {
-                if (plain.GetPixel(x, y) == bevelled.GetPixel(x, y)) continue;
-                changed++;
-                Assert.NotEqual(OfficeColor.White, plain.GetPixel(x, y));
+                Assert.Equal(plain.GetPixel(x, y) == OfficeColor.White, bevelled.GetPixel(x, y) == OfficeColor.White);
+                if (plain.GetPixel(x, y) != bevelled.GetPixel(x, y)) changed++;
             }
         Assert.True(changed > 100);
 
@@ -152,6 +151,23 @@ public sealed class PowerPointChartEffectsTests {
         AreaChart(Enumerable.Repeat(1D, points).ToArray(), new OfficeChartBevel(2D, 1D, 0D), diagnostics);
 
         Assert.Equal(reported, diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Information));
+    }
+
+    [Fact]
+    public void ShadowsLoseTheirBlurWhenTheyCoverTheChartManyTimes() {
+        OfficeSeries series = new OfficeSeries("Area", new[] { 9D, 10D }) with {
+            SeriesStyle = new OfficeChartPointStyle(OfficeColor.Red).WithEffects(new OfficeChartEffects(new OfficeShadow(OfficeColor.Black, 0.5D, 2D, 2D, 4D), null)) };
+
+        Assert.All(Shadows(10), shadow => Assert.True(shadow.BlurRadius > 0D));
+        Assert.All(Shadows(200), shadow => Assert.Equal(0D, shadow.BlurRadius));
+
+        OfficeShadow[] Shadows(int count) {
+            OfficeShadow[] shadows = Shapes(OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Area,
+                new OfficeChartData(new[] { "A", "B" }, Enumerable.Repeat(series, count).ToArray())) { Layout = new OfficeChartLayout { ShowLegend = false } }))
+                .Select(shape => shape.Shadow).OfType<OfficeShadow>().ToArray();
+            Assert.Equal(count, shadows.Length);
+            return shadows;
+        }
     }
 
     private static OfficeDrawing AreaChart(double[] values, OfficeChartBevel? bevel, ICollection<OfficeDiagnostic>? diagnostics) =>

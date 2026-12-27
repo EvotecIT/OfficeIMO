@@ -24,9 +24,9 @@ public static partial class OfficeChartDrawingRenderer {
         bool flat = facets > MaximumChartFacets, hard = shadows > MaximumSoftShadows || cover > MaximumSoftCover, none = shadows > MaximumShadows;
         Finish(drawing);
         if (undrawn) ReportRenderApproximation(source, "The bevels of shapes without an opaque, solid fill are not drawn.");
-        if (flat || hard) _renderPassDiagnostics?.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.ChartApproximation, OfficeDiagnosticSeverity.Information,
+        if (flat || hard) _renderPassDiagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Information, OfficeDiagnosticCodes.ChartApproximation,
             "The chart has so many points that " + (flat ? hard ? "its bevels and shadows are" : "its bevels are" : "its shadows are") + " simplified or left out.",
-            source));
+            source, OfficeConversionLossKind.Approximation));
         return drawing;
 
         void Count(OfficeDrawing part) {
@@ -34,7 +34,8 @@ public static partial class OfficeChartDrawingRenderer {
                 if (element is OfficeDrawingGroup group) Count(group.InnerDrawing);
                 if (element is not OfficeDrawingShape { Shape: OfficeShape shape }) continue;
                 if (shape.Shadow != null) shadows++;
-                if (shape.Shadow is { BlurRadius: > 0D }) cover += shape.Width * shape.Height / (drawing.Width * drawing.Height);
+                if (shadows <= MaximumSoftShadows && OfficeBlurredShapeEffect.CreateShadow(shape) is { } blurred)
+                    cover += blurred.LocalWidth * blurred.LocalHeight / (drawing.Width * drawing.Height);
                 if (ReferenceEquals(shape.ChartBevel, UndrawnBevel)) {
                     undrawn = true;
                     shape.ChartBevel = null;
