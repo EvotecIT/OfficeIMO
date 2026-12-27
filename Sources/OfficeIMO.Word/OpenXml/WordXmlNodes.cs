@@ -171,7 +171,9 @@ internal static class WordXmlNodes {
     private static void MergeRunProperties(OfficeXmlNode target, OfficeXmlNode source) {
         foreach (OfficeXmlNode property in source.Elements().ToList()) {
             OfficeXmlNode earlier = target.Elements().FirstOrDefault(child => child.LocalName == property.LocalName && child.NamespaceUri == property.NamespaceUri);
-            if (earlier.IsNone) {
+            if (earlier.IsNone && WRPrView.Order.RankOf(property.NamespaceId, property.LocalName) >= 0) {
+                WordXmlEdits.InsertOrderedPreservingExtensions(target, property.Clone(), WRPrView.Order);
+            } else if (earlier.IsNone) {
                 target.Append(property.Clone());
             } else {
                 target.InsertBefore(property.Clone(), earlier);

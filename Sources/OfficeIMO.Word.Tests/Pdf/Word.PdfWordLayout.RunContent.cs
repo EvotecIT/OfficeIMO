@@ -1,3 +1,5 @@
+using OfficeIMO.Word;
+using W = DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -57,6 +59,25 @@ public sealed partial class WordPdfWordLayoutTests {
         var letter = Assert.Single(pdf.GetPage(1).Letters);
         Assert.Equal(20D, letter.PointSize, 1);
         Assert.Contains("Bold", letter.FontName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EditingARunWithSeveralPropertyElementsJoinsThemInOrder() {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph("X");
+        paragraph.EditRun(run => {
+            run.RunProperties = new W.RunProperties(new W.FontSize { Val = "20" });
+            run.InsertAfter(new W.RunProperties(new W.Bold(), new W.FontSize { Val = "40" }), run.RunProperties);
+        });
+        Assert.True(paragraph.Bold);
+
+        paragraph.Italic = true;
+
+        paragraph.EditRun(run => {
+            W.RunProperties properties = Assert.Single(run.Elements<W.RunProperties>());
+            Assert.Equal(new[] { "b", "i", "sz" }, properties.ChildElements.Select(child => child.LocalName).Where(name => name is "b" or "i" or "sz"));
+            Assert.Equal("40", properties.FontSize!.Val!.Value);
+        });
     }
 
     // Justification narrows the spaces between words, but not those before the first word of a line.
