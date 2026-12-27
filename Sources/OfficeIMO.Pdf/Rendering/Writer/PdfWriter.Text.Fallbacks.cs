@@ -24,6 +24,7 @@ internal static partial class PdfWriter {
             ?? new System.Collections.Generic.List<PdfTextRun>(runs);
         source = ApplyInheritedRunFontStyle(source, baseFont);
         source = ApplyImportedScriptGeometry(source, baseFont, options);
+        source = SplitKernedRunsAtOptionalHyphens(source, options);
         int layoutControls = 0;
         for (int runIndex = 0; runIndex < source.Count; runIndex++) {
             PdfTextRun run = source[runIndex];
