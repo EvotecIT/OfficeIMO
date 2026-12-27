@@ -352,6 +352,47 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_ExcelTemplate_FormulasTakeAsManyCopiesAsExcelAccepts() {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = AddAmountTemplate(document);
+            sheet.Cell(4, 2).Formula("SUM(B2)");
+
+            sheet.ApplyTemplateRows(2, TemplateAmounts(Enumerable.Repeat(1, 255).ToArray()), new ExcelTemplateOptions { RowsPerItem = 2 });
+            document.Calculate();
+
+            Assert.Equal(255d, sheet.Cell(512, 2).GetValue<double>());
+        }
+
+        [Theory]
+        [InlineData("SUM(B3)>5", "SUM(B3,B5)>5", "SUM(B8)>5")]
+        [InlineData("SUM(B3:B3)>5", "SUM(B3:B3,B5:B5)>5", "SUM(B8:B8)>5")]
+        [InlineData("SUMPRODUCT(B3)>5", null, null)]
+        public void Test_ExcelTemplate_RulesReadEveryEntryOfSeveralRows(string formula, string? first, string? second) {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Orders");
+            sheet.Cell(2, 1).Value("{{Number}}");
+            sheet.Cell(3, 2).Value("{{Lines.Amount}}");
+            sheet.Cell(4, 1).Value("{{Lines.Product}}");
+            sheet.Range("A2").ConditionalFormat().Formula(formula);
+            sheet.Range("A2").Validation().CustomFormula(formula);
+            void Apply() => sheet.ApplyTemplateRows(2, new[] {
+                new TemplateOrder("A", new List<TemplateOrderLine> { new TemplateOrderLine("Pen", 1), new TemplateOrderLine("Ink", 10) }),
+                new TemplateOrder("B", new List<TemplateOrderLine> { new TemplateOrderLine("Pad", 5) })
+            }, new ExcelTemplateOptions { RowsPerItem = 3 });
+
+            if (first == null) Assert.Throws<InvalidOperationException>(Apply);
+            else Apply();
+
+            string[] expected = first == null ? new[] { "A2 " + formula } : new[] { "A2 " + first, "A7 " + second };
+            InspectTemplateOutput(document, (workbook, _) => {
+                Worksheet worksheet = workbook.WorksheetParts.Single().Worksheet!;
+                Assert.Equal(expected, worksheet.Elements<ConditionalFormatting>().Select(rule => rule.SequenceOfReferences!.InnerText + " " + rule.Descendants<Formula>().Single().Text));
+                Assert.Equal(expected, worksheet.Descendants<DataValidation>().Select(rule => rule.SequenceOfReferences!.InnerText + " " + rule.Formula1!.Text));
+            });
+            if (first == null) Assert.Equal("{{Number}}", sheet.Cell(2, 1).GetValue<string>());
+        }
+
+        [Fact]
         public void Test_ExcelTemplate_SplitRulesKeepRelativeColumns() {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(new MemoryStream())) {
@@ -500,6 +541,7 @@ namespace OfficeIMO.Tests {
 
         [Theory]
         [InlineData("SUM(B2)", 300)]
+        [InlineData("SUBTOTAL(9,B2)", 255)]
         [InlineData("SUM(B2,C2)", 128)]
         [InlineData("SUBTOTAL(9,B2,C2)+1", 128)]
         [InlineData("SUMPRODUCT(B2,C2)", 2)]

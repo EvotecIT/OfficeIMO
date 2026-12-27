@@ -66,11 +66,12 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Gives the areas of a rule that need formulas of their own, or none when one formula fits all copies. The formulas
-        /// count from the first cell of the given areas, which are those from before they were extended to all copies.
+        /// count from the first cell of the given areas, which are those from before they were extended to all copies. Before
+        /// the rows are inserted, this gives none and only rejects formulas that cannot cover their copies.
         /// </summary>
         private List<TemplateRuleCopy> FindRuleCopies(string references, List<OfficeXmlNode> nodes, TemplateRepetition rows) {
             var copies = new List<TemplateRuleCopy>();
-            if (!rows.Inserted || rows.RowCount == 1 || nodes.Count == 0 || !TryGetReferenceListAnchorRow(references, out int anchor)) return copies;
+            if (rows.RowCount == 1 || nodes.Count == 0 || !TryGetReferenceListAnchorRow(references, out int anchor)) return copies;
             string[] formulas = nodes.Select(static node => node.InnerText).ToArray();
             if (formulas.All(formula => ReadsOnlyRow(formula, anchor, rows))) return copies;
 
@@ -80,7 +81,7 @@ namespace OfficeIMO.Excel {
             foreach (ReferenceListPart part in SplitReferenceList(references)) {
                 if (!TryParseReference(part, out var bounds)) continue;
                 anchorColumn ??= bounds.c1;
-                if (bounds.r2 < rows.FirstRow || bounds.r1 > rows.FirstItemEnd) {
+                if (bounds.r2 < rows.FirstRow || bounds.r1 > rows.FirstRow && !rows.Contains(bounds.r1)) {
                     Add(bounds.r1, bounds.r2, bounds.c1, bounds.c2, item: 0, templateRow: 0, line: 0);
                     continue;
                 }
@@ -103,7 +104,7 @@ namespace OfficeIMO.Excel {
                 }
                 if (!rows.Contains(bounds.r2)) Add(rows.End + 1, bounds.r2, bounds.c1, bounds.c2, item: 0, templateRow: 0, line: 0);
             }
-            if (copies.Count == 1 && copies[0].Formulas.SequenceEqual(formulas)) copies.Clear();
+            if (!rows.Inserted || copies.Count == 1 && copies[0].Formulas.SequenceEqual(formulas)) copies.Clear();
             return copies;
 
             void Add(int firstRow, int lastRow, int firstColumn, int lastColumn, int item, int templateRow, int line) {
@@ -152,16 +153,17 @@ namespace OfficeIMO.Excel {
                 int targetHigh = CopyRow(high, row - anchor, out _);
                 if (templateRow != 0 && !match.HasSpill && reference.Kind is ExcelReferenceKind.Cell or ExcelReferenceKind.Range
                     && CanRewriteFormulaReference(reference, Name)) {
-                    int mappedLow = MapPoint(low, targetLow, out _);
+                    int mappedLow = MapPoint(low, targetLow, out int lowTemplate);
                     int mappedHigh = MapPoint(high, targetHigh, out int highTemplate);
-                    if (highTemplate != 0 && rows.GroupOf(highTemplate) is >= 0 and int group && group != ownGroup) {
-                        int lastLine = rows.Row(item, highTemplate, rows.Lines(item, highTemplate) - 1);
-                        if (!isCell) {
-                            mappedHigh = lastLine;
-                        } else if (use != TemplateReferenceUse.Value && rows.GroupRowCount(highTemplate) == 1) {
-                            distances.Append(mappedLow - row).Append(':').Append(lastLine - row).Append(';');
-                            return FormatTemplateArea(match, (mappedLow, lastLine));
-                        }
+                    bool readsOwnLine = ownGroup >= 0 && (rows.GroupOf(lowTemplate) == ownGroup || rows.GroupOf(highTemplate) == ownGroup);
+                    if (lowTemplate != 0 && highTemplate != 0 && !readsOwnLine && (!isCell || use != TemplateReferenceUse.Value)) {
+                        List<(int First, int Last)> areas = rows.ItemAreas(item, lowTemplate, highTemplate);
+                        foreach ((int first, int last) in areas) distances.Append(first - row).Append(':').Append(last - row).Append(',');
+                        distances.Append(';');
+                        return FormatTemplateAreas(match, rows, areas, use);
+                    }
+                    if (!isCell && highTemplate != 0 && rows.GroupOf(highTemplate) is >= 0 and int group && group != ownGroup) {
+                        mappedHigh = rows.Row(item, highTemplate, rows.Lines(item, highTemplate) - 1);
                     }
                     if (mappedLow <= mappedHigh) (targetLow, targetHigh) = (mappedLow, mappedHigh);
                 }
@@ -178,7 +180,7 @@ namespace OfficeIMO.Excel {
                 if (point.RowAbsolute) return shifted;
                 bool inBlock = rows.Contains(point.Row);
                 int source = inBlock ? rows.TemplateRowAt(point.Row)
-                    : point.Row < rows.FirstRow ? point.Row : point.Row - (rows.End - rows.LastRow);
+                    : point.Row < rows.FirstRow || !rows.Inserted ? point.Row : point.Row - (rows.End - rows.LastRow);
                 int distance = source - anchorTemplate;
                 if (templateRow + distance < rows.FirstRow || templateRow + distance > rows.LastRow) return inBlock ? row + distance : shifted;
                 target = templateRow + distance;

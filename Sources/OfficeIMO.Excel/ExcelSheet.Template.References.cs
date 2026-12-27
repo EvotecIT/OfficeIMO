@@ -10,8 +10,8 @@ namespace OfficeIMO.Excel {
     /// stretches ranges that reach past it, but a range that ends on the block still ends on its first copy.
     /// </summary>
     public partial class ExcelSheet {
-        /// <summary>Excel allows 255 arguments in a function; one is left for the function number of SUBTOTAL.</summary>
-        private const int MaximumTemplateReferenceAreas = 254;
+        /// <summary>The most areas that a range in a defined name can become. Functions have their own limit of arguments.</summary>
+        private const int MaximumTemplateNameAreas = 254;
         private const int MaximumTemplateFormulaLength = 8192;
 
         /// <summary>
@@ -100,7 +100,6 @@ namespace OfficeIMO.Excel {
                 throw new InvalidOperationException(
                     $"'{reference}' covers {count} separate areas of the repeated rows, where its formula, chart or pivot table accepts one range. Refer to all rows of the block, or calculate the value in the block and total it with SUM.");
             }
-            if (count > MaximumTemplateReferenceAreas && use == TemplateReferenceUse.List) ThrowTooManyTemplateAreas(reference);
         }
 
         private static void ThrowTooManyTemplateAreas(string formula) =>
@@ -435,9 +434,13 @@ namespace OfficeIMO.Excel {
                 changed |= RewriteTemplateReferenceText(name, text => {
                     bool standsForAreas = ExcelFormulaSyntaxTree.Parse(text).Nodes.All(static node => node is ExcelFormulaReferenceSyntax || node.Text.Trim() is "," or "");
                     // A name can stand for several areas. As a print area, each would get its own page, so that one spans all copies.
-                    return RewriteTemplateReferences(text, rows, (match, use) => ExtendReference(match, rows, ownSheet,
-                        isPrintArea ? TemplateReferenceUse.Lookup
-                        : standsForAreas && match.Reference.Kind != ExcelReferenceKind.Cell ? TemplateReferenceUse.List : use));
+                    return RewriteTemplateReferences(text, rows, (match, use) => {
+                        if (isPrintArea) return ExtendReference(match, rows, ownSheet, TemplateReferenceUse.Lookup);
+                        if (!standsForAreas || match.Reference.Kind == ExcelReferenceKind.Cell) return ExtendReference(match, rows, ownSheet, use);
+                        if (!rows.Inserted && TryReadTemplateRows(match, rows, ownSheet, out int low, out int high)
+                            && ExtendAreas(rows, low, high).Count > MaximumTemplateNameAreas) ThrowTooManyTemplateAreas(text);
+                        return ExtendReference(match, rows, ownSheet, TemplateReferenceUse.List);
+                    });
                 });
             }
             if (changed) workbook.SaveRoot();
