@@ -278,6 +278,8 @@ internal static partial class PdfReaderAdapter {
                         Location = BuildLocation(source, page.PageNumber, selectionIndex, "leader-row", "page-" + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture) + "-block-" + elementIndex.ToString("D4", CultureInfo.InvariantCulture))
                     };
                 } else if (element is PdfLogicalTable table) {
+                    // Regions of text and tables share user space, also where the table has visual bounds.
+                    (double left, double bottom, double right, double top) = table.GetUserBounds(page);
                     yield return new OfficeDocumentBlock {
                         Id = "pdf-page-" + page.PageNumber.ToString("D4", CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture) + "-table-" + tableIndex.ToString("D4", CultureInfo.InvariantCulture),
                         Kind = "table",
@@ -285,10 +287,10 @@ internal static partial class PdfReaderAdapter {
                         Text = string.Empty,
                         Location = BuildLocation(source, page.PageNumber, selectionIndex, "table", "page-" + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture) + "-table-" + tableIndex.ToString(CultureInfo.InvariantCulture)),
                         Region = new OfficeDocumentRegion {
-                            X = table.Columns.Count > 0 ? table.Columns[0].From : 0D,
-                            Y = table.YBottom,
-                            Width = table.Columns.Count > 0 ? Math.Max(0D, table.Columns[table.Columns.Count - 1].To - table.Columns[0].From) : 0D,
-                            Height = Math.Max(0D, table.YTop - table.YBottom)
+                            X = left,
+                            Y = bottom,
+                            Width = right - left,
+                            Height = top - bottom
                         }
                     };
                     tableIndex++;
