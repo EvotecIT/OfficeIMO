@@ -40,10 +40,12 @@ public static class VisioDrawingExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         if (document.Pages.Count == 0) throw new InvalidOperationException("The Visio document has no pages. Instantiate stencil masters on a page before rendering.");
         if (document.Pages.Count > operation.MaxPages) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxPages", operation.MaxPages, message: "Visio page count exceeds MaxPages.");
-        var report = new VisioDrawingConversionReport(operation.SourceName ?? document.FilePath);
-        var context = new VisioDrawingProjection(operation, report, cancellationToken); context.UseDocumentPages(document);
-        var drawings = new List<OfficeDrawing>(document.Pages.Count);
-        for (int index = 0; index < document.Pages.Count; index++) drawings.Add(context.Project(document.Pages[index], index + 1));
+        List<OfficeDrawing> drawings = VisioDrawingProjection.Run(operation, operation.SourceName ?? document.FilePath, cancellationToken, context => {
+            context.UseDocumentPages(document);
+            var pages = new List<OfficeDrawing>(document.Pages.Count);
+            for (int index = 0; index < document.Pages.Count; index++) pages.Add(context.Project(document.Pages[index], index + 1));
+            return pages;
+        }, out VisioDrawingConversionReport report);
         if (operation.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         return new OfficeConversionResult<IReadOnlyList<OfficeDrawing>, VisioDrawingConversionReport>(drawings.AsReadOnly(), report);
     }
@@ -51,8 +53,8 @@ public static class VisioDrawingExtensions {
     internal static OfficeConversionResult<OfficeDrawing, VisioDrawingConversionReport> ConvertToDrawing(
         VisioPage page, VisioDrawingOptions operation, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        var report = new VisioDrawingConversionReport(operation.SourceName ?? page.OwnerDocument?.FilePath);
-        OfficeDrawing drawing = new VisioDrawingProjection(operation, report, cancellationToken).Project(page, 1);
+        OfficeDrawing drawing = VisioDrawingProjection.Run(operation, operation.SourceName ?? page.OwnerDocument?.FilePath, cancellationToken,
+            context => context.Project(page, 1), out VisioDrawingConversionReport report);
         if (operation.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         return new OfficeConversionResult<OfficeDrawing, VisioDrawingConversionReport>(drawing, report);
     }
