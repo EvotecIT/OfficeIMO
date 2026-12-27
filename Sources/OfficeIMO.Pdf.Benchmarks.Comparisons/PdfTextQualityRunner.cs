@@ -14,9 +14,19 @@ namespace OfficeIMO.Pdf.Benchmarks.Comparisons;
 /// scores zero content error and a positive order error.
 /// </summary>
 internal static class PdfTextQualityRunner {
+    private static string? Option(string[] args, string name) {
+        int index = Array.IndexOf(args, name);
+        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+    }
+
     private static readonly PdfBenchmarkScale[] Scales = [PdfBenchmarkScale.Easy, PdfBenchmarkScale.Medium];
 
     internal static int Run(string[] args) {
+#if NET10_0_OR_GREATER
+        if (Option(args, "--reference") is string reference) {
+            return PdfTextReferenceSetRunner.Run(reference, Option(args, "--output"), Option(args, "--dump"), Option(args, "--file"));
+        }
+#endif
         var engines = new List<(string Name, Func<byte[], IReadOnlyList<string>> Pages)> {
             ("OfficeIMO", OfficeImoPages),
             ("PdfPig (content order)", PdfPigPages),
