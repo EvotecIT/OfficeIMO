@@ -326,13 +326,15 @@ internal static partial class OfficeMetafileSvgConverter {
             if (!Budget.TrySpend(SavedStateWork)) throw new InvalidDataException("The metafile saves too many states.");
         }
 
+        internal void ReleaseSavedStates(int count) => Budget.Return((long)count * SavedStateWork);
+
         internal void Restore(int relative) {
             if (_saved.Count == 0) return;
             int count = relative < 0 ? -relative : Math.Max(1, _saved.Count - relative + 1);
             DeviceContext? state = null;
             for (int index = 0; index < count && _saved.Count > 0; index++) {
                 state = _saved.Pop();
-                Budget.Return(SavedStateWork);
+                ReleaseSavedStates(1);
             }
             if (state != null) State = state;
         }

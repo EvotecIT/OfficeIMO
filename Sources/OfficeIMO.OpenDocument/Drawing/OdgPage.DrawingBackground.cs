@@ -59,7 +59,7 @@ public sealed partial class OdgPage {
                 if (!OfficeImageReader.TryValidateContent(bytes, null, out OfficeImageInfo image) || !IsWithinRasterProjectionProfile(image))
                     throw new NotSupportedException("The embedded background is unavailable or outside the supported raster image profile.");
                 if (image.Format is OfficeImageFormat.Emf or OfficeImageFormat.Wmf) {
-                    if (!IsDrawableMetafile(bytes, out string? omitted, cancellationToken))
+                    if (!OfficeMetafileSvgConverter.TryConvert(bytes, out _, out string? omitted, cancellationToken))
                         throw new NotSupportedException("The metafile background has nothing that can be drawn.");
                     if (omitted != null) report.Add(feature + ":metafile-content", OdfConversionMappingStatus.Unsupported, message: OfficeMetafileSvgConverter.DescribeOmission(omitted));
                 }

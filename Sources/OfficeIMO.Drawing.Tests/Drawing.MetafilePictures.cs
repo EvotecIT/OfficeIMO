@@ -167,6 +167,37 @@ public partial class DrawingTests {
     }
 
     [Fact]
+    public void RestoredEmfPlusStatesLeaveRoomForLaterOnes() {
+        byte[] Save(int index) => PlusRecord(0x4025, 0, Ints(index));
+        byte[] Restore(int index) => PlusRecord(0x4026, 0, Ints(index));
+        byte[] pairs = Enumerable.Range(0, 200_000).SelectMany(index => Save(index).Concat(Restore(index))).ToArray();
+        // The transform between the last two applies only until the state is restored.
+        byte[] plus = pairs.Concat(Save(1)).Concat(PlusRecord(0x402D, 0, Ints(Single(50), Single(0)))).Concat(Restore(1)).Concat(BlueRectangle(0, 0, 50, 100)).ToArray();
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(BuildEmf(100, 100, new List<byte[]> { PlusComment(plus) }), null, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info));
+
+        Assert.Null(info.OmittedContent);
+        Assert.Equal(OfficeColor.Blue, image!.GetPixel(image.Width / 4, 10));
+        Assert.NotEqual(OfficeColor.Blue, image.GetPixel(image.Width * 3 / 4, 10));
+    }
+
+    [Fact]
+    public void SelectedWmfClipRegionReplacesTheOneBefore() {
+        static byte[] Region(short left, short right) => WmfRecord(0x06FF, 0, 6, 0, 0, 0, 1, 2, left, 0, right, 200, 2, 0, 200, left, right, 2);
+        byte[] wmf = BuildPlaceableWmf(0, 0, 400, 200, 100, new List<byte[]> {
+            WmfRecord(0x02FC, 0, 0x00FF, 0, 0), WmfRecord(0x012D, 0),          // a red brush, selected
+            Region(0, 100), Region(300, 400),                                  // CREATEREGION
+            WmfRecord(0x012C, 1), WmfRecord(0x012C, 2),                        // SELECTCLIPREGION
+            WmfRecord(0x041B, 200, 400, 0, 0)                                  // RECTANGLE
+        });
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(wmf, null, out OfficeRasterImage? image, out _));
+
+        Assert.Equal(OfficeColor.Red, image!.GetPixel(image.Width * 7 / 8, image.Height / 2));
+        Assert.NotEqual(OfficeColor.Red, image.GetPixel(image.Width / 8, image.Height / 2));
+    }
+
+    [Fact]
     public void MetafileTextInAWideRectangleIsDrawnCompletely() {
         string text = string.Join(" ", Enumerable.Repeat("word", 200_000));
         byte[] font = Ints(unchecked((int)0xDBC01002), Single(10), 2, 0, 0, 5).Concat(Encoding.Unicode.GetBytes("Arial\0")).ToArray();

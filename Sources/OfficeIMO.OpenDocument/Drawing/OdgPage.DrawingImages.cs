@@ -13,17 +13,10 @@ public sealed partial class OdgPage {
     private static bool TryReadProjectedImage(byte[]? bytes, CancellationToken token, out OfficeImageInfo image, out int svgLosses, out string? omitted) {
         image = null!; svgLosses = 0; omitted = null;
         if (bytes == null || !OfficeImageReader.TryValidateContent(bytes, null, out image, token)) return false;
-        if (image.Format is OfficeImageFormat.Emf or OfficeImageFormat.Wmf) return IsDrawableMetafile(bytes, out omitted, token);
+        if (image.Format is OfficeImageFormat.Emf or OfficeImageFormat.Wmf) return OfficeMetafileSvgConverter.TryConvert(bytes, out _, out omitted, token);
         return image.Format == OfficeImageFormat.Svg
             ? OfficeSvgDrawingReader.TryRead(bytes, new OfficeSvgDrawingReaderOptions { CancellationToken = token }, out _, out svgLosses)
             : IsWithinRasterProjectionProfile(image);
-    }
-
-    /// <summary>Whether a metafile draws something. A registered codec may draw all of it, so then the renderer reports what is missing.</summary>
-    private static bool IsDrawableMetafile(byte[] bytes, out string? omitted, CancellationToken token) {
-        bool drawable = OfficeMetafileSvgConverter.TryConvert(bytes, out _, out omitted, token);
-        if (OfficeRasterImageCodecs.Resolve(null) != null) omitted = null;
-        return drawable;
     }
 
     private static OfficeImageProjection? ProjectImageCrop(OdgShape shape, OfficeImageInfo image, double width, double height, OdfConversionReport report) {

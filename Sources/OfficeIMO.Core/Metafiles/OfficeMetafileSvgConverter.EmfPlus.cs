@@ -31,7 +31,7 @@ internal static partial class OfficeMetafileSvgConverter {
         private const int ReplaceClip = 0, IntersectClip = 1, ExcludeClip = 4;
         private readonly SvgCanvas _canvas;
         private readonly object?[] _objects = new object?[256];
-        private readonly Dictionary<uint, PlusState> _saved = new();
+        private readonly List<(uint Index, PlusState State)> _saved = new();
         private PlusState _state = new();
         private double _dotsPerInch = 96D;
         private bool _started;
@@ -363,14 +363,7 @@ internal static partial class OfficeMetafileSvgConverter {
                 case 0x4036: DrawDriverString(flags, reader); break;
                 case 0x4025: SaveState(reader.UInt32()); break; // Save
                 case 0x4026: // Restore
-                case 0x4029: { // EndContainer
-                    uint index = reader.UInt32();
-                    if (_saved.TryGetValue(index, out PlusState? saved)) {
-                        _state = saved.Clone();
-                        _canvas.State = _state.Context;
-                    }
-                    break;
-                }
+                case 0x4029: RestoreState(reader.UInt32()); break; // EndContainer
                 case 0x4027: { // BeginContainer
                     PlusRectangle target = reader.Rectangle(compact: false), source = reader.Rectangle(compact: false);
                     BeginContainer(reader.UInt32());
@@ -439,8 +432,18 @@ internal static partial class OfficeMetafileSvgConverter {
         }
 
         private void SaveState(uint index) {
-            if (!_saved.ContainsKey(index)) _canvas.ChargeSavedState();
-            _saved[index] = Snapshot();
+            _canvas.ChargeSavedState();
+            _saved.Add((index, Snapshot()));
+        }
+
+        /// <summary>Goes back to a saved state and drops it together with the states saved after it.</summary>
+        private void RestoreState(uint index) {
+            int position = _saved.FindLastIndex(saved => saved.Index == index);
+            if (position < 0) return;
+            _state = _saved[position].State;
+            _canvas.State = _state.Context;
+            _canvas.ReleaseSavedStates(_saved.Count - position);
+            _saved.RemoveRange(position, _saved.Count - position);
         }
 
         private void BeginContainer(uint index) {

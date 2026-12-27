@@ -258,8 +258,8 @@ internal static partial class OfficeMetafileSvgConverter {
             }
             case 0x00F7: objects.Add(new object()); break; // CREATEPALETTE
             case 0x06FF: objects.Add((object?)ReadWmfRegion(data, parameters, end) ?? new object()); break; // CREATEREGION
-            case 0x012C: // SELECTCLIPREGION: no region removes the clip
-                if (objects[ReadUInt16(data, parameters)] is WmfRegion clip) canvas.IntersectClip(clip.Path(canvas), null);
+            case 0x012C: // SELECTCLIPREGION: the region replaces the clip, no region removes it
+                if (objects[ReadUInt16(data, parameters)] is WmfRegion clip) canvas.SetClip(clip.Path(canvas), null, nested: false);
                 else canvas.SetClip(null, null, nested: false);
                 break;
             case 0x0228: // FILLREGION
