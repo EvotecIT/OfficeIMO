@@ -68,6 +68,14 @@ namespace OfficeIMO.Visio {
             }
             string kind = VisioShapeGeometry.ResolveRenderKind(shape);
             bool foreign = VisioForeignImage.IsForeign(shape);
+            if (!foreign && shape.Shadow != null) {
+                (double X, double Y) Map((double X, double Y) point) {
+                    OfficePoint pagePoint = transform.PagePoint(point.X, point.Y);
+                    return ToRaster(page, pagePoint.X, pagePoint.Y, canvas.Projection);
+                }
+                DrawShadow(canvas, VisioShadowOutlines.Create(shape, canvas.Projection.DrawingToPhysical, options.InheritedGeometry),
+                    Map, Map((shape.LocPinXInches, shape.LocPinYInches)));
+            }
             if (foreign) {
                 if (VisioForeignImage.TryGetProjection(shape, page, canvas.Projection.GeometryDensity, options.ImageDiagnostics, options.ImageDiagnosticSource, out OfficeImageProjection projection))
                     canvas.DrawImage(VisioForeignImage.Decode(shape, options.ImageCodec, options.ImageDiagnostics, options.ImageDiagnosticSource, options.CancellationToken), projection.Translate(0, canvas.Projection.ContentOffsetY));
@@ -271,6 +279,8 @@ namespace OfficeIMO.Visio {
             bool visibleLine = VisioConnectorGeometry.HasVisibleLine(connector);
             List<VisioShapeGeometryPath> outlines = VisioLineRendering.GetOutlines(connector, canvas.Projection.DrawingToPhysical, out List<VisioArrowOutline> arrows, out _);
             (double X, double Y) Map((double X, double Y) point) => ToRaster(page, point.X, point.Y, canvas.Projection);
+            if (VisioShadowOutlines.Create(connector, outlines, arrows) is { } shadow)
+                DrawShadow(canvas, shadow, Map, VisioLineRendering.Center(outlines) is { } center ? Map(center) : default);
             List<VisioShapeGeometryPath> filled = VisioConnectorGeometry.GetFilledOutlines(connector, outlines);
             if (filled.Count > 0) canvas.FillPolygonsEvenOdd(filled.Select(path => path.Flatten(canvas.Projection.GeometryDensity).Select(Map).ToList()).ToList(), connector.LoadedFillColor);
             if (visibleLine) {

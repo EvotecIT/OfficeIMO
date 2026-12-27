@@ -238,7 +238,7 @@ public partial class VisioDocument {
             placement.SetAbsolutePin(x, y);
         }
         if (connector.TextStyle?.TextAngle.HasValue == true || connector.LabelPlacement != null)
-            EnsureConnectorTextStyle(connector).TextAngle = frame.Angle + (connector.TextStyle?.TextAngle ?? 0);
+            EnsureConnectorTextStyle(connector).TextAngle = frame.Angle + connector.NativeGeometry.TextSign * (connector.TextStyle?.TextAngle ?? 0);
         bool restoredLabelAnchor = RestoreConnectorLabelAnchor(connector);
         if (connector.LabelPlacement is VisioConnectorLabelPlacement nativePlacement &&
             (!restoredLabelAnchor || nativePlacement.AnchorKind == VisioConnectorLabelAnchorKind.Native) &&

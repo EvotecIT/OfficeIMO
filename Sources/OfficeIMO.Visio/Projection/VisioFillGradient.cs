@@ -6,12 +6,14 @@ namespace OfficeIMO.Visio;
 
 /// <summary>Cached native gradient fill of a shape, resolved through its master without evaluating formulas.</summary>
 internal sealed class VisioFillGradient {
-    // A gradient from the middle of the shape reaches its corners, and so does one from a corner.
-    private static readonly double CenterReach = Math.Sqrt(0.5D), CornerReach = Math.Sqrt(2D);
     private readonly double _centerX = 0.5D, _centerY = 0.5D;
 
     private VisioFillGradient(int direction, double angle, IReadOnlyList<OfficeGradientStop> stops) {
         Direction = direction; Angle = angle; Stops = stops;
+        (_centerX, _centerY) = direction switch {
+            1 or 8 => (1D, 0D), 2 or 9 => (0D, 0D), 4 => (0.5D, 1D), 5 => (0.5D, 0D),
+            6 or 11 => (1D, 1D), 7 or 12 => (0D, 1D), _ => (0.5D, 0.5D)
+        };
     }
 
     // The center is a fraction of the shape's width and height from its bottom left corner.
@@ -28,6 +30,8 @@ internal sealed class VisioFillGradient {
     internal IReadOnlyList<OfficeGradientStop> Stops { get; }
 
     internal bool IsLinear => Direction == 0;
+
+    internal bool IsRectangular => Direction >= 8 && Direction <= 12;
 
     /// <summary>Reads an enabled gradient. Returns false when the shape has none; <paramref name="unreadable"/> is set for an enabled gradient whose stops are not cached literals.</summary>
     internal static bool TryResolve(VisioShape shape, out VisioFillGradient? gradient, out bool unreadable) {
@@ -83,7 +87,7 @@ internal sealed class VisioFillGradient {
             : new[] { new OfficeGradientStop(0D, front), new OfficeGradientStop(1D, back) };
         if (pattern <= 30) return new VisioFillGradient(0, pattern switch { 27 => Math.PI, 28 or 29 => Math.PI / 2D, 30 => Math.PI * 1.5D, _ => 0D }, stops);
         int direction = pattern <= 35 ? 8 : 1, corner = (pattern - 31) % 5;
-        return corner == 4 ? new VisioFillGradient(direction, 0D, stops)
+        return corner == 4 ? new VisioFillGradient(direction, 0.5D, 0.5D, stops)
             : new VisioFillGradient(direction, corner % 2, corner < 2 ? 1D : 0D, stops);
     }
 
@@ -92,7 +96,8 @@ internal sealed class VisioFillGradient {
     /// A linear gradient yields its start and end points; FillGradientAngle follows the Office convention,
     /// clockwise from left-to-right as displayed, and the line spans the frame's projected extent. Other
     /// directions yield a frame whose unit square maps the gradient circle (centre 0.5, radius 0.5) onto an
-    /// ellipse reaching the farthest corners of the shape's local frame.
+    /// ellipse around the gradient's center that reaches the farthest corners of the shape's local frame, or
+    /// onto the rectangle that reaches its farthest edges.
     /// </summary>
     internal bool TryPlace(VisioShape shape, Func<double, double, OfficePoint> map,
         out OfficePoint start, out OfficePoint end, out OfficeTransform radialFrame) {
@@ -105,7 +110,8 @@ internal sealed class VisioFillGradient {
             end = map(width / 2D + dx * half, height / 2D + dy * half);
             return start.X != end.X || start.Y != end.Y;
         }
-        double reach = _centerX == 0.5D ? CenterReach : CornerReach;
+        double reachX = Math.Max(_centerX, 1D - _centerX), reachY = Math.Max(_centerY, 1D - _centerY);
+        double reach = IsRectangular ? Math.Max(reachX, reachY) : Math.Sqrt(reachX * reachX + reachY * reachY);
         OfficePoint origin = map((_centerX - reach) * width, (_centerY + reach) * height);
         OfficePoint unitX = map((_centerX + reach) * width, (_centerY + reach) * height);
         OfficePoint unitY = map((_centerX - reach) * width, (_centerY - reach) * height);
@@ -125,8 +131,47 @@ internal sealed class VisioFillGradient {
         return (x, y) => {
             OfficePoint unit = inverse.TransformPoint(new OfficePoint(x, y));
             double ux = unit.X - 0.5D, uy = unit.Y - 0.5D;
-            return OfficeRasterCanvas.InterpolateGradientStops(stops, Clamp(Math.Sqrt(ux * ux + uy * uy) / 0.5D));
+            double distance = IsRectangular ? Math.Max(Math.Abs(ux), Math.Abs(uy)) : Math.Sqrt(ux * ux + uy * uy);
+            return OfficeRasterCanvas.InterpolateGradientStops(stops, Clamp(distance / 0.5D));
         };
+    }
+
+    /// <summary>
+    /// A rectangular gradient as two linear ones that meet on the diagonals of <paramref name="frame"/>: one across it and one
+    /// down it, each with the two regions it paints. The regions grow until they hold the <paramref name="outline"/>, where the
+    /// last color continues outside the frame.
+    /// </summary>
+    internal IReadOnlyList<RectangularSide> Sides(OfficeTransform frame, IEnumerable<OfficePoint> outline) {
+        OfficeTransform inverse = frame.Invert();
+        double reach = 0.5D;
+        foreach (OfficePoint point in outline) {
+            OfficePoint unit = inverse.TransformPoint(point);
+            reach = Math.Max(reach, Math.Max(Math.Abs(unit.X - 0.5D), Math.Abs(unit.Y - 0.5D)) * 1.001D);
+        }
+        double near = 0.5D - reach, far = 0.5D + reach;
+        var stops = new List<OfficeGradientStop>(Stops.Count * 2);
+        for (int index = Stops.Count - 1; index >= 0; index--) stops.Add(new OfficeGradientStop((1D - Stops[index].Offset) / 2D, Stops[index].Color));
+        foreach (OfficeGradientStop stop in Stops) stops.Add(new OfficeGradientStop((1D + stop.Offset) / 2D, stop.Color));
+        OfficePoint At(double x, double y) => frame.TransformPoint(new OfficePoint(x, y));
+        OfficePoint middle = At(0.5D, 0.5D), topLeft = At(near, near), topRight = At(far, near), bottomLeft = At(near, far), bottomRight = At(far, far);
+        return new[] {
+            new RectangularSide(At(0D, 0.5D), At(1D, 0.5D), stops, new[] { new[] { middle, bottomLeft, topLeft }, new[] { middle, topRight, bottomRight } }),
+            new RectangularSide(At(0.5D, 0D), At(0.5D, 1D), stops, new[] { new[] { middle, topLeft, topRight }, new[] { middle, bottomRight, bottomLeft } })
+        };
+    }
+
+    internal sealed class RectangularSide {
+        internal RectangularSide(OfficePoint start, OfficePoint end, IReadOnlyList<OfficeGradientStop> stops, OfficePoint[][] regions) {
+            Start = start; End = end; Stops = stops; Regions = regions;
+        }
+
+        internal OfficePoint Start { get; }
+
+        internal OfficePoint End { get; }
+
+        internal IReadOnlyList<OfficeGradientStop> Stops { get; }
+
+        internal OfficePoint[][] Regions { get; }
     }
 
     private static double Clamp(double value) => double.IsNaN(value) ? 0D : Math.Max(0D, Math.Min(1D, value));

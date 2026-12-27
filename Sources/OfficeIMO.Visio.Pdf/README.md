@@ -63,15 +63,15 @@ foreach (var diagnostic in report.Diagnostics)
 
 The [cached page projection](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.visio-guide.md#diagram-page-scenes)
 retains supported outlines with exact arc, ellipse and Bezier curves, cached
-linear and radial gradient fills, physical strokes, distinct arrowhead kinds,
+linear, radial and rectangular gradient fills, shadows, physical strokes, distinct arrowhead kinds,
 text runs and paragraphs, connector routes and bitmap placements. Shape and
 connector hyperlinks become PDF link annotations; a link to another page jumps
 to that page. The selected layer policy filters both
 painted and searchable page content, including associated backgrounds.
 Missing or cyclic background references remain preserved in the source and
 report omissions. Native rendering acceptance for background chains with
-different page sizes or scales remains open. ShapeSheet recalculation, themes, data
-graphics, connector fill artwork and exact arrow appearance remain outside the qualified profile. Cached shape reflections
+different page sizes or scales remains open. ShapeSheet recalculation, theme effects other
+than shadows, data graphics recalculated from edited shape data, connector fill artwork and exact arrow appearance remain outside the qualified profile. Cached shape reflections
 follow the [native placement contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.visio-guide.md#cached-shape-text-frame-placement); native reflected-text appearance acceptance remains open. Text keeps its size and overflows a frame that is too small, as in Visio. Spline and NURBS
 flattening and arrow proportions report approximations; content that still cannot fit a frame and
 unprojected content report omissions.
