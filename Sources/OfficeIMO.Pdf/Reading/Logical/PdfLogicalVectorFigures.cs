@@ -210,8 +210,8 @@ internal static partial class PdfLogicalVectorFigureAnalysis {
 
     // Chinese and Japanese are written without spaces; two of their characters make about a word.
     private static int CountWords(string text) =>
-        text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length +
-        text.Count(static character => character is >= '\u3040' and <= '\u30FF' or >= '\u3400' and <= '\u4DBF' or >= '\u4E00' and <= '\u9FFF') / 2;
+        text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Sum(static word => Math.Max(1, word.Count(static character =>
+            character is >= '\u3040' and <= '\u30FF' or >= '\u3400' and <= '\u4DBF' or >= '\u4E00' and <= '\u9FFF') / 2));
 
     private static bool TryGetVisualBounds(PdfReadPage page, PdfLogicalTextBlock block, out PdfVisualBounds bounds) {
         if (block.VisualBounds is PdfLogicalVisualBounds visual) {

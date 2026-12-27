@@ -78,7 +78,7 @@ internal static partial class TableDetector {
         if (columnCount < 2 || columnCount > 4 || table.HasRuledBounds) return false;
         // Few tables hold such entries at all, so only those need a look at the whole page.
         if (!table.Rows.Any(static row => row.Any(IsIndexEntry))) return false;
-        consumeWork?.Invoke(pageLines.Count);
+        consumeWork?.Invoke(pageLines.Sum(line => 1L + (long)line.Spans.Count * columnCount));
         double top = Math.Max(table.YTop, table.YBottom) + 1D, bottom = Math.Min(table.YTop, table.YBottom) - 1D;
         var lines = new int[columnCount];
         var entries = new int[columnCount];

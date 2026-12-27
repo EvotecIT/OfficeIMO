@@ -360,12 +360,14 @@ namespace OfficeIMO.Tests.Pdf {
 
         [Fact]
         public void WholeBlockSearchTakesTheShadowOfItsText() {
-            // The shadow is painted twice, each copy a little further from the text.
-            byte[] bytes = BuildTextContentRedactionSource("BT /F1 12 Tf 74.8 717.2 Td (the secret word) Tj ET BT /F1 12 Tf 73.4 718.6 Td (the secret word) Tj ET " +
-                "BT /F1 12 Tf 72 720 Td (the secret word) Tj ET BT /F1 12 Tf 72 700 Td (Kept text) Tj ET");
+            // Each word is painted on its own, and its shadow twice, each copy a little further from the text.
+            string words = string.Concat("the secret word one two six ten".Split(' ').SelectMany((word, index) => new[] { 2.8D, 1.4D, 0D }.Select(offset =>
+                FormattableString.Invariant($"BT /F1 12 Tf {72 + index * 40 + offset} {720 - offset} Td ({word}) Tj ET "))));
+            byte[] bytes = BuildTextContentRedactionSource(words + "BT /F1 12 Tf 72 700 Td (Kept text) Tj ET");
             PdfDocument source = PdfDocument.Load(bytes);
-            PdfRedactionPlan plan = source.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("secret word"));
+            PdfRedactionPlan plan = source.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("secret"));
             Assert.True(plan.IsReviewable, DescribeFindings(plan));
+            Assert.All(plan.Areas, static area => Assert.InRange(area.Height, 1D, 20D));
 
             PdfRedactionApplyResult result = source.Redactions.Apply(plan);
 

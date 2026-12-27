@@ -224,6 +224,7 @@ public partial class PdfExternalDocumentCompatibilityTests {
 
     [Theory]
     [InlineData("\u5317\u4eac", true)]
+    [InlineData("\u5317\u4eac \u4e0a\u6d77 \u5e7f\u5dde \u6df1\u5733", true)]
     [InlineData("\u5317\u4eac\u662f\u4e2d\u534e\u4eba\u6c11\u5171\u548c\u56fd\u7684\u9996\u90fd\u548c\u76f4\u8f96\u5e02", false)]
     public void ADrawingWithChineseProseIsNotAChart(string label, bool figure) {
         string[] glyphs = label.Select(static character => character.ToString()).ToArray();

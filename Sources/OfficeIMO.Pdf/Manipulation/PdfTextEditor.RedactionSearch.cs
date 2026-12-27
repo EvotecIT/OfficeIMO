@@ -169,7 +169,8 @@ internal static partial class PdfTextEditor {
         foreach (bool visible in new[] { true, false }) {
             IReadOnlyList<PdfTextSpan> owners = visible ? candidate.VisibleOwners : candidate.HiddenOwners;
             if (owners.Count == 0) continue;
-            var painted = new List<PdfTextSpan>();
+            // Each text with its distance from the owned text it repeats.
+            var painted = new List<(PdfTextSpan Span, double X, double Y)>();
             var others = new List<PdfTextSpan>();
             foreach (PdfTextSpan span in spans) {
                 if ((span.ContentOrderKey is PdfContentOrderKey key && visibleKeys.Contains(key)) != visible || string.IsNullOrWhiteSpace(span.Text)) continue;
@@ -178,17 +179,18 @@ internal static partial class PdfTextEditor {
                     bounds.Top <= candidate.Bounds.Bottom || bounds.Bottom >= candidate.Bounds.Top) continue;
                 budget.Charge(owners.Count);
                 bool owned = owners.Any(owner => IsOnOwnerBaseline(owner, span.X, span.Y) || IsOnOwnerBaseline(span, owner.X, owner.Y));
-                (owned ? painted : others).Add(span);
+                if (owned) painted.Add((span, 0D, 0D));
+                else others.Add(span);
             }
             for (int index = 0; index < painted.Count && others.Count > 0; index++) {
                 budget.Charge(others.Count);
-                PdfTextSpan source = painted[index];
+                (PdfTextSpan source, double offsetX, double offsetY) = painted[index];
                 foreach (PdfTextSpan copy in others.Where(other => PdfUnderstandingPipeline.IsRepeatedPaint(source, other)).ToArray()) {
                     others.Remove(copy);
-                    painted.Add(copy);
-                    candidate.IncludeCopy(copy, copy.X - source.X, copy.Y - source.Y, visible);
+                    painted.Add((copy, offsetX + copy.X - source.X, offsetY + copy.Y - source.Y));
                 }
             }
+            candidate.IncludeCopies(painted, visible);
         }
     }
 
@@ -494,11 +496,14 @@ internal sealed class PdfRedactionBlockCandidate {
     internal IReadOnlyList<PdfTextSpan> HiddenOwners { get; private set; } = Array.Empty<PdfTextSpan>();
     internal bool IsHiddenOnly => VisibleOwners.Count == 0;
 
-    internal void IncludeCopy(PdfTextSpan copy, double offsetX, double offsetY, bool visible) {
-        if (visible) VisibleOwners = VisibleOwners.Append(copy).ToArray();
-        else HiddenOwners = HiddenOwners.Append(copy).ToArray();
-        Bounds = new PdfTextSpanBounds(Bounds.Left + Math.Min(0D, offsetX), Bounds.Bottom + Math.Min(0D, offsetY),
-            Bounds.Right + Math.Max(0D, offsetX), Bounds.Top + Math.Max(0D, offsetY));
+    /// <summary>Adds the copies among the painted texts and widens the block once, by the largest distance of a copy.</summary>
+    internal void IncludeCopies(IReadOnlyList<(PdfTextSpan Span, double X, double Y)> painted, bool visible) {
+        PdfTextSpan[] copies = painted.Where(static item => item.X != 0D || item.Y != 0D).Select(static item => item.Span).ToArray();
+        if (copies.Length == 0) return;
+        if (visible) VisibleOwners = VisibleOwners.Concat(copies).ToArray();
+        else HiddenOwners = HiddenOwners.Concat(copies).ToArray();
+        Bounds = new PdfTextSpanBounds(Bounds.Left + painted.Min(static item => item.X), Bounds.Bottom + painted.Min(static item => item.Y),
+            Bounds.Right + painted.Max(static item => item.X), Bounds.Top + painted.Max(static item => item.Y));
     }
 
     internal void IncludeLayer(PdfRedactionBlockCandidate other) {
