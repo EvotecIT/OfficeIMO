@@ -32,6 +32,10 @@ internal static partial class PdfWriter {
                             OfficeTransform.Translate((paragraphCanvasLeft ?? currentPage!.Options.MarginLeft.ToPoints() + (marginAnchor.FollowsLine ? GetFloatedLineShift(paragraphCanvasTop ?? y) : 0D)) - marginAnchor.AuthoredLeftMargin, 0D),
                             1D, OfficeBlendMode.Normal));
                         break;
+                    case PdfCanvasVerticalMarginAnchorItem verticalAnchor:
+                        RenderCanvasEffect(new PdfCanvasEffectItem(verticalAnchor.Items,
+                            OfficeTransform.Translate(0D, GetVerticalMarginShift(verticalAnchor.Anchor)), 1D, OfficeBlendMode.Normal));
+                        break;
                     case PdfCanvasArtifactItem artifact:
                         RenderCanvasArtifact(artifact);
                         break;

@@ -63,6 +63,33 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(76D, pdf.GetPage(1).GetWords().Single(word => word.Text == "FOOT").Letters[0].StartBaseLine.X, 0.1D);
     }
 
+    // A distance from the margins counts from where a tall header or footer lets the body start and end, in every story.
+    [Theory]
+    [InlineData("header", "margin", null, 0D)]
+    [InlineData("body", "margin", null, 0D)]
+    [InlineData("header", "margin", "center", .5D)]
+    [InlineData("header", "margin", "bottom", 1D)]
+    [InlineData("header", "bottomMargin", "top", 1D)]
+    [InlineData("header", "margin", null, 0D, true)]
+    public void SaveAsPdf_DrawingFollowsTheMarginsThatATallHeaderLeaves(string story, string reference, string? alignment, double fromFooter, bool wraps = false) {
+        (double Shape, double Body) Place(int headerLines, int footerLines) {
+            string shape = AnchoredShape("rect", 20D, 20D).Replace($"<wp:positionV relativeFrom=\"page\"><wp:posOffset>{Emus(150D)}</wp:posOffset>",
+                $"<wp:positionV relativeFrom=\"{reference}\">" + (alignment == null ? $"<wp:posOffset>{Emus(20D)}</wp:posOffset>" : $"<wp:align>{alignment}</wp:align>"));
+            if (wraps) shape = shape.Replace("<wp:wrapNone/>", "<wp:wrapSquare wrapText=\"bothSides\"/>");
+            string Lines(string text, int count) => string.Concat(Enumerable.Range(0, count).Select(line => Paragraph(text, 240)));
+            using PdfPigDocument pdf = Render(Paragraph("BODY", 240, story == "body" ? shape : null),
+                Paragraph("HEAD", 240, story == "header" ? shape : null) + Lines("HEAD", headerLines), Lines("FOOT", footerLines));
+            return (RedPath(pdf).GetBoundingRectangle()!.Value.Top, Baseline(pdf, "BODY"));
+        }
+        // The footer grows by the same lines as the header, so both move the body by the same distance.
+        (double shortTop, double shortBody) = Place(8, 9);
+        (double topShape, double topBody) = Place(12, 9);
+        double lines = shortBody - topBody;
+        Assert.True(lines > 40D);
+        Assert.Equal(lines * (1D - fromFooter), shortTop - topShape, 0.15D);
+        Assert.Equal(lines * fromFooter, Place(8, 13).Shape - shortTop, 0.15D);
+    }
+
     // Word draws a horizontal line across the text whatever width the file gives, near the end of the line of text it takes.
     [Theory]
     [InlineData("0", 3D)]

@@ -5,7 +5,8 @@ namespace OfficeIMO.Word.Pdf;
 
 
 public static partial class WordPdfConverterExtensions {
-    private readonly record struct NativeAnchoredImagePlacement(double X, double Y, bool MarginX, bool ParagraphY, bool FirstLineY, int LineCharacter, bool FollowsLine);
+    private readonly record struct NativeAnchoredImagePlacement(double X, double Y, bool MarginX, bool ParagraphY, bool FirstLineY, int LineCharacter, bool FollowsLine,
+        PdfCore.PdfVerticalMarginAnchor? VerticalMargins = null);
 
     /// <summary>Shares supported picture-anchor geometry between running-story admission and emission.</summary>
     private static bool TryResolveNativeAnchoredImagePlacement(WordDocument document, OfficeXmlNode drawing,
@@ -47,9 +48,32 @@ public static partial class WordPdfConverterExtensions {
             !TryGetNativeGroupAxis(vertical, layout.VerticalOffsetPoints, layout.VerticalAlignment,
                 pageSize.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), height, true, out double y)) return false;
         placement = new NativeAnchoredImagePlacement(x, y, marginX, paragraphY, layout.VerticalRelativeFrom == "line",
-            layout.VerticalRelativeFrom == "line" ? GetNativeAnchorLineCharacter(document, drawing) : 0, FollowsNativeLine(document, drawing, layout));
+            layout.VerticalRelativeFrom == "line" ? GetNativeAnchorLineCharacter(document, drawing) : 0, FollowsNativeLine(document, drawing, layout),
+            CreateNativeVerticalMarginAnchor(vertical, layout.VerticalOffsetPoints.HasValue ? null : layout.VerticalAlignment, margins));
         return true;
     }
+
+    /// <summary>
+    /// A drawing placed from the top or bottom margin, or between them, follows the margins that a tall header or footer
+    /// leaves on its page.
+    /// </summary>
+    private static PdfCore.PdfVerticalMarginAnchor? CreateNativeVerticalMarginAnchor(string? reference, string? alignment, global::OfficeIMO.OfficeInsets margins) {
+        (double Top, double Bottom) shares = (reference, alignment) switch {
+            ("margin", "center") => (.5D, -.5D),
+            ("margin", "bottom") => (0D, -1D),
+            ("margin", _) => (1D, 0D),
+            ("topMargin", "center") => (.5D, 0D),
+            ("topMargin", "bottom") => (1D, 0D),
+            ("bottomMargin", "center") => (0D, -.5D),
+            ("bottomMargin", "bottom") => (0D, 0D),
+            ("bottomMargin", _) => (0D, -1D),
+            _ => (0D, 0D)
+        };
+        return shares == (0D, 0D) ? null : new(shares.Top, shares.Bottom, margins.Top.ToPoints(), margins.Bottom.ToPoints());
+    }
+
+    private static IReadOnlyList<PdfCore.PdfCanvasItem> FollowNativeVerticalMargins(IReadOnlyList<PdfCore.PdfCanvasItem> items, PdfCore.PdfVerticalMarginAnchor? anchor) =>
+        anchor == null ? items : new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasVerticalMarginAnchorItem(items, anchor) };
 
     /// <summary>
     /// Up to Word 2010 layout the column of a drawing starts where the line holding its anchor does, beside the drawings
@@ -205,7 +229,7 @@ public static partial class WordPdfConverterExtensions {
                 content.ForegroundImage(bytes, 0D, 0D, width, height,
                     zOrder: layout.RelativeHeight, style: imageStyle, linkUri: linkUri, linkContents: linkContents);
         });
-        IReadOnlyList<PdfCore.PdfCanvasItem> items = imageCanvas.Items;
+        IReadOnlyList<PdfCore.PdfCanvasItem> items = FollowNativeVerticalMargins(imageCanvas.Items, placement.VerticalMargins);
         if (placement.MarginX) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, margins.Left.ToPoints()) { FollowsLine = placement.FollowsLine } };
         if (placement.ParagraphY) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, placement.FirstLineY, placement.LineCharacter) };
         if (behindText) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasBehindTextItem(items, layout.RelativeHeight) };

@@ -104,7 +104,7 @@ namespace OfficeIMO.Word.Pdf {
                 var item = CreateNativeTurnedAnchorItem(drawing, canvas.Items,
                     // The text keeps its distance from a line itself, which has no extent across it; an item needs one above zero.
                     Math.Max(size.Width, 0.001D), Math.Max(size.Height, 0.001D),
-                    new PdfCore.PdfAnchoredImagePosition(placement.X, placement.Y, placement.MarginX, placement.MarginX ? margins.Left.ToPoints() : 0D, placement.ParagraphY, placement.FirstLineY, placement.FollowsLine),
+                    new PdfCore.PdfAnchoredImagePosition(placement.X, placement.Y, placement.MarginX, placement.MarginX ? margins.Left.ToPoints() : 0D, placement.ParagraphY, placement.FirstLineY, placement.FollowsLine, placement.VerticalMargins),
                     exclusion, rotation, items => IsNativeBehindText(layout)
                         ? new PdfCore.PdfCanvasBehindTextItem(items, layout.RelativeHeight) : new PdfCore.PdfCanvasInFrontOfTextItem(items, layout.RelativeHeight));
                 style.AnchoredCanvas = new PdfCore.PdfCanvasBlock((style.AnchoredCanvas?.Items ?? Array.Empty<PdfCore.PdfCanvasItem>()).Append(item).ToArray());
@@ -116,7 +116,7 @@ namespace OfficeIMO.Word.Pdf {
             canvas.Effect(CreateNativeDrawingPlacement(placement.X, placement.Y, size.Width, size.Height, rotation), 1D,
                 nested => nested.AddItems(content.Items));
             AddNativeGroupCanvas(style, canvas, placement.ParagraphY, layout.RelativeHeight,
-                placement.MarginX ? margins.Left.ToPoints() : null, inFrontOfText: !IsNativeBehindText(layout), fromFirstLine: placement.FirstLineY, lineCharacter: placement.LineCharacter, followsLine: placement.FollowsLine);
+                placement.MarginX ? margins.Left.ToPoints() : null, inFrontOfText: !IsNativeBehindText(layout), fromFirstLine: placement.FirstLineY, lineCharacter: placement.LineCharacter, followsLine: placement.FollowsLine, verticalMargins: placement.VerticalMargins);
             return true;
         }
 

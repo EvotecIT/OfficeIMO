@@ -33,6 +33,23 @@ internal sealed class PdfCanvasMarginAnchorItem : PdfCanvasItem {
     internal bool FollowsLine { get; init; }
 }
 
+/// <summary>
+/// How a drawing placed between the page's stored margins moves when a tall header or footer narrows the room for the body:
+/// the shares of the growth at the top and at the bottom, counted down the page.
+/// </summary>
+internal sealed record PdfVerticalMarginAnchor(double TopShare, double BottomShare, double AuthoredTop, double AuthoredBottom);
+
+/// <summary>Defers the part of a canvas's vertical origin that depends on the margins its page ends up with.</summary>
+internal sealed class PdfCanvasVerticalMarginAnchorItem : PdfCanvasItem {
+    internal PdfCanvasVerticalMarginAnchorItem(IReadOnlyList<PdfCanvasItem> items, PdfVerticalMarginAnchor anchor) : base(0D, 0D) {
+        Items = items;
+        Anchor = anchor;
+    }
+
+    internal IReadOnlyList<PdfCanvasItem> Items { get; }
+    internal PdfVerticalMarginAnchor Anchor { get; }
+}
+
 /// <summary>Paints anchored drawing content above all text of its story on its final page.</summary>
 internal sealed class PdfCanvasInFrontOfTextItem : PdfCanvasItem {
     internal PdfCanvasInFrontOfTextItem(IReadOnlyList<PdfCanvasItem> items, long zOrder) : base(0D, 0D) {

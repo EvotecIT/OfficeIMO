@@ -63,7 +63,8 @@ internal sealed class PdfImageTextExclusion {
 /// With FollowsLine, X is measured from where the paragraph's first line starts beside earlier drawings and tables.
 /// </summary>
 internal readonly record struct PdfAnchoredImagePosition(
-    double X, double Y, bool MarginX, double AuthoredLeftMargin, bool ParagraphY, bool FirstLineY = false, bool FollowsLine = false);
+    double X, double Y, bool MarginX, double AuthoredLeftMargin, bool ParagraphY, bool FirstLineY = false, bool FollowsLine = false,
+    PdfVerticalMarginAnchor? VerticalMargins = null);
 
 /// <summary>
 /// Carries one picture's local canvas paint and optional exclusion through shared layout.

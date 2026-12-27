@@ -5,7 +5,11 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private readonly record struct PictureAnchorKey(object Source, string Story, int StoryPage, int Occurrence);
     private sealed record PictureAnchorPlacement(PictureAnchorKey Key, int Page, double StoryOrigin,
-        bool ParagraphY, double X, double Top, double Width, double Height, PdfImageTextExclusion? Exclusion);
+        bool ParagraphY, double X, double Top, double Width, double Height, PdfImageTextExclusion? Exclusion) {
+        /// <summary>The part of the position that comes from margins which the header and footer moved.</summary>
+        internal double MarginShift { get; init; }
+    }
+
     private sealed class PictureAnchorState {
         internal readonly Dictionary<PictureAnchorKey, PictureAnchorPlacement> Working;
         internal readonly Dictionary<PictureAnchorKey, PictureAnchorPlacement> Observed = new();
@@ -70,7 +74,8 @@ internal static partial class PdfWriter {
             PdfAnchoredImagePosition position = item.Position;
             (double left, double down, double width, double height) = GetAnchoredItemBox(item);
             double x = left + position.X + (position.MarginX ? (paragraphCanvasLeft ?? PageAnchorOptions.MarginLeft.ToPoints()) - position.AuthoredLeftMargin : 0D);
-            double top = position.ParagraphY ? lineTop + (position.FirstLineY ? 0D : spaceAbove) - position.Y : currentOpts.PageHeight.ToPoints() - position.Y;
+            double marginShift = GetVerticalMarginShift(position.VerticalMargins);
+            double top = position.ParagraphY ? lineTop + (position.FirstLineY ? 0D : spaceAbove) - position.Y : currentOpts.PageHeight.ToPoints() - position.Y - marginShift;
             top -= down;
             PictureAnchorKey key = GetPictureAnchorKey(item);
             if (position.FollowsLine && paragraphCanvasLeft == null)
@@ -86,8 +91,21 @@ internal static partial class PdfWriter {
                 x = Math.Max(0D, Math.Min(x, currentOpts.PageWidth.ToPoints() - width));
             }
             return new PictureAnchorPlacement(key, PicturePage,
-                pictureStoryOrigin ?? yStart, position.ParagraphY, x, top, width, height, item.Exclusion);
+                pictureStoryOrigin ?? yStart, position.ParagraphY, x, top, width, height, item.Exclusion) { MarginShift = marginShift };
         }
+
+        /// <summary>
+        /// How far down the page the margins that the header and footer leave move a drawing. A header or footer is measured
+        /// before those are known, and a drawing in a table cell is placed in its cell.
+        /// </summary>
+        private double GetVerticalMarginShift(PdfVerticalMarginAnchor? anchor) {
+            if (anchor == null || paragraphCanvasLeft != null || isRunningContent && !rendersRunningContent) return 0D;
+            PdfCreateOptions page = PageAnchorOptions;
+            return anchor.TopShare * (page.MarginTop.ToPoints() - anchor.AuthoredTop) + anchor.BottomShare * (page.MarginBottom.ToPoints() - anchor.AuthoredBottom);
+        }
+
+        // The header or footer is painted on its page, whose margins are known by then.
+        private bool rendersRunningContent;
 
         private readonly Dictionary<PictureAnchorKey, (int Page, double Shift)> floatedLineShifts = new();
 
@@ -150,8 +168,9 @@ internal static partial class PdfWriter {
             foreach (PictureAnchorPlacement placement in pictureAnchors.Working.Values) {
                 if (placement.Page != PicturePage || placement.Exclusion == null || ignoredPictures?.Contains(placement.Key) == true) continue;
                 if (!IsOwnStory(placement) && !ReachesBodyFromRunningStory(placement)) continue;
-                double translation = isRunningContent && placement.ParagraphY
-                    ? (pictureStoryOrigin ?? yStart) - placement.StoryOrigin : 0D;
+                // The story keeps the lines it was measured with.
+                double translation = !isRunningContent ? 0D : placement.ParagraphY
+                    ? (pictureStoryOrigin ?? yStart) - placement.StoryOrigin : placement.MarginShift;
                 yield return translation == 0D ? placement : placement with { Top = placement.Top + translation };
             }
         }
