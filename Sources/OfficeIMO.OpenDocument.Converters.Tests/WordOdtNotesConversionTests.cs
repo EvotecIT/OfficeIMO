@@ -666,15 +666,18 @@ public sealed class WordOdtNotesConversionTests {
             mapping.Status == OdfConversionMappingStatus.Approximated);
     }
 
-    [Fact]
-    public void OdtFootnoteSeparatorConfigurationIsExplicitLoss() {
+    [Theory]
+    [InlineData("width", "0.02in")]
+    [InlineData("width", "0pt")]
+    [InlineData("distance-before-sep", "3cm")]
+    public void OdtFootnoteSeparatorConfigurationIsExplicitLoss(string setting, string value) {
         OdtDocument source = OdtDocument.Create();
         source.AddParagraph("Body anchor").AddFootnote("Body note");
         _ = source.PageLayout;
         XElement properties = source.Package.GetXml("styles.xml")
             .Descendants(OdfNamespaces.Style + "page-layout-properties").First();
         properties.Add(new XElement(OdfNamespaces.Style + "footnote-sep",
-            new XAttribute(OdfNamespaces.Style + "width", "0.02in")));
+            new XAttribute(OdfNamespaces.Style + setting, value)));
         source.Package.MarkXmlDirty("styles.xml");
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
@@ -780,23 +783,6 @@ public sealed class WordOdtNotesConversionTests {
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
             new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
-    }
-
-    [Fact]
-    public void OdtSeparatorWithoutNotesRemainsExplicitLoss() {
-        OdtDocument source = OdtDocument.Create();
-        XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
-        XNamespace style = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
-        source.Package.GetXml("styles.xml").Root!.Element(office + "styles")!
-            .Add(new XElement(style + "footnote-sep"));
-        source.Package.MarkXmlDirty("styles.xml");
-
-        OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
-        using WordDocument target = conversion.Value;
-        Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-configuration" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]

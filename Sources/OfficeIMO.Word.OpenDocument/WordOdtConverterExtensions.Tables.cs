@@ -74,6 +74,9 @@ public static partial class WordOdtConverterExtensions {
             int columnSpan = Math.Min(merge.ColumnSpan, columns - merge.Column);
             target.MergeCells(merge.Row, merge.Column, rowSpan, columnSpan);
         }
+        // Word breaks the page before a table through the first paragraph in it.
+        if (container.IsBody && context.Styles.Read(source.Element, OdfStyleFamily.Table, OdfNamespaces.Fo + "break-before") == "page" &&
+            context.PageStyles.StartsAt(source.Element) == null && target.Rows[0].Cells[0].Paragraphs.FirstOrDefault() is { } opening) opening.PageBreakBefore = true;
         if (IsInHiddenSection(source.Element)) HideContent(target.Node());
 
         double Padding(OdtTableCell cell, string side) => Math.Max(0D, ReadPoints(context.Styles.Read(cell.Element, OdfStyleFamily.TableCell,
@@ -98,14 +101,12 @@ public static partial class WordOdtConverterExtensions {
 
     // Work from physical XML runs, before any logical-row enumeration, image
     // inspection or target allocation. Nested tables multiply with their parent cells.
-    private static void ValidateOdtTableExpansion(OdtDocument source, OdtWordExportOptions options) {
+    private static void ValidateOdtTableExpansion(OdtDocument source, OdtPageStyles pageStyles, OdtWordExportOptions options) {
         long remaining = options.MaxTableCells;
         long remainingCharacters = options.MaxTableTextCharacters;
-        OdtPageLayout layout = source.PageLayout;
-        // A default header or footer that also fills a first-page or even-page slot is written once for each slot.
-        IEnumerable<XElement> stories = EnumerateOdtHeaderFooterVariants(layout)
-            .Select(variant => variant.Story ?? ResolveOdtHeaderFooterFallback(layout, variant.Kind, variant.IsHeader))
-            .Where(part => options.IncludeHeadersAndFooters && part?.IsDisplayed == true).Select(part => part!.Element);
+        // A header or footer that also fills a first-page or even-page slot is written once for each slot.
+        IEnumerable<XElement> stories = pageStyles.StoriesToWrite()
+            .Where(part => options.IncludeHeadersAndFooters && part.IsDisplayed).Select(part => part.Element);
         foreach (XElement story in stories.Prepend(source.TextBody)) foreach (OdtContentBlock block in source.EnumerateStoryBlocks(story)) {
             if (block.Table != null) Inspect(block.Table.Element, 1, 1);
         }

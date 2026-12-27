@@ -34,7 +34,7 @@ namespace OfficeIMO.Excel.Pdf {
                 maximum = Math.Max(maximum, width);
             }
 
-            foreach (WorksheetPdfExportPlan plan in plans) plan.Geometry.MaximumDigitWidthPoints = maximum;
+            foreach (WorksheetPdfExportPlan plan in plans) plan.Geometry.MaximumDigitWidthPoints ??= maximum;
         }
     }
 }

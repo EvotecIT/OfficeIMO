@@ -32,6 +32,28 @@ public sealed class OdsContentSafetyInheritanceTests {
     }
 
     [Fact]
+    public void ASheetShownAgainOverAHiddenStyleIsNotReported() {
+        OdsDocument document = OdsDocument.Create();
+        OdsSheet sheet = document.AddSheet("Data");
+        sheet.Cell(0, 0).Text("sheet payload");
+        document.Package.GetXml("styles.xml").Root!.Element(OdfNamespaces.Office + "styles")!.Add(new XElement(OdfNamespaces.Style + "style",
+            new XAttribute(OdfNamespaces.Style + "name", "Concealed"), new XAttribute(OdfNamespaces.Style + "family", "table"),
+            new XElement(OdfNamespaces.Style + "table-properties", new XAttribute(OdfNamespaces.Table + "display", "false"))));
+        document.MarkPartDirty("styles.xml");
+        OdfStyle style = document.Styles.CreateAutomatic(OdfStyleFamily.Table);
+        style.ParentStyleName = "Concealed";
+        sheet.Element.SetAttributeValue(OdfNamespaces.Table + "style-name", style.Name);
+        document.MarkPartDirty("content.xml");
+
+        Assert.True(sheet.Hidden);
+        Assert.Contains(document.InspectContentSafety().Findings, finding => finding.Kind == OfficeContentConcealmentKind.HiddenContainer);
+        sheet.Hidden = false;
+
+        Assert.False(sheet.Hidden);
+        Assert.DoesNotContain(document.InspectContentSafety().Findings, finding => finding.Kind == OfficeContentConcealmentKind.HiddenContainer);
+    }
+
+    [Fact]
     public void NestedHiddenColumnGroupConcealsCellText() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
