@@ -1,4 +1,3 @@
-#if NET8_0_OR_GREATER
 using System.IO.Compression;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
@@ -43,7 +42,7 @@ public sealed class ZipDeflateInflationTests {
             Assert.False(OfficeDeflateStreamValidator.TryInflateExact(
                 input, 3, compressed.Length + 1, output, length, null));
             if (length == 0) continue;
-            Array.Fill(output, (byte)0xa5);
+            output.AsSpan().Fill(0xa5);
             Assert.False(OfficeDeflateStreamValidator.TryInflateExact(
                 input, 3, compressed.Length, output, length - 1, null));
             Assert.All(output.Skip(length - 1), value => Assert.Equal((byte)0xa5, value));
@@ -54,8 +53,11 @@ public sealed class ZipDeflateInflationTests {
     public void WideMatchCopiesPreserveTheLogicalOutputTail() {
         // Independent raw DEFLATE: a repeated 16-byte pattern, then empty blocks.
         // The following blocks retain lookahead while the last wide match reaches the output boundary.
-        byte[] compressed = Convert.FromHexString(
-            "6250f5ca9fb2f31eb3866fd1f43d0fd9b419463c1f000000ffff000000ffff000000ffff010000ffff");
+        byte[] compressed = {
+            0x62, 0x50, 0xf5, 0xca, 0x9f, 0xb2, 0xf3, 0x1e, 0xb3, 0x86, 0x6f, 0xd1, 0xf4, 0x3d, 0x0f, 0xd9,
+            0xb4, 0x19, 0x46, 0x3c, 0x1f, 0x00, 0x00, 0x00, 0xff, 0xff, 0x00, 0x00, 0x00, 0xff, 0xff, 0x00,
+            0x00, 0x00, 0xff, 0xff, 0x01, 0x00, 0x00, 0xff, 0xff
+        };
         byte[] expected = Enumerable.Range(0, 274).Select(index => (byte)((index % 16) * 37)).ToArray();
         using (var bcl = new DeflateStream(new MemoryStream(compressed), CompressionMode.Decompress)) {
             using var decoded = new MemoryStream();
@@ -75,7 +77,7 @@ public sealed class ZipDeflateInflationTests {
         new Random(631).NextBytes(expected);
         using var source = new MemoryStream();
         using (var compressor = new GZipStream(source, CompressionLevel.Optimal, leaveOpen: true))
-            compressor.Write(expected);
+            compressor.Write(expected, 0, expected.Length);
         byte[] packed = source.ToArray();
         using var output = new MemoryStream(2 * expected.Length);
         GZipArchive.Decompress(new MemoryStream(packed.Concat(packed).ToArray()), output);
@@ -84,7 +86,7 @@ public sealed class ZipDeflateInflationTests {
         GZipArchive.Decompress(new MemoryStream(packed), output);
         Assert.Equal(expected, output.ToArray());
         output.SetLength(0);
-        packed[^8] ^= 1;
+        packed[packed.Length - 8] ^= 1;
         Assert.Throws<OfficeInvalidFileException>(() => GZipArchive.Decompress(new MemoryStream(packed), output));
         Assert.Equal(0, output.Length);
     }
@@ -94,7 +96,7 @@ public sealed class ZipDeflateInflationTests {
         byte[] plain = new byte[4096];
         using var source = new MemoryStream();
         using (var compressor = new GZipStream(source, CompressionLevel.Optimal, leaveOpen: true))
-            compressor.Write(plain);
+            compressor.Write(plain, 0, plain.Length);
         byte[] member = source.ToArray();
         byte[] joined = member.Concat(member).ToArray();
         long scan = 2L * (member.Length - 18 + plain.Length);
@@ -113,10 +115,9 @@ public sealed class ZipDeflateInflationTests {
     private static byte[] Compress(byte[] bytes, CompressionLevel level) {
         using var result = new MemoryStream();
         using (var compressor = new DeflateStream(result, level, leaveOpen: true)) {
-            compressor.Write(bytes);
+            compressor.Write(bytes, 0, bytes.Length);
         }
         // An unwritten BCL stream can emit no payload; this is the RFC 1951 empty stored block.
         return result.Length == 0 ? new byte[] { 1, 0, 0, 0xff, 0xff } : result.ToArray();
     }
 }
-#endif

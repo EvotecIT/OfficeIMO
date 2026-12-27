@@ -24,6 +24,7 @@ public sealed partial class OfflineAddressBook {
         SearchPosition position = GetSearchStart(selectedSources, query.ContinueFrom);
         var results = new List<OfflineAddressBookSearchResult>();
         var diagnostics = new List<EmailDiagnostic>();
+        var fields = new List<SearchFieldText>();
         int scanned = 0;
         int skipped = 0;
         bool stoppedAtEntryLimit = false;
@@ -75,7 +76,7 @@ public sealed partial class OfflineAddressBook {
                         var entry = new OfflineAddressBookEntry(
                             reference, selected.Info, record.Properties, record.Diagnostics);
                         if ((!query.ObjectType.HasValue || entry.ObjectType == query.ObjectType.Value) &&
-                            TryMatch(entry, query, out OfflineAddressBookSearchFields matchedFields,
+                            TryMatch(entry, query, fields, out OfflineAddressBookSearchFields matchedFields,
                                 out string? snippet)) {
                             results.Add(new OfflineAddressBookSearchResult(
                                 new OfflineAddressBookEntrySummary(entry), matchedFields, snippet));
@@ -175,10 +176,10 @@ public sealed partial class OfflineAddressBook {
             location);
 
     private static bool TryMatch(OfflineAddressBookEntry entry,
-        OfflineAddressBookSearchQuery query,
+        OfflineAddressBookSearchQuery query, List<SearchFieldText> fields,
         out OfflineAddressBookSearchFields matchedFields,
         out string? snippet) {
-        var fields = new List<SearchFieldText>();
+        fields.Clear();
         int remaining = query.MaxSearchableCharactersPerEntry;
         if ((query.Fields & OfflineAddressBookSearchFields.Names) != 0) {
             AddSearchField(fields, OfflineAddressBookSearchFields.Names, entry.DisplayName, ref remaining);
