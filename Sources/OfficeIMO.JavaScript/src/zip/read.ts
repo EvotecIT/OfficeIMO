@@ -386,7 +386,6 @@ async function* inflate(source: ZipSource, start: number, length: number, signal
     }
   } finally {
     if (!drained) void reader.cancel(signal?.reason).catch(() => {});
-    reader.releaseLock();
   }
 }
 

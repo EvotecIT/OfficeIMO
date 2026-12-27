@@ -110,7 +110,8 @@ internal static class OneNoteInkGroups {
             Nullable.Equals(current.Transform, snapshot.Transform) &&
             current.LanguageId == snapshot.LanguageId &&
             string.Equals(current.RecognizedText, snapshot.RecognizedText, StringComparison.Ordinal) &&
-            current.RecognitionAlternatives.SequenceEqual(snapshot.RecognitionAlternatives, StringComparer.Ordinal) &&
+            (ReferenceEquals(current.RecognitionAlternatives, snapshot.RecognitionAlternatives) ||
+                current.RecognitionAlternatives.SequenceEqual(snapshot.RecognitionAlternatives, StringComparer.Ordinal)) &&
             current.Points.SequenceEqual(snapshot.Points);
     }
 }

@@ -243,7 +243,6 @@ export class PdfObjects {
       await this.object(lengthId, String(length));
     } finally {
       if (!complete) void reader.cancel(this.signal?.reason).catch(() => {});
-      reader.releaseLock();
     }
   }
   async finish(root: number, info: number): Promise<void> {

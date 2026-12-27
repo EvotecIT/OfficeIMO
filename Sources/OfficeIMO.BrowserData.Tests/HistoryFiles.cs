@@ -19,12 +19,16 @@ internal static class HistoryFiles {
         }
         string name = browser switch { BrowserKind.Firefox => "places.sqlite", BrowserKind.Safari => "History.db", _ => "History" };
         using (var engine = new SqliteEngine(Path.Combine(root, name))) {
-            if (browser == BrowserKind.Firefox) FillFirefox(engine);
-            else if (browser == BrowserKind.Safari) FillSafari(engine);
-            else FillChromium(engine);
+            Fill(engine, browser);
             change?.Invoke(engine);
         }
-        return Assert.Single(BrowserProfile.Find(root));
+        return BrowserProfile.Find(root).Single();
+    }
+
+    internal static void Fill(SqliteEngine engine, BrowserKind browser) {
+        if (browser == BrowserKind.Firefox) FillFirefox(engine);
+        else if (browser == BrowserKind.Safari) FillSafari(engine);
+        else FillChromium(engine);
     }
 
     private static void FillChromium(SqliteEngine engine) => engine

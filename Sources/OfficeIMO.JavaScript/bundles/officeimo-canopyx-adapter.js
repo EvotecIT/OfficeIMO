@@ -5,31 +5,31 @@ const officeimo = root.OfficeIMO || (root.OfficeIMO = {});
 const cacheKey = Symbol.for("@evotecit/officeimo/modules");
 const _modules = officeimo[cacheKey];
 const _core = key => { const value = _modules && _modules.get(key); if (!value) throw new Error("officeimo-canopyx-adapter.js needs officeimo.js or officeimo.min.js from the same OfficeIMO build, loaded first."); return value; };
-const _c0 = _core("dff0c3acbc45e18386e0d6089bc64080af043e53f3e817c13a29b03e29f89184");
+const _c0 = _core("3919ee0ea51746c8f152fc3b0553bb0f9d59f5236a27ff27fc741b1874169ed5");
 const _c1 = _core("4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244");
 const _c2 = _core("50b3c10b690ceff693c8c5f809195ba6845b20e60f408e791a750d2ecbd5c669");
 const _c3 = _core("42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3671");
 const _c4 = _core("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208");
-const _c5 = _core("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02");
+const _c5 = _core("f263c57b5d050b26319698bd654afce3db9667bca72ef8dc83927e00e78e3947");
 const _c6 = _core("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96");
-const _c7 = _core("0544ef5ddb2b6f8d6d557e6718e9774e963a55fb18b50ef76eae13a596906841");
-const _c8 = _core("54ba06fbd3b0382bdc9436a091831eb266a791d8c71e1dfb014c47434f87af5b");
-const _c9 = _core("4cc3e7153138bac449640daed2d5bd9b00277113c0319c93f21e9d162b899a95");
-const _c10 = _core("77014560cae1e2c5acf1ebeefcf211c898ac2ebdfd23ef96da92fbd7ba4b22ec");
-const _c11 = _core("0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc");
+const _c7 = _core("bc6cda4fde7bae5127579673a84ed40e7482d0b2cef9c1181bab6d4839c83b4d");
+const _c8 = _core("6bc2193e93dfdd99be77e06d595c5bf8ad79d0b4cdd3ba1938a1e3a848ee6385");
+const _c9 = _core("13f31a3bdb3e5282387f098fc661eb55f58fa8496c66d513b904c981929ccdd3");
+const _c10 = _core("ac6e3cf809148f8a1a6512d2ebfe7df06419fe5911c1214f9d1333dd5f0cbcfe");
+const _c11 = _core("01e9c5c6ea082612da3eda1be4a8110c0090ec5f5ad74216c3e90e207c7a3c43");
 const _c12 = _core("732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5");
 const _c13 = _core("204def412284dfb11df9aececd57c8c0455db2927ebdb483dd255e7b29f6f359");
-const _c14 = _core("1ef90142638438d2c0de3947e1547737bb23f8c88b7fd56fb18a44cbb902f1a7");
-const _c15 = _core("117b39256debcb31748725a19f23b7b734e5da3df93c7ad7ed007b98d68fc678");
-const _c16 = _core("99baea6eda9c124f43c9513041f720a360e5f0bf7f12beabe71b8ed750e7d47e");
-const _c17 = _core("87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3");
+const _c14 = _core("a077f56c51ea79883327e1ae573417756e0652226f0276ef3a2c708b0ff886d6");
+const _c15 = _core("c1f791a5fb45d86ac965a4f0f1cb4c176e3255ba95889c13ecaff0cb2302ae36");
+const _c16 = _core("ed33343d6872af8feab49599be3a20643ec6c33d81505cbb194e8bfbc28ac489");
+const _c17 = _core("49b326fff94dba31363da5f42302954c9bd2713ec0997abcfa18ff438b5f51b7");
 const _c18 = _core("846d8aaa97e21e0d2908a46ecf06b14f1534d4dca41c4ca5f0ab435926144b75");
-const _c19 = _core("b037f213f5ebb64073ca583338a962b6cefa2b5a0202293d39ff55c6386297cd");
+const _c19 = _core("95755d0075bf3cbb0bfdc5599b78ed40b5ff167d74e68fb44e2513c8118747de");
 const _c20 = _core("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2");
-const _c21 = _core("5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b");
-const _c22 = _core("d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596");
-const _c23 = _core("59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070");
-const _m4 = _modules.get("2ab57874b786ef4d2b4841b9072fedd27d40c308f72c6548962810139359deb9") ?? (() => {
+const _c21 = _core("81bde95736ea8cbf57b5e875eef8983433a2473710afd539aa030204108ad7bc");
+const _c22 = _core("e25b010ef67eee2b86c9c193ef805ccf45cd6de03ecd11ca46c5dff282841ef1");
+const _c23 = _core("d18f3f477e8b0d77c1aa8093d019ba5eacfb3f80e1034a05a1d4f6fad41a63af");
+const _m4 = _modules.get("0de34b9ce6b7b0c76247632cc0787ac786c6cee6fd6746019e3eaf050a1e6009") ?? (() => {
 const { captureFields } = _c2;
 
 const { ExportBudget } = _c3;
@@ -70,7 +70,7 @@ function capturePdfOptions(input = {}) {
     return { ...options, ...(options.limits === undefined ? {} : { limits: capturePdfLimits(options.limits) }) };
 }
 const _exports = Object.freeze({ captureCommonLimits: captureCommonLimits, mergeAdapterLimits: mergeAdapterLimits, captureXlsxOptions: captureXlsxOptions, captureCsvOptions: captureCsvOptions, capturePdfOptions: capturePdfOptions });
-_modules.set("2ab57874b786ef4d2b4841b9072fedd27d40c308f72c6548962810139359deb9", _exports);
+_modules.set("0de34b9ce6b7b0c76247632cc0787ac786c6cee6fd6746019e3eaf050a1e6009", _exports);
 return _exports;
 })();
 
@@ -349,7 +349,7 @@ _modules.set("01e09c0e0b6e295c4ee2436a5e3278c4a19c402d051f1ccb0f2d99025638de83",
 return _exports;
 })();
 
-const _m14 = _modules.get("9e538b1e29aabdb30ab999d342f6e0dfd8266b29d83057687f539c351691e64e") ?? (() => {
+const _m14 = _modules.get("b1f92bfcaf474934d89b77c293e34590d9ee5134c33cb8b4e6ba32f6d9b6ac9c") ?? (() => {
 const { ExportCell, checkAbort, inputRows } = _c0;
 
 const { canopyPivot, pivotNumberFormat } = _m15;
@@ -568,7 +568,7 @@ function prepareCanopyExport(capture, format, options = {}) {
     return Object.freeze({ source, request: Object.freeze({ ...request, columns: Object.freeze(specs.map(spec => spec.input)) }), report, tones, pivot, ruleOperands, rulePaint });
 }
 const _exports = Object.freeze({ canopyBadgeSplit: canopyBadgeSplit, canopyIdentityValue: canopyIdentityValue, createCanopyExport: createCanopyExport, prepareCanopyExport: prepareCanopyExport });
-_modules.set("9e538b1e29aabdb30ab999d342f6e0dfd8266b29d83057687f539c351691e64e", _exports);
+_modules.set("b1f92bfcaf474934d89b77c293e34590d9ee5134c33cb8b4e6ba32f6d9b6ac9c", _exports);
 return _exports;
 })();
 
@@ -633,7 +633,7 @@ _modules.set("e5b64ba051f2a30c3fd924df19038c93ed88e4c86e84efee9b67a123e6c1586a",
 return _exports;
 })();
 
-const _m25 = _modules.get("bde1d6ddc6a518ebbdbd2022c0d05c748f856725aca4c09a90932646b46001af") ?? (() => {
+const _m25 = _modules.get("fc0581c72bd7e27ff1251fc7b2e66147326ed6ccb6b580ee428544cde8ae41f1") ?? (() => {
 const { columnName, excelDate } = _c15;
 
 const { captureFields } = _c2;
@@ -944,7 +944,7 @@ function canopyPredicate(context, root) {
     return { formula: checkFormula(formula), operands, numbers };
 }
 const _exports = Object.freeze({ UnsupportedRule: UnsupportedRule, unsupported: unsupported, ruleReference: ruleReference, ruleOperandMatches: ruleOperandMatches, operandGuards: operandGuards, ruleColumn: ruleColumn, joinTerms: joinTerms, checkFormula: checkFormula, canopyPredicate: canopyPredicate });
-_modules.set("bde1d6ddc6a518ebbdbd2022c0d05c748f856725aca4c09a90932646b46001af", _exports);
+_modules.set("fc0581c72bd7e27ff1251fc7b2e66147326ed6ccb6b580ee428544cde8ae41f1", _exports);
 return _exports;
 })();
 
@@ -1052,7 +1052,7 @@ _modules.set("ea3f27869ea3768b0dc4c12b96a28fd91a61cca668bcd421f9e18c112ebec96f",
 return _exports;
 })();
 
-const _m22 = _modules.get("22a4e4ea033279d556e0f1d44a6ab04444fbe91de3956439d5723fe28567a6ac") ?? (() => {
+const _m22 = _modules.get("a20db817717605aa36ca8c24e7dcc6e0b03771ee41b5bf21a2f36c2ef2ec8acd") ?? (() => {
 const { differentialXml } = _c14;
 
 const { captureRules } = _m24;
@@ -1448,11 +1448,11 @@ function cellOutcomes({ style, column }, context, numericColumn) {
     });
 }
 const _exports = Object.freeze({ canopyRules: canopyRules });
-_modules.set("22a4e4ea033279d556e0f1d44a6ab04444fbe91de3956439d5723fe28567a6ac", _exports);
+_modules.set("a20db817717605aa36ca8c24e7dcc6e0b03771ee41b5bf21a2f36c2ef2ec8acd", _exports);
 return _exports;
 })();
 
-const _m28 = _modules.get("dcc8cf4d1249746af7501fe0496a758d4482eab7c9d11f5f51a39c150597e53a") ?? (() => {
+const _m28 = _modules.get("25f0c75200548bbf1ecfb94b31068af12e9c85ca0478c6aade0cdc14817f61c6") ?? (() => {
 const { datetime } = _m16;
 
 const { ruleOperandMatches } = _m25;
@@ -1525,11 +1525,11 @@ function canopyRulePainter(plan, request, tones, options, report) {
     };
 }
 const _exports = Object.freeze({ canopyRulePainter: canopyRulePainter });
-_modules.set("dcc8cf4d1249746af7501fe0496a758d4482eab7c9d11f5f51a39c150597e53a", _exports);
+_modules.set("25f0c75200548bbf1ecfb94b31068af12e9c85ca0478c6aade0cdc14817f61c6", _exports);
 return _exports;
 })();
 
-const _m29 = _modules.get("147e3a0e6c98e8443d0a64688a47e10e5ecbac83bb7363c981bb89ae35be99c3") ?? (() => {
+const _m29 = _modules.get("0328124fd32166114be10fc86a688375b92d802e78d9b6b2ff8fe912406cc3c5") ?? (() => {
 const { groupedReport } = _c16;
 
 const { checkAbort } = _c17;
@@ -1720,11 +1720,11 @@ function canopyGrouped(source, request, options, limits, report, format) {
         ...(options.signal === undefined ? {} : { signal: options.signal }), ...(sourceLimits === undefined ? {} : { limits: sourceLimits }) }, verifiedTotals);
 }
 const _exports = Object.freeze({ canopyGrouped: canopyGrouped });
-_modules.set("147e3a0e6c98e8443d0a64688a47e10e5ecbac83bb7363c981bb89ae35be99c3", _exports);
+_modules.set("0328124fd32166114be10fc86a688375b92d802e78d9b6b2ff8fe912406cc3c5", _exports);
 return _exports;
 })();
 
-const _m33 = _modules.get("f8238738a4dc0e989d8f8950cf85a8b027e764f2f4f40976473bfd31eef04de6") ?? (() => {
+const _m33 = _modules.get("23596aa061c0efc158b5fdf463d8f23b5516c7ff5e77e15f54fe136d4ff63e10") ?? (() => {
 const { cellText } = _c15;
 
 const { cleanXml } = _c19;
@@ -1779,11 +1779,11 @@ function canopyAbout(request, options) {
     return Object.freeze(result.map(row => Object.freeze(row)));
 }
 const _exports = Object.freeze({ canopyAbout: canopyAbout });
-_modules.set("f8238738a4dc0e989d8f8950cf85a8b027e764f2f4f40976473bfd31eef04de6", _exports);
+_modules.set("23596aa061c0efc158b5fdf463d8f23b5516c7ff5e77e15f54fe136d4ff63e10", _exports);
 return _exports;
 })();
 
-const _m35 = _modules.get("6dc4c12f51ba055fdc2548f559c4c05bd5fdc8d733bc0cc8d8e947e2617c281b") ?? (() => {
+const _m35 = _modules.get("aa40ebb6f4774bc8f0a81b3d6d3a1047cb6ed51c594dddad9c6050219e9e4c12") ?? (() => {
 const { Workbook, addGroupedXlsx } = _c7;
 
 const { portableWorkbook } = _c20;
@@ -1840,11 +1840,11 @@ async function writeCanopyWorkbook(source, grouped, destination, options, labels
     });
 }
 const _exports = Object.freeze({ writeCanopyWorkbook: writeCanopyWorkbook });
-_modules.set("6dc4c12f51ba055fdc2548f559c4c05bd5fdc8d733bc0cc8d8e947e2617c281b", _exports);
+_modules.set("aa40ebb6f4774bc8f0a81b3d6d3a1047cb6ed51c594dddad9c6050219e9e4c12", _exports);
 return _exports;
 })();
 
-const _m41 = _modules.get("d0c110fa63273cf91b9613a6eb42a9d548d191702c4b45bfcdc91f14d79c199b") ?? (() => {
+const _m41 = _modules.get("bd33110d6ca07362b9e0c67affed4d5c4a834977100b5b45f1b6a999631b75df") ?? (() => {
 const { ExportCell } = _c0;
 
 const { canopyBadgeSplit } = _m14;
@@ -1969,11 +1969,11 @@ function canopyPdfNumbers(sample, columns) {
     });
 }
 const _exports = Object.freeze({ canopyPdfNumbers: canopyPdfNumbers });
-_modules.set("d0c110fa63273cf91b9613a6eb42a9d548d191702c4b45bfcdc91f14d79c199b", _exports);
+_modules.set("bd33110d6ca07362b9e0c67affed4d5c4a834977100b5b45f1b6a999631b75df", _exports);
 return _exports;
 })();
 
-const _m38 = _modules.get("7700c5ac92a0c9d71b2b1b994432fbd059b64a597d66e1a0de3863748ffbac4f") ?? (() => {
+const _m38 = _modules.get("6935f9596b391ac69367e0da20a48eb00fd96b7afd6cd96dc44d95ce5a0762bd") ?? (() => {
 const { ExportCell, NotSupportedError, OfficeIMOError } = _c0;
 
 const { inputRows, checkAbort, pause, taskYieldDue } = _c17;
@@ -2078,11 +2078,11 @@ async function withCanopyPdfLayout(source, captured, options, write) {
     }
 }
 const _exports = Object.freeze({ withCanopyPdfLayout: withCanopyPdfLayout });
-_modules.set("7700c5ac92a0c9d71b2b1b994432fbd059b64a597d66e1a0de3863748ffbac4f", _exports);
+_modules.set("6935f9596b391ac69367e0da20a48eb00fd96b7afd6cd96dc44d95ce5a0762bd", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("b91f4523f4c912bafa576d7256eb4734ff9941a72fcd031da2184afb8a5f545e") ?? (() => {
+const _m0 = _modules.get("a17eeb7be54500006fc2ce1814e5274f3e8338bd7b9e389d09c509bc46082952") ?? (() => {
 const { BlobByteSink } = _c0;
 
 const { notifyProgress, notifySynchronously } = _c1;
@@ -2232,7 +2232,7 @@ async function exportCanopy(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ createCanopyExport: _m14.createCanopyExport, ExportCell: _c12.ExportCell, PdfFont: _c22.PdfFont, writeCanopyTo: writeCanopyTo, exportCanopy: exportCanopy });
-_modules.set("b91f4523f4c912bafa576d7256eb4734ff9941a72fcd031da2184afb8a5f545e", _exports);
+_modules.set("a17eeb7be54500006fc2ce1814e5274f3e8338bd7b9e389d09c509bc46082952", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

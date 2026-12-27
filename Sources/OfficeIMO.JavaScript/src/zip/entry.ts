@@ -91,6 +91,6 @@ export class EntryWriter implements ByteSink {
     if (this.cleaned) return;
     this.cleaned = true;
     this.signal?.removeEventListener("abort", this.abort);
-    this.writer?.releaseLock(); this.reader?.releaseLock();
+    this.writer?.releaseLock();
   }
 }

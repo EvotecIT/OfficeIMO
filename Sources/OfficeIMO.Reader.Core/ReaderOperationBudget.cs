@@ -46,6 +46,7 @@ internal sealed class ReaderOperationBudget {
         ? Math.Max(0, _limits.MaxNestedInputBytes.Value - _nestedBytes) : null; } }
 
     internal int? NestedDepthMaximum => _limits.MaxNestedDepth;
+    internal long? NestedDocumentsMaximum => _limits.MaxNestedDocuments;
 
     internal void AddChunk(ReaderChunk chunk) {
         lock (_gate) {

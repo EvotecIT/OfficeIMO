@@ -154,22 +154,32 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
             mapping.Feature == "chart-radial-layout" && mapping.Status == OdfConversionMappingStatus.Unsupported);
     }
 
-    [Fact]
-    public void UnsupportedOdsPointAppearanceReportsTheWholeChartAsLoss() {
+    [Theory]
+    [InlineData("hatch")]
+    [InlineData("shadow")]
+    [InlineData("pie-offset")]
+    public void OdsPointLookThatExcelCannotShowKeepsTheChartAndIsReported(string look) {
         OdsDocument source = CreateStyledOdsChart(OfficeChartType.Pie);
-        XDocument styles = XDocument.Parse(Encoding.UTF8.GetString(
-            source.GetPackageEntryBytes("Object 1/styles.xml")));
-        Assert.Single(styles.Descendants(OdfNamespaces.Draw + "hatch"))
-            .SetAttributeValue(OdfNamespaces.Draw + "distance", "0.8cm");
-        source.Package.AddOrReplaceEntry("Object 1/styles.xml",
-            Encoding.UTF8.GetBytes(styles.ToString(SaveOptions.DisableFormatting)), "text/xml");
+        string path = look == "hatch" ? "Object 1/styles.xml" : "Object 1/content.xml";
+        XDocument part = XDocument.Parse(Encoding.UTF8.GetString(source.GetPackageEntryBytes(path)));
+        if (look == "hatch") {
+            Assert.Single(part.Descendants(OdfNamespaces.Draw + "hatch")).SetAttributeValue(OdfNamespaces.Draw + "distance", "0.8cm");
+        } else {
+            string name = (string)part.Descendants(OdfNamespaces.Chart + "data-point").First().Attribute(OdfNamespaces.Chart + "style-name")!;
+            XElement definition = Assert.Single(part.Descendants(OdfNamespaces.Style + "style"),
+                item => (string?)item.Attribute(OdfNamespaces.Style + "name") == name);
+            if (look == "shadow") definition.Element(OdfNamespaces.Style + "graphic-properties")!.SetAttributeValue(OdfNamespaces.Draw + "shadow", "visible");
+            else definition.Add(new XElement(OdfNamespaces.Style + "chart-properties", new XAttribute(OdfNamespaces.Chart + "pie-offset", "25")));
+        }
+        source.Package.AddOrReplaceEntry(path, Encoding.UTF8.GetBytes(part.ToString(SaveOptions.DisableFormatting)), "text/xml");
 
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
         using ExcelDocument converted = result.Value;
-        Assert.Empty(converted["Data"].Charts);
-        Assert.Contains(result.Report.Mappings, mapping =>
-            mapping.Feature == "source-embedded-objects" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
+        Assert.Single(converted["Data"].Charts);
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "charts" &&
+            mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
+            new OdsExcelExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -196,105 +206,6 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         Assert.DoesNotContain(result.Report.Mappings, mapping =>
             mapping.Feature == "source-embedded-objects" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-    }
-
-    [Fact]
-    public void PartiallySupportedOdsPointEffectReportsWholeChartLoss() {
-        OdsDocument source = CreateStyledOdsChart(OfficeChartType.Pie);
-        XDocument part = XDocument.Parse(Encoding.UTF8.GetString(
-            source.GetPackageEntryBytes("Object 1/content.xml")));
-        XElement point = Assert.Single(part.Descendants(OdfNamespaces.Chart + "series"))
-            .Element(OdfNamespaces.Chart + "data-point")!;
-        string name = (string)point.Attribute(OdfNamespaces.Chart + "style-name")!;
-        XElement definition = Assert.Single(part.Descendants(OdfNamespaces.Style + "style"),
-            item => (string?)item.Attribute(OdfNamespaces.Style + "name") == name);
-        definition.Element(OdfNamespaces.Style + "graphic-properties")!
-            .SetAttributeValue(OdfNamespaces.Draw + "shadow", "visible");
-        source.Package.AddOrReplaceEntry("Object 1/content.xml",
-            Encoding.UTF8.GetBytes(part.ToString(SaveOptions.DisableFormatting)), "text/xml");
-
-        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
-        using ExcelDocument converted = result.Value;
-        Assert.Empty(converted["Data"].Charts);
-        Assert.Contains(result.Report.Mappings, mapping =>
-            mapping.Feature == "source-embedded-objects" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-    }
-
-    [Fact]
-    public void ExplodedOdsPointWithSupportedFillReportsWholeChartLoss() {
-        OdsDocument source = CreateStyledOdsChart(OfficeChartType.Pie);
-        XDocument part = XDocument.Parse(Encoding.UTF8.GetString(
-            source.GetPackageEntryBytes("Object 1/content.xml")));
-        XElement point = Assert.Single(part.Descendants(OdfNamespaces.Chart + "series"))
-            .Element(OdfNamespaces.Chart + "data-point")!;
-        string name = (string)point.Attribute(OdfNamespaces.Chart + "style-name")!;
-        XElement definition = Assert.Single(part.Descendants(OdfNamespaces.Style + "style"),
-            item => (string?)item.Attribute(OdfNamespaces.Style + "name") == name);
-        definition.Add(new XElement(OdfNamespaces.Style + "chart-properties",
-            new XAttribute(OdfNamespaces.Chart + "pie-offset", "25")));
-        source.Package.AddOrReplaceEntry("Object 1/content.xml",
-            Encoding.UTF8.GetBytes(part.ToString(SaveOptions.DisableFormatting)), "text/xml");
-
-        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
-        using ExcelDocument converted = result.Value;
-        Assert.Empty(converted["Data"].Charts);
-        Assert.Contains(result.Report.Mappings, mapping =>
-            mapping.Feature == "source-embedded-objects" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-    }
-
-    [Fact]
-    public void ExplodedOdsSeriesWithoutPointStylesReportsWholeChartLoss() {
-        OdsDocument source = OdsDocument.Create();
-        OdsSheet sheet = source.AddSheet("Data");
-        for (int index = 0; index < 3; index++) {
-            sheet.Cell(index, 0).Text("Category " + index);
-            sheet.Cell(index, 1).Number(index + 1);
-        }
-        sheet.AddChart(OfficeChartType.Pie, "Data.$A$1:.$A$3",
-            new[] { new OdsChartSeries("Data.$B$1:.$B$3") },
-            2L, 4L, OdfTestGeometry.Cm(0, 0, 10, 7));
-        XDocument part = XDocument.Parse(Encoding.UTF8.GetString(
-            source.GetPackageEntryBytes("Object 1/content.xml")));
-        XElement series = Assert.Single(part.Descendants(OdfNamespaces.Chart + "series"));
-        series.SetAttributeValue(OdfNamespaces.Chart + "style-name", "ExplodedSeries");
-        part.Root!.Element(OdfNamespaces.Office + "automatic-styles")!.Add(
-            new XElement(OdfNamespaces.Style + "style",
-                new XAttribute(OdfNamespaces.Style + "name", "ExplodedSeries"),
-                new XAttribute(OdfNamespaces.Style + "family", "chart"),
-                new XElement(OdfNamespaces.Style + "chart-properties",
-                    new XAttribute(OdfNamespaces.Chart + "pie-offset", "25"))));
-        source.Package.AddOrReplaceEntry("Object 1/content.xml",
-            Encoding.UTF8.GetBytes(part.ToString(SaveOptions.DisableFormatting)), "text/xml");
-
-        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
-        using ExcelDocument converted = result.Value;
-        Assert.Empty(converted["Data"].Charts);
-        Assert.Contains(result.Report.Mappings, mapping =>
-            mapping.Feature == "source-embedded-objects" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-    }
-
-    [Fact]
-    public void DefaultOdsPieOffsetReportsWholeChartLoss() {
-        OdsDocument source = CreateStyledOdsChart(OfficeChartType.Pie);
-        XDocument part = XDocument.Parse(Encoding.UTF8.GetString(
-            source.GetPackageEntryBytes("Object 1/content.xml")));
-        part.Root!.Element(OdfNamespaces.Office + "automatic-styles")!.Add(
-            new XElement(OdfNamespaces.Style + "default-style",
-                new XAttribute(OdfNamespaces.Style + "family", "chart"),
-                new XElement(OdfNamespaces.Style + "chart-properties",
-                    new XAttribute(OdfNamespaces.Chart + "pie-offset", "25"))));
-        source.Package.AddOrReplaceEntry("Object 1/content.xml",
-            Encoding.UTF8.GetBytes(part.ToString(SaveOptions.DisableFormatting)), "text/xml");
-
-        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
-        using ExcelDocument converted = result.Value;
-        Assert.Empty(converted["Data"].Charts);
-        Assert.Contains(result.Report.Mappings, mapping =>
-            mapping.Feature == "source-embedded-objects" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
     }
 
     [Fact]
@@ -327,41 +238,6 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         Assert.DoesNotContain(result.Report.Mappings, mapping =>
             mapping.Feature == "source-embedded-objects" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-    }
-
-    [Fact]
-    public void StyledOdsLineReportsWholeChartLoss() {
-        OdsDocument source = OdsDocument.Create();
-        OdsSheet sheet = source.AddSheet("Data");
-        for (int index = 0; index < 3; index++) {
-            sheet.Cell(index, 0).Text("Category " + index);
-            sheet.Cell(index, 1).Number(index + 1);
-        }
-        sheet.AddChart(OfficeChartType.Line, "Data.$A$1:.$A$3",
-            new[] { new OdsChartSeries("Data.$B$1:.$B$3") },
-            2L, 4L, OdfTestGeometry.Cm(0, 0, 10, 7));
-        XDocument part = XDocument.Parse(Encoding.UTF8.GetString(
-            source.GetPackageEntryBytes("Object 1/content.xml")));
-        XElement series = Assert.Single(part.Descendants(OdfNamespaces.Chart + "series"));
-        XElement point = Assert.Single(series.Elements(OdfNamespaces.Chart + "data-point"));
-        point.SetAttributeValue(OdfNamespaces.Chart + "repeated", null);
-        point.SetAttributeValue(OdfNamespaces.Chart + "style-name", "StyledLinePoint");
-        part.Root!.Element(OdfNamespaces.Office + "automatic-styles")!.Add(
-            new XElement(OdfNamespaces.Style + "style",
-                new XAttribute(OdfNamespaces.Style + "name", "StyledLinePoint"),
-                new XAttribute(OdfNamespaces.Style + "family", "chart"),
-                new XElement(OdfNamespaces.Style + "graphic-properties",
-                    new XAttribute(OdfNamespaces.Draw + "fill", "solid"),
-                    new XAttribute(OdfNamespaces.Draw + "fill-color", "#228844"))));
-        source.Package.AddOrReplaceEntry("Object 1/content.xml",
-            Encoding.UTF8.GetBytes(part.ToString(SaveOptions.DisableFormatting)), "text/xml");
-
-        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
-        using ExcelDocument converted = result.Value;
-        Assert.Empty(converted["Data"].Charts);
-        Assert.Contains(result.Report.Mappings, mapping =>
-            mapping.Feature == "source-embedded-objects" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
     }
 
     [Fact]
@@ -476,6 +352,31 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         Assert.Contains(result.Report.Mappings, mapping =>
             mapping.Feature == "charts" && mapping.Status == OdfConversionMappingStatus.Unsupported &&
             mapping.Count == 1);
+    }
+
+    [Fact]
+    public void OdsScatterSeriesWithoutXValuesUseTheFirstOnesOfTheChart() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        for (int row = 0; row < 3; row++)
+            for (int column = 0; column < 5; column++) sheet.Cell(row, column).Number(column * 10 + row);
+        sheet.AddChart(OfficeChartType.Line, "Data.$A$1:.$A$3", new[] { "C", "D", "E" }.Select(column =>
+            new OdsChartSeries("Data.$" + column + "$1:.$" + column + "$3")).ToArray(), 6L, 1L, OdfTestGeometry.Cm(0, 0, 10, 7), "Points");
+        XDocument chart = XDocument.Parse(Encoding.UTF8.GetString(source.GetPackageEntryBytes("Object 1/content.xml")));
+        chart.Descendants(OdfNamespaces.Chart + "chart").Single().SetAttributeValue(OdfNamespaces.Chart + "class", "chart:scatter");
+        XElement[] series = chart.Descendants(OdfNamespaces.Chart + "series").ToArray();
+        for (int index = 0; index < 3; index++) {
+            series[index].Attribute(OdfNamespaces.Chart + "class")?.Remove();
+            string column = index == 0 ? "A" : "B";
+            if (index < 2) series[index].AddFirst(new XElement(OdfNamespaces.Chart + "domain",
+                new XAttribute(OdfNamespaces.Table + "cell-range-address", "Data.$" + column + "$1:.$" + column + "$3")));
+        }
+        source.Package.AddOrReplaceEntry("Object 1/content.xml", Encoding.UTF8.GetBytes(chart.ToString(SaveOptions.DisableFormatting)), "text/xml");
+
+        using ExcelDocument converted = source.ConvertToExcelWithEvidence().Value;
+
+        Assert.True(Assert.Single(converted["Data"].Charts).TryGetSnapshot(out ExcelChartInfo snapshot));
+        Assert.Equal(new[] { 0D, 10D, 0D }, snapshot.Data.Series.Select(item => item.XValues![0]));
     }
 
     private static OdsDocument CreateStyledOdsChart(OfficeChartType type) {

@@ -70,6 +70,22 @@ public sealed class OdtPageLayout {
     /// <summary>Creates or returns the left-page footer.</summary>
     public OdtHeaderFooter EnsureLeftFooter() => GetHeaderFooter(OdfNamespaces.Style + "footer-left");
 
+    internal string? MasterPageName => (string?)_master.Attribute(OdfNamespaces.Style + "name");
+
+    /// <summary>The page style of the page after one with this page style, when it is another one.</summary>
+    internal string? FollowingMasterPageName => (string?)_master.Attribute(OdfNamespaces.Style + "next-style-name");
+
+    /// <summary>Finds the page style with a name, without changing the document.</summary>
+    internal static OdtPageLayout? Find(OdtDocument document, string masterPageName) {
+        XElement? root = document.GetExistingXml("styles.xml")?.Root;
+        XElement? master = root?.Element(OdfNamespaces.Office + "master-styles")?.Elements(OdfNamespaces.Style + "master-page")
+            .FirstOrDefault(item => (string?)item.Attribute(OdfNamespaces.Style + "name") == masterPageName);
+        string? layoutName = (string?)master?.Attribute(OdfNamespaces.Style + "page-layout-name");
+        XElement? layout = layoutName == null ? null : root!.Element(OdfNamespaces.Office + "automatic-styles")?.Elements(OdfNamespaces.Style + "page-layout")
+            .FirstOrDefault(item => (string?)item.Attribute(OdfNamespaces.Style + "name") == layoutName);
+        return layout?.Element(OdfNamespaces.Style + "page-layout-properties") is { } properties ? new OdtPageLayout(document, layout, properties, master!) : null;
+    }
+
     internal static OdtPageLayout GetOrCreate(OdtDocument document) {
         bool changed = false;
         XDocument stylesXml = document.Package.EnsureXml("styles.xml",
@@ -175,7 +191,10 @@ public sealed class OdtPageLayout {
         Dirty();
     }
 
-    /// <summary>The height a header or footer takes between the page margin and the text, in points; 0 without one.</summary>
+    /// <summary>
+    /// The height that a header or footer keeps free between the page margin and the text, in points; 0 without one.
+    /// A story that needs more moves the text further, on the pages that show it.
+    /// </summary>
     internal double StoryHeight(bool header) {
         // The stories of the first and of left pages use the same area.
         OdtHeaderFooter? story = new[] { header ? HasHeader ? Header : null : HasFooter ? Footer : null, header ? FirstHeader : FirstFooter, header ? LeftHeader : LeftFooter }
@@ -184,10 +203,21 @@ public sealed class OdtPageLayout {
         XElement? area = StoryArea(header, create: false);
         double stated = Read("min-height", OdfNamespaces.Fo), exact = Read("height", OdfNamespaces.Svg);
         if (exact > 0D) return exact;
-        // The stated height covers the gap to the text. A story without one is as high as its lines.
-        return Math.Max(stated, 14D * Math.Max(1, story.Paragraphs.Count) + Read(header ? "margin-bottom" : "margin-top", OdfNamespaces.Fo));
+        double gap = Read(header ? "margin-bottom" : "margin-top", OdfNamespaces.Fo);
+        // The stated height covers the gap to the text, and the story may use up a dynamic gap.
+        if (gap <= 0D || (string?)area!.Attribute(OdfNamespaces.Style + "dynamic-spacing") == "true") return Math.Max(stated, 1D);
+        return Math.Max(stated, gap + story.Paragraphs.Sum(paragraph =>
+            1.15D * (paragraph.FontSizeValue is { } size && size.TryToPoints(out double points) ? points : 12D)));
 
         double Read(string name, XNamespace space) => Math.Max(0D, OdfLength.ReadPoints((string?)area?.Attribute(space + name)) ?? 0D);
+    }
+
+    /// <summary>The space that the line around the text of a page and its padding take on one side, in points.</summary>
+    internal (OfficeBorderSide? Line, double Padding) ReadBorder(string side) {
+        return (OdfBorder.Parse(Read("border")) is { } border && border.Width.ToPoints() > 0D ? border : null,
+            Math.Max(0D, OdfLength.ReadPoints(Read("padding")) ?? 0D));
+
+        string? Read(string name) => (string?)_properties.Attribute(OdfNamespaces.Fo + (name + "-" + side)) ?? (string?)_properties.Attribute(OdfNamespaces.Fo + name);
     }
 
     private XElement? StoryArea(bool header, bool create) {

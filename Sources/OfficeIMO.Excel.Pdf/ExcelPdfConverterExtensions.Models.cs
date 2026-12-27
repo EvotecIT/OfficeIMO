@@ -36,6 +36,7 @@ namespace OfficeIMO.Excel.Pdf {
             public WorksheetGeometryData Geometry { get; }
             public bool ClipToExportRange { get; }
             public bool RightToLeft { get; set; }
+            public bool LeavesOutBlankPages { get; set; }
             public WorksheetTextMeasurer? TextMeasurer { get; set; }
             public Dictionary<WorksheetChartExportData, OfficeDrawing> ChartRenderings { get; } = new();
             public double[]? RowHeightPrefix { get; set; }

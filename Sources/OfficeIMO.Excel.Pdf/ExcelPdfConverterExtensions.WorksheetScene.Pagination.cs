@@ -33,9 +33,10 @@ namespace OfficeIMO.Excel.Pdf {
             int BodyRow(TableChunk chunk) => chunk.HeaderRowCount < chunk.RowIndexes.Count
                 ? chunk.RowIndexes[chunk.HeaderRowCount]
                 : chunk.RowIndexes.LastOrDefault();
-            return plan.PageSetup?.PageOrder == ExcelPageOrder.OverThenDown
+            TableChunk[] ordered = plan.PageSetup?.PageOrder == ExcelPageOrder.OverThenDown
                 ? chunks.OrderBy(BodyRow).ThenBy(chunk => chunk.StartColumn).ToArray()
                 : chunks.OrderBy(chunk => chunk.StartColumn).ThenBy(BodyRow).ToArray();
+            return plan.LeavesOutBlankPages && string.IsNullOrEmpty(options.EmptyCellText) ? LeaveOutBlankPages(plan, ordered, options.CancellationToken) : ordered;
         }
 
         private static double ResolveWorksheetPlanScale(WorksheetPdfExportPlan plan, ExcelPdfExportOptions options, int columns, double availableWidth, double availableHeight) {
@@ -73,6 +74,9 @@ namespace OfficeIMO.Excel.Pdf {
             return lower;
         }
 
+        // Widths and margins are rounded on their way to points, so columns that fill the page exactly can add up to a hair more.
+        private const double WorksheetPageFitTolerance = 0.1D;
+
         private static IReadOnlyList<(int Start, int Count)> SplitWorksheetColumns(
             WorksheetPdfExportPlan plan, int startColumn, int columnCount, double maximumWidth) {
             if (columnCount <= 0) return new[] { (startColumn, columnCount) };
@@ -87,7 +91,7 @@ namespace OfficeIMO.Excel.Pdf {
                 while (titleIndex < titles.Count && titles[titleIndex] < segmentStart)
                     titleWidth += GetExportedColumnWidthPoints(plan, titles[titleIndex++]);
                 double width = GetExportedColumnWidthPoints(plan, column);
-                if (segmentCount > 0 && segmentWidth + width + titleWidth > maximumWidth) {
+                if (segmentCount > 0 && segmentWidth + width + titleWidth > maximumWidth + WorksheetPageFitTolerance) {
                     result.Add((segmentStart, segmentCount));
                     segmentStart = column;
                     segmentCount = 0;

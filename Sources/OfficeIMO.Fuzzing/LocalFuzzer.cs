@@ -86,6 +86,7 @@ internal sealed unsafe class LocalFuzzer {
         while (clock.Elapsed < _options.Duration) {
             byte[] parent = PickParent();
             byte[] candidate = mutator.Mutate(parent, _corpus);
+            if (_options.Target.RepairChecksums is { } repair && _executions % 3 != 0) candidate = repair(candidate);
             if (!Execute(candidate, out bool newCoverage)) {
                 WriteSummary(clock.Elapsed, hang: true);
                 return HangExitCode;

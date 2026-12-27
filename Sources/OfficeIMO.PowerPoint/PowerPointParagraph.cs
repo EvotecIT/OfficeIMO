@@ -194,7 +194,19 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private OfficeXmlNode Properties => Element.Child(OfficeXmlNamespaces.DrawingML, "pPr");
+        private OfficeXmlNode Properties => PropertiesElement;
+
+        /// <summary>The <c>a:pPr</c> element, or none. It precedes the text, so a paragraph without one is not searched to its end.</summary>
+        internal OfficeXmlNode PropertiesElement {
+            get {
+                foreach (OfficeXmlNode child in Element.Children()) {
+                    if (child.Is(OfficeXmlNamespaces.DrawingML, "pPr")) return child;
+                    if (child.Is(OfficeXmlNamespaces.DrawingML, "r") || child.Is(OfficeXmlNamespaces.DrawingML, "br")
+                        || child.Is(OfficeXmlNamespaces.DrawingML, "fld")) break;
+                }
+                return default;
+            }
+        }
 
         private OfficeXmlNode EnsureProperties() {
             OfficeXmlNode properties = Element.GetOrAddChild(OfficeXmlNamespaces.DrawingML, "pPr", ATextParagraphView.Order);

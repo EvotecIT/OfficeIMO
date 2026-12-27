@@ -618,7 +618,7 @@ internal static class OpenPgpService {
     internal static bool IsParseFailure(Exception ex) =>
         ex is PgpException or IOException or InvalidDataException or ArgumentException or InvalidOperationException or
             InvalidCastException or NotSupportedException or NotImplementedException or FormatException or
-            IndexOutOfRangeException or Org.BouncyCastle.Crypto.CryptoException or Org.BouncyCastle.Security.SecurityUtilityException;
+            IndexOutOfRangeException or Org.BouncyCastle.Bcpg.UnsupportedPacketVersionException or Org.BouncyCastle.Crypto.CryptoException or Org.BouncyCastle.Security.SecurityUtilityException;
 
     private static void ValidateOptions(OfficeOpenPgpOptions options) {
         if (options.MaxInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(options), "OfficeOpenPgpOptions.MaxInputBytes must be positive.");

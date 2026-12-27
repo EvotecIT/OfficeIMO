@@ -74,6 +74,7 @@ namespace OfficeIMO.PowerPoint {
                 MaxInputBytes = sourceOptions.MaxInputBytes,
                 ReportUnsupportedContent = sourceOptions.ReportUnsupportedContent,
                 MaxRecordCount = sourceOptions.MaxRecordCount,
+                MaxSlideCount = sourceOptions.MaxSlideCount,
                 MaxRecordDepth = sourceOptions.MaxRecordDepth,
                 MaxMasterCount = sourceOptions.MaxMasterCount,
                 MaxConnectorRuleCount = sourceOptions.MaxConnectorRuleCount,
@@ -290,10 +291,9 @@ namespace OfficeIMO.PowerPoint {
                     break;
                 case LegacyPptShapeKind.Picture:
                     if (shape.Picture?.HasImportableImage == true && shape.Picture.ContentType != null) {
-                        using var image = new MemoryStream(shape.Picture.ImageBytes, writable: false);
-                        projectedShape = slide.AddImageFromStream(image,
-                            GetLegacyPicturePartType(shape.Picture.ContentType), OfficeLength.Emus(left),
-                            OfficeLength.Emus(top), OfficeLength.Emus(width), OfficeLength.Emus(height));
+                        LegacyPptImportPicture image = LegacyPptImportParts.For(RequireLegacyDocument(slide.PartRef)).PictureOf(shape.Picture);
+                        projectedShape = slide.AddImageFromBytes(image.Data,
+                            GetLegacyPicturePartType(shape.Picture.ContentType), image.ContentKey, left, top, width, height);
                         projectedShape.Bounds = new OfficeRect(OfficeLength.Emus(left), OfficeLength.Emus(top), OfficeLength.Emus(width), OfficeLength.Emus(height));
                     }
                     break;

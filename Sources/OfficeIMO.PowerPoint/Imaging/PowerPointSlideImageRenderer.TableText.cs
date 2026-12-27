@@ -311,7 +311,7 @@ internal static partial class PowerPointSlideImageRenderer {
     /// </summary>
     private static OfficeColor ResolveTableCellBulletColor(PowerPointParagraph paragraph, PowerPointTableCell cell,
         OfficeXmlNode colorScheme, OfficeColor textColor) {
-        OfficeXmlNode paragraphProperties = paragraph.Element.Child(D, "pPr");
+        OfficeXmlNode paragraphProperties = paragraph.PropertiesElement;
         int level = paragraphProperties.Int32Attribute("lvl") ?? 0;
         OfficeXmlNode listStyle = cell.Element.Child(D, "txBody").Child(D, "lstStyle");
         OfficeXmlNode colorMap = GetSlideColorMap(TableCellOwnerSlide(cell));

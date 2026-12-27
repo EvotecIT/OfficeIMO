@@ -449,6 +449,9 @@ public sealed class OdsCellRun {
     internal OdsCellRun WithInheritedStyle(string? styleName) =>
         new OdsCellRun(_document, _element, StartColumn, RepeatCount, styleName);
     /// <summary>True when both runs are segments of one serialized cell, split where the column default style changes.</summary>
+    /// <summary>Whether LibreOffice marked the value as the error a formula ended with.</summary>
+    internal bool IsMarkedAsError => (string?)_element.Attribute(OdfNamespaces.CalcExt + "value-type") == "error";
+
     internal bool SharesSourceCell(OdsCellRun other) => ReferenceEquals(_element, other._element);
     /// <summary>Zero-based first logical column.</summary>
     public long StartColumn { get; }

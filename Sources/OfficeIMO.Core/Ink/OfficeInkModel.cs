@@ -244,9 +244,12 @@ public sealed class OfficeInkStroke {
     /// <summary>Alternative handwriting-recognition candidates, best first.</summary>
     public IReadOnlyList<string> RecognitionAlternatives {
         get => _recognitionAlternatives;
-        set => _recognitionAlternatives = value?.ToArray() ?? throw new ArgumentNullException(nameof(value));
+        set => _recognitionAlternatives = value == null ? throw new ArgumentNullException(nameof(value)) : Array.AsReadOnly(value.ToArray());
     }
-    private string[] _recognitionAlternatives = Array.Empty<string>();
+    private ReadOnlyCollection<string> _recognitionAlternatives = Array.AsReadOnly(Array.Empty<string>());
+
+    /// <summary>Uses a read-only list without a copy of its own; the strokes of one word have the same list.</summary>
+    internal void ShareRecognitionAlternatives(ReadOnlyCollection<string> alternatives) => _recognitionAlternatives = alternatives;
 
     /// <summary>Adds a sampled point and returns this stroke.</summary>
     public OfficeInkStroke AddPoint(OfficeInkPoint point) {
@@ -366,7 +369,7 @@ public sealed class OfficeInkStroke {
             LanguageId = LanguageId,
             RecognizedText = RecognizedText
         };
-        clone.RecognitionAlternatives = RecognitionAlternatives;
+        clone.ShareRecognitionAlternatives(_recognitionAlternatives);
         return clone;
     }
 

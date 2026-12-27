@@ -56,7 +56,7 @@ internal static class SqliteSnapshot {
     /// journal may be in use before, between and after the parts of both readings, and the header, which counts the changes, must
     /// stay the same. Equal readings are then the content of one moment. What this can't see is a change that was written and
     /// taken back while one part was read, and again in the same way while that part was compared, or one of a program that
-    /// keeps no journal on disk.
+    /// keeps no journal on disk. A log that is shorter than its header holds no page, so SQLite and this read the file as if it had none.
     /// </remarks>
     private static string? Copy(string path, long maximumBytes, out Stream file, out Stream? log, CancellationToken cancellationToken) {
         log = null;
@@ -80,7 +80,7 @@ internal static class SqliteSnapshot {
         StepForTests.Value?.Invoke(Step.Copied);
         bool isSame = IsSame(path, file, cancellationToken);
         if (IsInUse(path + "-journal")) return Unfinished;
-        return isSame && Start(path, FileHeaderLength).SequenceEqual(header) && Start(path + "-wal", 1).Length == 0 ? null : Changing;
+        return isSame && Start(path, FileHeaderLength).SequenceEqual(header) && Start(path + "-wal", SqliteLog.HeaderLength).Length == 0 ? null : Changing;
     }
 
     // SQLite writes the journal before any page of the database, and clears or removes it when the change is complete.

@@ -19,7 +19,7 @@ public sealed class ReaderResourceLimits {
     public long? MaxAssetBytes { get; set; }
     /// <summary>Maximum aggregate decoded bytes admitted to nested readers, including nested archive bytes.</summary>
     public long? MaxNestedInputBytes { get; set; }
-    /// <summary>Maximum nested inputs decoded or dispatched across one operation.</summary>
+    /// <summary>Maximum nested inputs decoded or dispatched across one operation; when it is not set, 100,000 inputs nested three or more levels deep.</summary>
     public long? MaxNestedDocuments { get; set; }
     /// <summary>Maximum nested input depth, with the root at zero; 64 when it is not set.</summary>
     public int? MaxNestedDepth { get; set; }

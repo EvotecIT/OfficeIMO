@@ -27,6 +27,8 @@ internal sealed class OdfPackageEntry {
     internal bool IsNew { get; private set; }
     internal bool IsDirty { get; private set; }
     internal bool IsRemoved { get; private set; }
+    /// <summary>Whether the part comes from one of the first programs that wrote OpenDocument. Its names are read as the current ones.</summary>
+    internal bool UsesEarlierNamespaces { get; set; }
 
     internal OdfPackageEntryPayloadState PayloadState => _data == null ? OdfPackageEntryPayloadState.Deferred
         : _decrypted ? OdfPackageEntryPayloadState.Decrypted : OdfPackageEntryPayloadState.Loaded;
@@ -52,11 +54,15 @@ internal sealed class OdfPackageEntry {
         _data = _data, _openRead = _openRead, _declaredLength = _declaredLength, _decrypted = _decrypted,
         _xml = _xml == null || !cloneXml ? _xml : new XDocument(_xml),
         IsDirty = IsDirty,
+        UsesEarlierNamespaces = UsesEarlierNamespaces,
         IsRemoved = IsRemoved
     };
 
     internal XDocument GetXml(long maxCharacters, int maxDepth) {
-        return _xml ??= OdfXmlCodec.Load(GetOriginalBytes(), Name, maxCharacters, maxDepth);
+        if (_xml != null) return _xml;
+        XDocument loaded = OdfXmlCodec.Load(GetOriginalBytes(), Name, maxCharacters, maxDepth);
+        if (UsesEarlierNamespaces && OdfEarlierNamespaces.AppliesTo(Name) && loaded.Root != null) OdfEarlierNamespaces.Replace(loaded.Root);
+        return _xml = loaded;
     }
 
     internal byte[] GetBytesForSave() {
@@ -73,6 +79,7 @@ internal sealed class OdfPackageEntry {
         _openRead = null; _decrypted = false;
         _xml = null;
         MediaType = mediaType;
+        UsesEarlierNamespaces = false;
         IsRemoved = false;
         IsDirty = true;
     }
@@ -92,6 +99,7 @@ internal sealed class OdfPackageEntry {
     internal void AcceptChanges() {
         if (IsRemoved) return;
         if (IsDirty && _xml != null) _data = OdfXmlCodec.Save(_xml);
+        if (IsDirty) UsesEarlierNamespaces = false;
         IsNew = false;
         IsDirty = false;
     }

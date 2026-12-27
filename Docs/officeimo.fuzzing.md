@@ -30,6 +30,7 @@ out of the memory cap, or a process crash such as a stack overflow. `ContractExc
 | `rtf` | `RtfDocument.Load` |
 | `eml`, `msg` | `EmailDocument.Load` |
 | `pst` | `EmailStore.Open`, then the first 32 items; an item whose reference no longer resolves (`KeyNotFoundException` from `ReadItem`) is skipped, as mailbox migration and search do |
+| `zimbra` | `EmailStore.Open` on generated Zimbra exports, then the first 32 items |
 | `nsf` | `EmailStore.Open` on generated Notes databases with a repeating meeting, contacts and a group, then the first 32 items |
 | `mbox` | `EmailMailbox.Load` |
 | `dbx-olm` | `EmailStore.Open`, then the first 32 items |
@@ -46,10 +47,28 @@ out of the memory cap, or a process crash such as a stack overflow. `ContractExc
 | `xlsb`, `lotus-123`, `quattro-pro`, `works-sheet`, `sylk`, `dif`, `dbf` | The same reader on spreadsheets and tables |
 | `wordperfect`, `old-word-processors` | The same reader on WordPerfect, Works, Write, Ami Pro, WordStar and Word Pro |
 | `vcard`, `icalendar`, `tnef` | The same reader on contacts and calendars, `EmailDocument.Load` on `winmail.dat` |
-
+| `address-book` | `OfflineAddressBook.Open` on version 4 details files, then entries, search, validation and the identity index |
+| `emlx`, `mail-folder` | `EmailStore.Open` on Apple Mail messages with XML and binary metadata, and on Apple Mail, Maildir, Thunderbird and plain message folders |
+| `mail-authentication`, `dkim-key` | `EmailDkim.VerifyAsync` and `EmailArc.VerifyAsync` on messages, and on DNS key records |
+| `mail-pgp`, `mail-smime` | `EmailDocument.Security.Verify` and `Decrypt` with test keys and a certificate that exists only in memory |
+| `mail-explain` | `EmailDocument.ExplainAsync` and `EmailReport.TryRead` on messages, delivery, read and abuse reports |
+| `mail-salvage` | `EmailStore.Salvage` on DBX and OLM stores |
+| `pst-recovery` | `EmailStore` validation, recoverable items, associated data, reminders, archive analysis and conversations on PST stores |
+| `fast-transfer`, `outlook-values`, `store-settings` | `FastTransferMessage.Load`; recurrences, time zones, votes, user fields, address identifiers and compressed RTF; `EmailStoreConfigurationDictionary.Parse` |
+| `mail-writers`, `mailbox-writers`, `calendar-contact-writers` | Mail, mbox, iCalendar and vCard files that are saved again; the copy has to say the same |
+| `msi`, `rpm`, `deb`, `xar` | `ArchiveReader.ReadMsiPackageInfo` and `ReadLinuxPackageInfo`, then every member, for Linux and macOS packages also as the installed files |
+| `compressed-tar`, `archive-stream`, `archive-volumes` | `ArchiveReader.Open` on compressed tar files, `Enumerate` on a stream that cannot seek, and RAR, ZIP, 7z and CAB sets of several volumes |
+| `archive-recovery`, `archive-extract` | `ArchiveRecovery.Recover`, whose result has to be readable, and `ArchiveReader.Extract`, which must not write outside its folder |
+| `lzma`, `brotli`, `unix-compress`, `zstd-dictionary` | `ArchiveCodec.Decompress`, and Zstandard with a dictionary from the input |
+| `archive-writers`, `codec-writers` | `ArchiveWriter` and `ArchiveCodec.Compress` for every format and level; the content has to read back the same |
+| `browser-profile`, `browser-backup` | `BrowserProfile` and `BrowserBackup` on Chromium, Firefox and Safari profiles: SQLite with its write-ahead log, JSON, mozLz4, preference and property list files |
 | `convert-<format>` | Every file that can be read is converted to PDF, HTML, Markdown and images where the format has a route: Office formats, PDF, RTF, HTML, Markdown, OpenDocument, EPUB, EML, MSG, OneNote, Visio, Jupyter, AsciiDoc, LaTeX, XPS, DjVu, MOBI, FB2, MHTML and CHM |
 
 `dotnet OfficeIMO.Fuzzing.dll list` prints the same list.
+
+Readers that take several files (profiles, mail folders, archive volumes) get them as one ZIP, which the harness unpacks into
+a temporary folder. Some formats protect their headers with checksums, so a changed file would always stop at the checksum.
+For 7z, RAR, tar, xz, LZ4, UDF and address books the harness corrects the checksums of two in three inputs.
 
 A conversion that fails while it writes its output raises `OfficeConversionException`, which holds the cause. A cause that
 OfficeIMO raised on purpose, such as a font without the needed glyph or a line taller than the page, is a refusal. A
@@ -83,7 +102,8 @@ Two engines are available:
   `bd39d4e88d715ab460a929943645be2a186cde52`.
 
 Seeds come from the repository's own fixtures (matched by extension, smallest first) plus small generated inputs
-for formats without fixtures (MSG, TNEF, PST, mbox, EPUB, EMF and WMF, HEIC grids, the old word processors). Only files already in the repository are used, so no outside
+for formats without fixtures (MSG, TNEF, PST, mbox, EPUB, EMF and WMF, HEIC grids, the old word processors, address books,
+mail folders, S/MIME, installer and Linux packages, volume sets, browser profiles). Only files already in the repository are used, so no outside
 corpus or licence is involved.
 
 To look at a finding:
@@ -106,11 +126,11 @@ corpus per target.
 
 ## Results
 
-All 30 targets ran for 4 minutes each, then the formats with the most code behind them ran longer:
+The first 30 targets ran for 4 minutes each, then the formats with the most code behind them ran longer:
 
 | Targets | Budget per target |
 | --- | --- |
-| all 30 | 4 minutes |
+| the first 30 | 4 minutes |
 | `pdf-load`, `pdf-text`, `pdf-render`, `doc`, `xls`, `ppt`, `eml`, `msg`, `pst`, `mbox`, every archive and decoder target | 30 minutes |
 | `docx`, `xlsx`, `pptx`, `rtf`, `html`, `markdown`, `epub`, `odf`, `onenote`, `visio` | 15 minutes |
 
@@ -189,10 +209,36 @@ without end. The defects were raw framework exceptions, grouped by cause:
   conversion read them. The first is now rejected while loading and the second reads as U+FFFD.
 - **Structure.** An HTML list item outside a list and a LaTeX item with an unclosed argument failed the conversion.
 
+The address book, Apple Mail, signature, encryption, report, salvage, package, volume, recovery, writer and browser targets
+ran for 10 minutes each, and the older mail and archive targets again for 90 seconds to 3 minutes each. Hand-made files with deep nesting,
+references to themselves, decompression bombs and huge declared sizes went through the new targets as well. No input hung,
+used up memory or ended the process. The defects:
+
+- **PST contents tables.** A table that names an item the store does not hold stopped the reminder list, the conversation
+  graph and the exports with `KeyNotFoundException`, and an item listed twice stopped the conversation graph. The first is now
+  reported like any other unreadable item, and an item appears once in the graph.
+- **Outlook field definitions.** A field name with half of a surrogate pair raised `DecoderFallbackException`. The definitions
+  now count as corrupt.
+- **OpenPGP packets.** A packet with an unknown version raised an exception of the cryptography library. The message is now
+  reported as malformed.
+- **Dates before 1601.** Saving such a message as TNEF raised `ArgumentOutOfRangeException`. It now fails with the reason, as
+  it did for MSG.
+- **Damaged header names.** A header field such as `Sub ject` lost its invalid characters when the message was saved, and the
+  copy then had a subject, or a sender, that the original did not show. Such a name now gets the prefix `X-`. Names with valid
+  characters such as `_` and `.` are kept as they are.
+- **SQLite logs.** A write-ahead log shorter than its header made a browser history fail as "kept changing". SQLite ignores
+  such a log, and so does the reader now.
+
 ## Not covered yet
 
 - The libFuzzer engine, the workflow and the OSS-Fuzz build have not been run end to end; the runs above used the
   local engine on macOS.
 - Editing and saving a damaged document in its own format is reached only through conversions.
+- The offline address book target reads the uncompressed version 4 details file. Compressed (LZX) downloads are refused, not read.
+- Checksums inside SQLite logs and CAB data blocks are not corrected after a change, so most changes there end at the checksum.
+- Calendars and contact cards accept the `\"` that older programs write inside a quoted parameter. A parameter that ends with a
+  backslash can therefore be read in two ways when a quote and a colon follow in the value, so the target does not compare
+  such files.
+- Signature checks run without a certificate chain, revocation lists or key servers.
 - iWork, Access, Project, Jupyter, and the CSV and data readers have no targets yet. HEIC images are read up to their
   layout; their HEVC data is decoded by the operating system, which the harness doesn't exercise.

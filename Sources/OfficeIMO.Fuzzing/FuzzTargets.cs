@@ -38,7 +38,7 @@ internal static class FuzzTargets {
         new("pdf-render", "PdfDocument.Load then Render.Pages for the first page", [".pdf"], RenderPdf),
         new("rtf", "RtfDocument.Load", [".rtf"], bytes => RtfDocument.Load(bytes)),
         new("eml", "EmailDocument.Load on MIME messages", [".eml"], LoadEmail),
-        new("msg", "EmailDocument.Load on Outlook MSG compound files", [], LoadEmail, SeedGenerator.Msg),
+        new("msg", "EmailDocument.Load on Outlook MSG compound files", [".msg"], LoadEmail, SeedGenerator.Msg),
         new("pst", "EmailStore.Open on PST stores, reading every item", [], OpenEmailStore, SeedGenerator.Pst),
         new("zimbra", "EmailStore.Open on Zimbra exports, reading every item", [], OpenEmailStore, SeedGenerator.Zimbra),
         new("nsf", "EmailStore.Open on Notes and Domino databases with a repeating meeting, contacts and a group, reading every item", [], bytes => OpenEmailStore(bytes, "fuzz.nsf"), SeedGenerator.Nsf),
@@ -48,16 +48,16 @@ internal static class FuzzTargets {
         new("recurrence", "IcsDocument.Load, then the occurrences of one year", [".ics"], ExpandOccurrences, MaxSeedBytes: 64 * 1024),
         new("bookmarks", "BrowserBookmarks.Load on bookmark files, then saving them and reading the copy", [], LoadBookmarks, SeedGenerator.Bookmarks),
         new("zip", "ArchiveReader.Open on ZIP archives, then every member", [".zip"], bytes => InspectArchive(bytes, "correct horse")),
-        new("7z", "ArchiveReader.Open on 7z archives, then every member", [".7z"], InspectArchive),
-        new("rar", "ArchiveReader.Open on RAR 5 and RAR 1.5-4.x archives, then every member", [".rar"], bytes => InspectArchive(bytes, "secret")),
-        new("tar", "ArchiveReader.Open on tar archives, then every member", [".tar"], InspectArchive),
+        new("7z", "ArchiveReader.Open on 7z archives, then every member", [".7z"], InspectArchive, RepairChecksums: Checksums.Repair),
+        new("rar", "ArchiveReader.Open on RAR 5 and RAR 1.5-4.x archives, then every member", [".rar"], bytes => InspectArchive(bytes, "secret"), RepairChecksums: Checksums.Repair),
+        new("tar", "ArchiveReader.Open on tar archives, then every member", [".tar"], InspectArchive, RepairChecksums: Checksums.Repair),
         new("cab-cpio-ar", "ArchiveReader.Open on CAB, cpio, ar and XAR archives, then every member", [".cab", ".cpio", ".ar", ".a", ".deb", ".xar", ".pkg"], InspectArchive),
-        new("iso-wim", "ArchiveReader.Open on ISO 9660, UDF and WIM images, then every member", [".iso", ".wim"], InspectArchive),
+        new("iso-wim", "ArchiveReader.Open on ISO 9660, UDF and WIM images, then every member", [".iso", ".wim"], InspectArchive, RepairChecksums: Checksums.Repair),
         new("gzip", "ArchiveCodec.Decompress for gzip", [".gz"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.GZip))),
         new("zstd", "ArchiveCodec.Decompress for Zstandard", [".zst"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.Zstandard))),
-        new("xz", "ArchiveCodec.Decompress for xz and lzip", [".xz", ".lz"], DecompressXz),
+        new("xz", "ArchiveCodec.Decompress for xz and lzip", [".xz", ".lz"], DecompressXz, RepairChecksums: Checksums.Repair),
         new("bzip2", "ArchiveCodec.Decompress for bzip2", [".bz2"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.BZip2))),
-        new("lz4", "ArchiveCodec.Decompress for LZ4", [".lz4"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.Lz4))),
+        new("lz4", "ArchiveCodec.Decompress for LZ4", [".lz4"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.Lz4)), RepairChecksums: Checksums.Repair),
         new("html", "HtmlConversionDocument.Parse", [".html", ".htm", ".xhtml"], bytes => HtmlConversionDocument.Parse(Text(bytes)), MaxSeedBytes: 64 * 1024),
         new("markdown", "MarkdownDocument.Parse and HTML rendering", [".md"], ParseMarkdown, MaxSeedBytes: 32 * 1024),
         new("epub", "EpubDocument.Load", [".epub"], bytes => _ = EpubDocument.Load(new MemoryStream(bytes)).Chapters.Count, SeedGenerator.Epub),
@@ -92,6 +92,9 @@ internal static class FuzzTargets {
         Reader("vcard", "source.vcf", 64 * 1024, ".vcf"),
         Reader("icalendar", "source.ics", 64 * 1024, ".ics"),
         new("tnef", "EmailDocument.Load on TNEF (winmail.dat)", [".tnef"], LoadEmail, SeedGenerator.Tnef),
+        .. EmailTargets.All,
+        .. ArchiveTargets.All,
+        .. BrowserTargets.All,
         .. ConversionTargets.All,
     ];
 
@@ -150,7 +153,7 @@ internal static class FuzzTargets {
         Jbig2Decoder.Decode(bytes, null, 399, 400, 64 * 1024 * 1024, CancellationToken.None);
 
     /// <summary>Reports an input that a Try method refused, so a run shows how many seeds the target really reads.</summary>
-    private static void Accept([DoesNotReturnIf(false)] bool accepted) {
+    internal static void Accept([DoesNotReturnIf(false)] bool accepted) {
         if (!accepted) throw new InvalidDataException("The input was refused.");
     }
 
@@ -195,8 +198,12 @@ internal static class FuzzTargets {
 
     private static void OpenEmailStore(byte[] bytes) => OpenEmailStore(bytes, "fuzz.bin");
 
-    private static void OpenEmailStore(byte[] bytes, string sourceName) {
+    internal static void OpenEmailStore(byte[] bytes, string sourceName) {
         using EmailStore session = EmailStore.Open(new MemoryStream(bytes), new EmailStoreReaderOptions { SourceName = sourceName });
+        ReadItems(session);
+    }
+
+    internal static void ReadItems(EmailStore session) {
         int read = 0;
         foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
             try {

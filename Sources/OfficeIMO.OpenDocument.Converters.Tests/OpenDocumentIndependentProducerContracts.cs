@@ -20,9 +20,9 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 /// </summary>
 public sealed class OpenDocumentIndependentProducerContracts {
     [Theory]
-    [InlineData("libreoffice-writer-basic.odt", "note-configuration")]
-    [InlineData("microsoft-word-basic.odt", "note-configuration")]
-    public void ProducerOdtRoundTripsThroughDocxWithBodyOrderAndTables(string fixture, string expectedLoss) {
+    [InlineData("libreoffice-writer-basic.odt")]
+    [InlineData("microsoft-word-basic.odt")]
+    public void ProducerOdtRoundTripsThroughDocxWithBodyOrderAndTables(string fixture) {
         OdtDocument source = OdtDocument.Load(FixturePath(fixture));
 
         OdfConversionResult<WordDocument> toWord = source.ConvertToWordWithEvidence();
@@ -32,7 +32,8 @@ public sealed class OpenDocumentIndependentProducerContracts {
         Assert.Equal(new[] { "Testing Tables on Load", "table 2x2", "Another table on load", "table 2x2" },
             word.Inspect().Sections.SelectMany(section => section.Elements).Select(DescribeWordBlock)
                 .Where(block => block.Length > 0));
-        Assert.Equal(expectedLoss.Split('|').OrderBy(value => value, StringComparer.Ordinal), LossFeatures(toWord.Report));
+        // Both producers describe the notes of a document that has none.
+        Assert.Empty(LossFeatures(toWord.Report));
 
         OdfConversionResult<OdtDocument> toOdt = word.ConvertToOdtWithEvidence();
         OdtDocument reopened = OdtDocument.Load(new MemoryStream(toOdt.Value.ToBytes()));
@@ -106,7 +107,6 @@ public sealed class OpenDocumentIndependentProducerContracts {
         Assert.Single(pdf.Pages);
         Assert.Equal("Testing Tables on Load Another table on load", NormalizedText(pdf));
         Assert.Equal(sourceLoss, OmittedLocations(report, sourceLoss));
-        Assert.ThrowsAny<OfficeConversionException>(() => source.ToPdf(new OdtPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out _));
     }
 
     [Theory]

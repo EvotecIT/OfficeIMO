@@ -154,6 +154,23 @@ public sealed class ReaderResourceLimitTests {
     }
 
     [Fact]
+    public void ArchivesInsideAnEmailCountTowardTheArchiveAroundIt() {
+        static byte[] Mail(byte[] archive) => Encoding.ASCII.GetBytes("MIME-Version: 1.0\r\nSubject: Test\r\nContent-Type: multipart/mixed; boundary=parts\r\n\r\n"
+            + "--parts\r\nContent-Type: application/zip\r\nContent-Disposition: attachment; filename=files.zip\r\nContent-Transfer-Encoding: base64\r\n\r\n"
+            + Convert.ToBase64String(archive) + "\r\n--parts--\r\n");
+        byte[] Nest(int levels) {
+            byte[] archive = Zip(("leaf.txt", Encoding.ASCII.GetBytes("innermost text")));
+            for (int i = 0; i < levels; i++) archive = Zip(("message.eml", Mail(archive)));
+            return archive;
+        }
+        var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddEmailHandler().AddArchiveHandler().Build();
+
+        Assert.Contains(reader.ReadDocument(Nest(2), "outer.zip").Chunks, chunk => chunk.Text.Contains("innermost text", StringComparison.Ordinal));
+        var exception = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(Nest(12), "outer.zip"));
+        Assert.Equal("Operation.MaxDepth", exception.LimitName);
+    }
+
+    [Fact]
     public void ZipRetainsRichChildAndRoundTripsTransport() {
         var reader = RichBuilder().AddArchiveHandler().Build();
         var result = reader.ReadDocument(Zip(("child.rich", new byte[] { 1 })), "bundle.zip", Limited(new ReaderResourceLimits { MaxAssets = 1 }));

@@ -113,6 +113,20 @@ public sealed class VisioGeometryResizeValidationTests {
         }
     }
 
+    [Theory]
+    [InlineData("(", ")")]
+    [InlineData("-", "")]
+    [InlineData("ABS(", ")")]
+    public void DeeplyNestedFormulasLeaveTheShapeUnreadableAndOrdinaryNestingIsEvaluated(string open, string close) {
+        string Formula(int depth) => "NURBS(1,1,1,1,0,0," + string.Concat(Enumerable.Repeat(open, depth)) + "0" + string.Concat(Enumerable.Repeat(close, depth)) + ",1)";
+        double[] plain = PaintedCoordinates(Load("NURBSTo", "X", cache: "1", controlFormula: Formula(0)).Pages[0]);
+
+        Assert.Equal(plain, PaintedCoordinates(Load("NURBSTo", "X", cache: "1", controlFormula: Formula(20)).Pages[0]));
+        var deep = Load("NURBSTo", "X", cache: "1", controlFormula: Formula(20_000)).Pages[0];
+
+        Assert.Throws<NotSupportedException>(() => deep.ResizeShape(deep.Shapes[0], OfficeLength.Inches(2), OfficeLength.Inches(2)));
+    }
+
     private static VisioDocument Load(string type, string cellName, bool missing = false, string? cache = null, string? controlFormula = null) {
         var document = VisioDocument.Create(); var page = document.AddPage("Source"); page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
         using var bytes = new MemoryStream();

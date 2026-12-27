@@ -3,17 +3,17 @@ using OfficeIMO.OpenDocument;
 namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOdtConverterExtensions {
-    private static int CountNonSolidTextDecorations(OdtDocument document, OdtWordExportOptions options) {
+    private static int CountNonSolidTextDecorations(OdtDocument document, OdtPageStyles pageStyles, OdtWordExportOptions options) {
         int count = EnumerateStoryParagraphs(document, document.TextBody).Sum(CountNonSolidTextDecorations);
-        count += EnumerateOdtHeaderFooters(document.PageLayout)
+        count += pageStyles.EnumerateHeadersAndFooters()
             .Where(part => part.IsDisplayed && options.IncludeHeadersAndFooters)
             .Sum(part => EnumerateStoryParagraphs(document, part.Element).Sum(CountNonSolidTextDecorations));
         return count;
     }
 
-    private static int CountUnsupportedWritingModes(OdtDocument document, OdtWordExportOptions options) {
+    private static int CountUnsupportedWritingModes(OdtDocument document, OdtPageStyles pageStyles, OdtWordExportOptions options) {
         int count = EnumerateStoryParagraphs(document, document.TextBody).Count(paragraph => IsUnsupportedWritingMode(paragraph.WritingMode));
-        count += EnumerateOdtHeaderFooters(document.PageLayout)
+        count += pageStyles.EnumerateHeadersAndFooters()
             .Where(part => part.IsDisplayed && options.IncludeHeadersAndFooters)
             .Sum(part => EnumerateStoryParagraphs(document, part.Element).Count(paragraph => IsUnsupportedWritingMode(paragraph.WritingMode)));
         return count;

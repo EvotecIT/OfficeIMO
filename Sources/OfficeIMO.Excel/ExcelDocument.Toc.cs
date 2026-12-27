@@ -174,6 +174,7 @@ namespace OfficeIMO.Excel {
                 string actualName = tab.Attribute("name") ?? sheetName;
                 ValidateOwnedChartDataSheetRemoval(actualName);
                 removed = true;
+                SourceLayout?.Rename(actualName, null);
                 DisqualifyDirectDataSetFastSaveState();
                 IReadOnlyList<uint> queryConnectionIds = GetWorksheetQueryConnectionIds(part);
                 string[] removedTableAliases = part.PartsOfKind(ExcelPartKind.Table)

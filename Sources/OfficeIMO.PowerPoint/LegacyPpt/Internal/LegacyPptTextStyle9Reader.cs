@@ -143,6 +143,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             IReadOnlyList<CharacterGroup> groups = CreateCharacterGroups(
                 textBody);
             int entryIndex = 0;
+            // Both lists are ordered by start, so they are walked side by side.
+            int paragraphIndex = 0;
             bool linkageFailed = false;
             foreach (CharacterGroup group in groups) {
                 while (entryIndex < entries.Count
@@ -154,12 +156,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                     break;
                 }
                 ParagraphProperties9 entry = entries[entryIndex++];
-                foreach (LegacyPptParagraphRun paragraph
-                         in textBody.ParagraphRuns) {
-                    if (paragraph.Start >= group.Start
-                        && paragraph.Start < group.End) {
-                        formattingByParagraph[paragraph.Start] = entry;
-                    }
+                while (paragraphIndex < textBody.ParagraphRuns.Count
+                       && textBody.ParagraphRuns[paragraphIndex].Start < group.End) {
+                    int start = textBody.ParagraphRuns[paragraphIndex++].Start;
+                    if (start >= group.Start) formattingByParagraph[start] = entry;
                 }
             }
 

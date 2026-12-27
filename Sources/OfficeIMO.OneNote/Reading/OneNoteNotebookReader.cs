@@ -281,7 +281,8 @@ internal static class OneNoteNotebookReader {
     }
 
     private static bool IsRecoverableSectionError(Exception exception) {
-        return exception is OfficeInvalidFileException or OfficeLimitExceededException or EndOfStreamException or InvalidDataException;
+        // A password-protected section reports NotSupportedException.
+        return exception is OfficeInvalidFileException or OfficeLimitExceededException or EndOfStreamException or InvalidDataException or NotSupportedException;
     }
 
     internal static string? ResolveChildPath(string parentDirectory, string childName) {
