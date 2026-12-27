@@ -5,8 +5,9 @@
 
 .DESCRIPTION
     data/agent_integrations.json is the public record of how agents use OfficeIMO. Its tools must be exactly the MCP
-    tools OfficeIMO.Tool registers, its skills exactly the plugin's skills, its version the plugin's version, and the
-    install configurations it publishes must launch the same server as the plugin's mcp.json. Planned listings point to
+    tools OfficeIMO.Tool registers, its skills exactly the plugin's skills, and the install
+    configurations it publishes must launch the same server as the plugin's mcp.json. The pages show the version that
+    Update-CliCatalog.ps1 reads from the built tool; it must be the plugin's version. Planned listings point to
     an existing area or group of the roadmap page, which comes from Docs/Roadmap.
 #>
 
@@ -24,8 +25,12 @@ $plugin = Get-Content -LiteralPath (Join-Path $pluginRoot 'plugin.json') -Raw | 
 $pluginServer = (Get-Content -LiteralPath (Join-Path $pluginRoot 'mcp.json') -Raw | ConvertFrom-Json).mcpServers.officeimo
 $problems = [System.Collections.Generic.List[string]]::new()
 
-if ($data.pluginVersion -ne $plugin.version) {
-    $problems.Add("pluginVersion is $($data.pluginVersion); the plugin is $($plugin.version).")
+$cliCatalogPath = Join-Path (Resolve-Path -LiteralPath $SiteRoot).Path 'data/cli/commands.json'
+if (Test-Path -LiteralPath $cliCatalogPath -PathType Leaf) {
+    $toolVersion = (Get-Content -LiteralPath $cliCatalogPath -Raw | ConvertFrom-Json).tool.version
+    if ($toolVersion -cne $plugin.version) {
+        $problems.Add("The tool in data/cli/commands.json is $toolVersion; the plugin is $($plugin.version). If the file is from an older build, run ./scripts/Update-CliCatalog.ps1 in the Website folder.")
+    }
 }
 
 # Tools: exactly the names the server registers with [McpServerTool(Name = "...")].
@@ -48,11 +53,10 @@ if (($skills -join ',') -ne ($listedSkills -join ',')) {
     $problems.Add("The page lists skills '$($listedSkills -join ', ')'; the plugin has '$($skills -join ', ')'.")
 }
 
-# The install links must start the plugin's server, at the page's version.
-$expectedArguments = @($pluginServer.args | ForEach-Object { $_ -replace '(?<=OfficeIMO\.Tool@).+$', $data.pluginVersion })
+# The install links must start the plugin's server, at the plugin's version.
 foreach ($property in 'mcpConfig', 'cursorConfig') {
-    $config = ($data.$property -replace '\{version\}', $data.pluginVersion) | ConvertFrom-Json
-    if ($config.command -ne $pluginServer.command -or (@($config.args) -join ' ') -ne ($expectedArguments -join ' ')) {
+    $config = ($data.$property -replace '\{version\}', $plugin.version) | ConvertFrom-Json
+    if ($config.command -ne $pluginServer.command -or (@($config.args) -join ' ') -ne (@($pluginServer.args) -join ' ')) {
         $problems.Add("$property doesn't launch the plugin's server: $($config.command) $(@($config.args) -join ' ').")
     }
     if (-not $config.env.OFFICEIMO_MCP_ALLOWED_ROOTS) { $problems.Add("$property sets no OFFICEIMO_MCP_ALLOWED_ROOTS, so the server would refuse to start.") }
@@ -79,4 +83,4 @@ if ($problems.Count -gt 0) {
     $problems | ForEach-Object { Write-Host "Agent integrations: $_" }
     throw "The agent integrations page has $($problems.Count) problem(s)."
 }
-Write-Host "Agent integrations: $($listed.Count) tools, $($skills.Count) skills and $(@($data.clients).Count) clients verified at $($data.pluginVersion)."
+Write-Host "Agent integrations: $($listed.Count) tools, $($skills.Count) skills and $(@($data.clients).Count) clients verified at $($plugin.version)."

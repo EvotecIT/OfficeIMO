@@ -37,7 +37,7 @@ over their owning OfficeIMO engines.
 
 ## Supported formats
 
-This table describes the NuGet 3.6.2 packages. `AddAllOfficeIMOHandlers()` registers the local preset in one isolated builder. The All column shows which handlers the default preset includes. Use a selective builder to register individual handlers such as `AddWordHandler()`, `AddPdfHandler()` or `AddEmailHandlers()`.
+`AddAllOfficeIMOHandlers()` registers the local preset in one isolated builder. The All column shows which handlers the default preset includes. Use a selective builder to register individual handlers such as `AddWordHandler()`, `AddPdfHandler()` or `AddEmailHandlers()`.
 
 ```csharp
 using OfficeIMO.Reader;
@@ -130,7 +130,7 @@ Console.WriteLine($"{document.Assets.Count} assets");
 string json = OfficeDocumentReadResultJson.ToJson(document, indented: true);
 ```
 
-NuGet 3.6.2 writes document result schema version 15 and reads versions 5 through 15. Use `OfficeDocumentReadResultSchema.CurrentVersion` to discover the version your installed library writes. `OfficeDocumentReadResultSchema.GetJsonSchema(document.SchemaVersion)` loads the matching schema for the result. The [repository Reader guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.reader.md) describes the source checkout's contract.
+The document result schema has its own version, which grows when a release adds fields. A library reads the schema versions of earlier releases too. `OfficeDocumentReadResultSchema.CurrentVersion` is the version your installed library writes. `OfficeDocumentReadResultSchema.GetJsonSchema(document.SchemaVersion)` loads the matching schema for the result. The [repository Reader guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.reader.md) describes the source checkout's contract.
 
 Source locations depend on the input and what its adapter could recover. They can identify a page, slide, worksheet range, heading or ZIP member. Check diagnostics and truncation flags before using extracted content as complete source evidence.
 

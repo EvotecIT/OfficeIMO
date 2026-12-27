@@ -1,25 +1,31 @@
-# The committed PSWriteOffice reference (help, command metadata, catalog and guide pages) is a release snapshot.
-# The website build refreshes it before anything reads it; a plain checkout keeps the one from the last release.
-# These functions tell the two apart and read the same facts from the module sources, so checks work in both.
+# Sync-PSWriteOfficeApiDocs.ps1 builds the PSWriteOffice reference (help, command metadata, catalog and guide pages),
+# and Git ignores it. The website build creates it before anything reads it; a plain checkout has none, or one from
+# an earlier local build. These functions tell the cases apart and read the same facts from the module sources.
 
 function Get-PSWriteOfficeSnapshotState {
-    <# Compares the committed reference with the module it is built from: PSWRITEOFFICE_ROOT when a build sets it, else this checkout. #>
+    <# Compares the built reference, if there is one, with the module it is built from: PSWRITEOFFICE_ROOT when a build sets it, else this checkout. #>
     param([Parameter(Mandatory)][string] $SiteRoot)
 
     $SiteRoot = (Resolve-Path -LiteralPath $SiteRoot).Path
     $moduleRoot = if ([string]::IsNullOrWhiteSpace($env:PSWRITEOFFICE_ROOT)) { Join-Path (Split-Path -Parent $SiteRoot) 'PowerShell/PSWriteOffice' }
         else { (Resolve-Path -LiteralPath $env:PSWRITEOFFICE_ROOT).Path }
     $checkout = Import-PowerShellDataFile -LiteralPath (Join-Path $moduleRoot 'PSWriteOffice.psd1')
-    $snapshot = Import-PowerShellDataFile -LiteralPath (Join-Path $SiteRoot 'data/apidocs/powershell/PSWriteOffice.psd1')
+    $reference = Join-Path $SiteRoot 'data/apidocs/powershell'
+    $isBuilt = @('PSWriteOffice.psd1', 'PSWriteOffice-Help.xml', 'command-metadata.json', 'bundle-manifest.json' |
+        Where-Object { -not (Test-Path -LiteralPath (Join-Path $reference $_) -PathType Leaf) }).Count -eq 0
+    $snapshot = if ($isBuilt) { Import-PowerShellDataFile -LiteralPath (Join-Path $reference 'PSWriteOffice.psd1') }
     $getCommands = { param($manifest) @(@($manifest.CmdletsToExport) + @($manifest.FunctionsToExport) | Where-Object { $_ -and $_ -ne '*' } | Sort-Object -Unique) }
     $current = @(& $getCommands $checkout)
-    $documented = @(& $getCommands $snapshot)
+    $documented = @(if ($isBuilt) { & $getCommands $snapshot })
     $newer = @($current | Where-Object { $documented -cnotcontains $_ })
     $gone = @($documented | Where-Object { $current -cnotcontains $_ })
-    $isCurrent = $newer.Count -eq 0 -and $gone.Count -eq 0 -and $checkout.ModuleVersion -ceq $snapshot.ModuleVersion
-    $message = if (-not $isCurrent) {
-        "The committed PowerShell reference describes PSWriteOffice $($snapshot.ModuleVersion); this checkout has $($checkout.ModuleVersion). " +
-        'That is expected between releases, so this check reads commands and help from the module sources instead. ' +
+    $isCurrent = $isBuilt -and $newer.Count -eq 0 -and $gone.Count -eq 0 -and $checkout.ModuleVersion -ceq $snapshot.ModuleVersion
+    $message = if (-not $isBuilt) {
+        'This checkout has no built PowerShell reference, so commands and help come from the module sources. ' +
+        'Run Website/scripts/Sync-PSWriteOfficeApiDocs.ps1 to build it.'
+    } elseif (-not $isCurrent) {
+        "The built PowerShell reference describes PSWriteOffice $($snapshot.ModuleVersion); this checkout has $($checkout.ModuleVersion), " +
+        'so commands and help come from the module sources. Run Website/scripts/Sync-PSWriteOfficeApiDocs.ps1 to rebuild it. ' +
         "New since the reference: $(if ($newer) { $newer -join ', ' } else { 'none' }). " +
         "No longer exported: $(if ($gone) { $gone -join ', ' } else { 'none' })."
     }
@@ -81,8 +87,32 @@ function Get-PSWriteOfficeCheckoutHelp {
     $help
 }
 
+function Write-PSWriteOfficeDocumentation {
+    <# Writes the catalog, guides, navigation and evidence from the module sources. This needs no module build. #>
+    param(
+        [Parameter(Mandatory)] $Snapshot,
+        [Parameter(Mandatory)][string] $Destination
+    )
+
+    $docs = Join-Path $Destination 'content/docs'
+    $api = Join-Path $Destination 'data/apidocs/powershell'
+    New-Item -ItemType Directory -Path $docs, $api -Force | Out-Null
+    $source = Join-Path $Snapshot.ModuleRoot 'Website/content/project-docs/docs'
+    Sync-DocumentationPages -Source $source -Destination (Join-Path $docs 'pswriteoffice')
+    Sync-DocumentationToc -Source $source -TocPath (Join-Path $docs 'toc.json')
+    $commit = & git -C $Snapshot.ModuleRoot rev-parse HEAD
+    if ($LASTEXITCODE -ne 0) { throw 'The PSWriteOffice sources must be in a Git checkout.' }
+    $generated = New-DocumentationCatalogSnapshot -RepositoryRoot $Snapshot.ModuleRoot -SourceCommit $commit -SourceRef $commit `
+        -ExpectedVersion ([version] $Snapshot.Module.ModuleVersion) -ExpectedCommandCount $Snapshot.Commands.Count
+    $catalogPath = Join-Path $Destination 'data/pswriteoffice_command_catalog.json'
+    [IO.File]::WriteAllText($catalogPath, $generated.Content, [Text.UTF8Encoding]::new($false))
+    $null = Update-PSWriteOfficeCommandCounts -SiteRootPath $Destination
+    Save-DocumentationCatalogEvidence -CatalogPath $catalogPath -EvidencePath (Join-Path $api 'documentation-manifest.json') `
+        -SiteRootPath $Destination -Evidence $generated.Evidence
+}
+
 function New-PSWriteOfficeCheckoutSite {
-    <# Writes the catalog, guides, navigation and evidence that the website sync would produce from this checkout. #>
+    <# Creates a temporary site with the documentation this checkout produces, for checks that must not change files. #>
     param(
         [Parameter(Mandatory)][string] $SiteRoot,
         [Parameter(Mandatory)] $Snapshot,
@@ -94,16 +124,6 @@ function New-PSWriteOfficeCheckoutSite {
     New-Item -ItemType Directory -Path $docs, $api -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $Snapshot.ModuleRoot 'PSWriteOffice.psd1') -Destination $api
     Copy-Item -LiteralPath (Join-Path $SiteRoot 'content/docs/toc.json') -Destination $docs
-    $source = Join-Path $Snapshot.ModuleRoot 'Website/content/project-docs/docs'
-    Sync-DocumentationPages -Source $source -Destination (Join-Path $docs 'pswriteoffice')
-    Sync-DocumentationToc -Source $source -TocPath (Join-Path $docs 'toc.json')
-    $commit = & git -C $Snapshot.ModuleRoot rev-parse HEAD
-    if ($LASTEXITCODE -ne 0) { throw 'The PSWriteOffice sources must be in a Git checkout.' }
-    $generated = New-DocumentationCatalogSnapshot -RepositoryRoot $Snapshot.ModuleRoot -SourceCommit $commit -SourceRef $commit `
-        -ExpectedVersion ([version] $Snapshot.Module.ModuleVersion) -ExpectedCommandCount $Snapshot.Commands.Count
-    $catalogPath = Join-Path $Destination 'data/pswriteoffice_command_catalog.json'
-    [IO.File]::WriteAllText($catalogPath, $generated.Content, [Text.UTF8Encoding]::new($false))
-    Save-DocumentationCatalogEvidence -CatalogPath $catalogPath -EvidencePath (Join-Path $api 'documentation-manifest.json') `
-        -SiteRootPath $Destination -Evidence $generated.Evidence
+    Write-PSWriteOfficeDocumentation -Snapshot $Snapshot -Destination $Destination
     $Destination
 }

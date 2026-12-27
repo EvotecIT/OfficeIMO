@@ -368,11 +368,12 @@ Write-JsonFile -Path $staticPath -Value $catalog
 Copy-Item -LiteralPath (Join-Path $repositoryRootPath 'Docs/Compatibility/generated/conversion-routes.json') -Destination (Join-Path $siteRootPath 'data/office_conversion_routes.json') -Force
 
 $documentationCatalog = Read-JsonFile (Join-Path $siteRootPath 'data\documentation_catalog.json')
-$powerShellCatalog = Read-JsonFile (Join-Path $siteRootPath 'data\pswriteoffice_command_catalog.json')
+. (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Checkout.ps1')
+$powerShellCommands = (Get-PSWriteOfficeSnapshotState -SiteRoot $siteRootPath).Commands
 $stats = [ordered]@{
     items = @(
         [ordered]@{ value = [string] @($documentationCatalog.components).Count; label = 'Production components' },
-        [ordered]@{ value = [string] $powerShellCatalog.module.commandCount; label = 'PowerShell commands' },
+        [ordered]@{ value = [string] $powerShellCommands.Count; label = 'PowerShell commands' },
         [ordered]@{ value = [string] $capabilityCount; label = 'Tracked format behaviors' },
         [ordered]@{ value = [string] $formatCount; label = 'Word, Excel, and PowerPoint variants' }
     )
