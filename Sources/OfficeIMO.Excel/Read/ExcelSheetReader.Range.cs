@@ -195,7 +195,8 @@ namespace OfficeIMO.Excel {
                 if (coordinates != null) {
                     Interlocked.CompareExchange(ref _implicitXmlRowIndexes, coordinates.Indexes, null);
                 }
-                return bounds.TryGetReference(out reference);
+                // A row or column past the worksheet's edge has no A1 range. The caller then leaves such cells out one by one.
+                return bounds.TryGetReference(out reference) && ExcelA1.TryParseRange(reference, out _, out _, out _, out _);
             } catch (XmlException) {
                 return false;
             } catch (IOException) {
