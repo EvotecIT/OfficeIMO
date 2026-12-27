@@ -52,7 +52,7 @@ internal static class VisioLineRendering {
         arrows = new List<VisioArrowOutline>();
         if (!VisioShapeGeometry.TryGetRenderClosedPaths(shape, budget, out paths)) return false;
         Round(paths, shape.ThemeCells);
-        if (shape.LinePattern != 0 && shape.LineWeight > 0D && shape.LineColor.A > 0)
+        if (shape.LinePattern != 0 && shape.HasLineWeight && shape.LineColor.A > 0)
             arrows = AddArrows(paths, Value("BeginArrow", shape.ThemeLook?.BeginArrow, 0), Value("EndArrow", shape.ThemeLook?.EndArrow, 0),
                 Value("BeginArrowSize", shape.ThemeLook?.BeginArrowSize, 2), Value("EndArrowSize", shape.ThemeLook?.EndArrowSize, 2),
                 shape.LineWeight, drawingToPhysical);

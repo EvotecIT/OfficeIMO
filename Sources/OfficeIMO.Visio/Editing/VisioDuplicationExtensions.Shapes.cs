@@ -30,7 +30,7 @@ namespace OfficeIMO.Visio {
                 LinePattern = source.LinePattern,
                 FillPattern = source.FillPattern,
                 // After the values: their setters mark the cells local.
-                HasExplicitLineWeight = source.HasExplicitLineWeight,
+                HasExplicitLineWeight = source.HasExplicitLineWeight, IsHairline = source.IsHairline,
                 HasExplicitLinePattern = source.HasExplicitLinePattern,
                 HasExplicitLineColor = source.HasExplicitLineColor,
                 HasExplicitFillPattern = source.HasExplicitFillPattern,

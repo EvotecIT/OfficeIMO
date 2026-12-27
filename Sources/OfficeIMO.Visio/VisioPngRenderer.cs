@@ -186,7 +186,7 @@ namespace OfficeIMO.Visio {
         }
 
         private static bool HasVisibleLine(VisioShape shape) =>
-            shape.LinePattern != 0 && shape.LineWeight > 0D && shape.LineColor.A > 0;
+            shape.LinePattern != 0 && shape.HasLineWeight && shape.LineColor.A > 0;
 
         private static void DrawDatabaseShape(RasterCanvas canvas, VisioPage page, VisioShape shape, VisioNativeShapeTransform transform) {
             double capHeight = Math.Min(shape.HeightInches * 0.18D, shape.WidthInches * 0.16D);

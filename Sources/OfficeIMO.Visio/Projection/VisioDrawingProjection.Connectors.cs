@@ -10,7 +10,7 @@ internal sealed partial class VisioDrawingProjection {
         List<OfficePoint> points = cached.Select(point => {
             (double x, double y) = projection.PagePoint(point.X, point.Y); return new OfficePoint(x, y);
         }).ToList();
-        double weight = connector.LineWeight * projection.PhysicalDensity;
+        double weight = Math.Max(connector.LineWeight * projection.PhysicalDensity, VisioLineRendering.HairlineWidth);
         ProjectConnectorOutlines(drawing, connector, projection, weight, location);
         if (!string.IsNullOrEmpty(connector.Label)) {
             VisioRenderConnectorLabelPlacement label = VisioRenderLabelLayout.ResolveUnadjusted(connector, cached, projection);

@@ -223,6 +223,23 @@ public sealed class VisioPageAppearanceTests {
     }
 
     [Fact]
+    public void WidthOfZeroIsAHairlineInAFileAndNoLineInTheApi() {
+        string line = "<Cell N='LineWeight' V='0'/><Cell N='LinePattern' V='1'/><Cell N='LineColor' V='#112233'/>";
+        VisioDocument document = Open($"<Shape ID='1' Type='Shape' Master='7'>{Frame}</Shape><Shape ID='2' Type='Shape'>{Frame}{line}{Outline}</Shape>", $"<Shape ID='5' Type='Shape'>{Frame}{line}{Outline}</Shape>");
+        Assert.Equal(new[] { true, true }, Lines());
+
+        document.Pages[0].Shapes[0].StrokeWidth = OfficeLength.Inches(0);
+        Assert.Equal(new[] { false, true }, Lines());
+        // Visio would draw a hairline for the width alone, so the saved shape has no line at all.
+        document = VisioDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.Equal(new[] { false, true }, Lines());
+        Assert.Equal(OfficeLength.Inches(0), document.Pages[0].Shapes[1].StrokeWidth);
+
+        bool[] Lines() => new[] { "1", "2" }.Select(id => Render(document).Descendants(Svg + "g").Single(group => (string?)group.Attribute("data-visio-shape-id") == id)
+            .Descendants(Svg + "path").Any(path => ((string?)path.Attribute("stroke"))?.ToUpperInvariant() == "#112233")).ToArray();
+    }
+
+    [Fact]
     public void DatabaseShapeHasItsGradientInImages() {
         VisioDocument document = VisioDocument.Create();
         var shape = new VisioShape("1") { NameU = "Database", PinXInches = 2D, PinYInches = 2D, WidthInches = 2D, HeightInches = 1D, LocPinXInches = 1D, LocPinYInches = 0.5D, FillPattern = 28, FillColor = OfficeColor.FromRgb(255, 0, 0), LinePattern = 0 };
