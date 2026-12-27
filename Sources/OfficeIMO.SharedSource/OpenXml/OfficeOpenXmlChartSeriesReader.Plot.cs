@@ -4,6 +4,13 @@ using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartSeriesReader {
+        /// <summary>The length of the axis that several chart groups share: that of the longest list of visible values in any of them.
+        /// A single group finds its own length, for which this is 0.</summary>
+        internal static int ReadPlotLength(IReadOnlyList<OfficeXmlNode> layers, int maximumPoints, SourceVisibility? visibility) =>
+            layers.Count < 2 ? 0 : layers.SelectMany(layer => layer.Children(NsC, "ser").ToList()).Select(item => item.Child(NsC, "val"))
+                .Select(values => SourceVisibility.Select(visibility, values, OfficeOpenXmlChartCacheReader.ReadCachedNumbers(values, maximumPoints)).Count)
+                .DefaultIfEmpty(0).Max();
+
         internal static Result? ReadPlot(IOfficeChartPart part, OfficeXmlNode chart, OfficeXmlNode scheme, int maximumPoints,
             out OfficeChartType kind, out double bubbleScale, out OfficeChartBubbleSizeMode bubbleMode) {
             kind = default; bubbleScale = 100; bubbleMode = OfficeChartBubbleSizeMode.Area;
@@ -32,10 +39,7 @@ namespace OfficeIMO.OpenXml.Internal {
             var stackedLayers = new HashSet<(OfficeChartType Kind, OfficeChartAxisGroup AxisGroup)>();
             IReadOnlyList<string>? categories = null;
             bool generatedCategories = false;
-            // All groups share the axis, which is as long as the longest list of values in any of them.
-            int plotLength = layers.Count < 2 ? 0 : layers.SelectMany(layer => layer.Children(NsC, "ser").ToList()).Select(item => item.Child(NsC, "val"))
-                .Select(values => SourceVisibility.Select(visibility, values, OfficeOpenXmlChartCacheReader.ReadCachedNumbers(values, maximumPoints)).Count)
-                .DefaultIfEmpty(0).Max();
+            int plotLength = ReadPlotLength(layers, maximumPoints, visibility);
             for (int index = 0; index < layers.Count; index++) {
                 var layer = layers[index];
                 if (layer.NamespaceId != NsC || layer.LocalName is not ("barChart" or "lineChart" or "areaChart" or "radarChart" or

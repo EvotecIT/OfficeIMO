@@ -924,7 +924,8 @@ namespace OfficeIMO.Excel {
             (node.Is(A, "headEnd") || node.Is(A, "tailEnd")) && node.Attribute("type") is (null or "none") ||
             (node.Is(A, "effectLst") || node.Is(A, "sp3d")) && node.FirstChild.IsNone && !node.HasAttributes;
 
-        private static bool IsLineJoin(OfficeXmlNode node) => node.Is(A, "round") || node.Is(A, "bevel") || node.Is(A, "miter");
+        // The limit stored with a miter join is not drawn, so it still counts as a difference.
+        private static bool IsLineJoin(OfficeXmlNode node) => node.Is(A, "round") || node.Is(A, "bevel") || node.Is(A, "miter") && !node.HasAttributes;
 
         private static bool HasUnsupportedImageExportGridlineStyle(OfficeXmlNode chartSpace, ExcelPartRef workbookPart) {
             foreach (OfficeXmlNode gridlines in chartSpace.Descendants(C, "majorGridlines")) {
