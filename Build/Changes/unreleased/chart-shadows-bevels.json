@@ -1,0 +1,13 @@
+{
+  "kind": "changed",
+  "pr": 4989,
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Charts from Word, Excel and PowerPoint files keep the outer shadows and round bevels of their series, points and markers in images and PDF, including those that a classic chart style takes from the theme. They were left out before, and stored ones were reported."
+}

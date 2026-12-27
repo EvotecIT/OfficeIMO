@@ -60,9 +60,11 @@ internal sealed class PdfImageTextExclusion {
 /// Source top-left placement in points. MarginX retains the authored left margin for physical-page
 /// margin resolution; ParagraphY defers Y to the admitted paragraph origin before its own clearance.
 /// That origin lies above the paragraph's space before, or at its first line with FirstLineY.
+/// With FollowsLine, X is measured from where the paragraph's first line starts beside earlier drawings and tables.
 /// </summary>
 internal readonly record struct PdfAnchoredImagePosition(
-    double X, double Y, bool MarginX, double AuthoredLeftMargin, bool ParagraphY, bool FirstLineY = false);
+    double X, double Y, bool MarginX, double AuthoredLeftMargin, bool ParagraphY, bool FirstLineY = false, bool FollowsLine = false,
+    PdfVerticalMarginAnchor? VerticalMargins = null);
 
 /// <summary>
 /// Carries one picture's local canvas paint and optional exclusion through shared layout.
@@ -102,4 +104,6 @@ internal sealed class PdfCanvasAnchoredImageItem : PdfCanvasItem {
     internal PdfImageTextExclusion? Exclusion { get; }
     /// <summary>The content that sizes a box which resizes to fit its text. Text then keeps clear of the fitted height.</summary>
     internal PdfCanvasFlowItem? FittedContent { get; set; }
+    /// <summary>The fitted box from the drawing's stored corner, which the layout measures before it places the drawing in a table cell.</summary>
+    internal (double Left, double Down, double Width, double Height)? FittedBox { get; set; }
 }

@@ -59,9 +59,13 @@ namespace OfficeIMO.Excel {
         private static (ExcelWorksheetGrid Grid, byte[] WorksheetShell, int EmptyCellStyles, string? FirstEmptyCellStyle) LoadWithCharacterLimit(
             Stream source, long maximumCharacters, OfficeOpenXmlFileFormatVersion? compatibilityTarget, int rowCellSlack) {
             long maximumBytes = maximumCharacters > (long.MaxValue - 4) / 4 ? long.MaxValue : maximumCharacters * 4 + 4;
-            byte[] bytes = OfficeStreamReader.ReadAllBytes(source, maximumBytes);
-            using var data = new MemoryStream(bytes, writable: false);
-            if (bytes.Length != 0) {
+            // Reading stops past the most bytes the limit can cover, so the XML reader reports every part over the limit alike.
+            using var data = new MemoryStream();
+            var chunk = new byte[81920];
+            int read;
+            while (data.Length <= maximumBytes && (read = source.Read(chunk, 0, chunk.Length)) > 0) data.Write(chunk, 0, read);
+            data.Position = 0;
+            if (data.Length != 0) {
                 using XmlReader reader = XmlReader.Create(data, new XmlReaderSettings {
                     DtdProcessing = DtdProcessing.Prohibit,
                     MaxCharactersInDocument = maximumCharacters

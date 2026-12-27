@@ -21,7 +21,7 @@ internal static partial class PdfWriter {
         /// <summary>Whether a cell of a row with ordered content is laid out as blocks itself, rather than painted whole.</summary>
         private static bool IsOrderedCell(TableCellLayout cell) =>
             cell.RowSpan <= 1 && (cell.Blocks.Count > 0 || cell.TextRotation == 0 && cell.Viewport == null &&
-                !(TakesNoTextLine(cell) && cell.Paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null || paragraph.BottomRule != null)));
+                !(TakesNoTextLine(cell) && cell.Paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null || paragraph.Frame != null)));
 
         // Pictures and form fields without text beside them need no line of their own, nor does the hidden mark of an empty cell.
         // The drawings and borders of its paragraphs still show, which takes the ordinary cell painter.
@@ -110,7 +110,7 @@ internal static partial class PdfWriter {
             double wrapWidth = ResolveImportedTableCellWrapWidth(cell, width, GetTableRowFont(currentOpts, rows.Bold[row]), rows.Sizes[row], currentOpts,
                 rows.RunFontSizeScales[row], style.MinimumShrinkFontSize?.ToPoints() ?? 6D, style.AutoFitWidthUsesContentMinimum);
             units = MeasureOrderedCellBlocks(GetContainedCellBlocks(cell, style, rows, row), width,
-                GetTableCellPaddingLeft(style, row, cell.Column), GetTableCellPaddingRight(style, row, cell.Column), wrapWidth > width ? wrapWidth : null);
+                GetTableCellPaddingLeft(style, row, cell.Column), GetTableCellPaddingRight(style, row, cell.Column), GetTableCellAnchorArea(cell, width), wrapWidth > width ? wrapWidth : null);
             double objects = MeasureTableCellObjectStackHeight(cell, width);
             if (objects > 0D)
                 units.Add(new FootnoteUnit {

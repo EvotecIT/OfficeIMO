@@ -102,7 +102,7 @@ internal static partial class PdfWriter {
                     while (next < end && ReferenceEquals(units[next].Block, unit.Block) &&
                         ReferenceEquals(units[next].Panels, unit.Panels) && units[next].Line != null &&
                         units[next].ParagraphLine == unit.ParagraphLine + next - index) next++;
-                    PaintFootnoteParagraphFragment(units, index, next - index, end, ref top, originX, structureParent, structureType);
+                    PaintFootnoteParagraphFragment(units, index, next - index, ref top, originX, structureParent, structureType);
                 } else if (unit.FloatingTable != null) {
                     if (StartsHere(unit)) PaintFloatingCellTable(unit, start == 0 ? top + unit.Rise : Math.Min(fragmentTop, top + unit.Rise), originX, structureParent);
                 } else if (unit.Table != null && tables != null && tables.TryGetValue(index, out var table)) {

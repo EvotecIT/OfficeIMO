@@ -97,9 +97,10 @@ internal static partial class ExcelReaderAdapter {
 
     private static IReadOnlyList<string>? BuildSheetWarnings(ExcelSheet sheet) {
         var warnings = new List<string>();
+        // The formats load the sheet's cells, so the controls are then counted in the markup around them.
+        int formats = sheet.CountConditionalFormatsWithWords();
         int controls = sheet.CountFormControls();
         if (controls > 0) warnings.Add(controls.ToString(CultureInfo.InvariantCulture) + " form or ActiveX control(s) on worksheet '" + sheet.Name + "' were not read, including their captions.");
-        int formats = sheet.CountConditionalFormatsWithWords();
         if (formats > 0) warnings.Add("Words added by " + formats.ToString(CultureInfo.InvariantCulture) + " conditional number format(s) on worksheet '" + sheet.Name + "' were not read.");
         return warnings.Count == 0 ? null : warnings;
     }

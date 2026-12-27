@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word", "OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export keeps drawings in table cells where Word puts them, also in nested tables, and no longer leaves out drawings of older documents that are not laid out in their cell. Cells make room for text boxes that resize to their text."
+}

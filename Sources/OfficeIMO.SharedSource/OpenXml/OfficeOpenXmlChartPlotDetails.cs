@@ -23,8 +23,9 @@ internal static class OfficeOpenXmlChartPlotDetails {
         var details = new OfficeSeriesLineDetails(IsSmoothed(series), markers.Child(NsA, "noFill").Exists,
             markers.Child(NsA, "ln").Child(NsA, "noFill").Exists,
             group.ChildVal(NsC, "radarStyle") != "filled" && series.Child(NsC, "spPr").Child(NsA, "ln").IsNone
-                ? OfficeOpenXmlChartAutomaticColors.ResolveLineWidth(ReadChartStyle(group)) : null) { ValueFormats = valueFormats, XFormats = xFormats, LineGroup = ReadLineGroup(group) };
-        return details.Smooth || details.UnfilledMarkers || details.HideMarkerOutlines || details.AutomaticWidth.HasValue || formatted || details.LineGroup != null
+                ? OfficeOpenXmlChartAutomaticColors.ResolveLineWidth(ReadChartStyle(group)) : null) { ValueFormats = valueFormats, XFormats = xFormats, LineGroup = ReadLineGroup(group),
+                    MarkerEffects = OfficeOpenXmlChartPointStyles.ReadEffects(series, markers, scheme, marker: true) };
+        return details.Smooth || details.UnfilledMarkers || details.HideMarkerOutlines || details.AutomaticWidth.HasValue || formatted || details.LineGroup != null || details.MarkerEffects != null
             ? details : null;
 
         // General cells need no entry.

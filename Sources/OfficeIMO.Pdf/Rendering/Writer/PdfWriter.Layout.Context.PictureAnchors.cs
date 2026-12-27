@@ -5,7 +5,11 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private readonly record struct PictureAnchorKey(object Source, string Story, int StoryPage, int Occurrence);
     private sealed record PictureAnchorPlacement(PictureAnchorKey Key, int Page, double StoryOrigin,
-        bool ParagraphY, double X, double Top, double Width, double Height, PdfImageTextExclusion? Exclusion);
+        bool ParagraphY, double X, double Top, double Width, double Height, PdfImageTextExclusion? Exclusion) {
+        /// <summary>The part of the position that comes from margins which the header and footer moved.</summary>
+        internal double MarginShift { get; init; }
+    }
+
     private sealed class PictureAnchorState {
         internal readonly Dictionary<PictureAnchorKey, PictureAnchorPlacement> Working;
         internal readonly Dictionary<PictureAnchorKey, PictureAnchorPlacement> Observed = new();
@@ -70,9 +74,12 @@ internal static partial class PdfWriter {
             PdfAnchoredImagePosition position = item.Position;
             (double left, double down, double width, double height) = GetAnchoredItemBox(item);
             double x = left + position.X + (position.MarginX ? (paragraphCanvasLeft ?? PageAnchorOptions.MarginLeft.ToPoints()) - position.AuthoredLeftMargin : 0D);
-            double top = position.ParagraphY ? lineTop + (position.FirstLineY ? 0D : spaceAbove) - position.Y : currentOpts.PageHeight.ToPoints() - position.Y;
+            double marginShift = GetVerticalMarginShift(position.VerticalMargins);
+            double top = position.ParagraphY ? lineTop + (position.FirstLineY ? 0D : spaceAbove) - position.Y : currentOpts.PageHeight.ToPoints() - position.Y - marginShift;
             top -= down;
             PictureAnchorKey key = GetPictureAnchorKey(item);
+            if (position.FollowsLine && paragraphCanvasLeft == null)
+                x += floatedLineShifts.TryGetValue(key, out var line) && line.Page == PicturePage ? line.Shift : GetFloatedLineShift(lineTop);
             // The content that this picture pushed down takes its anchor along, but not the picture.
             if (position.ParagraphY && pictureAnchors.Displacements.TryGetValue(key, out var displacement) && displacement.Page == PicturePage)
                 top += displacement.Distance;
@@ -84,7 +91,38 @@ internal static partial class PdfWriter {
                 x = Math.Max(0D, Math.Min(x, currentOpts.PageWidth.ToPoints() - width));
             }
             return new PictureAnchorPlacement(key, PicturePage,
-                pictureStoryOrigin ?? yStart, position.ParagraphY, x, top, width, height, item.Exclusion);
+                pictureStoryOrigin ?? yStart, position.ParagraphY, x, top, width, height, item.Exclusion) { MarginShift = marginShift };
+        }
+
+        /// <summary>
+        /// How far down the page the margins that the header and footer leave move a drawing. A header or footer is measured
+        /// before those are known, and a drawing in a table cell is placed in its cell.
+        /// </summary>
+        private double GetVerticalMarginShift(PdfVerticalMarginAnchor? anchor) {
+            if (anchor == null || paragraphCanvasLeft != null || isRunningContent && !rendersRunningContent) return 0D;
+            PdfCreateOptions page = PageAnchorOptions;
+            return anchor.TopShare * (page.MarginTop.ToPoints() - anchor.AuthoredTop) + anchor.BottomShare * (page.MarginBottom.ToPoints() - anchor.AuthoredBottom);
+        }
+
+        // The header or footer is painted on its page, whose margins are known by then.
+        private bool rendersRunningContent;
+
+        private readonly Dictionary<PictureAnchorKey, (int Page, double Shift)> floatedLineShifts = new();
+
+        /// <summary>
+        /// How far the drawings and tables already placed on the page move the start of a line at this height. Up to Word 2010
+        /// layout, a drawing anchored in the line takes the start of the line for the edge of the column.
+        /// </summary>
+        private double GetFloatedLineShift(double top) {
+            if (isRunningContent || !currentOpts.UsesWord2010PictureLayout) return 0D;
+            TextExclusionBounds[] placed = floatingTables.Where(table => ReferenceEquals(table.Page, currentPage))
+                .Select(table => new TextExclusionBounds(table.Left, table.Right, table.Top, table.Bottom, PdfImageTextWrapKind.Square))
+                .Concat(pictureAnchors.Observed.Values.Where(picture => picture.Page == PicturePage && IsOwnStory(picture)).Select(GetPictureTextExclusion)).ToArray();
+            if (placed.Length == 0) return 0D;
+            double left = PageAnchorOptions.MarginLeft.ToPoints();
+            double width = PageAnchorOptions.PageWidth.ToPoints() - left - PageAnchorOptions.MarginRight.ToPoints();
+            RichTextRowFrame row = ResolveTextRowFrame(left, width, top, currentOpts.DefaultFontSize.ToPoints(), Math.Min(MinimumTextGapWidth, width), placed);
+            return row.Intervals[0].X - left;
         }
 
         private readonly Dictionary<PdfCanvasFlowItem, (double Left, double Down, double Width, double Height)> fittedContentBoxes = new();
@@ -113,6 +151,12 @@ internal static partial class PdfWriter {
 
         private void RegisterParagraphPictures(PdfCanvasBlock? canvas, double lineTop, double spaceBefore) {
             if (canvas == null) return;
+            // The drawings of one paragraph that text wraps around do not move each other.
+            PdfCanvasAnchoredImageItem[] following = canvas.Items.OfType<PdfCanvasAnchoredImageItem>().Where(item => item.Position.FollowsLine).ToArray();
+            if (following.Length > 0) {
+                double shift = GetFloatedLineShift(lineTop);
+                foreach (PdfCanvasAnchoredImageItem item in following) floatedLineShifts[GetPictureAnchorKey(item)] = (PicturePage, shift);
+            }
             foreach (PdfCanvasAnchoredImageItem item in canvas.Items.OfType<PdfCanvasAnchoredImageItem>()) {
                 PictureAnchorPlacement placement = ResolvePictureAnchor(item, lineTop, GetParagraphCanvasSpaceAbove(canvas, lineTop, spaceBefore));
                 if (placement.Exclusion != null) pictureAnchors.Working[placement.Key] = placement;
@@ -124,8 +168,9 @@ internal static partial class PdfWriter {
             foreach (PictureAnchorPlacement placement in pictureAnchors.Working.Values) {
                 if (placement.Page != PicturePage || placement.Exclusion == null || ignoredPictures?.Contains(placement.Key) == true) continue;
                 if (!IsOwnStory(placement) && !ReachesBodyFromRunningStory(placement)) continue;
-                double translation = isRunningContent && placement.ParagraphY
-                    ? (pictureStoryOrigin ?? yStart) - placement.StoryOrigin : 0D;
+                // The story keeps the lines it was measured with.
+                double translation = !isRunningContent ? 0D : placement.ParagraphY
+                    ? (pictureStoryOrigin ?? yStart) - placement.StoryOrigin : placement.MarginShift;
                 yield return translation == 0D ? placement : placement with { Top = placement.Top + translation };
             }
         }
@@ -223,19 +268,19 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>
-        /// A row that no word sizes needs an inch beside the picture, measured across the column: the paragraph's
+        /// A row that no word sizes needs the same room beside the picture as any other, measured across the column: the paragraph's
         /// indents then narrow the row inside that room.
         /// </summary>
         private static RichTextRowFrame ResolveColumnRowFrame(double left, double width, (double X, double Width) column,
             double top, double height, IReadOnlyList<TextExclusionBounds> exclusions) {
             RichTextRowFrame row = ResolveTextRowFrame(Math.Min(column.X, left), Math.Max(column.X + column.Width, left + width) - Math.Min(column.X, left),
-                top, height, MinimumWrappedLineWidth, exclusions);
+                top, height, MinimumTextGapWidth, exclusions);
             RichTextInterval[] inside = row.Intervals.Select(slot => {
                 double start = Math.Max(left, slot.X);
                 return new RichTextInterval(start, Math.Min(left + width, slot.X + slot.Width) - start);
             }).Where(slot => slot.Width > RichTextWidthTolerance).ToArray();
             return inside.Length > 0 ? new RichTextRowFrame(inside, row.Gap)
-                : ResolveTextRowFrame(left, width, top, height, MinimumWrappedLineWidth, exclusions);
+                : ResolveTextRowFrame(left, width, top, height, MinimumTextGapWidth, exclusions);
         }
 
         /// <summary>Retains heading policy while composing the same picture-aware rows used by paragraph flow.</summary>
@@ -343,7 +388,7 @@ internal static partial class PdfWriter {
 
         private bool IsRowUnderRunningPicture(double top) =>
             ResolveTextRowFrame(currentOpts.MarginLeft.ToPoints(), width, top, currentOpts.DefaultFontSize.ToPoints(),
-                Math.Min(WordMinimumEmptyLineWidth, width), CurrentPictureExclusions().Where(picture => !IsOwnStory(picture))
+                Math.Min(MinimumTextGapWidth, width), CurrentPictureExclusions().Where(picture => !IsOwnStory(picture))
                     .Select(GetPictureTextExclusion).ToArray()).Gap > .001D;
 
         private double MeasurePictureParagraph(RichParagraphBlock paragraph, double frameX, double frameWidth,

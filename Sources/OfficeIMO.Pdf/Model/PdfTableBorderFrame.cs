@@ -16,3 +16,10 @@ internal sealed class PdfTableBorderFrame {
         ReserveCellBorderOutsets = ReserveCellBorderOutsets, StaysOnPage = StaysOnPage
     };
 }
+
+/// <summary>The space a table frame keeps above and below the rows of each page.</summary>
+internal sealed record PdfTableFramePadding(IReadOnlyList<double> Tops, double Bottom, double LastBottom) {
+    /// <summary>The space a page that starts with the row and ends with it loses to the frame.</summary>
+    internal double Around(int row, int rowCount) =>
+        (Tops.Count == 0 ? 0D : Tops[Math.Min(row, Tops.Count - 1)]) + (row == rowCount - 1 ? Math.Max(Bottom, LastBottom) : Bottom);
+}

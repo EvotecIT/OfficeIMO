@@ -112,6 +112,56 @@ public sealed class OfficeVbaSignatureCrossHostTests {
     }
 
     [Fact]
+    public void ManagedSigningRefusesALeftoverSignatureWithoutBuildingItsCertificateChain() {
+        string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO-leftover-vba-{Guid.NewGuid():N}.docm");
+        string foreignPath = Path.Combine(Path.GetTempPath(), $"OfficeIMO-foreign-vba-{Guid.NewGuid():N}.docm");
+        try {
+            using X509Certificate2 certificate = CreateSigningCertificate();
+            using X509Certificate2 foreign = CreateSigningCertificate();
+            CreateUnsignedMacroPackage(foreignPath, "word", CreateVbaProject("Test"));
+            var foreignOptions = new OfficeVbaSigningOptions();
+            foreignOptions.CmsVerification.CertificateValidation.ChainEvaluator = (_, _) => true;
+            Assert.True(WordDocument.SignVbaProject(foreignPath, OfficeSecurityProvider.Default, foreign, foreignOptions).Succeeded);
+            byte[] signature;
+            using (ZipArchive archive = ZipFile.OpenRead(foreignPath)) {
+                using Stream stream = archive.GetEntry("word/vbaProjectSignature.bin")!.Open();
+                using var copy = new MemoryStream();
+                stream.CopyTo(copy);
+                signature = copy.ToArray();
+            }
+            // The relationship has no namespace, so replacing the signatures leaves it in place.
+            using (ZipArchive archive = ZipFile.Open(path, ZipArchiveMode.Create)) {
+                WriteText(archive, "[Content_Types].xml",
+                    "<?xml version=\"1.0\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" +
+                    "<Override PartName=\"/word/vbaProject.bin\" ContentType=\"application/vnd.ms-office.vbaProject\"/>" +
+                    "<Override PartName=\"/word/leftover.bin\" ContentType=\"application/vnd.ms-office.vbaProjectSignature\"/></Types>");
+                WriteBytes(archive, "word/vbaProject.bin", CreateVbaProject("Test"));
+                WriteBytes(archive, "word/leftover.bin", signature);
+                WriteText(archive, "word/_rels/vbaProject.bin.rels",
+                    "<?xml version=\"1.0\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+                    "<Relationship xmlns=\"\" Id=\"leftover\" Type=\"http://schemas.microsoft.com/office/2006/relationships/vbaProjectSignature\" Target=\"leftover.bin\"/></Relationships>");
+            }
+            byte[] original = File.ReadAllBytes(path);
+            var checkedCertificates = new List<string>();
+            var options = new OfficeVbaSigningOptions();
+            options.CmsVerification.CertificateValidation.ChainEvaluator = (item, _) => {
+                checkedCertificates.Add(item.Thumbprint);
+                return true;
+            };
+
+            OfficeVbaSigningResult signing = WordDocument.SignVbaProject(path, OfficeSecurityProvider.Default, certificate, options);
+
+            Assert.False(signing.Succeeded);
+            Assert.Contains(signing.Findings, finding => finding.Code == "VbaSignatureUnexpected");
+            Assert.DoesNotContain(foreign.Thumbprint, checkedCertificates);
+            Assert.Equal(original, File.ReadAllBytes(path));
+        } finally {
+            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(foreignPath)) File.Delete(foreignPath);
+        }
+    }
+
+    [Fact]
     public void ManagedSigningReportsATimestampServiceThatFailsInTheResult() {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO-timestamp-down-vba-{Guid.NewGuid():N}.docm");
         try {

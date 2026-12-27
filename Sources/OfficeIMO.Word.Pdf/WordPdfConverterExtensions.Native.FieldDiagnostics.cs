@@ -24,7 +24,7 @@ public static partial class WordPdfConverterExtensions {
         NativeFieldResultDiagnosticIndex index = options.FieldResultDiagnostics ??=
             new NativeFieldResultDiagnosticIndex(paragraph._document);
         foreach (WordFieldInventory.FieldInfoCandidate field in index.FieldsByParagraph[paragraphNode]) {
-            if (!index.DiagnosedSources.Add(field.SourceNode()) || !IsNativeDisplayResultField(field) ||
+            if (!index.DiagnosedSources.Add(field.SourceNode()) || !IsNativeDisplayResultField(paragraph._document, field) ||
                 !WordConverterNodes.IsFieldVisibleBefore(field.SourceNode())) continue;
             // These running counters are calculated by the pagination owner even
             // when the source has no result separator or display cache.
@@ -42,8 +42,8 @@ public static partial class WordPdfConverterExtensions {
     // mail-merge record control) need no cached result. Every other field, an
     // unknown or unparsed instruction included, has a visible result that the PDF
     // only shows when the source stores it.
-    private static bool IsNativeDisplayResultField(WordFieldInventory.FieldInfoCandidate field) =>
-        !IsNativeNonDisplayField(field.Info.FieldType) && !IsNativeRenderedLegacyFormField(field.SourceNode());
+    private static bool IsNativeDisplayResultField(WordDocument document, WordFieldInventory.FieldInfoCandidate field) =>
+        !IsNativeNonDisplayField(field.Info.FieldType) && !IsNativeRenderedLegacyFormField(document, field.SourceNode());
 
     private static bool IsNativeNonDisplayField(WordFieldType? type) => type is
         WordFieldType.Advance or WordFieldType.Ask or WordFieldType.Next or WordFieldType.NextIf or

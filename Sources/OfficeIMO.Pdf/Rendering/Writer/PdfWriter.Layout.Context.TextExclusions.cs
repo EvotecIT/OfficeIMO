@@ -63,14 +63,11 @@ internal static partial class PdfWriter {
             foreach (TextExclusionBounds picture in GetCurrentPictureTextExclusions()) yield return picture;
         }
 
-        /// <summary>The narrowest room beside an exclusion where Word still leaves an empty line.</summary>
-        private const double WordMinimumEmptyLineWidth = 18D;
-
         /// <summary>Lowers the flow position to where an empty line of this height stands clear of floating tables and wrapped pictures.</summary>
         private void ClearEmptyLineOfExclusions(double height, double frameX, double frameWidth) {
             if (height <= 0D || !HasTextExclusions) return;
             y -= ResolveFlowRowFrame(frameX, frameWidth, y, height,
-                Math.Min(WordMinimumEmptyLineWidth, frameWidth), GetCurrentTextExclusions().ToArray()).Gap;
+                Math.Min(MinimumTextGapWidth, frameWidth), GetCurrentTextExclusions().ToArray()).Gap;
         }
 
         /// <summary>
@@ -82,7 +79,7 @@ internal static partial class PdfWriter {
             // A row that no word sizes measures the room beside a picture across its column.
             RichTextRowFrame Resolve(IReadOnlyList<TextExclusionBounds> around) => minimumWidth <= 0D && column is { } bounds
                 ? ResolveColumnRowFrame(left, width, bounds, top, height, around)
-                : ResolveTextRowFrame(left, width, top, height, minimumWidth, around, indent);
+                : ResolveTextRowFrame(left, width, top, height, minimumWidth, around, indent, currentOpts.UsesWord2010PictureLayout);
             RichTextRowFrame row = Resolve(exclusions);
             double lastGap = Math.Max(0D, top - height - FootnoteBodyBottom - GetClosingContainerPadding());
             if (row.Gap <= lastGap + .001D || top < GetCurrentFramePageStartY() - .001D) return row;
@@ -115,55 +112,27 @@ internal static partial class PdfWriter {
         /// Returns all positive intervals for the occupied row box. A source word that fits the
         /// unobstructed frame may clear to an actual exclusion boundary; no font-based width floor applies.
         /// An indent takes its room from the first interval that holds more than the indent.
+        /// With <paramref name="breaksWords"/>, the only room beside rectangles takes a word that is wider than it, as in
+        /// Word 2010 and earlier layout, which breaks the word there.
         /// </summary>
         private static RichTextRowFrame ResolveTextRowFrame(double left, double width, double top,
-            double height, double minimumWidth, IReadOnlyList<TextExclusionBounds> exclusions, double indent = 0D) {
-            double originalTop = top;
-            // A polygon can narrow at every vertex, so it may need a step for each one.
-            int attempts = exclusions.Count + 1;
-            foreach (TextExclusionBounds region in exclusions) attempts += 2 * (region.Wrap?.Polygon?.Count ?? 0);
-            double? blockedByPolygon = null;
+            double height, double minimumWidth, IReadOnlyList<TextExclusionBounds> exclusions, double indent = 0D, bool breaksWords = false) {
+            double originalTop = top, floor = top;
+            foreach (TextExclusionBounds region in exclusions) floor = Math.Min(floor, region.Bottom);
+            // Each step passes an exclusion, or a line's height beside a wrap polygon.
+            double step = Math.Max(height, MinimumPolygonRowStep);
+            int attempts = exclusions.Count + 2 + (int)Math.Min(MaximumPolygonRowSteps, Math.Ceiling((top - floor) / step));
             for (int attempt = 0; attempt < attempts; attempt++) {
-                if (TryFitTextRow(left, width, top, height, minimumWidth, indent, exclusions,
-                    out double nextBoundary, out bool polygonInTheWay) is { } intervals) {
-                    // The row resumes as soon as it fits rather than at the step.
-                    if (blockedByPolygon is { } blocked) top = ResumeTextRow(blocked, top, ref intervals);
+                if (TryFitTextRow(left, width, top, height, minimumWidth, indent, exclusions, breaksWords,
+                    out double nextBoundary, out bool movesByLine) is { } intervals)
                     return new RichTextRowFrame(intervals, originalTop - top);
-                }
                 if (double.IsNegativeInfinity(nextBoundary) || nextBoundary >= top)
                     throw new InvalidOperationException("Picture exclusion clearance could not advance.");
-                blockedByPolygon = null;
-                if (polygonInTheWay) {
-                    // Between two steps the extent changes linearly, but the edge that sets it can change
-                    // partway, so a concave polygon can leave room between two blocked steps. Probe the
-                    // interval in small steps before passing it.
-                    int probes = Math.Min(MaximumPolygonRowProbes, Math.Max(1, (int)Math.Ceiling((top - nextBoundary) / PolygonRowProbeStep)));
-                    double step = (top - nextBoundary) / probes, last = top;
-                    for (int probe = 1; probe < probes; probe++) {
-                        double candidate = top - probe * step;
-                        if (TryFitTextRow(left, width, candidate, height, minimumWidth, indent, exclusions, out _, out _) is { } found) {
-                            double resumed = ResumeTextRow(last, candidate, ref found);
-                            return new RichTextRowFrame(found, originalTop - resumed);
-                        }
-                        last = candidate;
-                    }
-                    blockedByPolygon = last;
-                }
-                top = nextBoundary;
+                // Word moves a line down by its own height until it fits beside a wrap polygon, and up to Word 2010 layout also
+                // where a rectangle leaves two rooms. Otherwise it passes a rectangle at once.
+                top = movesByLine ? top - step : nextBoundary;
             }
             throw new InvalidOperationException("Picture exclusion clearance did not resolve at a finite source boundary.");
-
-            // Bisects between a blocked top and a lower one that fits, to the first top where the row fits.
-            double ResumeTextRow(double blocked, double fits, ref List<RichTextInterval> found) {
-                for (int step = 0; step < 48 && blocked - fits > .001D; step++) {
-                    double middle = (fits + blocked) / 2D;
-                    if (TryFitTextRow(left, width, middle, height, minimumWidth, indent, exclusions, out _, out _) is { } fitted) {
-                        fits = middle;
-                        found = fitted;
-                    } else blocked = middle;
-                }
-                return fits;
-            }
         }
 
         /// <summary>
@@ -200,22 +169,22 @@ internal static partial class PdfWriter {
             return top;
         }
 
-        /// <summary>
-        /// The spacing of the probes between two polygon steps, with a cap per interval so a tall picture
-        /// stays bounded; room shorter than a probe step can be missed.
-        /// </summary>
-        private const double PolygonRowProbeStep = .25D;
-        private const int MaximumPolygonRowProbes = 256;
+        /// <summary>Bounds the search beside a wrap polygon for rows of next to no height.</summary>
+        private const double MinimumPolygonRowStep = .5D;
+        private const int MaximumPolygonRowSteps = 100_000;
+
+        /// <summary>The narrowest room beside a drawing that Word sets text or an empty line in, at any font size: a quarter of an inch.</summary>
+        private const double MinimumTextGapWidth = 18D;
 
         /// <summary>
         /// Returns the row's free intervals when one fits, else null with the next row top worth trying:
         /// the bottom of a rectangular exclusion, or the next point where a wrap polygon's extent changes.
         /// </summary>
         private static List<RichTextInterval>? TryFitTextRow(double left, double width, double top, double height,
-            double minimumWidth, double indent, IReadOnlyList<TextExclusionBounds> exclusions, out double nextBoundary, out bool polygonInTheWay) {
+            double minimumWidth, double indent, IReadOnlyList<TextExclusionBounds> exclusions, bool breaksWords, out double nextBoundary, out bool movesByLine) {
             var intervals = new List<RichTextInterval> { new(left, width) };
             nextBoundary = double.NegativeInfinity;
-            polygonInTheWay = false;
+            movesByLine = false;
             foreach (TextExclusionBounds region in exclusions) {
                 if (top - height >= region.Top || top <= region.Bottom) continue;
                 if (region.Kind == PdfImageTextWrapKind.TopAndBottom) {
@@ -230,14 +199,16 @@ internal static partial class PdfWriter {
                     if (GetPolygonTextExclusion(region, top - height, top) is not { } span) continue;
                     (double spanLeft, double spanRight) = WidenToTextSide(region.Side, span.Left, span.Right, left, width);
                     if (spanRight <= left || spanLeft >= left + width) continue;
-                    polygonInTheWay = true;
-                    nextBoundary = Math.Max(nextBoundary, GetNextPolygonRowTop(region, top, height));
+                    movesByLine = true;
+                    nextBoundary = Math.Max(nextBoundary, region.Bottom);
                     intervals = SubtractTextExclusion(intervals, spanLeft, spanRight);
                     continue;
                 }
                 nextBoundary = Math.Max(nextBoundary, region.Bottom);
                 intervals = SubtractTextExclusion(intervals, excludedLeft, excludedRight);
             }
+            // A row that nothing obstructs keeps its only interval, however narrow its column is.
+            if (!double.IsNegativeInfinity(nextBoundary)) intervals.RemoveAll(slot => slot.Width + RichTextWidthTolerance < MinimumTextGapWidth);
             if (minimumWidth <= 0D || minimumWidth + indent > width) return intervals.Count > 0 ? intervals : null;
             bool indented = indent <= 0D;
             foreach (RichTextInterval slot in intervals) {
@@ -245,6 +216,8 @@ internal static partial class PdfWriter {
                 if (slot.Width + RichTextWidthTolerance >= minimumWidth + (indented ? 0D : indent)) return intervals;
                 indented = true;
             }
+            if (breaksWords && !movesByLine && intervals.Count == 1 && intervals[0].Width - indent > RichTextWidthTolerance) return intervals;
+            movesByLine |= breaksWords && intervals.Count > 1;
             return null;
         }
 
@@ -262,22 +235,6 @@ internal static partial class PdfWriter {
                 PdfImageTextWrapSide.Right => (Math.Min(excludedLeft, rowLeft), excludedRight),
                 _ => (excludedLeft, excludedRight)
             };
-        }
-
-        /// <summary>
-        /// The highest row top below the current one at which a polygon vertex enters or leaves the row
-        /// widened by the wrap distances, or the polygon's bottom.
-        /// </summary>
-        private static double GetNextPolygonRowTop(TextExclusionBounds region, double top, double height) {
-            PdfImageTextExclusion wrap = region.Wrap!;
-            double originY = region.Top - region.PictureTopOffset;
-            double next = region.Bottom;
-            foreach ((double _, double y) in wrap.Polygon!) {
-                double vertex = originY - y * region.PictureHeight;
-                foreach (double candidate in new[] { vertex - wrap.DistanceBottom, vertex + height + wrap.DistanceTop })
-                    if (candidate < top - .001D) next = Math.Max(next, candidate);
-            }
-            return next;
         }
     }
 }

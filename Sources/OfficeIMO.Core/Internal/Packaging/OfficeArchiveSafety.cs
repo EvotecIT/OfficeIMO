@@ -181,19 +181,34 @@ internal static partial class OfficeArchiveSafety {
     internal static bool? HasEntryName(byte[] bytes, int entryLimit, Func<byte[], bool> match) {
         ArgumentNullException.ThrowIfNull(bytes);
         ArgumentNullException.ThrowIfNull(match);
-        var records = new List<ZipCentralDirectoryRecord>();
-        using var source = new MemoryStream(bytes, writable: false);
-        ZipCentralDirectoryScanResult scan;
-        try {
-            scan = ScanZipCentralDirectoryForExtraction(source, bytes.Length, entryLimit, records);
-        } catch (Exception exception) when (exception is InvalidDataException or IOException or OverflowException) {
-            return null;
-        }
-        if (!scan.IsValid || scan.LimitExceeded) return null;
+        if (ReadEntries(bytes, entryLimit) is not { } records) return null;
         foreach (ZipCentralDirectoryRecord record in records) {
             if (match(record.NameBytes)) return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// The largest uncompressed length the package's central directory declares for an entry; null when the scan does
+    /// not accept the directory.
+    /// </summary>
+    internal static long? LargestEntryLength(byte[] bytes, int entryLimit) {
+        ArgumentNullException.ThrowIfNull(bytes);
+        if (ReadEntries(bytes, entryLimit) is not { } records) return null;
+        long largest = 0;
+        foreach (ZipCentralDirectoryRecord record in records) largest = Math.Max(largest, record.UncompressedSize);
+        return largest;
+    }
+
+    private static List<ZipCentralDirectoryRecord>? ReadEntries(byte[] bytes, int entryLimit) {
+        var records = new List<ZipCentralDirectoryRecord>();
+        using var source = new MemoryStream(bytes, writable: false);
+        try {
+            ZipCentralDirectoryScanResult scan = ScanZipCentralDirectoryForExtraction(source, bytes.Length, entryLimit, records);
+            return scan.IsValid && !scan.LimitExceeded ? records : null;
+        } catch (Exception exception) when (exception is InvalidDataException or IOException or OverflowException) {
+            return null;
+        }
     }
 
     private static ZipCentralDirectoryScanResult ScanZipCentralDirectory(

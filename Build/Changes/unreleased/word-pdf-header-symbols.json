@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF export keeps symbols, non-breaking hyphens and line ends in headers and footers with page numbers, and draws check boxes that have an empty stored result."
+}

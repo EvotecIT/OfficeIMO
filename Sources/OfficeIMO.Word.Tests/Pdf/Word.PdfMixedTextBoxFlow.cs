@@ -89,6 +89,15 @@ public partial class Word {
     [Theory]
     [InlineData("body")]
     [InlineData("nested")]
+    public void NativeCellTextBoxesOfBodyTablesStandAtTheirAnchorWithoutAWarning(string scope) {
+        using WordDocument document = CreateCellTextBoxDiagnosticControl(scope, includeBox: true, hidden: false, out _);
+        var result = document.ConvertToPdfWithEvidence(CellTextBoxDiagnosticOptions());
+        Assert.DoesNotContain(result.Report.Warnings, item => item.LossKind != OfficeIMO.OfficeConversionLossKind.None);
+        using var pdf = PdfDocument.Open(result.ToBytes());
+        Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text.Contains("BOX", StringComparison.Ordinal));
+    }
+
+    [Theory]
     [InlineData("header")]
     [InlineData("footer")]
     public void NativeCellTextBoxesReportFlattenedLayoutBeforeDeferredPaint(string scope) {
@@ -100,9 +109,6 @@ public partial class Word {
             item => item.Code == "native-mixed-text-box-layout-approximated");
         Assert.Equal(OfficeIMO.OfficeConversionLossKind.Approximation, warning.LossKind);
         Assert.True(result.HasLoss);
-        if (scope == "body")
-            Assert.Equal(warning.Code, Assert.Single(result.Report.Warnings,
-                item => item.LossKind != OfficeIMO.OfficeConversionLossKind.None).Code);
         // Running-story paint is deferred until ToBytes; the report must be truthful already.
         Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
         Assert.ThrowsAny<OfficeConversionException>(() => result.Report.ThrowIfLoss());

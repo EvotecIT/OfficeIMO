@@ -300,16 +300,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal("Target", Assert.Single(PdfInspector.Inspect(bytes).LinkAnnotations).DestinationName);
     }
 
-    // A legacy check box is a square as large as a line of its font, not a character of another font.
+    // A legacy check box is a square as large as a line of its font, not a character of another font. A separator without a result changes nothing.
     [Theory]
-    [InlineData(0, 0)]
-    [InlineData(1, 2)]
-    public void SaveAsPdf_LegacyCheckBoxIsASquareOfTheLineHeight(int ticked, int crossLines) {
+    [InlineData(0, 0, false)]
+    [InlineData(1, 2, false)]
+    [InlineData(0, 0, true)]
+    public void SaveAsPdf_LegacyCheckBoxIsASquareOfTheLineHeight(int ticked, int crossLines, bool separated) {
         const string properties = "<w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\" w:cs=\"Arial\"/><w:sz w:val=\"40\"/></w:rPr>";
         string Part(string content) => $"<w:r>{properties}{content}</w:r>";
         using PdfPigDocument pdf = Render("<w:p>" + Part("<w:t>A</w:t>") +
             Part($"<w:fldChar w:fldCharType=\"begin\"><w:ffData><w:enabled/><w:checkBox><w:sizeAuto/><w:default w:val=\"{ticked}\"/></w:checkBox></w:ffData></w:fldChar>") +
-            Part("<w:instrText xml:space=\"preserve\"> FORMCHECKBOX </w:instrText>") + Part("<w:fldChar w:fldCharType=\"end\"/>") + Part("<w:t>B</w:t>") + "</w:p>");
+            Part("<w:instrText xml:space=\"preserve\"> FORMCHECKBOX </w:instrText>") +
+            (separated ? Part("<w:fldChar w:fldCharType=\"separate\"/>") : null) + Part("<w:fldChar w:fldCharType=\"end\"/>") + Part("<w:t>B</w:t>") + "</w:p>");
         Page page = pdf.GetPage(1);
         Letter Find(string text) => Assert.Single(page.Letters, letter => letter.Value == text);
         // Arial's line is 1.15 times its size.
