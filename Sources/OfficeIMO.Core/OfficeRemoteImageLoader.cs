@@ -113,24 +113,9 @@ internal static class OfficeRemoteImageLoader {
         }
     }
 
-    private static async Task<byte[]> ReadBoundedAsync(Stream input, long maximumBytes, CancellationToken cancellationToken) {
-        using var output = new MemoryStream();
-        var buffer = new byte[BufferSize];
-        long total = 0;
-        while (true) {
-            int read = await input.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false);
-            if (read == 0) break;
-
-            total += read;
-            if (total > maximumBytes) {
-                throw new OfficeLimitExceededException("remote-image", "MaxResponseBytes", maximumBytes, message: $"The remote image exceeds the {maximumBytes}-byte limit.");
-            }
-
-            await output.WriteAsync(buffer, 0, read, cancellationToken).ConfigureAwait(false);
-        }
-
-        return output.ToArray();
-    }
+    private static Task<byte[]> ReadBoundedAsync(Stream input, long maximumBytes, CancellationToken cancellationToken) =>
+        OfficeInvalidFile.ReadLimitedAsync("remote-image", () => OfficeStreamReader.ReadForwardBytesAsync(input, cancellationToken, maximumBytes), "MaxResponseBytes",
+            $"The remote image exceeds the {maximumBytes}-byte limit.");
 
     private static string NormalizeImageContentType(string? contentType) {
         if (!OfficeImageInfo.TryNormalizeImageContentType(contentType, out string normalized)) {

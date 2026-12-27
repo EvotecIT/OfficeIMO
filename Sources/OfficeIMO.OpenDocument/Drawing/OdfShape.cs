@@ -142,7 +142,7 @@ public abstract partial class OdfShape {
         Document.MarkPartDirty(part);
     }
     internal void Dirty() => Document.MarkPartDirty(PartPath);
-    internal OdfStyle EnsureGraphicStyle() => Element.Attribute(OdfNamespaces.Draw + "style-name") == null && Element.Attribute(OdfNamespaces.Presentation + "style-name") != null
+    internal OdfStyle EnsureGraphicStyle() => Element.Attribute(OdfNamespaces.Presentation + "style-name") != null
         ? Document.Styles.EnsureAutomaticStyle(Element, OdfNamespaces.Presentation + "style-name", OdfStyleFamily.Presentation, "ofPr", PartPath)
         : Document.Styles.EnsureAutomaticStyle(Element, OdfNamespaces.Draw + "style-name", OdfStyleFamily.Graphic, "ofGr", PartPath);
     internal string EnsureXmlId() {
@@ -174,11 +174,11 @@ public abstract partial class OdfShape {
              (attribute.Name == OdfNamespaces.Draw + "start-shape" || attribute.Name == OdfNamespaces.Draw + "end-shape")) &&
             string.Equals(attribute.Value, id, StringComparison.Ordinal));
     }
-    private OdfStyle? GetGraphicStyle() {
-        if ((string?)Element.Attribute(OdfNamespaces.Draw + "style-name") is { } name) return Document.Styles.FindInPart(OdfStyleFamily.Graphic, name, PartPath);
-        // Titles, outlines and other placeholders of a slide take their look from presentation styles.
-        return (string?)Element.Attribute(OdfNamespaces.Presentation + "style-name") is { } presentation
-            ? Document.Styles.FindInPart(OdfStyleFamily.Presentation, presentation, PartPath) : null;
+    private protected OdfStyle? GetGraphicStyle() {
+        // Titles, outlines and other placeholders of a slide take their look from presentation styles, also when they name both.
+        if ((string?)Element.Attribute(OdfNamespaces.Presentation + "style-name") is { } presentation &&
+            Document.Styles.FindInPart(OdfStyleFamily.Presentation, presentation, PartPath) is { } style) return style;
+        return (string?)Element.Attribute(OdfNamespaces.Draw + "style-name") is { } name ? Document.Styles.FindInPart(OdfStyleFamily.Graphic, name, PartPath) : null;
     }
     internal string? ReadGraphicProperty(XName name, XName? shorthand = null) {
         OdfStyle? style = GetGraphicStyle();

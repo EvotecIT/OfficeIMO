@@ -97,6 +97,8 @@ namespace OfficeIMO.Internal {
         internal static StringComparison GetComparison(string path) =>
             IsCaseInsensitiveFileSystem(path) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
+        /// <summary>Whether a path may lie in a folder that must not be touched, such as the source of a conversion.</summary>
+        /// <remarks>Names that differ only in letter case count as the same unless the file system says otherwise.</remarks>
         internal static bool IsSameOrDescendant(string candidatePath, string rootPath) {
             string candidate = ResolvePhysicalPath(candidatePath);
             string root = ResolvePhysicalPath(rootPath);
@@ -105,12 +107,36 @@ namespace OfficeIMO.Internal {
                 return true;
             }
 
-            bool caseInsensitive = IsPotentiallyCaseInsensitiveFileSystem(root);
-            string normalizedCandidate = Normalize(candidate, caseInsensitive);
-            string normalizedRoot = TrimEndingDirectorySeparators(Normalize(root, caseInsensitive));
-            if (string.Equals(normalizedCandidate, normalizedRoot, StringComparison.Ordinal)) return true;
-            return normalizedCandidate.StartsWith(DirectoryPrefix(normalizedRoot),
-                StringComparison.Ordinal);
+            return IsNameWithin(candidate, root, IsPotentiallyCaseInsensitiveFileSystem(root));
+        }
+
+        /// <summary>Whether a path certainly lies in a folder, so that a file named by a document may be opened.</summary>
+        /// <remarks>
+        /// An existing folder is recognized by its identity, never by a name that differs in letter case. Platforms without file
+        /// identities follow links through the runtime.
+        /// </remarks>
+        internal static bool IsContainedIn(string candidatePath, string rootPath) {
+            if (!SupportsPhysicalIdentity) return IsContainedInByRuntimeLinks(candidatePath, rootPath);
+            string candidate = ResolvePhysicalPath(candidatePath);
+            string root = ResolvePhysicalPath(rootPath);
+            bool rootExists = TryGetPathMetadata(root, out OfficeFileMetadata rootMetadata);
+            if (rootExists && ExistingAncestryContainsIdentity(candidate, rootMetadata.Identity)) return true;
+            return IsNameWithin(candidate, root, !rootExists && IsCaseInsensitiveFileSystem(root));
+        }
+
+        internal static bool IsContainedInByRuntimeLinks(string candidatePath, string rootPath) => IsNameWithin(
+            ResolveLinksInOrder(candidatePath, TryReadRuntimeLinkTarget, null),
+            ResolveLinksInOrder(rootPath, TryReadRuntimeLinkTarget, null), caseInsensitive: false);
+
+        /// <summary>Whether the full path starts with the folder's, without looking at links.</summary>
+        internal static bool IsNameWithin(string path, string folder) =>
+            IsNameWithin(path, folder, IsConservativelyCaseInsensitivePlatform);
+
+        private static bool IsNameWithin(string path, string folder, bool caseInsensitive) {
+            string candidate = Normalize(path, caseInsensitive);
+            string root = TrimEndingDirectorySeparators(Normalize(folder, caseInsensitive));
+            return string.Equals(candidate, root, StringComparison.Ordinal) ||
+                candidate.StartsWith(DirectoryPrefix(root), StringComparison.Ordinal);
         }
 
         /// <summary>Checks an entry and its existing parents against a previously captured file or directory identity.</summary>
@@ -424,7 +450,16 @@ namespace OfficeIMO.Internal {
             return caseInsensitive ? normalized.ToUpperInvariant() : normalized;
         }
 
+        private delegate bool LinkReader(string path, out string? target);
+
         private static string ResolveLinkSegments(string path) {
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+                return ResolveLinksInOrder(path, TryReadLinkTarget, current => {
+                    if (TryGetPathMetadata(current, out _)) return true;
+                    if (HasUnresolvedLinkEntry(current)) throw new IOException("Could not safely resolve linked path '" + current + "'.");
+                    return false;
+                });
+            }
             string current = Path.GetFullPath(path);
             for (int pass = 0; pass < 40; pass++) {
                 string resolved = ResolveLinkPass(current);
@@ -432,6 +467,59 @@ namespace OfficeIMO.Internal {
                 current = resolved;
             }
             throw new IOException("Linked path resolution exceeded the supported depth.");
+        }
+
+        /// <summary>Follows links one name at a time, as Unix does: <c>..</c> in a link target leaves the folder the names before it led to.</summary>
+        /// <param name="path">The path to follow.</param>
+        /// <param name="readLink">Reads the target of a link.</param>
+        /// <param name="exists">Whether an entry exists; the names after a missing one are kept as they are. Null checks every name for a link.</param>
+        private static string ResolveLinksInOrder(string path, LinkReader readLink, Func<string, bool>? exists) {
+            string fullPath = Path.GetFullPath(path);
+            string current = Path.GetPathRoot(fullPath) ?? string.Empty;
+            var names = new Stack<string>();
+            PushNames(names, fullPath.Substring(current.Length));
+            int links = 0;
+            while (names.Count > 0) {
+                string name = names.Pop();
+                if (name == ".") continue;
+                if (name == "..") {
+                    current = Path.GetDirectoryName(current) ?? current;
+                    continue;
+                }
+                string next = Path.Combine(current, name);
+                if (readLink(next, out string? target)) {
+                    if (++links > 40) throw new IOException("Linked path resolution exceeded the supported depth.");
+                    string targetRoot = Path.IsPathRooted(target!) ? Path.GetPathRoot(target!)! : string.Empty;
+                    if (targetRoot.Length > 0) current = targetRoot;
+                    PushNames(names, target!.Substring(targetRoot.Length));
+                    continue;
+                }
+                current = next;
+                if (exists != null && !exists(current)) {
+                    while (names.Count > 0) current = Path.Combine(current, names.Pop());
+                }
+            }
+            return TrimEndingDirectorySeparators(Path.GetFullPath(current));
+        }
+
+        private static void PushNames(Stack<string> names, string path) {
+            string[] parts = path.Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
+            for (int index = parts.Length - 1; index >= 0; index--) names.Push(parts[index]);
+        }
+
+        private static bool TryReadRuntimeLinkTarget(string path, out string? target) {
+#if NET8_0_OR_GREATER
+            target = new FileInfo(path).LinkTarget;
+            return target != null;
+#else
+            target = null;
+            try {
+                if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Could not safely resolve linked path '" + path + "'.");
+            } catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException) {
+            }
+            return false;
+#endif
         }
 
         private static string ResolveLinkPass(string path) {

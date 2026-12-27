@@ -67,6 +67,7 @@ internal static partial class PdfWriter {
             new ContentStreamBuilder(sb).SaveState().Rectangle(inkClip.Left, inkClip.Top - inkClip.Height, inkClip.Width, inkClip.Height).ClipPath().EndPath();
             try {
                 RenderOpaqueEffectGroupInline(transform, () => {
+                    RenderTableCellParagraphBackgrounds(layout, 0, count, left, width, frame.Width - top - offset, null);
                     WriteClippedRichParagraph(sb, paragraph, lines, heights, currentOpts, firstBaseline, fontSize, leading,
                         currentPage!.Annotations, 0D, 0D, frame.Height, frame.Width, left, width,
                         structureType: structureType, markedContentId: markedContentId, structurePage: currentPage,

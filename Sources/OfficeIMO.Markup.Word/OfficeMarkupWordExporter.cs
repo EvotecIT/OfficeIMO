@@ -352,26 +352,15 @@ internal sealed class OfficeMarkupWordExporter {
                 ? source
                 : Path.Combine(baseDirectory!, source);
             string fullPath = Path.GetFullPath(candidate);
-            if (hasBaseDirectory && !allowExternalPaths && !IsPathWithinDirectory(fullPath, Path.GetFullPath(baseDirectory!))) {
+            if (hasBaseDirectory && !allowExternalPaths && !OfficeFile.IsSameOrInside(fullPath, baseDirectory!)) {
                 return false;
             }
 
             path = fullPath;
             return true;
-        } catch (ArgumentException) {
-            return false;
-        } catch (NotSupportedException) {
-            return false;
-        } catch (PathTooLongException) {
+        } catch (Exception error) when (error is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException) {
             return false;
         }
-    }
-
-    private static bool IsPathWithinDirectory(string path, string directory) {
-        string normalizedDirectory = directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-            + Path.DirectorySeparatorChar;
-        string normalizedPath = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        return normalizedPath.StartsWith(normalizedDirectory, StringComparison.OrdinalIgnoreCase);
     }
 
     private static int? GetInt(IReadOnlyDictionary<string, string> attributes, string name) {

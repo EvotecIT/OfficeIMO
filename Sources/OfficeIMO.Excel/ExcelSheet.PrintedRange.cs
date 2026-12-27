@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
             if (!ExcelA1.TryParseRange(usedRange, out int firstRow, out int firstColumn, out int usedLastRow, out int usedLastColumn)) return usedRange;
             // Fills and borders end with the pages of the source file. Values print wherever they are.
             (int Row, int Column) paintedEnd = (usedLastRow, usedLastColumn);
-            if (_excelDocument.SourceLayout?.PrintedEnds.TryGetValue(Name, out (int Row, int Column) end) == true) paintedEnd = end;
+            if (_excelDocument.SourceLayout?.PrintedEnds.TryGetValue(Name, out (int Row, int Column) printedEnd) == true) paintedEnd = printedEnd;
             int lastRow = firstRow, lastColumn = firstColumn;
             using (Locking.ReadScope read = EnterCellReadLock()) {
                 var visibleStyles = new Dictionary<uint, bool>();
@@ -32,13 +32,13 @@ namespace OfficeIMO.Excel {
                     if (lastRow >= usedLastRow && lastColumn >= usedLastColumn) return usedRange;
                 }
             }
-            foreach (string ranges in GetTables().Select(static table => table.Range)
-                         .Concat(GetConditionalFormattingRules().Select(static rule => rule.Range))
-                         .Concat(GetSparklines().Select(static sparkline => sparkline.LocationRange))) {
+            foreach ((string ranges, (int Row, int Column) end) in GetTables().Select(table => (table.Range, (usedLastRow, usedLastColumn)))
+                         .Concat(GetConditionalFormattingRules().Select(rule => (rule.Range, paintedEnd)))
+                         .Concat(GetSparklines().Select(sparkline => (sparkline.LocationRange, (usedLastRow, usedLastColumn))))) {
                 foreach (string range in ranges.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
                     if (!ExcelA1.TryParseRange(range.IndexOf(':') < 0 ? range + ":" + range : range, out _, out _, out int row, out int column)) continue;
-                    lastRow = Math.Max(lastRow, Math.Min(row, usedLastRow));
-                    lastColumn = Math.Max(lastColumn, Math.Min(column, usedLastColumn));
+                    lastRow = Math.Max(lastRow, Math.Min(row, end.Row));
+                    lastColumn = Math.Max(lastColumn, Math.Min(column, end.Column));
                 }
             }
             return ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(lastRow, lastColumn);

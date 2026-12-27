@@ -122,6 +122,7 @@ public sealed class OdtSpan {
     private string? ResolveReference(Func<OdfStyle, string?> selector) =>
         OdfInlineStyleResolver.ResolveReference(_document.Styles, _element, _partPath, selector);
 
+    internal XElement Element => _element;
     private void Dirty() => _document.MarkPartDirty(_partPath);
     private XElement EnsureMaterialized() {
         if (_materializeForEdit != null) {

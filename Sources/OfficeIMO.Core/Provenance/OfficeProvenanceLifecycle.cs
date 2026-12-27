@@ -94,8 +94,8 @@ public static class OfficeProvenanceLifecycle {
         options.Signing.ValidateFileConflict();
         cancellationToken.ThrowIfCancellationRequested();
 
-        byte[] sourceBytes = ReadBounded(source, options.Inspection.MaxAssetBytes, cancellationToken);
-        byte[] candidateBytes = ReadBounded(candidate, options.Inspection.MaxAssetBytes, cancellationToken);
+        byte[] sourceBytes = OfficeProvenanceBinary.ReadBounded(source, options.Inspection.MaxAssetBytes, cancellationToken);
+        byte[] candidateBytes = OfficeProvenanceBinary.ReadBounded(candidate, options.Inspection.MaxAssetBytes, cancellationToken);
         bool changed = !BytesEqual(sourceBytes, candidateBytes);
         if (changed && PathsEqual(source, output)) {
             throw new InvalidOperationException("A transformed candidate cannot overwrite its provenance source.");
@@ -155,11 +155,6 @@ public static class OfficeProvenanceLifecycle {
         string fullPath = Path.GetFullPath(path);
         if (!File.Exists(fullPath)) throw new FileNotFoundException("The provenance lifecycle input was not found.", fullPath);
         return fullPath;
-    }
-
-    private static byte[] ReadBounded(string path, long maximumBytes, CancellationToken cancellationToken) {
-        using var stream = File.OpenRead(path);
-        return OfficeProvenanceBinary.ReadBounded(stream, maximumBytes, cancellationToken);
     }
 
     private static bool BytesEqual(byte[] left, byte[] right) {
@@ -241,7 +236,7 @@ public static class OfficeProvenanceLifecycle {
                 throw new InvalidOperationException("The provenance signer reported success without creating the requested staging output.");
             }
 
-            byte[] signedBytes = ReadBounded(providerOutputPath, options.Inspection.MaxAssetBytes, cancellationToken);
+            byte[] signedBytes = OfficeProvenanceBinary.ReadBounded(providerOutputPath, options.Inspection.MaxAssetBytes, cancellationToken);
             OfficeProvenanceReport stagedReport = OfficeProvenanceInspector.Inspect(
                 signedBytes,
                 providerOutputPath,

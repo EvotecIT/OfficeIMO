@@ -19,7 +19,7 @@ internal static partial class WordRunFormatting {
 
         internal readonly CancellationToken CancellationToken;
         internal readonly Dictionary<WordDocument, OfficeXmlNode> StylesRoots = new();
-        internal readonly Dictionary<WordDocument, OfficeXmlNode> ColorSchemes = new();
+        internal readonly Dictionary<WordDocument, WordThemeColors> ColorSchemes = new();
         internal readonly Dictionary<OfficeXmlNode, TableRunPaintState> Tables = new();
         internal readonly Dictionary<(OfficeXmlNode Styles, string? StyleId, string Type), OfficeXmlNode[]> StyleChains = new();
         internal readonly Dictionary<(RunPaintKey Run, string? TableHighlight), string?> RunHighlights = new();

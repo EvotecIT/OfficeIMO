@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Pdf;
 
@@ -74,7 +75,7 @@ internal static partial class PdfWriter {
             BitsPerComponent = bitDepth,
             IndexedPalette = palette,
             DictionarySuffix = BuildPngPredictorDictionarySuffix("[/Indexed /DeviceRGB " +
-                (paletteEntries - 1).ToString(CultureInfo.InvariantCulture) + " <" + ToHex(palette) + ">]", 1, width, bitDepth)
+                (paletteEntries - 1).ToString(CultureInfo.InvariantCulture) + " <" + OfficeRuntimeCompatibility.ToLowerHexString(palette) + ">]", 1, width, bitDepth)
         };
         if (alphaRows != null) {
             image.SoftMask = new PdfImageStream {
@@ -87,5 +88,4 @@ internal static partial class PdfWriter {
 
         return true;
     }
-
 }
