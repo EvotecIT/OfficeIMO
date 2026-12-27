@@ -116,6 +116,9 @@ namespace OfficeIMO.Excel {
 
         internal bool HasStoredFormulas => _storedFormulas != 0;
 
+        /// <summary>Whether the row holds anything but compact values.</summary>
+        internal bool HasMarkupCellsOrFormulas => _markupCells is { Count: > 0 } || HasStoredFormulas;
+
         internal bool HasOrderedCells { get; set; } = true;
 
         internal uint? RowIndex {
