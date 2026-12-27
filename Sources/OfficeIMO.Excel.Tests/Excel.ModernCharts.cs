@@ -127,8 +127,11 @@ namespace OfficeIMO.Tests {
         }
 
         /// <summary>Excel writes hidden names of the cells into the chart and no copy of their values.</summary>
-        [Fact]
-        public void Test_ModernCharts_WaterfallFromExcelIsDrawnFromItsCells() {
+        [Theory]
+        [InlineData("Amount")]
+        [InlineData("")] // the name is only in its cell
+        [InlineData(null)]
+        public void Test_ModernCharts_WaterfallFromExcelIsDrawnFromItsCells(string? storedName) {
             byte[] bytes;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Steps");
@@ -144,6 +147,11 @@ namespace OfficeIMO.Tests {
                     formulas.Add(formula.Value);
                     formula.Value = "_xlchart.v1." + (formulas.Count - 1);
                 }
+                // The name stands in the cell above the values.
+                System.Text.RegularExpressions.Match first = System.Text.RegularExpressions.Regex.Match(formulas.Last(), @"^(.*!\$?[A-Z]+\$?)(\d+):");
+                var name = root.Descendants().Single(element => element.Name.LocalName == "txData");
+                name.ReplaceNodes(new System.Xml.Linq.XElement(name.Name.Namespace + "f", first.Groups[1].Value + (int.Parse(first.Groups[2].Value) - 1)),
+                    storedName == null ? null : new System.Xml.Linq.XElement(name.Name.Namespace + "v", storedName));
             });
             bytes = PackageEntries.RewriteXml(bytes, "xl/workbook.xml", root => {
                 var ns = root.Name.Namespace;

@@ -284,11 +284,12 @@ internal static class OfficeOpenXmlChartExReader {
             XElement numbers = Numbers(space, series) ?? throw new NotSupportedException("A series of the chart has no values.");
             var result = new XElement(C + "ser", Val("idx", Text(index)), Val("order", Text(index)));
             XElement? title = series.Element(Cx + "tx")?.Element(Cx + "txData");
-            if (title?.Element(Cx + "v")?.Value is { } name) {
-                string? cell = title.Element(Cx + "f") is { Value.Length: > 0 } formula ? _resolve?.Invoke(formula.Value, false) : null;
+            string? name = title?.Element(Cx + "v")?.Value;
+            // Other programs often store the cell of a name without its text.
+            string? cell = title?.Element(Cx + "f") is { Value.Length: > 0 } formula ? _resolve?.Invoke(formula.Value, false) : null;
+            if (name != null || cell != null)
                 result.Add(new XElement(C + "tx", cell == null ? new XElement(C + "v", name)
-                    : new XElement(C + "strRef", new XElement(C + "f", cell), new XElement(C + "strCache", Val("ptCount", "1"), Point(0, name)))));
-            }
+                    : new XElement(C + "strRef", new XElement(C + "f", cell), name == null ? null : new XElement(C + "strCache", Val("ptCount", "1"), Point(0, name)))));
             result.Add(Rename(series.Element(Cx + "spPr"), C + "spPr"), Val("invertIfNegative", "0"));
             foreach (XElement point in series.Elements(Cx + "dataPt"))
                 if (Index(point) is int position && point.Element(Cx + "spPr") is { } look)
