@@ -5069,8 +5069,8 @@
     {
       "id": "pdf-contract-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-contract/example.pdf",
-      "bytes": 69347,
-      "sha256": "7a63d26447bcb023df4f74a1e9d68de8550edf0d9579ac64d6c8232dc6c74d31",
+      "bytes": 69145,
+      "sha256": "7ed14e501d0b651f6b0dc0400943462d14a234f2fe8c0212c717d4bb033fe465",
       "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-contract",
       "evidence": "The PDF written by the published C# program."
     },
@@ -5085,40 +5085,40 @@
     {
       "id": "pdf-contract-page-2.webp",
       "path": "/downloads/showcase/workflows/pdf-contract/page-2.webp",
-      "bytes": 20700,
-      "sha256": "c4f24009aea8d14ba8ea187fe186635a7d390972b967ee64ff67d5f24470033c",
+      "bytes": 20884,
+      "sha256": "96cef84b83f6d9a11b5db461504271b3628caa62f2e30e9018dd5211a8946573",
       "generator": "Poppler pdftocairo page 2 render of the generated PDF",
       "evidence": "Independent page 2 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-contract-source",
       "path": "/downloads/showcase/workflows/pdf-contract/pdf-contract.cs.txt",
-      "bytes": 6434,
-      "sha256": "3e4b26ffdc75aceaa70dc3848dba40df040fc5b9b12676b7c35db9fa23d307c3",
+      "bytes": 5906,
+      "sha256": "4c35c6d922338be03dd8fb08971965ea337a4bbd194645d5091e15ea8b54cef3",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "pdf-application-form-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-application-form/example.pdf",
-      "bytes": 28151,
-      "sha256": "62960be49d53cde08b0b1e9f13fc47e38adc8abf1c589d302510a495d9a88ec8",
+      "bytes": 28193,
+      "sha256": "1fbbeb93859780d5a2eef77d16006f245a5b4e54460cfaab287437036772a6a6",
       "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-application-form",
       "evidence": "The PDF written by the published C# program."
     },
     {
       "id": "pdf-application-form-preview.webp",
       "path": "/downloads/showcase/workflows/pdf-application-form/preview.webp",
-      "bytes": 39570,
-      "sha256": "140eefaa8c6b26d9c9aa7fc9d3bfb32f5254514d35c2ded8711f0591c4ed29d3",
+      "bytes": 39588,
+      "sha256": "f85063232f9ff2e3da73fbb1b11582a21f1f91036d9798ee360dba2a94fc46c8",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-application-form-source",
       "path": "/downloads/showcase/workflows/pdf-application-form/pdf-application-form.cs.txt",
-      "bytes": 4982,
-      "sha256": "52cefa45925ea01bae5692bf8174c0a8c91377e51ead39edc2c732ced4fb80b3",
+      "bytes": 4980,
+      "sha256": "2418ddb8c65c8c815da1eb7b1c158c6a2906eb2c87ba3ffa2ae901fc941d1f15",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
