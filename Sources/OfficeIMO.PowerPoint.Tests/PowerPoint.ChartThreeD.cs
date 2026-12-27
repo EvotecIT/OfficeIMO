@@ -193,6 +193,42 @@ public sealed class PowerPointChartThreeDTests {
             .Select(item => FormattableString.Invariant($"{item.X:0.##} {item.Y:0.##} {item.Shape.Width:0.##} {item.Shape.Height:0.##}")).ToArray();
     }
 
+    // Thirteen marks, 30 days apart, have room on an axis whose days have none.
+    [Fact]
+    public void MinorTickMarksOfADateAxisFollowTheStoredStep() {
+        int Count(C.TickMarkValues mark) => OfficeChartDrawingRenderer.Render(Read(101, space => {
+            C.DateAxis axis = space.Descendants<C.DateAxis>().Single();
+            axis.Scaling!.GetFirstChild<C.MaxAxisValue>()!.Val = 45292 + 364;
+            axis.Elements<C.MinorTickMark>().Single().Val = mark;
+            axis.AddChild(new C.MinorUnit { Val = 30 }, true);
+            axis.AddChild(new C.MinorTimeUnit { Val = C.TimeUnitValues.Days }, true);
+        })).Shapes.Count();
+
+        Assert.Equal(13, Count(C.TickMarkValues.Outside) - Count(C.TickMarkValues.None));
+    }
+
+    // Seen almost from its side and from nearby, a chart still fills its height, and its values stand outside the wall as in PowerPoint.
+    [Theory]
+    [InlineData(280, 0, true)]
+    [InlineData(80, 30, false)]
+    public void ChartsSeenFromTheirSideKeepTheirSizeAndLabels(ushort rotation, sbyte elevation, bool atEnd) {
+        OfficeChartSnapshot snapshot = Read(1, space => {
+            C.View3D view = space.Descendants<C.View3D>().Single();
+            view.GetFirstChild<C.RotateX>()!.Val = elevation;
+            view.GetFirstChild<C.RotateY>()!.Val = rotation;
+            view.GetFirstChild<C.RightAngleAxes>()!.Val = false;
+            view.GetFirstChild<C.Perspective>()!.Val = 160;
+            if (atEnd) space.Descendants<C.ValueAxis>().Single().GetFirstChild<C.Crosses>()!.Val = C.CrossesValues.Maximum;
+        });
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
+        OfficeDrawingShape[] columns = drawing.Shapes.Where(item => IsColoured(GetFill(item)) && item.Shape.Height > 20D).ToArray();
+        OfficeDrawingText value = drawing.Elements.OfType<OfficeDrawingText>().Single(text => text.Text == "0");
+
+        Assert.True(columns.Max(item => item.Y + item.Shape.Height) - columns.Min(item => item.Y) > drawing.Height / 3D);
+        if (atEnd) Assert.True(value.X > columns.Max(item => item.X + item.Shape.Width));
+        else Assert.True(value.X + value.Width < columns.Min(item => item.X));
+    }
+
     // What a 3-D chart leaves out, or a caller's layout takes away, is reported.
     [Fact]
     public void OmittedDropLinesAndAReplacedViewAreReported() {

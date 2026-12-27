@@ -112,12 +112,14 @@ internal sealed class OfficeChartCamera {
     }
 
     private static (double ShiftX, double ShiftY, bool Fits) Center(OfficeChartSpacePoint[] points, double distance, double width, double height) {
-        double shiftX = 0D, shiftY = 0D;
-        for (int pass = 0; pass < 24; pass++) {
-            (double minX, double maxX, double minY, double maxY) = Measure(points, shiftX, shiftY, distance);
-            shiftX -= (minX + maxX) / 2D;
-            shiftY -= (minY + maxY) / 2D;
+        // With all points on one side of the middle, the shift is too small or too large; the right one is in between.
+        double leastX = -points.Max(point => point.X), mostX = -points.Min(point => point.X), leastY = -points.Max(point => point.Y), mostY = -points.Min(point => point.Y);
+        for (int pass = 0; pass < 40; pass++) {
+            (double minX, double maxX, double minY, double maxY) = Measure(points, (leastX + mostX) / 2D, (leastY + mostY) / 2D, distance);
+            if (minX + maxX < 0D) leastX = (leastX + mostX) / 2D; else mostX = (leastX + mostX) / 2D;
+            if (minY + maxY < 0D) leastY = (leastY + mostY) / 2D; else mostY = (leastY + mostY) / 2D;
         }
+        double shiftX = (leastX + mostX) / 2D, shiftY = (leastY + mostY) / 2D;
         (double left, double right, double bottom, double top) = Measure(points, shiftX, shiftY, distance);
         return (shiftX, shiftY, right - left <= width && top - bottom <= height);
     }

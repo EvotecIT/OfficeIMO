@@ -332,7 +332,7 @@ public static partial class OfficeChartDrawingRenderer {
             var strips = new List<(double Farness, Action Draw)>();
             for (int index = 1; index < points.Count; index++) {
                 if (points[index - 1] is not { } from || points[index] is not { } to || !TryClipToRatios(ref from, ref to)) continue;
-                // The fill and the line of a ribbon are apart from the paint of a flat line.
+                // The fill and the line of a ribbon are apart from the paint of a flat line. PowerPoint draws its border solid, whatever dashes are stored.
                 OfficeChartPointStyle? point = OfficeChartPointStyle.Inherit(series[s].PointStyles is { } own && to.Index < own.Count ? own[to.Index] : null, series[s].LineDetails?.Ribbon);
                 (OfficeColor? edge, double edgeWidth) = GetThreeDOutline(point);
                 OfficeColor strip = point?.FillColor ?? GetPointColor(series[s].PointColors, to.Index, color);

@@ -119,8 +119,12 @@ public static partial class OfficeChartDrawingRenderer {
         int count = snapshot.Data.Categories.Count, intervals = GetCategoryIntervals(snapshot, layout);
         IReadOnlyList<double> boundaries = GetDateTickFractions(snapshot, layout, 500D, space.Horizontal) ??
             Enumerable.Range(0, intervals + 1).Select(index => index / (double)intervals).ToArray();
-        IReadOnlyList<double> GetMinorBoundaries(double length) => MinimumTickMarkDistance * intervals > length ? Array.Empty<double>()
-            : GetDateTickFractions(snapshot, layout, 500D, space.Horizontal, minor: true) ?? Enumerable.Range(0, intervals).Select(index => (index + 0.5D) / intervals).ToArray();
+        // The steps of a date axis may be far apart although its days are not.
+        IReadOnlyList<double> GetMinorBoundaries(double length) {
+            IReadOnlyList<double>? dates = GetDateTickFractions(snapshot, layout, 500D, space.Horizontal, minor: true);
+            return MinimumTickMarkDistance * (dates?.Count ?? intervals) > length ? Array.Empty<double>()
+                : dates ?? Enumerable.Range(0, intervals).Select(index => (index + 0.5D) / intervals).ToArray();
+        }
         // Labels stand on the outer side of a wall, and to the left of an axis between the columns.
         double GetOutward(double side, double depth) => side > 0D && side < 1D ||
             space.Project(new OfficeChartSpacePoint(side, 0D, depth)).X <= space.Project(new OfficeChartSpacePoint(0.5D, 0D, space.Depth / 2D)).X ? -1D : 1D;
