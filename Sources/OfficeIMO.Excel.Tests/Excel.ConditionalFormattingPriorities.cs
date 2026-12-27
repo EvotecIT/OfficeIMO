@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.LegacyXls.Model;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -79,9 +80,10 @@ public class ExcelConditionalFormattingPriorities {
     }
 
     [Theory]
-    [InlineData(null, null)]
-    [InlineData("-2", "-1")]
-    public void NewRuleFollowsRulesWithoutAUsablePriority(string? first, string? second) {
+    [InlineData(null, null, "A1>1", "A1>2")]
+    [InlineData("-2", "-1", "A1>1", "A1>2")]
+    [InlineData(null, "2147483647", "A1>2", "A1>1")]
+    public void NewRuleFollowsRulesWithoutAUsablePriority(string? first, string? second, params string[] order) {
         using var package = new MemoryStream();
         using (ExcelDocument source = ExcelDocument.Create()) {
             source.AddSheet("Data").Cell("A1").Value(5);
@@ -93,7 +95,18 @@ public class ExcelConditionalFormattingPriorities {
         using ExcelDocument document = ExcelDocument.Load(package);
         document["Data"].Range("A1").ConditionalFormat().Formula("A1>3");
 
-        Assert.Equal(new[] { "A1>1", "A1>2", "A1>3" }, SavedOrder(document, ExcelFileFormat.Xlsx));
+        Assert.Equal(order.Append("A1>3"), SavedOrder(document, ExcelFileFormat.Xlsx));
+    }
+
+    [Fact]
+    public void AnXlsRuleWithPriorityZeroKeepsItsLook() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        OfficeIMO.Excel.LegacyXls.Projection.LegacyXlsConditionalFormattingProjector.Project(sheet, new LegacyXlsConditionalFormatting(
+            LegacyXlsConditionalFormattingType.Formula, null, "A1>1", null, new[] { "A1" }, priority: 0,
+            differentialFormat: new LegacyXlsDifferentialFormat(0, 1, "FFFF0000", null, 0, 0)));
+
+        Assert.NotNull(Assert.Single(sheet.GetConditionalFormattingRules()).DifferentialFormatId);
     }
 
     [Fact]

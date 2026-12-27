@@ -310,6 +310,20 @@ public partial class Excel {
         Assert.Contains("0 1 0 rg", rawPdf, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void SaveAsPdf_FillsWithTheFirstRuleThatSetsOneAlsoAboveColorScales() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        for (int row = 1; row <= 2; row++) sheet.Cell(row, 1).Value(row);
+        sheet.Range("A1:A2").ConditionalFormat().Formula("A1>1", fillColor: OfficeColor.Blue);
+        sheet.Range("A1:A2").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Lime);
+
+        string pdf = PdfOperatorSearchText.From(document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0 }).ToBytes());
+        Assert.Contains("1 0 0 rg", pdf, StringComparison.Ordinal);
+        Assert.Contains("0 0 1 rg", pdf, StringComparison.Ordinal);
+        Assert.DoesNotContain("0 1 0 rg", pdf, StringComparison.Ordinal);
+    }
+
     private static void AssertRawPdfContainsAnyBaseFont(string rawPdf, params string[] fontNameParts) {
         string[] baseFonts = Regex.Matches(rawPdf, @"/BaseFont /([^\s/<>\[\]()]+)")
             .Cast<Match>()

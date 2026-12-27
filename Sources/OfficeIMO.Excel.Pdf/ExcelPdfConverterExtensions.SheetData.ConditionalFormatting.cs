@@ -180,7 +180,8 @@ namespace OfficeIMO.Excel.Pdf {
                     !int.TryParse(format.Key.Substring(0, separator), NumberStyles.Integer, CultureInfo.InvariantCulture, out int sourceRow) ||
                     !int.TryParse(format.Key.Substring(separator + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int sourceColumn) ||
                     !positions.TryGetValue((sourceRow, sourceColumn), out var position)) continue;
-                if (fill != null && !fills.ContainsKey(position)) fills[position] = fill.ToUpperInvariant();
+                // This is the fill of the first rule that sets one, color scales included.
+                if (fill != null) fills[position] = fill.ToUpperInvariant();
                 if (format.Value.NumberFormat is { } number) {
                     styles ??= new ExcelCellStyleInfo?[rows, columns];
                     styles[position.Row, position.Column] = (styles[position.Row, position.Column] ?? new ExcelCellStyleInfo()).CopyWithNumberFormat(number.Id, number.Code);

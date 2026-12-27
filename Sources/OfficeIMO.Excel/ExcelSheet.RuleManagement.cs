@@ -219,9 +219,10 @@ namespace OfficeIMO.Excel {
             return string.IsNullOrEmpty(code) ? null : (id, code!);
         }
 
-        private static int NormalizeConditionalFormattingPriority(OfficeXmlNode rule) {
+        /// <summary>The place of a rule in the order. Rules without a usable priority come after every stored one.</summary>
+        private static long NormalizeConditionalFormattingPriority(OfficeXmlNode rule) {
             int priority = rule.Int32Attribute("priority") ?? 0;
-            return priority <= 0 ? int.MaxValue : priority;
+            return priority <= 0 ? long.MaxValue : priority;
         }
 
         /// <summary>
@@ -260,7 +261,7 @@ namespace OfficeIMO.Excel {
             internal ConditionalFormattingCandidate(
                 OfficeXmlNode rule,
                 string range,
-                int priority,
+                long priority,
                 long order) {
                 Rule = rule;
                 Range = range;
@@ -270,7 +271,7 @@ namespace OfficeIMO.Excel {
 
             internal OfficeXmlNode Rule { get; }
             internal string Range { get; }
-            internal int Priority { get; }
+            internal long Priority { get; }
             internal long Order { get; }
         }
 
@@ -562,12 +563,12 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal void SetConditionalFormattingRuleDifferentialFormatId(string range, int? priority, ExcelConditionalFormatType type, uint differentialFormatId) {
+        internal void SetConditionalFormattingRuleDifferentialFormatId(string range, int priority, ExcelConditionalFormatType type, uint differentialFormatId) {
             OfficeXmlNode rule = SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "conditionalFormatting")
                 .Where(owner => owner.Attribute("sqref") == range)
                 .SelectMany(owner => ReadConditionalRuleChildren(owner, extended: false))
                 .Where(rule => rule.Attribute("type") == type.ToOpenXmlToken())
-                .LastOrDefault(rule => !priority.HasValue || rule.Int32Attribute("priority") == priority.Value);
+                .LastOrDefault(rule => rule.Int32Attribute("priority") == priority);
             if (rule.Exists) rule.SetUInt32Attribute("dxfId", differentialFormatId);
         }
 
