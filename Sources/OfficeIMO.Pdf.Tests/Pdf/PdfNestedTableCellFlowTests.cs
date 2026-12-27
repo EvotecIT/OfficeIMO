@@ -636,6 +636,24 @@ public class PdfNestedTableCellFlowTests {
     }
 
     [Fact]
+    public void NestedTopAnchoredTableLeavesPrecedingTextReadable() {
+        var innerStyle = Style();
+        innerStyle.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(110D) };
+        innerStyle.Position = new PdfTablePosition(horizontalAnchor: PdfTableAnchor.Margin, verticalAnchor: PdfTableAnchor.Margin);
+        var inner = new TableBlock(new[] { new[] { new PdfTableCell("INNER") } }, OfficeAlignment.Left, innerStyle);
+        var middleStyle = Style();
+        middleStyle.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(180D) };
+        middleStyle.Position = new PdfTablePosition();
+        var middle = new TableBlock(new[] { new[] { Cell(Paragraph("BEFORE"), inner) } }, OfficeAlignment.Left, middleStyle);
+
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Table(new[] { new[] { Cell(middle) } }, style: Style()).ToBytes());
+        var words = pdf.GetPage(1).GetWords().ToArray();
+        var before = Assert.Single(words, word => word.Text == "BEFORE");
+        var table = Assert.Single(words, word => word.Text == "INNER");
+        Assert.True(before.BoundingBox.Bottom > table.BoundingBox.Top || before.BoundingBox.Left > table.BoundingBox.Right);
+    }
+
+    [Fact]
     public void SingleLineBesideAFloatingTableIsIndentedOnce() {
         var floating = Style();
         floating.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(60D) };
