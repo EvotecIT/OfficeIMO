@@ -36,6 +36,9 @@ namespace OfficeIMO.Excel {
         internal string? ContentType { get; set; }
         /// <summary>Gets or sets whether identical bytes of the same native type reuse an existing image part in this worksheet drawing. Defaults to separate parts.</summary>
         public bool Deduplicate { get; set; }
+
+        /// <summary>Image parts of the drawing by the byte array they were made from, for an import that adds one stored image many times.</summary>
+        internal Dictionary<byte[], OpenXml.ExcelPartRef>? StoredImageParts { get; set; }
         /// <summary>Gets or sets the existing network policy for HTTP or HTTPS image loading.</summary>
         public OfficeRemoteLoadOptions? RemoteImageOptions { get; set; }
 

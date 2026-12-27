@@ -49,7 +49,7 @@ internal static partial class ArchiveReaderAdapter {
             TopLevelName = Path.GetFileName(zipPath)
         };
         foreach (var chunk in ReadContainer(archiveStream, source.Path, nestedDepth: 0,
-                     archiveOptions.OperationBudget ?? new ArchiveOperationBudget(), context)) {
+                     OperationBudget(archiveOptions), context)) {
             ThrowIfChanged(zipPath, archiveStream, length, lastWrite);
             yield return chunk;
         }
@@ -93,12 +93,29 @@ internal static partial class ArchiveReaderAdapter {
             var source = BuildArchiveSourceMetadataFromStream(archiveStream, logicalSourceName, effectiveReaderOptions.ComputeHashes);
             var context = new ReadContext(source, effectiveReaderOptions, effectiveZipOptions, archiveOptions, cancellationToken);
             foreach (var chunk in ReadContainer(archiveStream, logicalSourceName, nestedDepth: 0,
-                         archiveOptions.OperationBudget ?? new ArchiveOperationBudget(), context)) {
+                         OperationBudget(archiveOptions), context)) {
                 yield return chunk;
             }
             context.PublishSkippedMembers();
         } finally {
             if (ownsArchiveStream) archiveStream.Dispose();
+        }
+    }
+
+    // The budget of the archive whose member is being read, for archives met again inside an email or document there.
+    private static readonly AsyncLocal<ArchiveOperationBudget?> OuterBudget = new();
+
+    private static ArchiveOperationBudget OperationBudget(ReaderArchiveOptions options) =>
+        options.OperationBudget ?? OuterBudget.Value?.CreateNested() ?? new ArchiveOperationBudget();
+
+    private static OfficeDocumentReadResult ReadMemberDocument(Stream content, string entryName, string virtualPath, ArchiveOperationBudget budget,
+        ReadContext context) {
+        ArchiveOperationBudget? previous = OuterBudget.Value;
+        OuterBudget.Value = budget;
+        try {
+            return ReaderNestedContent.ReadDocumentInContainer(content, entryName, virtualPath, context.ReaderOptions, context.Token);
+        } finally {
+            OuterBudget.Value = previous;
         }
     }
 
@@ -237,7 +254,7 @@ internal static partial class ArchiveReaderAdapter {
             using var content = new MemoryStream(bytes!, 0, (int)length, writable: false, publiclyVisible: true);
             archive = DocumentReaderEngine.ResolvesToHandler(content, entryName, readerOptions,
                 OfficeDocumentReaderBuilderArchiveExtensions.HandlerId, context.Token);
-            if (!archive) document = ReaderNestedContent.ReadDocumentInContainer(content, entryName, virtualPath, readerOptions, context.Token);
+            if (!archive) document = ReadMemberDocument(content, entryName, virtualPath, budget, context);
         } catch (NotSupportedException) when (!ShouldAttemptRead(entryName)) {
             context.ReportSkippedMember(archivePath, entryName,
                 "Skipped archive entry because its content is unsupported by the configured Reader.");

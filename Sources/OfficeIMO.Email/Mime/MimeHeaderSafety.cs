@@ -2,13 +2,19 @@ namespace OfficeIMO.Email;
 
 /// <summary>Normalizes caller-controlled header fields before artifact serialization.</summary>
 internal static class MimeHeaderSafety {
+    /// <summary>
+    /// Drops the characters that no field name may contain. A name that loses some gets the prefix "X-", because the rest
+    /// may be the name of another field: a damaged "Sub ject" must not become the subject.
+    /// </summary>
     internal static string SanitizeName(string value) {
-        var result = new StringBuilder(value.Length);
+        if (MimeHeaderParser.IsValidFieldName(value)) return value;
+        var result = new StringBuilder(value.Length + 2);
         foreach (char character in value) {
-            if ((character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z') ||
-                (character >= '0' && character <= '9') || character == '-') result.Append(character);
+            if (MimeHeaderParser.IsValidFieldNameCharacter(character)) result.Append(character);
         }
-        return result.Length == 0 ? "X-OfficeIMO-Header" : result.ToString();
+        if (result.Length == 0) return "X-OfficeIMO-Header";
+        string name = result.ToString();
+        return name.StartsWith("X-", StringComparison.OrdinalIgnoreCase) ? name : "X-" + name;
     }
 
     /// <summary>Puts a value on one line and drops its control characters, which no header field may contain.</summary>

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing.Binary;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
@@ -52,6 +53,22 @@ namespace OfficeIMO.PowerPoint {
             internal static LegacyPptImportPart None => new(null, -1);
         }
 
+        /// <summary>A picture-store entry's image and the parts that already relate to it.</summary>
+        internal sealed class LegacyPptImportPicture {
+            private string? _contentKey;
+
+            internal LegacyPptImportPicture(string contentType, byte[] data) {
+                ContentType = contentType;
+                Data = data;
+            }
+
+            internal string ContentType { get; }
+            internal byte[] Data { get; }
+            internal string ContentKey => _contentKey ??= CreateImageContentKey(ContentType, Data);
+            internal LegacyPptImportPart Part { get; set; } = LegacyPptImportPart.None;
+            internal Dictionary<string, string> RelationshipIds { get; } = new(StringComparer.OrdinalIgnoreCase);
+        }
+
         /// <summary>Adds the parts of a binary import to its scratch presentation; see the type remarks above.</summary>
         internal sealed class LegacyPptImportParts {
             private static readonly ConditionalWeakTable<PowerPointDocument, LegacyPptImportParts> Contexts = new();
@@ -63,6 +80,7 @@ namespace OfficeIMO.PowerPoint {
                 new(StringComparer.OrdinalIgnoreCase);
             private readonly Dictionary<string, Dictionary<ushort, string>> _pictureBullets =
                 new(StringComparer.OrdinalIgnoreCase);
+            private readonly Dictionary<OfficeArtBlipStoreEntry, LegacyPptImportPicture> _pictures = new();
             private Dictionary<string, uint?>? _customShowIds;
 
             private LegacyPptImportParts(PowerPointDocument document) {
@@ -217,7 +235,11 @@ namespace OfficeIMO.PowerPoint {
             /// Relates <paramref name="owner"/> to an image, reusing an image part the import already related from it with
             /// the same content when <paramref name="reuseExisting"/>, and returns the relationship id.
             /// </summary>
-            internal string AddImage(PowerPointPartRef owner, string contentType, byte[] data, bool reuseExisting) {
+            internal string AddImage(PowerPointPartRef owner, string contentType, byte[] data, bool reuseExisting) =>
+                AddImage(owner, contentType, data, reuseExisting, out _);
+
+            private string AddImage(PowerPointPartRef owner, string contentType, byte[] data, bool reuseExisting, out LegacyPptImportPart part) {
+                part = LegacyPptImportPart.None;
                 if (!_images.TryGetValue(owner.Name, out List<(string ContentType, byte[] Data, string RelationshipId)>? images)) {
                     images = new List<(string, byte[], string)>();
                     _images.Add(owner.Name, images);
@@ -233,8 +255,31 @@ namespace OfficeIMO.PowerPoint {
                 }
                 string extension = ImageExtension(contentType);
                 string id = AddBinaryPart(owner, LegacyImageRelationshipType, "/ppt/media/image" + extension, contentType, data,
-                    numbered: true, generatedId: true, out _);
+                    numbered: true, generatedId: true, out part);
                 images.Add((contentType, data, id));
+                return id;
+            }
+
+            /// <summary>The image of a picture-store entry, copied out of the entry once however many shapes show it.</summary>
+            internal LegacyPptImportPicture PictureOf(OfficeArtBlipStoreEntry entry) {
+                if (!_pictures.TryGetValue(entry, out LegacyPptImportPicture? picture)) {
+                    picture = new LegacyPptImportPicture(entry.ContentType!, entry.ImageBytes);
+                    _pictures.Add(entry, picture);
+                }
+                return picture;
+            }
+
+            /// <summary>Relates <paramref name="owner"/> to a picture-store entry's image, which is stored once per presentation.</summary>
+            internal string AddPicture(PowerPointPartRef owner, OfficeArtBlipStoreEntry entry) {
+                LegacyPptImportPicture picture = PictureOf(entry);
+                if (picture.RelationshipIds.TryGetValue(owner.Name, out string? id)) return id;
+                if (!picture.Part.IsNone && picture.Part.PartName != null == IsPackageHeld) {
+                    id = AddRelationship(owner, LegacyImageRelationshipType, picture.Part, generatedId: true);
+                } else {
+                    id = AddImage(owner, picture.ContentType, picture.Data, reuseExisting: true, out LegacyPptImportPart part);
+                    if (!part.IsNone) picture.Part = part;
+                }
+                picture.RelationshipIds.Add(owner.Name, id);
                 return id;
             }
 

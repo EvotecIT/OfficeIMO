@@ -86,6 +86,49 @@ public sealed class RepeatedReferenceTests {
     }
 
     [Fact]
+    public void AllRecognitionAlternativesOfAWordSurviveASave() {
+        string[] alternatives = Enumerable.Range(0, 1_500).Select(index => "word" + index).ToArray();
+        var section = OneNoteSection.Create().Name("Ink");
+        var page = new OneNotePage { Title = "Ink" };
+        var ink = new OneNoteInk();
+        ink.Ink.Add(new global::OfficeIMO.Drawing.OfficeInkStroke { RecognizedText = "word0", RecognitionAlternatives = alternatives, LanguageId = 1033 }
+            .AddPoint(0.1, 0.2).AddPoint(0.3, 0.4));
+        page.AddDirectContent(ink);
+        section.AddPage(page);
+
+        using OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
+
+        IReadOnlyList<string> kept = Assert.Single(OneNoteElementTraversal.Enumerate(Assert.Single(loaded.Pages)).OfType<OneNoteInk>()).Strokes.Single().RecognitionAlternatives;
+        Assert.Equal(alternatives, kept);
+        Assert.Throws<NotSupportedException>(() => ((IList<string>)kept)[0] = "changed");
+    }
+
+    [Fact]
+    public void PasswordProtectedSectionIsSkippedAndTheRestOfTheNotebookIsRead() {
+        static byte[] Section(string title) {
+            var section = OneNoteSection.Create().Name(title);
+            section.AddPage(new OneNotePage { Title = title });
+            return section.ToBytes();
+        }
+        byte[] locked = Section("Locked");
+        // The encryption flag follows the role in the revision manifest, after the four-byte node header.
+        foreach (OneNoteFileNode node in OneNoteRevisionStore.Load(new MemoryStream(locked)).FileNodeLists.SelectMany(list => list.Nodes)
+                     .Where(node => node.Id == OneNoteFileNodeId.RevisionManifestStart6)) locked[node.FileOffset + 4 + 44] = 1;
+        OneNoteWriteGraph toc = new OneNoteWriteGraphBuilder().BuildTableOfContents(Guid.NewGuid(), Guid.Empty, "Open Notebook.onetoc2",
+            new[] { new OneNoteTocWriteEntry(Guid.NewGuid(), "Locked.one", 0, null), new OneNoteTocWriteEntry(Guid.NewGuid(), "Open.one", 1, null) }, null, null);
+        byte[] package = OneNoteCabinetArchiveWriter.Write(new[] {
+            new OneNoteCabinetEntry("Open Notebook.onetoc2", OneNoteRevisionStoreWriter.Write(toc)),
+            new OneNoteCabinetEntry("Locked.one", locked),
+            new OneNoteCabinetEntry("Open.one", Section("Open"))
+        }, long.MaxValue);
+
+        OneNoteNotebook loaded = OneNotePackageReader.Read(new MemoryStream(package));
+
+        Assert.Equal("Open", Assert.Single(loaded.Sections.SelectMany(section => section.Pages)).Title);
+        Assert.False(loaded.IsContentComplete);
+    }
+
+    [Fact]
     public void RecognizedInkIsReadThroughTheShortestPath() {
         var section = OneNoteSection.Create().Name("Ink");
         var page = new OneNotePage { Title = "Ink" };
@@ -107,6 +150,29 @@ public sealed class RepeatedReferenceTests {
 
         OneNoteInk result = Assert.Single(OneNoteElementTraversal.Enumerate(Assert.Single(loaded.Pages)).OfType<OneNoteInk>());
         Assert.Equal("hello", Assert.Single(result.Strokes).RecognizedText);
+    }
+
+    [Fact]
+    public async Task OutlinesNestedInOutlinesAreMeasuredOnceForEachLevel() {
+        var section = OneNoteSection.Create().Name("Nested");
+        var page = new OneNotePage { Title = "Nested" };
+        var outline = new OneNoteOutline();
+        page.AddOutline(outline);
+        for (int level = 0; level < 60; level++) {
+            var child = new OneNoteOutline();
+            outline.AddChild(child);
+            outline = child;
+        }
+        var paragraph = new OneNoteParagraph();
+        paragraph.AddRun(new OneNoteTextRun { Text = "Leaf" });
+        outline.AddChild(paragraph);
+        section.AddPage(page);
+
+        // Measuring each level twice would need 2^60 steps.
+        Task<int> render = Task.Run(() => section.ToImages().Count);
+
+        Assert.Same(render, await Task.WhenAny(render, Task.Delay(TimeSpan.FromMinutes(1))));
+        Assert.Equal(1, await render);
     }
 
     private static OneNoteWriteGraph BuildPage(out OneNoteWriteObjectSpace space) {

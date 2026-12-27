@@ -24,7 +24,7 @@ internal static partial class IWorkKeynoteReader {
         budget.AddDrawableReferences(message.FieldCount(42));
         IReadOnlyList<IWorkArchiveRecord> owned = references.ReadAll(layout, message, 7, out int unresolvedOwned);
         IReadOnlyList<IWorkArchiveRecord> order = references.ReadAll(layout, message, 42, out int unresolvedOrder);
-        HashSet<ulong> placeholders = ReadLayoutPlaceholders(source, layout, message, references, out bool rolesComplete);
+        HashSet<ulong> placeholders = ReadLayoutPlaceholders(source, layout, message, budget, references, out bool rolesComplete);
         var ownedLayer = owned.Where(record => !placeholders.Contains(record.Identifier)).ToArray();
         var orderedLayer = order.Where(record => !placeholders.Contains(record.Identifier)).ToArray();
         ownedIds.UnionWith(ownedLayer.Select(record => record.Identifier));
@@ -63,7 +63,7 @@ internal static partial class IWorkKeynoteReader {
     }
 
     private static HashSet<ulong> ReadLayoutPlaceholders(IWorkDocument source, IWorkArchiveRecord layout,
-        IWorkWireMessage message, IWorkSourceReferenceIssueCollector references, out bool complete) {
+        IWorkWireMessage message, IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references, out bool complete) {
         var placeholders = new HashSet<ulong>();
         complete = true;
         // Layout title, body, slide number, and object placeholders are roles, not background objects.
@@ -82,6 +82,7 @@ internal static partial class IWorkKeynoteReader {
 
         IWorkWireMessage? instructionalText = IWorkObjectIndex.TryGetMessage(message, 45, out bool malformed);
         if (instructionalText != null && instructionalText.TotalFieldCount == instructionalText.FieldCount(1)) {
+            budget.AddDrawableReferences(instructionalText.FieldCount(1));
             IReadOnlyList<IWorkWireMessage> entries = IWorkObjectIndex.TryGetMessages(instructionalText, 1, out malformed);
             foreach (IWorkWireMessage entry in entries) {
                 source.CancellationToken.ThrowIfCancellationRequested();

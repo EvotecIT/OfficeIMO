@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using System.IO.Compression;
 using System.Text;
 using OfficeIMO.Visio;
@@ -39,6 +40,25 @@ namespace OfficeIMO.Tests {
             var exception = Assert.Throws<OfficeInvalidFileException>(() => VisioDocument.Load(new MemoryStream(package)));
             Assert.Equal(OfficeLimitOwners.Visio, exception.Owner);
             Assert.False(string.IsNullOrEmpty(exception.Message), description);
+        }
+
+        [Fact]
+        public void PageWithoutAUsableIdGetsOneThatNoOtherPageHas() {
+            XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
+            using var created = VisioDocument.Create();
+            created.AddPage("First");
+            created.AddPage("Second");
+            created.AddPage("Third");
+            byte[] package = PackageEntries.RewriteXml(created.ToBytes(), "visio/pages/pages.xml", root => {
+                XElement[] pages = root.Elements(v + "Page").ToArray();
+                pages[0].SetAttributeValue("ID", "-5");
+                pages[1].SetAttributeValue("ID", "0");
+                pages[2].SetAttributeValue("ID", null);
+            });
+
+            using var loaded = VisioDocument.Load(new MemoryStream(package));
+
+            Assert.Equal(new[] { 1, 0, 2 }, loaded.Pages.Select(page => page.Id));
         }
 
         [Fact]

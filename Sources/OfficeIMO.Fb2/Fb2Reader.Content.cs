@@ -18,7 +18,9 @@ internal static partial class Fb2Reader {
                 token.ThrowIfCancellationRequested();
                 if (++index > 1_000) throw new InvalidDataException("FictionBook exceeds 1,000 embedded binaries.");
                 string? id = (string?)binary.Attribute("id");
-                string? type = (string?)binary.Attribute("content-type");
+                string? type = ((string?)binary.Attribute("content-type"))?.Trim().ToLowerInvariant();
+                // Book converters write the file extension in place of the registered name.
+                if (type is "image/jpg" or "image/pjpeg") type = "image/jpeg";
                 string? extension = type switch {
                     "image/jpeg" => ".jpg",
                     "image/png" => ".png",

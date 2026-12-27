@@ -61,7 +61,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             var drawingContinuationState = new BiffDrawingContinuationImportState(sheet.Name, drawingRecords, decodedImageBudget);
             var drawingTextObjectState = new BiffDrawingTextObjectImportState(sheet.Name, drawingRecords, decodedImageBudget);
             var conditionalFormattingState = new BiffConditionalFormattingImportState(workbook, sheet, externSheets, externalReferences, sheetNames, definedNames, differentialFormats);
-            var sharedFormulaState = new BiffSharedFormulaImportState(sheet, externSheets, externalReferences, sheetNames, definedNames, formulaTokenRecords, diagnostics, options, biff5Formulas);
+            var sharedFormulaState = new BiffSharedFormulaImportState(workbook, sheet, externSheets, externalReferences, sheetNames, definedNames, formulaTokenRecords, diagnostics, options, biff5Formulas);
             var chartMetadataState = new BiffChartMetadataReaderState();
             var pivotTableMetadataState = new BiffPivotTableMetadataReaderState();
             var transientPayloads = new Dictionary<int, byte[]>();

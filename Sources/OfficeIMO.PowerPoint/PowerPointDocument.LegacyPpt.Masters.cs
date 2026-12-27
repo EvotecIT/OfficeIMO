@@ -686,8 +686,7 @@ namespace OfficeIMO.PowerPoint {
                     nameof(picture));
             }
             GetLegacyPicturePartType(picture.ContentType);
-            return LegacyPptImportParts.For(RequireLegacyDocument(ownerPart)).AddImage(ownerPart,
-                picture.ContentType, picture.ImageBytes, reuseExisting: true);
+            return LegacyPptImportParts.For(RequireLegacyDocument(ownerPart)).AddPicture(ownerPart, picture);
         }
 
         private static PowerPointDocument RequireLegacyDocument(PowerPointPartRef part) =>

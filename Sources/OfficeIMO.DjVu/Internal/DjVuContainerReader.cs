@@ -78,7 +78,8 @@ internal sealed class DjVuContainerReader {
             int size = DjVuBinary.U24(data, i * 3);
             int recordFlags = data[count * 3 + i];
             int kind = recordFlags & 63;
-            if (kind > 2) throw new NotSupportedException("Unsupported DjVu component kind.");
+            // Kind 3 is a shared component that holds the annotations of all pages.
+            if (kind > 3) throw new NotSupportedException("Unsupported DjVu component kind.");
             string id = ReadString(data, ref position);
             if (id.Length == 0 || !ids.Add(id)) throw new InvalidDataException("Empty or duplicate DjVu component identity.");
             string name = (recordFlags & 128) != 0 ? ReadString(data, ref position) : id;
@@ -96,7 +97,7 @@ internal sealed class DjVuContainerReader {
                 var owned = (byte[])resolved.Clone();
                 form = ParseFile(owned, false);
             }
-            string expectedType = kind == 0 ? "DJVI" : kind == 1 ? "DJVU" : "THUM";
+            string expectedType = kind is 0 or 3 ? "DJVI" : kind == 1 ? "DJVU" : "THUM";
             if (form.FormType != expectedType) throw new InvalidDataException("DjVu component kind does not match its FORM subtype.");
             components.Add(new DjVuComponent(id, name, title, kind, form));
         }

@@ -4,14 +4,28 @@ namespace OfficeIMO.Visio;
 
 [PowerForge.Fluent.Fluent]
 public partial class VisioDocument {
+    /// <summary>Whether none of the shapes stores a position or size of its own. Every one of them asks, so the answer is kept.</summary>
+    private static bool FollowsGroupSize(XElement shapes, XNamespace ns) {
+        if (shapes.Annotation<GroupSizeUse>() is not { } use) {
+            use = new GroupSizeUse(!shapes.Elements(ns + "Shape").Elements(ns + "Cell")
+                .Any(cell => (string?)cell.Attribute("N") is "PinX" or "PinY" or "Width" or "Height"));
+            shapes.AddAnnotation(use);
+        }
+        return use.Follows;
+    }
+
+    private sealed class GroupSizeUse {
+        internal GroupSizeUse(bool follows) => Follows = follows;
+        internal bool Follows { get; }
+    }
+
     private static void ApplyInheritedMasterProperties(VisioShape shape, XElement element, XNamespace ns, VisioShape source) {
         var cells = new HashSet<string>(element.Elements(ns + "Cell").Attributes("N").Select(attribute => attribute.Value), StringComparer.Ordinal);
         if (element.Element(ns + "XForm") is XElement xform)
             foreach (XElement cell in xform.Elements()) cells.Add(cell.Name.LocalName);
         // Visio stores every child position and size that a resized group changed, so what is missing beside those is unchanged.
         // A group whose children store none was resized without them, and they follow its size.
-        bool follows = element.Parent?.Elements(ns + "Shape").Elements(ns + "Cell")
-            .Any(cell => (string?)cell.Attribute("N") is "PinX" or "PinY" or "Width" or "Height") != true;
+        bool follows = element.Parent is not { } siblings || FollowsGroupSize(siblings, ns);
         double scaleX = follows && shape.Parent?.MasterShape?.WidthInches > 0 ? shape.Parent.WidthInches / shape.Parent.MasterShape.WidthInches : 1;
         double scaleY = follows && shape.Parent?.MasterShape?.HeightInches > 0 ? shape.Parent.HeightInches / shape.Parent.MasterShape.HeightInches : 1;
         if (!shape.HasExplicitWidth) shape.WidthInches = source.WidthInches * scaleX;

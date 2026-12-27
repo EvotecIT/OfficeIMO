@@ -14,6 +14,10 @@ namespace OfficeIMO.Visio {
             private readonly double _pinY;
             private readonly double _angle;
             private int _index;
+            private int _depth;
+
+            // Each bracket or function takes two steps, so formulas can nest 128 deep. Deeper ones keep their stored values.
+            private const int MaxDepth = 256;
 
             private CellExpressionParser(string text, double width, double height, double locPinX, double locPinY, double pinX, double pinY, double angle) {
                 _text = text;
@@ -26,8 +30,8 @@ namespace OfficeIMO.Visio {
                 _angle = angle;
             }
 
-            internal static bool TryEvaluate(string text, double width, double height, double locPinX, double locPinY, double pinX, double pinY, double angle, out double value) {
-                CellExpressionParser parser = new(text, width, height, locPinX, locPinY, pinX, pinY, angle);
+            internal static bool TryEvaluate(string text, double width, double height, double locPinX, double locPinY, double pinX, double pinY, double angle, out double value, int depth = 0) {
+                CellExpressionParser parser = new(text, width, height, locPinX, locPinY, pinX, pinY, angle) { _depth = depth };
                 if (parser.TryParseExpression(out value)) {
                     parser.SkipWhitespace();
                     if (parser._index == parser._text.Length) {
@@ -90,6 +94,17 @@ namespace OfficeIMO.Visio {
             }
 
             private bool TryParsePower(out double value) {
+                if (++_depth > MaxDepth) {
+                    value = 0D;
+                    return false;
+                }
+
+                bool parsed = TryParsePowerCore(out value);
+                _depth--;
+                return parsed;
+            }
+
+            private bool TryParsePowerCore(out double value) {
                 if (!TryParseFactor(out value)) {
                     return false;
                 }
@@ -108,6 +123,17 @@ namespace OfficeIMO.Visio {
             }
 
             private bool TryParseFactor(out double value) {
+                if (++_depth > MaxDepth) {
+                    value = 0D;
+                    return false;
+                }
+
+                bool parsed = TryParseFactorCore(out value);
+                _depth--;
+                return parsed;
+            }
+
+            private bool TryParseFactorCore(out double value) {
                 SkipWhitespace();
                 if (TryRead('+')) {
                     return TryParseFactor(out value);
@@ -399,7 +425,7 @@ namespace OfficeIMO.Visio {
 
                     result = true;
                     foreach (string argument in arguments) {
-                        if (!TryEvaluateCondition(argument, _width, _height, _locPinX, _locPinY, _pinX, _pinY, _angle, out bool argumentValue)) {
+                        if (!TryEvaluateCondition(argument, _width, _height, _locPinX, _locPinY, _pinX, _pinY, _angle, out bool argumentValue, _depth)) {
                             return false;
                         }
 
@@ -412,7 +438,7 @@ namespace OfficeIMO.Visio {
 
                     result = false;
                     foreach (string argument in arguments) {
-                        if (!TryEvaluateCondition(argument, _width, _height, _locPinX, _locPinY, _pinX, _pinY, _angle, out bool argumentValue)) {
+                        if (!TryEvaluateCondition(argument, _width, _height, _locPinX, _locPinY, _pinX, _pinY, _angle, out bool argumentValue, _depth)) {
                             return false;
                         }
 
@@ -420,7 +446,7 @@ namespace OfficeIMO.Visio {
                     }
                 } else if (string.Equals(identifier, "NOT", StringComparison.OrdinalIgnoreCase)) {
                     if (arguments.Count != 1 ||
-                        !TryEvaluateCondition(arguments[0], _width, _height, _locPinX, _locPinY, _pinX, _pinY, _angle, out bool argumentValue)) {
+                        !TryEvaluateCondition(arguments[0], _width, _height, _locPinX, _locPinY, _pinX, _pinY, _angle, out bool argumentValue, _depth)) {
                         return false;
                     }
 
@@ -444,12 +470,12 @@ namespace OfficeIMO.Visio {
                 }
 
                 string selectedExpression = condition ? whenTrueExpression! : whenFalseExpression!;
-                return TryEvaluate(selectedExpression, _width, _height, _locPinX, _locPinY, _pinX, _pinY, _angle, out value) &&
+                return TryEvaluate(selectedExpression, _width, _height, _locPinX, _locPinY, _pinX, _pinY, _angle, out value, _depth) &&
                        IsFinite(value);
             }
 
-            private static bool TryEvaluateCondition(string text, double width, double height, double locPinX, double locPinY, double pinX, double pinY, double angle, out bool value) {
-                CellExpressionParser parser = new(text, width, height, locPinX, locPinY, pinX, pinY, angle);
+            private static bool TryEvaluateCondition(string text, double width, double height, double locPinX, double locPinY, double pinX, double pinY, double angle, out bool value, int depth) {
+                CellExpressionParser parser = new(text, width, height, locPinX, locPinY, pinX, pinY, angle) { _depth = depth };
                 if (parser.TryParseCondition(out value)) {
                     parser.SkipWhitespace();
                     if (parser._index == parser._text.Length) {
