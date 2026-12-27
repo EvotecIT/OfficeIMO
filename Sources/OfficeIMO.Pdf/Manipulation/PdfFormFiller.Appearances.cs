@@ -192,8 +192,14 @@ internal static partial class PdfFormFiller {
         string diagnosticSource = CreateTextAppearanceDiagnosticSource(fieldName);
         TextAppearanceFontPlan? fontPlan = preparedFontPlan;
         bool configuresFont = options?.HasAppearanceFontFamily == true || options?.HasAppearanceFontFallbacks == true;
+        if (fontPlan is null) {
+            foreach (string candidate in choiceAppearance != null ? new[] { displayValue } : GetDisplayValueCandidates(value, effectiveStyle)) {
+                if (!TryCreateSelectedFontPlan(objects, defaultAppearance, candidate, out fontPlan, addsObjects, ref nextObjectNumber, maximumDecodedBytes, compositeOnly: configuresFont, cancellationToken, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources)) continue;
+                if (candidate != displayValue) value = displayValue = candidate;
+                break;
+            }
+        }
         if (fontPlan is null &&
-            !TryCreateSelectedFontPlan(objects, defaultAppearance, displayValue, out fontPlan, addsObjects, ref nextObjectNumber, maximumDecodedBytes, compositeOnly: configuresFont, cancellationToken, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources) &&
             !TryCreateInheritedTextAppearanceFontPlan(objects, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources, displayValue, out fontPlan, maximumDecodedBytes, cancellationToken) &&
             !TryCreateEmbeddedTextAppearanceFontPlan(options, displayValue, diagnosticSource, ref nextObjectNumber, out fontPlan, out string? configuredFontFailure) &&
             !(addsObjects && TryCreateInstalledInheritedTextAppearanceFontPlan(objects, options, displayValue, diagnosticSource, ref nextObjectNumber, out fontPlan,
@@ -274,7 +280,7 @@ internal static partial class PdfFormFiller {
         string fieldName,
         ref int nextObjectNumber,
         bool materialize = true) {
-        string displayValue = string.Concat(values);
+        string displayValue = string.Join("\n", values.Where(static item => item.Length > 0).Select(static item => PdfAcroFormDictionaryBuilder.ReplaceLineBreaks(item, " ")));
         if (displayValue.Length == 0) return null;
 
         PdfDictionary? defaultResources = ResolveDictionary(objects, acroForm.Items.TryGetValue("DR", out PdfObject? resourcesObject) ? resourcesObject : null);

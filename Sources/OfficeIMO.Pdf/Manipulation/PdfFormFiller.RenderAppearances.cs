@@ -101,7 +101,7 @@ internal static partial class PdfFormFiller {
             }
         } catch (ArgumentException) {
             return false;
-        } catch (Exception exception) when (exception is NotSupportedException or InvalidDataException || exception is IOException && exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
+        } catch (Exception exception) when (exception is NotSupportedException or InvalidDataException or InvalidOperationException || exception is IOException && exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
             return false;
         }
 

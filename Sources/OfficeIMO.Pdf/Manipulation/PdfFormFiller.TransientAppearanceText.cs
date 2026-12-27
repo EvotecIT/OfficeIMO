@@ -7,9 +7,18 @@ internal static partial class PdfFormFiller {
         int maximumDecodedBytes, int maximumMeasurementCharacters, CancellationToken cancellationToken) {
         content = string.Empty;
         resources = null;
-        string displayedText = PdfAcroFormDictionaryBuilder.GetTextFieldAppearanceDisplayValue(text, style);
-        if (!TryPrepareTransientTextFont(objects, defaultAppearance, defaultResources, displayedText,
-                out string fontName, out TextAppearanceFontPlan? plan, out resources, maximumDecodedBytes, cancellationToken)) return false;
+        string fontName = string.Empty;
+        TextAppearanceFontPlan? plan = null;
+        bool prepared = false;
+        foreach (string candidate in GetDisplayValueCandidates(text, style)) {
+            if (!TryPrepareTransientTextFont(objects, defaultAppearance, defaultResources, candidate, out string candidateFont,
+                    out TextAppearanceFontPlan? candidatePlan, out PdfDictionary? candidateResources, maximumDecodedBytes, cancellationToken) ||
+                prepared && candidatePlan == null) continue;
+            (prepared, fontName, plan, resources) = (true, candidateFont, candidatePlan, candidateResources);
+            if (!style.IsPassword) text = candidate;
+            if (plan != null) break;
+        }
+        if (!prepared) return false;
         double fontSize = ReadWidgetAppearanceFontSize(defaultAppearance);
         content = PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceContent(width, height, text, fontSize, style,
             encodedTextHex: plan?.EncodedTextHex, fontResourceName: fontName,
@@ -45,7 +54,7 @@ internal static partial class PdfFormFiller {
             resources = plan!.Resources;
             fontName = plan.FontResourceName;
         }
-        if (plan == null && !PdfWinAnsiEncoding.CanEncode(displayedText, out _, cancellationToken)) return false;
+        if (plan == null && !PdfWinAnsiEncoding.CanEncodeLayoutText(displayedText)) return false;
         resources ??= CreateAppearanceResources();
         return true;
     }

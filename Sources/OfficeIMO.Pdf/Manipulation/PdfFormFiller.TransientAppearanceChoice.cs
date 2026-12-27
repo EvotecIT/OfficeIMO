@@ -50,9 +50,12 @@ internal static partial class PdfFormFiller {
                 if (characters > _maximumCharacters)
                     throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedTextCharacters), _maximumCharacters, characters);
             }
-            var text = new StringBuilder((int)characters);
+            // A row stands on its own: a font with a glyph for "fi" need not have one for "f".
+            var text = new StringBuilder((int)Math.Min(int.MaxValue, characters + visible));
             for (int i = first; i < first + visible; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (Labels[i].Length == 0) continue;
+                if (text.Length > 0) text.Append('\n');
                 text.Append(Labels[i]);
             }
             return text.ToString();
@@ -106,7 +109,7 @@ internal static partial class PdfFormFiller {
                 TryReadOptionText(objects, pair.Items[1], out string? displayText);
                 export = exportText ?? string.Empty; display = displayText ?? string.Empty;
             } else if (option != null && TryReadOptionText(objects, option, out string? label)) export = display = label ?? string.Empty;
-            labels.Add(display);
+            labels.Add(PdfAcroFormDictionaryBuilder.ReplaceLineBreaks(display, " "));
             if (!useIndices && selectedValues.Contains(export) && ((flags & MultiSelectChoiceFlag) != 0 || selected.Count == 0)) selected.Add(index);
         }
         if ((flags & MultiSelectChoiceFlag) == 0 && selected.Count > 1) selected.RemoveRange(1, selected.Count - 1);

@@ -6,6 +6,16 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfFormFiller {
     private static readonly ConditionalWeakTable<PdfDictionary, SimpleFontCodes> SimpleFonts = new();
 
+    /// <summary>
+    /// The text to choose a font for, and for a field with one line a second one without the spaces that stand for its
+    /// line breaks: a font without a space then still draws the rest.
+    /// </summary>
+    private static string[] GetDisplayValueCandidates(string value, PdfFormFieldStyle style) {
+        string shown = PdfAcroFormDictionaryBuilder.GetTextFieldAppearanceDisplayValue(value, style);
+        string joined = style.IsMultiline || style.IsPassword ? shown : PdfAcroFormDictionaryBuilder.ReplaceLineBreaks(value, string.Empty);
+        return shown == joined ? new[] { shown } : new[] { shown, joined };
+    }
+
     /// <summary>Uses the font a default appearance names, with its own codes and widths, when it can write the text.</summary>
     private static bool TryCreateSelectedFontPlan(Dictionary<int, PdfIndirectObject> objects, string? defaultAppearance, string displayValue,
         out TextAppearanceFontPlan? fontPlan, bool addsObjects, ref int nextObjectNumber, int maximumDecodedBytes, bool compositeOnly, CancellationToken cancellationToken, params PdfDictionary?[] resourceCandidates) {
@@ -32,7 +42,8 @@ internal static partial class PdfFormFiller {
         appearanceResources.Items["Font"] = appearanceFonts;
         SimpleFontCodes codes = SimpleFonts.GetValue(font, _ => SimpleFontCodes.Read(objects, appearanceResources, name, maximumDecodedBytes, cancellationToken));
         foreach (char character in displayValue) {
-            if (!codes.Contains(character)) return false;
+            // Only wrapped text and list rows have line breaks here, and those are drawn line by line.
+            if (character is not ('\r' or '\n') && !codes.Contains(character)) return false;
         }
         if (storesFont) {
             int fontObjectNumber = nextObjectNumber++;
@@ -47,16 +58,13 @@ internal static partial class PdfFormFiller {
     private sealed class SimpleFontCodes {
         private readonly Dictionary<char, (byte Code, double Width)> _codes = new();
 
-        // Wrapped text is split at its line breaks; a field with one line shows a space for them.
-        private static char Shown(char character) => character is '\r' or '\n' ? ' ' : character;
-
-        internal bool Contains(char character) => character is '\r' or '\n' || _codes.ContainsKey(character);
+        internal bool Contains(char character) => _codes.ContainsKey(character);
 
         internal string? Encode(string text) {
             var bytes = new List<byte>(text.Length);
             foreach (char character in text) {
-                if (_codes.TryGetValue(Shown(character), out var entry)) bytes.Add(entry.Code);
-                else if (character is not ('\r' or '\n')) return null;
+                if (!_codes.TryGetValue(character, out var entry)) return null;
+                bytes.Add(entry.Code);
             }
             return PdfSyntaxEscaper.HexString(bytes.ToArray()).Trim('<', '>');
         }
@@ -64,7 +72,7 @@ internal static partial class PdfFormFiller {
         internal double Measure(string text, double fontSize) {
             double width = 0D;
             foreach (char character in text) {
-                if (_codes.TryGetValue(Shown(character), out var entry)) width += entry.Width;
+                if (_codes.TryGetValue(character, out var entry)) width += entry.Width;
             }
             return width * fontSize / 1000D;
         }

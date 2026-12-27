@@ -4,6 +4,7 @@ internal static partial class PdfAcroFormDictionaryBuilder {
     private static readonly double[] DefaultBorderDashPattern = { 3D };
 
     private static readonly char[] TextFieldLineSeparators = { '\n' };
+    private static readonly char[] LineBreaks = { '\r', '\n' };
 
     internal static string BuildAcroFormDictionary(IReadOnlyList<int> fieldObjectIds, int helveticaFontId, PdfFormFieldTextAlignment? defaultTextAlignment = null) {
         Guard.NotNull(fieldObjectIds, nameof(fieldObjectIds));
@@ -212,12 +213,16 @@ internal static partial class PdfAcroFormDictionaryBuilder {
     /// <summary>Centers nominal text ascent and descent consistently in authored, regenerated and transient widget appearances.</summary>
     internal static double GetSingleLineTextBaseline(double height, double fontSize) => Math.Max(2D, height / 2D - fontSize * 0.4D);
 
+    /// <summary>The text a field shows. A field with one line shows a space where its value has a line break.</summary>
     internal static string GetTextFieldAppearanceDisplayValue(string value, PdfFormFieldStyle? style) {
         Guard.NotNull(value, nameof(value));
-        return style != null && style.IsPassword
-            ? new string('*', value.Length)
-            : value;
+        if (style != null && style.IsPassword) return new string('*', value.Length);
+        return style != null && style.IsMultiline ? value : ReplaceLineBreaks(value, " ");
     }
+
+    internal static string ReplaceLineBreaks(string value, string replacement) => value.IndexOfAny(LineBreaks) < 0
+        ? value
+        : value.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", replacement);
 
     private static double CalculateAlignedTextX(double availableTextWidth, double measuredTextWidth, PdfFormFieldTextAlignment alignment) {
         double padding = 3D;
