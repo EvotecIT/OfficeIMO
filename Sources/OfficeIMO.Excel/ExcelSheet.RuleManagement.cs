@@ -225,6 +225,29 @@ namespace OfficeIMO.Excel {
             return priority <= 0 ? int.MaxValue : priority;
         }
 
+        /// <summary>
+        /// Gives rules with a missing, invalid or repeated priority one of their own, without changing the order in which the
+        /// worksheet's ordinary and Office 2010 rules apply. Rules without a usable priority come last.
+        /// </summary>
+        private void RepairConditionalFormattingPriorities() {
+            // An Office 2010 data bar without a priority only adds settings to the ordinary rule that names its id.
+            OfficeXmlNode[] rules = EnumerateAttachedConditionalFormattingRules()
+                .Where(static rule => rule.HasAttribute("priority") || !rule.Is(Spreadsheet2010Namespace, "cfRule") || rule.Attribute("type") != "dataBar")
+                .OrderBy(NormalizeConditionalFormattingPriority)
+                .ToArray();
+            var priorities = new int[rules.Length];
+            int last = 0;
+            for (int index = 0; index < rules.Length; index++) {
+                int priority = NormalizeConditionalFormattingPriority(rules[index]);
+                if (priority <= last || priority == int.MaxValue) priority = last + 1;
+                priorities[index] = last = priority;
+            }
+            for (int index = 0; index < rules.Length; index++) {
+                if (rules[index].Int32Attribute("priority") != priorities[index]) rules[index].SetInt32Attribute("priority", priorities[index]);
+            }
+            _nextConditionalFormattingPriority = 0;
+        }
+
         private readonly struct ConditionalFormattingCandidate {
             internal ConditionalFormattingCandidate(
                 OfficeXmlNode rule,

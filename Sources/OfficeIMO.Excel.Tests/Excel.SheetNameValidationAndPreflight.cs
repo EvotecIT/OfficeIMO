@@ -368,7 +368,7 @@ namespace OfficeIMO.Tests {
                     .Select(rule => rule.Priority?.Value)
                     .ToList();
 
-                Assert.Equal(new int?[] { 1, 2 }, priorities);
+                Assert.Equal(new int?[] { 9, 10 }, priorities);
             }
 
             using (var reopened = ExcelDocument.Load(savePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {

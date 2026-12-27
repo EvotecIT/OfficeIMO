@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 int headerId = 1;
-                foreach (OfficeXmlNode formatting in worksheet.Children(Spreadsheet, "conditionalFormatting")) {
+                foreach (OfficeXmlNode formatting in ReadFormattingsByPriority(worksheet)) {
                     if (!TryCreateBlocks(formatting, headerId, sheetIndex, formulaNameIndex, fontTable, out List<ConditionalFormattingBlock> created, out failure)) {
                         return false;
                     }
@@ -49,7 +49,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             sheet.ReadWorksheetObject(worksheet => {
                 var blocks = new List<ConditionalFormattingBlock>();
                 int headerId = 1;
-                foreach (OfficeXmlNode formatting in worksheet.Children(Spreadsheet, "conditionalFormatting")) {
+                foreach (OfficeXmlNode formatting in ReadFormattingsByPriority(worksheet)) {
                     if (TryCreateBlocks(formatting, headerId, sheetIndex, formulaNameIndex, fontTable, out List<ConditionalFormattingBlock> created, out _)) {
                         blocks.AddRange(created);
                         headerId += created.Count;
@@ -57,6 +57,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
                 return blocks;
             });
+
+        /// <summary>Readers without the CFEX priorities of Excel 2007 apply rules in file order, so the first rules come first.</summary>
+        private static IEnumerable<OfficeXmlNode> ReadFormattingsByPriority(OfficeXmlNode worksheet) =>
+            worksheet.Children(Spreadsheet, "conditionalFormatting").ToList().OrderBy(static formatting =>
+                formatting.Children(Spreadsheet, "cfRule").ToList().Select(ReadPriority).DefaultIfEmpty(int.MaxValue).Min());
+
+        private static int ReadPriority(OfficeXmlNode rule) => rule.Int32Attribute("priority") is int priority and > 0 ? priority : int.MaxValue;
 
         /// <summary>Encodes one range's rules. A BIFF8 header takes three rules, so more of them repeat the header for the same range.</summary>
         private static bool TryCreateBlocks(
@@ -98,7 +105,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             var payloads = new List<byte[]>();
             var extensionPayloadList = new List<byte[]>();
             int ruleCount = 0;
-            foreach (OfficeXmlNode rule in conditionalFormatting.Children(Spreadsheet, "cfRule")) {
+            foreach (OfficeXmlNode rule in conditionalFormatting.Children(Spreadsheet, "cfRule").ToList().OrderBy(ReadPriority)) {
                 if (payloads.Count == maximumRules) {
                     blocks.Add(CreateBlock(firstHeaderId + blocks.Count, ranges, payloads, extensionPayloadList));
                     payloads = new List<byte[]>();
