@@ -480,7 +480,7 @@ internal static partial class PdfWriter {
             bool endsBefore = hasText && (startsWord || unfinished.Length > 0 &&
                 StartsAtLineEndBreak(unfinished, token, options, PrecedingBreakRules(), currentRunBreakRules, cancellationToken));
             return FindEastAsianLineEnd(parts, new EastAsianLineStart(line, room, CurrentMaxWidth() + RichTextWidthTolerance - lineWidth - leading - boundary, leading,
-                leadingRoom, unfinished, endsBefore, wordJustificationMode.HasValue), PrecedingBreakRules(), options, cancellationToken);
+                leadingRoom, unfinished, endsBefore, wordJustificationMode.HasValue), PrecedingBreakRules(), runKerning, options, cancellationToken);
         }
 
         PdfTextLineBreakRules? PrecedingBreakRules() => lines[lines.Count - 1] is { Count: > 0 } line ? line[line.Count - 1].LineBreakRules : null;

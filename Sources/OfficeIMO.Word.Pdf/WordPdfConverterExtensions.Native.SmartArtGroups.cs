@@ -145,6 +145,8 @@ public static partial class WordPdfConverterExtensions {
                 paragraph.Child(A, "buSzPct").Attr("val") is not (null or "100000" or "100%"));
 
         bool HasUnsupportedRun(OfficeXmlNode run) =>
+            // Superscript and subscript are drawn at the usual heights only.
+            run.Attr("baseline") is not (null or "0" or "0%" or "30000" or "30%" or "-25000" or "-25%") ||
             run.Attr("spc") is not (null or "0") || run.Attr("u") is not (null or "none" or "sng") || run.Attr("strike") is not (null or "noStrike" or "sngStrike") ||
             run.Child(A, "solidFill") is { Exists: true } fill && TryGetNativeDrawingColor(fill, out OfficeColor color, theme) && color.A < 255 ||
             run.Child(A, "ln") is { Exists: true } outline && outline.Elements().Any(paint => paint.LocalName.EndsWith("Fill", StringComparison.Ordinal) && paint.LocalName != "noFill") ||

@@ -250,6 +250,16 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(joined, Line(first, second));
     }
 
+    // The pair that meets at the end of the first run is kerned, so the line holds as much as it does in one run.
+    [Fact]
+    public void LineEndsCountTheKerningBetweenRuns() {
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithFontUnitKerning(1000, 0x6F22, 0x8A9E, -300);
+        double[] Line(int width, string text, string? next) => FirstLine(Letters(text, true, null, afterEmptyRun: next, justified: (width, false, false),
+            modern: true, left: true, font: font, kerned: true)).Select(x => Math.Round(x, 1)).ToArray();
+        for (int width = 30; width <= 60; width += 3)
+            Assert.Equal(Line(width, "\u6F22\u6F22\u6F22\u8A9E\u6F22\u6F22\u6F22\u6F22", null), Line(width, "\u6F22\u6F22\u6F22", "\u8A9E\u6F22\u6F22\u6F22\u6F22"));
+    }
+
     // Word does not know this default font, so its character set in the font table tells whether it is an East Asian one.
     [Theory]
     [InlineData("86", 5D)]
@@ -348,7 +358,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
     private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing,
         bool condensed = false, bool balanced = false, string? afterEmptyRun = null,
         (int Width, bool Compress, bool Overflow)? justified = null, bool wordPerfect = false, string? larger = null,
-        bool modern = false, bool distributed = false, bool left = false, string? mode = null, string language = "zh-CN", bool? kinsoku = null, (string Name, string Charset)? defaultFont = null, bool tracked = false, byte[]? font = null) {
+        bool modern = false, bool distributed = false, bool left = false, string? mode = null, string language = "zh-CN", bool? kinsoku = null, (string Name, string Charset)? defaultFont = null, bool tracked = false, byte[]? font = null, bool kerned = false) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
@@ -373,6 +383,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         WordParagraph paragraph = document.AddParagraph(text);
         paragraph.EditRun(run => run.RunProperties = new W.RunProperties(
             new W.RunFonts { Ascii = Family, HighAnsi = Family, EastAsia = Family }, new W.FontSize { Val = "40" }));
+        if (kerned) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Kern { Val = 2U }, run.RunProperties.GetFirstChild<W.FontSize>()));
         if (condensed) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Spacing { Val = -40 }, run.RunProperties.GetFirstChild<W.FontSize>()));
         if (tracked) {
             paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Spacing { Val = 20 }, run.RunProperties.GetFirstChild<W.FontSize>()));

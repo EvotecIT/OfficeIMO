@@ -23,7 +23,7 @@ internal static partial class PdfWriter {
     /// first part, that stay on the line, or null when no part of the word can end the line.
     /// </summary>
     private static int? FindEastAsianLineEnd(IReadOnlyList<RichSeg> parts, EastAsianLineStart line, PdfTextLineBreakRules? precedingRules,
-        PdfCreateOptions options, System.Threading.CancellationToken cancellationToken) {
+        RichRunKerning runKerning, PdfCreateOptions options, System.Threading.CancellationToken cancellationToken) {
         // Text far past the end of the line does not decide where it ends.
         for (int limit = 128; ; limit *= 4) {
             var taken = new List<RichSeg>();
@@ -36,12 +36,14 @@ internal static partial class PdfWriter {
             bool complete = length <= limit && taken.Count == parts.Count;
             string text = string.Concat(taken.Select(part => part.Text));
             if (text.Length > limit) text = text.Substring(0, limit);
-            if (FindEastAsianLineEnd(taken, text, complete, line, precedingRules, options, cancellationToken, out int? end)) return end;
+            if (FindEastAsianLineEnd(taken, text, complete, line, precedingRules, runKerning, options, cancellationToken, out int? end)) return end;
         }
     }
 
     private static bool FindEastAsianLineEnd(List<RichSeg> parts, string text, bool complete, EastAsianLineStart line,
-        PdfTextLineBreakRules? precedingRules, PdfCreateOptions options, System.Threading.CancellationToken cancellationToken, out int? end) {
+        PdfTextLineBreakRules? precedingRules, RichRunKerning runKerning, PdfCreateOptions options, System.Threading.CancellationToken cancellationToken, out int? end) {
+        // The width that kerning changes where each part meets the one before it.
+        double?[] meetings = new double?[parts.Count];
         PdfTextLineBreakRules defaults = GetDefaultLineBreakRules(options);
         int offset = line.Unfinished.Length;
         string word = line.Unfinished + text;
@@ -111,7 +113,10 @@ internal static partial class PdfWriter {
                 PdfPunctuationFit fit = part.LineBreakRules?.Punctuation ?? PdfPunctuationFit.None;
                 bool last = start + taken == length;
                 string painted = start + taken <= paintedLength ? piece : piece.Substring(0, Math.Max(0, paintedLength - start));
-                if (painted.Length > 0) endPart = part;
+                if (painted.Length > 0) {
+                    endPart = part;
+                    if (index > 0) width += meetings[index] ??= runKerning.MeasureMeeting(parts[index - 1], part);
+                }
                 width += MeasureRichText(painted, part.Font, part.NamedFont, part.FontSize, part.Baseline, options, part.FeatureSettings,
                     part.HorizontalTextScaling, part.CharacterSpacing, part.TextDirection);
                 bool endsWithGap = taken == part.Text.Length && start + taken < text.Length && EndsWithAutomaticGap(part, text[start + taken]);
