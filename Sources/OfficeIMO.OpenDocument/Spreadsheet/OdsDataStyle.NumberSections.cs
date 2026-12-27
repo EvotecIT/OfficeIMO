@@ -14,7 +14,7 @@ public sealed partial class OdsDataStyle {
     };
 
     /// <summary>Writes a style and the styles it applies under conditions as the sections of one Excel format.</summary>
-    private static bool TryBuildSections(XElement style, out string formatCode) {
+    private static bool TryBuildSections(XElement style, OdfStyleRepository styles, out string formatCode) {
         formatCode = string.Empty;
         XElement[] maps = style.Elements(OdfNamespaces.Style + "map").ToArray();
         if (!TryBuildSection(style, allowNoNumber: maps.Length > 0, out string otherwise)) return false;
@@ -29,8 +29,7 @@ public sealed partial class OdsDataStyle {
         foreach (XElement map in maps) {
             Match match = MapCondition.Match((string?)map.Attribute(OdfNamespaces.Style + "condition") ?? string.Empty);
             string? name = (string?)map.Attribute(OdfNamespaces.Style + "apply-style-name");
-            XElement? applied = name == null ? null : style.Parent?.Elements().FirstOrDefault(candidate =>
-                candidate.Name.Namespace == OdfNamespaces.Number && (string?)candidate.Attribute(OdfNamespaces.Style + "name") == name);
+            XElement? applied = name == null || style.Parent == null ? null : styles.FindDataStyle(style.Parent, name);
             if (!match.Success || applied == null || applied.Elements(OdfNamespaces.Style + "map").Any()
                 || !TryBuildSection(applied, allowNoNumber: true, out string code)) return false;
             sections.Add((match.Groups[1].Value, match.Groups[2].Value, code));

@@ -74,10 +74,10 @@ public static partial class ExcelOdsConverterExtensions {
         return unsupported;
     }
 
-    /// <summary>Moves the rows and columns that repeat on each page, and the page breaks a person set.</summary>
     // Excel keeps this many manual breaks of a sheet.
     private const int MaximumPageBreaks = 1026;
 
+    /// <summary>Moves the rows and columns that repeat on each page, and the page breaks a person set.</summary>
     private static void ApplyOdsPageFlow(OdsDocument source, OdsSheet odsSheet, ExcelSheet sheet, OdsExcelExportOptions options,
         ref int printTitles, ref int pageBreaks, ref int omittedPageBreaks) {
         long omitted = 0;

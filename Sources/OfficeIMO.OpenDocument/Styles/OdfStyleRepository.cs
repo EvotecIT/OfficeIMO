@@ -5,6 +5,8 @@ public sealed partial class OdfStyleRepository {
     private readonly OdfDocument _document;
     private readonly object _indexLock = new object();
     private LookupIndex? _lookupIndex;
+    private readonly Dictionary<XElement, Dictionary<string, XElement>> _dataStyles = new();
+    private int _dataStylesVersion = -1;
     private HashSet<string>? _allocatedNames;
     private int _allocatedNamesVersion = -1;
     private readonly Dictionary<string, int> _nextAutomaticIndex = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -233,6 +235,26 @@ public sealed partial class OdfStyleRepository {
     /// <summary>Finds a common style without admitting an automatic style with the same name.</summary>
     internal OdfStyle? FindNamed(OdfStyleFamily family, string name) =>
         GetLookupIndex().Named.TryGetValue((family, name), out OdfStyle? style) ? style : null;
+
+    /// <summary>Finds a number, date or text format by name among the styles of <paramref name="container"/>.</summary>
+    internal XElement? FindDataStyle(XElement container, string name) {
+        lock (_indexLock) {
+            int version = _document.Package.StyleLookupVersion;
+            if (_dataStylesVersion != version) {
+                _dataStyles.Clear();
+                _dataStylesVersion = version;
+            }
+            if (!_dataStyles.TryGetValue(container, out Dictionary<string, XElement>? byName)) {
+                byName = new Dictionary<string, XElement>(StringComparer.Ordinal);
+                foreach (XElement style in container.Elements().Where(static element => element.Name.Namespace == OdfNamespaces.Number)) {
+                    string? key = (string?)style.Attribute(OdfNamespaces.Style + "name");
+                    if (key != null && !byName.ContainsKey(key)) byName.Add(key, style);
+                }
+                _dataStyles.Add(container, byName);
+            }
+            return byName.TryGetValue(name, out XElement? found) ? found : null;
+        }
+    }
 
     private LookupIndex GetLookupIndex() {
         lock (_indexLock) {

@@ -52,7 +52,7 @@ public sealed partial class OdsDataStyle {
         if (Kind == OdsDataStyleKind.Date || Kind == OdsDataStyleKind.Time) {
             return TryBuildDateTimeFormat(out formatCode);
         }
-        return TryBuildSections(Element, out formatCode);
+        return TryBuildSections(Element, _definition.Document.Styles, out formatCode);
     }
 
     internal XElement Element => _definition.Element;
@@ -125,8 +125,8 @@ public sealed partial class OdsDataStyle {
     }
 
     /// <summary>Projects a <c>number:text-style</c> with words of its own or sections for numbers to an Excel format.</summary>
-    internal static bool TryGetExcelTextFormatCode(XElement textStyle, out string formatCode) =>
-        TryBuildSections(textStyle, out formatCode) && formatCode.Length > 0;
+    internal static bool TryGetExcelTextFormatCode(XElement textStyle, OdfStyleRepository styles, out string formatCode) =>
+        TryBuildSections(textStyle, styles, out formatCode) && formatCode.Length > 0;
 
     private bool HasLocalizedTextComponents() {
         bool hasTextualComponent = Element.Elements().Any(child =>

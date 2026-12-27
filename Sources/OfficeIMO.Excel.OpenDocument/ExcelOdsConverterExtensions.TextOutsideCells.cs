@@ -105,7 +105,7 @@ public static partial class ExcelOdsConverterExtensions {
                 .Elements(OdfNamespaces.Number + "text-style") ?? Enumerable.Empty<XElement>()) {
                 string? name = (string?)style.Attribute(OdfNamespaces.Style + "name");
                 if (name == null || formats.ContainsKey(name) || (!style.Elements(OdfNamespaces.Number + "text").Any(static text => text.Value.Length > 0) && !style.Elements(OdfNamespaces.Style + "map").Any())) continue;
-                formats.Add(name, OdsDataStyle.TryGetExcelTextFormatCode(style, out string code) ? code : string.Empty);
+                formats.Add(name, OdsDataStyle.TryGetExcelTextFormatCode(style, source.Styles, out string code) ? code : string.Empty);
             }
         return formats;
     }
