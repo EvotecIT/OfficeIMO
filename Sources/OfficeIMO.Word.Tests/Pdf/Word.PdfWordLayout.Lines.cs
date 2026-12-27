@@ -280,6 +280,25 @@ public sealed partial class WordPdfWordLayoutTests {
         }
     }
 
+    // A group behind the text of a cell is placed from its cell like one in front of the text, also between text columns.
+    [Theory]
+    [InlineData("page", 0D, "")]
+    [InlineData("column", 5.4D, "")]
+    [InlineData("margin", 5.4D, "")]
+    [InlineData("column", 5.4D, "<w:p><w:pPr><w:sectPr><w:type w:val=\"continuous\"/><w:cols w:num=\"2\" w:space=\"720\"/></w:sectPr></w:pPr></w:p>")]
+    public void SaveAsPdf_GroupBehindTheTextOfACellIsPlacedFromTheCell(string horizontal, double inside, string end) {
+        string size = $"cx=\"{Emus(20D)}\" cy=\"{Emus(8D)}\"";
+        string shape = AnchoredShape("rect", 20D, 8D).Replace("behindDoc=\"0\"", "behindDoc=\"1\"").Replace("positionH relativeFrom=\"page\"", $"positionH relativeFrom=\"{horizontal}\"")
+            .Replace("2010/wordprocessingShape\"><wps:wsp>", "2010/wordprocessingGroup\"><wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/>" +
+                $"<wpg:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext {size}/><a:chOff x=\"0\" y=\"0\"/><a:chExt {size}/></a:xfrm></wpg:grpSpPr><wps:wsp>")
+            .Replace("</wps:wsp>", "</wps:wsp></wpg:wgp>").Replace(Emus(100D), Emus(30D)).Replace(Emus(150D), Emus(25D));
+        using PdfPigDocument pdf = Render(Table(300D, Row(Cell(150D, Paragraph("LEFT", 240)) + Cell(150D, Paragraph("CELL", 240, shape)))) + end + "<w:p/>");
+        double text = pdf.GetPage(1).GetWords().Single(word => word.Text == "CELL").Letters[0].StartBaseLine.X;
+        var box = RedPath(pdf).GetBoundingRectangle()!.Value;
+        Assert.Equal(text - 5.4D + inside + 30D, box.Left, 0.5D);
+        Assert.Equal((20D, 8D), (Math.Round(box.Width, 1), Math.Round(box.Height, 1)));
+    }
+
     // The middle part of a connector stands where the document puts it, also outside the frame.
     [Theory]
     [InlineData(25000, 150D)]

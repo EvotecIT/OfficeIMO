@@ -350,11 +350,11 @@ namespace OfficeIMO.Word.Pdf {
             global::OfficeIMO.OfficeInsets margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(0D));
             WordSection? bodySection = paragraph.Parent as WordSection;
             WordSection? section = bodySection ?? anchorSection;
-            // In a single-column section the column is the space between the margins. A flowing multi-column
-            // position needs the column pagination chooses, so it keeps the established route.
+            // In a single-column section the column is the space between the margins, and in a table cell it is the cell. A flowing
+            // multi-column position needs the column pagination chooses, so it keeps the established route.
             string? horizontal = layout.HorizontalRelativeFrom;
             if (horizontal == "column") {
-                if (section == null || section.Node().WChild("cols") is { IsNone: false } columns &&
+                if (section == null || !GetNativeBlockContainer(paragraph.Node()).IsW("tc") && section.Node().WChild("cols") is { IsNone: false } columns &&
                     (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
                 horizontal = "margin";
             }
