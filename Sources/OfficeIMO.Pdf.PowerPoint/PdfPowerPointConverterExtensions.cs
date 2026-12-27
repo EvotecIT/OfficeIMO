@@ -482,11 +482,7 @@ public static partial class PdfPowerPointConverterExtensions {
             : GetVisualPagePlacement(visualPageSize.Width, visualPageSize.Height, slideWidthPoints, slideHeightPoints);
         int firstColumn = Math.Min(segment.ColumnStartIndex, Math.Max(0, table.Columns.Count - 1));
         int lastColumn = Math.Min(table.Columns.Count, segment.ColumnStartIndex + segment.ColumnCount) - 1;
-        double leftPoints = table.Columns.Count == 0 ? 0D : table.Columns[firstColumn].From;
-        double rightPoints = lastColumn < firstColumn ? page.Width : table.Columns[lastColumn].To;
-
         int sourceRowCount = Math.Max(1, table.Rows.Count);
-        double sourceRowHeight = Math.Max(0D, table.YTop - table.YBottom) / sourceRowCount;
         bool sourceHeaderIncluded = headerRowIncluded && data.Structure.HasHeaderRow;
         int bodySourceRowStart = Math.Min(
             sourceRowCount - 1,
@@ -495,9 +491,18 @@ public static partial class PdfPowerPointConverterExtensions {
         int sourceRows = sourceHeaderIncluded
             ? Math.Max(1, Math.Min(sourceRowCount, bodySourceRowStart + segment.RowCount))
             : Math.Max(1, segment.RowCount);
-        double sourceTop = table.YTop - sourceRowStart * sourceRowHeight;
-        double sourceBottom = Math.Max(table.YBottom, sourceTop - sourceRows * sourceRowHeight);
-        PdfCore.PdfVisualBounds visualBounds = page.TransformBoundsToVisual(leftPoints, sourceBottom, rightPoints, sourceTop);
+        PdfCore.PdfVisualBounds visualBounds;
+        if (table.CoordinateSpace == PdfCore.PdfTableCoordinateSpace.VisualTopLeft && lastColumn >= firstColumn) {
+            visualBounds = GetVisualSegmentBounds(page, table, firstColumn, lastColumn, (double)sourceRowStart / sourceRowCount,
+                Math.Min(1D, (double)(sourceRowStart + sourceRows) / sourceRowCount));
+        } else {
+            double leftPoints = table.Columns.Count == 0 ? 0D : table.Columns[firstColumn].From;
+            double rightPoints = lastColumn < firstColumn ? page.Width : table.Columns[lastColumn].To;
+            double sourceRowHeight = Math.Max(0D, table.YTop - table.YBottom) / sourceRowCount;
+            double sourceTop = table.YTop - sourceRowStart * sourceRowHeight;
+            double sourceBottom = Math.Max(table.YBottom, sourceTop - sourceRows * sourceRowHeight);
+            visualBounds = page.TransformBoundsToVisual(leftPoints, sourceBottom, rightPoints, sourceTop);
+        }
         double widthPoints = Math.Max(1D, visualBounds.Width);
         double heightPoints = Math.Max(1D, visualBounds.Height);
         double xScale = placement.Width / Math.Max(1D, visualPageSize.Width);
@@ -507,6 +512,36 @@ public static partial class PdfPowerPointConverterExtensions {
             (long)Math.Round((placement.Top + visualBounds.Top * yScale) * emusPerPoint),
             (long)Math.Round(Math.Min(placement.Width, widthPoints * xScale) * emusPerPoint),
             (long)Math.Round(Math.Min(placement.Height, heightPoints * yScale) * emusPerPoint));
+    }
+
+    /// <summary>
+    /// The part of a table with visual bounds that holds the given columns and share of its rows. The rows follow each
+    /// other a quarter turn clockwise from the direction of the text. The columns do not tell that direction: those of
+    /// a right-to-left table are in reverse order.
+    /// </summary>
+    private static PdfCore.PdfVisualBounds GetVisualSegmentBounds(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalTable table,
+        int firstColumn, int lastColumn, double rowsFrom, double rowsTo) {
+        PdfCore.PdfVisualBounds first = GetColumnBounds(firstColumn), last = GetColumnBounds(lastColumn);
+        double left = Math.Min(first.Left, last.Left), right = Math.Max(first.Right, last.Right);
+        double top = Math.Min(first.Top, last.Top), bottom = Math.Max(first.Bottom, last.Bottom);
+        double width = right - left, height = bottom - top;
+        // Recognized tables are found in rows from top to bottom. Other lines keep their turn from before the page is turned.
+        double turn = table.SourceKind == PdfCore.PdfLogicalContentSourceKind.Ocr || table.SourceLines.Count == 0
+            ? 0D
+            : (table.SourceLines[0].RotationDegrees - page.RotationDegrees) / 90D;
+        return (((int)Math.Round(turn) % 4 + 4) % 4) switch {
+            1 => new PdfCore.PdfVisualBounds(left + rowsFrom * width, top, left + rowsTo * width, bottom),
+            2 => new PdfCore.PdfVisualBounds(left, bottom - rowsTo * height, right, bottom - rowsFrom * height),
+            3 => new PdfCore.PdfVisualBounds(right - rowsTo * width, top, right - rowsFrom * width, bottom),
+            _ => new PdfCore.PdfVisualBounds(left, top + rowsFrom * height, right, top + rowsTo * height)
+        };
+
+        PdfCore.PdfVisualBounds GetColumnBounds(int index) {
+            PdfCore.PdfLogicalTableColumn column = table.Columns[index];
+            return column.VisualBounds is PdfCore.PdfLogicalVisualBounds bounds
+                ? new PdfCore.PdfVisualBounds(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom)
+                : new PdfCore.PdfVisualBounds(column.From, Math.Min(table.YTop, table.YBottom), column.To, Math.Max(table.YTop, table.YBottom));
+        }
     }
 
     private static VisualPagePlacement GetVisualPagePlacement(

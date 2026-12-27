@@ -27,7 +27,7 @@ public sealed partial class HtmlRenderPage {
                     double stroke = shape.StrokeColor.HasValue || shape.StrokeGradient != null || shape.StrokeRadialGradient != null ? shape.StrokeWidth : 0D;
                     left = top = right = bottom = 1D + stroke + (shape.Glow?.Radius ?? 0D);
                     if (shape.Shadow is { } shadow) {
-                        double reach = Math.Max(Math.Abs(shadow.OffsetX), Math.Abs(shadow.OffsetY)) + shadow.BlurRadius * 2D;
+                        double reach = Math.Max(Math.Abs(shadow.OffsetX), Math.Abs(shadow.OffsetY)) + shadow.BlurRadius * 2D + Math.Max(0D, shadow.SpreadRadius);
                         left += reach; top += reach; right += reach; bottom += reach;
                     }
                 }

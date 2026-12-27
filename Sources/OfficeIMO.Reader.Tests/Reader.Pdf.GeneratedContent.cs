@@ -27,6 +27,21 @@ public sealed class ReaderPdfGeneratedContentTests {
     }
 
     [Theory]
+    [MemberData(nameof(OfficeIMO.Tests.Pdf.PdfTurnedPageFixture.Pages), MemberType = typeof(OfficeIMO.Tests.Pdf.PdfTurnedPageFixture))]
+    public void TableRegionsOnTurnedPagesSurroundTheTextOfTheTable(int rotation, string turn) {
+        using var stream = new MemoryStream(OfficeIMO.Tests.Pdf.PdfTurnedPageFixture.Create(rotation, turn), writable: false);
+
+        var blocks = PdfReaderAdapter.ReadDocument(stream, "turned.pdf").Pages.SelectMany(page => page.Blocks).ToArray();
+
+        var region = Assert.Single(blocks, block => block.Kind == "table").Region!;
+        // The table keeps its size, however the page is turned.
+        Assert.Equal(224.45 * 60, region.Width * region.Height, 0);
+        Assert.All(blocks.Where(block => block.Text.StartsWith("Sales", StringComparison.Ordinal)), block =>
+            Assert.False(block.Region!.X >= region.X && block.Region.X <= region.X + region.Width &&
+                block.Region.Y >= region.Y && block.Region.Y <= region.Y + region.Height));
+    }
+
+    [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]

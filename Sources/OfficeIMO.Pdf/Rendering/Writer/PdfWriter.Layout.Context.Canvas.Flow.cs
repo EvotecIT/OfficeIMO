@@ -104,10 +104,11 @@ internal static partial class PdfWriter {
             story.ProcessBlocks(item.Blocks.ToList());
             if (!ReferenceEquals(story.currentPage, currentPage) || story.pages.Count > 0)
                 throw new InvalidOperationException("Positioned frame content left its frame page.");
+            // Adds the pictures of table shadows, which are shared and counted like any other.
+            story.ApplyDeferredTextLayers();
             if (isRunningContent)
                 for (int index = firstImage; index < page.Images.Count; index++)
                     runningAssets.Share(page.Images[index], cancellationToken);
-            story.ApplyDeferredTextLayers();
             usedBold |= story.usedBold;
             usedItalic |= story.usedItalic;
             usedBoldItalic |= story.usedBoldItalic;

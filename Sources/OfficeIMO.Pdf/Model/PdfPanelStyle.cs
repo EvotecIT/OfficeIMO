@@ -214,10 +214,18 @@ public sealed class PdfPanelStyle {
     /// <summary>When true, the panel moves to the next page when it would otherwise be separated from the following flow block.</summary>
     public bool KeepWithNext { get; set; }
 
+    /// <summary>
+    /// Shadow behind the panel box, or null for none. It never shows through the box, and each page or column part has its own.
+    /// Without <see cref="RepeatFragmentDecoration"/>, the edges where a break cuts the panel cast none.
+    /// Offsets, blur and spread are in points; positive offsets move the shadow right and down, and a negative spread makes it smaller
+    /// than the box. It takes no room in the layout and moves no page break.
+    /// </summary>
+    public OfficeIMO.Drawing.OfficeShadow? Shadow { get; set; }
     /// <summary>Creates a copy of this panel style.</summary>
     public PdfPanelStyle Clone() {
         return new PdfPanelStyle {
             Background = Background,
+            Shadow = Shadow,
             BorderColor = BorderColor,
             PaddingTopOverride = PaddingTopOverride,
             ContinuationPaddingTopOverride = ContinuationPaddingTopOverride,

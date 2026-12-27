@@ -15,6 +15,11 @@ internal static partial class PdfWriter {
                 rotationCenterY: item.Y + block.Height / 2D,
                 flipHorizontal: item.HorizontalFlip ^ style.HorizontalFlip, flipVertical: item.VerticalFlip ^ style.VerticalFlip);
 
+            PageImage geometry = CreatePageImage(block, style, item.X, bottomY, block.Width, block.Height);
+            geometry.RotationAngle += item.RotationAngle;
+            geometry.HorizontalFlip ^= item.HorizontalFlip;
+            geometry.VerticalFlip ^= item.VerticalFlip;
+            DrawImageShadow(geometry, style.Shadow, onCanvas: true);
             OfficeClipPath? clip = style.ClipPath;
             if (clip == null && plan.RequiresTargetClip) clip = OfficeClipPath.Rectangle(block.Width, block.Height);
             if (clip != null) {
@@ -30,10 +35,6 @@ internal static partial class PdfWriter {
                 if (clip != null) new ContentStreamBuilder(sb).RestoreState();
             }
 
-            PageImage geometry = CreatePageImage(block, style, item.X, bottomY, block.Width, block.Height);
-            geometry.RotationAngle += item.RotationAngle;
-            geometry.HorizontalFlip ^= item.HorizontalFlip;
-            geometry.VerticalFlip ^= item.VerticalFlip;
             AddImageLinkAnnotation(block, style, geometry, item.X, bottomY, block.Width, block.Height);
             if (paragraphCanvasTop.HasValue) ReportAnchoredImagePageClipping(item, bottomY);
             DrawDebugCanvasItemBox(item.X, bottomY, block.Width, block.Height);

@@ -301,7 +301,8 @@ internal static partial class OfficeDrawingSvgExporter {
     }
 
     private static IReadOnlyList<OfficeDrawingShape> CreateShadowShapes(OfficeDrawingShape drawingShape) {
-        OfficeShape shape = drawingShape.Shape;
+        OfficeShape shape = OfficeShadowLayerPlanner.ApplySpread(drawingShape.Shape);
+        if (!ReferenceEquals(shape, drawingShape.Shape)) drawingShape = new OfficeDrawingShape(shape, drawingShape.X, drawingShape.Y);
         OfficeShadow? shadow = shape.Shadow;
         if (shadow == null || shadow.Opacity <= 0D || shadow.Color.A == 0) {
             return Array.Empty<OfficeDrawingShape>();

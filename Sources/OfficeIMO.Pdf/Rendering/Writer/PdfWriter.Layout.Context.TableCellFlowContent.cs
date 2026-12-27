@@ -144,7 +144,8 @@ internal static partial class PdfWriter {
                     double formFieldTop = textFrame.ContentTop - (string.IsNullOrEmpty(cell.Text) ? 0D : visibleTextHeight + TableCellCheckBoxGap);
                     TableCellContentFrame? clip = cell.Viewport == null ? null : new TableCellContentFrame(cellX, cellTop, cellWidth, cellHeight);
                     RenderTableCellObjects(currentPage!, cell, alignment, contentFrame.Left + cellPadLeft, innerW, formFieldTop,
-                        clip.HasValue ? ViewportImageWriter(clip.Value) : null, clip);
+                        clip.HasValue ? ViewportImageWriter(clip.Value) : null, clip,
+                        clip.HasValue ? ViewportImageShadowWriter(clip.Value) : DrawImageShadow);
                 }
             }
 

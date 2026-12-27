@@ -294,6 +294,7 @@ internal static partial class HtmlPdfRenderedConverter {
         PdfCore.PdfCreateOptions documentOptions = PdfCore.PdfCreateOptions.CreateConversionSnapshot(options.PdfOptions);
         // The HTML renderer replaces uncovered text itself and keeps the source text for extraction.
         documentOptions.SubstituteUncoveredText = false;
+        documentOptions.ReportsMissingFontFeatures = false;
         documentOptions.MaxGeneratedOutputBytes = options.PdfOutputByteLimit;
         documentOptions.TextShapingLanguageOverride = options.TextShapingLanguage;
         documentOptions.UseContentStreamCompressionByDefault();
