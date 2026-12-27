@@ -169,34 +169,50 @@ public static partial class OfficeSvgDrawingReader {
         double authoredLength,
         OfficeFontFaceCollection fonts,
         SvgElementReferenceRegistry references,
+        IList<SvgTextPathLayout> textPaths,
+        SvgContentSafetyTextObserver? observer,
         ref SvgTextCursor cursor) {
         double origin = runs[firstRun].X;
         double natural = 0D;
         var letters = new List<SvgTextRun>();
         for (int index = firstRun; index < runs.Count; index++) {
             SvgTextRun run = runs[index];
-            if (run.IsVertical || run.Chunk != runs[firstRun].Chunk) return false;
+            if (run.IsVertical || run.GlyphScale != 1D || run.Chunk != runs[firstRun].Chunk) return false;
             natural = Math.Max(natural, run.X + run.InlineAdvance - origin);
         }
         double difference = authoredLength - natural;
         if (natural <= 0D || Math.Abs(difference) <= natural * 0.03D) return false;
+        var firstLetters = new int[runs.Count - firstRun + 1];
+        // Letters measured on their own have no kerning, so the text after them moves.
+        double moved = 0D, end = origin;
         for (int index = firstRun; index < runs.Count; index++) {
             SvgTextRun run = runs[index];
+            firstLetters[index - firstRun] = firstRun + letters.Count;
             IReadOnlyList<string> elements = OfficeTextElements.Split(run.Text);
+            if (firstRun + letters.Count + elements.Count > MaximumTextRuns) return false;
             if (elements.Count <= 1) {
+                run.X += moved;
+                run.RotationCenterX += moved;
                 letters.Add(run);
+                end = Math.Max(end, run.X + run.InlineAdvance);
                 continue;
             }
-            if (firstRun + letters.Count + elements.Count > MaximumTextRuns) return false;
-            double x = run.X;
+            double x = run.X + moved;
             foreach (string element in elements) {
                 double width = MeasureSvgText(element, run.FontSize, run.Style, fonts, out IOfficeFontProgram? program, references.CancellationToken);
-                letters.Add(new SvgTextRun(element, x, run.Baseline, width, run.FontSize, run.Chunk, run.Anchor, run.Style, run.Transform, program));
+                letters.Add(Letter(run, element, x, width, program));
                 x += width;
             }
+            moved = x - run.X - run.InlineAdvance;
+            end = Math.Max(end, x);
         }
+        firstLetters[runs.Count - firstRun] = firstRun + letters.Count;
         if (letters.Count < 2) return false;
-        double shift = difference / (letters.Count - 1);
+        double shift = (origin + authoredLength - end) / (letters.Count - 1);
+        for (int index = 0; index < textPaths.Count; index++) {
+            SvgTextPathLayout path = textPaths[index];
+            if (path.FirstRun >= firstRun) textPaths[index] = new SvgTextPathLayout(path.Element, firstLetters[path.FirstRun - firstRun], firstLetters[path.EndRun - firstRun]);
+        }
         while (runs.Count > firstRun) runs.RemoveAt(runs.Count - 1);
         for (int index = 0; index < letters.Count; index++) {
             letters[index].X += shift * index;
@@ -205,13 +221,20 @@ public static partial class OfficeSvgDrawingReader {
         }
         cursor.X = origin + authoredLength;
         return true;
+
+        SvgTextRun Letter(SvgTextRun run, string text, double x, double width, IOfficeFontProgram? program) {
+            var letter = new SvgTextRun(text, x, run.Baseline, width, run.FontSize, run.Chunk, run.Anchor, run.Style, run.Transform, program,
+                run.RotationDegrees, x + (run.RotationCenterX - run.X), run.RotationCenterY) { PathShift = run.PathShift };
+            observer?.Transfer(run, letter);
+            return letter;
+        }
     }
 
-    /// <summary>Keeps letters that lie on their side together, so they are shaped and measured as one run.</summary>
     /// <summary>Spaces lie on their side with the letters around them, so they keep their own width.</summary>
     private static bool IsUprightInVerticalSvgText(string glyph, bool alwaysSideways, bool alwaysUpright) =>
         !alwaysSideways && (alwaysUpright || glyph != " " && OfficeTextElements.IsVerticalMixedOrientationUpright(glyph));
 
+    /// <summary>Keeps letters that lie on their side together, so they are shaped and measured as one run.</summary>
     private static IEnumerable<string> SplitVerticalSvgText(string text, bool whole, bool alwaysSideways, bool alwaysUpright) {
         var sideways = new System.Text.StringBuilder();
         foreach (string glyph in OfficeTextElements.Split(text)) {

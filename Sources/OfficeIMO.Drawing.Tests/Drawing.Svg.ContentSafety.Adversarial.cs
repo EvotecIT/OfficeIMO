@@ -309,6 +309,28 @@ public sealed class SvgContentSafetyAdversarialTests {
     }
 
     [Fact]
+    public void TextWithoutAPositionStartsAtTheOriginOfTheViewBox() {
+        byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='-100 -100 200 200'><text>visible at the origin</text></svg>");
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
+
+        OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
+
+        Assert.DoesNotContain(report.Findings, item => item.Kind == OfficeContentConcealmentKind.OffCanvas);
+    }
+
+    [Fact]
+    public void TextSpreadOverItsLengthIsStillInspected() {
+        // Only the measured letters show that the transform makes this text too small to read.
+        byte[] svg = Svg("<g transform='scale(0.01)'><text x='500' y='500' font-size='20' textLength='900'>hidden by its size</text></g>");
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
+
+        OfficeContentSafetyFinding finding = Assert.Single(
+            OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings, item => item.TextPreview == "hidden by its size");
+
+        Assert.Equal(OfficeContentConcealmentKind.TinyText, finding.Kind);
+    }
+
+    [Fact]
     public void DisplayNoneRunsDoNotAdvanceVisibleSiblingLayout() {
         byte[] svg = Svg("<text x='10' y='35'><tspan display='none'>this hidden prefix is intentionally extremely long and must not take layout space</tspan><tspan>visible sibling</tspan></text>");
         var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };

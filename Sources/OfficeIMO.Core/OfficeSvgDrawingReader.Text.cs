@@ -71,7 +71,7 @@ public static partial class OfficeSvgDrawingReader {
         double viewportWidth,
         double viewportHeight,
         IList<SvgTextRun> runs,
-        ICollection<SvgTextPathLayout> textPaths,
+        IList<SvgTextPathLayout> textPaths,
         SvgContentSafetyTextObserver? observer,
         double inheritedBaselineShift,
         double inheritedOwnBaselineShift,
@@ -135,6 +135,10 @@ public static partial class OfficeSvgDrawingReader {
                 }
                 int firstTextRun = runs.Count;
                 foreach (SvgCoveredText covered in SplitSvgTextByFontCoverage(text, style, fonts, references)) {
+                    if (runs.Count >= MaximumTextRuns) {
+                        ReportTextRunLimit(ref cursor, ref unsupported);
+                        return;
+                    }
                     SvgPaintContext coveredStyle = style;
                     coveredStyle.FontFamily = covered.FontFamily;
                     if (style.WritingMode != SvgWritingMode.HorizontalTb) {
@@ -189,7 +193,7 @@ public static partial class OfficeSvgDrawingReader {
             }
         }
         if (!adjustLength || firstRun >= runs.Count) return;
-        if (adjustGlyphs || !TryApplyTextLengthSpacing(runs, firstRun, authoredLength, fonts, references, ref cursor)) {
+        if (adjustGlyphs || !TryApplyTextLengthSpacing(runs, firstRun, authoredLength, fonts, references, textPaths, observer, ref cursor)) {
             ApplyTextLengthAdjustment(runs, firstRun, runs[firstRun].X, authoredLength, ref cursor, ref unsupported);
         }
     }
@@ -218,7 +222,7 @@ public static partial class OfficeSvgDrawingReader {
         double viewportWidth,
         double viewportHeight,
         IList<SvgTextRun> runs,
-        ICollection<SvgTextPathLayout> textPaths,
+        IList<SvgTextPathLayout> textPaths,
         double baselineShift,
         double ownBaselineShift,
         SvgTextPositioning? positioning,

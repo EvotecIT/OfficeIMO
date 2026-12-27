@@ -65,8 +65,7 @@ public static partial class OfficeSvgDrawingReader {
 
     /// <summary>A shape without a width or a height has no box for a gradient or pattern, so its fallback color paints it.</summary>
     private static void ReplaceBoxPaintOnFlatShape(OfficeShape shape, ref SvgPaintContext style, SvgPaintServerRegistry paintServers) {
-        const double FlatSize = 0.0001D;
-        if (shape.Width > FlatSize * 1.5D && shape.Height > FlatSize * 1.5D) return;
+        if (!IsFlatSvgShape(shape)) return;
         bool NeedsBox(OfficeLinearGradient? linear, OfficeRadialGradient? radial, SvgGradientDefinition? deferred, XElement? pattern) =>
             linear != null || radial != null || deferred is { UserSpaceOnUse: false } ||
             pattern != null && FindSvgAttribute(paintServers.GetReferenceChain(pattern), "patternUnits")?.Trim() != "userSpaceOnUse";
@@ -78,6 +77,25 @@ public static partial class OfficeSvgDrawingReader {
         }
         ApplyPaint(shape, style);
     }
+
+    private static bool IsFlatSvgShape(OfficeShape shape) {
+        double minX = double.PositiveInfinity, minY = double.PositiveInfinity, maxX = double.NegativeInfinity, maxY = double.NegativeInfinity;
+        if (shape.Kind == OfficeShapeKind.Path) {
+            int count = shape.PathCommands.Count;
+            // The moves at the end only give a flat path an extent.
+            while (count > 1 && shape.PathCommands[count - 1].Kind == OfficePathCommandKind.MoveTo) count--;
+            for (int index = 0; index < count; index++) IncludeCommandBounds(shape.PathCommands[index], ref minX, ref minY, ref maxX, ref maxY);
+        } else if (shape.Points.Count > 0) {
+            foreach (OfficePoint point in shape.Points) IncludeCommandBounds(OfficePathCommand.MoveTo(point), ref minX, ref minY, ref maxX, ref maxY);
+        } else {
+            return shape.Width <= 0D || shape.Height <= 0D;
+        }
+        return IsFlatSvgExtent(minX, maxX) || IsFlatSvgExtent(minY, maxY);
+    }
+
+    /// <summary>Whether two coordinates only differ by the rounding of their calculation.</summary>
+    private static bool IsFlatSvgExtent(double minimum, double maximum) =>
+        maximum - minimum <= Math.Max(Math.Abs(minimum), Math.Abs(maximum)) * 1E-12D;
 
     /// <summary>The color after a paint server reference.</summary>
     private static OfficeColor? ReadPaintFallback(string value, OfficeColor currentColor) {

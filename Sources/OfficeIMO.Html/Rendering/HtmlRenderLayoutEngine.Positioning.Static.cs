@@ -100,12 +100,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool column = containerStyle.FlexDirection == "column" || containerStyle.FlexDirection == "column-reverse";
         bool reverse = containerStyle.FlexDirection == "row-reverse" || containerStyle.FlexDirection == "column-reverse";
         if (rightToLeft && !column) reverse = !reverse;
-        string justification = column ? containerStyle.JustifyContent : ResolveRowJustification(containerStyle);
+        string justification = ResolveFlexJustification(containerStyle, column);
         double mainSize = column ? block.Height : block.Width;
         double crossSize = column ? block.Width : block.Height;
         double availableMain = column ? contentHeight : contentWidth;
         double availableCross = column ? contentWidth : contentHeight;
-        double mainRemaining = Math.Max(0D, availableMain - mainSize);
+        double mainRemaining = availableMain - mainSize;
         ResolveJustification(
             justification,
             1,
@@ -117,7 +117,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             out _);
         double mainOffset = reverse ? availableMain - mainStart - mainSize : mainStart;
         string alignment = ResolveFlexAlignment(style.AlignSelf, containerStyle.AlignItems);
-        double crossOffset = ResolveStaticCrossOffset(alignment, Math.Max(0D, availableCross - crossSize), containerStyle.FlexWrap == "wrap-reverse");
+        double crossOffset = ResolveStaticCrossOffset(alignment, availableCross - crossSize, containerStyle.FlexWrap == "wrap-reverse");
         if (rightToLeft && column) crossOffset = availableCross - crossSize - crossOffset;
         return column
             ? new PositionedPoint(containerStyle.PaddingLeft + crossOffset, containerStyle.PaddingTop + mainOffset)

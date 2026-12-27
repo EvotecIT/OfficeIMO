@@ -126,8 +126,13 @@ public static partial class OfficeSvgDrawingReader {
     /// <summary>Illustration programs write the name of a face, such as ArialMT or Roboto-Regular. Its family follows it as a fallback.</summary>
     private static string AddSvgFamiliesOfFaceNames(string value) {
         if (value.IndexOf("MT", StringComparison.Ordinal) < 0 && value.IndexOf('-') < 0) return value;
-        List<string>? families = null;
-        foreach (string part in SplitSvgCssTopLevel(value, ',')) {
+        IReadOnlyList<string> parts = SplitSvgCssTopLevel(value, ',');
+        // A longer list has fonts that no text asks for.
+        if (parts.Count > OfficeFontFamilyParser.DefaultMaximumCandidates) return value;
+        bool added = false;
+        var families = new List<string>(parts.Count * 2);
+        foreach (string part in parts) {
+            families.Add(part.Trim());
             string name = part.Trim().Trim('\'', '"');
             int face = name.IndexOf('-');
             string family = face > 0 && IsFaceName(name.Substring(face + 1)) ? name.Substring(0, face) : name;
@@ -135,11 +140,11 @@ public static partial class OfficeSvgDrawingReader {
             if (family.Length == name.Length) continue;
             if (family.EndsWith("PS", StringComparison.Ordinal)) family = family.Substring(0, family.Length - 2);
             family = family switch { "TimesNewRoman" => "Times New Roman", "CourierNew" => "Courier New", _ => family };
-            if (family.Length > 0) (families ??= new List<string>()).Add(part.Trim() + ", '" + family + "'");
+            if (family.Length == 0) continue;
+            families.Add("'" + family + "'");
+            added = true;
         }
-        if (families == null) return value;
-        return string.Join(", ", SplitSvgCssTopLevel(value, ',').Select(part =>
-            families.FirstOrDefault(item => item.StartsWith(part.Trim() + ", '", StringComparison.Ordinal)) ?? part.Trim()));
+        return added ? string.Join(", ", families) : value;
 
         static bool IsFaceName(string face) {
             if (face.EndsWith("MT", StringComparison.Ordinal)) face = face.Substring(0, face.Length - 2);

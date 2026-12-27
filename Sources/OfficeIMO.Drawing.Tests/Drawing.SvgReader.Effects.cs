@@ -188,7 +188,7 @@ public partial class DrawingTests {
     [Fact]
     public void OfficeSvgDrawingReader_AppliesStaticFiltersDeclaredOnTheRootViewport() {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10' filter='url(#shadow)'>"
-            + "<defs><filter id='shadow'><feDropShadow dx='2' dy='1' stdDeviation='0' flood-color='red'/></filter></defs>"
+            + "<defs><filter id='shadow' width='2' height='2'><feDropShadow dx='2' dy='1' stdDeviation='0' flood-color='red'/></filter></defs>"
             + "<rect x='2' y='2' width='4' height='4' fill='blue'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
@@ -226,7 +226,7 @@ public partial class DrawingTests {
     [Fact]
     public void OfficeSvgDrawingReader_TransformsFilterVectorsWithTheFilteredElement() {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-10 0 20 20'><defs>"
-            + "<filter id='moved'><feOffset dx='2' dy='1'/></filter></defs>"
+            + "<filter id='moved' x='0' y='0' width='2' height='2'><feOffset dx='2' dy='1'/></filter></defs>"
             + "<rect width='3' height='2' fill='lime' transform='rotate(90)' filter='url(#moved)'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(

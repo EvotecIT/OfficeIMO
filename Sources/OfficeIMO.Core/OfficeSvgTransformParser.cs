@@ -5,7 +5,18 @@ namespace OfficeIMO.Drawing;
 internal static class OfficeSvgTransformParser {
     private const int MaximumTransformOperations = 256;
 
-    internal static bool TryParse(string? value, out OfficeTransform transform) {
+    private enum Unit {
+        None,
+        Length,
+        Angle
+    }
+
+    /// <summary>Reads a transform attribute, whose numbers have no units.</summary>
+    internal static bool TryParse(string? value, out OfficeTransform transform) => TryParse(value, css: false, out transform, out _);
+
+    /// <summary>Reads a transform attribute, or the CSS property, whose lengths and angles need a unit unless they are zero.</summary>
+    internal static bool TryParse(string? value, bool css, out OfficeTransform transform, out bool invalidUnit) {
+        invalidUnit = false;
         transform = OfficeTransform.Identity;
         if (string.IsNullOrWhiteSpace(value)) return true;
         int index = 0;
@@ -23,8 +34,13 @@ internal static class OfficeSvgTransformParser {
             int argumentsStart = index;
             int close = value.IndexOf(')', index);
             if (close < 0) return false;
-            if (!TryParseNumbers(value, argumentsStart, close, 6, out IReadOnlyList<double> arguments)
-                || !TryCreateTransform(name, arguments, out OfficeTransform current)) return false;
+            if (!TryParseNumbers(value, argumentsStart, close, 6, out IReadOnlyList<double> arguments, out IReadOnlyList<Unit> units)) return false;
+            if (!HasValidUnits(name, arguments, units, css)) {
+                invalidUnit = true;
+                transform = OfficeTransform.Identity;
+                return false;
+            }
+            if (!TryCreateTransform(name, arguments, out OfficeTransform current)) return false;
             transform = current.Then(transform);
             index = close + 1;
             // Functions may follow each other directly: "translate(5 5)scale(2)".
@@ -35,6 +51,19 @@ internal static class OfficeSvgTransformParser {
                 SkipWhitespace(value, ref index);
                 if (index >= value.Length || value[index] == ',') return false;
             }
+        }
+        return true;
+    }
+
+    private static bool HasValidUnits(string name, IReadOnlyList<double> values, IReadOnlyList<Unit> units, bool css) {
+        Unit expected = !css ? Unit.None : name switch {
+            "translate" => Unit.Length,
+            "rotate" or "skewX" or "skewY" => Unit.Angle,
+            _ => Unit.None
+        };
+        if (css && name == "rotate" && values.Count != 1) return false;
+        for (int index = 0; index < values.Count; index++) {
+            if (units[index] != expected && (units[index] != Unit.None || values[index] != 0D)) return false;
         }
         return true;
     }
@@ -78,9 +107,11 @@ internal static class OfficeSvgTransformParser {
     }
 
     private static bool TryParseNumbers(string value, int startIndex, int endIndex, int maximumNumbers,
-        out IReadOnlyList<double> numbers) {
+        out IReadOnlyList<double> numbers, out IReadOnlyList<Unit> units) {
         var result = new List<double>(maximumNumbers);
         numbers = result;
+        var kinds = new List<Unit>(maximumNumbers);
+        units = kinds;
         int index = startIndex;
         while (index < endIndex && IsSvgWhitespace(value[index])) index++;
         if (index >= endIndex || value[index] == ',') return false;
@@ -112,8 +143,9 @@ internal static class OfficeSvgTransformParser {
             if (length > 128
                 || !OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Substring(start, length), NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
                 || !IsFinite(number)) return false;
-            if (!TryReadUnit(value, endIndex, ref index, out double unit)) return false;
-            result.Add(number * unit);
+            if (!TryReadUnit(value, endIndex, ref index, out double scale, out Unit unit) || !IsFinite(number * scale)) return false;
+            result.Add(number * scale);
+            kinds.Add(unit);
             bool hasWhitespace = false;
             while (index < endIndex && IsSvgWhitespace(value[index])) {
                 hasWhitespace = true;
@@ -132,10 +164,16 @@ internal static class OfficeSvgTransformParser {
     }
 
     /// <summary>Reads the unit a transform in a style sheet carries, such as px or deg.</summary>
-    private static bool TryReadUnit(string value, int endIndex, ref int index, out double scale) {
+    private static bool TryReadUnit(string value, int endIndex, ref int index, out double scale, out Unit unit) {
         int start = index;
         while (index < endIndex && IsAsciiLetter(value[index])) index++;
-        scale = value.Substring(start, index - start).ToLowerInvariant() switch {
+        string name = value.Substring(start, index - start).ToLowerInvariant();
+        unit = name switch {
+            "" => Unit.None,
+            "deg" or "rad" or "grad" or "turn" => Unit.Angle,
+            _ => Unit.Length
+        };
+        scale = name switch {
             "" or "px" or "deg" => 1D,
             "pt" => 96D / 72D,
             "pc" => 16D,

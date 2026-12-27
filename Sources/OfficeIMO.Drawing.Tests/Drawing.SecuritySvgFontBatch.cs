@@ -462,7 +462,7 @@ public partial class DrawingTests {
     [Fact]
     public void OffsetFiltersChargeOnlyTheAdditionalIntermediateSurface() {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'><defs>" +
-            "<filter id='offset'><feOffset dx='1' dy='1'/></filter></defs>" +
+            "<filter id='offset' x='0' y='0' width='3' height='3'><feOffset dx='1' dy='1'/></filter></defs>" +
             string.Concat(Enumerable.Repeat("<rect width='1' height='1' filter='url(#offset)'/>", 24)) + "</svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
@@ -489,7 +489,7 @@ public partial class DrawingTests {
     public void InvisibleDropShadowsDoNotConsumeSurfacesNeededByVisibleEffects(string invisiblePaint) {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2000 2000'><defs>" +
             "<filter id='invisible'><feDropShadow stdDeviation='1' " + invisiblePaint + "/></filter>" +
-            "<filter id='visible'><feOffset dx='1' dy='1'/></filter></defs>" +
+            "<filter id='visible' x='0' y='0' width='3' height='3'><feOffset dx='1' dy='1'/></filter></defs>" +
             "<rect width='1' height='1' filter='url(#invisible)'/>" +
             string.Concat(Enumerable.Repeat("<rect width='1' height='1' filter='url(#visible)'/>", 4)) +
             "</svg>";

@@ -106,6 +106,7 @@ public static partial class OfficeSvgDrawingReader {
         bool pixelEffect = graph.Nodes.Any(node => node.Operation is SvgFilterOperation.Convolve or SvgFilterOperation.Lighting);
         double shown = references.PixelScale, size = Math.Max(source.Width, source.Height) * shown;
         double refinement = pixelEffect ? 1D : Math.Min(MaximumFilterGridScale, Math.Max(2D, Math.Ceiling(FilterGridPixels / Math.Max(1D, size))));
+        SvgFilterPlan plan = graph.Plan();
         bool cropped = false;
         while (true) {
             SvgInteractiveBounds area = MeasureFilterArea(source, graph, inverse, box, region);
@@ -125,15 +126,15 @@ public static partial class OfficeSvgDrawingReader {
                 grid.Width = (int)width;
                 grid.Height = (int)height;
                 double work = pixels * 4D + EstimateSvgFilterSourceWork(source, pixels, references.CancellationToken);
-                foreach (SvgFilterNode node in graph.Nodes) work += pixels * EstimateFilterNodeWork(node, graph, grid, box);
+                foreach (SvgFilterNode node in graph.Nodes.Where((_, index) => plan.LastUse[index] >= 0)) work += pixels * EstimateFilterNodeWork(node, graph, grid, box);
                 // RGBA float results cost four ordinary surfaces each. Include source/alpha,
                 // separable temporary, final RGBA, encoder and retained PNG copies before allocating.
-                int surfaces = Math.Min(graph.Nodes.Count, 12) * 4 + 24;
+                int surfaces = plan.LiveResults * 4 + 24;
                 if (references.TryChargeFilterGraph(pixels, surfaces, retainedSurfaces: 3, work, refined: refinement > 1D)) return grid;
             }
             if (refinement > 1D) {
                 refinement = Math.Max(1D, refinement / 2D);
-            } else if (!cropped && TryCropFilterRegion(source, graph, inverse, box, ref region)) {
+            } else if (!cropped && references.EnclosingFilters == 0 && TryCropFilterRegion(source, graph, inverse, box, ref region)) {
                 cropped = true;
             } else {
                 return null;
@@ -216,14 +217,8 @@ public static partial class OfficeSvgDrawingReader {
     private static SvgFilterResult RunFilterGraph(OfficeDrawing source, SvgFilterGraph graph, SvgFilterGrid grid, SvgInteractiveBounds box,
         System.Threading.CancellationToken token) {
         int width = grid.Width, height = grid.Height;
-        var lastUse = new int[graph.Nodes.Count];
-        bool usesSource = false;
-        for (int index = 0; index < graph.Nodes.Count; index++) {
-            foreach (int input in graph.Nodes[index].Inputs) {
-                if (input >= 0) lastUse[input] = index;
-                else usesSource = true;
-            }
-        }
+        int[] lastUse = graph.Plan().LastUse;
+        bool usesSource = graph.Nodes.Where((_, index) => lastUse[index] >= 0).Any(node => node.Inputs.Any(input => input < 0));
         float[] graphic = usesSource
             ? ReadFilterPixels(RenderFilterContent(source, grid, token), linear: false, token)
             : Array.Empty<float>();
@@ -231,6 +226,7 @@ public static partial class OfficeSvgDrawingReader {
         var results = new SvgFilterResult?[graph.Nodes.Count];
         for (int index = 0; index < graph.Nodes.Count; index++) {
             token.ThrowIfCancellationRequested();
+            if (lastUse[index] < 0) continue;
             SvgFilterNode node = graph.Nodes[index];
             SvgInteractiveBounds region = ResolveFilterStepRegion(node, graph, grid, box, results);
             float[] output = RunFilterNode(node, graph, grid, box, region, Input, results, token);

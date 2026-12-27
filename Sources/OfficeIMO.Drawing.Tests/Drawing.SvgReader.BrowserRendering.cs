@@ -29,10 +29,63 @@ public sealed class DrawingSvgBrowserRenderingTests {
     // Pictures inside the picture and labels in HTML, which diagram programs write.
     [InlineData("<image width='10' height='20' preserveAspectRatio='none' href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='red'/%3E%3C/svg%3E\"/>", Red, None)]
     [InlineData("<foreignObject width='10' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='width:10px;height:20px;background:red'></div></foreignObject>", Red, None)]
+    // Winding rules, em lengths and filter regions.
+    [InlineData("<clipPath id='c' clipPathUnits='objectBoundingBox' clip-rule='evenodd'><path d='M0 0H1V1H0Z M.5 0H1V1H.5Z'/></clipPath><rect width='40' height='20' fill='red' clip-path='url(#c)'/>", Red, None)]
+    [InlineData("<path d='M20 0V20' stroke='red' style='stroke-width:1em;font-size:32px'/>", Red, Red)]
+    [InlineData("<filter id='f' filterUnits='userSpaceOnUse' x='0' y='0' width='20' height='20'><feOffset/></filter><rect width='40' height='20' fill='red' filter='url(#f)'/>", Red, None)]
+    // The attribute takes plain numbers and the property needs units. A transform that breaks this is ignored.
+    [InlineData("<rect width='10' height='20' fill='red' transform='translate(25px)'/>", Red, None)]
+    [InlineData("<rect width='10' height='20' fill='red' style='transform:translate(25px)'/>", None, Red)]
+    [InlineData("<rect width='10' height='20' fill='red' style='transform:translate(25)'/>", Red, None)]
+    [InlineData("<rect width='10' height='20' fill='red' style='transform:rotate(1e307turn)'/>", Red, None)]
+    // Conditions of a style sheet are tested against the picture.
+    [InlineData("<style>rect{fill:red} @media (min-width:600px){rect{fill:blue}} @media screen and (max-width:100px){.a{fill:lime}} @supports (madeup:1){rect{fill:blue}}</style><rect width='10' height='20'/><rect class='a' x='20' width='20' height='20'/>", Red, Lime)]
+    // Embedded pictures and labels stay in their boxes.
+    [InlineData("<image width='10' height='20' preserveAspectRatio='xMinYMid slice' href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Crect width='40' height='20' fill='red'/%3E%3C/svg%3E\"/>", Red, None)]
+    [InlineData("<foreignObject width='10' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='width:40px;height:20px;background:red'></div></foreignObject>", Red, None)]
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='display:flex'><div style='width:10px;height:20px;background:red;opacity:0'></div><div style='width:30px;height:20px;background:red'></div></div></foreignObject>", None, Red)]
     public void DrawsWhatABrowserShows(string content, string left, string right) {
         OfficeRasterImage image = Render(content);
 
         Assert.Equal((left, right), (Color(image, 5), Color(image, 30)));
+    }
+
+    [Fact]
+    public void PercentagesKeepTheirSizeInAViewBoxBeyondTheLimits() {
+        byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 200000 100000'>" +
+            "<rect width='100%' height='100%' fill='red'/><rect x='50%' width='50%' height='100000' fill='blue'/></svg>");
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
+
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!);
+        Assert.Equal(0, unsupported);
+        Assert.Equal(OfficeColor.Red, image.GetPixel(image.Width / 8, image.Height / 2));
+        Assert.Equal(OfficeColor.Blue, image.GetPixel(image.Width * 3 / 4, image.Height / 2));
+    }
+
+    [Theory]
+    [InlineData("<rect width='.0002' height='.0001' fill='url(#g)'/>", true)]
+    [InlineData("<path d='M0 0H.0002V.0001H0Z' fill='url(#g)'/>", true)]
+    [InlineData("<path d='M0 .00005H.0002' stroke='url(#g)' stroke-width='.0001'/>", false)]
+    public void OnlyShapesWithoutAnExtentLoseTheirBoxGradient(string shape, bool painted) {
+        byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 .0002 .0001'>" +
+            "<linearGradient id='g'><stop stop-color='red'/><stop offset='1' stop-color='blue'/></linearGradient>" + shape + "</svg>");
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out _));
+
+        Assert.Equal(painted, OfficeDrawingRasterRenderer.Render(drawing!).GetPixel(20, 10).A > 128);
+    }
+
+    [Fact]
+    public void StyleSheetWorkStaysLinearAndEndsWithAReport() {
+        string statements = string.Concat(Enumerable.Repeat("@a;", 400_000));
+        Assert.Equal(Red, Color(Render("<style>" + statements + "rect{fill:red}</style><rect width='10' height='20'/>"), 5));
+
+        string rules = string.Concat(Enumerable.Range(0, 2_000).Select(index => $".c{index}{{color:red}}"));
+        string labels = string.Concat(Enumerable.Repeat("<span>a</span>", 2_000));
+        byte[] svg = Encoding.UTF8.GetBytes(Document("<style>" + rules + "</style><foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml'>" + labels + "</div></foreignObject>"));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out _, out int unsupported));
+        Assert.Equal(1, unsupported);
     }
 
     [Fact]
@@ -74,6 +127,9 @@ public sealed class DrawingSvgBrowserRenderingTests {
     [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='display:flex'>A</div></foreignObject>", true)]
     // These would be missing or different.
     [InlineData("<foreignObject width='20' height='20'><table xmlns='http://www.w3.org/1999/xhtml'><tr><td>A</td></tr></table></foreignObject>", false)]
+    [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='background:linear-gradient(red,blue)'>A</div></foreignObject>", false)]
+    [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='opacity:.5'>A</div></foreignObject>", false)]
+    [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='letter-spacing:4px'>A</div></foreignObject>", false)]
     [InlineData("<image width='5' height='5' href='https://example.com/a.png'/>", false)]
     [InlineData("<style>rect:nth-child(2n){fill:red}</style><rect width='5' height='5'/>", false)]
     [InlineData("<filter id='f'><feTurbulence/></filter><rect width='5' height='5' filter='url(#f)'/>", false)]

@@ -355,8 +355,23 @@ public static partial class OfficeSvgDrawingReader {
                 }
             }
         }
-        result = filtered;
+        result = ClipToSvgFilterRegion(source, filtered, effect, transform);
         return true;
+    }
+
+    /// <summary>Clips vector paint of a filter to the filter region when it leaves it.</summary>
+    private static OfficeDrawing ClipToSvgFilterRegion(OfficeDrawing source, OfficeDrawing filtered, SvgFilterEffect effect, OfficeTransform transform) {
+        if (effect.Graphs.Count != 1 || effect.Graphs[0].Unbounded || !transform.TryInvert(out OfficeTransform inverse)) return filtered;
+        bool hasGeometry = TryGetSvgFilterGeometryBounds(source.Elements, out SvgInteractiveBounds geometry);
+        if (!TryResolveFilterRegion(effect.Graphs[0], source, inverse, hasGeometry, out _, out SvgInteractiveBounds region)) return filtered;
+        if (region.Right <= region.Left || region.Bottom <= region.Top) return CreateEmptySvgFilterResult(source, geometry);
+        if (!TryMeasureFilterPaint(filtered, inverse, out SvgInteractiveBounds painted)
+            || painted.Left >= region.Left && painted.Top >= region.Top && painted.Right <= region.Right && painted.Bottom <= region.Bottom) return filtered;
+        OfficeDrawing clipped = ClipMaskToRegion(filtered, region.Left, region.Top, region.Right - region.Left, region.Bottom - region.Top, transform);
+        if (hasGeometry && clipped.Elements.Count == 1 && clipped.Elements[0] is OfficeDrawingGroup group) {
+            group.UnfilteredGeometryBounds = (geometry.Left - group.X, geometry.Top - group.Y, geometry.Right - group.X, geometry.Bottom - group.Y);
+        }
+        return clipped;
     }
 
     private static bool TryApplySvgFilterGraphs(OfficeDrawing source, IReadOnlyList<SvgFilterGraph> graphs,

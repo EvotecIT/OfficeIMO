@@ -573,9 +573,9 @@ public static partial class OfficeSvgDrawingReader {
                     effectiveFontSizePoints.ToString("0.###", CultureInfo.InvariantCulture) + " points.");
             }
             if (CanUseSvgStructuralOffCanvasBounds(candidate.ComputedElement) &&
-                (candidate.Right <= document.ViewX || candidate.Bottom <= document.ViewY ||
-                candidate.Left >= document.ViewX + document.ViewWidth ||
-                candidate.Top >= document.ViewY + document.ViewHeight)) {
+                // The bounds of runs start at the corner of the view box.
+                (candidate.Right <= 0D || candidate.Bottom <= 0D ||
+                candidate.Left >= document.ViewWidth || candidate.Top >= document.ViewHeight)) {
                 return new SvgContentSafetyConcealment(
                     OfficeContentConcealmentKind.OffCanvas,
                     "Resolved SVG text bounds fall completely outside the ordinary view box.");
@@ -948,10 +948,10 @@ public static partial class OfficeSvgDrawingReader {
         if (!candidate.HasBounds) return false;
         double scaleX = background.Width / document.ViewWidth;
         double scaleY = background.Height / document.ViewHeight;
-        int left = Math.Max(0, (int)Math.Floor((candidate.Left - document.ViewX) * scaleX));
-        int top = Math.Max(0, (int)Math.Floor((candidate.Top - document.ViewY) * scaleY));
-        int right = Math.Min(background.Width, (int)Math.Ceiling((candidate.Right - document.ViewX) * scaleX));
-        int bottom = Math.Min(background.Height, (int)Math.Ceiling((candidate.Bottom - document.ViewY) * scaleY));
+        int left = Math.Max(0, (int)Math.Floor(candidate.Left * scaleX));
+        int top = Math.Max(0, (int)Math.Floor(candidate.Top * scaleY));
+        int right = Math.Min(background.Width, (int)Math.Ceiling(candidate.Right * scaleX));
+        int bottom = Math.Min(background.Height, (int)Math.Ceiling(candidate.Bottom * scaleY));
         if (left >= right || top >= bottom) return false;
         for (int y = top; y < bottom; y++) {
             for (int x = left; x < right; x++) {
@@ -976,10 +976,10 @@ public static partial class OfficeSvgDrawingReader {
         OfficeColor authored = OfficeColor.FromRgba(paint.Value.R, paint.Value.G, paint.Value.B, alpha);
         double scaleX = background.Width / document.ViewWidth;
         double scaleY = background.Height / document.ViewHeight;
-        int left = Math.Max(0, (int)Math.Floor((candidate.Left - document.ViewX) * scaleX));
-        int top = Math.Max(0, (int)Math.Floor((candidate.Top - document.ViewY) * scaleY));
-        int right = Math.Min(background.Width, (int)Math.Ceiling((candidate.Right - document.ViewX) * scaleX));
-        int bottom = Math.Min(background.Height, (int)Math.Ceiling((candidate.Bottom - document.ViewY) * scaleY));
+        int left = Math.Max(0, (int)Math.Floor(candidate.Left * scaleX));
+        int top = Math.Max(0, (int)Math.Floor(candidate.Top * scaleY));
+        int right = Math.Min(background.Width, (int)Math.Ceiling(candidate.Right * scaleX));
+        int bottom = Math.Min(background.Height, (int)Math.Ceiling(candidate.Bottom * scaleY));
         if (left >= right || top >= bottom) return false;
         bool sampled = false;
         int stepX = Math.Max(1, (right - left) / 32);

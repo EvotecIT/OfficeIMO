@@ -112,6 +112,40 @@ public static partial class OfficeSvgDrawingReader {
         }
     }
 
+    /// <summary>
+    /// Writes percentages of the view box as lengths before a view box beyond the limits is scaled down, so they scale with
+    /// the lengths around them.
+    /// </summary>
+    private static void ResolveSvgViewPercentages(XElement parent, double width, double height, int depth) {
+        // Deeper elements are not drawn either.
+        if (depth > MaximumSvgNestingDepth || !HasStackForSvgLevel()) return;
+        foreach (XElement element in parent.Elements()) {
+            string name = element.Name.LocalName;
+            bool viewport = name is "svg" or "symbol";
+            string? units = name switch {
+                "linearGradient" or "radialGradient" => "gradientUnits",
+                "pattern" => "patternUnits",
+                "mask" => "maskUnits",
+                "filter" => "filterUnits",
+                _ => null
+            };
+            if (units == null || element.Attribute(units)?.Value.Trim() == "userSpaceOnUse") {
+                foreach (string length in new[] { "x", "y", "width", "height", "cx", "cy", "r", "rx", "ry", "fx", "fy", "fr", "x1", "y1", "x2", "y2", "dx", "dy" }) {
+                    double basis = length is "r" or "fr" ? NormalizedSvgDiagonal(width, height)
+                        : length is "y" or "height" or "cy" or "ry" or "fy" or "y1" or "y2" or "dy" ? height : width;
+                    if (element.Attribute(length) is { } attribute && attribute.Value.IndexOf('%') >= 0
+                        && TryViewportLength(attribute.Value, basis, out double value, out bool percentage) && percentage)
+                        attribute.Value = value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+                }
+                // A viewport without a size fills the one around it.
+                if (viewport && element.Attribute("width") == null) element.SetAttributeValue("width", width.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                if (viewport && element.Attribute("height") == null) element.SetAttributeValue("height", height.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+            }
+            // The content of these has a viewport of its own.
+            if (!viewport && name is not "marker") ResolveSvgViewPercentages(element, width, height, depth + 1);
+        }
+    }
+
     private static bool TryResolveObjectMaskRegion(XElement mask, SvgInteractiveBounds bounds,
         out double x, out double y, out double width, out double height) {
         double objectWidth = bounds.Right - bounds.Left, objectHeight = bounds.Bottom - bounds.Top;

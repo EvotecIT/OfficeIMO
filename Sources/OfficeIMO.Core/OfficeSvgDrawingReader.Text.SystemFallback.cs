@@ -37,7 +37,7 @@ public static partial class OfficeSvgDrawingReader {
         foreach (string element in OfficeTextElements.Enumerate(text)) {
             string family = style.FontFamily;
             if (NeedsSvgFontLookup(element[0])) {
-                var key = (style.FontFamily, style.FontFace, element);
+                var key = (style.FontFamily, style.FontFace, element, kana);
                 if (!references.FontCoverage.TryGetValue(key, out string? fallback)) {
                     references.CancellationToken.ThrowIfCancellationRequested();
                     fallback = FindSvgFallbackFamily(element, style.FontFamily, style.FontFace, fonts, kana);

@@ -27,9 +27,8 @@ public static partial class OfficeSvgDrawingReader {
                 // The transform of the clip path applies outside the box of the element.
                 transform = OfficeTransform.Scale(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top)
                     .Then(OfficeTransform.Translate(bounds.Left, bounds.Top)).Then(transform);
-                definition = references.GetObjectUnitContent(definition);
+                // Browsers take percentages from the viewport in these units, too.
                 viewX = viewY = 0D;
-                width = height = 1D;
             }
             XElement[] children = definition.Elements().Where(child =>
                 IsNativeSvgElement(child, references.NativeNamespace) &&

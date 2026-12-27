@@ -59,6 +59,11 @@ public static partial class OfficeSvgDrawingReader {
                     shape.Shape.Width + stroke * 2D, shape.Shape.Height + stroke * 2D);
                 if (bounds.Left < 0D || bounds.Top < 0D || bounds.Right > width || bounds.Bottom > height) return true;
             }
+            if (includeShapes && element is OfficeDrawingImage image) {
+                (double left, double top, double right, double bottom) = image.Projection.GetDestinationBounds();
+                var bounds = parent.TransformRectangleBounds(left, top, right - left, bottom - top);
+                if (bounds.Left < 0D || bounds.Top < 0D || bounds.Right > width || bounds.Bottom > height) return true;
+            }
             if (element is OfficeDrawingText text) {
                 var bounds = parent.TransformRectangleBounds(text.X, text.Y, text.Width, text.Height);
                 if (bounds.Left < 0D || bounds.Top < 0D || bounds.Right > width || bounds.Bottom > height) return true;

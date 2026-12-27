@@ -66,21 +66,22 @@ public partial class DrawingTests {
     }
 
     [Theory]
-    [InlineData("lime")]
-    [InlineData("url(#gradient)")]
-    public void SvgFilterGraphChargesPolygonCoverageWorkBeforeRasterization(string fill) {
-        string points = string.Join(" ", Enumerable.Range(0, 2_500).Select(i => {
-            double angle = 2D * Math.PI * i / 2_500D;
-            return FormattableString.Invariant($"{1000D + 990D * Math.Cos(angle)},{1000D + 990D * Math.Sin(angle)}");
+    [InlineData("lime", 2_500, false)]
+    [InlineData("url(#gradient)", 2_500, false)]
+    [InlineData("lime", 900, true)]
+    public void SvgFilterGraphChargesPolygonCoverageWorkBeforeRasterization(string fill, int vertices, bool fits) {
+        // The picture fits the surface budget with either number of vertices.
+        string points = string.Join(" ", Enumerable.Range(0, vertices).Select(i => {
+            double angle = 2D * Math.PI * i / vertices;
+            return FormattableString.Invariant($"{500D + 490D * Math.Cos(angle)},{500D + 490D * Math.Sin(angle)}");
         }));
-        string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2000 2000'><defs>"
+        string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000'><defs>"
             + "<linearGradient id='gradient'><stop offset='0' stop-color='lime'/><stop offset='1' stop-color='blue'/></linearGradient>"
-            + "<filter id='f' filterUnits='userSpaceOnUse' x='0' y='0' width='2000' height='2000'><feColorMatrix/></filter></defs>"
+            + "<filter id='f' filterUnits='userSpaceOnUse' x='0' y='0' width='1000' height='1000'><feColorMatrix/></filter></defs>"
             + "<polygon points='" + points + "' fill='" + fill + "' filter='url(#f)'/></svg>";
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
-        Assert.Equal(1, unsupported);
-        Assert.Empty(FilterGraphElements(drawing!).OfType<OfficeDrawingImage>());
-        Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingShape>());
+        Assert.Equal(fits ? 0 : 1, unsupported);
+        Assert.Equal(fits, FilterGraphElements(drawing!).OfType<OfficeDrawingImage>().Any());
     }
 
     [Fact]

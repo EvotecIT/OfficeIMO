@@ -102,8 +102,10 @@ public static partial class OfficeSvgDrawingReader {
             MaxViewportPixels = maximumViewportPixels,
             ForeignObjectRenderer = references.ForeignObjectRenderer,
             FontTextUsageObserver = references.FontTextUsageObserver,
+            DefaultFontFamily = references.DefaultFontFamily,
             CancellationToken = references.CancellationToken
         };
+        options.Fonts.AddRange(references.CallerFonts);
         if (!TryImageLength(element, "width", drawing.Width, out double? authoredWidth)
             || !TryImageLength(element, "height", drawing.Height, out double? authoredHeight)) return false;
         try {
@@ -135,6 +137,11 @@ public static partial class OfficeSvgDrawingReader {
         OfficeTransform fit = ResolveViewportTransform(image.Width, image.Height, width, height, alignment, slice);
         var fitted = new OfficeDrawing(width, height);
         fitted.AddEffectDrawing(image, fit, OfficeBlendMode.Normal, null, style.Opacity);
+        if (slice) {
+            var clipped = new OfficeDrawing(width, height);
+            clipped.AddClippedDrawing(fitted, 0D, 0D, OfficeClipPath.Rectangle(width, height));
+            fitted = clipped;
+        }
         drawing.AddEffectDrawing(fitted, OfficeTransform.Translate(x, y).Then(transform));
         return true;
     }

@@ -464,8 +464,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static bool IsRightToLeft(HtmlRenderBoxStyle style) => string.Equals(style.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
 
     // The offsets of a row are measured from its left or right edge, while start and end follow the writing direction.
-    private static string ResolveRowJustification(HtmlRenderBoxStyle style) => !IsRightToLeft(style) ? style.JustifyContent
-        : style.JustifyContent switch { "start" => "right", "end" => "left", _ => style.JustifyContent };
+    /// <summary>The main axis alignment of a flex container. A column has no left or right, so these are its start.</summary>
+    private static string ResolveFlexJustification(HtmlRenderBoxStyle style, bool vertical) {
+        string value = WithoutUnsafe(style.JustifyContent);
+        if (vertical) return value is "left" or "right" ? "start" : value;
+        return !IsRightToLeft(style) ? value : value switch { "start" => "right", "end" => "left", _ => value };
+    }
+
+    /// <summary>Flex items leave their container on either side by default, which is what "unsafe" asks for.</summary>
+    private static string WithoutUnsafe(string value) =>
+        value.StartsWith("unsafe ", StringComparison.Ordinal) ? value.Substring(7).TrimStart() : value;
 
     /// <summary>Stretch allocations retain their source height; start-aligned flows use their projected cross extent.</summary>
     private double ResolveRowFlexLineCrossSize(IReadOnlyList<FlexItem> items, HtmlRenderBoxStyle containerStyle) {
@@ -554,7 +562,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return;
         }
 
-        ResolveJustification(vertical ? style.JustifyContent : ResolveRowJustification(style), items.Count, free, gap, reverse, source, out double start, out double between);
+        ResolveJustification(ResolveFlexJustification(style, vertical), items.Count, free, gap, reverse, source, out double start, out double between);
         double cursor = start;
         foreach (FlexItem item in items) {
             item.MainOffset = reverse ? availableMainSize - cursor - item.MainSize : cursor;
@@ -640,7 +648,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private static string ResolveFlexAlignment(string alignSelf, string alignItems) {
-        string resolved = alignSelf == "auto" ? alignItems : alignSelf;
+        string resolved = WithoutUnsafe(alignSelf == "auto" ? alignItems : alignSelf);
         return resolved == "normal" ? "stretch" : resolved == "first baseline" ? "baseline" : resolved;
     }
 

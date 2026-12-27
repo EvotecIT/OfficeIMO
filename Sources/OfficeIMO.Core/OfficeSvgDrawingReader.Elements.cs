@@ -258,6 +258,7 @@ public static partial class OfficeSvgDrawingReader {
         long chargedTiles = references.NestedPatternTiles;
         OfficeDrawing target = hasEffects || capturesLink ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         if (!ReferenceEquals(target, drawing)) target.Fonts.AddRange(drawing.Fonts);
+        if (filterEffect != null) references.EnclosingFilters++;
         if (name == "switch") {
             AddFirstSupportedSwitchChild(element, target, style, paintServers, references, transform, viewX, viewY,
                 maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
@@ -267,6 +268,7 @@ public static partial class OfficeSvgDrawingReader {
                 maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
                 ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
         }
+        if (filterEffect != null) references.EnclosingFilters--;
         OfficeDrawing linkContent = target;
         if (hasEffects) {
             long contentTiles = references.NestedPatternTiles - chargedTiles;
@@ -337,6 +339,7 @@ public static partial class OfficeSvgDrawingReader {
         long chargedTiles = references.NestedPatternTiles;
         OfficeDrawing target = hasEffects ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         if (hasEffects) target.Fonts.AddRange(drawing.Fonts);
+        if (filterEffect != null) references.EnclosingFilters++;
         if (name == "use") {
             AddReferencedElement(element, target, style, paintServers, references, transform, viewX, viewY,
                 maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
@@ -360,6 +363,7 @@ public static partial class OfficeSvgDrawingReader {
                 ref pathCommandLimitExceeded,
                 ref unsupported);
         }
+        if (filterEffect != null) references.EnclosingFilters--;
         if (hasEffects) {
             long contentTiles = references.NestedPatternTiles - chargedTiles;
             if (objectMask) softMask = ResolveSvgMask(element, target, drawing.Width, drawing.Height, drawing.Fonts, paintServers, references,

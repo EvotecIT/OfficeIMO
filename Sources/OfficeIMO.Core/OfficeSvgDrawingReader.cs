@@ -69,10 +69,16 @@ public static partial class OfficeSvgDrawingReader {
         // still belongs to the document-wide hard budget even when it is not painted directly.
         if (ExceedsSvgElementNestingLimit(root) || ExceedsValidSvgDocumentPathCommandLimit(root, maximumGeometryCommands)) return false;
 
+        SvgElementReferenceRegistry? references = null;
+        int visited = container?.Visited ?? 0;
+        int pathCommands = container?.PathCommands ?? 0;
+        double scaledViewWidth = 0D, scaledViewHeight = 0D;
         try {
             // A viewBox larger than the limits is drawn at the size of its viewport instead.
             double viewScale = 1D;
+            double authoredDiagonal = NormalizedSvgDiagonal(viewWidth, viewHeight);
             if (!IsSupportedSvgViewport(viewWidth, viewHeight, maximumViewportDimension, maximumViewportPixels)) {
+                (scaledViewWidth, scaledViewHeight) = (viewWidth, viewHeight);
                 viewScale = Math.Min(viewportWidth / viewWidth, viewportHeight / viewHeight);
                 viewWidth *= viewScale;
                 viewHeight *= viewScale;
@@ -80,16 +86,17 @@ public static partial class OfficeSvgDrawingReader {
             }
             var scene = new OfficeDrawing(viewWidth, viewHeight);
             scene.Fonts.AddRange(options?.Fonts);
-            ApplySvgStylesheets(root, scene.Fonts, ref unsupportedFeatureCount, options?.CancellationToken ?? default);
-            int visited = container?.Visited ?? 0;
-            int pathCommands = container?.PathCommands ?? 0;
+            ApplySvgStylesheets(root, scene.Fonts, ref unsupportedFeatureCount, options?.CancellationToken ?? default, mediaWidth: viewportWidth, mediaHeight: viewportHeight);
+            if (viewScale != 1D) ResolveSvgViewPercentages(root, scaledViewWidth, scaledViewHeight, 0);
             bool pathCommandLimitExceeded = false;
             SvgDefinitionRegistry definitions = SvgDefinitionRegistry.Create(root, useFirstDuplicate: true);
             var paintServers = new SvgPaintServerRegistry(definitions, defaultFontFamily, options?.UseFirstRadialIntersection == true);
-            var references = new SvgElementReferenceRegistry(definitions, options?.ForeignObjectRenderer, options?.FontTextUsageObserver,
+            references = new SvgElementReferenceRegistry(definitions, options?.ForeignObjectRenderer, options?.FontTextUsageObserver,
                 options?.CancellationToken ?? default) {
                 MaxGeometryCommands = maximumGeometryCommands,
                 RetainSourceElementIds = options?.RetainSourceElementIds == true,
+                DefaultFontFamily = defaultFontFamily,
+                CallerFonts = options?.Fonts,
                 PixelScale = Math.Max(0.01D, Math.Min(viewportWidth / viewWidth, viewportHeight / viewHeight))
             };
             if (container != null) references.ContinueBudgets(container.References);
@@ -99,7 +106,7 @@ public static partial class OfficeSvgDrawingReader {
             // every child surface, even when the displayed viewport is tiny.
             if (!fitsRootViewport && !references.TryChargeIntermediateSurface(viewWidth, viewHeight)) return false;
             SvgPaintContext rootDefaults = SvgPaintContext.CreateDefault(defaultFontFamily);
-            rootDefaults.DashPercentageReference = NormalizedSvgDiagonal(viewWidth, viewHeight);
+            rootDefaults.DashPercentageReference = authoredDiagonal;
             var context = ResolvePaintContext(root, rootDefaults, paintServers, ref unsupportedFeatureCount);
             OfficeTransform rootTransform = ResolveTransform(root, viewScale == 1D ? OfficeTransform.Identity : OfficeTransform.Scale(viewScale, viewScale), viewX, viewY, ref unsupportedFeatureCount);
             double rootOpacity = context.Opacity;
@@ -135,9 +142,11 @@ public static partial class OfficeSvgDrawingReader {
             long chargedTiles = references.NestedPatternTiles;
             OfficeDrawing rootContent = rootHasEffects ? new OfficeDrawing(viewWidth, viewHeight) : scene;
             rootContent.Fonts.AddRange(scene.Fonts);
+            if (rootFilterEffect != null) references.EnclosingFilters++;
             AddChildren(root, rootContent, context, paintServers, references, rootTransform, viewX, viewY,
                 maximumElements, maximumViewportDimension, maximumViewportPixels, 0,
                 ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupportedFeatureCount);
+            if (rootFilterEffect != null) references.EnclosingFilters--;
             if (rootHasEffects) {
                 TryApplySvgFilter(rootContent, rootFilterEffect, references, references.NestedPatternTiles - chargedTiles, rootTransform, maximumElements, ref visited, ref unsupportedFeatureCount, out rootContent);
                 scene.AddEffectDrawing(rootContent, OfficeTransform.Identity, rootBlendMode, rootSoftMask, rootOpacity);
@@ -155,11 +164,6 @@ public static partial class OfficeSvgDrawingReader {
                         maximumElements, maximumViewportDimension, maximumViewportPixels, 0, ref visited, ref pathCommands, ref pathCommandLimitExceeded,
                         ref unsupportedFeatureCount, out OfficeDrawing? clippedRoot)) scene = clippedRoot!;
                 else unsupportedFeatureCount++;
-            }
-            if (container != null) {
-                container.Visited = visited;
-                container.PathCommands = pathCommands;
-                container.References.CopyBudgets(references);
             }
             if (visited > maximumElements || pathCommandLimitExceeded) return false;
             if (fitsRootViewport) {
@@ -207,6 +211,13 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         } catch (ArgumentException) {
             return false;
+        } finally {
+            // The document that shows this one also pays for work that ended early.
+            if (container != null) {
+                container.Visited = visited;
+                container.PathCommands = pathCommands;
+                if (references != null) container.References.CopyBudgets(references);
+            }
         }
     }
 
@@ -984,8 +995,10 @@ public static partial class OfficeSvgDrawingReader {
             unsupported++;
             return inherited;
         }
-        if (!OfficeSvgTransformParser.TryParse(value, out OfficeTransform parsed)) {
-            unsupported++;
+        bool css = ReadPresentationProperty(element, "transform", styleOnly: true) != null;
+        if (!OfficeSvgTransformParser.TryParse(value, css, out OfficeTransform parsed, out bool invalidUnit)) {
+            // Browsers ignore a transform with a missing or wrong unit.
+            if (!invalidUnit) unsupported++;
             return inherited;
         }
         if (TryResolveSvgTransformOrigin(element, out double originX, out double originY)) {
@@ -1154,7 +1167,7 @@ public static partial class OfficeSvgDrawingReader {
         double y1 = ReadViewportCoordinate(element, "y1", viewY, viewportHeight);
         double x2 = ReadViewportCoordinate(element, "x2", viewX, viewportWidth);
         double y2 = ReadViewportCoordinate(element, "y2", viewY, viewportHeight);
-        if (Math.Abs(x1 - x2) <= 0.0001D && Math.Abs(y1 - y2) <= 0.0001D) return null;
+        if (x1 == x2 && y1 == y2) return null;
         OfficeShape shape = OfficeShape.Line(x1, y1, x2, y2);
         shape.FillColor = null;
         shape.StrokeColor = style.Stroke;
@@ -1258,8 +1271,9 @@ public static partial class OfficeSvgDrawingReader {
             IncludeCommandBounds(command, ref minX, ref minY, ref maxX, ref maxY);
         }
         if (double.IsInfinity(minX) || double.IsInfinity(minY)) return null;
-        if (maxX - minX <= 0.0001D) commands.Add(OfficePathCommand.MoveTo(maxX + 0.0001D, maxY));
-        if (maxY - minY <= 0.0001D) commands.Add(OfficePathCommand.MoveTo(maxX, maxY + 0.0001D));
+        // A flat path gets an extent, because a drawing keeps no shape without one.
+        if (IsFlatSvgExtent(minX, maxX)) commands.Add(OfficePathCommand.MoveTo(maxX + 0.0001D, maxY));
+        if (IsFlatSvgExtent(minY, maxY)) commands.Add(OfficePathCommand.MoveTo(maxX, maxY + 0.0001D));
         OfficeShape shape;
         try {
             shape = OfficeShape.Path(commands);
@@ -1317,6 +1331,8 @@ public static partial class OfficeSvgDrawingReader {
         return result;
     }
 
+    private static bool IsSvgFontPropertyName(string name) => name.TrimStart().StartsWith("font", StringComparison.OrdinalIgnoreCase);
+
     private static SvgPaintContext ResolveAuthoredPaintContext(XElement element, in SvgPaintContext inherited, SvgPaintServerRegistry paintServers, ref int unsupported) {
         SvgPaintContext result = inherited;
         // unicode-bidi is not inherited. Keep it separate from the inherited direction property so
@@ -1344,10 +1360,7 @@ public static partial class OfficeSvgDrawingReader {
         ApplyProperty("fill-opacity", element.Attribute("fill-opacity")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("stroke-opacity", element.Attribute("stroke-opacity")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("font-size", element.Attribute("font-size")?.Value, paintServers, ref result, ref unsupported);
-        ApplyProperty("stroke-width", element.Attribute("stroke-width")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("paint-order", element.Attribute("paint-order")?.Value, paintServers, ref result, ref unsupported);
-        ApplyProperty("stroke-dasharray", element.Attribute("stroke-dasharray")?.Value, paintServers, ref result, ref unsupported);
-        ApplyProperty("stroke-dashoffset", element.Attribute("stroke-dashoffset")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("stroke-linecap", element.Attribute("stroke-linecap")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("stroke-linejoin", element.Attribute("stroke-linejoin")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("stroke-miterlimit", element.Attribute("stroke-miterlimit")?.Value, paintServers, ref result, ref unsupported);
@@ -1381,9 +1394,18 @@ public static partial class OfficeSvgDrawingReader {
         ApplyProperty("marker-mid", element.Attribute("marker-mid")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("marker-end", element.Attribute("marker-end")?.Value, paintServers, ref result, ref unsupported);
         string? authoredLineHeight = element.Attribute("line-height")?.Value;
+        // Lengths in em follow the font size of the element, wherever its style sets it.
         foreach (string declaration in declarations) {
             int colon = declaration.IndexOf(':');
-            if (colon <= 0) continue;
+            if (colon <= 0 || !IsSvgFontPropertyName(declaration.Substring(0, colon))) continue;
+            ApplyProperty(declaration.Substring(0, colon).Trim(), declaration.Substring(colon + 1).Trim(), paintServers, ref result, ref unsupported);
+        }
+        ApplyProperty("stroke-width", element.Attribute("stroke-width")?.Value, paintServers, ref result, ref unsupported);
+        ApplyProperty("stroke-dasharray", element.Attribute("stroke-dasharray")?.Value, paintServers, ref result, ref unsupported);
+        ApplyProperty("stroke-dashoffset", element.Attribute("stroke-dashoffset")?.Value, paintServers, ref result, ref unsupported);
+        foreach (string declaration in declarations) {
+            int colon = declaration.IndexOf(':');
+            if (colon <= 0 || IsSvgFontPropertyName(declaration.Substring(0, colon))) continue;
             string name = declaration.Substring(0, colon).Trim();
             if (name.Equals("color", StringComparison.OrdinalIgnoreCase)
                 || name.Equals("line-height", StringComparison.OrdinalIgnoreCase)

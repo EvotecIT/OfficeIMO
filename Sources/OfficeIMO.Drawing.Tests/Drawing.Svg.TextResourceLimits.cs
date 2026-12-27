@@ -105,6 +105,30 @@ public sealed class DrawingSvgTextResourceLimitTests {
         else Assert.InRange(TextCount(drawing!), 1, runCount - 1);
     }
 
+    [Fact]
+    public void EmbeddedPicturesShareTheCffBudgetOfTheDocument() {
+        byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "SourceSansPro-Regular.otf"));
+        var options = new OfficeSvgDrawingReaderOptions { MaxViewportDimension = 100_000D };
+        options.Fonts.Add("Source Sans", font);
+        var cff = Assert.IsAssignableFrom<IOfficeCffBoundedFontProgram>(Assert.Single(options.Fonts.Faces).Program);
+        var budget = new OfficeCffOperationBudget();
+        Assert.NotEmpty(cff.GetTextContoursBounded("A", 0D, 0D, 1D, 100_000, CancellationToken.None, budget));
+        // Each picture needs a little more than half of the budget.
+        int runs = 600_000 / (1_000_000 - budget.RemainingOperations) / 64;
+        string picture = "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='40' font-family='Source Sans' font-size='1'>"
+            + string.Concat(Enumerable.Repeat("<text transform='translate(2 2)' y='1'>" + new string('A', 64) + "</text>", runs)) + "</svg>";
+        string image = "<image width='100' height='40' href='data:image/svg+xml;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(picture)) + "'/>";
+
+        Assert.Equal(0, Unsupported(image));
+        Assert.NotEqual(0, Unsupported(image + image));
+
+        int Unsupported(string content) {
+            string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='40'>" + content + "</svg>";
+            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), options, out _, out int unsupported));
+            return unsupported;
+        }
+    }
+
     private static int TextCount(OfficeDrawing drawing) => drawing.Elements.Sum(element =>
         element is OfficeDrawingText ? 1 : element is OfficeDrawingEffectGroup effect ? TextCount(effect.Drawing) :
         element is OfficeDrawingGroup group ? TextCount(group.Drawing) : 0);

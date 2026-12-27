@@ -13,9 +13,11 @@ public static partial class OfficeSvgDrawingReader {
     private const long MaximumSvgComputedCssCharacters = 16L * 1024L * 1024L;
 
     private static bool ApplySvgStylesheets(XElement root, OfficeFontFaceCollection fonts, ref int unsupported,
-        System.Threading.CancellationToken cancellationToken = default, bool requireCompleteCss = false) {
+        System.Threading.CancellationToken cancellationToken = default, bool requireCompleteCss = false,
+        double mediaWidth = double.NaN, double mediaHeight = double.NaN) {
         var rules = new List<SvgCssRule>();
         var fontImports = new SvgEmbeddedFontImports(fonts, cancellationToken);
+        var media = new SvgCssMedia(mediaWidth, mediaHeight);
         int declarations = 0;
         bool complete = true;
         XNamespace svgNamespace = root.Name.Namespace;
@@ -24,7 +26,11 @@ public static partial class OfficeSvgDrawingReader {
                      (IsNativeSvgElement(element, svgNamespace) || element.Name.NamespaceName == SvgHtmlNamespace) &&
                      element.Name.LocalName.Equals("style", StringComparison.Ordinal))) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!IsSupportedSvgStylesheetElement(style)) {
+            if (style.Attribute("media")?.Value is string query && MatchesSvgMediaQuery(query, media) == false) {
+                complete = false;
+                continue;
+            }
+            if (!IsSupportedSvgStylesheetElement(style, media)) {
                 unsupported++;
                 complete = false;
                 continue;
@@ -39,7 +45,7 @@ public static partial class OfficeSvgDrawingReader {
                 complete = false;
                 continue;
             }
-            if (!ParseSvgCssRules(RemoveSvgCssComments(style.Value), rules, fontImports, ref declarations, ref unsupported)) {
+            if (!ParseSvgCssRules(RemoveSvgCssComments(style.Value), rules, fontImports, media, ref declarations, ref unsupported)) {
                 complete = false;
             }
         }
@@ -66,14 +72,18 @@ public static partial class OfficeSvgDrawingReader {
         long remainingHtmlMatchWork = MaximumSvgCssMatchWork;
         long remainingComputedCssCharacters = MaximumSvgComputedCssCharacters;
         long remainingVariableSubstitutionCharacters = MaximumSvgComputedCssCharacters;
-        bool matchWorkExceeded = false;
+        bool matchWorkExceeded = false, htmlStyled = true;
         var computedCustomProperties = new Dictionary<XElement, IReadOnlyDictionary<string, string>>();
         for (int elementIndex = 0; elementIndex < elements.Length; elementIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             XElement element = elements[elementIndex];
             XElement selectorElement = selectorElements[elementIndex];
             if (element.Name.NamespaceName == SvgHtmlNamespace) {
-                ApplySvgHtmlRules(element, selectorElement, authoredRules, svgNamespace, ref remainingHtmlMatchWork, ref remainingComputedCssCharacters);
+                if (htmlStyled && !ApplySvgHtmlRules(element, selectorElement, authoredRules, svgNamespace, ref remainingHtmlMatchWork, ref remainingComputedCssCharacters)) {
+                    htmlStyled = false;
+                    unsupported++;
+                    complete = false;
+                }
                 continue;
             }
             if (!IsNativeSvgElement(element, svgNamespace) ||
@@ -235,11 +245,11 @@ public static partial class OfficeSvgDrawingReader {
         return true;
     }
 
-    private static bool IsSupportedSvgStylesheetElement(XElement style) {
+    private static bool IsSupportedSvgStylesheetElement(XElement style, SvgCssMedia size) {
         string? media = style.Attribute("media")?.Value;
         if (media != null) {
             if (ContainsNonSvgCssWhitespace(media)) return false;
-            if (!MatchesSvgMediaQuery(media)) return false;
+            if (MatchesSvgMediaQuery(media, size) != true) return false;
         }
         string? type = style.Attribute("type")?.Value;
         if (type != null) {
@@ -255,6 +265,7 @@ public static partial class OfficeSvgDrawingReader {
         string css,
         ICollection<SvgCssRule> rules,
         SvgEmbeddedFontImports fontImports,
+        SvgCssMedia media,
         ref int declarationCount,
         ref int unsupported,
         int depth = 0) {
@@ -267,16 +278,14 @@ public static partial class OfficeSvgDrawingReader {
         while (cursor < css.Length && rules.Count < MaximumSvgCssRules && declarationCount < MaximumSvgCssDeclarations) {
             fontImports.CancellationToken.ThrowIfCancellationRequested();
             while (cursor < css.Length && IsSvgCssWhitespace(css[cursor])) cursor++;
-            int open = FindSvgCssCharacter(css, '{', cursor);
-            if (cursor < css.Length && css[cursor] == '@') {
+            bool atRule = cursor < css.Length && css[cursor] == '@';
+            int open = FindSvgCssCharacter(css, '{', cursor, atRule ? ';' : '{');
+            if (atRule && open >= 0 && css[open] == ';') {
                 // A statement such as @import or @charset ends at its semicolon and leaves the rules after it alone.
-                int end = FindSvgCssCharacter(css, ';', cursor);
-                if (end >= 0 && (open < 0 || end < open)) {
-                    // Browsers load no other files for a picture, so an import changes nothing.
-                    if (!css.Substring(cursor, end - cursor).StartsWith("@charset", StringComparison.OrdinalIgnoreCase)) complete = false;
-                    cursor = end + 1;
-                    continue;
-                }
+                // Browsers load no other files for a picture, so an import changes nothing.
+                if (string.Compare(css, cursor, "@charset", 0, 8, StringComparison.OrdinalIgnoreCase) != 0) complete = false;
+                cursor = open + 1;
+                continue;
             }
             if (open < 0) break;
             int close = FindSvgCssBlockEnd(css, open + 1);
@@ -295,14 +304,11 @@ public static partial class OfficeSvgDrawingReader {
             } else if (selectorText.StartsWith("@media", StringComparison.OrdinalIgnoreCase)) {
                 // Media queries choose by the medium. The rules inside follow the same limits as the ones outside.
                 complete = false;
-                if (depth < MaximumSvgCssNesting && MatchesSvgMediaQuery(selectorText.Substring(6))) {
-                    ParseSvgCssRules(body, rules, fontImports, ref declarationCount, ref unsupported, depth + 1);
-                }
+                AddConditionalRules(MatchesSvgMediaQuery(selectorText.Substring(6), media), body, ref declarationCount, ref unsupported);
             } else if (selectorText.StartsWith("@supports", StringComparison.OrdinalIgnoreCase)) {
                 complete = false;
-                if (depth < MaximumSvgCssNesting && IsSvgSupportsConditionMet(selectorText.Substring(9))) {
-                    ParseSvgCssRules(body, rules, fontImports, ref declarationCount, ref unsupported, depth + 1);
-                }
+                AddConditionalRules(IsSvgSupportsConditionMet(selectorText.Substring(9), new SvgPaintServerRegistry(SvgDefinitionRegistry.Create(new XElement("svg")))),
+                    body, ref declarationCount, ref unsupported);
             } else if (selectorText.StartsWith("@", StringComparison.Ordinal)) {
                 // Animations, print pages and the like leave a still picture as it is.
                 if (selectorText.IndexOf("keyframes", StringComparison.OrdinalIgnoreCase) < 0 &&
@@ -352,6 +358,12 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         }
         return complete;
+
+        void AddConditionalRules(bool? applies, string body, ref int count, ref int missing) {
+            if (applies == true && depth < MaximumSvgCssNesting) ParseSvgCssRules(body, rules, fontImports, media, ref count, ref missing, depth + 1);
+            // A browser may apply rules whose condition is not known here.
+            else if (applies != false && ChangesSvgPresentation(body)) missing++;
+        }
     }
 
     private static IReadOnlyList<SvgCssDeclaration> ParseSvgCssDeclarations(string? text) {
@@ -384,7 +396,11 @@ public static partial class OfficeSvgDrawingReader {
             bool important = TryStripImportant(value, out value);
             value = ResolveSvgLightDark(value);
             if (name.Equals("background", StringComparison.OrdinalIgnoreCase)) {
-                // Only the colour of a background is drawn, and the shorthand resets it.
+                // Only the colour of a background is drawn, and the shorthand resets it. A picture stays for the label it belongs to.
+                if (HasSvgBackgroundPicture(value)) {
+                    result.Add(new SvgCssDeclaration("background-image", value, important));
+                    declarationCount++;
+                }
                 name = "background-color";
                 value = SplitSvgCssTopLevel(value, ' ').FirstOrDefault(token => IsSvgBackgroundColor(token.Trim())) ?? "transparent";
             }
@@ -393,6 +409,8 @@ public static partial class OfficeSvgDrawingReader {
                 declarationCount += longhands.Count;
                 continue;
             }
+            // A transform with a missing or wrong unit is dropped, so an earlier one stays.
+            if (name.Equals("transform", StringComparison.OrdinalIgnoreCase) && !OfficeSvgTransformParser.TryParse(value, css: true, out _, out bool invalidUnit) && invalidUnit) continue;
             result.Add(new SvgCssDeclaration(name, value, important));
             declarationCount++;
         }
@@ -435,7 +453,11 @@ public static partial class OfficeSvgDrawingReader {
                 break;
             case "transform":
                 if (!value.Equals("none", StringComparison.OrdinalIgnoreCase) &&
-                    !OfficeSvgTransformParser.TryParse(value, out _)) unsupported++;
+                    !OfficeSvgTransformParser.TryParse(value, css: true, out _, out bool invalidUnit)) {
+                    // Browsers ignore a transform with a missing or wrong unit.
+                    if (invalidUnit) return false;
+                    unsupported++;
+                }
                 break;
             case "filter":
                 if (!IsSvgLocalReferenceOrNone(value) && !TrySplitSvgFilterFunctions(value, out _)) unsupported++;
@@ -576,6 +598,9 @@ public static partial class OfficeSvgDrawingReader {
         return OfficeIMO.Core.Internal.OfficeRoundTripText.Format(Math.Max(0D, Math.Min(1D, percentage / 100D)), CultureInfo.InvariantCulture);
     }
 
+    private static bool HasSvgBackgroundPicture(string value) =>
+        value.IndexOf("url(", StringComparison.OrdinalIgnoreCase) >= 0 || value.IndexOf("gradient(", StringComparison.OrdinalIgnoreCase) >= 0;
+
     private static bool IsSvgBackgroundColor(string value) =>
         value.IndexOf("var(", StringComparison.OrdinalIgnoreCase) >= 0 || OfficeColor.TryParse(value, OfficeColorSyntax.Css, out _);
 
@@ -593,22 +618,6 @@ public static partial class OfficeSvgDrawingReader {
         }
         return value;
     }
-
-    /// <summary>Whether a media query list applies to a picture on a page or screen in the light colour scheme.</summary>
-    private static bool MatchesSvgMediaQuery(string queries) {
-        foreach (string query in SplitSvgCssTopLevel(queries, ',')) {
-            string normalized = TrimSvgCssWhitespace(query).ToLowerInvariant();
-            if (normalized is "" or "all" or "screen" or "only screen" or "(prefers-color-scheme: light)" or "(prefers-color-scheme:light)" or
-                "screen and (prefers-color-scheme: light)" or "screen and (prefers-color-scheme:light)") return true;
-        }
-        return false;
-    }
-
-    /// <summary>Whether a current browser meets an <c>@supports</c> condition. Conditions for one vendor, with a negation or about calculated lengths are left out.</summary>
-    private static bool IsSvgSupportsConditionMet(string condition) =>
-        condition.IndexOf("not", StringComparison.OrdinalIgnoreCase) < 0 &&
-        condition.IndexOf("max(", StringComparison.OrdinalIgnoreCase) < 0 &&
-        condition.IndexOf("(-", StringComparison.Ordinal) < 0 || condition.TrimStart().StartsWith("(--", StringComparison.Ordinal);
 
     private static string? ResolveParentSvgCssValue(XElement? parent, string propertyName) {
         if (parent == null) return null;
@@ -849,14 +858,14 @@ public static partial class OfficeSvgDrawingReader {
         return result;
     }
 
-    private static int FindSvgCssCharacter(string text, char target, int start) {
+    private static int FindSvgCssCharacter(string text, char target, int start, char? otherTarget = null) {
         char quote = '\0';
         for (int index = start; index < text.Length; index++) {
             char current = text[index];
             if (quote != '\0') {
                 if (current == quote && !IsEscapedSvgCssCharacter(text, index)) quote = '\0';
             } else if (current is '\'' or '"') quote = current;
-            else if (current == target) return index;
+            else if (current == target || current == otherTarget) return index;
         }
         return -1;
     }

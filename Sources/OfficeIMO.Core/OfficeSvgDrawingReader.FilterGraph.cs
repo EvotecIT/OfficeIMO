@@ -38,6 +38,18 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     /// <summary>A resolved, acyclic list: input indices refer only to preceding results or the two source images.</summary>
+    /// <summary>Which steps the result of a filter needs, and how many of their results exist at the same time.</summary>
+    private sealed class SvgFilterPlan {
+        internal SvgFilterPlan(int[] lastUse, int liveResults) {
+            LastUse = lastUse;
+            LiveResults = liveResults;
+        }
+
+        /// <summary>The last step that reads each result, or -1 for a step that nothing needs.</summary>
+        internal int[] LastUse { get; }
+        internal int LiveResults { get; }
+    }
+
     private sealed class SvgFilterGraph {
         internal readonly List<SvgFilterNode> Nodes = new();
         internal bool UserRegion, ObjectPrimitives;
@@ -51,6 +63,26 @@ public static partial class OfficeSvgDrawingReader {
         internal int Add(SvgFilterNode node) {
             Nodes.Add(node);
             return Nodes.Count - 1;
+        }
+
+        internal SvgFilterPlan Plan() {
+            var lastUse = new int[Nodes.Count];
+            for (int index = 0; index < lastUse.Length; index++) lastUse[index] = -1;
+            if (lastUse.Length > 0) lastUse[lastUse.Length - 1] = lastUse.Length;
+            for (int index = lastUse.Length - 1; index >= 0; index--) {
+                if (lastUse[index] < 0) continue;
+                foreach (int input in Nodes[index].Inputs) if (input >= 0) lastUse[input] = Math.Max(lastUse[input], index);
+            }
+            int live = 0, most = 0;
+            var ending = new int[lastUse.Length + 1];
+            for (int index = 0; index < lastUse.Length; index++) {
+                if (lastUse[index] >= 0) {
+                    most = Math.Max(most, ++live);
+                    ending[lastUse[index]]++;
+                }
+                live -= ending[index];
+            }
+            return new SvgFilterPlan(lastUse, most);
         }
 
         /// <summary>Takes the element out of the last step when that step only paints it over the other results.</summary>

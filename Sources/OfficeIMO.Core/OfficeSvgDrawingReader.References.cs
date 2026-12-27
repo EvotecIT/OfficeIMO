@@ -106,15 +106,16 @@ public static partial class OfficeSvgDrawingReader {
             new Dictionary<(XElement Element, double Width, double Height), (OfficeDrawing Drawing, int Elements, double NestedPixels)>();
         private readonly Dictionary<XElement, bool> _foreignObjectHasContent = new Dictionary<XElement, bool>();
         /// <summary>Fallback families by requested family, face and character; null when the requested family has the glyph.</summary>
-        internal Dictionary<(string Family, OfficeFontFaceDescriptor Face, string Element), string?> FontCoverage { get; } =
-            new Dictionary<(string Family, OfficeFontFaceDescriptor Face, string Element), string?>();
-        internal OfficeCffOperationBudget CffOperationBudget { get; } = new OfficeCffOperationBudget();
+        internal Dictionary<(string Family, OfficeFontFaceDescriptor Face, string Element, bool Kana), string?> FontCoverage { get; } =
+            new Dictionary<(string Family, OfficeFontFaceDescriptor Face, string Element, bool Kana), string?>();
+        internal OfficeCffOperationBudget CffOperationBudget { get; private set; } = new OfficeCffOperationBudget();
         /// <summary>How many SVG images contain this document.</summary>
         internal int ImageDepth { get; private set; }
 
         /// <summary>Continues the work budgets of the document that shows this one as an image.</summary>
         internal void ContinueBudgets(SvgElementReferenceRegistry outer) {
             ImageDepth = outer.ImageDepth + 1;
+            CffOperationBudget = outer.CffOperationBudget;
             CopyBudgets(outer);
         }
 
@@ -221,6 +222,13 @@ public static partial class OfficeSvgDrawingReader {
             else _filterPixelWork += work;
             return true;
         }
+
+        /// <summary>How many filters around the current element are applied after it is drawn.</summary>
+        internal int EnclosingFilters { get; set; }
+
+        /// <summary>The font defaults of the caller, which also apply to SVG images inside the document.</summary>
+        internal string DefaultFontFamily { get; set; } = "Arial";
+        internal OfficeFontFaceCollection? CallerFonts { get; set; }
 
         /// <summary>Pixels of the picture at its own size per unit of the drawing.</summary>
         internal double PixelScale { get; set; } = 1D;
