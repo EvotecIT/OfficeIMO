@@ -67,7 +67,7 @@ public sealed class OfficeFileReadTests : IDisposable {
 
     [Fact]
     public void AFolderThatDiffersOnlyInLetterCaseIsOutsideOnLinux() {
-        // An empty folder on tmpfs gives no hint about letter case, so the platform's rule decides.
+        // An empty folder on tmpfs gives no hint about letter case.
         if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || !Directory.Exists("/dev/shm")) return;
         string root = Path.Combine("/dev/shm", "officeimo-read-" + Guid.NewGuid().ToString("N"));
         string docs = Directory.CreateDirectory(Path.Combine(root, "docs")).FullName;
@@ -97,6 +97,22 @@ public sealed class OfficeFileReadTests : IDisposable {
         } finally {
             foreach (string link in new[] { leaving, staying, alias }) Directory.Delete(link);
         }
+    }
+
+    [Fact]
+    public void AParentStepInALinkTargetLeavesTheFolderTheLinkBeforeItLedTo() {
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return; // Windows shortens such a target before it follows it.
+        string docs = Directory.CreateDirectory(Path.Combine(_root, "docs")).FullName;
+        string deep = Directory.CreateDirectory(Path.Combine(_root, "outside", "deep")).FullName;
+        File.WriteAllText(Path.Combine(docs, "logo.png"), "inside");
+        File.WriteAllText(Path.Combine(_root, "outside", "logo.png"), "outside");
+        Directory.CreateSymbolicLink(Path.Combine(docs, "hop"), deep);
+        string link = Path.Combine(docs, "linked.png");
+        File.CreateSymbolicLink(link, "hop/../logo.png");
+        Assert.Equal("outside", File.ReadAllText(link));
+
+        Assert.False(OfficeFile.IsSameOrInside(link, docs));
+        Assert.False(OfficePathIdentity.IsContainedInByRuntimeLinks(link, docs));
     }
 
     private static void LinkFolder(string link, string target) {

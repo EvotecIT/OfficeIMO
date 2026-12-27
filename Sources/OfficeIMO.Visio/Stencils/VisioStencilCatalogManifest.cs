@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Xml;
@@ -235,7 +236,8 @@ namespace OfficeIMO.Visio.Stencils {
                 string fullPath = Path.GetFullPath(candidate);
                 if (hasBaseDirectory &&
                     !options.AllowExternalSourcePackagePaths &&
-                    !OfficeFile.IsSameOrInside(fullPath, options.BaseDirectory!)) {
+                    // A later import opens this name again, so a link elsewhere that points into the folder now is not enough.
+                    !(OfficePathIdentity.IsNameWithin(fullPath, options.BaseDirectory!) && OfficeFile.IsSameOrInside(fullPath, options.BaseDirectory!))) {
                     return null;
                 }
 
