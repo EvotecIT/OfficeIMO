@@ -11,8 +11,9 @@ public sealed partial class ExcelChart {
     /// text boxes placed inside the chart.
     /// </summary>
     internal IReadOnlyList<string> GetUndrawnWords() {
-        ExcelPartRef part = ChartPart;
         var words = new List<string>();
+        if (_chartEx != null) return words;
+        ExcelPartRef part = ChartPart;
         foreach (OfficeXmlNode node in ExcelDrawingMarkup.Descendants(part.Root)) {
             if (node.NamespaceId != C || node.LocalName is not ("dLbl" or "dispUnitsLbl") || node.Child(C, "delete").BooleanAttribute("val") == true) continue;
             OfficeXmlNode text = node.Child(C, "tx");

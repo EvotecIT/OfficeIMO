@@ -398,6 +398,16 @@ public sealed class HtmlWordChartTests {
         Assert.Single(result.Report.Diagnostics, diagnostic => diagnostic.Code == "unsupported-chart");
         Assert.Empty(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img"));
     }
+    [Fact]
+    public void Export_DrawsWaterfallCharts() {
+        using var document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "Start", "Costs" }, new[] { new OfficeSeries("Amount", new[] { 10D, -4D }) }));
+        using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        var result = reopened.ConvertToHtmlWithEvidence();
+        Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.Code == "unsupported-chart");
+        string source = Assert.Single(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img")).GetAttribute("src")!;
+        Assert.Contains(">Costs<", Encoding.UTF8.GetString(Convert.FromBase64String(source.Substring("data:image/svg+xml;base64,".Length))));
+    }
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

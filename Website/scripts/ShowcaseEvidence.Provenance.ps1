@@ -119,7 +119,9 @@ function Complete-ShowcaseGenerationEvidence {
         $generation = if ($Generated.ContainsKey($card.id)) { $Generated[$card.id] } else { $previousMatches | Select-Object -First 1 }
         $urls = @(Get-ShowcaseCardUrls $card)
         $bindings = @($Artifacts | Where-Object { $_.path -cin $urls } | ForEach-Object { [ordered]@{ path = $_.path; sha256 = $_.sha256 } })
-        $valid = $null -ne $generation -and $generation.state -ceq 'generated' -and $generation.package.version -ceq $ModuleVersion
+        # A document made with an earlier release stays valid, so publishing a release does not stop the website build.
+        $valid = $null -ne $generation -and $generation.state -ceq 'generated' -and
+            ($generation.package.version -as [version]) -and [version] $generation.package.version -le [version] $ModuleVersion
         if (-not $Generated.ContainsKey($card.id) -and $previousMatches.Count -ne 1) { $valid = $false }
         if ($valid) {
             if ($generation.evidenceProducer.path -cne $producer.path -or $generation.evidenceProducer.sha256 -cne $producer.sha256 -or @($generation.evidenceProducer.dependencies).Count -ne $producer.dependencies.Count) { $valid = $false }

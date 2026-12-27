@@ -38,7 +38,8 @@ namespace OfficeIMO.Word {
 
         /// <summary>Whether the document settings map theme color slots to other slots.</summary>
         private bool DocumentRemapsThemeColors() {
-            OfficeXmlNode map = WordPackageView.For(_document).Main?.FirstPart(WordPackageView.SettingsRelationshipType)?
+            WordPackageView? package = _document != null ? WordPackageView.For(_document) : WordPackageView.OwnedPartContaining(DrawingNode)?.Package;
+            OfficeXmlNode map = package?.Main?.FirstPart(WordPackageView.SettingsRelationshipType)?
                 .RootNamed(WordXml.W, "settings").Child(WordXml.W, "clrSchemeMapping") ?? default;
             if (map.IsNone) return false;
             foreach ((string slot, string expected) in new[] {
