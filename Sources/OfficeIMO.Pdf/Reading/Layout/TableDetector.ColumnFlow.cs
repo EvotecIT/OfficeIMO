@@ -84,9 +84,10 @@ internal static partial class TableDetector {
         var entries = new int[columnCount];
         foreach (TextLayoutEngine.TextLine line in pageLines) {
             if (line.Y <= top && line.Y >= bottom) continue;
-            // Text beside the candidate says nothing about its columns.
+            // Text far beside the candidate says nothing about its columns. An index column can be a little wider than its slice.
             var spans = line.Spans.Where(span => !string.IsNullOrWhiteSpace(span.Text) && table.MutableColumns.Exists(column =>
-                span.X <= Math.Max(column.From, column.To) && span.X + Math.Max(0D, span.Advance) >= Math.Min(column.From, column.To))).ToList();
+                span.X <= Math.Max(column.From, column.To) + span.FontSize * 4D &&
+                span.X + Math.Max(0D, span.Advance) >= Math.Min(column.From, column.To) - span.FontSize * 4D)).ToList();
             for (int column = 0; column < columnCount; column++) {
                 if (!TryGetColumnExtent(spans, table.MutableColumns, column, out _, out _, out string text)) continue;
                 lines[column]++;
