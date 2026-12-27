@@ -5,6 +5,7 @@ namespace OfficeIMO.Visio;
 
 // Foreign images are page content, separate from decorative stencil preview artwork.
 internal static partial class VisioForeignImage {
+    private const int MaximumEncodedBytes = 64 * 1024 * 1024;
     private static readonly XNamespace Ns = "http://schemas.microsoft.com/office/visio/2012/main";
     private static readonly XNamespace Relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
     internal static bool IsForeign(VisioShape shape) => string.Equals(shape.Type ?? MasterShape(shape)?.Type, "Foreign", StringComparison.OrdinalIgnoreCase);
@@ -12,9 +13,8 @@ internal static partial class VisioForeignImage {
     private static XElement? ForeignData(VisioShape shape) => shape.PreservedShapeChildren
         .Select(entry => entry.RawElement).FirstOrDefault(element => element?.Name == Ns + "ForeignData");
 
-    internal static OfficeRasterImage Decode(VisioShape shape, IOfficeRasterImageCodec? codec,
-        ICollection<OfficeDiagnostic>? diagnostics, string? source, CancellationToken cancellationToken) {
-        cancellationToken.ThrowIfCancellationRequested();
+    /// <summary>The picture a foreign shape shows, or <c>null</c> for other embedded content.</summary>
+    private static VisioForeignResource? FindImage(VisioShape shape) {
         VisioShape owner = shape;
         XElement? foreign = ForeignData(owner);
         if (foreign == null && MasterShape(shape) is VisioShape master) { owner = master; foreign = ForeignData(master); }
@@ -23,8 +23,35 @@ internal static partial class VisioForeignImage {
         // An embedded object is shown by the picture stored with it.
         bool preview = resource?.Preview != null;
         resource = resource?.Preview ?? resource;
-        bool image = resource != null && resource.RelationshipType.EndsWith("/image", StringComparison.Ordinal) &&
-            (preview || (string?)foreign?.Attribute("ForeignType") is "Bitmap" or "Metafile" or "EnhMetaFile");
+        return resource != null && resource.RelationshipType.EndsWith("/image", StringComparison.Ordinal) &&
+            (preview || (string?)foreign?.Attribute("ForeignType") is "Bitmap" or "Metafile" or "EnhMetaFile") ? resource : null;
+    }
+
+    /// <summary>Gets the bytes of a Windows metafile that can be drawn, so a drawing keeps it as a vector picture.</summary>
+    internal static bool TryGetMetafile(VisioShape shape, CancellationToken cancellationToken, out byte[] bytes, out string? omitted) {
+        omitted = null;
+        bytes = FindImage(shape)?.Bytes ?? Array.Empty<byte>();
+        return bytes.Length <= MaximumEncodedBytes && OfficeMetafileSvgConverter.TryConvertPreferred(bytes, null, out _, out omitted, cancellationToken);
+    }
+
+    /// <summary>Encodes the picture for vector output: a Windows metafile as SVG, anything else as decoded PNG.</summary>
+    internal static byte[] Encode(VisioShape shape, IOfficeRasterImageCodec? codec, ICollection<OfficeDiagnostic>? diagnostics,
+        string? source, out string contentType, CancellationToken cancellationToken) {
+        if (FindImage(shape) is VisioForeignResource image && image.Bytes.Length <= MaximumEncodedBytes &&
+            OfficeMetafileSvgConverter.TryConvertPreferred(image.Bytes, codec, out byte[] svg, out string? omitted, cancellationToken)) {
+            if (omitted != null) diagnostics?.Add(OfficeMetafileSvgConverter.CreateOmissionDiagnostic(omitted, Location(shape, source)));
+            contentType = "image/svg+xml";
+            return svg;
+        }
+        contentType = "image/png";
+        return OfficePngWriter.Encode(Decode(shape, codec, diagnostics, source, cancellationToken), cancellationToken: cancellationToken);
+    }
+
+    internal static OfficeRasterImage Decode(VisioShape shape, IOfficeRasterImageCodec? codec,
+        ICollection<OfficeDiagnostic>? diagnostics, string? source, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        VisioForeignResource? resource = FindImage(shape);
+        bool image = resource != null;
         string location = Location(shape, source);
         if (image) {
             byte[] bytes = PrepareBitmap(resource!.Bytes);
@@ -32,7 +59,7 @@ internal static partial class VisioForeignImage {
                 diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Information,
                     "VISIO_BITMAP_SIZE_NORMALIZED", "A zero BMP file-size field was supplied for decoding; the original embedded bytes remain unchanged.", location));
             var options = new OfficeRasterDecodeOptions {
-                MaxEncodedBytes = 64 * 1024 * 1024, MaxDecodedPixels = 32_000_000,
+                MaxEncodedBytes = MaximumEncodedBytes, MaxDecodedPixels = 32_000_000,
                 CancellationToken = cancellationToken, ImageCodec = codec
             };
             if (OfficeRasterImageDecoder.TryDecode(bytes, options, out OfficeRasterImage? raster, out OfficeRasterDecodeInfo info) && raster != null) {
@@ -42,19 +69,9 @@ internal static partial class VisioForeignImage {
                     diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                         OfficeImageExportDiagnosticCodes.SourceImageStaticFrameSelected,
                         info.Diagnostic ?? "Only the first image frame or page is rendered.", location, OfficeConversionLossKind.Omission));
+                if (info.OmittedContent != null) diagnostics?.Add(OfficeMetafileSvgConverter.CreateOmissionDiagnostic(info.OmittedContent, location));
                 if (info.HdrToneMapped) diagnostics?.Add(OfficeImageExportDiagnostics.CreateHdrToneMapped(location));
                 return raster;
-            }
-            // Metafiles use the explicit vector-codec boundary after native record validation.
-            // Rejected raster inputs must not bypass the shared inspector through this fallback.
-            if (bytes.Length <= options.MaxEncodedBytes &&
-                OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo vector) &&
-                vector.Format is OfficeImageFormat.Wmf or OfficeImageFormat.Emf) {
-                cancellationToken.ThrowIfCancellationRequested();
-                var fallback = new OfficeRasterImageFallbackCodec(codec, diagnostics, location);
-                fallback.TryDecode(bytes, resource.ContentType, out raster);
-                cancellationToken.ThrowIfCancellationRequested();
-                if (raster != null && (long)raster.Width * raster.Height <= options.MaxDecodedPixels) return raster;
             }
         }
         // The object itself and unrecognized payloads never enter the image codec, even when they resemble images.

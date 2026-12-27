@@ -16,11 +16,17 @@ internal sealed partial class VisioDrawingProjection {
         try {
             if (VisioForeignImage.IsForeign(shape)) {
                 if (VisioForeignImage.TryGetProjection(shape, page, projection.GeometryDensity, imageDiagnostics, location, out OfficeImageProjection image)) {
-                    OfficeRasterImage raster = VisioForeignImage.Decode(shape, null, imageDiagnostics, location, _token);
-                    ChargeImagePixels(raster);
-                    byte[] bytes = OfficePngWriter.Encode(raster, cancellationToken: _token);
+                    string contentType = "image/png";
+                    if (VisioForeignImage.TryGetMetafile(shape, _token, out byte[] bytes, out string? omitted)) {
+                        if (omitted != null) imageDiagnostics.Add(OfficeMetafileSvgConverter.CreateOmissionDiagnostic(omitted, location));
+                        contentType = OfficeImageInfo.GetContentType(OfficeMetafileSvgConverter.GetFormat(bytes));
+                    } else {
+                        OfficeRasterImage raster = VisioForeignImage.Decode(shape, null, imageDiagnostics, location, _token);
+                        ChargeImagePixels(raster);
+                        bytes = OfficePngWriter.Encode(raster, cancellationToken: _token);
+                    }
                     ChargeImageBytes(bytes);
-                    drawing.AddImage(bytes, "image/png", image.Translate(0, projection.ContentOffsetY), new OfficeDrawingImageOptions { ClipX = 0, ClipY = 0, ClipPath = OfficeClipPath.Rectangle(drawing.Width, drawing.Height) });
+                    drawing.AddImage(bytes, contentType, image.Translate(0, projection.ContentOffsetY), new OfficeDrawingImageOptions { ClipX = 0, ClipY = 0, ClipPath = OfficeClipPath.Rectangle(drawing.Width, drawing.Height) });
                 }
             } else {
                 ProjectGeometry(drawing, shape, projection, transform, location);

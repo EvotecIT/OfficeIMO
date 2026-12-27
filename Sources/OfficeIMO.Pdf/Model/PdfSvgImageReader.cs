@@ -19,6 +19,12 @@ internal static class PdfSvgImageReader {
     private static readonly Dictionary<string, OfficeDrawing> ParsedByContent = new(StringComparer.Ordinal);
     private static long _contentBytes;
 
+    // What a converted metafile leaves out, for the report of the page that draws it.
+    private static readonly ConditionalWeakTable<OfficeDrawing, string> OmittedByDrawing = new();
+
+    /// <summary>The content missing from a drawing converted from a metafile, or <c>null</c>.</summary>
+    internal static string? GetOmitted(OfficeDrawing drawing) => OmittedByDrawing.TryGetValue(drawing, out string? omitted) ? omitted : null;
+
     private sealed class ParsedSvg {
         internal ParsedSvg(byte[] source, OfficeDrawing drawing) {
             Source = source;
@@ -47,6 +53,8 @@ internal static class PdfSvgImageReader {
         // Office SVG pictures, such as dense QR codes, stay vector within the budget their stored raster fallback was made with.
         var options = new OfficeSvgDrawingReaderOptions {
             CancellationToken = cancellationToken,
+            // Clip-art metafiles hold tens of thousands of small shapes.
+            MaxElements = OfficeSvgDrawingReaderOptions.MaxAllowedElements,
             MaxGeometryCommands = OfficeIMO.Core.Internal.OfficeSvgPictureFallback.MaxGeometryCommands
         };
         if (!OfficeSvgDrawingReader.TryRead(bytes, options, out OfficeDrawing? vector, out int unsupported) ||
@@ -54,6 +62,7 @@ internal static class PdfSvgImageReader {
             throw new NotSupportedException("OfficeIMO.Pdf cannot import this SVG image completely. Supply an image produced by a renderer supporting its SVG features.");
         }
 
+        if (OfficeMetafileSvgConverter.ReadOmitted(bytes) is string omitted) OmittedByDrawing.Add(vector, omitted);
         if (remember) Remember(bytes, vector);
         if (bytes.LongLength <= MaxContentBytes / 4 && !ContainsRasterImage(vector)) {
             lock (ContentSync) {

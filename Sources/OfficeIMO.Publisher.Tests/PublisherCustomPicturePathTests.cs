@@ -15,9 +15,8 @@ public sealed class PublisherCustomPicturePathTests {
         byte[] input = PublisherDrawingFixture.Mutate(original, new() {
             [0x140] = 0, [0x141] = 0, [0x142] = 100, [0x143] = 100, [0x144] = 1
         }, 0, complex, 362);
-        var options = new PublisherLoadOptions { ImageCodec = new SolidCodec() };
-        PublisherDocument publication = PublisherDocument.Load(input, options);
-        PublisherDocument control = PublisherDocument.Load(original, options);
+        PublisherDocument publication = PublisherDocument.Load(input);
+        PublisherDocument control = PublisherDocument.Load(original);
         Assert.Equal(control.ImageAssets.SelectMany(image => image.ToBytes()), publication.ImageAssets.SelectMany(image => image.ToBytes()));
         OfficeDrawingGroup group = publication.Pages.SelectMany(page => PublisherNativeTests.Elements(page.CreateDrawing()))
             .OfType<OfficeDrawingGroup>().Single(item => item.SourceElementIds?.Contains("publisher-object-362") == true);
@@ -41,14 +40,14 @@ public sealed class PublisherCustomPicturePathTests {
         byte[] input = PublisherDrawingFixture.Mutate(original, new() {
             [0x140] = 0, [0x141] = 0, [0x142] = 60000, [0x143] = 60000, [0x144] = 1
         }, 0, new() { [0x145] = PublisherCustomPathTests.Vertices(new[] { (20000, 20000), (50000, 20000), (20000, 50000) }, elementSize) }, 362);
-        PublisherDocument publication = PublisherDocument.Load(input, new PublisherLoadOptions { ImageCodec = new SolidCodec() });
+        PublisherDocument publication = PublisherDocument.Load(input);
         OfficeDrawingGroup group = publication.Pages.SelectMany(page => PublisherNativeTests.Elements(page.CreateDrawing()))
             .OfType<OfficeDrawingGroup>().Single(item => item.SourceElementIds?.Contains("publisher-object-362") == true);
         Assert.Equal(group.ClipPath.Width * 5 / 6, group.ClipPath.Commands[1].Point.X, 6);
         Assert.Equal(group.ClipPath.Height * 5 / 6, group.ClipPath.Commands[2].Point.Y, 6);
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(new OfficeDrawing(group.ClipPath.Width, group.ClipPath.Height)
             .AddClippedDrawing(group.InnerDrawing, 0, 0, group.ClipPath));
-        Assert.Equal(OfficeColor.Red, raster.GetPixel((int)(raster.Width * 0.4), (int)(raster.Height * 0.4)));
+        Assert.Equal(255, raster.GetPixel((int)(raster.Width * 0.4), (int)(raster.Height * 0.4)).A);
         Assert.Equal(0, raster.GetPixel((int)(raster.Width * 0.8), (int)(raster.Height * 0.8)).A);
     }
 
@@ -58,9 +57,8 @@ public sealed class PublisherCustomPicturePathTests {
         byte[] input = PublisherDrawingFixture.Mutate(original, new() {
             [0x140] = 0, [0x141] = 0, [0x142] = 100, [0x143] = 100, [0x144] = 1
         }, 0, new() { [0x145] = PublisherCustomPathTests.Vertices(new[] { (25, 25), (75, 25), (25, 75) }) }, 362);
-        var options = new PublisherLoadOptions { ImageCodec = new SolidCodec() };
-        PublisherDocument publication = PublisherDocument.Load(input, options);
-        PublisherDocument control = PublisherDocument.Load(original, options);
+        PublisherDocument publication = PublisherDocument.Load(input);
+        PublisherDocument control = PublisherDocument.Load(original);
         Assert.Equal(control.ImageAssets.SelectMany(image => image.ToBytes()), publication.ImageAssets.SelectMany(image => image.ToBytes()));
         OfficeDrawingGroup group = publication.Pages.SelectMany(page => PublisherNativeTests.Elements(page.CreateDrawing()))
             .OfType<OfficeDrawingGroup>().Single(item => item.SourceElementIds?.Contains("publisher-object-362") == true);
@@ -71,13 +69,7 @@ public sealed class PublisherCustomPicturePathTests {
             .AddClippedDrawing(group.InnerDrawing, 0, 0, group.ClipPath);
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing);
         Assert.Equal(0, raster.GetPixel((int)(raster.Width * 0.1), (int)(raster.Height * 0.1)).A);
-        Assert.Equal(OfficeColor.Red, raster.GetPixel((int)(raster.Width * 0.3), (int)(raster.Height * 0.3)));
+        Assert.Equal(255, raster.GetPixel((int)(raster.Width * 0.3), (int)(raster.Height * 0.3)).A);
         Assert.Equal(0, raster.GetPixel((int)(raster.Width * 0.8), (int)(raster.Height * 0.8)).A);
-    }
-
-    private sealed class SolidCodec : IOfficeRasterImageCodec {
-        public bool TryDecode(byte[] encodedBytes, string? contentType, out OfficeRasterImage? image) {
-            image = new OfficeRasterImage(20, 20, OfficeColor.Red); return true;
-        }
     }
 }

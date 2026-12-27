@@ -10,7 +10,7 @@ Reading, editing, drawing and saving raster and SVG images in `OfficeIMO.Core`. 
 - **HDR photos in HEIC**: Apply HDR gain maps in the [optional HEIC path](../officeimo.image-export-capability-matrix.md#heicheif-still-images-with-an-opt-in-codec). Keep pixel decoding in licensed system codecs.
 - **HEIC on Windows and Linux**: Establish a licensed way to read HEIC photos on hosts without a system codec. Keep OfficeIMO free of COM and of any bundled or owned HEVC decoder.
 - **Clear HEIC codec errors**: Report the `image-codec-unavailable` diagnostic and its `NoPlatformCodec` reason through the shared document conversion API, as direct image decoding does.
-- **EMF and WMF as raster images**: Draw old Windows metafiles to pixels within fixed resource limits, where real Office documents show a visible gain. Leave PCX and other uncommon formats to a codec supplied by the caller.
+- **Remaining metafile records**: Draw XOR gradient fills, EMF+ line caps and path gradients, and device-dependent bitmaps in EMF and WMF pictures. Leave PCX and other uncommon formats to a codec supplied by the caller.
 
 ## Size and memory
 

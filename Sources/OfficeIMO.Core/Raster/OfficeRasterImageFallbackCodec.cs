@@ -54,6 +54,12 @@ internal sealed class OfficeRasterImageFallbackCodec : IOfficeRasterImageCodec {
             }
         }
 
+        if (OfficeMetafileSvgConverter.IsMetafile(encodedBytes) && OfficeRasterImageDecoder.TryDecode(encodedBytes,
+                (OfficeRasterDecodeOptions?)null, out image, out OfficeRasterDecodeInfo info) && image != null) {
+            if (info.OmittedContent != null) AddMetafileOmissionDiagnostic(info.OmittedContent);
+            return true;
+        }
+
         AddDiagnostic(contentType, null);
         image = CreatePlaceholder();
         return true;
@@ -75,6 +81,8 @@ internal sealed class OfficeRasterImageFallbackCodec : IOfficeRasterImageCodec {
             info.Diagnostic ?? "The selected static image does not retain animation or other frames/pages.",
             _source, OfficeConversionLossKind.Omission));
     }
+
+    internal void AddMetafileOmissionDiagnostic(string omitted) => _diagnostics?.Add(OfficeMetafileSvgConverter.CreateOmissionDiagnostic(omitted, _source));
 
     internal void AddHdrToneMappedDiagnostic() => _diagnostics?.Add(OfficeImageExportDiagnostics.CreateHdrToneMapped(_source));
 

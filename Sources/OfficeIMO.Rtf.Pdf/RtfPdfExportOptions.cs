@@ -81,7 +81,7 @@ public sealed class RtfPdfExportOptions : OfficeOutputOptions {
     public RtfPdfContent Content { get; set; } = RtfPdfContent.Default;
 
     /// <summary>
-    /// Optional converter for image formats that the managed drawing layer cannot rasterize, such as WMF and EMF.
+    /// Optional converter for images that the shared Drawing-to-PDF pipeline should not draw itself. WMF and EMF pictures are drawn as vectors without it.
     /// The callback must return a raster payload supported by the shared Drawing-to-PDF pipeline, or null when it cannot convert the image.
     /// </summary>
     public Func<RtfImage, byte[]?>? ImageConverter { get; set; }

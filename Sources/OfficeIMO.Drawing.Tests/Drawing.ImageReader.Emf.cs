@@ -14,11 +14,18 @@ public partial class DrawingTests {
     }
 
     [Fact]
-    public void OfficeImageReaderRejectsEmfWithAnInaccurateRecordCount() {
+    public void OfficeImageReaderIdentifiesMetafilesWithWrongTotalsInTheHeader() {
         byte[] emf = CreateCompleteEmf(2, 2);
-        WriteInt32LittleEndian(emf, 52, 3);
+        WriteInt32LittleEndian(emf, 52, 3); // Records.
+        Array.Resize(ref emf, 112); // Longer than the header says.
+        byte[] wmf = CreatePlaceableWmf();
+        WriteUInt16LittleEndian(wmf, 20, 0); // Checksum.
+        WriteInt32LittleEndian(wmf, 22 + 12, 6); // Largest record.
 
-        Assert.False(OfficeImageReader.TryIdentifyByContent(emf, "bad-count.emf", out _));
+        Assert.True(OfficeImageReader.TryIdentifyByContent(emf, null, out OfficeImageInfo emfInfo));
+        Assert.True(OfficeImageReader.TryIdentifyByContent(wmf, null, out OfficeImageInfo wmfInfo));
+        Assert.Equal((OfficeImageFormat.Emf, 2), (emfInfo.Format, emfInfo.Width));
+        Assert.Equal((OfficeImageFormat.Wmf, 192), (wmfInfo.Format, wmfInfo.Width));
     }
 
     private static byte[] CreateCompleteEmf(int width, int height) {

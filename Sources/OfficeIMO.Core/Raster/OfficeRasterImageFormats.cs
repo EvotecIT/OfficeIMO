@@ -54,6 +54,7 @@ namespace OfficeIMO.Drawing {
                     format == OfficeImageFormat.Bmp || format == OfficeImageFormat.Tiff || format == OfficeImageFormat.Webp ||
                     format == OfficeImageFormat.JpegXr || format == OfficeImageFormat.Avif || format == OfficeImageFormat.Icon ||
                     format == OfficeImageFormat.PortableMap || format == OfficeImageFormat.Tga;
+                bool metafile = format == OfficeImageFormat.Emf || format == OfficeImageFormat.Wmf;
                 bool frames = format == OfficeImageFormat.Png || format == OfficeImageFormat.Gif || format == OfficeImageFormat.Tiff || format == OfficeImageFormat.Icon ||
                     format == OfficeImageFormat.Webp;
                 bool encode = format == OfficeImageFormat.Png || format == OfficeImageFormat.Jpeg || format == OfficeImageFormat.Tiff ||
@@ -70,7 +71,7 @@ namespace OfficeIMO.Drawing {
                     OfficeImageFormat.Png => "Validated PNG samples and composed APNG frames.",
                     OfficeImageFormat.Jpeg => "Managed JPEG sample and scan subset; orientation normalization is optional.",
                     OfficeImageFormat.Gif => "Validated GIF frames composed on the logical canvas with stored timing.",
-                    OfficeImageFormat.Bmp => "Managed uncompressed Windows bitmap subset.",
+                    OfficeImageFormat.Bmp => "Windows bitmaps with palette, 16, 24 or 32 bits, run-length compression and channel masks.",
                     OfficeImageFormat.Tiff => "Bounded classic TIFF pages, supported sample/compression layouts, and optional orientation normalization.",
                     OfficeImageFormat.Webp => "Still VP8L and VP8 with supported ALPH, and animation frames composed on the canvas with stored timing.",
                     OfficeImageFormat.JpegXr => "Unsigned eight/sixteen-bit and finite fixed/floating-point gray/RGB subset.",
@@ -78,9 +79,11 @@ namespace OfficeIMO.Drawing {
                     OfficeImageFormat.Icon => "Bounded PNG-compressed and supported DIB icon entries.",
                     OfficeImageFormat.PortableMap => "Portable bitmap, graymap, and pixmap subset; output is binary bilevel PBM.",
                     OfficeImageFormat.Tga => "Managed TGA raster subset; output is uncompressed 32-bit straight alpha.",
+                    OfficeImageFormat.Emf => "EMF and EMF+ drawing records drawn at 192 dpi; records outside the subset are left out and reported.",
+                    OfficeImageFormat.Wmf => "Standard and placeable WMF drawing records drawn at 192 dpi; records outside the subset are left out and reported.",
                     _ => "No built-in managed raster pixel route."
                 };
-                result.Add(new OfficeRasterFormatCapabilities(format, decode, decode, frames, encode,
+                result.Add(new OfficeRasterFormatCapabilities(format, decode, decode || metafile, frames, encode,
                     format == OfficeImageFormat.Tiff || format == OfficeImageFormat.Icon || format == OfficeImageFormat.Gif || format == OfficeImageFormat.Webp,
                     profiles != OfficeImageMetadataProfileKinds.None || format == OfficeImageFormat.JpegXr, profiles, subset));
             }

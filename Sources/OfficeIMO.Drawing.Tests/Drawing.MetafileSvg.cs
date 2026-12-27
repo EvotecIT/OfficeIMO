@@ -62,18 +62,18 @@ public partial class DrawingTests {
     [Fact]
     public void MetafileSvgConverterReportsDrawingRecordsItCannotDraw() {
         var rectangle = EmfRecord(43, 100, 200, 500, 600);              // RECTANGLE
-        var arc = EmfRecord(45, 100, 200, 500, 600, 500, 400, 300, 200); // ARC
+        var invert = EmfRecord(73, 0, 0, 100, 100, 0);                  // INVERTRGN
         Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { rectangle }), out _, out bool emfComplete));
         Assert.True(emfComplete);
-        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { rectangle, arc }), out _, out bool emfWithArcComplete));
-        Assert.False(emfWithArcComplete);
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { rectangle, invert }), out _, out bool emfWithInvertComplete));
+        Assert.False(emfWithInvertComplete);
 
         var polygon = WmfRecord(0x0324, 3, 0, 0, 400, 0, 200, 200);      // POLYGON
-        var pie = WmfRecord(0x081A, 0, 0, 0, 400, 200, 400, 0, 0);       // PIE
+        var invertRegion = WmfRecord(0x012A, 0);                         // INVERTREGION
         Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildPlaceableWmf(0, 0, 400, 200, 1440, new List<byte[]> { polygon }), out _, out bool wmfComplete));
         Assert.True(wmfComplete);
-        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildPlaceableWmf(0, 0, 400, 200, 1440, new List<byte[]> { polygon, pie }), out _, out bool wmfWithPieComplete));
-        Assert.False(wmfWithPieComplete);
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildPlaceableWmf(0, 0, 400, 200, 1440, new List<byte[]> { polygon, invertRegion }), out _, out bool wmfWithInvertComplete));
+        Assert.False(wmfWithInvertComplete);
     }
 
     [Fact]
@@ -333,22 +333,24 @@ public partial class DrawingTests {
 
         Assert.True(OfficeMetafileSvgConverter.TryConvert(emf, out byte[] svg));
         XElement image = Assert.Single(XDocument.Parse(Encoding.UTF8.GetString(svg)).Descendants(SvgNamespace + "image"));
-        Assert.Equal("1200", (string?)image.Attribute("width"));
-        Assert.Equal("matrix(0 1 -1 0 1290 10)", (string?)image.Attribute("transform"));
+        Assert.Equal("923.077", (string?)image.Attribute("width"));         // The 1,300 units of the page become 1,000.
+        Assert.Equal("matrix(0 1 -1 0 992.308 7.692)", (string?)image.Attribute("transform"));
         Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.NotNull(drawing);
         Assert.Equal(0, unsupported);
     }
 
-    [Fact]
-    public void MetafileSvgConverterStaggersCharactersByTheirVerticalAdvances() {
-        // EXTTEXTOUTW "AB" with ETO_PDY advances (10, 5) and (10, 0).
+    [Theory]
+    [InlineData(10, 5)]
+    [InlineData(-100, 150)]                                     // Starts above the picture and comes down into it.
+    public void MetafileSvgConverterStaggersCharactersByTheirVerticalAdvances(int top, int rise) {
+        // EXTTEXTOUTW "AB" with ETO_PDY advances (10, rise) and (10, 0).
         var record = new byte[96];
         WriteInt32LittleEndian(record, 0, 84);
         WriteInt32LittleEndian(record, 4, record.Length);
         WriteInt32LittleEndian(record, 24, 1);
         WriteInt32LittleEndian(record, 36, 10);
-        WriteInt32LittleEndian(record, 40, 10);
+        WriteInt32LittleEndian(record, 40, top);
         WriteInt32LittleEndian(record, 44, 2);
         WriteInt32LittleEndian(record, 48, 76);
         WriteInt32LittleEndian(record, 52, 0x2000);
@@ -356,14 +358,14 @@ public partial class DrawingTests {
         WriteUInt16LittleEndian(record, 76, 'A');
         WriteUInt16LittleEndian(record, 78, 'B');
         WriteInt32LittleEndian(record, 80, 10);
-        WriteInt32LittleEndian(record, 84, 5);
+        WriteInt32LittleEndian(record, 84, rise);
         WriteInt32LittleEndian(record, 88, 10);
 
         Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { record }), out byte[] svg));
         XElement text = Assert.Single(XDocument.Parse(Encoding.UTF8.GetString(svg)).Descendants(SvgNamespace + "text"));
         double[] rows = ((string)text.Attribute("y")!).Split(' ').Select(value => double.Parse(value, CultureInfo.InvariantCulture)).ToArray();
         Assert.Equal(2, rows.Length);
-        Assert.Equal(5, rows[1] - rows[0], 6);
+        Assert.Equal(rise, rows[1] - rows[0], 6);
     }
 
     [Fact]
@@ -436,27 +438,22 @@ public partial class DrawingTests {
     [Fact]
     public void MetafileSvgConverterStopsDecodingBitmapsPastTheTotalOfOnePicture() {
         // A small PNG that declares 49 million pixels, repeated by several records of the same picture.
-        byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 1, OfficeColor.SteelBlue));
-        int headerOffset = FindPngChunk(png, "IHDR");
-        byte[] header = png.Skip(headerOffset + 8).Take(ReadBigEndianInt32(png, headerOffset)).ToArray();
-        header[2] = header[6] = 7000 >> 8;
-        header[3] = header[7] = 7000 & 255;
-        byte[] chunk = CreatePngChunk("IHDR", header);
-        Buffer.BlockCopy(chunk, 0, png, headerOffset, chunk.Length);
-        byte[] repeated = StretchDibRecord(10, 10, 20, 10, png, compression: 5);
+        byte[] repeated = OversizedBitmapRecord();
 
-        (int Images, bool Complete) Convert(int copies) {
+        (int Images, bool OverLimit) Convert(int copies) {
             var records = Enumerable.Repeat(repeated, copies).ToList();
             records.Add(StretchDibRecord(10, 10, 20, 10));
             records.Add(EmfRecord(43, 10, 10, 90, 90));                  // RECTANGLE
             Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg, out bool complete));
             XDocument document = XDocument.Parse(Encoding.UTF8.GetString(svg));
             Assert.Single(document.Descendants(SvgNamespace + "path"));
-            return (document.Descendants(SvgNamespace + "image").Count(), complete);
+            Assert.False(complete);
+            return (document.Descendants(SvgNamespace + "image").Count(), document.Root!.Attribute("data-omitted")!.Value.Contains("size limit"));
         }
 
-        Assert.Equal((1, true), Convert(1));
-        Assert.False(Convert(9).Complete);
+        // The ninth bitmap goes past the total and is not decoded; the small one after it still fits.
+        Assert.Equal((1, false), Convert(1));
+        Assert.Equal((1, true), Convert(9));
     }
 
     [Fact]
@@ -493,7 +490,7 @@ public partial class DrawingTests {
             records.Add(EmfRecord(59));                         // BEGINPATH
             records.Add(EmfRecord(27, 0, 0));                   // MOVETOEX
             records.Add(EmfRecord(54, 100, 0));                 // LINETO
-            records.Add(EmfRecord(54, 50, 100));                // LINETO
+            records.Add(EmfRecord(54, index, 100));             // LINETO, a different triangle each time
             records.Add(EmfRecord(61));                         // CLOSEFIGURE
             records.Add(EmfRecord(60));                         // ENDPATH
             records.Add(EmfRecord(67, 1));                      // SELECTCLIPPATH RGN_AND
@@ -515,7 +512,7 @@ public partial class DrawingTests {
             records.Add(EmfRecord(59));                         // BEGINPATH
             records.Add(EmfRecord(27, 0, 0));                   // MOVETOEX
             records.Add(EmfRecord(54, 100, 0));                 // LINETO
-            records.Add(EmfRecord(54, 50, 100));                // LINETO
+            records.Add(EmfRecord(54, index, 100));             // LINETO, a different triangle each time
             records.Add(EmfRecord(61));                         // CLOSEFIGURE
             records.Add(EmfRecord(60));                         // ENDPATH
             records.Add(EmfRecord(67, 1));                      // SELECTCLIPPATH RGN_AND
@@ -567,11 +564,9 @@ public partial class DrawingTests {
 
     [Fact]
     public void MetafileSvgConverterCancelsTheWmfWindowScan() {
-        // A window extent without an origin makes the scan read every record before playback starts. Playback would
-        // stop at the malformed polygon, so only the scan reaches the cancellation check.
+        // Without a placeable header the scan for the window reads every record up to the first drawing.
         var records = new List<byte[]> {
-            WmfRecord(0x020C, 200, 400),                        // SETWINDOWEXT (y, x)
-            WmfRecord(0x0324, 100)                              // POLYGON whose points are missing
+            WmfRecord(0x020C, 200, 400)                         // SETWINDOWEXT (y, x)
         };
         for (int index = 0; index < 2048; index++) records.Add(WmfRecord(0x0102, 1));   // SETBKMODE
         byte[] wmf = BuildWmf(records);
@@ -585,6 +580,17 @@ public partial class DrawingTests {
     public void MetafileSvgConverterLeavesAMetafileWithoutDrawingRecordsUnconverted() {
         Assert.False(OfficeMetafileSvgConverter.TryConvert(BuildEmf(10, 10, new List<byte[]>()), out _));
         Assert.False(OfficeMetafileSvgConverter.TryConvert(Encoding.ASCII.GetBytes("<svg/>"), out _));
+    }
+
+    private static byte[] OversizedBitmapRecord() {
+        byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 1, OfficeColor.SteelBlue));
+        int headerOffset = FindPngChunk(png, "IHDR");
+        byte[] header = png.Skip(headerOffset + 8).Take(ReadBigEndianInt32(png, headerOffset)).ToArray();
+        header[2] = header[6] = 7000 >> 8;
+        header[3] = header[7] = 7000 & 255;
+        byte[] chunk = CreatePngChunk("IHDR", header);
+        Buffer.BlockCopy(chunk, 0, png, headerOffset, chunk.Length);
+        return StretchDibRecord(10, 10, 20, 10, png, compression: 5);
     }
 
     // EMR_STRETCHDIBITS of a 2x1 24-bit bottom-up DIB with one red and one blue pixel.
