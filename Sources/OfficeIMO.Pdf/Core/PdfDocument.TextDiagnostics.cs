@@ -341,7 +341,7 @@ public sealed partial class PdfDocument {
         if (PdfTextDiagnostics.AnalyzeGeneratedTextRuns(runs, options, defaultFont, source, string.Empty).Count == 0) return;
         string location = CellLocation(locationPrefix, source, rowIndex, cellIndex);
         foreach (PdfTextEncodingDiagnostic diagnostic in PdfTextDiagnostics.AnalyzeGeneratedTextRuns(runs, options, defaultFont, source, location)) {
-            diagnostics.Add(AnnotateDiagnostic(diagnostic, null, rowIndex, cellIndex));
+            if (!IsKeptSpace(diagnostic, options)) diagnostics.Add(AnnotateDiagnostic(diagnostic, null, rowIndex, cellIndex));
         }
     }
 

@@ -184,6 +184,14 @@ public class PdfDefaultFontEmbeddingTests {
     }
 
     [Fact]
+    public void ATableCellKeepsASpaceTheDefaultFontLacks() {
+        if (!HasInstalledDefaultSansFont()) return;
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = true }).Table(new[] { new[] { "A\u3000B" } });
+        using var pdf = PdfPigDocument.Open(document.ToBytes());
+        Assert.Equal("A\u3000B", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)));
+    }
+
+    [Fact]
     public void AFormValueReportsASpaceThatItsFontLacks() {
         if (!HasInstalledDefaultSansFont()) return;
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = true }).TextField("Name", value: "A\u3000B");
