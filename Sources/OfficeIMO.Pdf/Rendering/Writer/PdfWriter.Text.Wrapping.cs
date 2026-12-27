@@ -948,6 +948,11 @@ internal static partial class PdfWriter {
             line.Add(text == null ? breakSegment : CreateRichLineBreakSegment(currentTextRun!, text.Font, text.FontSize, text.NamedFont, text.Baseline));
         }
 
+        // A line of pictures that already holds the paragraph mark's metrics: a break that ends it adds none of its own.
+        bool IsMarkedPictureLine(List<RichSeg> line) =>
+            line.Any(segment => segment.InlineElement is PdfInlineImage) &&
+            line.Any(segment => segment.IsLineBoxStrut && !segment.ContributesLineBoxDescent) && !line.Any(IsLineTextSegment);
+
         // Numbering labels and their suffixes are not document text here: a break after a
         // list number still sets that line's height, as in Word. Raised or lowered text is
         // measured at its script size, smaller than the full-size line box Word gives it, so a
@@ -1757,11 +1762,13 @@ internal static partial class PdfWriter {
                 if (hadNewline) {
                     oversizedWordContinuation = false;
                     // The break's own font sizes and frames only a line it leaves empty.
-                    if (!HasLineText(lines[lines.Count - 1])) {
+                    bool endsPictureLine = IsMarkedPictureLine(lines[lines.Count - 1]);
+                    if (!endsPictureLine && !HasLineText(lines[lines.Count - 1])) {
                         PrepareLineFrame(RunLineHeight(runLineBoxSize));
                         RegisterLineHeight(runLineBoxSize);
                     }
-                    MarkCurrentLineHardBreak(CreateRichLineBreakSegment(run, fontForRun, runFontSize, currentRunNamedFont));
+                    MarkCurrentLineHardBreak(CreateRichLineBreakSegment(run, fontForRun, runFontSize, currentRunNamedFont,
+                        contributesLineBoxDescent: !endsPictureLine));
                     rowComposition?.StartRowBelowFloats(run.FloatClearance);
                     StartNewLine(forceRow: true);
                     ResetPendingLeading();

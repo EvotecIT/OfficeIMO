@@ -63,6 +63,17 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.NotEqual(Body(20D, 72D), Body(200D, 72D));
     }
 
+    // A line break after a picture ends a line like the last one of a paragraph: the break's own font doesn't count.
+    [Fact]
+    public void SaveAsPdf_LineBreakAfterAPictureAddsNoHeight() {
+        double Next(string content) {
+            using PdfPigDocument pdf = Render(Paragraph("TOP", 240) + content);
+            return Baseline(pdf, "TOP") - Baseline(pdf, "NEXT");
+        }
+        double paragraphs = Next(Paragraph(null, 360, InlinePicture(0D)) + Paragraph("NEXT", 360));
+        Assert.Equal(paragraphs, Next(Paragraph("NEXT", 360, InlinePicture(0D) + "</w:r><w:r><w:rPr><w:sz w:val=\"80\"/></w:rPr><w:br/>")), 0.15D);
+    }
+
     // A content control bound to a property shows its tracked text as typed, not the value of the property.
     [Theory]
     [InlineData("ins", "t")]
