@@ -32,7 +32,7 @@
       <div class="imo-samples">
         {{ for card in data.showcase.cards }}{{ if card.collection == page.meta.collection }}
         <article class="imo-sample" id="{{ card.id }}">
-          <a class="imo-sample__page{{ if card.image_width > card.image_height }} imo-sample__page--wide{{ end }}" href="{{ card.image }}" data-pf-media data-pf-media-group="{{ card.id }}" data-pf-media-caption="{{ card.title | html.escape }}" aria-label="Open full preview: {{ card.title | html.escape }}"><img src="{{ card.image }}" alt="{{ card.image_alt | html.escape }}" width="{{ card.image_width }}" height="{{ card.image_height }}" loading="lazy" decoding="async" /></a>
+          <a class="imo-sample__page{{ if card.image_height * 10 > card.image_width * 14.5 }} imo-sample__page--label{{ end }}" href="{{ card.image }}" data-pf-media data-pf-media-group="{{ card.id }}" data-pf-media-caption="{{ card.title | html.escape }}" aria-label="Open full preview: {{ card.title | html.escape }}"><img src="{{ card.image }}" alt="{{ card.image_alt | html.escape }}" width="{{ card.image_width }}" height="{{ card.image_height }}" loading="lazy" decoding="async" /></a>
           <h2><a href="{{ card.walkthrough_url }}">{{ card.title }}</a></h2>
           <p>{{ card.walkthrough.use_case }}</p>
           {{ include "showcase-packages" }}

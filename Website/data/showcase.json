@@ -1781,93 +1781,6 @@
       "source_sha256": "3e4b26ffdc75aceaa70dc3848dba40df040fc5b9b12676b7c35db9fa23d307c3"
     },
     {
-      "id": "pdf-certificate",
-      "format": "PDF",
-      "format_id": "pdf",
-      "collection": "pdf-samples",
-      "packages": [
-        "OfficeIMO.Pdf"
-      ],
-      "operations": [
-        "create"
-      ],
-      "operation_tags": "create",
-      "tags": "dotnet csharp pdf certificate diploma award landscape training canvas",
-      "badge_tags": [
-        "Create"
-      ],
-      "preview_kind": "image",
-      "image": "/downloads/showcase/workflows/pdf-certificate/preview.webp",
-      "image_width": 1601,
-      "image_height": 1132,
-      "image_alt": "A landscape certificate with a navy and gold border, a large italic name and a round gold seal.",
-      "title": "PDF certificate of completion",
-      "description": "Create a landscape PDF certificate in C# with a double border, centered type, a seal and signature lines. Copy the code and open the PDF it writes.",
-      "input": "Name, course, date and certificate number",
-      "output": "One landscape A4 page",
-      "proof": "The PDF is the file this program writes, and the preview is rendered from it.",
-      "limit": "The person, course and certificate number are fictional. Very long names need a smaller font size.",
-      "artifact_url": "/downloads/showcase/workflows/pdf-certificate/example.pdf",
-      "artifact_label": "Open the PDF",
-      "evidence_url": "/downloads/showcase/workflows/pdf-certificate/preview.webp",
-      "evidence_label": "Open the preview: PDF certificate of completion",
-      "source_url": "/downloads/showcase/workflows/pdf-certificate/pdf-certificate.cs.txt",
-      "source_path": "Build/DocumentationExamples/PdfGallery/pdf-certificate.cs",
-      "guide_url": "/docs/pdf/authoring/",
-      "api_url": "/api/pdf/",
-      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-certificate",
-      "downloads": [
-        {
-          "label": "PDF",
-          "url": "/downloads/showcase/workflows/pdf-certificate/example.pdf",
-          "file_name": "pdf-certificate.pdf"
-        },
-        {
-          "label": "C# code",
-          "url": "/downloads/showcase/workflows/pdf-certificate/pdf-certificate.cs.txt",
-          "file_name": "pdf-certificate.cs"
-        }
-      ],
-      "previews": [
-        {
-          "url": "/downloads/showcase/workflows/pdf-certificate/preview.webp",
-          "label": "Page 1",
-          "width": 1601,
-          "height": 1132
-        }
-      ],
-      "walkthrough_url": "/showcase/pdf-certificate/",
-      "walkthrough": {
-        "use_case": "Print or email certificates after a course. Every element has an exact position, so the page looks the same for a short and a long name.",
-        "steps": [
-          {
-            "title": "Set a landscape page",
-            "body": "The page is A4 landscape without margins, because everything is placed by coordinates."
-          },
-          {
-            "title": "Draw the frame and the seal",
-            "body": "Two rectangles make the border and two circles make the seal. No image files are needed."
-          },
-          {
-            "title": "Place the text",
-            "body": "Each line is centered in its own box. The signature and the date sit above two thin lines."
-          }
-        ],
-        "adapt": "Loop over your participants and save one file for each. Change the two colors to match your brand.",
-        "related": [
-          "pdf-shipping-label",
-          "pdf-contract",
-          "pdf-event-badges"
-        ]
-      },
-      "search_text": "PDF certificate of completion Create a landscape PDF certificate in C# with a double border, centered type, a seal and signature lines. Copy the code and open the PDF it writes. certificate diploma award landscape training canvas PDF walkthrough code sample Name, course, date and certificate number .NET C#",
-      "source_language": "csharp",
-      "languages": [
-        "csharp"
-      ],
-      "source_sha256": "7f607d35ab645096fa44b6230648235071e82e983ae7bc4f2d00d62e273a82f4"
-    },
-    {
       "id": "pdf-application-form",
       "format": "PDF",
       "format_id": "pdf",
@@ -2042,6 +1955,93 @@
       "source_sha256": "2c63ee96c7147a320ed7fc436fa99c3d1733a9b140b719f62eae6a9cd873aabb"
     },
     {
+      "id": "pdf-certificate",
+      "format": "PDF",
+      "format_id": "pdf",
+      "collection": "pdf-samples",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "operations": [
+        "create"
+      ],
+      "operation_tags": "create",
+      "tags": "dotnet csharp pdf certificate diploma award landscape training canvas",
+      "badge_tags": [
+        "Create"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/pdf-certificate/preview.webp",
+      "image_width": 1601,
+      "image_height": 1132,
+      "image_alt": "A landscape certificate with a navy and gold border, a large italic name and a round gold seal.",
+      "title": "PDF certificate of completion",
+      "description": "Create a landscape PDF certificate in C# with a double border, centered type, a seal and signature lines. Copy the code and open the PDF it writes.",
+      "input": "Name, course, date and certificate number",
+      "output": "One landscape A4 page",
+      "proof": "The PDF is the file this program writes, and the preview is rendered from it.",
+      "limit": "The person, course and certificate number are fictional. Very long names need a smaller font size.",
+      "artifact_url": "/downloads/showcase/workflows/pdf-certificate/example.pdf",
+      "artifact_label": "Open the PDF",
+      "evidence_url": "/downloads/showcase/workflows/pdf-certificate/preview.webp",
+      "evidence_label": "Open the preview: PDF certificate of completion",
+      "source_url": "/downloads/showcase/workflows/pdf-certificate/pdf-certificate.cs.txt",
+      "source_path": "Build/DocumentationExamples/PdfGallery/pdf-certificate.cs",
+      "guide_url": "/docs/pdf/authoring/",
+      "api_url": "/api/pdf/",
+      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-certificate",
+      "downloads": [
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/pdf-certificate/example.pdf",
+          "file_name": "pdf-certificate.pdf"
+        },
+        {
+          "label": "C# code",
+          "url": "/downloads/showcase/workflows/pdf-certificate/pdf-certificate.cs.txt",
+          "file_name": "pdf-certificate.cs"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/pdf-certificate/preview.webp",
+          "label": "Page 1",
+          "width": 1601,
+          "height": 1132
+        }
+      ],
+      "walkthrough_url": "/showcase/pdf-certificate/",
+      "walkthrough": {
+        "use_case": "Print or email certificates after a course. Every element has an exact position, so the page looks the same for a short and a long name.",
+        "steps": [
+          {
+            "title": "Set a landscape page",
+            "body": "The page is A4 landscape without margins, because everything is placed by coordinates."
+          },
+          {
+            "title": "Draw the frame and the seal",
+            "body": "Two rectangles make the border and two circles make the seal. No image files are needed."
+          },
+          {
+            "title": "Place the text",
+            "body": "Each line is centered in its own box. The signature and the date sit above two thin lines."
+          }
+        ],
+        "adapt": "Loop over your participants and save one file for each. Change the two colors to match your brand.",
+        "related": [
+          "pdf-shipping-label",
+          "pdf-contract",
+          "pdf-event-badges"
+        ]
+      },
+      "search_text": "PDF certificate of completion Create a landscape PDF certificate in C# with a double border, centered type, a seal and signature lines. Copy the code and open the PDF it writes. certificate diploma award landscape training canvas PDF walkthrough code sample Name, course, date and certificate number .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ],
+      "source_sha256": "7f607d35ab645096fa44b6230648235071e82e983ae7bc4f2d00d62e273a82f4"
+    },
+    {
       "id": "pdf-shipping-label",
       "format": "PDF",
       "format_id": "pdf",
@@ -2150,7 +2150,7 @@
       "image_width": 1132,
       "image_height": 1601,
       "image_alt": "An Arabic quotation with the first table column on the right and the totals on the left.",
-      "title": "Right-to-left PDF quotation in Arabic",
+      "title": "Arabic right-to-left PDF quotation",
       "description": "Create an Arabic PDF quotation in C#. One setting turns the page, its columns and its tables from right to left. Copy the code and open the PDF it writes.",
       "input": "Arabic company details, items, prices and terms",
       "output": "One A4 page in Arabic",
@@ -2159,7 +2159,7 @@
       "artifact_url": "/downloads/showcase/workflows/pdf-arabic-quotation/example.pdf",
       "artifact_label": "Open the PDF",
       "evidence_url": "/downloads/showcase/workflows/pdf-arabic-quotation/preview.webp",
-      "evidence_label": "Open the preview: Right-to-left PDF quotation in Arabic",
+      "evidence_label": "Open the preview: Arabic right-to-left PDF quotation",
       "source_url": "/downloads/showcase/workflows/pdf-arabic-quotation/pdf-arabic-quotation.cs.txt",
       "source_path": "Build/DocumentationExamples/PdfGallery/pdf-arabic-quotation.cs",
       "guide_url": "/docs/pdf/authoring/",
@@ -2209,7 +2209,7 @@
           "pdf-business-letter"
         ]
       },
-      "search_text": "Right-to-left PDF quotation in Arabic Create an Arabic PDF quotation in C#. One setting turns the page, its columns and its tables from right to left. Copy the code and open the PDF it writes. arabic rtl right-to-left hebrew quotation quote multilingual PDF walkthrough code sample Arabic company details, items, prices and terms .NET C#",
+      "search_text": "Arabic right-to-left PDF quotation Create an Arabic PDF quotation in C#. One setting turns the page, its columns and its tables from right to left. Copy the code and open the PDF it writes. arabic rtl right-to-left hebrew quotation quote multilingual PDF walkthrough code sample Arabic company details, items, prices and terms .NET C#",
       "source_language": "csharp",
       "languages": [
         "csharp"
@@ -16550,32 +16550,6 @@
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
-      "id": "pdf-certificate-example.pdf",
-      "sourceRoot": "documents",
-      "source": "Workflows/pdf-certificate/example.pdf",
-      "destination": "workflows/pdf-certificate/example.pdf",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-certificate",
-      "evidence": "The PDF written by the published C# program."
-    },
-    {
-      "id": "pdf-certificate-preview.webp",
-      "sourceRoot": "documents",
-      "source": "Workflows/pdf-certificate/preview.webp",
-      "destination": "workflows/pdf-certificate/preview.webp",
-      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
-      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-certificate/example.pdf",
-      "previewPage": 1
-    },
-    {
-      "id": "pdf-certificate-source",
-      "sourceRoot": "repository",
-      "source": "Build/DocumentationExamples/PdfGallery/pdf-certificate.cs",
-      "destination": "workflows/pdf-certificate/pdf-certificate.cs.txt",
-      "generator": "Copy the generating C# source from the repository",
-      "evidence": "Complete C# source for the walkthrough example."
-    },
-    {
       "id": "pdf-application-form-example.pdf",
       "sourceRoot": "documents",
       "source": "Workflows/pdf-application-form/example.pdf",
@@ -16624,6 +16598,32 @@
       "sourceRoot": "repository",
       "source": "Build/DocumentationExamples/PdfGallery/pdf-price-list.cs",
       "destination": "workflows/pdf-price-list/pdf-price-list.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "pdf-certificate-example.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-certificate/example.pdf",
+      "destination": "workflows/pdf-certificate/example.pdf",
+      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-certificate",
+      "evidence": "The PDF written by the published C# program."
+    },
+    {
+      "id": "pdf-certificate-preview.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-certificate/preview.webp",
+      "destination": "workflows/pdf-certificate/preview.webp",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-certificate/example.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "pdf-certificate-source",
+      "sourceRoot": "repository",
+      "source": "Build/DocumentationExamples/PdfGallery/pdf-certificate.cs",
+      "destination": "workflows/pdf-certificate/pdf-certificate.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

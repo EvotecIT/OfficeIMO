@@ -95,6 +95,7 @@
 .imo-walkthrough h1 { font-size:clamp(2rem,3.3vw,3.25rem); line-height:1.1; letter-spacing:-.04em; margin:0 0 1.2rem; }
 .imo-walkthrough__lead { color:var(--imo-text-secondary); font-size:1.08rem; line-height:1.75; margin:0 0 1.5rem; }
 .imo-walkthrough__actions { display:flex; flex-wrap:wrap; gap:.7rem; }
+.imo-walkthrough__browser-hint { margin:.9rem 0 1.2rem; font-size:.875rem; line-height:1.6; color:var(--imo-text-secondary); }
 .imo-walkthrough__facts { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:1rem; margin:1.7rem 0 0; padding-top:1.2rem; border-top:1px solid var(--imo-border); }
 .imo-walkthrough__facts dt { font-size:.75rem; font-weight:750; text-transform:uppercase; letter-spacing:.05em; color:var(--imo-text-muted); margin-bottom:.35rem; }
 .imo-walkthrough__facts dd { margin:0; font-size:.875rem; line-height:1.5; color:var(--imo-text-secondary); }
@@ -155,12 +156,13 @@
 .imo-sample { min-width:0; scroll-margin-top:calc(var(--imo-header-height,64px) + 1rem); }
 .imo-sample__page { display:flex; justify-content:center; padding:1.2rem; border:1px solid var(--imo-border); border-radius:14px; background:var(--imo-bg-alt); }
 .imo-sample__page img { display:block; width:auto; max-width:100%; height:auto; margin:0; filter:drop-shadow(0 5px 12px #0f172a18); }
+.imo-sample__page--label img { max-width:min(100%,300px); }
 .imo-sample h2 { margin:1.2rem 0 .4rem; font-size:1.25rem; line-height:1.3; letter-spacing:-.02em; }
 .imo-sample h2 a { color:var(--imo-text); text-decoration:none; }
 .imo-sample h2 a:hover { color:var(--imo-primary); }
 .imo-sample > p { margin:0 0 .9rem; color:var(--imo-text-secondary); font-size:.95rem; line-height:1.6; }
 .imo-sample__package { display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin:1rem 0; padding:.45rem .45rem .45rem .9rem; border:1px solid var(--imo-border); border-radius:8px; background:var(--imo-bg-alt); }
-.imo-sample__package code { min-width:0; background:none; padding:0; font-size:.82rem; overflow-wrap:anywhere; }
+.imo-body .imo-sample__package > code { min-width:0; border:0; background:none; padding:0; font-size:.82rem; overflow-wrap:anywhere; }
 .imo-sample__package button { flex-shrink:0; min-height:36px; padding:.35rem .8rem; border:1px solid var(--imo-border); border-radius:6px; background:var(--imo-bg); color:var(--imo-text); font:inherit; font-size:.8rem; font-weight:650; cursor:pointer; }
 .imo-sample__package button:is(:hover,.is-copied) { border-color:var(--imo-primary); color:var(--imo-primary); }
 .imo-sample .imo-sample__requires,.imo-walkthrough .imo-sample__requires { margin:-.4rem 0 1rem; font-size:.85rem; color:var(--imo-text-secondary); }
