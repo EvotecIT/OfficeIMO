@@ -262,8 +262,12 @@ public partial class Excel {
 
         // An object that starts in a hidden row is left out of a range as well, also when the range starts below that row.
         document.Sheets[0].RowHidden(10, true);
-        Assert.Equal(new[] { "Below", "Above" }, document.Sheets[0].CreateVisualSnapshot().Images.Select(image => image.Name));
-        Assert.Empty(document.Sheets[0].Range("A12:D14").CreateVisualSnapshot().Images);
+        ExcelRangeVisualInfo sheetImage = document.Sheets[0].CreateVisualSnapshot(), rangeImage = document.Sheets[0].Range("A12:D14").CreateVisualSnapshot();
+        Assert.Equal(new[] { "Below", "Above" }, sheetImage.Images.Select(image => image.Name));
+        Assert.Empty(rangeImage.Images);
+        // The object in row 11 does not reach the range, so only the sheet reports it.
+        Assert.Equal(new[] { "Hidden", "Across" }, Omitted(sheetImage));
+        Assert.Equal(new[] { "Across" }, Omitted(rangeImage));
         document.Sheets[0].RowHidden(10, false);
 
         // Rows are 15 points high. The PDF measures the objects with the rows it shows.
@@ -272,6 +276,8 @@ public partial class Excel {
         // The page lists the cells of hidden rows, and their objects with them.
         Assert.Contains(">Hidden</span>", document.ToHtml(), StringComparison.Ordinal);
 
+        static string[] Omitted(ExcelRangeVisualInfo image) => image.Diagnostics.Where(item => item.Code == ExcelImageExportDiagnosticCodes.ImageAnchorHidden)
+            .Select(item => item.Location!.Split('!')[1]).ToArray();
         double[] PdfHeights(ExcelPdfWorksheetFeatures features) {
             using PdfPigDocument read = PdfPigDocument.Open(new MemoryStream(document.ToPdf(new ExcelPdfExportOptions { WorksheetFeatures = features }).ToBytes()));
             return read.GetPages().SelectMany(page => page.GetImages()).Select(image => Math.Round(image.BoundingBox.Height)).ToArray();

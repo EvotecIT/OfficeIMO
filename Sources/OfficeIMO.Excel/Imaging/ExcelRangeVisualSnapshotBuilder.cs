@@ -709,13 +709,19 @@ namespace OfficeIMO.Excel {
             // Objects lie over the drawing layer.
             int order = int.MaxValue / 2;
             foreach (ExcelObjectPreview preview in sheet.GetObjectPreviews()) {
-                if (!options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && (!preview.HasVisibleSize || IsHiddenAnchor(true, preview.RowIndex, preview.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions))
-                    || !TryGetImageAnchor(geometry, options, firstRow, firstColumn, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex,
+                string source = sheet.Name + "!" + preview.Name;
+                bool shown = TryGetImageAnchor(geometry, options, firstRow, firstColumn, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex,
                         preview.ColumnIndex, preview.RowIndex, ExcelImageExportLimits.OffsetPixels(preview.OffsetX), ExcelImageExportLimits.OffsetPixels(preview.OffsetY),
                         ExcelImageExportLimits.ExtentPixels(preview.Width), ExcelImageExportLimits.ExtentPixels(preview.Height),
                         preview.ToColumnIndex, preview.ToRowIndex, ExcelImageExportLimits.OffsetPixels(preview.ToOffsetX), ExcelImageExportLimits.OffsetPixels(preview.ToOffsetY),
-                        out double x, out double y, out double width, out double height)) continue;
-                string source = sheet.Name + "!" + preview.Name;
+                        out double x, out double y, out double width, out double height);
+                bool leavesOutHidden = !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns);
+                if (leavesOutHidden && IsHiddenAnchor(shown, preview.RowIndex, preview.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
+                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(OfficeDiagnosticSeverity.Warning, ExcelImageExportDiagnosticCodes.ImageAnchorHidden,
+                        "The picture of an embedded object is anchored to a hidden row or column and was omitted from the image export.", source));
+                    continue;
+                }
+                if (!shown || leavesOutHidden && !preview.HasVisibleSize) continue;
                 if (!preview.TryReadBytes(sourceImageBudget.RemainingBytes, out byte[] bytes)) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(OfficeDiagnosticSeverity.Warning, ExcelImageExportDiagnosticCodes.ImageBytesMissing,
                         "The picture of an embedded object was omitted because its bytes could not be read within the remaining aggregate source-image budget.", source));
